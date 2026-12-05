@@ -83,4 +83,40 @@ describe('storyDossier', () => {
     });
     expect(dossier.args.map((a) => a.path)).toEqual(['size']);
   });
+
+  it('shows a cleared arg as cleared, its default still beside it', () => {
+    const dossier = storyDossier({
+      entry: ENTRY,
+      instrument: instrumentWith({ size: f.number(4).clearable() }),
+      config: { size: undefined },
+    });
+    expect(dossier.args[0]).toMatchObject({ default: 4, value: undefined });
+  });
+
+  it('skips an arg its showIf hides at the trial config, and every arg under a group hidden so', () => {
+    const nodes = {
+      look: f.string('rack'),
+      router: f.string('a').showIf((config) => config.look !== 'rack'),
+      wiring: f.group({ bus: f.number(1) }).showIf((config) => config.look !== 'rack'),
+      size: f.number(2),
+    };
+    const at = (look: string) =>
+      storyDossier({ entry: ENTRY, instrument: instrumentWith(nodes), config: { look } }).args.map((a) => a.path);
+    expect(at('rack')).toEqual(['look', 'size']);
+    expect(at('desk')).toEqual(['look', 'router', 'wiring.bus', 'size']);
+  });
+
+  it('shows an unpinned arg as the story receives it, resolved from the rest of the config', () => {
+    const nodes = {
+      mode: f.string('wide'),
+      gap: f.number(8).auto((config) => (config.mode === 'tight' ? 2 : 16)),
+    };
+    const dossier = storyDossier({
+      entry: ENTRY,
+      instrument: instrumentWith(nodes),
+      config: { mode: 'tight', gap: 16 },
+      auto: ['gap'],
+    });
+    expect(dossier.args[1]).toMatchObject({ path: 'gap', default: 8, value: 2 });
+  });
 });

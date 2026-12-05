@@ -47,8 +47,8 @@ export function trialChoice(globals: StoryContext['globals']): { theme: Theme; d
   return { theme, density };
 }
 
-/** Themes `root` from the Theme and Density globals, at `mode`. */
-export function applyTrialTheme(root: HTMLElement, globals: StoryContext['globals'], mode: 'light' | 'dark'): void {
+/** Themes `root` from the Theme and Density globals, at `mode`; the returned function takes the theme back off. */
+export function applyTrialTheme(root: HTMLElement, globals: StoryContext['globals'], mode: 'light' | 'dark'): () => void {
   const { theme, density } = trialChoice(globals);
-  applyTheme(root, theme, { mode, density });
+  return applyTheme(root, theme, { mode, density });
 }

@@ -16,7 +16,8 @@ export interface FrameSetup {
   /** Wraps every story, outermost; receives the globals. From the frame config (`frameConfig`). */
   decorators?: Decorator[];
   /** Applies globals to a target: theme mode, fonts. The target is a frame document's root, or one story's host in
-   *  the workshop document, so a rule the setup writes goes through `target.style` under `target.scope`. */
+   *  the workshop document, so a rule the setup writes goes through `target.style` under `target.scope`, and what it
+   *  does to `target.root` itself is undone through `target.onDispose`. */
   applyGlobals?: (globals: StoryGlobals, target: GlobalsTarget) => void;
   /**
    * The elements a CSS variable override is declared on; `:root` by default. An override has to be declared on

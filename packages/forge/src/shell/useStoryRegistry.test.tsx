@@ -62,6 +62,21 @@ describe('useStoryRegistry', () => {
     expect(result.current.instruments[1]?.config?.defaults()).toEqual({ $globals: { mode: 'lab' } });
   });
 
+  it('forgets what a frame reported once the frame is replaced: a new frame URL, or a reload of its file', () => {
+    const { result, rerender } = renderHook(({ frameUrl }) => useStoryRegistry(index, { frameUrl }), {
+      initialProps: { frameUrl: '/frame.html' },
+    });
+    act(() => result.current.onReady(a, readyWith('hi')));
+    act(() => result.current.onReady(b, readyWith('b')));
+    rerender({ frameUrl: '/next/frame.html' });
+    expect(result.current.isReady('x--a')).toBe(false);
+    expect(result.current.instruments[0]?.config?.defaults()).toEqual({});
+    act(() => result.current.onReady(a, readyWith('hi')));
+    act(() => result.current.reload('/x.stories.tsx'));
+    expect(result.current.isReady('x--a')).toBe(false);
+    expect(result.current.instruments[0]?.config?.defaults()).toEqual({});
+  });
+
   it('forgets a story that leaves the index, so its return starts provisional', () => {
     const { result, rerender } = mount();
     act(() => result.current.onReady(a, readyWith('hi')));

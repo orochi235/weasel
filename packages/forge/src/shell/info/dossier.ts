@@ -1,5 +1,18 @@
 import type { Instrument } from '@weasel-js/labkit';
-import { type ConfigNode, type ConfigShape, isConfigBranch, configValueAt } from '@weasel-js/labkit/config';
+import { isPlainObject } from '@weasel-js/core';
+import {
+  type ConfigEntry,
+  type ConfigNode,
+  type ConfigSchema,
+  type ConfigShape,
+  configValueAt,
+  hasConfigPath,
+  isConfigBranch,
+  isConfigNodeShown,
+  type ResolvedConfig,
+  resolveAutoConfig,
+  resolveConfigSchema,
+} from '@weasel-js/labkit/config';
 import type { IndexEntry } from '../../story/types';
 import { type Libraries, TITLE_LIBRARIES } from '../../story/library';
 import { isForgePath } from '../globals';
@@ -13,7 +26,8 @@ export interface DossierArg {
   /** The control kind labkit resolved, or null while rules have not run. */
   kind: string | null;
   default: unknown;
-  /** The focused trial's value, which is `default` until someone edits it. */
+  /** The focused trial's value as the story receives it, an unpinned one resolved: `default` where its config holds
+   *  none, `undefined` where it was cleared. */
   value: unknown;
   description?: string;
 }
@@ -36,16 +50,23 @@ export interface Dossier {
   argsPending: boolean;
 }
 
-/** Every visible leaf of `shape`, depth first, carrying its dotted path. */
-function leaves(shape: ConfigShape, prefix = ''): { path: string; node: ConfigNode }[] {
+/** Every leaf of `shape` the trial's controls show at `config`, depth first, carrying its dotted path. */
+function leaves(shape: ConfigShape, shown: (entry: ConfigEntry) => boolean, prefix = ''): { path: string; node: ConfigNode }[] {
   const out: { path: string; node: ConfigNode }[] = [];
   for (const [key, entry] of Object.entries(shape)) {
     if (prefix === '' && isForgePath(key)) continue;
+    if (!shown(entry)) continue;
     const path = prefix ? `${prefix}.${key}` : key;
-    if (isConfigBranch(entry)) out.push(...leaves(entry.children, path));
+    if (isConfigBranch(entry)) out.push(...leaves(entry.children, shown, path));
     else if (!entry.annotations.hidden) out.push({ path, node: entry });
   }
   return out;
+}
+
+/** Whether the trial's controls draw an entry of `schema` at `config`, by its own `showIf`. */
+function shownAt(schema: ConfigSchema<unknown>, group: ResolvedConfig['group'], config: unknown): (entry: ConfigEntry) => boolean {
+  const record = isPlainObject(config) ? config : {};
+  return (entry) => isConfigNodeShown(entry, record, group, schema.over);
 }
 
 /**
@@ -60,19 +81,22 @@ export function storyDossier(input: {
   libraries?: Libraries;
   instrument?: Instrument<unknown, unknown> | undefined;
   config?: unknown;
+  /** The trial's unpinned paths, which the story receives resolved rather than as `config` holds them. */
+  auto?: readonly string[] | undefined;
   ready?: boolean;
 }): Dossier {
-  const { entry, libraries = TITLE_LIBRARIES, instrument, config, ready = true } = input;
+  const { entry, libraries = TITLE_LIBRARIES, instrument, config: stored, auto = [], ready = true } = input;
   const schema = ready ? instrument?.config : undefined;
-  const args = schema
-    ? leaves(schema.nodes).map(({ path, node }): DossierArg => {
-        const value = configValueAt(config, path);
+  const resolved = schema && resolveConfigSchema(schema, [], schema.over);
+  const config = resolved && auto.length > 0 ? resolveAutoConfig(resolved, stored, new Set(auto)) : stored;
+  const args = schema && resolved
+    ? leaves(schema.nodes, shownAt(schema, resolved.group, stored)).map(({ path, node }): DossierArg => {
         return {
           path,
           label: node.annotations.name ?? path.split('.').pop() ?? path,
           kind: node.kind,
           default: node.default,
-          value: value === undefined ? node.default : value,
+          value: hasConfigPath(config, path) ? configValueAt(config, path) : node.default,
           ...(node.annotations.description === undefined
             ? {}
             : { description: node.annotations.description }),

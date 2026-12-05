@@ -2,7 +2,7 @@ import { isPlainObject } from '@weasel-js/core';
 import type { IconSpec } from '@weasel-js/icons';
 import type { LabMode } from '@weasel-js/labkit';
 import { type ConfigSchema, f } from '@weasel-js/labkit/config';
-import { getOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import type { StoryGlobals } from '../protocol/messages';
 
 /** One value a global offers. */
@@ -31,9 +31,9 @@ export interface GlobalDeclaration {
   /** The glyph on the button opening the globals declared `under` this one. Default `core:tune`. */
   icon?: IconSpec;
   /**
-   * Whether the toolbar offers `value` given the lab's other values; every option shows when absent. `globals` is
-   * resolved without any declaration's `shows`, so one `shows` cannot depend on another's outcome, and with each `App`
-   * resolved to the mode the chrome shows.
+   * Whether the toolbar offers `value` given the lab's other values; every option shows when absent. `globals` holds
+   * the values after every fallback, earlier declarations' first (`labGlobals`), with each `App` resolved to the mode
+   * the chrome shows.
    */
   shows?: (value: string, globals: StoryGlobals) => boolean;
   /**
@@ -101,40 +101,62 @@ export function followApp(declarations: GlobalDeclarations, values: StoryGlobals
 /**
  * The lab's values from what was stored: declared keys only. A value no option offers falls back to the default, and
  * one its declaration's `shows` hides or its option disables falls back to the shown, enabled option nearest it in
- * `options`, the earlier on a tie. `shows` is asked with each `App` resolved against `chrome`; without `chrome` it sees
- * `App` itself.
+ * `options`, the earlier on a tie; with none, to `App` where the declaration follows the app. Declarations resolve in
+ * order, each `shows` asked with the values resolved so far, and again until none moves, so a value that falls back is
+ * what every later `shows` sees, as the toolbar and menu do. `shows` is asked with each `App` resolved against
+ * `chrome`; without `chrome` it sees `App` itself.
  */
 export function labGlobals(declarations: GlobalDeclarations, stored: unknown, chrome?: LabChrome): StoryGlobals {
   const from = isRecord(stored) ? stored : {};
+  const entries = Object.entries(declarations);
   const offered: StoryGlobals = Object.fromEntries(
-    Object.entries(declarations).map(([key, declaration]) => {
+    entries.map(([key, declaration]) => {
       const value = getOwn(from, key);
       const known =
         declaration.options.some((option) => option.value === value) || (declaration.follows && value === FOLLOW_APP);
       return [key, known ? value : declaration.default];
     }),
   );
-  const asked = chrome ? followApp(declarations, offered, chrome) : offered;
-  return Object.fromEntries(
-    Object.entries(declarations).map(([key, declaration]) => {
-      const shown = shownOptions(declaration, asked).filter((option) => !option.disabled);
-      const value = getOwn(offered, key);
-      if (value === FOLLOW_APP && declaration.follows) return [key, value];
-      if (shown.length === 0 || shown.some((option) => option.value === value)) return [key, value];
-      const at = (v: unknown) => declaration.options.findIndex((option) => option.value === v);
-      const from = at(value);
-      const nearest = shown.reduce((best, option) =>
-        Math.abs(at(option.value) - from) < Math.abs(at(best.value) - from) ? option : best,
-      );
-      return [key, nearest.value];
-    }),
-  );
+  const values: Record<string, unknown> = { ...offered };
+  // Each pass can only move a value toward one its `shows` admits; the cap ends a cycle of `shows` that never settles.
+  for (let pass = 0; pass <= entries.length; pass++) {
+    let moved = false;
+    for (const [key, declaration] of entries) {
+      const asked = chrome ? followApp(declarations, values, chrome) : values;
+      const next = settledValue(declaration, getOwn(offered, key), asked);
+      if (next !== getOwn(values, key)) {
+        setOwn(values, key, next);
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return values;
 }
 
-/** The lab's values, overridden by the pins in a trial's config that do not follow the lab. */
-export function effectiveGlobals(lab: StoryGlobals, pins: unknown): StoryGlobals {
+/** What `declaration` holds at `asked` for the offered `value`: it, or the nearest option shown and enabled. */
+function settledValue(declaration: GlobalDeclaration, value: unknown, asked: StoryGlobals): unknown {
+  if (value === FOLLOW_APP && declaration.follows) return value;
+  const shown = shownOptions(declaration, asked).filter((option) => !option.disabled);
+  if (shown.some((option) => option.value === value)) return value;
+  if (shown.length === 0) return declaration.follows ? FOLLOW_APP : value;
+  const at = (v: unknown) => declaration.options.findIndex((option) => option.value === v);
+  const from = at(value);
+  return shown.reduce((best, option) => (Math.abs(at(option.value) - from) < Math.abs(at(best.value) - from) ? option : best))
+    .value;
+}
+
+/**
+ * The lab's values, overridden by the pins in a trial's config that do not follow the lab. Given `declarations`, a pin
+ * whose value no option of its declaration offers follows the lab, as a stored lab value no option offers falls back.
+ */
+export function effectiveGlobals(lab: StoryGlobals, pins: unknown, declarations?: GlobalDeclarations): StoryGlobals {
   if (!isRecord(pins)) return lab;
-  const pinned = Object.entries(pins).filter(([key, value]) => Object.hasOwn(lab, key) && value !== FOLLOW_LAB);
+  const offered = (key: string, value: unknown) =>
+    declarations === undefined || (getOwn(declarations, key)?.options.some((option) => option.value === value) ?? false);
+  const pinned = Object.entries(pins).filter(
+    ([key, value]) => Object.hasOwn(lab, key) && value !== FOLLOW_LAB && offered(key, value),
+  );
   return pinned.length === 0 ? lab : { ...lab, ...Object.fromEntries(pinned) };
 }
 
@@ -147,14 +169,18 @@ export function storyConfig(config: unknown, previous?: unknown): unknown {
   const rest = Object.fromEntries(Object.entries(config).filter(([key]) => !FORGE_KEYS.has(key)));
   if (isRecord(previous)) {
     const keys = Object.keys(rest);
-    if (keys.length === Object.keys(previous).length && keys.every((key) => rest[key] === getOwn(previous, key))) return previous;
+    const same = (key: string) => Object.hasOwn(previous, key) && Object.is(getOwn(rest, key), getOwn(previous, key));
+    if (keys.length === Object.keys(previous).length && keys.every(same)) return previous;
   }
   return rest;
 }
 
 const PIN_ROWS = { layout: 'inline', pack: 'pairs' } as const;
 
-/** `schema` with a `$globals` group appended: one leaf per declaration, following the lab until pinned. */
+/**
+ * `schema` with a `$globals` group appended: one leaf per declaration, following the lab until pinned. What it is drawn
+ * over, what it admits, and its own starting config are kept.
+ */
 export function withGlobals(schema: ConfigSchema<unknown>, declarations: GlobalDeclarations): ConfigSchema<unknown> {
   const entries = Object.entries(declarations);
   if (entries.length === 0) return schema;
@@ -166,5 +192,14 @@ export function withGlobals(schema: ConfigSchema<unknown>, declarations: GlobalD
   );
   // An empty group name contributes rows without a heading of its own, under the section's.
   const group = f.group(leaves).label('').section('Globals', { ...PIN_ROWS, className: 'fg-globals-pins' });
-  return f.schema({ ...schema.nodes, [GLOBALS_KEY]: group }) as ConfigSchema<unknown>;
+  const pins = f.schema({ [GLOBALS_KEY]: group });
+  return {
+    nodes: { ...schema.nodes, ...pins.nodes },
+    defaults: () => {
+      const config = schema.defaults();
+      return isRecord(config) ? { ...config, ...pins.defaults() } : config;
+    },
+    ...(schema.over === undefined ? {} : { over: schema.over }),
+    ...(schema.admitted === undefined ? {} : { admitted: schema.admitted }),
+  };
 }

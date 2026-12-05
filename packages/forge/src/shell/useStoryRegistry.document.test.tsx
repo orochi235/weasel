@@ -143,6 +143,24 @@ describe('useStoryRegistry in the document', () => {
   });
 
 
+  it('lets go of a story loaded from a file the index has since moved it out of', async () => {
+    const moved = { ...a, file: '/moved.stories.tsx' };
+    const movedModule = {
+      default: meta({ title: 'X' }),
+      A: story({ config: f.schema({ label: f.string('moved') }), render: () => <p>moved</p> }),
+    } as unknown as Record<string, unknown>;
+    const imports = { ...importers(), '/moved.stories.tsx': vi.fn(() => Promise.resolve(movedModule)) };
+    const { result, rerender } = renderHook(({ entries }) => useStoryRegistry(entries, { frameUrl: '/frame.html', importers: imports }), {
+      initialProps: { entries: [a] },
+    });
+    renderWithIcons(<>{result.current.instruments[0]!.render(ctx)}</>);
+    await waitFor(() => expect(result.current.isReady('x--a')).toBe(true));
+    rerender({ entries: [moved] });
+    expect(result.current.isReady('x--a')).toBe(false);
+    renderWithIcons(<>{result.current.instruments[0]!.render(ctx)}</>);
+    await waitFor(() => expect(result.current.instruments[0]?.config?.defaults()).toEqual({ label: 'moved' }));
+  });
+
   it('reload drops a file and imports it again for the entries that had it', async () => {
     const imports = importers();
     const { result } = renderHook(() => useStoryRegistry([a, b], { frameUrl: '/frame.html', importers: imports }));
@@ -194,6 +212,35 @@ describe('useStoryRegistry in the document', () => {
     rerender(page());
     expect(screen.queryByText('old')).toBeNull();
     expect(screen.getAllByText('new').length).toBeGreaterThan(0);
+  });
+
+  it('loads an index page again when one of its other files is edited while it loads', async () => {
+    const d: IndexEntry = { id: 'x--d', title: 'X', name: 'D', exportName: 'D', file: '/x2.stories.tsx' };
+    const x2Module = { default: meta({ title: 'X' }), D: story({ render: () => <p>D</p> }) } as unknown as Record<string, unknown>;
+    let landX!: () => void;
+    const slow = new Promise<Record<string, unknown>>((resolve) => { landX = () => resolve(xModule as unknown as Record<string, unknown>); });
+    const imports = { '/x.stories.tsx': vi.fn(() => slow), '/x2.stories.tsx': vi.fn(() => Promise.resolve(x2Module)) };
+    const { result } = renderHook(() => useStoryRegistry([a, d, xIndex], { frameUrl: '/frame.html', importers: imports }));
+    const page = () => (
+      <LabContext.Provider value={{ instruments: [] } as unknown as LabContextValue}>
+        {result.current.instruments[2]!.render(ctx)}
+      </LabContext.Provider>
+    );
+    const { rerender } = renderWithIcons(page());
+    await waitFor(() => expect(imports['/x2.stories.tsx']).toHaveBeenCalledTimes(1));
+    act(() => result.current.reload('/x2.stories.tsx'));
+    rerender(page());
+    await act(async () => { landX(); await slow; });
+    await waitFor(() => expect(result.current.isReady(xIndex.id)).toBe(true));
+    expect(imports['/x2.stories.tsx']).toHaveBeenCalledTimes(2);
+  });
+
+  it('calls an isolated story ready only once its frame reports, though its file loaded for an inline sibling', async () => {
+    const solo: IndexEntry = { ...b, isolate: 'uses 100vh' };
+    const { result } = renderHook(() => useStoryRegistry([a, solo], { frameUrl: '/frame.html', importers: importers() }));
+    renderWithIcons(<>{result.current.instruments[0]!.render(ctx)}</>);
+    await waitFor(() => expect(result.current.isReady('x--a')).toBe(true));
+    expect(result.current.isReady('x--b')).toBe(false);
   });
 });
 

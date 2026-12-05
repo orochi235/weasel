@@ -88,13 +88,16 @@ export interface StoryLoads {
   loaded: ReadonlyMap<string, Loaded>;
   /** Each entry whose load failed, by id. */
   faults: ReadonlyMap<string, Error>;
-  /** Per file, how many reloads it has had. */
+  /** Per entry id, how many reloads of a file it reads it has had: an index page counts each of its files'. */
   generations: ReadonlyMap<string, number>;
   /** Load `entry`, with every story its file holds. */
   request: (entry: IndexEntry) => void;
   /** Drops what was loaded from `file`, so the entries that had it load again. */
   reload: (file: string) => void;
-  /** Forget every entry `index` does not hold, and every file none of them names. Called while rendering, as the index changes. */
+  /**
+   * Forget every entry `index` does not hold or now names another file for, and every file none of them names. Called
+   * while rendering, as the index changes.
+   */
   prune: (index: readonly IndexEntry[]) => void;
 }
 
@@ -102,7 +105,7 @@ export interface StoryLoads {
 export function useStoryLoads(source: StoryLoadSource): StoryLoads {
   const [loaded, setLoaded] = useState<ReadonlyMap<string, Loaded>>(() => new Map());
   const [faults, setFaults] = useState<ReadonlyMap<string, Error>>(() => new Map());
-  // Per file, how many reloads it has had: a pending face keyed by it asks again after one.
+  // Per entry, how many reloads of its files it has had: a pending face keyed by it asks again after one.
   const [generations, setGenerations] = useState<ReadonlyMap<string, number>>(() => new Map());
 
   // One import per file, shared by every entry it holds; a reload drops the file's promise and asks again.
@@ -112,6 +115,10 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
   const missing = useRef(new Set<string>());
   // Per file, its latest load: entries asking for a file its import still answers join it rather than load again.
   const fileLoads = useRef(new Map<string, FileLoad>());
+
+  // Each entry's file as the index last pruned against named it: an entry moved to another file loads afresh.
+  const filesRef = useRef<ReadonlyMap<string, string> | null>(null);
+  filesRef.current ??= new Map(source.index.map((entry) => [entry.id, entry.file]));
 
   // Imports that rejected: the next request imports the file again rather than answer the same failure.
   const rejected = useRef(new WeakSet<Promise<Record<string, unknown>>>());
@@ -190,7 +197,11 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
       const ids = new Set(affected.map((e) => e.id));
       setLoaded((prev) => pruned(prev, new Set([...prev.keys()].filter((id) => !ids.has(id)))));
       setFaults((prev) => pruned(prev, new Set([...prev.keys()].filter((id) => !ids.has(id)))));
-      setGenerations((prev) => new Map(prev).set(file, (prev.get(file) ?? 0) + 1));
+      setGenerations((prev) => {
+        const next = new Map(prev);
+        for (const id of ids) next.set(id, (prev.get(id) ?? 0) + 1);
+        return next;
+      });
     },
     [liveRef],
   );
@@ -205,7 +216,9 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
   }, [importers, reload]);
 
   const prune = (index: readonly IndexEntry[]) => {
-    const ids = new Set(index.map((entry) => entry.id));
+    const was = filesRef.current;
+    filesRef.current = new Map(index.map((entry) => [entry.id, entry.file]));
+    const ids = new Set(index.filter((entry) => (was?.get(entry.id) ?? entry.file) === entry.file).map((entry) => entry.id));
     const files = new Set(index.map((entry) => entry.file));
     for (const cache of [imports.current, fileLoads.current]) {
       for (const file of [...cache.keys()]) if (!files.has(file)) cache.delete(file);
@@ -213,6 +226,7 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
     for (const file of [...missing.current]) if (!files.has(file)) missing.current.delete(file);
     setLoaded((prev) => pruned(prev, ids));
     setFaults((prev) => pruned(prev, ids));
+    setGenerations((prev) => pruned(prev, ids));
   };
 
   return { loaded, faults, generations, request, reload, prune };

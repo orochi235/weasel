@@ -4,7 +4,7 @@ import type { PrefEnum, PrefGroup } from '@weasel-js/prefs-schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ShellConfig } from '../config';
 import type { IndexEntry } from '../story/types';
-import { type GlobalDeclarations } from './globals';
+import { followApp, type GlobalDeclarations } from './globals';
 import { globalsMenu } from './globalsMenu';
 import { installResizeObserver } from './labHarness';
 import { Workshop } from './Workshop';
@@ -67,7 +67,7 @@ describe('globalsMenu', () => {
     expect(set).toHaveBeenCalledWith('font', 'b');
   });
 
-  it('asks a `shows` with App resolved against the chrome', () => {
+  it('asks a `shows` with the values it is given with App resolved', () => {
     const declarations: GlobalDeclarations = {
       mode: { label: 'Mode', default: 'app', options, follows: (chrome) => chrome.mode },
       screen: {
@@ -77,8 +77,11 @@ describe('globalsMenu', () => {
         shows: (value, globals) => globals.mode === 'dark' || value !== 'oled',
       },
     };
+    const values = { mode: 'app', screen: 'lcd' };
     const offered = (mode: 'light' | 'dark') =>
-      (submenu(globalsMenu(declarations, { mode: 'app', screen: 'lcd' }, vi.fn(), { mode }), 1).children.v as PrefEnum).options.map((o) => o.value);
+      (submenu(globalsMenu(declarations, values, vi.fn(), followApp(declarations, values, { mode })), 1).children.v as PrefEnum).options.map(
+        (o) => o.value,
+      );
     expect(offered('dark')).toEqual(['lcd', 'oled']);
     expect(offered('light')).toEqual(['lcd']);
   });

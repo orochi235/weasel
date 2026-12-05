@@ -20,9 +20,9 @@ import { useNearViewport } from '@weasel-js/react';
 import { IN_VIEW_MARGIN } from './inViewMargin';
 import type { A11yOutcome, StoryGlobals, StoryLayout, ToFrame } from '../protocol/messages';
 import { useCssOverrides } from './cssVars/overrides';
-import { effectiveGlobals, GLOBALS_KEY } from './globals';
+import { GLOBALS_KEY } from './globals';
 import { useHostConditions } from './hostConditions';
-import { StoryGlobalsContext } from './StoryGlobalsContext';
+import { useTrialGlobals } from './StoryGlobalsContext';
 import { StoryScroller } from './StoryScroller';
 import { useStoryHost } from './storyHosts';
 import { afterPaint, useStoryShow } from './storyShow';
@@ -70,9 +70,7 @@ function StoryContent({ host, children }: { host: HTMLElement; children: ReactNo
 export function TrialHost({ layout, setup, config, children, hostRef, onRendered, copy, storyGlobals }: TrialHostProps) {
   const trialId = useContext(TrialIdContext);
   const frames = useContext(TrialFramesContext);
-  const labGlobals = useContext(StoryGlobalsContext);
-  const pins = (config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY];
-  const computed = useMemo(() => effectiveGlobals(labGlobals, pins), [labGlobals, pins]);
+  const computed = useTrialGlobals((config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
   const base = copy?.globals ?? computed;
   const globals = useMemo(
     () => (storyGlobals && Object.keys(storyGlobals).length > 0 ? { ...base, ...storyGlobals } : base),
@@ -130,7 +128,8 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
       highlighter.dispose();
       vars.dispose();
     };
-  }, [host, hostId, trialId, frames, copy, overridesRef, show]);
+    // `cssVarsScope` replaces the overrides `useHostConditions` holds, so the connection follows it to the new rule.
+  }, [host, hostId, trialId, frames, copy, overridesRef, show, setup.cssVarsScope]);
 
   useStoryHost(trialId, copy ? null : host, show);
   // The host is hidden until its first commit has painted with its fonts, so a new trial never shows a jump.

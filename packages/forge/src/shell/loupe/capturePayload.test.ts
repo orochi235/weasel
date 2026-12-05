@@ -116,10 +116,15 @@ describe('trialPayload', () => {
     playhead: () => 1500,
   };
   const hit = (): TrialHit => ({ trialId: 't1', host: host(100, 50), local: { x: 10, y: 10 }, scale: 1, width: 100, height: 50 });
+  const offering = (...values: string[]) => values.map((value) => ({ value, label: value }));
   const lab = {
     labValues: { mode: 'light', theme: 'chrome', density: 'compact' },
     mode: 'auto' as const,
-    declarations: {},
+    declarations: {
+      mode: { label: 'Mode', default: 'light', options: offering('light', 'dark') },
+      theme: { label: 'Theme', default: 'chrome', options: offering('chrome', 'paper', 'ink') },
+      density: { label: 'Density', default: 'compact', options: offering('compact', 'roomy') },
+    },
     modeGlobal: 'mode',
   };
   const prefersDark = (dark: boolean) => stubColorScheme(dark ? 'dark' : 'light');

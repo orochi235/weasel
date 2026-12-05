@@ -34,7 +34,7 @@ export interface InstrumentCache {
 
 export const EMPTY_CACHE: InstrumentCache = { built: new Map(), books: new Map(), list: [] };
 
-/** What is known of each entry so far, by entry id; `generations` is by file. */
+/** What is known of each entry so far, by entry id. */
 export interface EntryStates {
   readies: ReadonlyMap<string, FrameReady>;
   loaded: ReadonlyMap<string, Loaded>;
@@ -55,14 +55,17 @@ export interface InstrumentInputs {
   request: (entry: IndexEntry) => void;
 }
 
+/** Whether `entry` renders in the workshop document, its module loaded there, rather than in a frame that reports. */
+export const rendersInDocument = (entry: IndexEntry, inDocument: boolean): boolean => inDocument && entry.isolate === undefined;
+
 /** `entry`'s instrument as `held` built it if nothing it was built from has changed, otherwise built anew. */
 function buildEntry(entry: IndexEntry, held: Built | undefined, answers: AnswerBook, states: EntryStates, inputs: InstrumentInputs): Built {
   const { frameUrl, globals, setup, hosts, onReady, request } = inputs;
   const ready = states.readies.get(entry.id);
-  const inDocument = inputs.inDocument && entry.isolate === undefined;
+  const inDocument = rendersInDocument(entry, inputs.inDocument);
   const had = states.loaded.get(entry.id);
   const fault = states.faults.get(entry.id);
-  const generation = states.generations.get(entry.file) ?? 0;
+  const generation = states.generations.get(entry.id) ?? 0;
   const revision = states.revisions.get(entry.id) ?? 0;
   const entryKey = stableStringify(entry);
   return held &&

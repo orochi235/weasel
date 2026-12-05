@@ -1,13 +1,20 @@
 import num from '@weasel-js/theme/numeric.module.css';
+import { stableStringify } from '@weasel-js/core';
 import type { Dossier, DossierArg } from './dossier';
 import { Description } from '../../frame/index/Description';
 
-/** A value as the dossier prints it: quoted strings, `—` for nothing. */
+/** A value as the dossier prints it: quoted strings, `—` for nothing, an object as JSON whatever it holds. */
 function printed(value: unknown): string {
   if (value === undefined || value === null) return '—';
   if (typeof value === 'string') return value === '' ? '""' : value;
   if (typeof value === 'function') return 'ƒ';
-  if (typeof value === 'object') return JSON.stringify(value);
+  if (typeof value === 'object') {
+    try {
+      return JSON.stringify(value, (_key, v: unknown) => (typeof v === 'bigint' ? `${v}n` : v));
+    } catch {
+      return stableStringify(value);
+    }
+  }
   return String(value);
 }
 

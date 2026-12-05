@@ -94,6 +94,26 @@ describe('TrialHost', () => {
     expect(rule).toContain('--fg-t-host: blue;');
   }, 20_000);
 
+  it('sends vars.set to the override rule in place after the setup replaces its cssVarsScope', async () => {
+    const frames = createTrialFrames();
+    const at = (cssVarsScope: string) => (
+      <TrialFramesContext.Provider value={frames}>
+        <TrialIdContext.Provider value="t1">
+          <TrialHost layout="padded" setup={{ cssVarsScope }} config={{}}>
+            {() => <p>Hi</p>}
+          </TrialHost>
+        </TrialIdContext.Provider>
+      </TrialFramesContext.Provider>
+    );
+    const { rerender } = render(at(':root'));
+    rerender(at('.story'));
+    act(() => frames.get('t1').send!({ type: 'vars.set', name: '--fg-t-host', value: 'blue' }));
+    const rules = Array.from(document.head.querySelectorAll('style[data-fg-overrides]'), (el) => el.textContent ?? '');
+    expect(rules).toHaveLength(1);
+    expect(rules[0]).toContain(':is(.story)');
+    expect(rules[0]).toContain('--fg-t-host: blue;');
+  }, 20_000);
+
   it('audits with the page-level rules off, since the story is one box on a page of many', async () => {
     const frames = createTrialFrames();
     const { container } = render(

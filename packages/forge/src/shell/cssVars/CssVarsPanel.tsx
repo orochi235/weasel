@@ -21,7 +21,7 @@ import { type Dispatch, type SetStateAction, useCallback, useContext, useMemo, u
 import { getOwn } from '@weasel-js/registry';
 import type { StoryGlobals } from '../../protocol/messages';
 import { effectiveGlobals, GLOBALS_KEY } from '../globals';
-import { StoryGlobalsContext } from '../StoryGlobalsContext';
+import { GlobalDeclarationsContext, StoryGlobalsContext } from '../StoryGlobalsContext';
 import { useTrialFrame, varsReported } from '../trialFrames';
 import { type ShowToken, useRevealToken } from './reveal';
 import { SectionJump } from './SectionJump';
@@ -237,6 +237,7 @@ function SaveRow({ pending, saving, notice, onSave }: SaveRowProps) {
 function FocusedCssVars() {
   const { focusedTrialId, trials, instruments } = useLabContext();
   const labGlobals = useContext(StoryGlobalsContext);
+  const declarations = useContext(GlobalDeclarationsContext);
   const record = trials.find((trial) => trial.id === focusedTrialId);
   if (!record) return null;
   const pins = (record.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY];
@@ -245,7 +246,7 @@ function FocusedCssVars() {
     <section className="fg-css-vars-focus" aria-label="CSS Vars">
       <p className="fg-css-vars__trial">{record.title ?? instrument?.title ?? record.instrumentName}</p>
       <TrialIdContext.Provider value={record.id}>
-        <CssVarsPanel globals={effectiveGlobals(labGlobals, pins)} />
+        <CssVarsPanel globals={effectiveGlobals(labGlobals, pins, declarations)} />
       </TrialIdContext.Provider>
     </section>
   );

@@ -1,4 +1,5 @@
 import { type ConfigBranch, type ConfigNode, f } from '@weasel-js/labkit/config';
+import { pref } from '@weasel-js/prefs-schema';
 import { describe, expect, it } from 'vitest';
 import {
   effectiveGlobals,
@@ -60,12 +61,51 @@ describe('labGlobals', () => {
   });
 });
 
+describe('labGlobals over globals whose `shows` depend on each other', () => {
+  const pairs = (...values: string[]) => values.map((value) => ({ value, label: value }));
+  const chained: GlobalDeclarations = {
+    preset: { label: 'Preset', default: 'phone', options: pairs('phone', 'desk') },
+    display: {
+      label: 'Display',
+      default: 'lcd',
+      options: pairs('oled', 'lcd'),
+      shows: (value, globals) => globals.preset === 'phone' || value === 'lcd',
+    },
+    hdr: {
+      label: 'HDR',
+      default: 'sdr',
+      options: pairs('hdr', 'sdr'),
+      shows: (value, globals) => globals.display === 'oled' || value === 'sdr',
+    },
+  };
+
+  it('asks a later `shows` with the value an earlier global fell back to', () => {
+    const values = labGlobals(chained, { preset: 'desk', display: 'oled', hdr: 'hdr' });
+    expect(values).toEqual({ preset: 'desk', display: 'lcd', hdr: 'sdr' });
+  });
+
+  it('applies only values the toolbar and menu offer at those same values', () => {
+    const values = labGlobals(chained, { preset: 'desk', display: 'oled', hdr: 'hdr' });
+    for (const [key, declaration] of Object.entries(chained)) {
+      expect(labOptions(declaration, values).map((option) => option.value)).toContain(values[key]);
+    }
+  });
+
+  it('keeps the stored choice once the global it hangs on shows it again', () => {
+    expect(labGlobals(chained, { preset: 'phone', display: 'oled', hdr: 'hdr' })).toEqual({ preset: 'phone', display: 'oled', hdr: 'hdr' });
+  });
+});
+
 describe('effectiveGlobals', () => {
   const lab = { mode: 'auto', font: 'oswald' };
 
   it('is the lab’s values when the trial pins nothing', () => {
     expect(effectiveGlobals(lab, undefined)).toBe(lab);
     expect(effectiveGlobals(lab, { mode: 'lab', font: 'lab' })).toBe(lab);
+  });
+
+  it('lets a pin whose value its declaration no longer offers follow the lab', () => {
+    expect(effectiveGlobals(lab, { mode: 'sepia', font: 'inter' }, declarations)).toEqual({ mode: 'auto', font: 'inter' });
   });
 
   it('lets a pinned value win over the lab’s, leaving the rest following the lab', () => {
@@ -88,6 +128,19 @@ describe('storyConfig', () => {
     const previous = storyConfig({ label: 'hi', grid: inner, $globals: { mode: 'lab' } });
     expect(storyConfig({ label: 'hi', grid: inner, $globals: { mode: 'dark' } }, previous)).toBe(previous);
     expect(storyConfig({ label: 'bye', grid: inner, $globals: { mode: 'dark' } }, previous)).toEqual({ label: 'bye', grid: inner });
+  });
+
+  it('returns a new story config when its own keys change, though each reads undefined', () => {
+    const previous = storyConfig({ a: undefined, $globals: {} });
+    const next = storyConfig({ b: undefined, $globals: {} }, previous);
+    expect(next).not.toBe(previous);
+    expect(Object.keys(next as object)).toEqual(['b']);
+  });
+
+  it('keeps the previous story config over a NaN arg, and tells 0 from -0', () => {
+    const previous = storyConfig({ n: Number.NaN, z: 0, $globals: {} });
+    expect(storyConfig({ n: Number.NaN, z: 0, $globals: { mode: 'dark' } }, previous)).toBe(previous);
+    expect(storyConfig({ n: Number.NaN, z: -0, $globals: {} }, previous)).not.toBe(previous);
   });
 
   it('strips a playhead an older forge kept in the config, and a change to it alone is no change', () => {
@@ -127,6 +180,18 @@ describe('withGlobals', () => {
       { value: 'lab', label: 'Lab' },
       ...declarations.mode!.options,
     ]);
+  });
+});
+
+describe('withGlobals over a schema with more than nodes', () => {
+  it('keeps what the schema is drawn over, what it admits, and its own starting config', () => {
+    const over = pref.group('Prefs', { accent: pref.string('Accent', 'teal') });
+    const base = f.schema({ label: f.string('hi') }, { over }).admits('doc');
+    const schema = { ...base, defaults: () => ({ label: 'custom' }) };
+    const out = withGlobals(schema, declarations);
+    expect(out.over).toBe(over);
+    expect(out.admitted).toEqual(['doc']);
+    expect(out.defaults()).toEqual({ label: 'custom', $globals: { mode: 'lab', font: 'lab' } });
   });
 });
 
@@ -172,6 +237,18 @@ describe('a global that follows the app', () => {
     };
     expect(labGlobals(screens, { mode: FOLLOW_APP, screen: 'oled' }, { mode: 'dark' })).toEqual({ mode: FOLLOW_APP, screen: 'oled' });
     expect(labGlobals(screens, { mode: FOLLOW_APP, screen: 'oled' }, { mode: 'light' }).screen).toBe('lcd');
+  });
+
+  it('falls back to App when no explicit option is shown and enabled', () => {
+    const only: GlobalDeclarations = {
+      mode: {
+        ...following.mode!,
+        options: following.mode!.options.map((o) => (o.value === 'dark' ? o : { ...o, disabled: true })),
+        shows: (value) => value !== 'dark',
+      },
+    };
+    expect(labGlobals(only, { mode: 'dark' }).mode).toBe(FOLLOW_APP);
+    expect(labGlobals(declarations, { mode: 'dark' }).mode).toBe('dark');
   });
 
   it('resolves App to what the app’s chrome says, leaving every other value alone', () => {

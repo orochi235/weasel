@@ -18,7 +18,12 @@ describe('resolveMode', () => {
 });
 
 describe('followScheme', () => {
-  const target = (root: HTMLElement) => ({ root, scope: `#${root.id}`, style: () => {} });
+  const target = (root: HTMLElement) => ({ root, scope: `#${root.id}`, style: () => {}, onDispose: () => {} });
+  /** A target as forge makes one: `dispose` runs what was handed to its `onDispose`. */
+  const createGlobalsTarget = (root: HTMLElement, scope: string) => {
+    const undos: (() => void)[] = [];
+    return { root, scope, style: () => {}, onDispose: (undo: () => void) => undos.push(undo), dispose: () => undos.forEach((u) => u()) };
+  };
 
   it('applies with the resolved mode, and applies the last globals again when the OS scheme changes', () => {
     const flip = stubColorScheme('light');
@@ -107,6 +112,39 @@ describe('followScheme', () => {
     root.remove();
     flip('dark');
     expect(flip.listeners.size).toBe(0);
+  });
+
+  it('forgets a root, undoing its last apply and letting go of the OS listener, once forge disposes its target', () => {
+    const flip = stubColorScheme('light');
+    const undo = vi.fn();
+    const apply = vi.fn(() => undo);
+    const root = document.createElement('div');
+    document.body.append(root);
+    const applyGlobals = followScheme(apply);
+    const t = createGlobalsTarget(root, '#r');
+    applyGlobals({ mode: 'auto' }, t);
+    applyGlobals({ mode: 'dark' }, t);
+    expect(flip.listeners.size).toBe(1);
+    t.dispose();
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(flip.listeners.size).toBe(0);
+    apply.mockClear();
+    flip('dark');
+    expect(apply).not.toHaveBeenCalled();
+    root.remove();
+  });
+
+  it('keeps following a root whose disposed target another has replaced', () => {
+    const flip = stubColorScheme('light');
+    const root = document.createElement('div');
+    document.body.append(root);
+    const applyGlobals = followScheme(vi.fn());
+    const first = createGlobalsTarget(root, '#r');
+    applyGlobals({ mode: 'auto' }, first);
+    applyGlobals({ mode: 'auto' }, createGlobalsTarget(root, '#r'));
+    first.dispose();
+    expect(flip.listeners.size).toBe(1);
+    root.remove();
   });
 
   it('resolves auto to dark with no matchMedia, as the theme does', () => {

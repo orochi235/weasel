@@ -108,7 +108,7 @@ export function describeComparison(c: ForgeComparison, declarations: GlobalDecla
  */
 export function describeLens(c: ForgeComparison, lab: LabConditions, trialConfig: unknown, pixels: boolean): string {
   const pins = (trialConfig as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY];
-  const base = effectiveGlobals(lab.labValues, pins);
+  const base = effectiveGlobals(lab.labValues, pins, lab.declarations);
   return describeComparison(c, lab.declarations, { base, ctx: resolveContextOf(lab), pixels });
 }
 

@@ -4742,3 +4742,19 @@ Calls the lanes made without a ruling:
   and is drawn on top of them. A repeat or wallpaper with a zero spacing has its step or row handle on the center, so
   that handle cannot be pressed from the guide until its spacing is set some other way; a short spacing is reached by
   zooming in. Before, the step took the tie and the center could not be moved.
+
+## Audit scour fix 221 (2026-12-05): forge's story shell
+
+- 2026-12-05 (the fixer's call): a global that follows the app falls back to App only when no explicit option is
+  shown and enabled. While one is, its stored choice falls back to the nearest one, as before; App is never a
+  candidate for "nearest".
+- 2026-12-05 (the fixer's call): a resolution of the lab's globals whose `shows` never settles stops after one pass
+  per declaration more than there are declarations, keeping the values that pass left.
+- 2026-12-05 (the fixer's call): moving focus to another trial of the same story resets an open issue draft rather
+  than carrying it along; the Issues list is kept. The report form asks for a screenshot alone, "Take a screenshot of
+  the trial to paste.", on a trial that takes no marks.
+- 2026-12-05 (the fixer's call): a report opens GitHub without `noopener`, under which `window.open` answers null
+  whether or not the tab opened, and sets the new tab's `opener` to null itself, so a blocked tab can be told apart.
+- 2026-12-05 (the fixer's call): Get Info prints a bigint inside an object arg as `"1n"`, and an object JSON cannot
+  write (one that holds itself) as `stableStringify` writes it. It decides which args show by the trial's stored
+  config and prints their values from the config with its unpinned paths resolved; `enableIf` is not consulted.

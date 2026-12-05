@@ -58,7 +58,9 @@ The vite plugin takes two optional config modules:
   `preview`, and `prepare`, awaited before a story first renders, which is
   where to import what only some stories need. `applyGlobals` is handed a
   target: its `root`, a `scope` selector matching only that root, and
-  `style(css)` for a rule that should reach that story alone. In a
+  `style(css)` for a rule that should reach that story alone, which forge
+  removes when it is done with the target, and `onDispose(undo)` for what
+  `applyGlobals` did to `root` itself, run at that point too. In a
   development build every story's canvases register with the devtools hook,
   as in any `<Lab>`; `devtools: false` turns that off, and `true` keeps it in
   production.

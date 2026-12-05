@@ -18,6 +18,13 @@ describe('IssuesPanel', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
   });
 
+  it('keeps an issue whose date cannot be read, its link in place and no date beside it', () => {
+    renderWithIcons(<IssuesPanel component="Slider" storyId="slider--basic" issues={[{ ...ISSUES[0]!, opened: '' }]} />);
+    expect(screen.getByRole('link', { name: /Thumb drifts off the track/ })).toBeTruthy();
+    expect(document.querySelector('time')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Report an issue…' })).toBeTruthy();
+  });
+
   it('links to the rest of the open issues when its host lists only some', () => {
     const more = 'https://github.com/acme/widgets/issues?q=label%3Aforge%3ASlider';
     renderWithIcons(<IssuesPanel component="Slider" storyId="slider--basic" issues={ISSUES} moreHref={more} />);
@@ -34,7 +41,7 @@ describe('IssuesPanel', () => {
   });
 
   it('hands a report to its host and closes the form', () => {
-    const onReport = vi.fn();
+    const onReport = vi.fn(() => undefined);
     renderWithIcons(<IssuesPanel component="Slider" storyId="slider--basic" issues={[]} onReport={onReport} />);
     fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
     const report = screen.getByRole('button', { name: 'Report' });
@@ -50,6 +57,16 @@ describe('IssuesPanel', () => {
     });
     expect(screen.queryByLabelText('Title')).toBeNull();
     expect(screen.getByRole('button', { name: 'Report an issue…' })).toBeTruthy();
+  });
+
+  it('keeps the draft open with a link to the report when its host could not open it', () => {
+    const href = 'https://github.com/acme/widgets/issues/new?title=Thumb';
+    renderWithIcons(<IssuesPanel component="Slider" storyId="slider--basic" issues={[]} onReport={() => href} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Report' }));
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Thumb drifts');
+    expect(screen.getByRole('link', { name: 'Open the report on GitHub' }).getAttribute('href')).toBe(href);
   });
 
   it('holds the lab’s marks on while a report is open', () => {

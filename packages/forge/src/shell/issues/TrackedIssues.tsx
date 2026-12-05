@@ -3,7 +3,7 @@ import type { ConfigSchema } from '@weasel-js/labkit/config';
 import { useContext, useEffect, useState } from 'react';
 import type { ForgeIssue, IssuesAnswer } from '../../vite/issues/answer';
 import { effectiveGlobals, GLOBALS_KEY } from '../globals';
-import { StoryGlobalsContext } from '../StoryGlobalsContext';
+import { GlobalDeclarationsContext, StoryGlobalsContext } from '../StoryGlobalsContext';
 import { IssuesPanel } from './IssuesPanel';
 import { fetchIssues, type IssueReport, newIssueUrl, reopenLink } from './tracker';
 import { messageOf } from '../../messageOf';
@@ -22,12 +22,26 @@ const NO_KNOBS: Pick<ConfigSchema<unknown>, 'nodes'> = { nodes: {} };
 
 /**
  * The Issues panel for one story, connected to the dev server at `base`: it lists the component's issues through
- * the server, and Report opens GitHub's new-issue page for the checkout's repository with a link reopening the
- * focused trial as it stands.
+ * the server, and Report opens GitHub's new-issue page for the checkout's repository with a link reopening the trial
+ * `trialId` as it stands. A report's draft belongs to that trial: another one starts afresh.
  */
-export function TrackedIssues({ base, storyId, component }: { base: string; storyId: string; component: string }) {
+export function TrackedIssues({
+  base,
+  storyId,
+  trialId,
+  component,
+  marks = false,
+}: {
+  base: string;
+  storyId: string;
+  trialId: string;
+  component: string;
+  /** Whether the trial takes marks. */
+  marks?: boolean;
+}) {
   const lab = useLabContext();
   const labGlobals = useContext(StoryGlobalsContext);
+  const declarations = useContext(GlobalDeclarationsContext);
   const [answer, setAnswer] = useState<IssuesAnswer | null>(null);
   const [listing, setListing] = useState<Listing>({ note: 'Listing issues…' });
   useEffect(() => {
@@ -44,22 +58,29 @@ export function TrackedIssues({ base, storyId, component }: { base: string; stor
     return () => abort.abort();
   }, [base, component]);
 
-  const report = (made: IssueReport) => {
-    if (!answer?.repo) return;
-    const trial = lab.trials.find((t) => t.id === lab.focusedTrialId);
+  const report = (made: IssueReport): string | undefined => {
+    if (!answer?.repo) return undefined;
+    const trial = lab.trials.find((t) => t.id === trialId);
     const config = (trial?.config ?? null) as Record<string, unknown> | null;
     const schema = lab.instruments.find((instrument) => instrument.name === storyId)?.config as
       | ConfigSchema<unknown>
       | undefined;
-    const globals = effectiveGlobals(labGlobals, config?.[GLOBALS_KEY]);
+    const globals = effectiveGlobals(labGlobals, config?.[GLOBALS_KEY], declarations);
     const page = `${location.origin}${location.pathname}${location.search}`;
     const link = reopenLink(page, storyId, schema ?? NO_KNOBS, config, globals);
-    window.open(newIssueUrl(answer.repo, made, { link, branch: answer.branch, commit: answer.commit }), '_blank', 'noopener');
+    const href = newIssueUrl(answer.repo, made, { link, branch: answer.branch, commit: answer.commit });
+    // Not `noopener`, under which `open` answers null whether or not the tab opened: it is cut loose here instead.
+    const tab = window.open(href, '_blank');
+    if (!tab) return href;
+    tab.opener = null;
+    return undefined;
   };
 
   return (
     <IssuesPanel
+      key={trialId}
       component={component}
+      marks={marks}
       storyId={storyId}
       {...('issues' in listing
         ? { issues: listing.issues, ...(listing.more ? { moreHref: listing.more } : {}) }
