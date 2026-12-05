@@ -915,6 +915,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   A `spacing` of `Infinity` is the limit of a huge one: one copy on an open path no longer than the shape is wide,
   none round a closed one. An even spread of copies wider than its open path stacks every copy at the path's
   middle, where it laid them in reverse.
+- 2026-12-05 (the fixer's call, scour fix 224): a lone copy wider than its open path sits at the path's middle too,
+  where it was laid from the start and hung off the end; and a run cut at `MAX_COPIES` keeps its first copies where
+  the uncut run puts them under any `align`, as its warning says, rather than aligning the cut run afresh.
 - 2026-12-05 (my call, scour fix 220): `fitCubicWithTangents` throws a `RangeError` for no samples, which left its
   control points undefined, and for a `passes` that is not a whole number of at least 0, where `Infinity` refined
   forever.

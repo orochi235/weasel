@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder } from './builder';
 import { pathToAnchors, type PenAnchor } from './anchors';
+import { pathFromD } from './pathFromD';
 import { editAnchorSetTracked } from './anchorOrigins';
 import { remapAnchorValues } from './anchorValues';
 import type { AnchorSet } from './anchorEdits';
@@ -107,5 +108,25 @@ describe('directionMarks on a cubic standing still at its middle', () => {
       closed: [false],
     };
     expect(directionMarks(set)).toEqual([{ x: 7.5, y: 0, dx: -1, dy: 0, sub: 0 }]);
+  });
+});
+
+describe('directionMarks on a one-anchor loop', () => {
+  it('marks the cubic that loops back to the anchor', () => {
+    const [mark] = directionMarks(pathToAnchors(pathFromD('M0 0 C0 30 30 30 0 0 Z')));
+    expect(mark).toMatchObject({ y: 22.5, dx: 1, sub: 0 });
+    expect(mark!.x).toBeCloseTo(11.25);
+    expect(mark!.dy).toBeCloseTo(0);
+  });
+});
+
+describe('directionMarks at small scales', () => {
+  it('marks a line far shorter than a unit', () => {
+    const set: AnchorSet = { anchors: [[{ x: 0, y: 0 }, { x: 1e-10, y: 0 }]], closed: [false] };
+    expect(directionMarks(set)).toEqual([{ x: 5e-11, y: 0, dx: 1, dy: 0, sub: 0 }]);
+  });
+
+  it('still gives none to a segment of no length', () => {
+    expect(directionMarks({ anchors: [[{ x: 3, y: 3 }, { x: 3, y: 3 }]], closed: [false] })).toEqual([]);
   });
 });

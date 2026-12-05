@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder } from './builder';
 import { pathToAnchors } from './anchors';
+import { pathFromD } from './pathFromD';
 import { cubicPointAt } from './cubicMath';
 import { convertSegments, isSegmentStraight, segmentsBetweenAnchors } from './segmentType';
 
@@ -58,5 +59,15 @@ describe('segmentsBetweenAnchors on a closed moveto', () => {
   it('names no segment for a lone anchor closed on itself', () => {
     const set = { anchors: [[{ x: 5, y: 5 }]], closed: [true] };
     expect(segmentsBetweenAnchors(set, [0])).toEqual([]);
+  });
+});
+
+describe('a one-anchor loop', () => {
+  it('names its looping segment, which converts to a line', () => {
+    const set = pathToAnchors(pathFromD('M0 0 C0 30 30 30 0 0 Z'));
+    expect(segmentsBetweenAnchors(set, [0])).toEqual([{ sub: 0, segIdx: 0 }]);
+    expect(isSegmentStraight(set, { sub: 0, segIdx: 0 })).toBe(false);
+    expect(convertSegments(set, [{ sub: 0, segIdx: 0 }], 'line')).toBe(true);
+    expect(set.anchors[0]).toEqual([{ x: 0, y: 0 }]);
   });
 });

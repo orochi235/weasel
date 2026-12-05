@@ -19,7 +19,7 @@ export interface RepeatAlongPathOptions {
    * How many copies. With no `spacing`, or 0, they spread evenly over the whole
    * path — the first starting at its start and the last ending at its end on
    * an open one, evenly round a closed one — and the default is 5; copies wider
-   * than an open path all sit at its middle. With a `spacing`, it caps the run;
+   * than an open path, a lone one included, all sit at its middle. With a `spacing`, it caps the run;
    * unset, as many as fit. A count that is not a finite number counts as
    * unset. At most {@link MAX_COPIES} are placed, with a warning past it.
    */
@@ -53,12 +53,14 @@ export function stationsAlongPath(path: Path, opts: RepeatAlongPathOptions = {},
   const shape = pathShape(path, opts.flattenTolerance === undefined ? {} : { flattenTolerance: opts.flattenTolerance });
   if (shape === null) return [];
   const { length: L, closed } = shape;
-  const { n, gap, stacked } = layout(L, closed, Math.max(size, 0), opts);
+  const { n, gap, stacked, lead } = layout(L, closed, Math.max(size, 0), opts);
   if (n === 0) return [];
   const align = stacked ? 'center' : opts.align ?? 'start';
   const at = align === 'start' ? 0 : align === 'end' ? L : L / 2;
   const run = trackRun(shape, 0, 1, { side: 'path' });
-  const places = placeAlongRun(run, new Array<number>(n).fill(size), { gap, align, at, offset: -(opts.offset ?? 0), wrap: closed });
+  // A capped run keeps its first copies where the whole run would have put them, so it is laid from its start.
+  const placing = lead === undefined ? { align, at } : { align: 'start' as const, at: at - lead };
+  const places = placeAlongRun(run, new Array<number>(n).fill(size), { gap, ...placing, offset: -(opts.offset ?? 0), wrap: closed });
   return places.filter((p) => p.clipped !== 'past').map(({ point, tangent, center }) => ({
     point,
     angle: Math.atan2(tangent.y, tangent.x),
@@ -71,12 +73,18 @@ export function stationsAlongPath(path: Path, opts: RepeatAlongPathOptions = {},
 export const MAX_COPIES = 100_000;
 
 /** How many copies `size` long go on a path `L` long, the gap between each
- *  two, and whether an even spread is stacked at the middle, being wider than the path. */
-function layout(L: number, closed: boolean, size: number, opts: RepeatAlongPathOptions): { n: number; gap: number; stacked: boolean } {
+ *  two, and whether an even spread is stacked at the middle, being wider than the path.
+ *  A run cut at {@link MAX_COPIES} also says how far its align point sits past its start, uncut. */
+function layout(
+  L: number, closed: boolean, size: number, opts: RepeatAlongPathOptions,
+): { n: number; gap: number; stacked: boolean; lead?: number } {
   const { n, gap, stacked = false } = uncapped(L, closed, size, opts);
   if (n <= MAX_COPIES) return { n, gap, stacked };
   console.warn(`stationsAlongPath: ${n} copies is past the ${MAX_COPIES} it places; placing the first ${MAX_COPIES}`);
-  return { n: MAX_COPIES, gap, stacked };
+  if (stacked) return { n: MAX_COPIES, gap, stacked };
+  const align = opts.align ?? 'start';
+  const whole = n * size + (n - 1) * gap;
+  return { n: MAX_COPIES, gap, stacked, lead: align === 'start' ? 0 : align === 'end' ? whole : whole / 2 };
 }
 
 function uncapped(L: number, closed: boolean, size: number, opts: RepeatAlongPathOptions): { n: number; gap: number; stacked?: boolean } {
@@ -85,7 +93,7 @@ function uncapped(L: number, closed: boolean, size: number, opts: RepeatAlongPat
   if (spacing === undefined || !(spacing > 0)) {
     const n = Math.max(Math.floor(count ?? 5), 0);
     if (closed) return { n, gap: n > 0 ? L / n - size : 0 };
-    if (n > 1 && size > L) return { n, gap: -size, stacked: true };
+    if (n > 0 && size > L) return { n, gap: -size, stacked: true };
     return { n, gap: n > 1 ? (L - n * size) / (n - 1) : 0 };
   }
   const hair = 1e-9 * Math.max(1, L);

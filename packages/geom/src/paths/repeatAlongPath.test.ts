@@ -73,6 +73,26 @@ describe('stationsAlongPath', () => {
     expect(stationsAlongPath(short, { count: 2 }, 20).map((s) => s.distance)).toEqual([5, 5]);
   });
 
+  it('centers a lone copy wider than an open path at its middle', () => {
+    const short = linePath({ x: 0, y: 0 }, { x: 10, y: 0 });
+    expect(stationsAlongPath(short, { count: 1 }, 20).map((s) => s.distance)).toEqual([5]);
+  });
+
+  it('keeps a capped run\'s first copies where the whole run puts them, whatever its alignment', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      // 200,001 stations fill the line exactly, so each alignment lays them from 0.
+      for (const align of ['start', 'center', 'end'] as const) {
+        const stations = at({ spacing: 0.0005, align });
+        expect(stations).toHaveLength(MAX_COPIES);
+        expect(stations[0]).toBeCloseTo(0, 6);
+        expect(stations[1]).toBeCloseTo(0.0005, 6);
+      }
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('reports the heading', () => {
     const [s] = stationsAlongPath(linePath({ x: 0, y: 0 }, { x: 0, y: 10 }), { count: 1 });
     expect(s!.angle).toBeCloseTo(Math.PI / 2);

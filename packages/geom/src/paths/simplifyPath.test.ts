@@ -3,6 +3,7 @@ import { PathBuilder } from './builder';
 import { pathToAnchors, type PenAnchor } from './anchors';
 import { cubicPointAt } from './cubicMath';
 import { simplifyPath } from './simplifyPath';
+import { pathFromD } from './pathFromD';
 import type { PolygonPath } from '../path';
 
 /** A closed polygon of `n` vertices on a circle of radius `r`. */
@@ -167,5 +168,21 @@ describe('simplifyPath', () => {
     for (const cornerAngle of [0.7, 2]) {
       expect(anchorsOf(simplifyPath(path, 0.5, { cornerAngle }))[0]).toHaveLength(3);
     }
+  });
+});
+
+describe('simplifyPath at a coincident open end', () => {
+  const spec = { shape: 'round', radius: 0 } as const;
+  const withCorners = (d: string, corners: ({ shape: 'round'; radius: number } | null)[]): PolygonPath =>
+    ({ ...(pathFromD(d) as PolygonPath), corners });
+
+  it('keeps the open start\'s corner setting when the anchor after it sits on it', () => {
+    const out = simplifyPath(withCorners('M0 0 L0 0 L10 0', [spec, null]), 0.5);
+    expect(pathToAnchors(out).anchors[0]![0]!.corner).toEqual(spec);
+  });
+
+  it('keeps the open end\'s corner setting when the anchor before it sits on it', () => {
+    const out = simplifyPath(withCorners('M0 0 L10 0 L10 0', [null, null, spec]), 0.5);
+    expect(pathToAnchors(out).anchors[0]!.at(-1)!.corner).toEqual(spec);
   });
 });

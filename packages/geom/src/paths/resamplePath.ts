@@ -4,7 +4,7 @@
  */
 import type { PolygonPath } from '../path';
 import { nearestOnCubic, nearestOnSegment } from '../nearest';
-import { anchorsToPath, isAnchorSmooth, pathToAnchors, type PenAnchor } from './anchors';
+import { anchorsToPath, isAnchorSmooth, isOneAnchorLoop, pathToAnchors, type PenAnchor } from './anchors';
 import { fitTolerance, keepCorner } from './fitRun';
 import { arcRun, type ArcRun } from './arcRun';
 import { lerp } from '../scalar';
@@ -56,11 +56,12 @@ export function resamplePath(path: PolygonPath, opts: ResamplePathOptions = {}):
   const tol = fitTolerance(opts.tolerance);
   const fixedBySub = anchors.map((sub, s) => fixedAnchors(sub, closed[s], keepCorners));
   const spansBySub = anchors.map((sub, s) => spansOf(sub, closed[s], fixedBySub[s]));
-  allocate(spansBySub, fixedBySub, opts, anchors, closed);
+  const segmented = anchors.map((sub, s) => hasSegment(sub, closed[s]));
+  allocate(spansBySub, fixedBySub, opts, anchors, closed, segmented);
 
   const out: PenAnchor[][] = [];
   anchors.forEach((sub, s) => {
-    if (sub.length < 2) {
+    if (!segmented[s]) {
       out.push(sub);
       return;
     }
@@ -91,8 +92,11 @@ function fixedAnchors(sub: readonly PenAnchor[], closed: boolean, keepCorners: b
   return [...fixed].sort((a, b) => a - b);
 }
 
+/** Whether `sub` has a segment to resample: two anchors, or one looping back to itself. */
+const hasSegment = (sub: readonly PenAnchor[], closed: boolean): boolean => sub.length > 1 || isOneAnchorLoop(sub, closed);
+
 function spansOf(sub: readonly PenAnchor[], closed: boolean, fixed: number[]): Span[] {
-  if (sub.length < 2) return [];
+  if (!hasSegment(sub, closed)) return [];
   const stops = closed ? [...fixed, fixed[0] + sub.length] : fixed;
   const spans: Span[] = [];
   for (let k = 0; k + 1 < stops.length; k++) spans.push({ run: arcRun(sub, stops[k], stops[k + 1]), pieces: 1 });
@@ -100,12 +104,14 @@ function spansOf(sub: readonly PenAnchor[], closed: boolean, fixed: number[]): S
 }
 
 /** How many equal pieces each span is cut into. */
-function allocate(spansBySub: Span[][], fixedBySub: number[][], opts: ResamplePathOptions, anchors: PenAnchor[][], closed: boolean[]): void {
+function allocate(
+  spansBySub: Span[][], fixedBySub: number[][], opts: ResamplePathOptions, anchors: PenAnchor[][], closed: boolean[], segmented: boolean[],
+): void {
   const spans = spansBySub.flat();
   let asked = opts.count;
   if (opts.spacing !== undefined && opts.spacing > 0) {
     const pieces = spansBySub.map((sub) => sub.map((span) => Math.max(1, Math.round(span.run.length / opts.spacing!))));
-    if (anchorsPlaced(pieces, anchors, closed) <= MAX_ANCHORS) {
+    if (anchorsPlaced(pieces, anchors, closed, segmented) <= MAX_ANCHORS) {
       spansBySub.forEach((sub, s) => sub.forEach((span, k) => { span.pieces = pieces[s][k]; }));
       return;
     }
@@ -115,7 +121,7 @@ function allocate(spansBySub: Span[][], fixedBySub: number[][], opts: ResamplePa
     Number.isFinite(asked) ? Math.floor(asked!) : anchors.reduce((n, sub) => n + sub.length, 0),
     MAX_ANCHORS,
   );
-  const fixedCount = fixedBySub.reduce((n, f, s) => n + (anchors[s].length < 2 ? anchors[s].length : f.length), 0);
+  const fixedCount = fixedBySub.reduce((n, f, s) => n + (segmented[s] ? f.length : anchors[s].length), 0);
   const free = count - fixedCount;
   const total = spans.reduce((n, span) => n + span.run.length, 0);
   if (free <= 0 || total === 0) return;
@@ -131,9 +137,9 @@ function allocate(spansBySub: Span[][], fixedBySub: number[][], opts: ResamplePa
 /** How many anchors cutting each subpath's spans into `pieces` writes: a
  *  closed subpath one per piece, an open one a piece more, and a subpath too
  *  short to resample its own. */
-function anchorsPlaced(pieces: number[][], anchors: PenAnchor[][], closed: boolean[]): number {
+function anchorsPlaced(pieces: number[][], anchors: PenAnchor[][], closed: boolean[], segmented: boolean[]): number {
   return anchors.reduce((n, sub, s) => {
-    if (sub.length < 2) return n + sub.length;
+    if (!segmented[s]) return n + sub.length;
     return n + pieces[s].reduce((m, k) => m + k, 0) + (closed[s] ? 0 : 1);
   }, 0);
 }

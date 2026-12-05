@@ -255,9 +255,16 @@ export function countPathAnchors(path: Path): number {
   return n;
 }
 
+/** Whether `sub` is a closed loop of one anchor with a handle: a curve from
+ *  that anchor back to itself, its one segment. With no handle it has none. */
+export function isOneAnchorLoop(sub: readonly PenAnchor[], closed: boolean | undefined): boolean {
+  return sub.length === 1 && closed === true && Boolean(sub[0].inHandle || sub[0].outHandle);
+}
+
 /** The segment `(sub, segIdx)` as its two end anchors, or null when it
  *  doesn't exist. `segIdx === sub.length - 1` names a closed subpath's
- *  closing segment, which runs from the last anchor back to the first. */
+ *  closing segment, which runs from the last anchor back to the first; on a
+ *  {@link isOneAnchorLoop} both ends are that one anchor. */
 export function segmentEnds(
   anchors: readonly PenAnchor[][],
   closed: readonly boolean[] | undefined,
@@ -267,7 +274,7 @@ export function segmentEnds(
   const s = anchors[sub];
   if (!s || !Number.isInteger(segIdx) || segIdx < 0) return null;
   if (segIdx + 1 < s.length) return { a: s[segIdx], b: s[segIdx + 1] };
-  if (closed?.[sub] && s.length > 1 && segIdx === s.length - 1) return { a: s[segIdx], b: s[0] };
+  if (closed?.[sub] && (s.length > 1 || isOneAnchorLoop(s, true)) && segIdx === s.length - 1) return { a: s[segIdx], b: s[0] };
   return null;
 }
 

@@ -40,7 +40,8 @@ function speed(c: ArrayLike<number>, dim: number, t: number): number {
   return safeSquare(sum) ? Math.sqrt(sum) : norm(dim, (k) => velocity(c, dim, t, k));
 }
 
-const safeSquare = (sum: number): boolean => sum < SQUARE_MAX && (sum > SQUARE_MIN || sum === 0);
+/** A zero sum is not safe: squares that underflowed read 0 for a nonzero vector, so the scaled norm settles it. */
+const safeSquare = (sum: number): boolean => sum < SQUARE_MAX && sum > SQUARE_MIN;
 
 /** Squares within this range neither overflow nor lose their digits to underflow. */
 const SQUARE_MAX = 1e300, SQUARE_MIN = 1e-280;
