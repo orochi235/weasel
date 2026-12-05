@@ -128,7 +128,8 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
       highlighter.dispose();
       vars.dispose();
     };
-  }, [host, hostId, trialId, frames, copy, overridesRef, show]);
+    // `cssVarsScope` replaces the overrides `useHostConditions` holds, so the connection follows it to the new rule.
+  }, [host, hostId, trialId, frames, copy, overridesRef, show, setup.cssVarsScope]);
 
   useStoryHost(trialId, copy ? null : host, show);
   // The host is hidden until its first commit has painted with its fonts, so a new trial never shows a jump.
