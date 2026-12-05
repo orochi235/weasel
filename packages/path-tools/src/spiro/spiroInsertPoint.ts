@@ -50,7 +50,8 @@ function spiroInsertAt(deps: ActionDeps, x: number, y: number): SpiroInsertAt | 
   const first = contours.slice(0, hit.sub).reduce((n, c) => n + c.points.length, 0);
   const at = spiro.at.slice(first, first + points.length);
   let from = 0;
-  while (from + 1 < at.length && at[from + 1] <= flat) from++;
+  // A closed contour's last point may name its first anchor (`spiroToPath`), so stop where `at` falls back.
+  while (from + 1 < at.length && at[from] < at[from + 1] && at[from + 1] <= flat) from++;
   return { dep, contours, sub: hit.sub, slot: from + 1 };
 }
 

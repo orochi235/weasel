@@ -111,6 +111,24 @@ describe('spiroContoursOf', () => {
     });
   });
 
+  it('reads back a closed contour whose last point repeats its first, and the contour after it', () => {
+    const loop: SpiroContour = { points: pts('corner', [0, 0], [100, 0], [0, 0]), closed: true };
+    const { path, at } = spiroToPath([loop, wave()]);
+    const kinds = [...loop.points, ...wave().points].map((p) => p.kind);
+    const back = spiroContoursOf(path, kinds, at)!;
+    expect(back).not.toBeNull();
+    expect(back[0].closed).toBe(true);
+    expect(back[0].points.map((p) => [p.x, p.y])).toEqual([[0, 0], [100, 0], [0, 0]]);
+    expect(back[1].points).toHaveLength(wave().points.length);
+    expect(back[1].points[0].x).toBeCloseTo(0, 4);
+  });
+
+  it('declines an index that is not a whole number', () => {
+    const contour: SpiroContour = { points: pts('smooth', [0, 0], [50, 50], [100, 0]), closed: false };
+    const { path } = spiroToPath([contour]);
+    expect(spiroContoursOf(path, ['smooth', 'smooth'], [0, 1.5])).toBeNull();
+  });
+
   it('declines indexes that do not describe the path', () => {
     const contour = wave();
     const { path, at } = spiroToPath([contour]);

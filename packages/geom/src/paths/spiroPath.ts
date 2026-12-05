@@ -20,7 +20,8 @@ export interface SpiroContour {
 /** A spiro curve written as a cubic path, with the anchor each point became. */
 export interface SpiroPath {
   path: PolygonPath;
-  /** The flat anchor index of each point, in contour order. */
+  /** The flat anchor index of each point, in contour order. A closed contour's last
+   *  point that lands on its first, reached by a curve, names its first anchor. */
   at: number[];
 }
 
@@ -93,6 +94,15 @@ function contourAnchors(c: SpiroContour, tol: number): { anchors: PenAnchor[]; a
     });
   });
   if (arriving) anchors[0].inHandle = arriving;
+  // A closing point on the first one, reached by a curve, is read back folded into the
+  // first anchor (`pathToAnchors`): fold it here, and name the first anchor for it.
+  const last = anchors[anchors.length - 1];
+  if (c.closed && at.length > 1 && at[at.length - 1] === anchors.length - 1 && last.inHandle
+    && last.x === anchors[0].x && last.y === anchors[0].y) {
+    anchors.pop();
+    anchors[0].inHandle = last.inHandle;
+    at[at.length - 1] = 0;
+  }
   return { anchors, at };
 }
 
@@ -121,8 +131,8 @@ export function spiroToPath(contours: readonly SpiroContour[], options: SpiroToP
 /**
  * The spiro points `path` holds, given the kind of each and the anchor each
  * became. Null when `kinds` and `at` do not describe `path`: the counts
- * differ, an index is out of order or out of range, or a subpath does not
- * start on a point.
+ * differ, an index is not a whole number, out of order or out of range, or a
+ * subpath does not start on a point.
  */
 export function spiroContoursOf(
   path: PolygonPath,
@@ -139,7 +149,14 @@ export function spiroContoursOf(
     if (at[k] !== flat) return null;
     const points: SpiroPoint[] = [];
     while (k < at.length && at[k] < flat + sub.length) {
-      if (k > 0 && at[k] <= at[k - 1]) return null;
+      if (!Number.isInteger(at[k])) return null;
+      if (k > 0 && at[k] <= at[k - 1]) {
+        // A closed contour's last point on its first anchor (`spiroToPath`).
+        if (!(closed[s] && points.length > 1 && at[k] === flat)) return null;
+        points.push({ x: sub[0].x, y: sub[0].y, kind: kinds[k] });
+        k++;
+        break;
+      }
       const a = sub[at[k] - flat];
       points.push({ x: a.x, y: a.y, kind: kinds[k] });
       k++;
