@@ -594,6 +594,17 @@ renders in an iframe ("frame") instead; that path is frozen, kept for as long
 as any story needs it, and `check:forge-isolate` holds the count. It is the
 only story runner in the repo.
 
+- **(P3) [agent] A story frame's ready report can be dropped when it beats the workshop to an edit** (2026-12-05).
+  Guided fix 221 (scour forge.shell.info D23) has the story registry (`packages/forge/src/shell/useStoryRegistry.ts`)
+  drop a ready report on a reload of its entry. An isolated story's frame reloads itself on an edit, so if its new
+  ready report arrives before the workshop processes the same edit, the registry drops it and the schema stays
+  provisional until the next ready. Inferred from the code, not seen in a browser. Closes when a browser test edits an
+  isolated story and its schema settles, or the registry keys reports by load so order can't matter.
+
+- **(P3) [agent] forge's `hostConditions.ts` copies `@weasel-js/font`'s `cssString`** (2026-12-05). Guided fix 221
+  (D12) escapes quotes, backslashes and line breaks in a host id with a copy, since forge doesn't depend on font.
+  Closes when both import one escape from a package each already depends on.
+
 - **(P2) [human] Should a hash change to a forge story with no `t` take a paused playhead to its start?**
   (2026-11-30; scour area forge.timeline, D7.) Today `RoutePlayhead` leaves the clock where it stands, and
   `timeline.test.tsx` "leaves the clock alone when the hash holds none" holds that. The scour reads it as a bug:
