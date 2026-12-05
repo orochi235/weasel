@@ -1,0 +1,72 @@
+{
+ "run": 206,
+ "area": "quantity_4",
+ "commit": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-04T23:56:53.553Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "defects": [
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/quantity/src/scope.ts",
+      "packages/quantity/src/scaleBar.ts",
+      "packages/guides/src/grid/reading.ts",
+      "packages/guides/src/rulers/ticks.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/quantity/src/unitExpr.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/quantity/src/unitExpr.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D21",
+     "verdict": "not fixed",
+     "line": "[D21] (scour): not fixed (its fix c3163d519c was reverted before it landed)",
+     "sha": null
+    },
+    {
+     "id": "D26",
+     "verdict": "not fixed",
+     "line": "[D26] (scour): not fixed (its fix 5d245d0455 was reverted before it landed)",
+     "sha": null
+    },
+    {
+     "id": "D27",
+     "verdict": "not fixed",
+     "line": "[D27] (scour): not fixed (its fix 5d245d0455 was reverted before it landed)",
+     "sha": null
+    }
+   ],
+   "commits": 2,
+   "branch": "scour206-quantity_4-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 3.9550833333333335,
+   "guided": true
+  }
+ ]
+}

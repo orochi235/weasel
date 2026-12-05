@@ -4,8 +4,8 @@ Repeated blind reviews of the area `quantity_4` (7 files, 909 lines) at the froz
 `24267f500e`, with no fixes between them, from `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.22, or 40 occasions have run.
-Stopped: D21 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $1.62. `skulkr scour report quantity_4` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.23, or 40 occasions have run.
+Stopped: D21 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $1.61. `skulkr scour report quantity_4` rewrites this file from the ledger.
 
 ## Yield by occasion
 
