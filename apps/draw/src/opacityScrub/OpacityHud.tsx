@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import s from './OpacityHud.module.css';
 
 export interface OpacityHudProps {
@@ -7,10 +8,11 @@ export interface OpacityHudProps {
 
 /**
  * Transient chip rendered inside `.wd-canvas-host` while the opacity-scrub
- * session is active. Fades out when `percent` returns to null.
+ * session is active. Fades out, still reading the last percent, when `percent` returns to null.
  */
 export function OpacityHud({ percent }: OpacityHudProps) {
-  const display = percent ?? 0;
+  const [display, setDisplay] = useState(percent ?? 0);
+  if (percent !== null && percent !== display) setDisplay(percent);
   return (
     <div
       className={`${s.hud} ${percent === null ? s.hudHidden : s.hudVisible}`}
