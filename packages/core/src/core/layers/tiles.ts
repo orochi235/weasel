@@ -34,9 +34,11 @@ export interface TileOptions {
 
 /** What a canvas's tiled layers share: the frame budget and the GPU bound. */
 export interface TileBudgetOptions {
-  /** Milliseconds a frame may spend baking, shared by every tiled layer. Default 10. */
+  /** Milliseconds a frame may spend baking, shared by every tiled layer: the first bake of a frame runs
+   *  however long it takes. 0 pauses bakes, as `tiles: 0` does. Default 10. */
   ms?: number;
-  /** Tiles a frame may bake at most, which caps the GPU work a clock cannot see. Default 4. */
+  /** Tiles a frame may bake at most, which caps the GPU work a clock cannot see. 0 pauses bakes: what
+   *  is held still draws, and nothing missing is baked. Default 4. */
   tiles?: number;
   /** Bytes the canvas's tiled layers may hold together, each an equal part. Default 256 MiB. */
   bytes?: number;

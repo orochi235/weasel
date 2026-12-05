@@ -95,6 +95,17 @@ describe('a tiled layer', () => {
     }
   });
 
+  it('bakes nothing, and owes no frame for it, under a budget of no tiles or no time', () => {
+    for (const budget of [{ tiles: 0 }, { ms: 0 }]) {
+      const baker = fakeBaker();
+      const host = createTileHost(baker, budget, () => 0);
+      const layer = tiledLayer({ tilePx: 64, bounds: () => [0, 0, 2000, 2000] }, []);
+      for (let f = 0; f < 3; f++) frame(layer, host, { x: 0, y: 0, scale: { x: 1, y: 1 } });
+      expect(baker.baked).toBe(0);
+      expect(host.owesFrame()).toBe(false);
+    }
+  });
+
   it('draws an edit through its stale tile in place of that tile, so what moved does not show twice', () => {
     const host = createTileHost(fakeBaker(), { ms: Infinity, tiles: 100 }, () => 0);
     let pending: 'all' | [number, number, number, number][] = [];

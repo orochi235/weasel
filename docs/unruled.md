@@ -4758,3 +4758,9 @@ Calls the lanes made without a ruling:
 - 2026-12-05 (the fixer's call): Get Info prints a bigint inside an object arg as `"1n"`, and an object JSON cannot
   write (one that holds itself) as `stableStringify` writes it. It decides which args show by the trial's stored
   config and prints their values from the config with its unpinned paths resolved; `enableIf` is not consulted.
+
+## Audit scour fix 223 (2026-12-05): tiled layers
+
+- 2026-12-05 (the fixer's call): a tile budget of `tiles: 0` or `ms: 0` pauses bakes: nothing missing is baked, what
+  is held still draws, and a tile still wanted owes no frame while paused. Any other `ms` still lets the first bake of
+  a frame run however long it takes. Documenting a floor of one tile a frame was the alternative.

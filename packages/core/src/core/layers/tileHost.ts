@@ -66,6 +66,8 @@ export type { TileBaker } from './tileSplit';
 export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {}, clock: () => number = () => performance.now()): TileHost {
   const layers = new Map<string, LayerTiles>();
   const share = { ...DEFAULT_TILE_BUDGET, ...budget };
+  // A budget of nothing pauses bakes: no tile is baked, and none still wanted owes a frame.
+  const paused = !(share.tiles > 0 && share.ms > 0);
   let generation = baker.generation;
   let frameStart = 0;
   let owes = false;
@@ -139,7 +141,7 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       const t0 = clock();
       const ms = Math.max(0, share.ms - (t0 - frameStart));
       // The budget is the canvas's: once an earlier layer has spent it, this one draws from what it holds.
-      const spent = asked > 0 && (asked >= share.tiles || ms <= 0);
+      const spent = paused || (asked > 0 && (asked >= share.tiles || ms <= 0));
       const bake = (key: PlaneTileKey) => {
         const b0 = clock();
         const tile = l.bakes.bake(key, draw, t0 + ms, pyramid.frame);
@@ -152,7 +154,7 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       });
       l.bakes.prune(pyramid.frame);
       asked += frame.baked;
-      if (frame.pending > 0 || frame.fading || l.bakes.inFlight) owes = true;
+      if ((frame.pending > 0 && !paused) || frame.fading || l.bakes.inFlight) owes = true;
       if (frame.live) {
         stats.liveDraws++;
         return draw(view, dims);
