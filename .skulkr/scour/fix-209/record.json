@@ -1,0 +1,217 @@
+{
+ "run": 209,
+ "area": "forge.shell.part2_2",
+ "commit": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-05T00:17:31.603Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyLoads.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyLoads.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyLoads.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyLoads.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyLoads.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/tree/StoryTree.tsx",
+      "packages/forge/src/shell/tree/folderReveal.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/tree/folderReveal.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/tree/StoryTree.tsx",
+      "packages/forge/src/shell/tree/sidebarViews.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyMarks.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/forge/src/shell/storyMarks.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyShow.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/tree/buildComponents.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/trialFrames.ts",
+      "packages/forge/src/shell/TrialHost.tsx",
+      "packages/forge/src/shell/frameLink.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/useRoute.ts",
+      "packages/forge/src/shell/tree/openStory.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 929200a0b1 (guided)",
+     "sha": "929200a0b1"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 995c6a5ce0 (guided)",
+     "sha": "995c6a5ce0"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 488f7631c3 (guided)",
+     "sha": "488f7631c3"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 9cd44249df (guided)",
+     "sha": "9cd44249df"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 4858ff0a77 (guided)",
+     "sha": "4858ff0a77"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 1a0b202b27 (guided)",
+     "sha": "1a0b202b27"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 5456faeecf (guided)",
+     "sha": "5456faeecf"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed fa5603c426 (guided)",
+     "sha": "fa5603c426"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed f6d791ccce (guided)",
+     "sha": "f6d791ccce"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 6500ef84f7 (guided)",
+     "sha": "6500ef84f7"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed d0a150e2cb (guided)",
+     "sha": "d0a150e2cb"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 22c56deb17 (guided)",
+     "sha": "22c56deb17"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 438383e47e (guided)",
+     "sha": "438383e47e"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour209-forge.shell.part2_2-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 33.36906666666667,
+   "guided": true
+  }
+ ]
+}
