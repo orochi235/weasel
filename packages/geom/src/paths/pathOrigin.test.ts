@@ -4,6 +4,10 @@ import { transformPath } from './transformPath';
 import { boundsOfPath } from './bounds';
 import { tessellate } from '../tessellate/tessellate';
 import type { PolygonPath } from '../path';
+import { PATH_L, PATH_M, PATH_Z } from '../commands';
+import type { CornerSpec } from './cornerSpec';
+import { pathFromD } from './pathFromD';
+import { joinPaths, pathPoint, polygonPathFrom, worldCoords } from './pathOrigin';
 
 const FAR = 262_144;
 
@@ -53,5 +57,37 @@ describe('a path measured from an origin', () => {
     const mesh = tessellate(p);
     expect(mesh.origin).toBe(p.origin);
     expect(Math.min(...Array.from(mesh.vertices).filter((_, i) => i % 2 === 0))).toBeCloseTo(0.3, 6);
+  });
+});
+
+describe('joinPaths with a part that opens without an M', () => {
+  const bare = (commands: number[], coords: number[], extra: Partial<PolygonPath> = {}): PolygonPath =>
+    ({ kind: 'polygon', commands: Uint8Array.from(commands), coords: Float32Array.from(coords), fillRule: 'nonzero', ...extra });
+
+  it('starts the part at its own start, not where the part before left the pen', () => {
+    const joined = joinPaths([pathFromD('M20 0 L30 0'), bare([PATH_L], [10, 0])]);
+    expect(Array.from(joined.commands)).toEqual([PATH_M, PATH_L, PATH_M, PATH_L]);
+    expect(Array.from(joined.coords)).toEqual([20, 0, 30, 0, 0, 0, 10, 0]);
+  });
+
+  it('starts it at its own origin, and moves its corner specs past the M it gains', () => {
+    const spec: CornerSpec = { shape: 'round', radius: 2 };
+    const part = bare([PATH_L, PATH_L], [10, 0, 10, 10], { origin: { x: 5, y: 5 }, corners: [spec] });
+    const joined = joinPaths([pathFromD('M20 0 L30 0'), part]);
+    expect(Array.from(worldCoords(joined)).slice(4, 6)).toEqual([5, 5]);
+    expect(joined.corners).toEqual([null, null, null, spec]);
+  });
+
+  it('drops a later part\'s leading close, which would close the part before', () => {
+    const joined = joinPaths([pathFromD('M20 0 L30 0'), bare([PATH_Z, PATH_M, PATH_L], [0, 0, 10, 0])]);
+    expect(Array.from(joined.commands)).toEqual([PATH_M, PATH_L, PATH_M, PATH_L]);
+  });
+});
+
+describe('originFor near the end of the double range', () => {
+  it('halves the bounds before adding them, so finite points stay finite', () => {
+    const p = polygonPathFrom([PATH_M, PATH_L], [1e308, 0, 1e308, 1], 'nonzero');
+    expect(p.origin).toEqual({ x: 1e308, y: 1 });
+    expect(pathPoint(p, 0)).toEqual({ x: 1e308, y: 0 });
   });
 });

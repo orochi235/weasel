@@ -87,14 +87,16 @@ export function originFor(xy: ArrayLike<number>): { x: number; y: number } | und
   }
   const reach = Math.max(Math.abs(minX), Math.abs(maxX), Math.abs(minY), Math.abs(maxY));
   if (!(reach >= ORIGIN_THRESHOLD) || !Number.isFinite(reach)) return undefined;
-  return { x: Math.round((minX + maxX) / 2), y: Math.round((minY + maxY) / 2) };
+  return { x: Math.round(minX / 2 + maxX / 2), y: Math.round(minY / 2 + maxY / 2) };
 }
 
 /**
  * `parts` as one `'nonzero'` compound path. It is measured from the first
  * part's origin while every part lies within {@link ORIGIN_THRESHOLD} of it,
  * else from {@link originFor} over every part; a part measured from another
- * origin is re-measured in doubles. Each part's corner specs move with its
+ * origin is re-measured in doubles. A part that opens with a drawing command
+ * gains an `M` at its own start, and a later part's leading closes, which have
+ * no subpath of their own to close, are dropped. Each part's corner specs move with its
  * anchors. `openFill` is the one the parts holding an open subpath share; where
  * they disagree it is the first such part's, with a warning.
  */
@@ -102,14 +104,18 @@ export function joinPaths(parts: readonly PolygonPath[]): PolygonPath {
   let nc = 0, nk = 0;
   for (const p of parts) { nc += p.commands.length; nk += p.coords.length; }
   const origin = joinedOrigin(parts, nk);
+  const leads = parts.map((p, i) => leadOf(p, i, origin));
+  for (const l of leads) { nc += (l.move ? 1 : 0) - l.skip; nk += l.move ? 2 : 0; }
   const commands = new Uint8Array(nc);
   const coords = new Float32Array(nk);
   let ci = 0, ki = 0;
-  for (const p of parts) {
-    commands.set(p.commands, ci); ci += p.commands.length;
+  parts.forEach((p, i) => {
+    const { skip, move } = leads[i];
+    if (move) { commands[ci++] = PATH_M; coords.set(move, ki); ki += 2; }
+    commands.set(p.commands.subarray(skip), ci); ci += p.commands.length - skip;
     coords.set(sameOrigin(p.origin, origin) ? p.coords : coordsFrom(origin, worldCoords(p)), ki); ki += p.coords.length;
-  }
-  const corners = joinedCorners(parts);
+  });
+  const corners = joinedCorners(parts, leads);
   const openFill = joinedOpenFill(parts);
   return {
     kind: 'polygon', commands, coords, fillRule: 'nonzero',
@@ -117,6 +123,19 @@ export function joinPaths(parts: readonly PolygonPath[]): PolygonPath {
     ...(corners ? { corners } : {}),
     ...(origin ? { origin } : {}),
   };
+}
+
+/** How part `i` opens in the joined stream: how many leading closes it drops, and
+ *  the `M`, measured from `origin`, it needs at its own start. */
+interface Lead { skip: number; move: Float32Array | null }
+
+function leadOf(p: PolygonPath, i: number, origin: Origin): Lead {
+  let skip = 0;
+  if (i > 0) while (skip < p.commands.length && p.commands[skip] === PATH_Z) skip++;
+  const first = p.commands[skip];
+  // Alone, a part with no `M` starts at its origin; joined, it would start where the part before left the pen.
+  const needs = first !== undefined && first !== PATH_M && (i > 0 || !sameOrigin(p.origin, origin));
+  return { skip, move: needs ? coordsFrom(origin, [p.origin?.x ?? 0, p.origin?.y ?? 0]) : null };
 }
 
 type Origin = { readonly x: number; readonly y: number } | undefined;
@@ -139,11 +158,13 @@ function joinedOrigin(parts: readonly PolygonPath[], nk: number): Origin {
   return fits ? first : originFor(world);
 }
 
-function joinedCorners(parts: readonly PolygonPath[]): (CornerSpec | null)[] | undefined {
+function joinedCorners(parts: readonly PolygonPath[], leads: readonly Lead[]): (CornerSpec | null)[] | undefined {
   if (!parts.some((p) => p.corners)) return undefined;
   const next: (CornerSpec | null)[] = [];
   let offset = 0;
-  for (const p of parts) {
+  for (const [i, p] of parts.entries()) {
+    // An `M` given to a part numbers its start, an anchor no index numbered alone.
+    if (leads[i].move) offset++;
     const flat = flatAnchorIndices(p);
     const specs = p.corners;
     if (specs) for (let j = 0; j < specs.length; j++) if (specs[j]) next[offset + j] = specs[j];
