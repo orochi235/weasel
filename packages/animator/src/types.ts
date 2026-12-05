@@ -90,6 +90,8 @@ export interface SpringOptions<T> {
   stiffness?: number;
   damping?: number;
   mass?: number;
+  /** @deprecated No spring reads it: a spring moves each of its numbers on its own, and setting this has no effect. It
+   *  goes at the next major. */
   interpolate?: Interpolate<T>;
   /** Distance from the target and speed below which the spring is considered settled: both must be
    *  under it, each measured as a length across the value's numbers. Default 0.01. */
