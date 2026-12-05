@@ -78,6 +78,13 @@ describe('Disclosure', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it('tells no read-only reason, since read-only does not hold it', () => {
+    render(<ReadOnly reason="Shared document"><DisclosureRow open onOpenChange={() => {}} label="Shapes">Shapes</DisclosureRow></ReadOnly>);
+    const button = screen.getByRole('button', { name: 'Shapes' });
+    expect(button).not.toHaveAttribute('aria-describedby');
+    expect(button).not.toHaveAttribute('aria-disabled');
+  });
+
   it('draws the mark rather than typing it', () => {
     // The whole reason this component exists: `--wzl-font-ui` carries no ▸/▾,
     // so a text glyph falls back to the system font at the wrong size. A

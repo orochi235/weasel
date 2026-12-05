@@ -80,7 +80,7 @@ export const Disclosure = forwardRef(function Disclosure(
   { open, onOpenChange, label, size = 13, className, onClick, disabled, disabledReason, ...native }: DisclosureProps,
   ref: Ref<HTMLButtonElement>,
 ) {
-  const hold = useNativeHold({ disabled, disabledReason, 'aria-describedby': native['aria-describedby'] }, { readonlyRole: false });
+  const hold = useNativeHold({ disabled, disabledReason, 'aria-describedby': native['aria-describedby'] }, { readOnly: false });
   const off = hold.access.state === 'disabled';
   return hold.wrap(
     <button
