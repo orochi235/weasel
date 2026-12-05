@@ -45,6 +45,17 @@ export interface PuckerBloatEffect extends PuckerBloatPathOptions, PathEffectOpt
 export type PathEffect =
   | TweenEffect | BendAlongEffect | RepeatAlongEffect | TextAlongEffect | RoughenEffect | ZigzagEffect | PuckerBloatEffect;
 
+// Keyed by every kind, so a kind added to `PathEffect` fails to compile until it is listed here.
+const KINDS: Readonly<Record<PathEffect['kind'], true>> = {
+  textAlong: true, tween: true, bendAlong: true, repeatAlong: true, roughen: true, zigzag: true, puckerBloat: true,
+};
+
+/** Every path effect kind this build knows, in menu order. */
+export const PATH_EFFECT_KINDS = Object.keys(KINDS) as readonly PathEffect['kind'][];
+
+/** Whether `kind` is a path effect kind this build knows. */
+export const isPathEffectKind = (kind: string): kind is PathEffect['kind'] => Object.hasOwn(KINDS, kind);
+
 /** The parts `effect` paints from `sources`, in its sources' order, or
  *  `null` when a source it needs is missing — a tween's spine among them,
  *  where it names one — or its kind is not one this build knows. */

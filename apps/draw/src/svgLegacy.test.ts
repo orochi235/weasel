@@ -86,6 +86,16 @@ describe('an old file’s polygons and stars', () => {
     expect(shapeGeneratorOf(node!.data)).toBeNull();
     expect(node!.data.path).toBeDefined();
   });
+
+  it.each([
+    ['a fractional point count', 'wd:params-points="5.5" wd:params-ratio="0.4" wd:params-rotation="0"'],
+    ['a ratio below zero', 'wd:params-points="6" wd:params-ratio="-2" wd:params-rotation="0"'],
+    ['a ratio over one', 'wd:params-points="6" wd:params-ratio="7" wd:params-rotation="0"'],
+  ])('opens as plain geometry from a file with %s, which the next edit would redraw as another shape', (_, params) => {
+    const [node] = contentOf(opened(star(params)));
+    expect(shapeGeneratorOf(node!.data)).toBeNull();
+    expect(node!.data.path).toBeDefined();
+  });
 });
 
 describe('an old file’s corners', () => {

@@ -1,0 +1,167 @@
+{
+ "run": 214,
+ "area": "apps.draw.src.part2_4",
+ "commit": "fc98f2ab818217ede90161264638c323e85e1df5",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-05T14:35:09.023Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "fc98f2ab818217ede90161264638c323e85e1df5",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/svgExport.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/svgExport.ts",
+      "apps/draw/src/Toolbar.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/svgImport.ts",
+      "apps/draw/src/svgInterop.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/svgInterop.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/svgInterop.ts",
+      "packages/svg/src/fromKit.ts",
+      "packages/svg/src/unpack.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/svgInterop.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/svgInterop.ts",
+      "apps/draw/src/svgExport.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/svgCorners.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/svgCorners.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/svgEffects.ts",
+      "packages/core/src/core/scene/pathEffects/effects.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 8b3240fc1e (guided)",
+     "sha": "8b3240fc1e"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed b865f70238 (guided)",
+     "sha": "b865f70238"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 15a03184c5 (guided)",
+     "sha": "15a03184c5"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed a3bc217f88 (guided)",
+     "sha": "a3bc217f88"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 51ec9c294b (guided)",
+     "sha": "51ec9c294b"
+    },
+    {
+     "id": "D8",
+     "verdict": "not fixed",
+     "line": "[D8] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 5d9c3e3a05 (guided)",
+     "sha": "5d9c3e3a05"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 5d9c3e3a05 (guided)",
+     "sha": "5d9c3e3a05"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 8b3240fc1e (guided)",
+     "sha": "8b3240fc1e"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour214-apps.draw.src.part2_4-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 117.92761666666667,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-05T16:33:09.094Z"
+}

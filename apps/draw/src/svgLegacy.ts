@@ -25,15 +25,18 @@ const SAME = [
 ] as const;
 
 /** The generator a polygon's or star's `wd:tool` and `wd:params-*` name. Params without a rotation could
- *  not place the shape again, so they open as plain geometry. */
+ *  not place the shape again, and a fractional count or a ratio outside (0, 1] would redraw another shape on
+ *  the next edit, so those open as plain geometry. */
 function generatorOfParams(attrs: Attrs): ShapeGenerator | undefined {
-  const num = (key: 'params-rotation' | 'params-sides' | 'params-points' | 'params-ratio') => Number.parseFloat(attrs[key] ?? '');
+  const num = (key: 'params-rotation' | 'params-sides' | 'params-points' | 'params-ratio') => Number(attrs[key] ?? '');
+  const count = (key: 'params-sides' | 'params-points') => (Number.isInteger(num(key)) && num(key) >= 3 ? num(key) : undefined);
   const rotation = num('params-rotation');
-  if (!Number.isFinite(rotation)) return undefined;
-  if (attrs.tool === 'polygon' && num('params-sides') >= 3) return { kind: 'polygon', sides: num('params-sides'), rotation };
-  const points = num('params-points');
+  if (attrs['params-rotation'] === undefined || !Number.isFinite(rotation)) return undefined;
+  const sides = count('params-sides');
+  if (attrs.tool === 'polygon' && sides !== undefined) return { kind: 'polygon', sides, rotation };
+  const points = count('params-points');
   const ratio = num('params-ratio');
-  if (attrs.tool === 'star' && points >= 3 && Number.isFinite(ratio)) return { kind: 'star', points, innerRadiusRatio: ratio, rotation };
+  if (attrs.tool === 'star' && points !== undefined && ratio > 0 && ratio <= 1) return { kind: 'star', points, innerRadiusRatio: ratio, rotation };
   return undefined;
 }
 

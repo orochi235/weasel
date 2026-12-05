@@ -2,7 +2,7 @@ import { toast } from '@weasel-js/ui/components/Toast';
 import { reportFileWarnings, sessionSaveReporter } from '@weasel-js/editor';
 
 /** Tells the user what an SVG Open, Import, or Save left out. One toast: the next one replaces it. */
-export function reportSvgWarnings(did: 'Opened' | 'Imported' | 'Saved', warnings: readonly string[]): void {
+export function reportSvgWarnings(did: 'Opened' | 'Imported' | 'Saved' | 'Copied', warnings: readonly string[]): void {
   reportFileWarnings(did, warnings, 'svg-warnings');
 }
 

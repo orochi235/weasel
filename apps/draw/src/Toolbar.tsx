@@ -12,10 +12,11 @@ import { useDebugCommands } from './dev/devRoutes';
 import { useFileCommands } from './fileCommands';
 import type { PaperSizeKey } from './paperSizes';
 import {
-  buildWeaselClipboardText, clipboardSnapshotRootIds, embedWeaselMetadataInSvg, useClipboardOps, WEASEL_CLIPBOARD_MIME,
+  buildWeaselClipboardText, clipboardSnapshotRootIds, useClipboardOps, WEASEL_CLIPBOARD_MIME,
 } from '@weasel-js/editing';
 import { reportPasteOmissions } from '@weasel-js/editor';
-import { exportDocumentSvg } from '@weasel-js/svg';
+import { clipboardSvgOf } from './clipboardSvg';
+import { reportSvgWarnings } from './fileNotices';
 
 export interface ToolbarProps {
   scene: DrawScene;
@@ -53,10 +54,11 @@ export function Toolbar({
     const roots = clipboardSnapshotRootIds(
       snapshot.items as Array<{ id: string; parent: string | null }>,
     );
-    // The SVG flavors carry `json` embedded in <metadata> too: Chromium's
-    // DOM paste event exposes ONLY text/plain, so this is what preserves
-    // full fidelity (labels, typed data) on a draw→draw paste.
-    const svg = exportDocumentSvg(scene, { roots }).then((text) => embedWeaselMetadataInSvg(text, json));
+    const warnings: string[] = [];
+    const svg = clipboardSvgOf(scene, roots, json, (w) => warnings.push(w)).then((text) => {
+      reportSvgWarnings('Copied', warnings);
+      return text;
+    });
     return {
       [WEASEL_CLIPBOARD_MIME]: json,
       'image/svg+xml': svg,

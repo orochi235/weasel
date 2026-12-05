@@ -4,7 +4,7 @@ import { svgNodesToKitDrafts } from './unpack';
 import { unpackSvgFiles } from './unpackFiles';
 import { parseSvg } from './parse';
 import { RIGID_POSE_COMPOSITION, getMarker, INHERIT, type IngestCtx, type Op } from '@weasel-js/core';
-import { DEFAULT_TEXT_FILL } from '@weasel-js/text';
+import { INITIAL_TEXT_FILL } from './readPaint';
 import { _resetMarkersForTests } from '@weasel-js/core/test-seams';
 
 const rectNode = (x: number, y: number, w: number, h: number, extra: Record<string, unknown> = {}): SvgNode => ({
@@ -138,7 +138,7 @@ describe('svgNodesToKitDrafts', () => {
     } as SvgNode], seq());
     const d = drafts[0];
     if (d.kind !== 'mark') throw new Error('expected leaf');
-    expect(d.data.fill).toEqual({ paint: { kind: 'solid', color: '#000' } });
+    expect(d.data.fill).toEqual({ paint: { kind: 'solid', color: '#000000' } });
   });
 
   it("keeps a text node's fill=none as an explicit null", () => {
@@ -541,7 +541,7 @@ describe('svgNodesToKitDrafts — opacity', () => {
 
   it("gives text with an element opacity the default fill at that opacity", () => {
     const data = leafOf(doc('<text x="0" y="20" opacity="0.5">hi</text>'));
-    expect(data.fill).toEqual({ paint: { ...DEFAULT_TEXT_FILL.paint, opacity: 0.5 } });
+    expect(data.fill).toEqual({ paint: { ...INITIAL_TEXT_FILL.paint, opacity: 0.5 } });
   });
 
   it("leaves text with fill=none unfilled under an element opacity", () => {

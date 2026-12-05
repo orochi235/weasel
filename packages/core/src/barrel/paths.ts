@@ -244,6 +244,8 @@ export { DEFAULT_OVERLAY_STYLE } from '../domains/paths/anchorMarkers';
 export {
   createPathEffectDerivations,
   PATH_EFFECT,
+  PATH_EFFECT_KINDS,
+  isPathEffectKind,
   pathEffectNode,
   pathEffectOf,
   pathEffectParts,

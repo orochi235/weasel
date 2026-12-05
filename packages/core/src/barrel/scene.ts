@@ -197,5 +197,5 @@ export {
 export { isAnnotationLayer, isAnnotationNode, annotationLayerIds, type AnnotationFlag } from 'core/scene/annotation';
 
 // ─── Whether a node is shown and in reach ────────────────────────────────────
-export { nodeGates, isNodeHidden, isNodeLocked, hidesSubtree, isPageStructure, withoutPageStructure, contentRoots } from 'core/scene/nodeGates';
+export { nodeGates, hiddenLayerIds, isNodeHidden, isNodeLocked, hidesSubtree, isPageStructure, withoutPageStructure, contentRoots } from 'core/scene/nodeGates';
 export type { NodeGates, GateSource, GatedNode, GatedLayer } from 'core/scene/nodeGates';
