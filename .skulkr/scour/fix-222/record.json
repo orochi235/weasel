@@ -1,0 +1,385 @@
+{
+ "run": 222,
+ "area": "geom.paths.part2_3",
+ "commit": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 27,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-05T18:34:06.546Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7",
+   "defects": [
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/spiroPath.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/spiroPath.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/spiroPath.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/spiroPath.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/splitSubpaths.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/splitSubpaths.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/splitSubpaths.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/splitSubpaths.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/transform.ts",
+      "packages/geom/src/paths/transformPath.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/transformPath.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/transformPath.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/transformPath.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/tugPathEnd.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/reachPath.ts",
+      "packages/geom/src/paths/tugPathEnd.ts",
+      "packages/geom/src/paths/pathEndExtension.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/tugPathEnd.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/tugPathEnd.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/tweenPaths.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/tweenPaths.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/tweenPaths.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/tweenPaths.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/zigzagPath.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/zigzagPath.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/booleans/contours.ts",
+      "packages/geom/src/intersect/writeSubpaths.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/spanFit.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/spiro.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/winding.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cubicContours.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 159efebffa (guided)",
+     "sha": "159efebffa"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed b15ae984af (guided)",
+     "sha": "b15ae984af"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed b15ae984af (guided)",
+     "sha": "b15ae984af"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed c424a2e542 (guided)",
+     "sha": "c424a2e542"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 0fc81590fb (guided)",
+     "sha": "0fc81590fb"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 839e36dd4d (guided)",
+     "sha": "839e36dd4d"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 839e36dd4d (guided)",
+     "sha": "839e36dd4d"
+    },
+    {
+     "id": "D14",
+     "verdict": "not fixed",
+     "line": "[D14] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 579d21332d (guided)",
+     "sha": "579d21332d"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed f6f77a9c72 (guided)",
+     "sha": "f6f77a9c72"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 19e93aecd2 (guided)",
+     "sha": "19e93aecd2"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 19e93aecd2 (guided)",
+     "sha": "19e93aecd2"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 6a0e8ae9ca (guided)",
+     "sha": "6a0e8ae9ca"
+    },
+    {
+     "id": "D7",
+     "verdict": "not fixed",
+     "line": "[D7] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed a336b58612 (guided)",
+     "sha": "a336b58612"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 4b13bb9f6d (guided)",
+     "sha": "4b13bb9f6d"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 395d78308a (guided)",
+     "sha": "395d78308a"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 395d78308a (guided)",
+     "sha": "395d78308a"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 395d78308a (guided)",
+     "sha": "395d78308a"
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 92912e15ab (guided)",
+     "sha": "92912e15ab"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed d16ac70854 (guided)",
+     "sha": "d16ac70854"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 7af0a0cd75 (guided)",
+     "sha": "7af0a0cd75"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 0639dd6b03 (guided)",
+     "sha": "0639dd6b03"
+    },
+    {
+     "id": "D12",
+     "verdict": "not fixed",
+     "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 8987fc4d07 (guided)",
+     "sha": "8987fc4d07"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed d9f7690fd3 (guided)",
+     "sha": "d9f7690fd3"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour222-geom.paths.part2_3-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 63.60231666666667,
+   "guided": true
+  }
+ ]
+}
