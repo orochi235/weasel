@@ -47,6 +47,8 @@ interface Entry {
   fit: ScaleFit | null;
   /** The box size last observed, so only a real change re-measures. */
   observed?: string;
+  /** The client size the member was last measured at, for its first observation to check. */
+  measuredAt?: string;
 }
 
 /** The scale every shared fit prints at: the smallest any of them needs, never past 1 and never below `min`; null
@@ -58,6 +60,9 @@ export function sharedScale(fits: Iterable<ScaleFit | null>, min: number): numbe
   }
   return least === null ? null : Math.max(min, Math.min(1, least));
 }
+
+/** An element's client size, which a resize observation or a measurement has just laid out. */
+const clientSizeOf = (el: HTMLElement): string => `${el.clientWidth}x${el.clientHeight}`;
 
 const sameFit = (a: ScaleFit, b: ScaleFit) => a.shared === b.shared && Math.abs(a.scale - b.scale) < 0.001;
 
@@ -104,6 +109,7 @@ export class ScaleStage implements FitScale {
     }
     this.fonts = (this.scope.current?.ownerDocument ?? document).fonts;
     this.fonts?.addEventListener?.('loadingdone', this.markAll);
+    this.write();
   }
 
   detach(): void {
@@ -111,6 +117,7 @@ export class ScaleStage implements FitScale {
     this.resize = null;
     this.fonts?.removeEventListener?.('loadingdone', this.markAll);
     this.fonts = undefined;
+    this.scope.current?.style.removeProperty(this.property);
   }
 
   join<T extends ScaleFit>(id: string, { el, measure, onFit, same = sameFit }: ScaleMember<T>): void {
@@ -156,16 +163,21 @@ export class ScaleStage implements FitScale {
     const waiting = [...this.dirty].map((id) => this.members.get(id)).filter((m): m is Entry => !!m);
     this.dirty.clear();
     const fits = waiting.map((m) => m.measure());
+    // Read while the measurements have the layout fresh, before any member hears its fit and writes.
+    for (const m of waiting) m.measuredAt = clientSizeOf(m.el);
     waiting.forEach((m, i) => {
       const fit = fits[i];
+      // A member that can no longer be measured, as when it is hidden, holds the shared scale no longer.
       if (fit) m.hear(fit);
+      else m.fit = null;
     });
     this.resolve();
   }
 
   private resolve(): void {
     const shared = sharedScale([...this.members.values()].map((m) => m.fit), this.min);
-    const next = shared === null ? null : Math.round(shared * 1000) / 1000;
+    // Rounded down, so the published scale still fits, and never below the floor.
+    const next = shared === null ? null : Math.max(this.min, Math.floor(shared * 1000 + 1e-9) / 1000);
     if (next === this.scale) return;
     this.scale = next;
     this.write();
@@ -195,19 +207,22 @@ export class ScaleStage implements FitScale {
       const m = id === undefined ? undefined : this.members.get(id);
       if (!m) continue;
       const size = `${entry.contentRect.width}x${entry.contentRect.height}`;
-      // The first observation reports the size the member was measured at.
-      if (m.observed !== undefined && m.observed !== size) this.dirty.add(id!);
+      // The first observation can come after the box changed from the size it was measured at.
+      const moved = m.observed === undefined ? clientSizeOf(m.el) !== m.measuredAt : m.observed !== size;
+      if (moved) this.dirty.add(id!);
       m.observed = size;
     }
     this.flush();
   };
 }
 
-/** The scale stage a `useFitScope` scope runs when mounted with `options`, or null. */
+/** The scale stage a `useFitScope` scope runs while given `options`, or null. */
 export function useScaleStage(ref: RefObject<HTMLElement | null>, options: FitScaleOptions | undefined): ScaleStage | null {
   const min = options?.min;
   const property = options?.property;
-  const [stage] = useState(() => (options ? new ScaleStage(ref, options.property, options.min) : null));
+  const create = () => (options ? new ScaleStage(ref, options.property, options.min) : null);
+  const [stage, setStage] = useState(create);
+  if ((options !== undefined) !== (stage !== null)) setStage(create);
   useLayoutEffect(() => {
     stage?.attach();
     return () => stage?.detach();

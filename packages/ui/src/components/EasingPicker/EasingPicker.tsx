@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactElement } from 'react';
 import type { HoldProps } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { usePropertyRow } from '../Properties/rowScope';
@@ -9,6 +9,21 @@ import s from './EasingPicker.module.css';
 
 /** Samples drawn in the inline curve preview. */
 const PREVIEW_SAMPLES = 24;
+
+/** Keys a native select opens on or moves its choice by, besides type-ahead's printable characters. */
+const MENU_KEYS = new Set([' ', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'F4']);
+
+/** Keeps a held select reachable but shut: a native select opens and takes a choice before any handler can refuse it. */
+function refuseMenuPress(e: MouseEvent<HTMLSelectElement>): void {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  e.currentTarget.focus();
+}
+
+function refuseMenuKey(e: KeyboardEvent<HTMLSelectElement>): void {
+  if (e.metaKey || e.ctrlKey) return;
+  if (MENU_KEYS.has(e.key) || e.key.length === 1) e.preventDefault();
+}
 
 /** Props for {@link EasingPicker}. `undefined` is linear. Disabled or read-only, by its own props or a scope, it
  *  changes nothing. */
@@ -40,9 +55,11 @@ export function EasingPicker(props: EasingPickerProps): ReactElement {
   const data = named ? easingDataOf(label as EasingName) : undefined;
   const convertible = data && 'bezier' in data ? data.bezier : undefined;
 
-  const points = sampleEasing(value, PREVIEW_SAMPLES)
-    .map((v, i) => `${(i / (PREVIEW_SAMPLES - 1)) * 100},${100 - v * 100}`)
-    .join(' ');
+  const samples = sampleEasing(value, PREVIEW_SAMPLES);
+  const points = samples.map((v, i) => `${(i / (PREVIEW_SAMPLES - 1)) * 100},${100 - v * 100}`).join(' ');
+  // The box spans 0 to 1 and whatever a curve such as a Back easing dips under or overshoots past it.
+  const top = 100 - Math.max(1, ...samples) * 100;
+  const bottom = 100 - Math.min(0, ...samples) * 100;
 
   const menu = (
     <select
@@ -50,6 +67,8 @@ export function EasingPicker(props: EasingPickerProps): ReactElement {
       className={s.menu}
       aria-label={shown === false ? name : undefined}
       value={selectValue}
+      onMouseDown={hold.refuses ? refuseMenuPress : undefined}
+      onKeyDown={hold.refuses ? refuseMenuKey : undefined}
       onChange={(e) => onChange(e.target.value === 'linear' ? undefined : e.target.value as EasingSpec)}
     >
       <option value="linear">linear</option>
@@ -78,7 +97,7 @@ export function EasingPicker(props: EasingPickerProps): ReactElement {
         </button>,
       )}
 
-      <svg className={s.easingPreview} data-testid="easing-preview" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <svg className={s.easingPreview} data-testid="easing-preview" viewBox={`0 ${top} 100 ${bottom - top}`} preserveAspectRatio="none">
         <polyline points={points} vectorEffect="non-scaling-stroke" />
       </svg>
     </div>

@@ -70,6 +70,26 @@ describe('EffectList', () => {
     expect(ids(onItems.mock.lastCall![0])).toEqual(['b', 'c', 'a']);
   });
 
+  it('reports no move when the dragged card is removed before the drop', () => {
+    const onChange = vi.fn();
+    function Dropping() {
+      const [items, setItems] = useState(START);
+      return (
+        <>
+          <EffectList aria-label="Stages" kinds={KINDS} items={items} onChange={onChange} />
+          <button type="button" onClick={() => setItems((v) => v.filter((it) => it.id !== 'b'))}>Drop B</button>
+        </>
+      );
+    }
+    renderWithIcons(<Dropping />);
+    stubRows();
+    fireEvent.pointerDown(handle('B'), { pointerId: 1, button: 0, clientX: 10, clientY: 60 });
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 10, clientY: 110 });
+    act(() => screen.getByRole('button', { name: 'Drop B' }).click());
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 10, clientY: 110 });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('opens a card on a press of its number that does not drag, and closes it on a second', () => {
     const onSelectionChange = vi.fn();
     renderWithIcons(<Held onSelectionChange={onSelectionChange} />);
@@ -109,6 +129,23 @@ describe('EffectList', () => {
     expect(field).toHaveFocus();
   });
 
+  it('leaves focus where it went after a keyboard move the owner did not make', () => {
+    const list = (label: string) => (
+      <>
+        <EffectList aria-label={label} kinds={KINDS} items={START} onChange={() => {}} />
+        <button type="button">Elsewhere</button>
+      </>
+    );
+    const { rerender } = renderWithIcons(list('Stages'));
+    const field = screen.getByRole('textbox', { name: 'Name of card 1' });
+    act(() => field.focus());
+    fireEvent.keyDown(field, { key: 'ArrowDown', altKey: true });
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+    act(() => elsewhere.focus());
+    rerender(list('Steps'));
+    expect(elsewhere).toHaveFocus();
+  });
+
   it('does nothing past either end', () => {
     const onItems = vi.fn();
     renderWithIcons(<Held onItems={onItems} />);
@@ -136,6 +173,16 @@ describe('EffectList', () => {
     expect(on()).toEqual([true, true, true]);
     fireEvent.click(screen.getByRole('switch', { name: 'Run A' }));
     expect(on()).toEqual([false, true, true]);
+  });
+
+  it('runs a card alone on an Alt-press whose click reaches the switch without Alt', () => {
+    const onItems = vi.fn();
+    renderWithIcons(<Held onItems={onItems} />);
+    const run = screen.getByRole('switch', { name: 'Run C' });
+    // A press on the track: the label forwards its click to the input, and a browser may drop the modifiers.
+    fireEvent.pointerDown(run, { altKey: true });
+    fireEvent.click(run);
+    expect(onItems.mock.lastCall![0].map((it: EffectListItem) => it.on)).toEqual([false, false, true]);
   });
 
   it('renames a card', () => {
@@ -193,6 +240,31 @@ describe('EffectList', () => {
     expect(document.activeElement).toBe(handle('C'));
   });
 
+  it('hands focus to the next card\'s own number, not a remove button in a list in its body', () => {
+    function Dropping() {
+      const [items, setItems] = useState(START);
+      return (
+        <>
+          <EffectList
+            aria-label="Stages"
+            kinds={KINDS}
+            items={items}
+            onChange={setItems}
+            removable={false}
+            selected="c"
+            renderBody={() => <EffectList aria-label="Inner" kinds={KINDS} items={START} onChange={() => {}} />}
+          />
+          <button type="button" onClick={() => setItems((v) => v.filter((it) => it.id !== 'b'))}>Drop B</button>
+        </>
+      );
+    }
+    renderWithIcons(<Dropping />);
+    const outer = screen.getByRole('group', { name: 'Stages' });
+    act(() => within(outer).getAllByRole('textbox', { name: 'Name of card 2' })[0]!.focus());
+    act(() => screen.getByRole('button', { name: 'Drop B' }).click());
+    expect(document.activeElement).toBe(within(outer).getAllByRole('button', { name: 'Drag to reorder C' })[0]);
+  });
+
   it('moves only the inner card when one list sits in another\'s open card', () => {
     const outer = vi.fn();
     const inner = vi.fn();
@@ -212,6 +284,20 @@ describe('EffectList', () => {
     const innerGrip = within(screen.getByRole('group', { name: 'Inner' })).getByRole('button', { name: 'Drag to reorder A' });
     fireEvent.keyDown(innerGrip, { key: 'ArrowDown', altKey: true });
     expect(ids(inner.mock.lastCall![0])).toEqual(['b', 'a', 'c']);
+    expect(outer).not.toHaveBeenCalled();
+  });
+
+  it('moves no outer card on a reorder key in a read-only list in its open card', () => {
+    const outer = vi.fn();
+    renderWithIcons(
+      <Held
+        onItems={outer}
+        renderBody={() => <EffectList aria-label="Inner" kinds={KINDS} items={START} onChange={() => {}} readOnly />}
+      />,
+    );
+    fireEvent.click(handle('B'));
+    const inner = screen.getByRole('group', { name: 'Inner' });
+    fireEvent.keyDown(within(inner).getByRole('textbox', { name: 'Name of card 1' }), { key: 'ArrowDown', altKey: true });
     expect(outer).not.toHaveBeenCalled();
   });
 

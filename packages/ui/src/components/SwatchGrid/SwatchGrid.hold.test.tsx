@@ -18,15 +18,15 @@ function palette(wrapRun: (node: ReactElement) => ReactElement): HoldSubject {
     const onAltSelect = vi.fn();
     mount(wrapRun(<SwatchGrid aria-label="Colors" options={OPTIONS} value="#ff0000ff" onSelect={onSelect} onAltSelect={onAltSelect} {...own} />));
     const swatches = () => screen.getAllByRole('button');
+    const green = () => screen.getByRole('button', { name: 'Green' });
     return {
       targets: swatches,
       // A held palette refuses only applies: the arrows still rove, which the reason cases' reachability shows.
-      tryAll: () => {
-        const green = screen.getByRole('button', { name: 'Green' });
-        fireEvent.click(green);
-        fireEvent.click(green, { shiftKey: true });
-        fireEvent.contextMenu(green);
-        fireEvent.keyDown(green, { key: 'Enter', shiftKey: true });
+      paths: {
+        click: () => fireEvent.click(green()),
+        'shift-click': () => fireEvent.click(green(), { shiftKey: true }),
+        'context menu': () => fireEvent.contextMenu(green()),
+        'shift-Enter': () => fireEvent.keyDown(green(), { key: 'Enter', shiftKey: true }),
       },
       changed: () => onSelect.mock.calls.length + onAltSelect.mock.calls.length > 0,
     };

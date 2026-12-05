@@ -94,4 +94,38 @@ describe('EasingPicker', () => {
     // An ease-in runs under the diagonal: y grows downward, so each sample sits below 100 - x.
     for (const [x, y] of inner) expect(y).toBeGreaterThan(100 - x);
   });
+
+  it('frames the dip and overshoot of a Back curve rather than clipping them', () => {
+    for (const name of ['easeInBack', 'easeOutBack'] as const) {
+      const { unmount } = render(<EasingPicker value={name} onChange={() => {}} />);
+      const svg = screen.getByTestId('easing-preview');
+      const [, top, , height] = svg.getAttribute('viewBox')!.split(' ').map(Number) as [number, number, number, number];
+      const ys = svg.querySelector('polyline')!.getAttribute('points')!.split(' ').map((p) => Number(p.split(',')[1]));
+      expect(ys.some((y) => y < 0 || y > 100)).toBe(true);
+      for (const y of ys) {
+        expect(y).toBeGreaterThanOrEqual(top);
+        expect(y).toBeLessThanOrEqual(top + height);
+      }
+      unmount();
+    }
+  });
+
+  it('keeps a held menu shut: no press opens it and no key moves its choice', () => {
+    for (const hold of [{ readOnly: true, readOnlyReason: 'Shared' }, { disabled: true, disabledReason: 'Locked' }]) {
+      const { unmount } = render(<EasingPicker value="easeInQuad" onChange={() => {}} {...hold} />);
+      const menu = screen.getByRole('combobox');
+      expect(fireEvent.mouseDown(menu)).toBe(false);
+      expect(document.activeElement).toBe(menu);
+      for (const key of [' ', 'Enter', 'ArrowDown', 'e']) expect(fireEvent.keyDown(menu, { key })).toBe(false);
+      expect(fireEvent.keyDown(menu, { key: 'Tab' })).toBe(true);
+      unmount();
+    }
+  });
+
+  it('opens an unheld menu as usual', () => {
+    render(<EasingPicker value="easeInQuad" onChange={() => {}} />);
+    const menu = screen.getByRole('combobox');
+    expect(fireEvent.mouseDown(menu)).toBe(true);
+    expect(fireEvent.keyDown(menu, { key: 'ArrowDown' })).toBe(true);
+  });
 });

@@ -67,6 +67,24 @@
   mask-composite: exclude;
 }
 
+/* The stroke takes presses on its ring alone: through its hole they reach the fill chip behind it. */
+.chip[data-slot='stroke'] {
+  pointer-events: none;
+}
+
+.chip[data-slot='stroke'] .trigger {
+  pointer-events: auto;
+  clip-path: polygon(
+    evenodd,
+    0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    var(--ring) var(--ring),
+    var(--ring) calc(100% - var(--ring)),
+    calc(100% - var(--ring)) calc(100% - var(--ring)),
+    calc(100% - var(--ring)) var(--ring),
+    var(--ring) var(--ring)
+  );
+}
+
 /* The hole's edge, so a target stroke reads as the target on both sides. */
 .chip[data-slot='stroke'][data-target]::before {
   content: '';

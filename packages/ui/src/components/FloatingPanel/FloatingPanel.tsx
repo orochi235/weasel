@@ -23,7 +23,8 @@ export interface FloatingPanelProps {
  * A draggable box that floats over its offset parent and snaps to its corners.
  *
  * Placement and dragging are {@link useFloatingPlacement}'s; this adds the element and, when `value` is omitted,
- * holds the placement itself.
+ * holds the placement itself. The panel's text is not selectable, except inside a child marked `data-no-drag`, which
+ * a press does not drag.
  */
 export function FloatingPanel({
   children,

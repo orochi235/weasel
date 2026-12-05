@@ -14,12 +14,12 @@ describeHold('MeshEditor', (mount, own) => {
   mount(<MeshEditor value={MESH} onChange={onChange} onInput={onInput} {...own} />);
   return {
     targets: () => [1, 2, 3, 4].map((i) => screen.getByLabelText(`Patch 1 corner ${i}`)),
-    tryAll: () => {
-      unlessDisabled(screen.getByLabelText('Patch 1 corner 2'), (el) => {
+    paths: {
+      'corner field': () => unlessDisabled(screen.getByLabelText('Patch 1 corner 2'), (el) => {
         fireEvent.input(el, { target: { value: '#00ff00' } });
         fireEvent.blur(el);
-      });
-      unlessDisabled(screen.getByRole('radio', { name: 'OKLab' }), (el) => fireEvent.click(el));
+      }),
+      'space switch': () => unlessDisabled(screen.getByRole('radio', { name: 'OKLab' }), (el) => fireEvent.click(el)),
     },
     changed: () => onChange.mock.calls.length + onInput.mock.calls.length > 0,
   };

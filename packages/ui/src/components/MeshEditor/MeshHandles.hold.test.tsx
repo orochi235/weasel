@@ -20,11 +20,13 @@ describeHold('MeshHandles', (mount, own) => {
   const corner = () => screen.getByLabelText('Patch 1 corner 1');
   return {
     targets: () => screen.getAllByRole('button'),
-    tryAll: () => {
-      fireEvent.keyDown(corner(), { key: 'ArrowRight' });
-      fireEvent.pointerDown(corner(), { clientX: 0, clientY: 0, pointerId: 1 });
-      fireEvent.pointerMove(corner(), { clientX: 30, clientY: 30, pointerId: 1 });
-      fireEvent.pointerUp(corner(), { clientX: 30, clientY: 30, pointerId: 1 });
+    paths: {
+      'arrow key': () => fireEvent.keyDown(corner(), { key: 'ArrowRight' }),
+      drag: () => {
+        fireEvent.pointerDown(corner(), { clientX: 0, clientY: 0, pointerId: 1 });
+        fireEvent.pointerMove(corner(), { clientX: 30, clientY: 30, pointerId: 1 });
+        fireEvent.pointerUp(corner(), { clientX: 30, clientY: 30, pointerId: 1 });
+      },
     },
     changed: () => onChange.mock.calls.length + onInput.mock.calls.length > 0,
   };

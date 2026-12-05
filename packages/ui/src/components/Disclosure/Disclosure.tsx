@@ -1,6 +1,6 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { composeHandler, type DataAttributes } from '../../nativeProps';
-import type { DisableableProps } from '../Disabled';
+import { Disabled, type DisableableProps } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
 import s from './Disclosure.module.css';
 
@@ -80,7 +80,7 @@ export const Disclosure = forwardRef(function Disclosure(
   { open, onOpenChange, label, size = 13, className, onClick, disabled, disabledReason, ...native }: DisclosureProps,
   ref: Ref<HTMLButtonElement>,
 ) {
-  const hold = useNativeHold({ disabled, disabledReason, 'aria-describedby': native['aria-describedby'] }, { readonlyRole: false });
+  const hold = useNativeHold({ disabled, disabledReason, 'aria-describedby': native['aria-describedby'] }, { readOnly: false });
   const off = hold.access.state === 'disabled';
   return hold.wrap(
     <button
@@ -113,12 +113,16 @@ export type DisclosureRowProps = Omit<DisclosureProps, 'className'> & {
  * The layout is the point: the twisty sits *outside* whatever the row puts in
  * it, so a row whose content is a `<label>` wrapping a checkbox stays
  * clickable as a label without the twisty actuating it.
+ *
+ * Disabled, it disables its content with its twisty.
  */
 export function DisclosureRow({ children, className, ...twisty }: DisclosureRowProps) {
   return (
     <div className={className ? `${s.row} ${className}` : s.row}>
       <Disclosure {...twisty} />
-      <div className={s.rowBody}>{children}</div>
+      <div className={s.rowBody}>
+        <Disabled when={twisty.disabled === true} reason={twisty.disabledReason}>{children}</Disabled>
+      </div>
     </div>
   );
 }

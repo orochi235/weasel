@@ -10,13 +10,13 @@ describeHold('PatternPicker', (mount, own) => {
   const tiles = () => [...document.querySelectorAll<HTMLElement>('button[title]')];
   return {
     targets: tiles,
-    tryAll: () => {
-      for (const tile of tiles()) fireEvent.click(tile);
-      unlessDisabled(screen.getByRole('radio', { name: 'L' }), (el) => fireEvent.click(el));
-      unlessDisabled(screen.getByRole('spinbutton', { name: 'Rotation' }), (el) => {
+    paths: {
+      tiles: () => { for (const tile of tiles()) fireEvent.click(tile); },
+      'size bar': () => unlessDisabled(screen.getByRole('radio', { name: 'L' }), (el) => fireEvent.click(el)),
+      'rotation field': () => unlessDisabled(screen.getByRole('spinbutton', { name: 'Rotation' }), (el) => {
         fireEvent.change(el, { target: { value: '30' } });
         fireEvent.blur(el);
-      });
+      }),
     },
     changed: () => onChange.mock.calls.length > 0,
   };

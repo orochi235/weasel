@@ -57,31 +57,62 @@ export function describedBy(...ids: (string | undefined)[]): string | undefined 
   return joined || undefined;
 }
 
-/** Opens the tooltip while `el` is pointed at (after the tooltip delay) or focused; returns the release. */
+/**
+ * Opens the tooltip while `el` is pointed at (after the tooltip delay) or focused, each holding it open whatever the
+ * other does, from the moment it is called: a control already focused or pointed at shows it at once. Returns the
+ * release.
+ */
 function follow(el: Element, setOpen: (open: boolean) => void): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const show = (now: boolean) => () => {
-    clearTimeout(timer);
-    if (now) setOpen(true);
-    else timer = setTimeout(() => setOpen(true), TOOLTIP_DELAY_MS);
+  let pointed = false;
+  let shownByPointer = matchesHover(el);
+  let focused = el.contains(el.ownerDocument.activeElement);
+  const update = () => setOpen(focused || shownByPointer);
+  const outside = (e: Event) => !el.contains((e as PointerEvent | FocusEvent).relatedTarget as Node | null);
+  const over = () => {
+    if (pointed || shownByPointer) return;
+    pointed = true;
+    timer = setTimeout(() => {
+      shownByPointer = true;
+      update();
+    }, TOOLTIP_DELAY_MS);
   };
-  const leave = (e: Event) => {
-    if (el.contains((e as PointerEvent | FocusEvent).relatedTarget as Node | null)) return;
+  const out = (e: Event) => {
+    if (!outside(e)) return;
     clearTimeout(timer);
-    setOpen(false);
+    pointed = false;
+    shownByPointer = false;
+    update();
   };
-  const over = show(false);
-  const focus = show(true);
+  const focusIn = () => {
+    focused = true;
+    update();
+  };
+  const focusOut = (e: Event) => {
+    if (!outside(e)) return;
+    focused = false;
+    update();
+  };
+  if (focused || shownByPointer) update();
   el.addEventListener('pointerover', over);
-  el.addEventListener('pointerout', leave);
-  el.addEventListener('focusin', focus);
-  el.addEventListener('focusout', leave);
+  el.addEventListener('pointerout', out);
+  el.addEventListener('focusin', focusIn);
+  el.addEventListener('focusout', focusOut);
   return () => {
     clearTimeout(timer);
     el.removeEventListener('pointerover', over);
-    el.removeEventListener('pointerout', leave);
-    el.removeEventListener('focusin', focus);
-    el.removeEventListener('focusout', leave);
+    el.removeEventListener('pointerout', out);
+    el.removeEventListener('focusin', focusIn);
+    el.removeEventListener('focusout', focusOut);
     setOpen(false);
   };
+}
+
+/** Whether the pointer is over `el`; false where the document cannot say. */
+function matchesHover(el: Element): boolean {
+  try {
+    return el.matches(':hover');
+  } catch {
+    return false;
+  }
 }

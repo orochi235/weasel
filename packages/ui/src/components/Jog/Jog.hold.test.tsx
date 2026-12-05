@@ -12,12 +12,15 @@ describeHold('Jog', (mount, own) => {
   mount(<Jog index={2} count={24} playing={false} onStep={onStep} onPlayingChange={onPlayingChange} onSeek={onSeek} {...own} />);
   const buttons = () => screen.getAllByRole('button');
   const scrubber = () => screen.getByRole('slider');
+  const press = (name: string) => () => unlessDisabled(screen.getByRole('button', { name }), (el) => fireEvent.click(el));
   return {
     targets: () => [...buttons(), scrubber()],
     described: () => [scrubber()],
-    tryAll: () => {
-      for (const b of buttons()) unlessDisabled(b, (el) => fireEvent.click(el));
-      fireEvent.keyDown(scrubber(), { key: 'ArrowRight' });
+    paths: {
+      'previous button': press('Previous step'),
+      'play button': press('Play'),
+      'next button': press('Next step'),
+      'scrubber key': () => fireEvent.keyDown(scrubber(), { key: 'ArrowRight' }),
     },
     changed: () => onStep.mock.calls.length + onPlayingChange.mock.calls.length + onSeek.mock.calls.length > 0,
   };

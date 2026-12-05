@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { Checkbox } from '../Checkbox';
 import { Disabled, ReadOnly } from '../Disabled';
 import { Disclosure, DisclosureMark, DisclosureRow, type DisclosureProps } from './Disclosure';
 
@@ -76,6 +77,18 @@ describe('Disclosure', () => {
     render(<ReadOnly><Disclosure open onOpenChange={onOpenChange} label="Shapes" /></ReadOnly>);
     fireEvent.click(screen.getByRole('button', { name: 'Shapes' }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('tells no read-only reason, since read-only does not hold it', () => {
+    render(<ReadOnly reason="Shared document"><DisclosureRow open onOpenChange={() => {}} label="Shapes">Shapes</DisclosureRow></ReadOnly>);
+    const button = screen.getByRole('button', { name: 'Shapes' });
+    expect(button).not.toHaveAttribute('aria-describedby');
+    expect(button).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('disables the controls in its row with its twisty', () => {
+    render(<DisclosureRow open onOpenChange={() => {}} label="Plates" disabled><Checkbox>Plates</Checkbox></DisclosureRow>);
+    expect(screen.getByRole('checkbox', { name: 'Plates' })).toBeDisabled();
   });
 
   it('draws the mark rather than typing it', () => {

@@ -72,6 +72,21 @@ describe('<EffectList> held', () => {
     expect(remove).toHaveAccessibleDescription('Shared');
   });
 
+  it('opens no card for a press that ends after the list is disabled', () => {
+    const onSelectionChange = vi.fn();
+    const list = (disabled: boolean) => (
+      <EffectList aria-label="Stages" kinds={KINDS} items={ITEMS} onChange={() => {}} onSelectionChange={onSelectionChange} disabled={disabled} />
+    );
+    const { rerender } = renderWithIcons(list(false));
+    const group = screen.getByRole('group', { name: 'Stages' });
+    group.setPointerCapture = vi.fn();
+    group.releasePointerCapture = vi.fn();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Drag to reorder B' }), { pointerId: 1, button: 0, clientX: 10, clientY: 10 });
+    rerender(list(true));
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 10, clientY: 10 });
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+
   it('takes no edit while read-only, and still opens a card', () => {
     const { onChange, onSelectionChange } = mount({ readOnly: true });
     tryEveryEdit();

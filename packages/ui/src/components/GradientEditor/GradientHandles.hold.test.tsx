@@ -25,11 +25,13 @@ describeHold('GradientHandles', (mount, own) => {
   const end = () => screen.getByLabelText('Gradient end');
   return {
     targets: () => screen.getAllByRole('button'),
-    tryAll: () => {
-      fireEvent.keyDown(end(), { key: 'ArrowRight' });
-      fireEvent.pointerDown(end(), { clientX: 50, clientY: 0, pointerId: 1 });
-      fireEvent.pointerMove(end(), { clientX: 80, clientY: 30, pointerId: 1 });
-      fireEvent.pointerUp(end(), { clientX: 80, clientY: 30, pointerId: 1 });
+    paths: {
+      'arrow key': () => fireEvent.keyDown(end(), { key: 'ArrowRight' }),
+      drag: () => {
+        fireEvent.pointerDown(end(), { clientX: 50, clientY: 0, pointerId: 1 });
+        fireEvent.pointerMove(end(), { clientX: 80, clientY: 30, pointerId: 1 });
+        fireEvent.pointerUp(end(), { clientX: 80, clientY: 30, pointerId: 1 });
+      },
     },
     changed: () => onChange.mock.calls.length + onInput.mock.calls.length > 0,
   };

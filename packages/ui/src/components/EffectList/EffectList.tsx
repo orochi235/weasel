@@ -86,32 +86,44 @@ export function EffectList<T extends EffectListItem>({
     items: reorderItems,
     selectedIds: [],
     onReorder: ([id], to) => {
-      if (!held) onChange(moveItems(items, [items.findIndex((it) => it.id === id)], to));
+      const from = items.findIndex((it) => it.id === id);
+      if (!held && from >= 0) onChange(moveItems(items, [from], to));
     },
-    onPress: (id) => onSelectionChange?.(selected === id ? null : id),
+    // A press can start before the list is disabled and end after.
+    onPress: (id) => {
+      if (access.state !== 'disabled') onSelectionChange?.(selected === id ? null : id);
+    },
   });
   const { targetIndex, draggedIds } = drag.state;
   // A card removed with focus in it hands focus to the remove button of the card that takes its place, else its number.
-  const kept = useRemovedRowFocus<HTMLDivElement>(reorderItems, (id, els) => {
-    const card = els.get(id);
-    (card?.querySelector<HTMLElement>('[data-effect-remove]') ?? card?.querySelector<HTMLElement>(`.${s.number}`))?.focus();
+  const numbers = useRef(new Map<string, HTMLElement>());
+  const removes = useRef(new Map<string, HTMLElement>());
+  const kept = useRemovedRowFocus<HTMLDivElement>(reorderItems, (id) => {
+    (removes.current.get(id) ?? numbers.current.get(id))?.focus();
   });
 
-  // A browser drops focus from a node the reorder moves in the DOM.
-  const refocus = useRef<HTMLElement | null>(null);
+  // A browser drops focus from a node the reorder moves in the DOM. The owner can commit the move later, or never.
+  const refocus = useRef<{ el: HTMLElement; items: readonly T[] } | null>(null);
   useLayoutEffect(() => {
-    const el = refocus.current;
+    const mark = refocus.current;
+    if (!mark) return;
+    const active = document.activeElement;
+    if (mark.items === items) {
+      if (active !== mark.el) refocus.current = null;
+      return;
+    }
     refocus.current = null;
-    if (el?.isConnected && document.activeElement !== el) el.focus();
+    if (mark.el.isConnected && (!active || active === document.body)) mark.el.focus();
   });
 
   const nudge = (e: KeyboardEvent, item: T, i: number): void => {
-    // A list nested in a card's body has already moved its own card.
-    if (e.defaultPrevented || held) return;
+    // A list nested in a card's body has already taken the keys for its own card, held or not.
+    if (e.defaultPrevented) return;
     const by = nudgeOf(e);
     if (by === null) return;
     e.preventDefault();
-    if (drag.nudge(item.id, i, by)) refocus.current = e.target as HTMLElement;
+    if (held) return;
+    if (drag.nudge(item.id, i, by)) refocus.current = { el: e.target as HTMLElement, items };
   };
   const patch = (id: string, next: Partial<EffectListItem>): void => {
     if (!held) onChange(items.map((it) => (it.id === id ? { ...it, ...next } : it)));
@@ -146,6 +158,8 @@ export function EffectList<T extends EffectListItem>({
           <EffectCard
             key={item.id}
             cardRef={kept.rowRef(item.id)}
+            numberRef={refIn(numbers.current, item.id)}
+            removeRef={refIn(removes.current, item.id)}
             item={item}
             index={i}
             kind={kind}
@@ -170,4 +184,12 @@ export function EffectList<T extends EffectListItem>({
       })}
     </div>
   ));
+}
+
+/** A ref that keeps `map`'s entry for `id` on the element it is attached to. */
+function refIn(map: Map<string, HTMLElement>, id: string): (el: HTMLElement | null) => void {
+  return (el) => {
+    if (el) map.set(id, el);
+    else map.delete(id);
+  };
 }

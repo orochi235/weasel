@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { FitScope, useFitScale, useFitScope } from './FitLabel';
-import { sharedScale, type ScaleFit } from './fitScale';
+import { ScaleStage, sharedScale, type ScaleFit } from './fitScale';
 
 describe('sharedScale', () => {
   it('is the smallest scale any shared fit needs', () => {
@@ -116,6 +116,20 @@ describe('useFitScope with a scale stage', () => {
     }
   });
 
+  it('starts its stage when given scale options after mounting, and ends it when they go', () => {
+    function Toggled({ scale }: { scale?: { min: number; property: string } }) {
+      const ref = useRef<HTMLDivElement>(null);
+      const fit = useFitScope(ref, scale ? { scale } : {});
+      return <div ref={ref} data-testid="scope"><FitScope value={fit}><Member fit={{ scale: 0.8, shared: true }} heard={() => {}} /></FitScope></div>;
+    }
+    const { getByTestId, rerender } = render(<Toggled />);
+    expect(scaleOf(getByTestId('scope'))).toBe('');
+    rerender(<Toggled scale={{ min: 0.6, property: '--test-scale' }} />);
+    expect(scaleOf(getByTestId('scope'))).toBe('0.8');
+    rerender(<Toggled />);
+    expect(scaleOf(getByTestId('scope'))).toBe('');
+  });
+
   it('is passed on by a nested scope that runs none, and absent outside one', () => {
     const seen: (boolean | null)[] = [];
     function Probe() {
@@ -126,5 +140,67 @@ describe('useFitScope with a scale stage', () => {
     }
     render(<><Probe /><Plain><Probe /></Plain><Scope min={0.6}><Plain><Probe /></Plain></Scope></>);
     expect(seen.slice(0, 3)).toEqual([false, false, true]);
+  });
+});
+
+describe('ScaleStage', () => {
+  /** A stage on its own element, with a ResizeObserver whose deliveries the test makes. */
+  function staged(min = 0.1) {
+    let deliver: (entries: ResizeObserverEntry[]) => void = () => {};
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: (entries: ResizeObserverEntry[]) => void) { deliver = cb; }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    });
+    const scope = document.createElement('div');
+    const stage = new ScaleStage({ current: scope }, '--s', min);
+    stage.attach();
+    vi.unstubAllGlobals();
+    const resize = (el: HTMLElement, width: number) => {
+      Object.defineProperty(el, 'clientWidth', { value: width, configurable: true });
+      deliver([{ target: el, contentRect: { width, height: 0 } } as unknown as ResizeObserverEntry]);
+    };
+    const member = (id: string, measure: () => ScaleFit | null) => {
+      const el = document.createElement('span');
+      stage.join(id, { el, measure, onFit: () => {} });
+      return el;
+    };
+    return { stage, member, resize, published: () => scope.style.getPropertyValue('--s') };
+  }
+
+  it('publishes a scale no larger than the one that fits, and no smaller than its floor', () => {
+    const { stage, member, published } = staged(0.6);
+    member('tight', () => ({ scale: 0.6668, shared: true }));
+    stage.flush();
+    expect(published()).toBe('0.666');
+    const floored = staged(0.66666);
+    floored.member('narrow', () => ({ scale: 0.5, shared: true }));
+    floored.stage.flush();
+    expect(floored.published()).toBe('0.66666');
+  });
+
+  it('fits a member again when its room changed before the first observation came', () => {
+    const { stage, member, resize, published } = staged();
+    let fit: ScaleFit = { scale: 0.9, shared: true };
+    const el = member('m', () => fit);
+    stage.flush();
+    expect(published()).toBe('0.9');
+    fit = { scale: 0.7, shared: true };
+    resize(el, 70);
+    expect(published()).toBe('0.7');
+  });
+
+  it('lets go of the scale a member needed once it can no longer be measured', () => {
+    const { stage, member, resize, published } = staged();
+    let hidden: ScaleFit | null = { scale: 0.5, shared: true };
+    const el = member('hidden', () => hidden);
+    member('shown', () => ({ scale: 1, shared: true }));
+    stage.flush();
+    resize(el, 100);
+    expect(published()).toBe('0.5');
+    hidden = null;
+    resize(el, 0);
+    expect(published()).toBe('1');
   });
 });

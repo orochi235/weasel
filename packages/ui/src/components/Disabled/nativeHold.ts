@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react';
 import type { ControlAccess } from '@weasel-js/ui-logic';
-import { useControlAccess, type HoldProps } from './Disabled';
+import { useControlAccess, useDisabledAccess, type HoldProps } from './Disabled';
 import { describedBy, useHoldReason } from './HoldReason';
 
 /** The attributes a held native control takes. */
@@ -27,12 +27,15 @@ export interface NativeHold {
 
 /** A native control's hold, from its own props and the scopes around it. `aria-readonly` is left off for a role
  *  that does not take it; pass `readonlyRole: false` there. A button whose press makes a change passes
- *  `changes: true`, and read-only marks it as disabled. */
+ *  `changes: true`, and read-only marks it as disabled. A control read-only does not hold at all, one that only
+ *  looks, passes `readOnly: false`, and neither read-only's marks nor its reason reach it. */
 export function useNativeHold(
   own: HoldProps & { 'aria-describedby'?: string },
-  { readonlyRole = true, changes = false }: { readonlyRole?: boolean; changes?: boolean } = {},
+  { readonlyRole = true, changes = false, readOnly = true }: { readonlyRole?: boolean; changes?: boolean; readOnly?: boolean } = {},
 ): NativeHold {
-  const access = useControlAccess(own);
+  const any = useControlAccess(own);
+  const disabledOnly = useDisabledAccess(own);
+  const access = readOnly ? any : disabledOnly;
   const reason = useHoldReason(access.reason);
   const attrs: NativeHoldAttrs = { 'aria-describedby': describedBy(own['aria-describedby'], reason.describedBy) };
   if (access.state === 'disabled' || (changes && access.state === 'readOnly')) {

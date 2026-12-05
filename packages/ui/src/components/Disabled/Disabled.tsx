@@ -80,6 +80,12 @@ export function useControlAccess(own?: HoldProps): ControlAccess {
   return controlAccess(disabled, readOnly);
 }
 
+/** {@link useControlAccess} for a control that read-only does not hold, such as one that only looks: only a
+ *  {@link Disabled} scope or its own `disabled` holds it. */
+export function useDisabledAccess(own?: DisableableProps): ControlAccess {
+  return controlAccess(nestHold(useContext(DisabledContext), own?.disabled, own?.disabledReason));
+}
+
 /** Wraps a container's content in the {@link Disabled} and {@link ReadOnly} scopes its own props ask for. */
 export function holdScope(props: HoldProps, children: ReactNode): ReactElement {
   // Both scopes always, so turning one on or off does not remount what is inside.
