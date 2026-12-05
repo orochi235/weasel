@@ -129,6 +129,23 @@ describe('EffectList', () => {
     expect(field).toHaveFocus();
   });
 
+  it('leaves focus where it went after a keyboard move the owner did not make', () => {
+    const list = (label: string) => (
+      <>
+        <EffectList aria-label={label} kinds={KINDS} items={START} onChange={() => {}} />
+        <button type="button">Elsewhere</button>
+      </>
+    );
+    const { rerender } = renderWithIcons(list('Stages'));
+    const field = screen.getByRole('textbox', { name: 'Name of card 1' });
+    act(() => field.focus());
+    fireEvent.keyDown(field, { key: 'ArrowDown', altKey: true });
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+    act(() => elsewhere.focus());
+    rerender(list('Steps'));
+    expect(elsewhere).toHaveFocus();
+  });
+
   it('does nothing past either end', () => {
     const onItems = vi.fn();
     renderWithIcons(<Held onItems={onItems} />);

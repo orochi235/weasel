@@ -102,12 +102,18 @@ export function EffectList<T extends EffectListItem>({
     (removes.current.get(id) ?? numbers.current.get(id))?.focus();
   });
 
-  // A browser drops focus from a node the reorder moves in the DOM.
-  const refocus = useRef<HTMLElement | null>(null);
+  // A browser drops focus from a node the reorder moves in the DOM. The owner can commit the move later, or never.
+  const refocus = useRef<{ el: HTMLElement; items: readonly T[] } | null>(null);
   useLayoutEffect(() => {
-    const el = refocus.current;
+    const mark = refocus.current;
+    if (!mark) return;
+    const active = document.activeElement;
+    if (mark.items === items) {
+      if (active !== mark.el) refocus.current = null;
+      return;
+    }
     refocus.current = null;
-    if (el?.isConnected && document.activeElement !== el) el.focus();
+    if (mark.el.isConnected && (!active || active === document.body)) mark.el.focus();
   });
 
   const nudge = (e: KeyboardEvent, item: T, i: number): void => {
@@ -117,7 +123,7 @@ export function EffectList<T extends EffectListItem>({
     if (by === null) return;
     e.preventDefault();
     if (held) return;
-    if (drag.nudge(item.id, i, by)) refocus.current = e.target as HTMLElement;
+    if (drag.nudge(item.id, i, by)) refocus.current = { el: e.target as HTMLElement, items };
   };
   const patch = (id: string, next: Partial<EffectListItem>): void => {
     if (!held) onChange(items.map((it) => (it.id === id ? { ...it, ...next } : it)));
