@@ -292,11 +292,6 @@ registry per property. Trim keeps its paint-context registry: measured 2026-11-2
 builds a frame's commands 2.2× slower at 100 and 1,000 nodes (`tests/perf/scene/trim-data-ply.bench.ts`). An animated `transform` moves each shape's pose by the change from the transform the
 import baked, and animated geometry attributes are re-lowered each sample (`svgClipBinder`, built 2026-11-25).
 
-- **(P2) [agent] `smilChromium.browser.test.ts`'s repeat-begin case is timing-flaky** (2026-12-04). "begins on
-  another animation's repeat as it plays" failed a scour landing's gate (fix 206) at 4.167 against Chromium's 4.000
-  (tolerance 0.005), failed its rerun, and the landing blamed an unrelated quantity commit. Unread: suspect it
-  samples Chromium's played clock on a loaded node, where a seeked time would hold. Closes when it passes 20 fleet runs in a row.
-
 - **(P2) [agent] Some imported SMIL plays differently from a browser** (2026-11-25; narrowed 2026-12-03).
   `packages/svg/src/smilChromium.browser.test.ts` compares the import with Chromium's playback; loops on their
   own period, `additive`/`accumulate="sum"`, syncbase and `repeat(n)` begins match it. Left, each warned:
