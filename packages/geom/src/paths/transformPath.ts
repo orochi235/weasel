@@ -1,6 +1,6 @@
 import type { Affine } from '../affine';
 import { transformCoords } from '../affine';
-import { PathBuilder } from './builder';
+import { PATH_L, PATH_M, PATH_Z } from '../commands';
 import type { Path, PolygonPath } from '../path';
 import { scaleCorners } from './cornerSpec';
 import { coordsFrom, originFor } from './pathOrigin';
@@ -36,15 +36,20 @@ export function transformPath(path: Path, m: Affine, opts: TransformPathOptions 
         height: Math.abs(h),
       };
     }
-    // Rotation / shear — promote to polygon with the four rect corners.
-    const poly = new PathBuilder().autoOrigin()
-      .moveTo(path.x, path.y)
-      .lineTo(path.x + path.width, path.y)
-      .lineTo(path.x + path.width, path.y + path.height)
-      .lineTo(path.x, path.y + path.height)
-      .close()
-      .build();
-    return transformPolygon(poly, m, opts);
+    // Rotation / shear — promote to polygon with the four rect corners, mapped
+    // in doubles and measured from an origin only once they land.
+    const x0 = a * path.x + c * path.y + e, y0 = b * path.x + d * path.y + f;
+    const ux = a * path.width, uy = b * path.width;
+    const vx = c * path.height, vy = d * path.height;
+    const mapped = [x0, y0, x0 + ux, y0 + uy, x0 + ux + vx, y0 + uy + vy, x0 + vx, y0 + vy];
+    const picked = opts.autoOrigin !== false ? originFor(mapped) : undefined;
+    return {
+      kind: 'polygon',
+      commands: Uint8Array.of(PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z),
+      coords: coordsFrom(picked, mapped),
+      fillRule: 'nonzero',
+      ...(picked ? { origin: picked } : {}),
+    };
   }
   return transformPolygon(path, m, opts);
 }
