@@ -31,7 +31,7 @@ const HOME: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const ID = asNodeId('a');
 const B = asNodeId('b');
 
-function setup({ selected = true, data = { fill: { paint: solid('#ff0000') } } as D, other = undefined as D | undefined, locked = false } = {}) {
+function setup({ selected = true, data = { fill: { paint: solid('#ff0000') } } as D, other = undefined as D | undefined, locked = false, kids = [] as D[] } = {}) {
   const onViewChange = vi.fn();
   let api!: {
     scene: ReturnType<typeof useScene<D, L, P>>;
@@ -49,7 +49,11 @@ function setup({ selected = true, data = { fill: { paint: solid('#ff0000') } } a
         id: B, kind: 'mark' as const, layer: 'main' as const,
         pose: { x: 60, y: 0, width: 50, height: 50 },
         data: other,
-      }] : [])],
+      }] : []), ...kids.map((kid, i) => ({
+        id: asNodeId(`kid${i}`), parent: ID, kind: 'mark' as const, layer: 'main' as const,
+        pose: { x: 0, y: 60 * i, width: 50, height: 50 },
+        data: kid,
+      }))],
     });
     const selection = useSelection({ mode: 'multiple', scene, initial: selected ? (other ? [ID, B] : [ID]) : [] });
     const { tool, percent } = useOpacityScrubTool({ scene: scene as never, selection });
@@ -158,6 +162,17 @@ describe('opacity scrub', () => {
     const t = setup({ data: { fill: {} } });
     t.key('keydown');
     expect(t.api().percent).toBe(null);
+  });
+
+  it('scrubs the painted nodes inside a selected group together', () => {
+    const t = setup({ data: {}, kids: [{ fill: { paint: solid('#ff0000') } }, { fill: { paint: solid('#ff00004d') } }] });
+    t.key('keydown');
+    expect(t.api().percent).toBe(100);
+    t.wheel();
+    t.wheel();
+    expect(t.alpha(asNodeId('kid0'))).toBe(90);
+    expect(t.alpha(asNodeId('kid1'))).toBe(27);
+    expect(t.onViewChange).not.toHaveBeenCalled();
   });
 
   it('opens no session over a stroke that only carries markers', () => {

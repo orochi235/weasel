@@ -48,9 +48,9 @@ export interface OpacityScrub {
 }
 
 /**
- * Hold O and turn the wheel to scrub the selection's fill and stroke opacity; Shift steps finer. A spring-loaded
- * tool: holding its hotkey engages it, which opens a session over the selection's paints, and every node scales
- * by one ratio, so the brightest lands on the readout and the rest keep their proportions. A run of wheel turns
+ * Hold O and turn the wheel to scrub the fill and stroke opacity of the selection and everything inside it, a group's
+ * contents included; Shift steps finer. A spring-loaded tool: holding its hotkey engages it, which opens a session
+ * over those paints, and every node scales by one ratio, so the brightest lands on the readout and the rest keep their proportions. A run of wheel turns
  * is one undo entry; an edit made in between ends the run, and stays. With nothing paintable selected no session
  * opens and the wheel falls through to the viewport. Locked nodes are left alone.
  */
@@ -94,10 +94,22 @@ export function useOpacityScrubTool({ scene, selection, hotkey = 'o' }: UseOpaci
       s.batch(LABEL, () => { s.applyBatch(ops, LABEL, defaultCommitAdapter(s)); }, { coalesceKey: session.coalesceKey });
     }
 
+    /** `ids` and everything inside them, each once: a group paints nothing itself, its contents do. */
+    function withDescendants(ids: Iterable<string>): Set<string> {
+      const out = new Set<string>();
+      const visit = (id: string) => {
+        if (out.has(id)) return;
+        out.add(id);
+        for (const child of sceneRef.current.childrenOf(asNodeId(id))) visit(child);
+      };
+      for (const id of ids) visit(id);
+      return out;
+    }
+
     function snapshotsOf(ids: Iterable<string>) {
       const snapshots = new Map<string, PaintSnapshot>();
       let base = 0;
-      for (const id of ids) {
+      for (const id of withDescendants(ids)) {
         const snap = readSnapshot(id);
         if (!snap) continue;
         snapshots.set(id, snap);
