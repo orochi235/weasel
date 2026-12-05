@@ -39,6 +39,17 @@ describe('effectsWindow', () => {
       .toEqual(BUFFER);
   });
 
+  it('covers the enclosing window when an unknown-reach effect clears outside its group', () => {
+    const window = { x: -20, y: -10, width: 100, height: 80 };
+    expect(at({ composite: 'copy', effects: vignette({ amount: 1 }) }, window))
+      .toEqual({ x: -20, y: -10, width: 420, height: 310 });
+  });
+
+  it('includes offscreen input when a blurred source-in group reaches the drawing', () => {
+    expect(at({ composite: 'source-in', effects: blur({ radius: 4 }), children: [rect(-5, 10, 3, 5)] }))
+      .toEqual({ x: -8, y: -8, width: 416, height: 316 });
+  });
+
   it('runs a composite that clears outside its group over the whole window', () => {
     expect(at({ composite: 'destination-in', children: [rect(10, 10, 5, 5)] })).toEqual(BUFFER);
   });

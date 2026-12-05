@@ -89,8 +89,8 @@ function linearRampUV(
   const dx = fill.to.x - fill.from.x;
   const dy = fill.to.y - fill.from.y;
   const len = Math.hypot(dx, dy) || 1;
-  // dir is (dx, dy)/len and the divisor is len, so the pair is 1/len².
-  const k = RAMP_U_SCALE / (len * len);
+  // The shader normalizes the direction and floors its length divisor.
+  const k = RAMP_U_SCALE / (len * Math.max(len, 1e-4));
   return {
     ux: (g[0] * dx + g[1] * dy) * k,
     uy: (g[3] * dx + g[4] * dy) * k,

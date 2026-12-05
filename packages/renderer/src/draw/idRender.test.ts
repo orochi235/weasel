@@ -9,6 +9,12 @@ describe('idReadRect', () => {
     expect(idReadRect(spec({ x: 10.25, y: 3, width: 0, height: 0 }, 2))).toEqual({ x: 20, y: 6, width: 1, height: 1 });
   });
 
+  it('uses the backing-store scale on each axis when the size was rounded', () => {
+    const rect = { x: 100.01, y: 19.9, width: 0, height: 0 };
+    const read = idReadRect({ width: 126, height: 25, dpr: 1.25, scaleX: 126 / 101, scaleY: 25 / 20, rect });
+    expect(read).toEqual({ x: 124, y: 24, width: 1, height: 1 });
+  });
+
   it('clamps a rect that overlaps an edge', () => {
     expect(idReadRect(spec({ x: -3, y: 45, width: 6, height: 10 }))).toEqual({ x: 0, y: 45, width: 3, height: 5 });
   });

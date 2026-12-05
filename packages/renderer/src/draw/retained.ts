@@ -9,7 +9,7 @@ import { movesWithView } from '../retain/movesWithView';
 import { latestTextRefillIn } from '../textBounds';
 import type { RetainedDraw, RetainedPixels } from '../retain/RetainedSurfaces';
 import type { DrawContext } from './drawContext';
-import { compositeOver, insideBuffer, windowProjection } from './effects';
+import { compositeOver, insideBuffer, returnToRenderTarget, windowProjection } from './effects';
 import type { GpuTarget } from '../gpu/types';
 import { enterGroupClip } from './clip';
 import { flushBatch } from './flushBatch';
@@ -62,53 +62,52 @@ export function drawRetainedGroup(
   const id = cmd.retain!;
 
   ctx.state.push({ transform: cmd.transform, alpha: cmd.alpha, colorMatrix: cmd.colorMatrix });
-  const clips: RetainedClip[] = ctx.clipStack.map(({ path, transform }) => ({ path, transform }));
-  if (cmd.clip) clips.push({ path: cmd.clip, transform: ctx.state.transform });
-  const key: RetainedKey = {
-    children: cmd.children,
-    textRefill: latestTextRefillIn(cmd.children),
-    transform: ctx.state.transform,
-    alpha: ctx.state.alpha,
-    colorMatrix: ctx.state.colorMatrix,
-    viewMatrix: ctx.viewMatrix,
-    screenMatrix: ctx.screenMatrix,
-    clips,
-    effects: cmd.effects,
-    isolate: cmd.isolate === true,
-    window: ctx.renderTarget?.window,
-  };
-  // A buffer a group's effects draw in is single-sampled, and so is a
-  // surface standing in for drawing into it.
-  const multisample = !ctx.renderTarget;
-  // A group that owns a surface draws it inside this one, under the stack
-  // and clips just pushed: its own buffer composites with what it owes.
-  const drawn = ownsSurface ? [{ kind: 'group' as const, effects: cmd.effects, isolate: cmd.isolate, children: cmd.children }] : cmd.children;
-  const scale = width / ctx.widthCss;
-  const pans = multisample && movesWithView(drawn, ctx.viewMatrix !== undefined);
-  const found = store.lookup(id, width, height, key, multisample, pans ? scale : undefined);
   let pixels: RetainedPixels;
-  if (found.kind === 'through') {
-    ctx.state.pop();
-    return false;
-  }
-  if (found.kind === 'kept') {
-    pixels = found.pixels;
-  } else {
-    // Inside an effects buffer, what it holds, which may reach past the
-    // drawing buffer: a blur there reads what lies just past the edge.
-    const window = key.window ?? found.window;
-    const box = contentBox(drawn, ctx.state.transform, clips, scale);
-    const draw = store.reserve(id, width, height, boxWithin(box, window), multisample, pans ? { box, window } : undefined);
-    if (!draw) {
-      ctx.state.pop();
+  try {
+    const clips: RetainedClip[] = ctx.clipStack.map(({ path, transform }) => ({ path, transform }));
+    if (cmd.clip) clips.push({ path: cmd.clip, transform: ctx.state.transform });
+    const key: RetainedKey = {
+      children: cmd.children,
+      textRefill: latestTextRefillIn(cmd.children),
+      transform: ctx.state.transform,
+      alpha: ctx.state.alpha,
+      colorMatrix: ctx.state.colorMatrix,
+      viewMatrix: ctx.viewMatrix,
+      screenMatrix: ctx.screenMatrix,
+      clips,
+      effects: cmd.effects,
+      isolate: cmd.isolate === true,
+      window: ctx.renderTarget?.window,
+    };
+    // A buffer a group's effects draw in is single-sampled, and so is a
+    // surface standing in for drawing into it.
+    const multisample = !ctx.renderTarget;
+    // A group that owns a surface draws it inside this one, under the stack
+    // and clips just pushed: its own buffer composites with what it owes.
+    const drawn = ownsSurface ? [{ kind: 'group' as const, effects: cmd.effects, isolate: cmd.isolate, children: cmd.children }] : cmd.children;
+    const scale = width / ctx.widthCss;
+    const pans = multisample && movesWithView(drawn, ctx.viewMatrix !== undefined);
+    const found = store.lookup(id, width, height, key, multisample, pans ? scale : undefined);
+    if (found.kind === 'through') {
       return false;
     }
-    // Staged geometry belongs to the buffer underneath.
-    flushBatch(ctx);
-    if (draw.target) drawInto(ctx, drawn, clips, draw.target, draw, dispatch);
-    pixels = draw.commit(key);
+    if (found.kind === 'kept') {
+      pixels = found.pixels;
+    } else {
+      // Inside an effects buffer, what it holds, which may reach past the
+      // drawing buffer: a blur there reads what lies just past the edge.
+      const window = key.window ?? found.window;
+      const box = contentBox(drawn, ctx.state.transform, clips, scale);
+      const draw = store.reserve(id, width, height, boxWithin(box, window), multisample, pans ? { box, window } : undefined);
+      if (!draw) return false;
+      // Staged geometry belongs to the buffer underneath.
+      flushBatch(ctx);
+      if (draw.target) drawInto(ctx, drawn, clips, draw.target, draw, dispatch);
+      pixels = draw.commit(key);
+    }
+  } finally {
+    ctx.state.pop();
   }
-  ctx.state.pop();
 
   const { texture, rect } = pixels;
   if (!texture) return true;
@@ -148,33 +147,36 @@ function drawInto(
   const inside = insideBuffer(rect, width, height);
   ctx.projection = inside ? undefined : windowProjection(rect, scale);
 
-  gpu.endPass();
-  for (const tile of tiles) {
-    const bottom = tile.y + tile.height;
-    const viewport = inside
-      ? { x: -tile.x, y: bottom - height, width, height }
-      : { x: rect.x - tile.x, y: bottom - rect.y - rect.height, width: rect.width, height: rect.height };
-    const pass = { target: scratch, viewport, scissor: { x: 0, y: 0, width: tile.width, height: tile.height } };
-    const target = { pass, fragOrigin: [-tile.x, bottom - height] as const, window: tile };
-    scratchTargets.add(target);
-    ctx.renderTarget = target;
-    ctx.clipDepth = 0;
-    ctx.clipStack = [];
-    ctx.drawBatch.clip = null;
-
-    gpu.beginPass({ ...pass, clear: { color: true, stencil: true } });
-    for (const clip of clips) enterGroupClip(ctx, clip.path, clip.transform);
-    for (const child of tree ? cullToTile(tree, tile) : children) dispatch(ctx, child);
-    flushBatch(ctx);
+  try {
     gpu.endPass();
-    draw.resolve(tile);
-  }
+    for (const tile of tiles) {
+      const bottom = tile.y + tile.height;
+      const viewport = inside
+        ? { x: -tile.x, y: bottom - height, width, height }
+        : { x: rect.x - tile.x, y: bottom - rect.y - rect.height, width: rect.width, height: rect.height };
+      const pass = { target: scratch, viewport, scissor: { x: 0, y: 0, width: tile.width, height: tile.height } };
+      const target = { pass, fragOrigin: [-tile.x, bottom - height] as const, window: tile };
+      scratchTargets.add(target);
+      ctx.renderTarget = target;
+      ctx.clipDepth = 0;
+      ctx.clipStack = [];
+      ctx.drawBatch.clip = null;
 
-  ctx.clipDepth = parentClipDepth;
-  ctx.clipStack = parentClipStack;
-  ctx.drawBatch.clip = parentBatchClip;
-  ctx.projection = parentProjection;
-  ctx.renderTarget = parentTarget;
-  const resume = parentTarget ? parentTarget.pass : ctx.canvasPass;
-  if (resume) gpu.beginPass(resume);
+      gpu.beginPass({ ...pass, clear: { color: true, stencil: true } });
+      for (const clip of clips) enterGroupClip(ctx, clip.path, clip.transform);
+      for (const child of tree ? cullToTile(tree, tile) : children) dispatch(ctx, child);
+      flushBatch(ctx);
+      gpu.endPass();
+      draw.resolve(tile);
+    }
+  } finally {
+    ctx.drawBatch.reset();
+    ctx.batchState = undefined;
+    ctx.clipDepth = parentClipDepth;
+    ctx.clipStack = parentClipStack;
+    ctx.drawBatch.clip = parentBatchClip;
+    ctx.projection = parentProjection;
+    ctx.renderTarget = parentTarget;
+    returnToRenderTarget(ctx);
+  }
 }

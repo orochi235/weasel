@@ -285,7 +285,11 @@ export class WeaselRenderer {
     gpu.beginFrame();
     const res = this.res;
     res.idComposite ??= createIdComposite(gpu);
-    const spec = { ...opts, width: device.width, height: device.height, dpr: this.dpr };
+    const spec = {
+      ...opts, width: device.width, height: device.height, dpr: this.dpr,
+      scaleX: device.width / this.widthCss, scaleY: device.height / this.heightCss,
+    };
+    this.effectTargets.reclaim();
     try {
       return drawIdFrame(gpu, this.effectTargets, res.idComposite, spec, commands, (renderTarget, ids, culled) => drawStream(
         this.frameContext(viewMatrix, opts.screen, undefined, { renderTarget, fragOrigin: [0, 0], ids }), culled, [], [], { drawCalls: 0 }), sync);
