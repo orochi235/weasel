@@ -54,4 +54,15 @@ describe('removedData through a plain group', () => {
     expect([...removed.nodes].sort()).toEqual(['a', 'k']);
     expect(removed.edges).toEqual([edgeIdOf({ from: 'a', to: 'c' })]);
   });
+
+  it('takes the data nodes a selected top-level group holds, and their edges', () => {
+    const specs = diagramScene(DATA, { layout: 'none' });
+    const group = { id: 'g', kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} };
+    const initial: unknown[] = [group, ...specs.map((s) => (s.id === 'c' ? { ...s, parent: 'g' } : s))];
+    const scene = createScene<DiagramSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }], initial: initial as never, registry: withDiagramRegistry() });
+    expect(scene.get('c' as never)!.parent).toBe('g');
+    const removed = removedData(scene as never, ['g']);
+    expect(removed.nodes).toEqual(['c']);
+    expect([...removed.edges].sort()).toEqual([edgeIdOf({ from: 'a', to: 'c' }), edgeIdOf({ from: 'b', to: 'c' })].sort());
+  });
 });

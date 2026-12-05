@@ -49,7 +49,7 @@ function membersIn(scene: AnyScene, id: string, out: Set<string>): void {
 
 /**
  * The data a delete of `ids` takes: the selected nodes and clusters, every
- * container, pool, or lane with what it holds, and every edge selected or
+ * container, pool, lane, or plain group with what it holds, and every edge selected or
  * ending on one of them. Not `removalClosure`: a cluster depends on its
  * members, and deleting a member leaves the cluster standing.
  */
@@ -62,6 +62,7 @@ export function removedData(scene: AnyScene, ids: readonly string[]): DeleteRepo
     if (diagramEdgeOf(node) !== null) edges.add(id);
     else if (diagramContainerOf(node) !== null) regionAndMembers(scene, id, nodes);
     else if (dataKeyReader(node) !== null) nodes.add(id);
+    else if (node.kind === 'group') membersIn(scene, id, nodes);
   }
   for (const node of scene.renderOrderNodes()) {
     const ends = node.dependsOn;
