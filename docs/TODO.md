@@ -795,6 +795,11 @@ these entries are what is left of them.
 
 ## Release-gate & build hygiene
 
+- **(P2) [agent] `main` fails draw's session persistence tests** (seen 2026-12-05 by skulkr's check on `main`, which
+  landed fix runs 214 and 217 over them). `apps/draw/src/docPersistence.test.ts` (last touched by 08c728df7e, which
+  moved draw's session to IndexedDB) and `apps/draw/src/useSessionPersistence.test.ts` (last touched by 54bab265c6)
+  fail on `main`'s tip. Closes when both pass on `main`.
+
 - **(P3) [agent] The vitest module cache keeps an importer built against a re-pointed package link** (2026-11-26).
   In a worktree whose `node_modules/@msb235/blits` symlink was moved from one blits checkout's `src` to another's,
   `packages/clock/src/clock.ts` kept loading the old target's modules until `.vitest-cache` was deleted. A test file
