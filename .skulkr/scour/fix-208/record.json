@@ -1,0 +1,45 @@
+{
+ "run": 208,
+ "area": "animator.engine_5",
+ "commit": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-05T00:04:02.153Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/rewinds.ts",
+      "packages/animator/src/engine/codec.ts",
+      "packages/animator/src/engine/springVoices.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 2f5a302ff7 (guided)",
+     "sha": "2f5a302ff7"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour208-animator.engine_5-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 2.683333333333333,
+   "guided": true
+  }
+ ]
+}

@@ -165,6 +165,30 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.228746,
+   "minutes": 0.14596666666666666,
+   "at": "2026-12-04T22:11:58.564Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.140794,
+   "minutes": 0.14108333333333334,
+   "at": "2026-12-05T00:01:25.449Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "4be5d81b83a65064c415547a4b0bf3416d9990a8",
+   "findings": 1
   }
  ],
  "defects": [
@@ -413,6 +437,49 @@
    "sources": {
     "codex": [
      14
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A rewind restores a voice's rotation after rotations it originally preceded, so composition order changes and the orientation jumps at the rewind boundary",
+   "where": "packages/animator/src/engine/rewinds.ts:46",
+   "severity": "",
+   "scenario": "the mix removes a voice at its start while another rotation about a different axis is still running on the same target; the restored rotation is composed after it instead of before, so the orientation jumps at the rewind boundary",
+   "fix": [
+    "packages/animator/src/engine/rewinds.ts"
+   ],
+   "size": "line",
+   "cause": "restored rotation is appended instead of keeping its original composition order",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A throw from the initial target read during registration leaves the animation registered with no handle returned and no frame requested",
+   "where": "packages/animator/src/engine/table.ts:237 (registration → showNow/readTarget)",
+   "severity": "low",
+   "scenario": "caller's getter or axis conversion throws during the initial target read; the caller gets an error but the registered animation and voices stay attached",
+   "fix": [
+    "packages/animator/src/engine/table.ts"
+   ],
+   "size": "line",
+   "cause": "roster insertion precedes a fallible initial read",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
     ]
    }
   }
