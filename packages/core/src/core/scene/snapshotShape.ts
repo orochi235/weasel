@@ -7,6 +7,7 @@ import { NODE_FN_FIELDS } from './nodeFnFields';
 import { SnapshotShapeError } from './snapshotShapeError';
 import { isPlainObject } from '@weasel-js/registry';
 import { pageLayoutFault } from '../pages/pages';
+import type { NodeClip } from './nodeTypes';
 
 export { SnapshotShapeError };
 
@@ -86,7 +87,8 @@ export function nodeShapeFault(n: unknown, kinds: readonly string[] | null = NOD
   if (typeof n.id !== 'string') return 'has no string `id`';
   if (kinds && !kinds.includes(n.kind as string)) return `has kind ${JSON.stringify(n.kind)}; expected ${kinds.join(' or ')}`;
   if (typeof n.layer !== 'string') return 'has no string `layer`';
-  if (n.pose === undefined || n.pose === null) return 'has no `pose`';
+  // A custom pose type may hold null, and serializeNode writes it as it is.
+  if (n.pose === undefined) return 'has no `pose`';
   if (n.parent !== undefined && n.parent !== null && typeof n.parent !== 'string') return 'has a `parent` that is not an id';
   const deps = n.dependsOn;
   if (deps !== undefined && deps !== 'children' && !(Array.isArray(deps) && deps.every((d) => typeof d === 'string'))) {
@@ -97,8 +99,54 @@ export function nodeShapeFault(n: unknown, kinds: readonly string[] | null = NOD
   }
   const runFault = n.pageRun === undefined ? null : pageLayoutFault(n.pageRun);
   if (runFault !== null) return `has a \`pageRun\` that ${runFault}`;
+  for (const [key, faultOf] of STATED_FIELD_FAULTS) {
+    const fault = n[key] === undefined ? null : faultOf(n[key]);
+    if (fault !== null) return `has a \`${key}\` that ${fault}`;
+  }
   for (const { jsonKey } of NODE_FN_FIELDS) {
     if (n[jsonKey] !== undefined && typeof n[jsonKey] !== 'string') return `has a \`${jsonKey}\` that is not a string`;
   }
   return null;
 }
+
+const isOptionalString = (v: unknown): boolean => v === undefined || typeof v === 'string';
+const CLIPS: readonly unknown[] = ['outline'] satisfies NodeClip[];
+
+/** What is wrong with `page` as `PageInfo`, or `null`. */
+function pageFault(page: unknown): string | null {
+  if (!isPlainObject(page)) return 'is not an object';
+  if (!isOptionalString(page.id) || !isOptionalString(page.name)) return 'has an `id` or `name` that is not a string';
+  if (page.meta !== undefined && !isPlainObject(page.meta)) return 'has a `meta` that is not an object';
+  return null;
+}
+
+/** Whether `v` is a `UnitEntry`: a finite factor, or a `{ factor, offset }` of finite numbers. */
+const isUnitEntry = (v: unknown): boolean =>
+  isFiniteNumber(v) || (isPlainObject(v) && isFiniteNumber(v.factor) && (v.offset === undefined || isFiniteNumber(v.offset)));
+
+/** What is wrong with `units` as a `UnitScope`, or `null`. */
+function unitsFault(units: unknown): string | null {
+  if (!isPlainObject(units)) return 'is not an object';
+  const { system } = units;
+  if (!isPlainObject(system) || typeof system.base !== 'string' || !isPlainObject(system.units)) {
+    return 'has a `system` that is not a `{ base, units }`';
+  }
+  if (!Object.values(system.units).every(isUnitEntry)) return 'has a unit whose conversion is not a finite scale';
+  if (units.scale !== undefined && !isUnitEntry(units.scale)) return 'has a `scale` that is not a finite scale';
+  if (units.drawnAt !== undefined && !isFiniteNumber(units.drawnAt)) return 'has a `drawnAt` that is not a finite number';
+  return null;
+}
+
+/** What is wrong with `lod` as a `NodeLod`, or `null`. */
+function lodFault(lod: unknown): string | null {
+  const isRung = (r: unknown): boolean => isPlainObject(r) && typeof r.as === 'string' && isFiniteNumber(r.fromPx);
+  return Array.isArray(lod) && lod.every(isRung) ? null : 'is not a list of `{ as, fromPx }`';
+}
+
+/** The stated fields besides `pageRun` a reader takes as they are, each with what is wrong with a value of it. */
+const STATED_FIELD_FAULTS: readonly (readonly [string, (v: unknown) => string | null])[] = [
+  ['page', pageFault],
+  ['clip', (clip) => (CLIPS.includes(clip) ? null : `is not ${CLIPS.map((c) => `'${String(c)}'`).join(' or ')}`)],
+  ['units', unitsFault],
+  ['lod', lodFault],
+];
