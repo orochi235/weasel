@@ -212,18 +212,39 @@ function solveLS(
     const t2 = trace * trace;
     alpha1 = t2 > 0 ? (c11 * x1 + c12 * x2) / t2 : 0;
     alpha2 = t2 > 0 ? (c12 * x1 + c22 * x2) / t2 : 0;
-    if (!(alpha1 > 1e-6 * chord && alpha2 > 1e-6 * chord)) alpha1 = alpha2 = chord / 3;
   } else {
     alpha1 = (c22 * x1 - c12 * x2) / det;
     alpha2 = (c11 * x2 - c12 * x1) / det;
-    if (alpha1 < 1e-6 * chord || alpha2 < 1e-6 * chord) alpha1 = alpha2 = chord / 3;
   }
+  [alpha1, alpha2] = heldAboveFloor(alpha1, alpha2, { c11, c12, c22, x1, x2 }, 1e-6 * chord, chord);
   return {
     cp1: { x: a.x + tStart.x * alpha1, y: a.y + tStart.y * alpha1 },
     cp2: { x: e.x + tEnd.x * alpha2, y: e.y + tEnd.y * alpha2 },
     end: e,
     ts,
   };
+}
+
+/** The normal equations of the two handle lengths: `[c11 c12; c12 c22] α = [x1; x2]`. */
+interface HandleEquations { c11: number; c12: number; c22: number; x1: number; x2: number }
+
+/**
+ * Handle lengths `alpha1` and `alpha2` held above `floor`. A length below it is
+ * set to it and the other solved again given that, as least squares bounded
+ * below would; only when that fails too do both fall back to a third of the chord.
+ */
+function heldAboveFloor(alpha1: number, alpha2: number, eq: HandleEquations, floor: number, chord: number): [number, number] {
+  const ok1 = alpha1 > floor, ok2 = alpha2 > floor;
+  if (ok1 && ok2) return [alpha1, alpha2];
+  if (ok2 && eq.c22 > 0) {
+    const other = (eq.x2 - eq.c12 * floor) / eq.c22;
+    if (other > floor) return [floor, other];
+  }
+  if (ok1 && eq.c11 > 0) {
+    const other = (eq.x1 - eq.c12 * floor) / eq.c11;
+    if (other > floor) return [other, floor];
+  }
+  return [chord / 3, chord / 3];
 }
 
 function reparameterize(

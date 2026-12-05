@@ -238,3 +238,17 @@ describe('fitCubicWithTangents — degenerate input', () => {
     expect(cp2.y).toBe(0);
   });
 });
+
+describe('fitCubicWithTangents — a handle at its floor', () => {
+  it('keeps the other handle at the length that fits, rather than giving both a third of the chord', () => {
+    const samples = [{ x: 0, y: 0 }, { x: 5, y: 3 }, { x: 10, y: 0 }];
+    const { cp1, cp2 } = fitCubicWithTangents(samples, { x: 1, y: 0 }, { x: 0, y: 1 }, { params: [0, 0.5, 1], passes: 0 });
+    expect(cp1.x).toBeGreaterThan(0);
+    expect(cp1.x).toBeLessThan(1e-4);
+    expect(cp2.x).toBe(10);
+    expect(cp2.y).toBeCloseTo(8, 6);
+    // The fitted midpoint, (cp1 + cp2) · 3/8 + (a + e) / 8, lands on the sample.
+    expect((3 * (cp1.x + cp2.x) + 10) / 8).toBeCloseTo(5, 4);
+    expect((3 * (cp1.y + cp2.y)) / 8).toBeCloseTo(3, 6);
+  });
+});
