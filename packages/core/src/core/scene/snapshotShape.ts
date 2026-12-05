@@ -144,7 +144,7 @@ function lodFault(lod: unknown): string | null {
 }
 
 /** The stated fields besides `pageRun` a reader takes as they are, each with what is wrong with a value of it. */
-const STATED_FIELD_FAULTS: readonly (readonly [string, (v: unknown) => string | null])[] = [
+const STATED_FIELD_FAULTS: readonly (readonly ['page' | 'clip' | 'units' | 'lod', (v: unknown) => string | null])[] = [
   ['page', pageFault],
   ['clip', (clip) => (CLIPS.includes(clip) ? null : `is not ${CLIPS.map((c) => `'${String(c)}'`).join(' or ')}`)],
   ['units', unitsFault],
