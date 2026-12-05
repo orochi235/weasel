@@ -35,6 +35,9 @@ export function centerUnder(scene: Scene<unknown, string, unknown>, center: Poin
 
 const CELL_KINDS: readonly string[] = ['none', 'mirror', 'both', 'point', 'radial', 'kaleidoscope'] satisfies WallpaperCell[];
 
+/** {@link DEFAULT_SYMMETRY} with an extent of its own, for a spec someone may edit. */
+const freshDefault = (): SymmetrySpec => ({ ...DEFAULT_SYMMETRY, extent: { ...DEFAULT_SYMMETRY.extent } });
+
 const isExtent = (v: unknown): v is SymmetryExtent =>
   typeof v === 'object' && v !== null && (['x', 'y', 'width', 'height'] as const)
     .every((k) => typeof (v as Record<string, unknown>)[k] === 'number');
@@ -46,8 +49,8 @@ const isExtent = (v: unknown): v is SymmetryExtent =>
  */
 export function symmetrySpecOf(data: unknown): SymmetrySpec {
   const s: unknown = (data as Partial<SymmetryGroupData> | null | undefined)?.symmetry;
-  if (typeof s !== 'object' || s === null) return { ...DEFAULT_SYMMETRY };
-  const out: Record<string, unknown> = { ...DEFAULT_SYMMETRY };
+  if (typeof s !== 'object' || s === null) return freshDefault();
+  const out: Record<string, unknown> = { ...freshDefault() };
   for (const [k, v] of Object.entries(s)) {
     if (k === 'glideRows') {
       if (typeof v === 'boolean') out.glideRows = v;
@@ -55,7 +58,7 @@ export function symmetrySpecOf(data: unknown): SymmetrySpec {
   }
   if (!Object.hasOwn(SYMMETRY_KINDS, out.kind as string)) out.kind = DEFAULT_SYMMETRY.kind;
   if (!CELL_KINDS.includes(out.cell as string)) out.cell = DEFAULT_SYMMETRY.cell;
-  if (!isExtent(out.extent)) out.extent = { ...DEFAULT_SYMMETRY.extent };
+  if (!isExtent(out.extent)) out.extent = freshDefault().extent;
   return out as unknown as SymmetrySpec;
 }
 
@@ -97,7 +100,7 @@ export function symmetryGroupSpec<TLayer extends string>(
     kind: 'group',
     layer: opts.layer,
     pose: poseAtCenter(opts.center),
-    data: { symmetry: { ...DEFAULT_SYMMETRY, ...opts.symmetry } },
+    data: { symmetry: { ...freshDefault(), ...opts.symmetry } },
     copiesFromPose: symmetryCopies as CopiesFromPoseFn<SymmetryPose, SymmetryGroupData, TLayer>,
     ...(opts.id !== undefined ? { id: opts.id } : {}),
     ...(opts.parent !== undefined ? { parent: opts.parent } : {}),

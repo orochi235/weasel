@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { asNodeId, createScene, RECT_POSE_COMPOSITION, type RectPose } from '@weasel-js/core';
+import { rectPath } from '@weasel-js/geom';
+import { createSymmetry } from './controller';
+import { restorer } from './frames';
+import { symmetryRegistry } from './group';
+import { VERTICAL_AXIS } from './kinds';
+
+function composedWithLockedLeaf() {
+  const scene = createScene<unknown, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }], registry: symmetryRegistry, composition: RECT_POSE_COMPOSITION,
+  });
+  const sym = createSymmetry(scene as never);
+  const group = sym.create({ center: { x: 100, y: 0 }, symmetry: { kind: 'mirror', angle: VERTICAL_AXIS } });
+  const leaf = scene.add({
+    kind: 'mark', layer: 'main', parent: group, id: asNodeId('sq'),
+    pose: { x: 20, y: 10, width: 10, height: 10 }, data: { path: rectPath(0, 0, 10, 10) },
+  });
+  scene.setLocked(leaf, true);
+  return { scene, sym, group, leaf };
+}
+
+describe('moving the center of a group holding a locked shape', () => {
+  it('keeps the locked shape where it drew through a preview, a cancel and an update', () => {
+    const { scene, sym, group, leaf } = composedWithLockedLeaf();
+    const restore = restorer(scene as never, group);
+    sym.preview(group, { center: { x: 130, y: 0 } });
+    expect(scene.get(leaf)!.pose).toMatchObject({ x: -10, y: 10 });
+    restore();
+    expect(scene.get(leaf)!.pose).toMatchObject({ x: 20, y: 10 });
+    sym.update(group, { center: { x: 150, y: 0 } });
+    expect(scene.get(leaf)!.pose).toMatchObject({ x: -30, y: 10 });
+    expect(scene.get(leaf)!.locked).toBe(true);
+  });
+});

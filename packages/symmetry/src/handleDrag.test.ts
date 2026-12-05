@@ -64,7 +64,7 @@ function rig() {
     h.onMove!(ctx(handle, start, to));
     h.onEnd!(ctx(handle, start, to), 'cancel');
   };
-  return { dragCenter, turnKnob, cancel, scene, group };
+  return { drag, dragCenter, turnKnob, cancel, scene, sym, group };
 }
 
 describe('the symmetry center drag', () => {
@@ -93,6 +93,31 @@ describe('the symmetry axis drag', () => {
 
   it('leaves the axis on the pointer while Ctrl suspends snapping', () => {
     expect(rig().turnKnob(92, { ctrl: true }).spec.angle).toBeCloseTo(92 * DEG_TO_RAD, 9);
+  });
+});
+
+describe('the wallpaper row drag', () => {
+  /** A wallpaper stepping at 10°, its row handle 50 out at 90°, dragged to `deg` degrees about the center. */
+  const dragRow = (deg: number, mods: Mods = {}) => {
+    const { drag, sym, group } = rig();
+    sym.update(group, { spec: { kind: 'wallpaper', angle: 10 * DEG_TO_RAD, spacing: 50, rowAngle: 80 * DEG_TO_RAD, rowSpacing: 50 } });
+    return drag('row', { x: CENTER.x, y: CENTER.y + 50 }, {
+      x: CENTER.x + 50 * Math.cos(deg * DEG_TO_RAD), y: CENTER.y + 50 * Math.sin(deg * DEG_TO_RAD),
+    }, mods).spec;
+  };
+
+  it('holds the row angle, measured from the step axis, to 15° steps under Shift', () => {
+    expect(dragRow(72, { shift: true }).rowAngle).toBeCloseTo(60 * DEG_TO_RAD, 9);
+    expect(dragRow(98, { shift: true }).rowAngle).toBeCloseTo(90 * DEG_TO_RAD, 9);
+    expect(dragRow(98, { shift: true, ctrl: true }).rowAngle).toBeCloseTo(90 * DEG_TO_RAD, 9);
+  });
+
+  it('leaves the step axis on absolute 15° steps under Shift', () => {
+    const { drag, sym, group } = rig();
+    sym.update(group, { spec: { kind: 'wallpaper', angle: 10 * DEG_TO_RAD, spacing: 50 } });
+    const to = { x: CENTER.x + 50 * Math.cos(52 * DEG_TO_RAD), y: CENTER.y + 50 * Math.sin(52 * DEG_TO_RAD) };
+    expect(drag('step', { x: CENTER.x + 50 * Math.cos(10 * DEG_TO_RAD), y: CENTER.y + 50 * Math.sin(10 * DEG_TO_RAD) }, to, { shift: true })
+      .spec.angle).toBeCloseTo(45 * DEG_TO_RAD, 9);
   });
 });
 
