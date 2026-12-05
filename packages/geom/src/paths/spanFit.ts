@@ -49,10 +49,25 @@ export function fitCubicThroughDeletion(
       m2 = lerp(lo, hi, phi); e2 = fitAt(m2).error;
     }
   }
-  const { cp1, cp2 } = fitCubicWithTangents(samples, tStart, tEnd, {
-    params: splitParams((lo + hi) / 2),
-  });
+  // A split leaves the removed anchor's handles in the ratio s : 1 - s, which names
+  // an `s` near either end that the search's bracket does not reach.
+  let s = (lo + hi) / 2;
+  const implied = impliedSplit(removed);
+  if (implied !== null && fitAt(implied).error < fitAt(s).error) s = implied;
+  const { cp1, cp2 } = fitCubicWithTangents(samples, tStart, tEnd, { params: splitParams(s) });
   return { c1: cp1, c2: cp2 };
+}
+
+/** The split parameter `anchor`'s handles imply, `|in| / (|in| + |out|)`, or null
+ *  when it lacks one or they do not lie on one line through it. */
+function impliedSplit(anchor: PenAnchor): number | null {
+  const { inHandle: a, outHandle: b } = anchor;
+  if (!a || !b) return null;
+  const ix = anchor.x - a.x, iy = anchor.y - a.y;
+  const ox = b.x - anchor.x, oy = b.y - anchor.y;
+  const li = Math.hypot(ix, iy), lo = Math.hypot(ox, oy);
+  if (!(li > 0 && lo > 0) || ix * ox + iy * oy <= 0 || Math.abs(ix * oy - iy * ox) > 1e-6 * li * lo) return null;
+  return li / (li + lo);
 }
 
 type Cubic = [Point, Point, Point, Point];

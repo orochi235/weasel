@@ -28,6 +28,20 @@ describe('fitCubicThroughDeletion', () => {
     expect(c2.y).toBeCloseTo(p2.y, 1);
   });
 
+  it('gives back the original cubic when the split was near either end', () => {
+    const p0 = { x: 0, y: 0 }, p1 = { x: 10, y: 40 }, p2 = { x: 70, y: 50 }, p3 = { x: 100, y: 0 };
+    for (const t of [0.01, 0.99]) {
+      const { left, right } = splitCubicPoints(p0, p1, p2, p3, t);
+      const { c1, c2 } = fitCubicThroughDeletion(
+        { ...p0, outHandle: left[1] },
+        { ...left[3], inHandle: left[2], outHandle: right[1] },
+        { ...p3, inHandle: right[2] },
+      );
+      expect(Math.hypot(c1.x - p1.x, c1.y - p1.y)).toBeLessThan(0.01);
+      expect(Math.hypot(c2.x - p2.x, c2.y - p2.y)).toBeLessThan(0.01);
+    }
+  });
+
   it('keeps a half circle round when its middle anchor goes', () => {
     // Two quarter arcs of a radius-100 circle, from (100, 0) through (0, 100) to (-100, 0).
     const k = 100 * 0.5523;
