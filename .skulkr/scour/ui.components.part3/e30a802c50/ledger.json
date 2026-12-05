@@ -1,0 +1,858 @@
+{
+ "area": "ui.components.part3",
+ "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+ "files": [
+  "packages/ui/src/components/Disabled/Disabled.tsx",
+  "packages/ui/src/components/Disabled/HoldReason.tsx",
+  "packages/ui/src/components/Disabled/controlHold.tsx",
+  "packages/ui/src/components/Disabled/index.ts",
+  "packages/ui/src/components/Disabled/nativeHold.ts",
+  "packages/ui/src/components/Disabled/racHold.ts",
+  "packages/ui/src/components/Disabled/testing/holdCases.fixtures.tsx",
+  "packages/ui/src/components/Disclosure/Disclosure.module.css",
+  "packages/ui/src/components/Disclosure/Disclosure.stories.module.css",
+  "packages/ui/src/components/Disclosure/Disclosure.stories.tsx",
+  "packages/ui/src/components/Disclosure/Disclosure.tsx",
+  "packages/ui/src/components/Disclosure/index.ts",
+  "packages/ui/src/components/DragGhost/DragGhost.module.css",
+  "packages/ui/src/components/DragGhost/DragGhost.stories.module.css",
+  "packages/ui/src/components/DragGhost/DragGhost.stories.tsx",
+  "packages/ui/src/components/DragGhost/DragGhost.tsx",
+  "packages/ui/src/components/DragGhost/index.ts",
+  "packages/ui/src/components/DragGrip/DragGrip.stories.module.css",
+  "packages/ui/src/components/DragGrip/DragGrip.stories.tsx",
+  "packages/ui/src/components/DragGrip/DragGrip.tsx",
+  "packages/ui/src/components/DragGrip/index.ts",
+  "packages/ui/src/components/EasingPicker/EasingPicker.module.css",
+  "packages/ui/src/components/EasingPicker/EasingPicker.stories.tsx",
+  "packages/ui/src/components/EasingPicker/EasingPicker.tsx",
+  "packages/ui/src/components/EasingPicker/index.ts",
+  "packages/ui/src/components/EffectList/EffectCard.tsx",
+  "packages/ui/src/components/EffectList/EffectList.module.css",
+  "packages/ui/src/components/EffectList/EffectList.stories.module.css",
+  "packages/ui/src/components/EffectList/EffectList.stories.tsx",
+  "packages/ui/src/components/EffectList/EffectList.tsx",
+  "packages/ui/src/components/EffectList/index.ts",
+  "packages/ui/src/components/FillStrokeSwatch/FillStrokeSwatch.module.css",
+  "packages/ui/src/components/FillStrokeSwatch/FillStrokeSwatch.stories.tsx",
+  "packages/ui/src/components/FillStrokeSwatch/FillStrokeSwatch.tsx",
+  "packages/ui/src/components/FillStrokeSwatch/index.ts",
+  "packages/ui/src/components/FitLabel/FitLabel.stories.module.css",
+  "packages/ui/src/components/FitLabel/FitLabel.stories.tsx",
+  "packages/ui/src/components/FitLabel/FitLabel.tsx",
+  "packages/ui/src/components/FitLabel/fitRoom.ts",
+  "packages/ui/src/components/FitLabel/fitScale.ts",
+  "packages/ui/src/components/FitLabel/index.ts",
+  "packages/ui/src/components/FloatingPanel/FloatingPanel.module.css",
+  "packages/ui/src/components/FloatingPanel/FloatingPanel.stories.module.css",
+  "packages/ui/src/components/FloatingPanel/FloatingPanel.stories.tsx",
+  "packages/ui/src/components/FloatingPanel/FloatingPanel.tsx",
+  "packages/ui/src/components/FloatingPanel/dragPlacement.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.0051652,
+   "minutes": 1.9322666666666666,
+   "at": "2026-12-04T01:03:52.803Z",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.2407086,
+   "minutes": 1.6603666666666665,
+   "at": "2026-12-04T01:05:32.972Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.7570604000000001,
+   "minutes": 2.1304166666666666,
+   "at": "2026-12-04T01:07:41.178Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6449842,
+   "minutes": 1.9148833333333335,
+   "at": "2026-12-04T01:09:36.483Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6983344,
+   "minutes": 2.2127666666666665,
+   "at": "2026-12-04T01:11:49.618Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2375166,
+   "minutes": 0.4758833333333333,
+   "at": "2026-12-05T14:51:50.211Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5970386000000001,
+   "minutes": 2.3750166666666668,
+   "at": "2026-12-05T16:10:40.533Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 18
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6414702000000001,
+   "minutes": 3.1901166666666665,
+   "at": "2026-12-05T16:13:52.245Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 21
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A FitLabel whose forms change at the same length never refits its scope",
+   "where": "packages/ui/src/components/FitLabel/FitLabel.tsx:218 (FitLabel), with useFitScope's layout effect at :170",
+   "severity": "medium",
+   "scenario": "a status line's label goes from `['Selection: 3 objects', '3 objects', '3']` to `['Selection: 12 objects', …]` (same number of forms). FitLabel's register effect depends only on `[register, depth]`, so it does not re-register; `labels` keeps its identity, so useFitScope's layout effect (deps `ref, depth, labels, own, check, …`) does not run, and the scope element's box is held to its room by CSS, so the ResizeObserver does not fire either. Longer text overflows (clipped under `overflow: hidden`) with no step taken, shorter text never retries a longer form, and `--fit-natural` stays measured for the old text. The scope should re-check when a label's content changes.",
+   "fix": [
+    "packages/ui/src/components/FitLabel/FitLabel.tsx"
+   ],
+   "size": "design",
+   "cause": "refit keyed on form count, not form content",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     1
+    ],
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A nested scope measures `--fit-natural` at the outer scope's shortened forms",
+   "where": "packages/ui/src/components/FitLabel/FitLabel.tsx:181 (useFitScope, `prepareRoom(el, room, depth, own === 0)`)",
+   "severity": "low",
+   "scenario": "a nested scope (the `Nested` story's SegmentedBar inside a StatusLine) mounts while the outer scope is already at step ≥ 1 (a narrow window). Its own `own` is 0, so `prepareRoom` treats it as at full forms and records `--fit-natural` from labels actually drawn at `max(own, outer.step)` — the short forms — and sets `measured = true`. When the outer scope later widens back to step 0, the floor stays at the short-form width, so the inner box's `min-inline-size` no longer holds it at its full-form width. Full forms should mean the displayed step (`max(own, outer.step)`) is 0.",
+   "fix": [
+    "packages/ui/src/components/FitLabel/FitLabel.tsx"
+   ],
+   "size": "function",
+   "cause": "own step used where shown step is meant",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    8
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4
+    ],
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "FillStrokeSwatch's open paint editor keeps changing paints after the swatch becomes held",
+   "where": "packages/ui/src/components/FillStrokeSwatch/FillStrokeSwatch.tsx:98 (Chip, PaintEditorPopover onInput/onChange)",
+   "severity": "medium",
+   "scenario": "a chip's editor is open and the app then holds the swatch (`readOnly`, `disabled`, or a surrounding `<Disabled>` / `<ReadOnly>` scope turns on, e.g. the selection gets locked). The popover stays open, it sits outside `hold.scope` (so its controls are not held), and its `onInput`/`onChange` call `props.onInput`/`props.onChange` without checking `held.refuses`. Edits keep reaching the app although the component documents that every paint change is refused while it is held. The editor should close, or its callbacks should go through the gate.",
+   "fix": [
+    "packages/ui/src/components/FillStrokeSwatch/FillStrokeSwatch.tsx"
+   ],
+   "size": "function",
+   "cause": "editor callbacks not gated by hold",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A held control's reason tooltip closes on pointer-out while focus is still inside it, and on blur while the pointer is still over it",
+   "where": "packages/ui/src/components/Disabled/HoldReason.tsx:65 (follow, `leave`)",
+   "severity": "medium",
+   "scenario": "a keyboard user tabs to a held control (the tooltip opens on `focusin`) and then moves the mouse across and off it: `pointerout` runs `leave`, which closes the tooltip although the control still has focus. The reverse also happens: hover, then Tab away, and `focusout` closes it under the pointer. Each of hover and focus should close the tooltip only when the other is not also holding it open.",
+   "size": "function",
+   "cause": "hover and focus share one open flag",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3,
+     5
+    ],
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Disclosure inside a ReadOnly scope describes itself with the read-only reason, though read-only does not hold it",
+   "where": "packages/ui/src/components/Disclosure/Disclosure.tsx:86 (Disclosure)",
+   "severity": "low",
+   "scenario": "`<ReadOnly reason=\"Shared document\"><DisclosureRow …/></ReadOnly>`. `useNativeHold` calls `useControlAccess`, which reads the ReadOnly context too, so `access.state` is `readOnly` with reason \"Shared document\". `useHoldReason(access.reason)` then adds `aria-describedby` and a hover/focus tooltip saying \"Shared document\" to a twisty that still folds normally. Every twisty in a read-only property panel pops a tooltip and is announced with a reason for a hold it does not have. It should take only the disabled hold, as `ReorderHandle` does through `useDisabled`.",
+   "fix": [
+    "packages/ui/src/components/Disclosure/Disclosure.tsx",
+    "packages/ui/src/components/Disabled/nativeHold.ts"
+   ],
+   "size": "function",
+   "cause": "hold hook reads read-only scope for a control that read-only does not hold",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Read-only FillStrokeSwatch chips are marked aria-disabled and dimmed, though they still pick the target",
+   "where": "packages/ui/src/components/FillStrokeSwatch/FillStrokeSwatch.tsx:139 (FillStrokeSwatch, held.attrs from hold.button(true))",
+   "severity": "medium",
+   "scenario": "inside `<ReadOnly reason=\"Shared\">`, `hold.button(true)` gives each chip trigger `aria-disabled` and `data-disabled`. The CSS (`.chip:has(.trigger:is(:disabled,[data-disabled]))`) applies the disabled filter and a `not-allowed` cursor, and a screen reader announces \"Fill, dimmed/unavailable\". But the docs say, and the click/focus handlers do this, that a press on a read-only chip still sets the target. So the control works while being announced and drawn as disabled. Read-only should mark the trigger with something other than disabled, or not mark it at all.",
+   "fix": [
+    "packages/ui/src/components/FillStrokeSwatch/FillStrokeSwatch.tsx",
+    "packages/ui/src/components/FillStrokeSwatch/FillStrokeSwatch.module.css"
+   ],
+   "size": "function",
+   "cause": "`button(true)` used for a press that read-only allows",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     2
+    ],
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "EffectList's focus fallback after a removal queries a composed CSS-module class as a single selector, so it never finds the card's number to focus",
+   "where": "packages/ui/src/components/EffectList/EffectList.tsx:91 (useRemovedRowFocus callback in EffectList)",
+   "severity": "medium",
+   "scenario": "`.number` in EffectList.module.css `composes: numeric from '@weasel-js/theme/numeric.module.css'`, so `s.number` is two class names separated by a space (`_number_x _numeric_y`). `` `.${s.number}` `` becomes the selector `._number_x _numeric_y`, a descendant type selector that matches nothing. In a `removable={false}` list (no `[data-effect-remove]` button), when the consumer removes the card holding focus, focus should move to the next card's number; instead `querySelector` returns null and focus drops to the page.",
+   "size": "line",
+   "cause": "class string with spaces used as a selector",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/EffectList/EffectList.tsx",
+    "packages/ui/src/components/EffectList/EffectCard.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "EasingPicker's curve preview clips the overshoot of Back and similar easings",
+   "where": "packages/ui/src/components/EasingPicker/EasingPicker.tsx:44 (EasingPicker)",
+   "severity": "medium",
+   "scenario": "picking `easeInBack` or `easeOutBack` (they are in `EASING_NAMES`, which is built from `EASINGS`) samples values below 0 or above 1, so the polyline's y runs outside the `0 0 100 100` viewBox. An HTML-embedded `<svg>` has `overflow: hidden` from the UA stylesheet, so the dip or overshoot is cut off and the preview looks like a flat-topped or flat-bottomed curve. The viewBox, or the sample mapping, should cover the sampled range.",
+   "fix": [
+    "packages/ui/src/components/EasingPicker/EasingPicker.tsx"
+   ],
+   "size": "function",
+   "cause": "fixed viewBox assumes output in [0, 1]",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     5
+    ],
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Fit scope never creates or detaches its shared scale stage when options toggle after mount, so it keeps the old scaling mode",
+   "where": "packages/ui/src/components/FitLabel/fitScale.ts:210",
+   "severity": "low",
+   "scenario": "A caller switches the scale-stage option on a mounted scope; the existing stage is only reconfigured, never created or detached, so the scope keeps scaling the old way",
+   "size": "function",
+   "cause": "stage created only from initial options",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "DisclosureRow's disabled prop leaves its child controls enabled",
+   "where": "packages/ui/src/components/Disclosure/Disclosure.tsx:120 (DisclosureRow)",
+   "severity": "medium",
+   "scenario": "Render the facet-tree pattern with disabled on DisclosureRow and a Checkbox as its child → the twisty refuses presses while the checkbox still changes. DisableableProps documents that a container disables everything inside it.",
+   "size": "function",
+   "cause": "row forwards the hold only to its twisty",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "DragGhost can put controls that should be hidden into the tab order",
+   "where": "packages/ui/src/components/DragGhost/DragGhost.tsx:36 (DragGhost)",
+   "severity": "medium",
+   "scenario": "Pass a copy of a dragged row containing its reorder button as children, as the component permits → the ghost's button can take keyboard focus despite the ancestor's aria-hidden and pointer-events: none.",
+   "size": "line",
+   "cause": "no inert attribute on the ghost subtree",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A held EasingPicker's menu still opens and lets users try to change the easing",
+   "where": "packages/ui/src/components/EasingPicker/EasingPicker.tsx:49 (EasingPicker)",
+   "severity": "medium",
+   "scenario": "Press Space or click a read-only picker or a picker disabled for a reason → the native select still opens and accepts a choice, then React restores the controlled value because the callback is gated. The read-only ARIA attribute does not block native selection.",
+   "size": "function",
+   "cause": "hold is enforced after the native select handles input",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A pending EffectList press can open a card after the list becomes disabled",
+   "where": "packages/ui/src/components/EffectList/EffectList.tsx:91 (EffectList)",
+   "severity": "medium",
+   "scenario": "Hold down a card number, let a parent disable the list before release, then release without dragging → the existing drag session invokes the current onPress and changes the open card even though disabled presses should be ignored.",
+   "size": "line",
+   "cause": "unguarded callback from a pointer session started before the hold",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Clicking the fill chip through the stroke chip's visible hole activates stroke instead",
+   "where": "packages/ui/src/components/FillStrokeSwatch/FillStrokeSwatch.module.css:100 (trigger)",
+   "severity": "medium",
+   "scenario": "Click the upper-left part of the stroke ring's hole where the fill chip shows through → the invisible rectangular stroke button covers the hole and opens the Stroke editor.",
+   "fix": [
+    "packages/ui/src/components/FillStrokeSwatch/FillStrokeSwatch.tsx"
+   ],
+   "size": "function",
+   "cause": "visual ring mask covers the well only",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Changing the hold reason while the control is focused hides the tooltip",
+   "where": "packages/ui/src/components/Disabled/HoldReason.tsx:33 (useHoldReason)",
+   "severity": "medium",
+   "scenario": "Focus a disabled button whose reason is \"Saving\", then update its reason to \"Offline\" while it remains focused → the old binding closes the tooltip and the new binding waits for another focus or pointer event. It should show the new reason at the existing focus target.",
+   "size": "function",
+   "cause": "rebinding clears visibility without restoring current interaction state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A padded DragGhost renders wider than the row width it is given",
+   "where": "packages/ui/src/components/DragGhost/DragGhost.module.css:7 (ghost)",
+   "severity": "low",
+   "scenario": "Pass a dragged row's 160px client rect width in a host with default content-box sizing → the ghost sets width to 160px and adds 2px of horizontal padding, so its visible edges do not match the grabbed row.",
+   "size": "line",
+   "cause": "content-box sizing on a ghost with padding",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "After a removal, focus can go from the next EffectList card into a nested list's element",
+   "where": "packages/ui/src/components/EffectList/EffectList.tsx:97 (EffectList)",
+   "severity": "medium",
+   "scenario": "An outer list has removable=false and the card that will inherit focus is open with a removable nested EffectList in its body. The owner removes a different, focused outer card → the descendant query targets the nested remove button before falling back to the surviving outer card's number.",
+   "size": "function",
+   "cause": "focus search includes nested cards",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A fit scope can keep observing its old DOM element after the element changes",
+   "where": "packages/ui/src/components/FitLabel/FitLabel.tsx:87 (useRoomObserver)",
+   "severity": "medium",
+   "scenario": "A component keeps its ref and useFitScope hook while rendering a new keyed host around the same number of forms → until another dependency changes, the resize effect listens to the old detached element, and resizing the new host does not drive fitting.",
+   "size": "function",
+   "cause": "observer follows ref identity instead of the committed element",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The last measurable scale stays in force after its member becomes unmeasurable",
+   "where": "packages/ui/src/components/FitLabel/fitScale.ts:161 (ScaleStage.flush)",
+   "severity": "medium",
+   "scenario": "A shared member needs 0.5, then is hidden and measures null on the resulting resize while the remaining visible members need 1 → the hidden member's old 0.5 fit still participates, so the visible text stays unnecessarily shrunk.",
+   "size": "function",
+   "cause": "a null measurement leaves the previous fit cached",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "FitScale can round the published scale above the largest value that fits",
+   "where": "packages/ui/src/components/FitLabel/fitScale.ts:168 (ScaleStage.resolve)",
+   "severity": "low",
+   "scenario": "A 500px-wide label fitting a 333.4px room measures 0.6668 → publication rounds it up to 0.667 and produces 333.5px of text, clipping the edge of a tightly fitted label. An arbitrary minimum can also be rounded below the promised floor.",
+   "size": "line",
+   "cause": "rounding runs after fitting and clamping",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "FloatingPanel blocks text selection in children that opt out of dragging",
+   "where": "packages/ui/src/components/FloatingPanel/FloatingPanel.module.css:4 (panel)",
+   "severity": "medium",
+   "scenario": "Render a readout inside the panel with data-no-drag so users can select and copy its text → the drag handler respects the opt-out, but the panel's user-select:none still suppresses selection on that child.",
+   "fix": [
+    "packages/ui/src/components/FloatingPanel/FloatingPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "panel-wide selection suppression ignores the drag opt-out",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Removing a fit scope leaves its sizing marks on a host it does not own",
+   "where": "packages/ui/src/components/FitLabel/FitLabel.tsx:168 (useFitScope)",
+   "severity": "low",
+   "scenario": "Mount a fitting controller for an existing host element, then unmount the controller while keeping that host for a replacement view → data-fit-room, data-fit-spent when present, and --fit-natural can survive and keep affecting the replacement view's CSS.",
+   "fix": [
+    "packages/ui/src/components/FitLabel/fitRoom.ts"
+   ],
+   "size": "function",
+   "cause": "fit room DOM mutations have no teardown",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "FitScale can miss a resize that happens before its observer's first delivery",
+   "where": "packages/ui/src/components/FitLabel/fitScale.ts:199 (ScaleStage.resized)",
+   "severity": "medium",
+   "scenario": "A member is measured on join and its room gets narrower before ResizeObserver delivers its initial entry → the first entry records the new size without requesting a fit, leaving the old scale published until a second resize or a font load.",
+   "size": "function",
+   "cause": "initial observer entry is assumed to match the earlier synchronous measurement",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A control that already has focus when it becomes held never shows its hold-reason tooltip",
+   "where": "packages/ui/src/components/Disabled/HoldReason.tsx:36 (useHoldReason)",
+   "severity": "medium",
+   "scenario": "Focus an input and turn on read-only with a reason while it retains focus → the description updates, but the tooltip stays closed until another focus or pointer event. Changing a reason while its tooltip is open also closes it with focus still inside.",
+   "size": "function",
+   "cause": "listeners require a new focus event",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The shared hold tests never check that an enabled control's edit path works, so a broken one passes",
+   "where": "packages/ui/src/components/Disabled/testing/holdCases.fixtures.tsx:57 (describeHold)",
+   "severity": "low",
+   "scenario": "A composite control stops drag editing when enabled while its keyboard path still calls onChange → the enabled fixture passes because its single changed flag only proves that at least one attempted path worked.",
+   "size": "design",
+   "cause": "aggregate assertion across input paths",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "In the FacetTree story, closed disclosures point aria-controls at panels that are not rendered",
+   "where": "packages/ui/src/components/Disclosure/Disclosure.stories.tsx:57 (FacetTree)",
+   "severity": "low",
+   "scenario": "Open the story with Plates shut, or close Brackets → the button exposes an aria-controls ID whose element is absent. The relationship should continue to identify its hidden panel.",
+   "size": "line",
+   "cause": "controlled element unmounted on collapse",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Alt+clicking an effect switch's label can lose the Alt modifier, so the effect toggles instead of soloing",
+   "where": "packages/ui/src/components/EffectList/EffectCard.tsx:60 (EffectCard)",
+   "severity": "medium",
+   "scenario": "Alt-click the painted switch track rather than the hidden input → the track click reaches the containing label, then label activation forwards a click to the input. If that forwarded click has no Alt modifier, its capture overwrites the stored modifier before onChange, and the card toggles instead of soloing.",
+   "size": "function",
+   "cause": "unfiltered label activation overwrites gesture modifiers",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A held nested effect list passes reorder keys up to its editable parent list",
+   "where": "packages/ui/src/components/EffectList/EffectList.tsx:110 (EffectList)",
+   "severity": "medium",
+   "scenario": "Focus a name or number in a read-only inner list inside an editable outer card and press Alt+Down → the inner list returns without consuming the key and the outer card moves. The shortcut is aimed at the containing inner list.",
+   "size": "function",
+   "cause": "held check runs before shortcut ownership",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "One pointer press can report the fill/stroke target change twice",
+   "where": "packages/ui/src/components/FillStrokeSwatch/FillStrokeSwatch.tsx:82 (Chip)",
+   "severity": "low",
+   "scenario": "Click an unfocused Stroke chip while Fill is the target in a browser that focuses clicked buttons → onFocus reports Stroke and onClick reports Stroke again. A consumer that records target changes runs its side effects twice for the single change.",
+   "size": "function",
+   "cause": "focus and click independently report the same target",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An effect card that has been removed can still trigger a reorder callback",
+   "where": "packages/ui/src/components/EffectList/EffectList.tsx:89 (EffectList)",
+   "severity": "low",
+   "scenario": "Drag B, have the controlled owner remove B before release, and drop → the list reports onChange with a new array containing the same remaining items in the same order. The reorder hook treats an empty set of surviving indices as a non-noop, and moveItems silently discards the missing index. No item moved.",
+   "size": "line",
+   "cause": "reorder callback does not require a surviving source",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "After a keyboard reorder, a later unrelated render can take focus",
+   "where": "packages/ui/src/components/EffectList/EffectList.tsx:105 (EffectList)",
+   "severity": "medium",
+   "scenario": "Press Alt+Down in a name field with a controlled owner that defers or ignores the requested move, then Tab away before the next list render → that render focuses the old name field even if no reorder occurred.",
+   "size": "function",
+   "cause": "refocus marker survives without a matching committed move",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The DragGhost story's chip starts a drag on a right-button press",
+   "where": "packages/ui/src/components/DragGhost/DragGhost.stories.tsx:25 (Chip)",
+   "severity": "low",
+   "scenario": "Hold the secondary mouse button on the story chip and move past the drag threshold → the story displays a drag ghost because neither its handler nor startThresholdDrag filters the initiating button.",
+   "size": "line",
+   "cause": "missing primary-press check",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "lines": 2902,
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "e30a802c50384569827af522dc0e74a87a50acd9",
+   "to": "facaf2f8f3bdde39457431aaec0a61768af45da7",
+   "changed": true
+  }
+ ],
+ "reviewAt": "facaf2f8f3bdde39457431aaec0a61768af45da7"
+}
