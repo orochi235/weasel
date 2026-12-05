@@ -20,7 +20,7 @@ import { specDeps } from './specWorld';
 import { diagramNodeOf } from './trait';
 
 /** A spec, or a scene node at the world pose it is drawn at. */
-type FitNode = { id?: string; kind: string; pose: unknown; data: unknown; parent?: string | null; dependsOn?: readonly unknown[] | 'children' };
+export type FitNode = { id?: string; kind: string; pose: unknown; data: unknown; parent?: string | null; dependsOn?: readonly unknown[] | 'children' };
 
 /** How `fitDiagram` frames a diagram in its box. */
 export interface DiagramFit {

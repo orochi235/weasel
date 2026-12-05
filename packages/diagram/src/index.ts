@@ -373,6 +373,7 @@ export {
 export type { ThemePath } from './theme/themeEdit';
 export { DIAGRAM_THEME_EXTENSION, diagramThemeErrors, parseDiagramTheme, themeToJson } from './theme/themeFile';
 export * from './diagramTypes';
+export type { FitNode } from './diagramFit';
 export { FLOWCHART_GROUP } from './stencils/flowchart';
 export { CONTAINERS_GROUP } from './stencils/containers';
 export { NETWORK_GROUP, NETWORK_STENCILS } from './stencils/network';
