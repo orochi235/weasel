@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { useScaleStage, type FitScale, type FitScaleOptions } from './fitScale';
-import { forgetRoom, prepareRoom, settleSpent, type FitRoom } from './fitRoom';
+import { forgetRoom, prepareRoom, releaseRoom, settleSpent, type FitRoom } from './fitRoom';
 import { useLatest, watchResize } from '@weasel-js/react';
 
 /**
@@ -41,16 +41,28 @@ export function FitScope({ value, children }: { value: FitScopeValue; children?:
   return <FitContext.Provider value={value}>{children}</FitContext.Provider>;
 }
 
-/** Calls `onLoad` with `ref`'s element each time a web font finishes loading in its document. */
-function useFontLoads(ref: RefObject<HTMLElement | null>, onLoad: (el: HTMLElement) => void): void {
+/**
+ * `ref`'s element as of the last commit. Effects keyed on it follow a new element rendered under the same ref, which
+ * effects keyed on the ref itself never see.
+ */
+function useCommittedElement(ref: RefObject<HTMLElement | null>): HTMLElement | null {
+  const [el, setEl] = useState<HTMLElement | null>(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- no dep says the element changed; the setter keeps an unchanged one.
   useLayoutEffect(() => {
-    const el = ref.current;
+    if (ref.current !== el) setEl(ref.current);
+  });
+  return el;
+}
+
+/** Calls `onLoad` with `el` each time a web font finishes loading in its document. */
+function useFontLoads(el: HTMLElement | null, onLoad: (el: HTMLElement) => void): void {
+  useLayoutEffect(() => {
     const fonts: FontFaceSet | undefined = el?.ownerDocument.fonts;
     if (!el || typeof fonts?.addEventListener !== 'function') return;
     const loaded = (): void => onLoad(el);
     fonts.addEventListener('loadingdone', loaded);
     return () => fonts.removeEventListener('loadingdone', loaded);
-  }, [ref, onLoad]);
+  }, [el, onLoad]);
 }
 
 const overflowsBox = (el: Element): boolean => el.scrollWidth > el.clientWidth;
@@ -62,7 +74,7 @@ const overflowsBox = (el: Element): boolean => el.scrollWidth > el.clientWidth;
  * `recheck`'s render, outside the observer's delivery.
  */
 function useRoomObserver(
-  ref: RefObject<HTMLElement | null>,
+  el: HTMLElement | null,
   depth: number,
   roomRef: RefObject<FitRoom>,
   shouldStep: () => boolean,
@@ -71,7 +83,6 @@ function useRoomObserver(
   overflows: RefObject<(el: HTMLElement) => boolean>,
 ): void {
   useLayoutEffect(() => {
-    const el = ref.current;
     if (!el || depth < 1) return;
     const room = roomRef.current;
     return watchResize(el, () => {
@@ -84,7 +95,7 @@ function useRoomObserver(
       }
       if (room.spentAt !== null || overflows.current(el)) recheck();
     });
-  }, [ref, depth, roomRef, shouldStep, recheck, setOwn, overflows]);
+  }, [el, depth, roomRef, shouldStep, recheck, setOwn, overflows]);
 }
 
 /**
@@ -133,6 +144,15 @@ export function useFitScope(
   const recheck = useCallback(() => setCheck((c) => c + 1), []);
   const counted = useRef(new Map<symbol, number>());
   const roomRef = useRef<FitRoom>({ steppedAt: null, spentAt: null, measured: false });
+  const el = useCommittedElement(ref);
+  const step = Math.max(own, outer?.step ?? 0);
+
+  // A host the scope lets go of, by unmounting or by a new element under its ref, keeps none of its marks.
+  useLayoutEffect(() => {
+    if (!el) return;
+    const room = roomRef.current;
+    return () => releaseRoom(el, room);
+  }, [el]);
 
   const depth = labels.reduce((max, d) => Math.max(max, d), 0);
   const outerRegister = outer?.register;
@@ -157,31 +177,30 @@ export function useFitScope(
   }, [own]);
   /** Whether the element overflows and a label has a shorter form left; records the room if so. */
   const shouldStep = useCallback((): boolean => {
-    const el = ref.current;
     if (!el || ownRef.current >= depth - 1 || !overflows.current(el)) return false;
     roomRef.current.steppedAt = el.clientWidth;
     return true;
-  }, [ref, depth, overflows]);
+  }, [el, depth, overflows]);
 
-  // A label set that changed may fit at a longer form than the old one did.
-  const fittedFor = useRef(labels);
+  // A label set that changed, or a new element, may fit at a longer form than the old one did.
+  const fittedFor = useRef<{ labels: readonly number[]; el: HTMLElement | null }>({ labels, el: null });
   useLayoutEffect(() => {
     const room = roomRef.current;
-    if (fittedFor.current !== labels) {
-      fittedFor.current = labels;
-      forgetRoom(ref.current, room);
+    if (fittedFor.current.labels !== labels || fittedFor.current.el !== el) {
+      fittedFor.current = { labels, el };
+      forgetRoom(el, room);
       if (own !== 0) {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- measures layout
         setOwn(0);
         return;
       }
     }
-    const el = ref.current;
     if (!el) return;
-    prepareRoom(el, room, depth, own === 0);
+    // The full forms are the ones shown, an outer scope's step included.
+    prepareRoom(el, room, depth, step === 0);
     if (shouldStep()) setOwn(own + 1);
     else settleSpent(el, room, depth > 0 && own >= depth - 1, overflows.current);
-  }, [ref, depth, labels, own, check, shouldStep, overflows]);
+  }, [el, depth, labels, own, step, check, shouldStep, overflows]);
 
   // Labels set in a fallback font may have stepped further than the face that loads needs, with no change in
   // the room to say so.
@@ -193,11 +212,10 @@ export function useFitScope(
     },
     [],
   );
-  useFontLoads(ref, refit);
+  useFontLoads(el, refit);
 
-  useRoomObserver(ref, depth, roomRef, shouldStep, recheck, setOwn, overflows);
+  useRoomObserver(el, depth, roomRef, shouldStep, recheck, setOwn, overflows);
 
-  const step = Math.max(own, outer?.step ?? 0);
   return useMemo(() => ({ step, register, scale }), [step, register, scale]);
 }
 
@@ -214,7 +232,10 @@ export function FitLabel({ forms }: { forms: readonly ReactNode[] }) {
   const scope = useContext(FitContext);
   const register = scope?.register;
   const depth = forms.length;
-  useLayoutEffect(() => register?.(depth), [register, depth]);
+  // Text forms re-register as their text changes, so the scope fits the new text from its full forms; forms holding
+  // elements count only how many there are.
+  const content = forms.every((f) => typeof f === 'string' || typeof f === 'number') ? forms.join('\u0000') : depth;
+  useLayoutEffect(() => register?.(depth), [register, depth, content]);
   const step = scope?.step ?? 0;
   return <>{forms[Math.min(step, depth - 1)]}</>;
 }

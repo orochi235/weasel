@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
-import { useRef } from 'react';
+import { useRef, type ReactNode, type RefObject } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FitLabel, FitScope, labelForms, useFitScope } from './FitLabel';
+import { FitLabel, FitScope, labelForms, useFitScope, type FitScopeValue } from './FitLabel';
 
 describe('labelForms', () => {
   it('puts the name ahead of its shorter forms', () => {
@@ -72,5 +72,91 @@ describe('useFitScope', () => {
     overflowing = false;
     rerender(<Swapped forms={['Size', 'S']} />);
     expect(getByTestId('room')).not.toHaveAttribute('data-fit-spent');
+  });
+
+  /** Each element as wide as its text at 10px a character, in a room 100px wide. */
+  function textWide(): void {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return (this.textContent ?? '').length * 10;
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 100);
+  }
+
+  function Labeled({ forms }: { forms: string[] }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const scope = useFitScope(ref);
+    return <div ref={ref}><FitScope value={scope}><FitLabel forms={forms} /></FitScope></div>;
+  }
+
+  it('steps down when a label\'s text grows at the same number of forms', () => {
+    textWide();
+    const { container, rerender } = render(<Labeled forms={['Short', 'S']} />);
+    expect(container.textContent).toBe('Short');
+    rerender(<Labeled forms={['A label too long to fit', 'S']} />);
+    expect(container.textContent).toBe('S');
+  });
+
+  it('tries the full form again when a label\'s text shrinks at the same number of forms', () => {
+    textWide();
+    const { container, rerender } = render(<Labeled forms={['A label too long to fit', 'S']} />);
+    expect(container.textContent).toBe('S');
+    rerender(<Labeled forms={['Short', 'S']} />);
+    expect(container.textContent).toBe('Short');
+  });
+
+  it('measures its full forms only once an outer scope shows them too', () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => 80);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 100);
+    const outer = (step: number): FitScopeValue => ({ step, register: () => () => {} });
+    const tree = (step: number) => <FitScope value={outer(step)}><Row /></FitScope>;
+    const { container, rerender } = render(tree(1));
+    const room = container.firstElementChild as HTMLElement;
+    expect(room).toHaveAttribute('data-fit-room');
+    expect(room.style.getPropertyValue('--fit-natural')).toBe('');
+    rerender(tree(0));
+    expect(room.style.getPropertyValue('--fit-natural')).not.toBe('');
+  });
+
+  it('watches the new element when its ref moves to one, and leaves the old one unmarked', () => {
+    const observed: Element[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      observe(el: Element) { observed.push(el); }
+      disconnect() { observed.length = 0; }
+    });
+    try {
+      function Keyed({ host }: { host: string }) {
+        const ref = useRef<HTMLDivElement>(null);
+        const scope = useFitScope(ref);
+        return (
+          <div key={host} ref={ref} data-testid={host}>
+            <FitScope value={scope}><FitLabel forms={['Tracking', 'Track', 'VA']} /></FitScope>
+          </div>
+        );
+      }
+      const { getByTestId, rerender } = render(<Keyed host="a" />);
+      const old = getByTestId('a');
+      expect(observed).toEqual([old]);
+      expect(old).toHaveAttribute('data-fit-room');
+      rerender(<Keyed host="b" />);
+      expect(observed).toEqual([getByTestId('b')]);
+      expect(getByTestId('b')).toHaveAttribute('data-fit-room');
+      expect(old).not.toHaveAttribute('data-fit-room');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('takes its marks off a host it does not own when it unmounts', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    function Controller({ target, children }: { target: RefObject<HTMLElement | null>; children: ReactNode }) {
+      return <FitScope value={useFitScope(target)}>{children}</FitScope>;
+    }
+    const { unmount } = render(<Controller target={{ current: host }}><FitLabel forms={['Tracking', 'VA']} /></Controller>);
+    expect(host).toHaveAttribute('data-fit-room');
+    expect(host.style.getPropertyValue('--fit-natural')).not.toBe('');
+    unmount();
+    expect(host).not.toHaveAttribute('data-fit-room');
+    expect(host.style.getPropertyValue('--fit-natural')).toBe('');
+    host.remove();
   });
 });

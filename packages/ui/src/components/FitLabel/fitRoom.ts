@@ -34,11 +34,7 @@ function naturalWidth(el: HTMLElement): number {
 /** Marks `el` a fit room while it holds labels, and publishes its width at the full forms while it shows them. */
 export function prepareRoom(el: HTMLElement, room: FitRoom, depth: number, atFullForms: boolean): void {
   if (depth < 1) {
-    el.removeAttribute(ROOM);
-    el.removeAttribute(SPENT);
-    el.style.removeProperty(NATURAL);
-    room.spentAt = null;
-    room.measured = false;
+    releaseRoom(el, room);
     return;
   }
   el.setAttribute(ROOM, '');
@@ -47,6 +43,16 @@ export function prepareRoom(el: HTMLElement, room: FitRoom, depth: number, atFul
   el.style.removeProperty(NATURAL);
   el.style.setProperty(NATURAL, `${naturalWidth(el)}px`);
   room.measured = true;
+}
+
+/** Takes every mark a fit scope put on `el` off it, and forgets what its room learned, for a scope letting go of it. */
+export function releaseRoom(el: HTMLElement, room: FitRoom): void {
+  el.removeAttribute(ROOM);
+  el.removeAttribute(SPENT);
+  el.style.removeProperty(NATURAL);
+  room.steppedAt = null;
+  room.spentAt = null;
+  room.measured = false;
 }
 
 /** Forgets what `el`'s room learned of the old labels, so labels that may now fit are tried at their full forms. */
