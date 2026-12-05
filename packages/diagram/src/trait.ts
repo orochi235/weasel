@@ -45,8 +45,9 @@ export interface DiagramNodeEntry {
  *  An edge's trait lives under the same key, so `from` and `to` are what tells
  *  the two apart. Without that test an edge reads as a participant declaring
  *  no ports, and collects the four defaults on the degenerate pose an edge
- *  carries. An edge label's `label` trait and an anchored node's `anchor` are
- *  excluded the same way, and so is a pool's lane, which takes no connectors. */
+ *  carries. An edge label's `label` trait, an anchored node's `anchor` and an
+ *  off-page tag's `offPageTag` are excluded the same way, and so is a pool's
+ *  lane, which takes no connectors. */
 export const dataKeyReader: DiagramNodeReader = (node) => {
   const own = ownTraitOf(node);
   return own === 'none' || own === 'excluded' ? null : own;
@@ -61,7 +62,7 @@ function ownTraitOf(node: DiagramNodeLike): DiagramNode | 'none' | 'excluded' {
   const trait = (data as Record<string, unknown>)[DIAGRAM_TRAIT_KEY];
   if (trait === null || typeof trait !== 'object') return 'none';
   if ('from' in trait && 'to' in trait) return 'excluded';
-  if ('label' in trait || 'anchor' in trait || 'mark' in trait) return 'excluded';
+  if ('label' in trait || 'anchor' in trait || 'mark' in trait || 'offPageTag' in trait) return 'excluded';
   // A sequence's root and the parts drawn from it take no connectors; the sequence edits them as data.
   if ('seq' in trait || 'sequence' in trait) return 'excluded';
   if ((trait as DiagramNode).container?.role === 'lane') return 'excluded';

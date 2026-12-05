@@ -3,6 +3,7 @@ import { createScene, RIGID_POSE_COMPOSITION, worldPosesOf, type RectPose } from
 import { removedData, resizeReports } from './diagramEditing';
 import { withDiagramRegistry } from './edge';
 import { diagramScene, edgeIdOf, type DiagramData, type DiagramSceneData } from './fromData';
+import { offPageTagSpec } from './offPage/tag';
 
 const DATA: DiagramData = {
   nodes: [{ id: 'a', lines: ['a'] }, { id: 'b', lines: ['b'] }, { id: 'c', lines: ['c'] }],
@@ -21,6 +22,17 @@ describe('removedData', () => {
     const removed = removedData(sceneOf(DATA) as never, ['p']);
     expect([...removed.nodes].sort()).toEqual(['a', 'b', 'k', 'l1', 'l2', 'p']);
     expect([...removed.edges].sort()).toEqual([edgeIdOf({ from: 'a', to: 'c' }), edgeIdOf({ from: 'b', to: 'c' })].sort());
+  });
+
+  it('reports nothing for a selected off-page tag', () => {
+    const edge = edgeIdOf({ from: 'a', to: 'c' });
+    const look = { layer: 'main' as const, style: { fontFamily: 'sans-serif', fontSize: 10 }, fill: '#111111', background: '#ffffff' };
+    const tag = offPageTagSpec(edge, 'from', 'p2 · A', look);
+    const scene = createScene<DiagramSceneData, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], initial: [...diagramScene(DATA, { layout: 'none' }), tag] as never, registry: withDiagramRegistry(),
+    });
+    expect(scene.get(tag.id)).toBeDefined();
+    expect(removedData(scene as never, [tag.id as string])).toEqual({ nodes: [], edges: [] });
   });
 
   it('takes a deleted lane with what it holds, and leaves its pool', () => {

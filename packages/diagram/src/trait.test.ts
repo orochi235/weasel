@@ -17,6 +17,10 @@ describe('dataKeyReader', () => {
     expect(dataKeyReader(node({ diagram: { label: { at: 'mid' } } }))).toBeNull();
   });
 
+  it('reads an off-page tag as no participant', () => {
+    expect(dataKeyReader(node({ diagram: { offPageTag: { edge: 'e', end: 'from' } } }))).toBeNull();
+  });
+
   it('still reads a participant that declares nothing', () => {
     expect(diagramNodeOf(node({ diagram: {} }))).toEqual({});
   });
