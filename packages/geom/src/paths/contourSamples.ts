@@ -1,12 +1,13 @@
 /**
  * What roughen and zigzag share: a contour sampled at even steps of each
- * segment's parameter, and points joined back into a contour by straight
+ * segment's arc length, and points joined back into a contour by straight
  * segments.
  */
 import { cubicEvalAt } from '../curve';
 import { tangentAt } from './cornerSegments';
 import { lineSegment, type CubicContour, type CubicSegment } from './cubicContours';
 import type { Point } from './cubicMath';
+import { segmentLength, segmentTAtLength } from './segmentLength';
 
 /** A point on a contour and the unit direction of travel there, `null` on a
  *  segment of no length. */
@@ -22,13 +23,18 @@ function sampleAt({ c, line }: CubicSegment, t: number): ContourSample {
 }
 
 /**
- * Each segment of `contour` sampled at `t = k / pieces` for `k` in
- * `0..pieces-1`. An open contour ends with its last point, which takes the
- * direction its last segment ends on.
+ * Each segment of `contour` sampled `k / pieces` of the way along its length
+ * for `k` in `0..pieces-1`. An open contour ends with its last point, which
+ * takes the direction its last segment ends on.
  */
 export function sampleContour(contour: CubicContour, pieces: number): ContourSample[] {
   const out: ContourSample[] = [];
-  for (const seg of contour.segs) for (let k = 0; k < pieces; k++) out.push(sampleAt(seg, k / pieces));
+  for (const seg of contour.segs) {
+    // A straight segment's controls sit at its thirds, so its parameter already runs at an even pace.
+    const total = seg.line ? 0 : segmentLength(seg.c, 2);
+    const even = Number.isFinite(total) && total > 0;
+    for (let k = 0; k < pieces; k++) out.push(sampleAt(seg, even ? segmentTAtLength(seg.c, 2, (total * k) / pieces, total) : k / pieces));
+  }
   const last = contour.segs.at(-1);
   if (!contour.closed && last !== undefined) out.push(sampleAt(last, 1));
   return out;
