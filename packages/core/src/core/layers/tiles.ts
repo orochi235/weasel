@@ -1,7 +1,8 @@
 /** What marks a canvas layer tiled, and how a tiled layer learns what an edit changed. */
 import type { TileBox } from '@weasel-js/tiles';
 
-/** Where a tiled layer's content changed since the host last asked. */
+/** Where a tiled layer's content changed since the host last asked. A canvas reads a feed once a
+ *  frame and hands its boxes to every tiled layer given it, so two canvases need a feed each. */
 export interface TileDamage {
   /** The boxes changed since the last call, `'all'` when anything may have, or `[]` for nothing. */
   since(): 'all' | readonly TileBox[];
@@ -26,15 +27,18 @@ export interface TileOptions {
    *  null, there is no floor, and nothing stands in for a tile until it is baked. */
   bounds?: () => TileBox | null;
   /** Where its content changed. Without one, only the layer's `deps` moving stales its tiles, all of
-   *  them, and a layer with neither is taken to be still. */
+   *  them, and a layer with neither is taken to be still. Another object here than the last frame's
+   *  stales every tile too, as for another scene. */
   damage?: TileDamage;
 }
 
 /** What a canvas's tiled layers share: the frame budget and the GPU bound. */
 export interface TileBudgetOptions {
-  /** Milliseconds a frame may spend baking, shared by every tiled layer. Default 10. */
+  /** Milliseconds a frame may spend baking, shared by every tiled layer: the first bake of a frame runs
+   *  however long it takes. 0 pauses bakes, as `tiles: 0` does. Default 10. */
   ms?: number;
-  /** Tiles a frame may bake at most, which caps the GPU work a clock cannot see. Default 4. */
+  /** Tiles a frame may bake at most, which caps the GPU work a clock cannot see. 0 pauses bakes: what
+   *  is held still draws, and nothing missing is baked. Default 4. */
   tiles?: number;
   /** Bytes the canvas's tiled layers may hold together, each an equal part. Default 256 MiB. */
   bytes?: number;

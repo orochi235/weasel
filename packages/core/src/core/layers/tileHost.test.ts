@@ -95,6 +95,17 @@ describe('a tiled layer', () => {
     }
   });
 
+  it('bakes nothing, and owes no frame for it, under a budget of no tiles or no time', () => {
+    for (const budget of [{ tiles: 0 }, { ms: 0 }]) {
+      const baker = fakeBaker();
+      const host = createTileHost(baker, budget, () => 0);
+      const layer = tiledLayer({ tilePx: 64, bounds: () => [0, 0, 2000, 2000] }, []);
+      for (let f = 0; f < 3; f++) frame(layer, host, { x: 0, y: 0, scale: { x: 1, y: 1 } });
+      expect(baker.baked).toBe(0);
+      expect(host.owesFrame()).toBe(false);
+    }
+  });
+
   it('draws an edit through its stale tile in place of that tile, so what moved does not show twice', () => {
     const host = createTileHost(fakeBaker(), { ms: Infinity, tiles: 100 }, () => 0);
     let pending: 'all' | [number, number, number, number][] = [];
@@ -106,6 +117,19 @@ describe('a tiled layer', () => {
     const out = frame(layer, host, view);
     expect(host.stats().liveDraws).toBe(1);
     expect(kinds(out).filter((k) => k === '"kind":"tile"').length).toBe(tilesBefore - 1);
+  });
+
+  it('hands a damage feed shared by two layers to both, though reading it drains it', () => {
+    const host = createTileHost(fakeBaker(), { ms: Infinity, tiles: 100 }, () => 0);
+    let pending: 'all' | [number, number, number, number][] = [];
+    const damage = { since: () => { const d = pending; pending = []; return d; } };
+    const layers = ['a', 'b'].map((id) => ({ ...tiledLayer({ tilePx: 64, fadeMs: 0, bounds: () => [0, 0, 2000, 2000], damage }, []), id }));
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const both = () => drawLayers(layers, null, {}, undefined, view, DIMS, undefined, undefined, undefined, undefined, false, host);
+    for (let f = 0; f < 5; f++) both();
+    pending = [[10, 10, 20, 20]];
+    both();
+    expect(host.stats().liveDraws).toBe(2);
   });
 
   it('stales every tile when its deps move, and bakes them again', () => {
@@ -134,6 +158,19 @@ describe('a tiled layer', () => {
     frame(tiledLayer(tiles, []), host, view);
     const before = baker.baked;
     for (let f = 0; f < 3; f++) frame(tiledLayer(tiles, [], () => ['b']), host, view);
+    expect(baker.baked).toBeGreaterThan(before);
+  });
+
+  it('stales every tile when its damage source is another, as for another scene with the same layers', () => {
+    const baker = fakeBaker();
+    const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);
+    const quiet = () => ({ since: () => [] as const });
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const first = quiet();
+    for (let f = 0; f < 5; f++) frame(tiledLayer({ tilePx: 64, fadeMs: 0, bounds: () => [0, 0, 500, 500], damage: first }, []), host, view);
+    const before = baker.baked;
+    const next = quiet();
+    for (let f = 0; f < 3; f++) frame(tiledLayer({ tilePx: 64, fadeMs: 0, bounds: () => [0, 0, 500, 500], damage: next }, []), host, view);
     expect(baker.baked).toBeGreaterThan(before);
   });
 
@@ -182,5 +219,65 @@ describe('the byte budget', () => {
     const held = [...baker.held].reduce((n, t) => n + tileBytes(t), 0);
     expect(held).toBeGreaterThan(0);
     expect(held).toBeLessThanOrEqual(bytes);
+  });
+});
+
+describe('its stats', () => {
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  const draw = () => [RECT];
+
+  it('time only bakes, so a frame that bakes nothing spent no bake time', () => {
+    let now = 0;
+    const host = createTileHost(fakeBaker(), { ms: Infinity, tiles: 100 }, () => now++);
+    const opts: TileOptions = { tilePx: 64, fadeMs: 0, bounds: () => [0, 0, 500, 500] };
+    for (let f = 0; f < 5; f++) {
+      host.layerFrame('a', opts, view, DIMS, draw, undefined);
+      host.endFrame();
+    }
+    expect(host.stats().baked).toBe(0);
+    expect(host.stats().bakeMs).toBe(0);
+  });
+
+  it('count a tile baked in parts only in the frame it is whole', () => {
+    let now = 0;
+    const finished: number[] = [];
+    const baker = { ...fakeBaker(), bake: (_c: readonly DrawCommand[], size: number): TileTexture => ({ kind: 'tile-texture', size }) };
+    const host = createTileHost(baker, { ms: 10, tiles: 100 }, () => now);
+    // A tile costs 40 ms against 10 a frame.
+    const slow = (_v: View, dims: { width: number; height: number; bake?: boolean }) => {
+      if (dims.bake) now += (40 * dims.width * dims.height) / (66 * 66);
+      return [RECT];
+    };
+    for (let f = 0; f < 6; f++) {
+      host.layerFrame('a', { tilePx: 64 }, view, { width: 64, height: 64, dpr: 1 }, slow, undefined);
+      host.endFrame();
+      finished.push(host.stats().baked);
+    }
+    expect(finished[0]).toBe(0);
+    expect(finished.reduce((a, b) => a + b, 0)).toBeLessThan(6);
+    expect(finished.some((n) => n > 0)).toBe(true);
+  });
+
+  it('report the bytes held once a frame that baked nothing frees the scratch buffer', () => {
+    const inner = fakeBaker();
+    let scratch = 0;
+    const baker = {
+      ...inner,
+      get bytes() { return inner.held.size + scratch; },
+      bake: (c: readonly DrawCommand[], size: number) => { scratch = 1; return inner.bake(c, size); },
+      idle: () => { scratch = 0; },
+    };
+    const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);
+    const opts: TileOptions = { tilePx: 64, fadeMs: 0, bounds: () => [0, 0, 500, 500] };
+    let baked = 0;
+    // The first frame to bake nothing after one that baked: the last the canvas may draw.
+    for (let f = 0; f < 10 && !(baked > 0 && host.stats().baked === 0); f++) {
+      baked = host.stats().baked;
+      host.layerFrame('a', opts, view, DIMS, draw, undefined);
+      host.endFrame();
+    }
+    expect(baked).toBeGreaterThan(0);
+    expect(host.stats().baked).toBe(0);
+    expect(host.stats().bytes).toBe(inner.held.size);
   });
 });

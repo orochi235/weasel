@@ -4774,3 +4774,9 @@ Calls the lanes made without a ruling:
   written with that point's anchor folded into the first, as `pathToAnchors` reads it back, and its `at` index names
   the first anchor (`at` falls back to the contour's first index there). `spiroContoursOf` accepts that one fall and
   no other; the spiro insert action stops its scan at it.
+
+## Audit scour fix 223 (2026-12-05): tiled layers
+
+- 2026-12-05 (the fixer's call): a tile budget of `tiles: 0` or `ms: 0` pauses bakes: nothing missing is baked, what
+  is held still draws, and a tile still wanted owes no frame while paused. Any other `ms` still lets the first bake of
+  a frame run however long it takes. Documenting a floor of one tile a frame was the alternative.

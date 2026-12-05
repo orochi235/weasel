@@ -23,6 +23,7 @@ export interface TileFrame<K, P> {
   readonly draws: readonly TileDraw<K, P>[];
   /** The view is past `maxLevel`: draw the content live instead. */
   readonly live: boolean;
+  /** Bakes asked for, each counted against the budget's `tiles` whether or not it answered a payload. */
   readonly baked: number;
   /** Tiles still wanted after this frame's budget: the caller asks for another frame while any are. */
   readonly pending: number;
@@ -94,6 +95,13 @@ export class TilePyramid<K, V, P> {
     this.editedAt = this.frameNo;
     for (const b of this.inFlight.values()) b.dirtiedAt = this.frameNo;
     this.cache.dirtyAll(this.frameNo);
+  }
+
+  /** The bake of `key` out now was thrown away and starts over, from content after every edit so far:
+   *  it arrives fresh, whatever edit met the bake thrown away. */
+  restartBake(key: K): void {
+    const b = this.inFlight.get(this.opts.scheme.idOf(key));
+    if (b !== undefined) b.dirtiedAt = -1;
   }
 
   /** Plan and run one frame under `view`: bake what the budget allows with `bake`, and answer what to draw. */
