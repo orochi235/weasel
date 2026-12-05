@@ -7,7 +7,7 @@ import type { Action, InvocationCtx, NodeId, OngoingHandle, RectPose, Scene, Any
 import type { PlotPoint } from '../marks/types';
 import { textMeasure, type PlotMeasure } from '../measure';
 import { compilePlot, type PlotData } from '../plotData';
-import { markSpecs, plotMarkOf, plotRootOf, plotSizeOf, replacePlotData, type PlotSpec } from '../plotScene';
+import { markSpecs, plotMarkOf, plotRootOf, plotSizeOf, replacePlotData, type PlotSceneData, type PlotSpec } from '../plotScene';
 import { plotEditorOf } from './editors';
 import { createPlotFrame, plotHandleScratchOf, type PlotFrame } from './handleLayer';
 
@@ -33,6 +33,8 @@ export interface PlotDragOptions extends PlotFrame {
 /** What a drag captured at its press, read-only after. */
 interface PlotPress {
   rootId: string;
+  /** The spec the root held at the press. */
+  data: PlotData;
   /** The spec the pointer at a point in the plot's coordinates proposes. */
   propose: (at: PlotPoint) => PlotData;
   /** From the world to the plot's coordinates, the grab offset included. */
@@ -60,11 +62,22 @@ function pressOf(ctx: InvocationCtx, measure: PlotMeasure, frame: PlotFrame): Pl
   const grab = { x: handle.x - start.x, y: handle.y - start.y };
   return {
     rootId: pressed.rootId,
+    data: trait.data,
     propose,
     toPlot: (w) => { const p = at(w); return { x: p.x + grab.x, y: p.y + grab.y }; },
     redraw: (data) => markSpecs(pressed.rootId, root.layer, compilePlot(data, size, trait.theme, measure)),
     deps: ctx.deps,
   };
+}
+
+/** Each mark of root `rootId` that `shown` leaves out, as data that paints nothing. */
+function droppedMarks(scene: AnyScene, rootId: string, shown: ReadonlyMap<string, unknown>): Map<string, PlotSceneData> {
+  const out = new Map<string, PlotSceneData>();
+  for (const id of scene.childrenOf(rootId as NodeId)) {
+    const plotMark = plotMarkOf(scene.get(id));
+    if (plotMark !== null && !shown.has(id)) out.set(id, { plotMark });
+  }
+  return out;
 }
 
 /** The default commit: the spec into the root, its marks rebuilt, as one history entry, "Edit value". */
@@ -92,6 +105,8 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
         // Null until the pointer moves, so a still click commits nothing.
         let next: PlotData | null = null;
         let shown = new Map<string, PlotSpec<string>>();
+        // The marks the proposed spec no longer draws, each shown with its trait and nothing to paint.
+        let dropped = new Map<string, PlotSceneData>();
         let open = true;
         const scene = ctx.deps.scene as AnyScene;
         const previewing = () => (open && next !== null ? shown : null);
@@ -100,17 +115,19 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
           onMove(moveCtx: InvocationCtx): void {
             next = p.propose(p.toPlot(moveCtx.world));
             shown = new Map(p.redraw(next).map((spec) => [spec.id as string, spec]));
+            dropped = droppedMarks(scene, p.rootId, shown);
           },
           previewIds: () => {
             const specs = previewing();
-            return specs === null ? null : [...specs.keys()].filter((id) => scene.get(id as NodeId) !== undefined);
+            return specs === null ? null : [...[...specs.keys()].filter((id) => scene.get(id as NodeId) !== undefined), ...dropped.keys()];
           },
           previewPose: (id) => previewing()?.get(id)?.pose ?? null,
-          previewData: (id) => previewing()?.get(id)?.data ?? null,
+          previewData: (id) => (previewing() === null ? null : shown.get(id)?.data ?? dropped.get(id) ?? null),
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;
             if (reason !== 'commit' || next === null) return;
-            commit({ rootId: p.rootId, data: p.propose(p.toPlot(endCtx.world)) }, { ...endCtx, deps: p.deps });
+            const data = p.propose(p.toPlot(endCtx.world));
+            if (data !== p.data) commit({ rootId: p.rootId, data }, { ...endCtx, deps: p.deps });
           },
         };
       },

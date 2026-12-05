@@ -370,6 +370,12 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   button, and the boolean becomes a three-state checkbox whose indeterminate state is unset. Closes when both write
   `undefined` back for an optional field, with tests beside `valueControl`.
 
+- **(P3) [agent] A plot drag's preview can't show a mark its proposed spec adds** (2026-12-04). `plot.editValue`
+  (`packages/plot/src/editing/dragAction.ts`) previews through `OngoingHandle`'s `previewIds`, which name nodes
+  already in the scene, so a tick label the dragged value's new axis range adds appears only at commit; a mark the
+  spec drops is shown painting nothing. Needs a preview surface in core for nodes a gesture would add. Scour defect
+  plot.editing D4. Closes when a drag that adds a tick label shows it mid-drag, with a test in `dragAction.test.ts`.
+
 - **(P3) [agent] A `CurveEditor` key dragged back to the pixel it was pressed on commits a value it never had**
   (2026-11-27). In a `Timeline`'s graph mode, a key at value 0 pressed, dragged away and returned to its press point
   commits value `-1.5e-16`: the drag reads its value back from the pointer's y through the plot's scale, so the

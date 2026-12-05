@@ -3,7 +3,7 @@ import { maxOf, type Rect } from '@weasel-js/geom';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
 import { barMark, pointMark } from '../marks/boxes';
 import { lineMark, ruleMark } from '../marks/paths';
-import { textMark } from '../marks/text';
+import { boldFont, textMark } from '../marks/text';
 import type { PlotMark, PlotPoint } from '../marks/types';
 import type { PlotMeasure } from '../measure';
 import { seriesColor, type PlotTheme } from '../theme';
@@ -117,7 +117,7 @@ export function compileGitGraph(
   const dir = data.orientation ?? 'LR';
   const lr = dir === 'LR';
   const history = replayGitGraph(data);
-  const names = history.branches.map((b) => measure(b.name, theme.font));
+  const names = history.branches.map((b) => measure(b.name, boldFont(theme.font)));
   const labelRoom = GAP + Math.max(0, maxOf(names, (s) => (lr ? s.width : s.height)));
   const box = { x: PAD, y: top, width: Math.max(1, size.width - 2 * PAD), height: Math.max(1, size.height - PAD - top) };
   const layout = place(data, history, box, labelRoom);

@@ -5,6 +5,8 @@ import { wrapPositive } from '@weasel-js/geom';
 export interface PlotFont {
   fontFamily: string;
   fontSize: number;
+  /** Default 400. */
+  fontWeight?: number;
 }
 
 /** The colors a chart is drawn in, by role, and its face. Plain strings, so a scene can keep it. */

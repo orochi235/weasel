@@ -8,7 +8,7 @@ import { isTextData } from '@weasel-js/text';
 import { type CanvasTextEditorOptions } from '@weasel-js/text-tools';
 import { useMemo } from 'react';
 import type { PlotDatum } from '../marks/types';
-import { textMeasure } from '../measure';
+import { textMeasure, type PlotMeasure } from '../measure';
 import { compilePlot } from '../plotData';
 import { plotMarkOf, plotRootOf, plotSizeOf } from '../plotScene';
 import type { PlotEdit } from './dragAction';
@@ -20,12 +20,12 @@ export function plotTextDatumOf(node: { data: unknown } | undefined): PlotDatum 
   return mark?.kind === 'text' && typeof mark.datum?.edit === 'string' ? mark.datum : null;
 }
 
-/** The text the spec gives mark `markId`, as compiled: what it showed before an edit. */
-function compiledText(scene: AnyScene, rootId: string, markId: string): string | undefined {
+/** The text the spec gives mark `markId`, as compiled with `measure`: what it showed before an edit. */
+function compiledText(scene: AnyScene, rootId: string, markId: string, measure: PlotMeasure): string | undefined {
   const root = scene.get(rootId as NodeId)!;
   const trait = plotRootOf(root)!;
   const key = markId.slice(rootId.length + 1);
-  return compilePlot(trait.data, plotSizeOf(root), trait.theme, textMeasure).find((m) => m.key === key)?.data.text;
+  return compilePlot(trait.data, plotSizeOf(root), trait.theme, measure).find((m) => m.key === key)?.data.text;
 }
 
 /** Whether `data` is a chart's text an edit can set. */
@@ -35,11 +35,14 @@ export const isPlotText = (data: unknown): boolean => isTextData(data) && plotTe
  * Folds a text edit just written to one of a chart's text marks into its
  * root's spec: the edit is undone and `commit` gets the spec with the new
  * text, so the change is one entry on the spec, not a mark the next compile
- * would overwrite. Does nothing for any other node, or text that changes
- * nothing. Text that does not read (a value that is not a number) is undone,
- * so the mark shows the spec again.
+ * would overwrite. Does nothing for any other node, or text left as the chart
+ * showed it. Text that changes nothing in the spec, or does not read (a value
+ * that is not a number), is undone, so the mark shows the spec again. `measure` is the one the chart was
+ * compiled with, {@link textMeasure} by default.
  */
-export function foldPlotText(scene: AnyScene, textId: string, commit: (edit: PlotEdit & { label: string }) => void): void {
+export function foldPlotText(
+  scene: AnyScene, textId: string, commit: (edit: PlotEdit & { label: string }) => void, measure: PlotMeasure = textMeasure,
+): void {
   const node = scene.get(textId as NodeId);
   const datum = plotTextDatumOf(node);
   const rootId = datum === null ? null : node!.parent;
@@ -47,25 +50,26 @@ export function foldPlotText(scene: AnyScene, textId: string, commit: (edit: Plo
   const editor = trait === null ? null : plotEditorOf(trait.data);
   const text = (node?.data as { text?: unknown } | undefined)?.text;
   if (datum === null || trait === null || editor?.text === undefined || typeof text !== 'string') return;
+  // Text left as the chart showed it wrote no entry, so there is nothing to undo and no edit to fold.
+  if (text === compiledText(scene, rootId as string, textId, measure)) return;
   const next = editor.text(trait.data, datum, text);
-  if (next === trait.data) {
-    if (text !== compiledText(scene, rootId as string, textId)) scene.undo();
-    return;
-  }
   scene.undo();
+  if (next === trait.data) return;
   commit({ rootId: rootId as string, data: next, label: 'Edit text' });
 }
 
 /**
  * The `<SceneCanvas textEditor>` options that open on a chart's text and, as
- * the edit closes, fold it into one edit of the spec for `commit`.
+ * the edit closes, fold it into one edit of the spec for `commit`. `measure`
+ * is the one the chart was compiled with.
  */
 export function usePlotTextEdit(
-  scene: AnyScene, commit: (edit: PlotEdit & { label: string }) => void,
+  scene: AnyScene, commit: (edit: PlotEdit & { label: string }) => void, measure: PlotMeasure = textMeasure,
 ): Exclude<CanvasTextEditorOptions<unknown>, false> {
   const latest = useLatest(commit);
+  const latestMeasure = useLatest(measure);
   return useMemo(() => ({
     isText: isPlotText,
-    onEnd: (id: string) => foldPlotText(scene, id, (edit) => latest.current(edit)),
-  }), [scene, latest]);
+    onEnd: (id: string) => foldPlotText(scene, id, (edit) => latest.current(edit), latestMeasure.current),
+  }), [scene, latest, latestMeasure]);
 }

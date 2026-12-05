@@ -25,9 +25,13 @@ export interface TextMarkOptions {
 
 const ALIGN = { start: 'left', middle: 'center', end: 'right' } as const;
 
+/** `font` set bold, as a bold text mark is measured and painted. */
+export const boldFont = (font: PlotFont): PlotFont => ({ ...font, fontWeight: 700 });
+
 /** One line of text, its box measured with `measure` and placed by its anchor. */
 export function textMark(opts: TextMarkOptions): PlotMark {
-  const { width, height } = opts.measure(opts.text, opts.font);
+  const font = opts.bold ? boldFont(opts.font) : opts.font;
+  const { width, height } = opts.measure(opts.text, font);
   const anchor = opts.anchor ?? 'middle';
   const baseline = opts.baseline ?? 'middle';
   // Along and across the line, which a quarter turn swaps on screen.
@@ -44,7 +48,9 @@ export function textMark(opts: TextMarkOptions): PlotMark {
     data: {
       plotMark: { kind: 'text', ...(opts.datum ? { datum: opts.datum } : {}) },
       text: opts.text,
-      style: { fontFamily: opts.font.fontFamily, fontSize: opts.font.fontSize, align: ALIGN[anchor], ...(opts.bold ? { fontWeight: 700 } : {}) },
+      style: {
+        fontFamily: font.fontFamily, fontSize: font.fontSize, align: ALIGN[anchor], ...(font.fontWeight !== undefined ? { fontWeight: font.fontWeight } : {}),
+      },
       fill: { paint: { color: opts.color } },
       verticalAlign: 'center',
     },

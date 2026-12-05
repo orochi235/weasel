@@ -62,6 +62,17 @@ describe('plot.editValue', () => {
     expect(plotRootOf(scene.get('p' as NodeId))!.data).toBe(DATA);
   });
 
+  it('commits nothing for a drag that ends on the value it started from', () => {
+    const { scene, handle, unit, ctx, start } = setup();
+    const drag = start();
+    drag.onMove!(ctx({ x: handle.at.x, y: handle.at.y + 2 - 2 * unit }));
+    const back = { x: handle.at.x, y: handle.at.y + 2 };
+    drag.onMove!(ctx(back));
+    drag.onEnd!(ctx(back), 'commit');
+    expect(plotRootOf(scene.get('p' as NodeId))!.data).toBe(DATA);
+    expect(scene.historyEntries().map((e) => e.label)).not.toContain('Edit value');
+  });
+
   it('grabs a bar cut at the plot\'s edge by its handle there, and drags it back inside', () => {
     const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const cut: XyChartData = { ...DATA, series: [{ kind: 'bar', values: [4, 1e9] }] };
@@ -144,5 +155,52 @@ describe('plot.editValue', () => {
     expect(contribution.bindings?.find((b) => b.spec.kind === 'drag')).toMatchObject({
       spec: { target: 'affordance:layer:plot-handles' }, actionId: 'plot.editValue',
     });
+  });
+});
+
+describe('plot.editTextAt', () => {
+  it('opens the chart text under a double-click on a handle', () => {
+    const { scene } = setup();
+    const contribution = createPlotEditingContribution({ scene: scene as never });
+    const binding = contribution.bindings?.find((b) => b.spec.kind === 'doubleClick');
+    expect(binding).toMatchObject({ spec: { target: 'affordance:layer:plot-handles' } });
+    const action = contribution.actions!.find((a) => a.id === binding!.actionId)!;
+    const opened: unknown[] = [];
+    const textEdit = {
+      textAt: (at: { x: number; y: number }) => (at.x === 5 ? { id: 'p/task:0:0:label', caret: 2 } : null),
+      startEdit: (id: string, o: unknown) => opened.push([id, o]),
+    };
+    expect(action.enabled!({ textEdit } as never, { x: 6, y: 0 })).not.toBe(true);
+    expect(action.enabled!({ textEdit } as never, { x: 5, y: 0 })).toBe(true);
+    (action.invoker as { run(deps: unknown, params: unknown): void }).run({ textEdit }, { world: { x: 5, y: 0 } });
+    expect(opened).toEqual([['p/task:0:0:label', { caret: 2 }]]);
+  });
+});
+
+describe('a drag that changes which marks the plot draws', () => {
+  it('previews the marks the proposed spec drops as drawing nothing', () => {
+    const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const free: XyChartData = { kind: 'xychart', x: { kind: 'band', categories: ['a', 'b'] }, series: [{ kind: 'bar', values: [40, 60] }] };
+    for (const spec of plotSpecs(free, { id: 'p', box: { x: 0, y: 0, width: 400, height: 300 }, measure })) scene.add(spec as PlotSpec);
+    const before = new Set<string>(scene.childrenOf('p' as NodeId));
+    const handle = [...plotHandles(scene as never)].find((h) => h.markId === 'p/bar:0:1')!;
+    const ctx = (world: { x: number; y: number }) => ({
+      world, deps: { scene }, drag: { start: handle.at, affordance: { payload: handle } },
+    }) as unknown as InvocationCtx;
+    const drag = (createPlotDragAction({ measure }).invoker as { start(ctx: InvocationCtx): OngoingHandle }).start(ctx(handle.at));
+    const at = { x: handle.at.x, y: handle.at.y + 150 };
+    drag.onMove!(ctx(at));
+    const previewed = new Set(drag.previewIds!());
+    const data = new Map([...before].map((id) => [id, drag.previewData!(id) as PlotSceneData & { text?: string; path?: unknown; fill?: unknown }]));
+    drag.onEnd!(ctx(at), 'commit');
+    const after = new Set<string>(scene.childrenOf('p' as NodeId));
+    const dropped = [...before].filter((id) => !after.has(id));
+    expect(dropped.length).toBeGreaterThan(0);
+    for (const id of dropped) {
+      expect(previewed.has(id)).toBe(true);
+      const d = data.get(id)!;
+      expect(d).toMatchObject({ plotMark: expect.anything() });
+      expect([d.text, d.path, d.fill]).toEqual([undefined, undefined, undefined]);
+    }
   });
 });
