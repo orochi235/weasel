@@ -116,6 +116,20 @@ describe('useFitScope with a scale stage', () => {
     }
   });
 
+  it('starts its stage when given scale options after mounting, and ends it when they go', () => {
+    function Toggled({ scale }: { scale?: { min: number; property: string } }) {
+      const ref = useRef<HTMLDivElement>(null);
+      const fit = useFitScope(ref, scale ? { scale } : {});
+      return <div ref={ref} data-testid="scope"><FitScope value={fit}><Member fit={{ scale: 0.8, shared: true }} heard={() => {}} /></FitScope></div>;
+    }
+    const { getByTestId, rerender } = render(<Toggled />);
+    expect(scaleOf(getByTestId('scope'))).toBe('');
+    rerender(<Toggled scale={{ min: 0.6, property: '--test-scale' }} />);
+    expect(scaleOf(getByTestId('scope'))).toBe('0.8');
+    rerender(<Toggled />);
+    expect(scaleOf(getByTestId('scope'))).toBe('');
+  });
+
   it('is passed on by a nested scope that runs none, and absent outside one', () => {
     const seen: (boolean | null)[] = [];
     function Probe() {

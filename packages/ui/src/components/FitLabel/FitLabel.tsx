@@ -111,7 +111,7 @@ function useRoomObserver(
  * carries `data-fit-spent`, for a layout to give it more room, until it grows
  * wider than it was with that room.
  *
- * Given `scale` when it mounts, the scope also runs a scale stage: members that
+ * Given `scale`, the scope also runs a scale stage: members that
  * join it through {@link useFitScale} each fit a form to their own room by
  * measurement, and every one sharing the scope's scale prints at the smallest
  * any of them needs, floored at `scale.min`, published on the element as

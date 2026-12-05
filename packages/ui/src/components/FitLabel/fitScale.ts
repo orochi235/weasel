@@ -109,6 +109,7 @@ export class ScaleStage implements FitScale {
     }
     this.fonts = (this.scope.current?.ownerDocument ?? document).fonts;
     this.fonts?.addEventListener?.('loadingdone', this.markAll);
+    this.write();
   }
 
   detach(): void {
@@ -116,6 +117,7 @@ export class ScaleStage implements FitScale {
     this.resize = null;
     this.fonts?.removeEventListener?.('loadingdone', this.markAll);
     this.fonts = undefined;
+    this.scope.current?.style.removeProperty(this.property);
   }
 
   join<T extends ScaleFit>(id: string, { el, measure, onFit, same = sameFit }: ScaleMember<T>): void {
@@ -214,11 +216,13 @@ export class ScaleStage implements FitScale {
   };
 }
 
-/** The scale stage a `useFitScope` scope runs when mounted with `options`, or null. */
+/** The scale stage a `useFitScope` scope runs while given `options`, or null. */
 export function useScaleStage(ref: RefObject<HTMLElement | null>, options: FitScaleOptions | undefined): ScaleStage | null {
   const min = options?.min;
   const property = options?.property;
-  const [stage] = useState(() => (options ? new ScaleStage(ref, options.property, options.min) : null));
+  const create = () => (options ? new ScaleStage(ref, options.property, options.min) : null);
+  const [stage, setStage] = useState(create);
+  if ((options !== undefined) !== (stage !== null)) setStage(create);
   useLayoutEffect(() => {
     stage?.attach();
     return () => stage?.detach();
