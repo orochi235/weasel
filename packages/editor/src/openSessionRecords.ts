@@ -29,19 +29,25 @@ export interface OpenSessionOptions {
  * `fallback` scene with no stamp is kept under `setAsideKey` before it goes, unless it is the same scene.
  */
 export async function openSessionRecords(options: OpenSessionOptions): Promise<RecordCache | undefined> {
+  let records: RecordCache | undefined;
   try {
-    const records = await openRecords({ storage: options.storage, prefix: options.prefix ?? '' });
+    records = await openRecords({ storage: options.storage, prefix: options.prefix ?? '' });
     if (!records.writable) {
-      records.stopWriting();
-      await records.close();
+      await giveUp(records);
       return undefined;
     }
     await moveFromFallback(records, options);
     return records;
   } catch (error) {
     console.warn('weasel: the session would not open; keeping it where it was', error);
+    if (records) await giveUp(records).catch(() => {});
     return undefined;
   }
+}
+
+async function giveUp(records: RecordCache): Promise<void> {
+  records.stopWriting();
+  await records.close();
 }
 
 async function moveFromFallback(records: RecordCache, options: OpenSessionOptions): Promise<void> {
