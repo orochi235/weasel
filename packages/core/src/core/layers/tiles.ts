@@ -1,7 +1,8 @@
 /** What marks a canvas layer tiled, and how a tiled layer learns what an edit changed. */
 import type { TileBox } from '@weasel-js/tiles';
 
-/** Where a tiled layer's content changed since the host last asked. */
+/** Where a tiled layer's content changed since the host last asked. A canvas reads a feed once a
+ *  frame and hands its boxes to every tiled layer given it, so two canvases need a feed each. */
 export interface TileDamage {
   /** The boxes changed since the last call, `'all'` when anything may have, or `[]` for nothing. */
   since(): 'all' | readonly TileBox[];

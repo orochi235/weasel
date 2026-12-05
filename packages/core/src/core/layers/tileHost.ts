@@ -9,7 +9,7 @@ import { sameList } from '@weasel-js/registry';
 import type { View } from 'core/viewport/view';
 import type { LayerDims } from './dims';
 import { createTileBakes, GUTTER, type TileBaker, type TileBakes } from './tileSplit';
-import { DEFAULT_TILE_BUDGET, DEFAULT_TILE_PX, type TileBudgetOptions, type TileOptions } from './tiles';
+import { DEFAULT_TILE_BUDGET, DEFAULT_TILE_PX, type TileBudgetOptions, type TileDamage, type TileOptions } from './tiles';
 
 /** What a frame of a host's tiled layers came to. */
 export interface TileHostStats {
@@ -71,12 +71,16 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
   let owes = false;
   let stats: TileHostStats = { baked: 0, bakeMs: 0, standIns: 0, liveDraws: 0, held: 0, bytes: 0 };
   let opened = false;
+  /** Each damage feed's boxes this frame: `since()` drains a feed, so layers sharing one read it once. */
+  const damageRead = new Map<TileDamage, ReturnType<TileDamage['since']>>();
+  const damageOf = (feed: TileDamage) => damageRead.get(feed) ?? damageRead.set(feed, feed.since()).get(feed)!;
 
   const open = () => {
     if (opened) return;
     opened = true;
     frameStart = clock();
     owes = false;
+    damageRead.clear();
     stats = { baked: 0, bakeMs: 0, standIns: 0, liveDraws: 0, held: 0, bytes: 0 };
     // Every texture went with the context: start over.
     if (baker.generation !== generation) {
@@ -115,7 +119,7 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       const sourceMoved = l === kept && priorSource !== opts.damage;
       if (deps !== undefined) l.deps = deps;
       const { pyramid, tilePx } = l;
-      const damage = opts.damage?.since();
+      const damage = opts.damage && damageOf(opts.damage);
       const hit = depsMoved || sourceMoved ? 'all' : damage;
       if (hit === 'all') pyramid.dirtyAll();
       else if (hit) for (const box of hit) pyramid.dirty(box, GUTTER);
