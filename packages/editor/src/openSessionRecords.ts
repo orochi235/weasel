@@ -16,7 +16,8 @@ export interface OpenSessionOptions {
    *  `readStored` keeps it without records. Defaults to `localStorage`. */
   fallback?: StorageAdapter;
   /** Where a scene found in `fallback` is kept when it lost without being known to be the older: it has no stamp,
-   *  and differs. Defaults to `<primaryKey>:set-aside`. */
+   *  and differs. Defaults to `<primaryKey>:set-aside`; one set aside before keeps it, and the next takes `:2`, `:3`
+   *  and on after it. */
   setAsideKey?: string;
 }
 
@@ -29,41 +30,46 @@ export interface OpenSessionOptions {
  * `fallback` scene with no stamp is kept under `setAsideKey` before it goes, unless it is the same scene.
  */
 export async function openSessionRecords(options: OpenSessionOptions): Promise<RecordCache | undefined> {
+  let records: RecordCache | undefined;
   try {
-    const records = await openRecords({ storage: options.storage, prefix: options.prefix ?? '' });
+    records = await openRecords({ storage: options.storage, prefix: options.prefix ?? '' });
     if (!records.writable) {
-      records.stopWriting();
-      await records.close();
+      await giveUp(records);
       return undefined;
     }
     await moveFromFallback(records, options);
     return records;
   } catch (error) {
     console.warn('weasel: the session would not open; keeping it where it was', error);
+    if (records) await giveUp(records).catch(() => {});
     return undefined;
   }
 }
 
+async function giveUp(records: RecordCache): Promise<void> {
+  records.stopWriting();
+  await records.close();
+}
+
 async function moveFromFallback(records: RecordCache, options: OpenSessionOptions): Promise<void> {
   const { primaryKey, dependentKeys = [], fallback = localStorageAdapter } = options;
-  const keys = [primaryKey, ...dependentKeys];
-  const found = await readFallback(fallback, keys);
-  const local = found.find(([key]) => key === primaryKey)?.[1];
+  const found = await readFallback(fallback, [primaryKey, ...dependentKeys]);
+  const primary = found.find(([key]) => key === primaryKey);
+  // Dependents with no scene beside them belong to no session: moving them would load them beside another one.
+  if (!primary) return clearFallback(fallback, found);
+  const dependents = found.filter((entry) => entry !== primary);
   if (records.has(primaryKey)) {
-    if (local === undefined) return;
     const kept = records.get(primaryKey);
-    if (!fallbackIsNewer(kept, local)) {
+    if (!fallbackIsNewer(kept, primary[1])) {
       const setAsideKey = options.setAsideKey ?? `${primaryKey}:set-aside`;
-      if (savedAtOf(local) === undefined && !sameStored(kept, local) && !(await setAside(records, setAsideKey, local))) return;
+      if (savedAtOf(primary[1]) === undefined && !sameStored(kept, primary[1]) && !(await setAside(records, setAsideKey, primary[1]))) return;
       return clearFallback(fallback, found);
     }
-    // The copy in `storage` goes whole: an undo stack left from it would load beside the other scene.
-    for (const key of keys) if (!found.some(([k]) => k === key)) records.delete(key);
-    await records.flush();
   }
-  const [primary, ...dependents] = found;
-  if (!primary) return;
-  if (!(await writeSession(primary, dependents, records))) return;
+  // What `storage` holds goes whole, inside the write so a failed one puts it back: an undo stack left from it
+  // would load beside the other scene.
+  const stale = dependentKeys.filter((key) => records.has(key) && !found.some(([k]) => k === key)).map((key) => [key, undefined] as const);
+  if (!(await writeSession(primary, [...dependents, ...stale], records))) return;
   if (!found.every(([key]) => records.has(key) && !records.pending(key))) return;
   await clearFallback(fallback, found);
 }
@@ -87,8 +93,13 @@ async function clearFallback(fallback: StorageAdapter, found: readonly [string, 
   }
 }
 
-/** Keep `scene` under `key`, and answer whether it landed. */
-async function setAside(records: RecordCache, key: string, scene: unknown): Promise<boolean> {
+/** Keep `scene` under `key`, or `key:2`, `key:3` and on when an earlier scene holds it, and answer whether it landed. */
+async function setAside(records: RecordCache, base: string, scene: unknown): Promise<boolean> {
+  let key = base;
+  for (let n = 2; records.has(key); n++) {
+    if (sameStored(records.get(key), scene)) return true;
+    key = `${base}:${n}`;
+  }
   records.set(key, scene);
   await records.flush();
   return records.has(key) && !records.pending(key);

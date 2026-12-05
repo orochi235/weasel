@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { asNodeId, defaultCommitAdapter, defineTool, resolveFill, resolveStroke } from '@weasel-js/core';
+import { asNodeId, defaultCommitAdapter, defineTool } from '@weasel-js/core';
 import type { Fill, Op, Scene, Stroke, Tool } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
-import { ActionDisabledReason, defineAction, type HotkeyTrigger } from '@weasel-js/routing';
-import { brightestAlphaOf, scrubbedPaints, type PaintSnapshot } from './scrubbedPaints';
+import { ActionDisabledReason, createWheelSteps, defineAction, type HotkeyTrigger } from '@weasel-js/routing';
+import { brightestAlphaOf, paintsOf, scrubbedPaints, type PaintSnapshot } from './scrubbedPaints';
 
 interface ScrubSession {
   /** What this session's ticks coalesce under: one entry per run nothing interrupts. */
@@ -27,7 +27,8 @@ const LABEL = 'Adjust opacity';
 
 declare module '@weasel-js/routing' {
   interface ActionParamSchema {
-    /** How far one notch of the wheel moves the opacity, and the wheel's turn, which the dispatcher hands it. */
+    /** How far one notch of the wheel moves the opacity, and the wheel's turn, which the dispatcher hands it; a
+     *  trackpad's stream of small turns steps once per `WHEEL_STEP_PX` of travel. */
     'opacityScrub.nudge': { step?: number; deltaX?: number; deltaY?: number };
   }
 }
@@ -48,9 +49,9 @@ export interface OpacityScrub {
 }
 
 /**
- * Hold O and turn the wheel to scrub the selection's fill and stroke opacity; Shift steps finer. A spring-loaded
- * tool: holding its hotkey engages it, which opens a session over the selection's paints, and every node scales
- * by one ratio, so the brightest lands on the readout and the rest keep their proportions. A run of wheel turns
+ * Hold O and turn the wheel to scrub the fill and stroke opacity of the selection and everything inside it, a group's
+ * contents included; Shift steps finer. A spring-loaded tool: holding its hotkey engages it, which opens a session
+ * over those paints, and every node scales by one ratio, so the brightest lands on the readout and the rest keep their proportions. A run of wheel turns
  * is one undo entry; an edit made in between ends the run, and stays. With nothing paintable selected no session
  * opens and the wheel falls through to the viewport. Locked nodes are left alone.
  */
@@ -63,14 +64,17 @@ export function useOpacityScrubTool({ scene, selection, hotkey = 'o' }: UseOpaci
   const selectionRef = useLatest(selection);
 
   const tool = useMemo(() => {
+    const wheelSteps = createWheelSteps<ScrubSession>();
+
     function readSnapshot(id: string): PaintSnapshot | null {
       const s = sceneRef.current;
       const nid = asNodeId(id);
       const node = s.get(nid);
       if (!node || s.isLocked(nid)) return null;
       const data = (node.data ?? {}) as { fill?: Fill | null; stroke?: Stroke | null };
-      if (!resolveFill(data.fill) && !resolveStroke(data.stroke)) return null;
-      return { fill: data.fill, stroke: data.stroke };
+      const snapshot = { fill: data.fill, stroke: data.stroke };
+      const paints = paintsOf(snapshot);
+      return paints.fill || paints.stroke ? snapshot : null;
     }
 
     function applyLive(session: ScrubSession) {
@@ -93,10 +97,22 @@ export function useOpacityScrubTool({ scene, selection, hotkey = 'o' }: UseOpaci
       s.batch(LABEL, () => { s.applyBatch(ops, LABEL, defaultCommitAdapter(s)); }, { coalesceKey: session.coalesceKey });
     }
 
+    /** `ids` and everything inside them, each once: a group paints nothing itself, its contents do. */
+    function withDescendants(ids: Iterable<string>): Set<string> {
+      const out = new Set<string>();
+      const visit = (id: string) => {
+        if (out.has(id)) return;
+        out.add(id);
+        for (const child of sceneRef.current.childrenOf(asNodeId(id))) visit(child);
+      };
+      for (const id of ids) visit(id);
+      return out;
+    }
+
     function snapshotsOf(ids: Iterable<string>) {
       const snapshots = new Map<string, PaintSnapshot>();
       let base = 0;
-      for (const id of ids) {
+      for (const id of withDescendants(ids)) {
         const snap = readSnapshot(id);
         if (!snap) continue;
         snapshots.set(id, snap);
@@ -148,7 +164,9 @@ export function useOpacityScrubTool({ scene, selection, hotkey = 'o' }: UseOpaci
           const step = params?.step ?? OPACITY_SCRUB_STEPS.coarse;
           // Held Shift turns a mouse wheel's scroll horizontal in some browsers, macOS's among them.
           const delta = params?.deltaY || (params?.deltaX ?? 0);
-          session.targetAlpha = Math.max(0, Math.min(1, session.targetAlpha - Math.sign(delta) * step));
+          const steps = wheelSteps(session, delta);
+          if (steps === 0) return;
+          session.targetAlpha = Math.max(0, Math.min(1, session.targetAlpha - steps * step));
           setPercent(Math.round(session.targetAlpha * 100));
           applyLive(session);
         },

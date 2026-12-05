@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { solid, solidStroke } from '@weasel-js/paint';
 import type { Paint } from '@weasel-js/core';
-import { scrubbedPaints } from './scrubbedPaints';
+import { brightestAlphaOf, scrubbedPaints } from './scrubbedPaints';
 
 /** Opacity of the scrubbed fill / stroke paint, rounded to 3 places so the
  *  8-bit hex the fixtures are written in compares cleanly. */
@@ -82,5 +82,11 @@ describe('scrubbedPaints', () => {
     const dashed = { paint: solid('#000000ff'), width: 4, dash: [2, 2] };
     const out = scrubbedPaints({ fill: null, stroke: dashed }, 0.25);
     expect(out.stroke).toEqual({ ...dashed, paint: { color: '#000000', opacity: 0.25 } });
+  });
+
+  it('counts a stroke that only carries markers as painting nothing', () => {
+    const snapshot = { fill: { paint: solid('#ff000066') }, stroke: { width: 2, markerEnd: 'arrow' } } as never;
+    expect(brightestAlphaOf(snapshot)).toBeCloseTo(0.4, 2);
+    expect(alphas(scrubbedPaints(snapshot, 0.8)).fill).toBe(0.8);
   });
 });

@@ -1,6 +1,6 @@
 import { paintAlpha, paintWithAlpha } from '@weasel-js/paint';
 import { resolveFill, resolveStroke } from '@weasel-js/core';
-import type { Stroke, Fill } from '@weasel-js/core';
+import type { Stroke, Fill, Paint } from '@weasel-js/core';
 
 /** A node's paints as stored. */
 export interface PaintSnapshot {
@@ -8,11 +8,15 @@ export interface PaintSnapshot {
   stroke?: Stroke | null;
 }
 
+/** The paints a snapshot's fill and stroke draw with. A stroke that only carries markers has none. */
+export function paintsOf(snapshot: PaintSnapshot): { fill?: Paint; stroke?: Paint } {
+  return { fill: resolveFill(snapshot.fill)?.paint, stroke: resolveStroke(snapshot.stroke)?.paint };
+}
+
 /** The higher of a snapshot's fill and stroke opacity; 0 when neither paints. */
 export function brightestAlphaOf(snapshot: PaintSnapshot): number {
-  const fill = resolveFill(snapshot.fill);
-  const stroke = resolveStroke(snapshot.stroke);
-  return Math.max(fill ? paintAlpha(fill.paint) : 0, stroke ? paintAlpha(stroke.paint) : 0);
+  const { fill, stroke } = paintsOf(snapshot);
+  return Math.max(fill ? paintAlpha(fill) : 0, stroke ? paintAlpha(stroke) : 0);
 }
 
 /**
@@ -31,8 +35,7 @@ export function scrubbedPaints(
   const clamped = Math.max(0, Math.min(1, targetAlpha));
   const scaled = (alpha: number) => (base === 0 ? clamped : Math.min(1, (alpha * clamped) / base));
 
-  const fillPaint = resolveFill(snapshot.fill)?.paint;
-  const strokePaint = resolveStroke(snapshot.stroke)?.paint;
+  const { fill: fillPaint, stroke: strokePaint } = paintsOf(snapshot);
 
   return {
     fill: snapshot.fill && fillPaint

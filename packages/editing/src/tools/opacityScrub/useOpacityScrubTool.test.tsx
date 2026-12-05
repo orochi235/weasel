@@ -2,16 +2,17 @@
  * Hold O and turn the wheel: the scrub tool engages at hotkey scope, so the
  * wheel reaches its nudge action and not the viewport's pan/zoom bindings.
  */
-import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { paintAlpha, solid } from '@weasel-js/paint';
-import { ActionsProvider, SceneCanvas, asNodeId, toolGaps, useScene, type View, type Fill, type Tool } from '@weasel-js/core';
+import { ActionsProvider, SceneCanvas, asNodeId, toolGaps, useScene, type View, type Fill, type Stroke, type Tool } from '@weasel-js/core';
+import { WHEEL_BURST_MS, WHEEL_STEP_PX } from '@weasel-js/routing';
 import { useOpacityScrubTool } from './useOpacityScrubTool';
 import { useSelection } from '../../selection/useSelection';
 import * as presets from '../../presets';
 
-type D = { fill?: Fill | null; text?: string };
+type D = { fill?: Fill | null; stroke?: Stroke | null; text?: string };
 type L = 'main';
 type P = { x: number; y: number; width: number; height: number };
 
@@ -25,13 +26,14 @@ beforeAll(() => {
   proto.setPointerCapture = vi.fn();
   proto.releasePointerCapture = vi.fn();
 });
-afterEach(() => cleanup());
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); });
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const HOME: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const ID = asNodeId('a');
 const B = asNodeId('b');
 
-function setup({ selected = true, data = { fill: { paint: solid('#ff0000') } } as D, other = undefined as D | undefined, locked = false } = {}) {
+function setup({ selected = true, data = { fill: { paint: solid('#ff0000') } } as D, other = undefined as D | undefined, locked = false, kids = [] as D[] } = {}) {
   const onViewChange = vi.fn();
   let api!: {
     scene: ReturnType<typeof useScene<D, L, P>>;
@@ -49,7 +51,11 @@ function setup({ selected = true, data = { fill: { paint: solid('#ff0000') } } a
         id: B, kind: 'mark' as const, layer: 'main' as const,
         pose: { x: 60, y: 0, width: 50, height: 50 },
         data: other,
-      }] : [])],
+      }] : []), ...kids.map((kid, i) => ({
+        id: asNodeId(`kid${i}`), parent: ID, kind: 'mark' as const, layer: 'main' as const,
+        pose: { x: 0, y: 60 * i, width: 50, height: 50 },
+        data: kid,
+      }))],
     });
     const selection = useSelection({ mode: 'multiple', scene, initial: selected ? (other ? [ID, B] : [ID]) : [] });
     const { tool, percent } = useOpacityScrubTool({ scene: scene as never, selection });
@@ -71,7 +77,9 @@ function setup({ selected = true, data = { fill: { paint: solid('#ff0000') } } a
   const { container } = render(<Harness />);
   if (locked) act(() => { api.scene.setLocked(ID, true); });
   const canvas = container.querySelector('canvas')!;
-  const wheel = (init: WheelEventInit = {}) => act(() => {
+  // Each turn is its own notch unless `burst` says it follows the last at once, as a trackpad's stream does.
+  const wheel = (init: WheelEventInit = {}, { burst = false } = {}) => act(() => {
+    if (!burst) vi.setSystemTime(Date.now() + WHEEL_BURST_MS + 1);
     canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 10, bubbles: true, cancelable: true, ...init }));
   });
   const key = (type: 'keydown' | 'keyup') => act(() => {
@@ -101,6 +109,14 @@ describe('opacity scrub', () => {
     t.wheel({ shiftKey: true });
     expect(t.alpha()).toBe(89);
     expect(t.onViewChange).not.toHaveBeenCalled();
+  });
+
+  it("steps a trackpad's stream of small turns once per WHEEL_STEP_PX of travel, not once per event", () => {
+    const t = setup();
+    t.key('keydown');
+    t.wheel({ deltaY: 2 });
+    for (let travelled = 0; travelled < WHEEL_STEP_PX; travelled += 2) t.wheel({ deltaY: 2 }, { burst: true });
+    expect(t.alpha()).toBe(90);
   });
 
   it('steps finer on a Shift turn the browser sends as a horizontal scroll', () => {
@@ -156,6 +172,23 @@ describe('opacity scrub', () => {
 
   it('opens no session over a fill that carries no paint', () => {
     const t = setup({ data: { fill: {} } });
+    t.key('keydown');
+    expect(t.api().percent).toBe(null);
+  });
+
+  it('scrubs the painted nodes inside a selected group together', () => {
+    const t = setup({ data: {}, kids: [{ fill: { paint: solid('#ff0000') } }, { fill: { paint: solid('#ff00004d') } }] });
+    t.key('keydown');
+    expect(t.api().percent).toBe(100);
+    t.wheel();
+    t.wheel();
+    expect(t.alpha(asNodeId('kid0'))).toBe(90);
+    expect(t.alpha(asNodeId('kid1'))).toBe(27);
+    expect(t.onViewChange).not.toHaveBeenCalled();
+  });
+
+  it('opens no session over a stroke that only carries markers', () => {
+    const t = setup({ data: { stroke: { width: 2, markerEnd: 'arrow' } } as D });
     t.key('keydown');
     expect(t.api().percent).toBe(null);
   });
