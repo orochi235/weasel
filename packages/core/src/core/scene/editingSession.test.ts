@@ -83,6 +83,22 @@ describe('createEditingSession — what a session owns', () => {
     expect(one.getSelection()).toEqual([b]);
   });
 
+  it('tells a session\'s subscribers when loadState drops ids it had selected', () => {
+    const { scene, add } = makeScene();
+    const empty = scene.toJSON();
+    const a = add();
+    const one = createEditingSession(scene);
+    one.setSelection([a]);
+    const heard = vi.fn();
+    one.subscribe(heard);
+    const before = one.getVersion();
+
+    scene.loadState(empty);
+    expect(one.getSelection()).toEqual([]);
+    expect(heard).toHaveBeenCalled();
+    expect(one.getVersion()).toBeGreaterThan(before);
+  });
+
   it('keeps a node\'s previews and scroll when the edit removing it throws and is reverted', () => {
     const { scene, add } = makeScene();
     const a = add();
