@@ -99,6 +99,36 @@ describe('a unit name the default lexing would split', () => {
   });
 });
 
+describe('a fraction written onto its unit', () => {
+  const inches = { unitSystem: IMPERIAL_INCHES };
+
+  it('reads as one measure, and after a whole number as a mixed one', () => {
+    expect(resolveUnitExpr('3/4in', inches)).toBe(0.75);
+    expect(resolveUnitExpr('5 1/2in', inches)).toBe(5.5);
+    expect(resolveUnitExpr('5ft 1/2in', inches)).toBe(60.5);
+    expect(resolveUnitExpr('-5 1/2in', inches)).toBe(-5.5);
+    expect(resolveUnitExpr('2 * 3/4in', inches)).toBe(1.5);
+    expect(parseUnitExpr('3/4in')).toEqual({ op: 'value', value: 0.75, unit: 'in' });
+  });
+
+  it('still divides with spaces around the slash, or with no unit after it', () => {
+    expect(() => resolveUnitExpr('3 / 4in', inches)).toThrow(/cannot divide by a measure/);
+    expect(resolveUnitExpr('6ft/2', inches)).toBe(36);
+    expect(resolveUnitExpr('6/2')).toBe(3);
+  });
+
+  it('throws on a zero denominator', () => {
+    expect(() => resolveUnitExpr('3/0in', inches)).toThrow(/^unitExpr: cannot divide by zero/);
+  });
+});
+
+describe('a comma between digits', () => {
+  it('throws saying to write a decimal point, not that the unit is unknown', () => {
+    expect(() => resolveUnitExpr('1,5cm')).toThrow(/comma between digits; write a decimal point as '\.'/);
+    expect(() => resolveUnitExpr('1,500mm')).toThrow(/comma between digits/);
+  });
+});
+
 describe('a number written as parseNumber reads one', () => {
   const inches = { unitSystem: IMPERIAL_INCHES };
 
