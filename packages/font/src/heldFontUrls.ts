@@ -1,3 +1,6 @@
+import { normalizeVariant, type FontVariant } from './fontStyle';
+import { variantKey } from './variantKey';
+
 /** The URLs each registered atlas variant was given, per family, keyed like the registry. */
 const held = new Map<string, Map<string, string>>();
 /** The URLs each variant's registered atlas came from, which a failed replacement falls back to. */
@@ -27,6 +30,21 @@ export function claimFontUrls(
   }
   held.set(family, variants.set(key, urls));
   return first !== undefined;
+}
+
+/**
+ * The metrics and atlas URLs a variant of `family` is registered with, or
+ * undefined where it is not: what a call registering other URLs for it would
+ * conflict with.
+ */
+export function atlasUrlsOf(
+  family: string, variant: FontVariant = {},
+): { metricsUrl: string; atlasUrl: string } | undefined {
+  const { weight, style } = normalizeVariant(variant);
+  const urls = held.get(family)?.get(variantKey(weight, style));
+  if (urls === undefined) return undefined;
+  const [metricsUrl, atlasUrl] = urls.split('\n');
+  return { metricsUrl: metricsUrl!, atlasUrl: atlasUrl! };
 }
 
 function holdsFontUrls(family: string, key: string, metricsUrl: string, atlasUrl: string): boolean {

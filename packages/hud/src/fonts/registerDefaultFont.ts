@@ -1,4 +1,4 @@
-import { registerFont } from '@weasel-js/font';
+import { atlasUrlsOf, registerFont } from '@weasel-js/font';
 
 // Vite/esbuild URL imports — these resolve to the bundled asset paths at build time.
 // In dev, they resolve to dev-server URLs the renderer can fetch.
@@ -33,16 +33,13 @@ export interface FontAtlasUrls {
 export function registerDefaultFont(urls?: FontAtlasUrls): Promise<void> {
   const metrics = urls?.metricsUrl ?? metricsUrl;
   const atlas = urls?.atlasUrl ?? atlasUrl;
-  try {
-    return registerFont(DEFAULT_FONT_FAMILY, {}, metrics, atlas, { lazy: true });
-  } catch (err) {
-    // registerFont's URL-conflict throw; anything else is not two HUDs disagreeing on `font`.
-    if (!(err instanceof Error && err.message.includes('is already registered with'))) throw err;
+  const held = atlasUrlsOf(DEFAULT_FONT_FAMILY);
+  if (held !== undefined && (held.metricsUrl !== metrics || held.atlasUrl !== atlas)) {
     throw new Error(
       `weasel-hud: the HUD font "${DEFAULT_FONT_FAMILY}" is already registered from other URLs than ` +
       `${metrics} and ${atlas}; every HUD on a page shares it. Give each HUD the same \`font\`, or register ` +
       'the other atlas under a family of its own and pass its name as `font`.',
-      { cause: err },
     );
   }
+  return registerFont(DEFAULT_FONT_FAMILY, {}, metrics, atlas, { lazy: true });
 }
