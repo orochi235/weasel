@@ -1,6 +1,7 @@
 /** Editable corners through `exportDocumentSvg` and back: the drawn geometry in `d`, the corners on top of it. */
 import { describe, expect, it } from 'vitest';
-import { polygonFromPoints, resolveCorners, withCorner, type PolygonPath } from '@weasel-js/geom';
+import { pathFromD, polygonFromPoints, resolveCorners, withCorner, type PolygonPath } from '@weasel-js/geom';
+import { pathWithCorners } from './sceneMetaCorners';
 import { solidFill } from '@weasel-js/paint';
 import { contentOf, id, pagedScene, reopened, saved } from './testing/documentScene';
 
@@ -45,5 +46,33 @@ describe('corner shapes in a saved document', () => {
     const svg = (await savedWith(cornered())).replace(/(<path id="a"[^>]*?) d="[^"]+"/, '$1 d="M0 0L300 0L300 300Z"');
     expect(svg).toContain('d="M0 0L300 0L300 300Z"');
     expect(pathOf(svg).corners).toBeUndefined();
+  });
+});
+
+describe('corners that cut nothing', () => {
+  it('reopen on a rectangle, which reads back as a rect, still as editable corners', async () => {
+    const square = polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 50 }, { x: 0, y: 50 }]);
+    const path = withCorner(square, 2, { shape: 'round', radius: 0 });
+    const back = pathOf(await savedWith(path));
+    expect(back.kind).toBe('polygon');
+    expect(back.corners).toEqual(path.corners);
+  });
+});
+
+describe('corner entries that name no anchor', () => {
+  const drawn = pathFromD('M0 0L100 0L100 50L0 50Z');
+  const read = (corners: string) => pathWithCorners(drawn, { corners, 'corner-anchors': 'M0 0L100 0L100 50L0 50Z' });
+
+  it('leave the path as drawn, rather than filling an index past its anchors', () => {
+    expect(read('100000000:round:4')).toBe(drawn);
+    expect(read('4:round:4')).toBe(drawn);
+  });
+
+  it('leave it as drawn for an entry with no index', () => {
+    expect(read(':round:4')).toBe(drawn);
+  });
+
+  it('still read an index on the path', () => {
+    expect((read('3:round:4') as PolygonPath).corners?.[3]).toEqual({ shape: 'round', radius: 4 });
   });
 });

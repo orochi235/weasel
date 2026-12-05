@@ -5,7 +5,9 @@
  * parameter. weasel reopens the corners still editable.
  */
 import {
+  asPolygonPath,
   boundsOfPath,
+  countPathAnchors,
   rectToRect,
   isCornerShape,
   pathFromD,
@@ -28,13 +30,14 @@ export function cornerAttrs(path: Path | undefined): Record<string, string> {
   return { corners: entries.join(';'), 'corner-anchors': pathToD(withoutCorners(path)) };
 }
 
-function parseCorners(text: string): (CornerSpec | null)[] | null {
+/** The specs `text` holds, on a path of `anchors` anchors; null where an entry cannot be read or names no anchor. */
+function parseCorners(text: string, anchors: number): (CornerSpec | null)[] | null {
   const out: (CornerSpec | null)[] = [];
   for (const entry of text.split(';')) {
     const [i, shapeText, radius] = entry.split(':');
-    const index = Number(i);
+    const index = i?.trim() ? Number(i) : NaN;
     const r = Number(radius);
-    if (!Number.isInteger(index) || index < 0 || !Number.isFinite(r) || r < 0 || shapeText === undefined) return null;
+    if (!Number.isInteger(index) || index < 0 || index >= anchors || !Number.isFinite(r) || r < 0 || shapeText === undefined) return null;
     const shape: unknown = isCornerShape(shapeText) ? shapeText : shapeText.trim() === '' ? NaN : Number(shapeText);
     if (!isCornerShape(shape)) return null;
     while (out.length < index) out.push(null);
@@ -47,21 +50,22 @@ const close = (a: number, b: number, size: number): boolean => Math.abs(a - b) <
 
 /**
  * `drawn`, an imported expanded path, as the bare anchors and corners `attrs` carry, placed where `drawn`
- * sits. `drawn` itself when the attributes are absent or no longer describe it.
+ * sits. `drawn` itself when the attributes are absent or no longer describe it. A rectangle whose corners cut
+ * nothing reads back as a rect, so a rect takes its corners as the polygon it draws.
  */
 export function pathWithCorners(drawn: Path, attrs: SceneMetaAttrs | undefined): Path {
   const text = attrs?.corners;
   const anchors = attrs?.['corner-anchors'];
-  if (drawn.kind !== 'polygon' || !text || !anchors) return drawn;
-  const corners = parseCorners(text);
-  if (!corners) return drawn;
+  if (!text || !anchors) return drawn;
   let bare: PolygonPath;
   try {
     bare = pathFromD(anchors);
   } catch {
     return drawn;
   }
-  const { origin: _drawnFrom, ...look } = withoutCorners(drawn);
+  const corners = parseCorners(text, countPathAnchors(bare));
+  if (!corners) return drawn;
+  const { origin: _drawnFrom, ...look } = withoutCorners(asPolygonPath(drawn));
   const spec: PolygonPath = {
     ...look, commands: bare.commands, coords: bare.coords, ...(bare.origin ? { origin: bare.origin } : {}), corners,
   };
