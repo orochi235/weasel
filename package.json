@@ -51,6 +51,7 @@
     "test:draw": "vitest run --project=draw",
     "test:chart": "vitest run --project=draw apps/chart",
     "test:smoke": "vitest run --project=smoke",
+    "test:pbt": "WEASEL_PBT=1 vitest run .pbt.test",
     "test:fleet": "node scripts/fleet-test.mjs",
     "test:fleet:postbuild": "node scripts/fleet-ci.mjs postbuild",
     "test:batch": "node scripts/fleet-batch.mjs",

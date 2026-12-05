@@ -76,6 +76,9 @@ const RESIZE_LOOPS_SETUP = './scripts/vitest-resize-loops.setup.ts';
 // Every vmThreads project needs it: see the file.
 const RETRY_REALM_SETUP = './scripts/vitest-retry-realm.setup.ts';
 const PBT_SEED_SETUP = './scripts/vitest-pbt-seed.setup.ts';
+// Property, fuzz and hostile-input files are hardening, run on demand (`npm run test:pbt`), never in a routine run:
+// their counterexamples stay as plain tests.
+const PBT_EXCLUDED = process.env.WEASEL_PBT === '1' ? [] : ['**/*.pbt.test.{ts,tsx}'];
 
 const VITE_SERVER_TESTS = [
   'apps/forge/e2e.vite.test.ts',
@@ -136,7 +139,7 @@ export default defineConfig({
             'tests/perf/lib/**/*.test.{ts,tsx}',
             'typedoc/**/*.test.mjs',
           ],
-          exclude: ['**/*.smoke.test.{ts,tsx}', '**/*.browser.test.{ts,tsx}', '**/node_modules/**'],
+          exclude: ['**/*.smoke.test.{ts,tsx}', '**/*.browser.test.{ts,tsx}', '**/node_modules/**', ...PBT_EXCLUDED],
         },
       },
       {
@@ -168,7 +171,7 @@ export default defineConfig({
           globals: true,
           setupFiles: ['./vitest.setup.ts', RETRY_REALM_SETUP, PBT_SEED_SETUP],
           include: ['apps/site/**/*.test.{ts,tsx}'],
-          exclude: ['**/*.smoke.test.{ts,tsx}', '**/*.browser.test.{ts,tsx}', '**/node_modules/**'],
+          exclude: ['**/*.smoke.test.{ts,tsx}', '**/*.browser.test.{ts,tsx}', '**/node_modules/**', ...PBT_EXCLUDED],
         },
       },
       {
@@ -186,7 +189,7 @@ export default defineConfig({
             'apps/**/*.smoke.test.{ts,tsx}',
           ],
           // labkit's smoke test runs in the dedicated `labkit` project (own setup).
-          exclude: ['**/node_modules/**', '**/dist/**', '.claude/**', 'packages/labkit/**', 'packages/forge/**', '**/*.browser.test.{ts,tsx}'],
+          exclude: ['**/node_modules/**', ...PBT_EXCLUDED, '**/dist/**', '.claude/**', 'packages/labkit/**', 'packages/forge/**', '**/*.browser.test.{ts,tsx}'],
         },
       },
       {
@@ -204,7 +207,7 @@ export default defineConfig({
           // core runs in the `core` project above — it lived at the repo root
           // until the move into packages/, and this glob would otherwise
           // swallow its entire suite and run it twice.
-          exclude: ['packages/labkit/**', 'packages/forge/**', 'packages/core/**', ...VITE_SERVER_TESTS, '**/*.build.test.ts', '**/*.browser.test.{ts,tsx}', '**/node_modules/**'],
+          exclude: ['packages/labkit/**', 'packages/forge/**', 'packages/core/**', ...VITE_SERVER_TESTS, '**/*.build.test.ts', '**/*.browser.test.{ts,tsx}', '**/node_modules/**', ...PBT_EXCLUDED],
         },
       },
       {
@@ -224,7 +227,7 @@ export default defineConfig({
           // A test that mounts a whole lab takes up to ~0.5 s alone and blows the 5 s default under a full fleet run.
           testTimeout: 20_000,
           include: ['packages/labkit/{src,scripts,examples}/**/*.{test,spec}.{ts,tsx}'],
-          exclude: [...VITE_SERVER_TESTS, '**/*.browser.test.{ts,tsx}', '**/node_modules/**'],
+          exclude: [...VITE_SERVER_TESTS, '**/*.browser.test.{ts,tsx}', '**/node_modules/**', ...PBT_EXCLUDED],
         },
       },
       {
@@ -240,7 +243,7 @@ export default defineConfig({
           // A test that mounts the whole workshop takes ~1 s alone and blows the 5 s default under a full fleet run.
           testTimeout: 20_000,
           include: ['packages/forge/src/**/*.test.{ts,tsx}', 'apps/forge/*.test.{ts,tsx}'],
-          exclude: [...VITE_SERVER_TESTS, '**/*.browser.test.{ts,tsx}', '**/node_modules/**'],
+          exclude: [...VITE_SERVER_TESTS, '**/*.browser.test.{ts,tsx}', '**/node_modules/**', ...PBT_EXCLUDED],
         },
       },
       {
@@ -287,7 +290,7 @@ export default defineConfig({
             'apps/shared/**/*.test.{ts,tsx}',
             'scripts/**/*.test.ts',
           ],
-          exclude: [...VITE_SERVER_TESTS, '**/*.browser.test.{ts,tsx}', '**/node_modules/**'],
+          exclude: [...VITE_SERVER_TESTS, '**/*.browser.test.{ts,tsx}', '**/node_modules/**', ...PBT_EXCLUDED],
         },
       },
       // The typecheck, lint, and check:* steps CI runs, as tests, so a fleet
@@ -342,7 +345,7 @@ export default defineConfig({
           // WebGL in one Chromium slow each other, and past six tabs in one a test making WebGL contexts ran
           // three to five times as long.
           maxWorkers: BROWSER_SHAPE.chromiums * BROWSER_SHAPE.tabs,
-          exclude: ['**/node_modules/**', '**/dist/**'],
+          exclude: ['**/node_modules/**', ...PBT_EXCLUDED, '**/dist/**'],
           css: true,
           browser: {
             enabled: true,
@@ -350,7 +353,7 @@ export default defineConfig({
             commands: browserCommands,
             headless: true,
             instances: [
-              { browser: 'chromium', exclude: ['**/node_modules/**', '**/dist/**', ...WEBGPU_TESTS, ...A11Y_EXCLUDED] },
+              { browser: 'chromium', exclude: ['**/node_modules/**', ...PBT_EXCLUDED, '**/dist/**', ...WEBGPU_TESTS, ...A11Y_EXCLUDED] },
               { browser: 'chromium', name: 'browser (webgpu)', include: WEBGPU_TESTS },
             ],
           },
