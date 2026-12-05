@@ -57,11 +57,11 @@ const MIN_WIDTH = 64;
 export { edgeIdOf };
 
 /** The room an edge's label asks layout for: none when the edge puts its
- *  label somewhere layout does not station it, or routes itself through
- *  waypoints of its own. */
+ *  label somewhere layout does not station it, routes itself through
+ *  waypoints of its own, or is avoid-routed, which drops layout's waypoints. */
 function labelRoomOf(e: DataEdge, opts: DiagramSceneOptions, font: { fontFamily: string; fontSize: number },
   measure: MeasureRowText): EdgeLabelRoom | null {
-  if (!e.label || e.waypoints !== undefined) return null;
+  if (!e.label || e.waypoints !== undefined || (e.router ?? opts.router) === 'avoid') return null;
   const { at, offset } = e.labelPlacement ?? opts.labelPlacement ?? LABEL_PLACEMENT;
   if (!labelFollowsLayout(at)) return null;
   const style = labelStyleOf(font);

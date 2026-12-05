@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createScene, type RectPose } from '@weasel-js/core';
 import { DIAGRAM_THEMES } from './theme/themes';
-import { DEFAULT_NODE_STYLE, diagramScene, edgeIdOf, type DataNode, type DiagramData, type DiagramSceneOptions } from './fromData';
+import { DEFAULT_NODE_STYLE, diagramScene, edgeIdOf, type DataEdge, type DataNode, type DiagramData, type DiagramSceneOptions } from './fromData';
 import { withDiagramRegistry } from './edge';
 import { isDiagramBody } from './bodyNode';
 import type { DiagramNode } from './types';
@@ -376,5 +376,16 @@ describe('diagramScene label room', () => {
     const perEdge = poses(diagramScene(data({ at: 'start' })));
     expect(poses(diagramScene(data(), { labelPlacement: { at: 'start' } }))).toEqual(perEdge);
     expect(poses(diagramScene(data()))).not.toEqual(perEdge);
+  });
+
+  it('asks layout for no label room for an avoid-routed edge, whose label takes its plain placement', () => {
+    const edge = { from: 'a', to: 'b', label: 'a rather long label' };
+    const labelOf = (e: DataEdge, opts: DiagramSceneOptions = {}) => {
+      const specs = diagramScene({ nodes: DATA.nodes.slice(0, 2), edges: [e] }, { layout: 'layered', ...opts });
+      return (specs.find((s) => s.id === `${edgeIdOf(e)}/label`)!.data?.diagram as { label: DiagramLabel }).label;
+    };
+    expect(typeof labelOf(edge).at).toBe('object');
+    expect(labelOf({ ...edge, router: 'avoid' }).at).toBe('mid');
+    expect(labelOf(edge, { router: 'avoid' }).at).toBe('mid');
   });
 });
