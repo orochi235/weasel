@@ -27,6 +27,8 @@ export function useStoryShow(
 ): { live: boolean; show: () => Promise<() => void> } {
   const [held, setHeld] = useState(0);
   const [waiters] = useState<(() => void)[]>(() => []);
+  // Bumped by every `show`, so a waiter is picked up even when a release in the same batch leaves `held` unchanged.
+  const [asked, setAsked] = useState(0);
   const live = inView || held > 0;
 
   const show = useCallback(
@@ -40,6 +42,7 @@ export function useStoryShow(
         };
         waiters.push(() => resolve(release));
         setHeld((n) => n + 1);
+        setAsked((n) => n + 1);
       }),
     [waiters],
   );
@@ -56,7 +59,7 @@ export function useStoryShow(
       cancel();
       if (!settled) waiters.unshift(...waiting);
     };
-  }, [host, live, held, waiters]);
+  }, [host, live, asked, waiters]);
 
   // A caller still waiting when the host goes finds it gone rather than hanging.
   useEffect(
