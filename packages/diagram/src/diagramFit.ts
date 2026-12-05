@@ -147,17 +147,25 @@ export function useDiagramFit(args: {
   const { canvasRef, specs, controlled, size, fit, extra } = args;
   // A filling canvas is 0 × 0 until measured, and no box to fit into.
   const unsized = size.width === 0 || size.height === 0;
-  const defaultView = useMemo(
-    () => (controlled || unsized ? undefined : fitDiagram(specs, size, fit, extra)),
+  // Unclamped, so a later fit is keyed to what the specs and the fit options gave, not to the bounds.
+  const opening = useMemo(
+    () => (controlled || unsized ? undefined : fitDiagram(specs, size, { ...fit, bounds: undefined }, extra)),
     // A later `specs` is the refit check's to answer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [controlled, unsized, size.width, size.height, fit.minScale, fit.maxScale, fit.anchor, fit.padding, extra],
   );
   // A later fit holds until the box or a fit option changes.
   const [later, setLater] = useState<{ view: View | undefined; over: View | undefined } | null>(null);
-  const target = later !== null && later.over === defaultView ? later.view : defaultView;
+  const chosen = later !== null && later.over === opening ? later.view : opening;
+  // Kept inside `fit.bounds` as they stand, as the canvas keeps its view, so the canvas's view stays the fit.
+  const { x: bx, y: by, width: bw, height: bh } = fit.bounds ?? {};
+  const inBounds = (view: View | undefined) => (view === undefined || fit.bounds === undefined ? view : clampView(view, fit.bounds, size));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const defaultView = useMemo(() => inBounds(opening), [opening, bx, by, bw, bh]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const target = useMemo(() => inBounds(chosen), [chosen, bx, by, bw, bh, size.width, size.height]);
   const fitted = useRef(target);
-  const opts = useLatest({ controlled, unsized, size, fit, extra, defaultView, current: args.current, refit: args.refit ?? 'overflow' });
+  const opts = useLatest({ controlled, unsized, size, fit, extra, opening, current: args.current, refit: args.refit ?? 'overflow' });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -175,7 +183,7 @@ export function useDiagramFit(args: {
       first.current = false;
       return;
     }
-    const { controlled: c, unsized: u, size: box, fit: f, extra: more, defaultView: over, refit } = opts.current;
+    const { controlled: c, unsized: u, size: box, fit: f, extra: more, opening: over, refit } = opts.current;
     const canvas = canvasRef.current;
     const bounds = diagramBounds(specs, more);
     if (c || u || canvas === null || bounds === null) return;
@@ -192,7 +200,7 @@ export function useDiagramFit(args: {
       defaultView,
       settle: (bounds?: Bounds) => {
         if (opts.current.controlled || opts.current.unsized) return;
-        setLater({ view: now(bounds), over: opts.current.defaultView });
+        setLater({ view: now(bounds), over: opts.current.opening });
       },
       fitNow: () => {
         const canvas = canvasRef.current;

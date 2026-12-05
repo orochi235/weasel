@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { RIGID_POSE_COMPOSITION, worldPosesOf, type SceneCanvasApi } from '@weasel-js/core';
-import { diagramViewBounds, fitDiagram, useDiagramFit } from './diagramFit';
+import { diagramViewBounds, fitDiagram, useDiagramFit, type DiagramFit } from './diagramFit';
 import { diagramScene } from './fromData';
 
 describe('fitDiagram', () => {
@@ -61,5 +61,21 @@ describe('useDiagramFit', () => {
     }));
     act(() => result.current.fitNow());
     expect(setView).toHaveBeenLastCalledWith(fitDiagram(specs, size));
+  });
+
+  it('keeps the opening fit inside bounds given after mount', () => {
+    const specs = diagramScene({ nodes: [{ id: 'a', lines: [], width: 40, height: 40, at: { x: 0, y: 0 } }], edges: [] }, { layout: 'none' });
+    const size = { width: 400, height: 200 };
+    let view = fitDiagram(specs, size)!;
+    const setView = vi.fn((next: typeof view) => { view = next; });
+    const canvasRef = { current: { getView: () => view, setView } as unknown as SceneCanvasApi };
+    // Smaller than the box, so the canvas would center its view on them.
+    const bounds = { x: 100, y: 100, width: 60, height: 60 };
+    const { rerender } = renderHook(({ fit }) => useDiagramFit({
+      canvasRef, specs, current: () => specs, controlled: false, size, fit, extra: undefined,
+    }), { initialProps: { fit: {} as DiagramFit } });
+    expect(setView).not.toHaveBeenCalled();
+    rerender({ fit: { bounds } });
+    expect(setView).toHaveBeenLastCalledWith({ x: -70, y: 30, scale: { x: 1, y: 1 } });
   });
 });
