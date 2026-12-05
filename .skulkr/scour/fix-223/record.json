@@ -1,0 +1,216 @@
+{
+ "run": 223,
+ "area": "core.core.layers_2",
+ "commit": "8352e5f0a21cb1a45fcaa0e5f505a6fde7ea1635",
+ "on": "main",
+ "ledgerCommit": "2ff07587b03d229f360c542322d98b715f86d1c1",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-05T19:38:10.297Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8352e5f0a21cb1a45fcaa0e5f505a6fde7ea1635",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tileHost.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tiles.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tileSplit.ts",
+      "packages/tiles/src/pyramid.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/core/src/core/layers/tileSplit.ts",
+      "packages/core/src/core/layers/tileHost.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tileHost.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tileHost.ts",
+      "packages/tiles/src/pyramid.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tileHost.ts",
+      "packages/core/src/core/layers/tiles.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tileHost.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tileHost.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tileHost.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tileHost.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tileSplit.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/layers/tileSplit.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/retain/bakeTile.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed d8d737211c (guided)",
+     "sha": "d8d737211c"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 202c4219e0 (guided)",
+     "sha": "202c4219e0"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed f9f49e9342 (guided)",
+     "sha": "f9f49e9342"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 99c3d4f57d (guided)",
+     "sha": "99c3d4f57d"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 21e575e719 (guided)",
+     "sha": "21e575e719"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 21e575e719 (guided)",
+     "sha": "21e575e719"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 9246b5fb3a (guided)",
+     "sha": "9246b5fb3a"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 1075f35876 (guided)",
+     "sha": "1075f35876"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 1075f35876 (guided)",
+     "sha": "1075f35876"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 1075f35876 (guided)",
+     "sha": "1075f35876"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 21e575e719 (guided)",
+     "sha": "21e575e719"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 99c3d4f57d (guided)",
+     "sha": "99c3d4f57d"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed c38842824f (guided)",
+     "sha": "c38842824f"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 80d9749f73 (guided)",
+     "sha": "80d9749f73"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour223-core.core.layers_2-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 18.713083333333334,
+   "guided": true
+  }
+ ]
+}
