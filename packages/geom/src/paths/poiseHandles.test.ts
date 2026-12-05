@@ -6,6 +6,8 @@ import {
   scaleSegmentHandles,
 } from './poiseHandles';
 import type { AnchorSet } from './anchorEdits';
+import { pathToAnchors } from './anchors';
+import { pathFromD } from './pathFromD';
 
 /** One curved segment from (0, 0) to (100, 0) whose handles both lean up
  *  toward a corner at (50, 50), the first reaching 40% of the way there and
@@ -106,5 +108,13 @@ describe('equalizeSegmentHandles with a corner behind a tip', () => {
     expect(equalizeSegmentHandles(set, 0, 0)).toBe(false);
     expect(set.anchors[0][0].outHandle).toEqual({ x: 2, y: 0 });
     expect(set.anchors[0][1].inHandle).toEqual({ x: 1, y: -1 });
+  });
+});
+
+describe('poiseLines on a one-anchor loop', () => {
+  it('gives the looping cubic its grip', () => {
+    expect(poiseLines(pathToAnchors(pathFromD('M0 0 C0 30 30 30 0 0 Z')))).toEqual([
+      { sub: 0, segIdx: 0, flat: 0, from: { x: 0, y: 30 }, to: { x: 30, y: 30 }, grip: { x: 15, y: 30 } },
+    ]);
   });
 });

@@ -66,3 +66,19 @@ describe('bendSegment', () => {
     expect(bendSegment(set, { sub: 0, segIdx: 1, t: 0.5 }, 1, 1)).toBe(false);
   });
 });
+
+describe('bendSegment on a one-anchor loop', () => {
+  it('carries the held point along, leaving the loop\'s own two handles as the bend sets them', () => {
+    const set: AnchorSet = {
+      anchors: [[{ x: 0, y: 0, outHandle: { x: 10, y: 30 }, inHandle: { x: -10, y: -30 } }]],
+      closed: [true],
+    };
+    const [a] = set.anchors[0];
+    expect(isAnchorSmooth(a!)).toBe(true);
+    const before = pointOn(a!, a!, 0.4);
+    expect(bendSegment(set, { sub: 0, segIdx: 0, t: 0.4 }, 5, 8)).toBe(true);
+    const after = pointOn(a!, a!, 0.4);
+    expect(after.x).toBeCloseTo(before.x + 5, 9);
+    expect(after.y).toBeCloseTo(before.y + 8, 9);
+  });
+});

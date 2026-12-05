@@ -42,7 +42,7 @@ export function addExtremaAnchors(
 ): number[] {
   const added = new Set<PenAnchor>();
   set.anchors.forEach((sub, s) => {
-    const segCount = sub.length - (set.closed[s] && sub.length > 1 ? 0 : 1);
+    const segCount = sub.length - (set.closed[s] ? 0 : 1);
     // Last to first, so a split never renumbers a segment still to come.
     for (let segIdx = segCount - 1; segIdx >= 0; segIdx--) {
       if (include && !include(s, segIdx)) continue;

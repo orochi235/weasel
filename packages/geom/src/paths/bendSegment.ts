@@ -42,8 +42,9 @@ export function bendSegment(set: AnchorSet, grip: BendGrip, dx: number, dy: numb
   a.outHandle = { x: p1.x + k * u * dx, y: p1.y + k * u * dy };
   b.inHandle = { x: p2.x + k * t * dx, y: p2.y + k * t * dy };
 
-  if (aSmooth) a.inHandle = alignedOpposite(a, a.outHandle, a.inHandle!);
-  if (bSmooth) b.outHandle = alignedOpposite(b, b.inHandle, b.outHandle!);
+  // On a one-anchor loop the other handles are the two just set.
+  if (aSmooth && a !== b) a.inHandle = alignedOpposite(a, a.outHandle, a.inHandle!);
+  if (bSmooth && a !== b) b.outHandle = alignedOpposite(b, b.inHandle, b.outHandle!);
   return true;
 }
 

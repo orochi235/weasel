@@ -89,3 +89,11 @@ describe('addExtremaAnchors', () => {
     expect(xs + ys).toBe(both);
   });
 });
+
+describe('addExtremaAnchors on a one-anchor loop', () => {
+  it('splits the cubic that loops back to the anchor at its extremes', () => {
+    const set = pathToAnchors(pathFromD('M0 0 C0 30 30 30 0 0 Z'));
+    expect(addExtremaAnchors(set, undefined, 'y')).toEqual([1]);
+    expect(set.anchors[0][1]!.y).toBeCloseTo(22.5);
+  });
+});

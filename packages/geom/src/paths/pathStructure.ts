@@ -7,7 +7,7 @@
 
 import { locateAnchor, type AnchorSet } from './anchorEdits';
 import { cubicPointAt } from './cubicMath';
-import { isStraightSegment, segmentEnds } from './anchors';
+import { isOneAnchorLoop, isStraightSegment, segmentEnds } from './anchors';
 import { reverseAnchors } from './nearestAnchor';
 
 /**
@@ -41,10 +41,7 @@ export function reverseSubpaths(set: AnchorSet, subs?: Iterable<number>): boolea
   let changed = false;
   for (const s of which) {
     const sub = set.anchors[s];
-    // A closed subpath of one anchor with a handle is a loop back to itself, a
-    // curve to turn; with none it has no segment.
-    const loop = sub?.length === 1 && set.closed[s] && Boolean(sub[0].inHandle || sub[0].outHandle);
-    if (!sub || (sub.length < 2 && !loop)) continue;
+    if (!sub || (sub.length < 2 && !isOneAnchorLoop(sub, set.closed[s]))) continue;
     const back = reverseAnchors(sub);
     // `reverseAnchors` ends on the old start; a closed subpath turns it back to the front.
     set.anchors[s] = set.closed[s] ? [back[back.length - 1], ...back.slice(0, -1)] : back;

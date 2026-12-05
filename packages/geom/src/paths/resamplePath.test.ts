@@ -143,3 +143,13 @@ describe('resamplePath', () => {
   });
 });
 
+describe('resamplePath on a one-anchor loop', () => {
+  it('spreads the anchors asked for round the cubic that loops back to the anchor', () => {
+    const loop = polygon('M0 0 C0 30 30 30 0 0 Z');
+    const out = resamplePath(loop, { count: 8, keepCorners: false });
+    const { anchors, closed } = pathToAnchors(out);
+    expect(closed).toEqual([true]);
+    expect(anchors[0]).toHaveLength(8);
+    expect(deviation(loop, out)).toBeLessThan(0.5);
+  });
+});
