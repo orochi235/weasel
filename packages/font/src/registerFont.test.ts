@@ -75,12 +75,12 @@ describe('registerFont', () => {
     ).rejects.toThrow('weasel registerFont');
   });
 
-  it('throws when a variant is registered again with other URLs, eager or lazy, and keeps the first', async () => {
+  it('rejects a variant registered again with other URLs, eager or lazy, and keeps the first', async () => {
     await registerFont('inter', {}, '/a.json', '/a.png');
     const first = getAtlasFont('inter', 400, 'normal');
     await registerFont('inter', {}, '/a.json', '/a.png');
-    expect(() => registerFont('inter', {}, '/b.json', '/b.png')).toThrow(/"inter" 400\/normal.*\/a\.json and \/a\.png, not \/b\.json and \/b\.png/);
-    expect(() => registerFont('inter', {}, '/b.json', '/b.png', { lazy: true })).toThrow(/replace: true/);
+    await expect(registerFont('inter', {}, '/b.json', '/b.png')).rejects.toThrow(/"inter" 400\/normal.*\/a\.json and \/a\.png, not \/b\.json and \/b\.png/);
+    await expect(registerFont('inter', {}, '/b.json', '/b.png', { lazy: true })).rejects.toThrow(/replace: true/);
     expect(getAtlasFont('inter', 400, 'normal')).toBe(first);
   });
 
@@ -123,7 +123,7 @@ describe('registerFont', () => {
     (global.fetch as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('404'));
     await expect(registerFont('inter', {}, '/b.json', '/b.png', { replace: true })).rejects.toThrow(/404/);
     expect(getAtlasFont('inter', 400, 'normal')).toBe(first);
-    expect(() => registerFont('inter', {}, '/c.json', '/c.png')).toThrow(/\/a\.json and \/a\.png, not \/c\.json/);
+    await expect(registerFont('inter', {}, '/c.json', '/c.png')).rejects.toThrow(/\/a\.json and \/a\.png, not \/c\.json/);
     await registerFont('inter', {}, '/a.json', '/a.png');
   });
 
