@@ -7,7 +7,7 @@ import type { PrefGroup } from '@weasel-js/prefs';
 import { downloadExport, pickFile, reportFileWarnings, menuRun } from '@weasel-js/editor';
 import type { ReactElement } from 'react';
 import type { ChartScene } from './chartDocument';
-import { replaceChartWithDocument } from './chartPersistence';
+import { loadLatestChart, replaceChartWithDocument } from './chartPersistence';
 import { can } from './menuBar';
 import type { ChartPages } from './pages/useChartPages';
 import { CHART_DEFAULT_THEME, chartThemeOf } from './theme/themeCommands';
@@ -26,13 +26,13 @@ export const FORMAT_EXPORT_ACTIONS: Readonly<Record<string, string>> =
 /** File › Export's run of formats. */
 export const FORMAT_EXPORT_RUN: PrefGroup = menuRun(FORMAT_EXPORT_ACTIONS);
 
-/** Replaces the chart with the diagram file `file` holds, as one undo entry, "Import". Resolves with what the file had
- *  that a chart cannot hold; rejects on a file no format reads. */
-export async function importChart(scene: ChartScene, file: { name: string; text(): Promise<string> }): Promise<readonly string[]> {
-  const { document, warnings } = await readDocument(await file.text(), file.name);
-  const theme = diagramThemeFrom(document.theme, CHART_DEFAULT_THEME);
-  replaceChartWithDocument(scene, documentSpecs(document, { layer: 'shapes', theme, measure: rendererMeasure }), 'Import');
-  return warnings;
+/** Imports `file` as one undo entry and returns its warnings, or undefined if a newer file was selected. */
+export function importChart(scene: ChartScene, file: { name: string; text(): Promise<string> }): Promise<readonly string[] | undefined> {
+  return loadLatestChart(scene, async () => readDocument(await file.text(), file.name), ({ document, warnings }) => {
+    const theme = diagramThemeFrom(document.theme, CHART_DEFAULT_THEME);
+    replaceChartWithDocument(scene, documentSpecs(document, { layer: 'shapes', theme, measure: rendererMeasure }), 'Import');
+    return warnings;
+  });
 }
 
 /** The chart in `format`: the whole chart, or for a one-page format the page in view, named for what it holds. */
@@ -53,6 +53,7 @@ async function pickAndImport(scene: ChartScene, onReplaced: () => void): Promise
   const file = await pickFile(READABLE.flatMap((f) => f.extensions).join(','));
   if (file === null) return;
   const warnings = await importChart(scene, file);
+  if (warnings === undefined) return;
   onReplaced();
   reportFileWarnings('Imported', warnings, 'chart-import-warnings');
 }

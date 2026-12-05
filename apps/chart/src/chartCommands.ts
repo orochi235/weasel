@@ -7,7 +7,7 @@ import {
   EDITOR_ACTIONS, SNAPPING_KEY, downloadBlob, pickFile, menuRun, useOpenCommand, useSaveCommand, type MenuContributions,
 } from '@weasel-js/editor';
 import type { ChartScene } from './chartDocument';
-import { CHART_FILE_EXTENSION, chartFromJson, chartToJson, replaceChart } from './chartPersistence';
+import { CHART_FILE_EXTENSION, chartFromJson, chartToJson, loadLatestChart, replaceChart } from './chartPersistence';
 import { EXPORT_MENU } from './exportCommands';
 import { icon } from './icons.gen';
 import { IMPORT_ACTION } from './importExport';
@@ -59,8 +59,10 @@ export const CHART_MENUS: MenuContributions = {
 async function openChart(scene: ChartScene, onReplaced: () => void): Promise<void> {
   const file = await pickFile(`${CHART_FILE_EXTENSION},application/json`);
   if (file === null) return;
-  replaceChart(scene, chartFromJson(await file.text()), 'Open chart');
-  onReplaced();
+  await loadLatestChart(scene, async () => chartFromJson(await file.text()), (chart) => {
+    replaceChart(scene, chart, 'Open chart');
+    onReplaced();
+  });
 }
 
 /** Registers Open and Save, and View's grid and snapping toggles, on the nearest `<ActionsProvider>`. New… is

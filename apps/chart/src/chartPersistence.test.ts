@@ -125,6 +125,21 @@ describe('chart persistence', () => {
     expect(scene.nodes.size).toBeGreaterThan(2);
   });
 
+  it('opens a saved chart with children inside a locked group', () => {
+    const saved = sceneOf(emptyChart());
+    const pose = { x: 0, y: 0, width: 10, height: 10 };
+    const page = pagesOf(saved)!.pages[0]!.id as NodeId;
+    const group = saved.add({ kind: 'group', layer: 'shapes', parent: page, pose, data: {} });
+    const child = saved.add({ kind: 'mark', layer: 'shapes', parent: group, pose, data: {} });
+    saved.setLocked(group, true);
+
+    const target = sceneOf(emptyChart());
+    replaceChart(target, chartFromJson(chartToJson(saved)), 'Open chart');
+
+    expect(target.get(group)?.locked).toBe(true);
+    expect(target.get(child)?.parent).toBe(group);
+  });
+
   it('restores the undo stack only onto the chart it was saved beside', () => {
     const { scene: unpaged } = twoBodiesAndAnEdge();
     /** Whether a session booting `boot` restores the stack saved beside `saved`. */
