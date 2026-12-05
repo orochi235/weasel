@@ -13,9 +13,9 @@ import { DEFAULT_TILE_BUDGET, DEFAULT_TILE_PX, type TileBudgetOptions, type Tile
 
 /** What a frame of a host's tiled layers came to. */
 export interface TileHostStats {
-  /** Tiles baked this frame, across every tiled layer. */
+  /** Tiles finished this frame, across every tiled layer: a tile baked in parts counts once, in the frame it is whole. */
   baked: number;
-  /** Milliseconds spent baking them, on the CPU. */
+  /** Milliseconds spent baking this frame, parts that finished no tile included, on the CPU. */
   bakeMs: number;
   /** Quads drawn from a coarser or finer tile in place of a missing one. */
   standIns: number;
@@ -39,7 +39,7 @@ export interface TileHost {
     layerId: string, opts: TileOptions, view: View, dims: LayerDims,
     draw: (view: View, dims: LayerDims) => DrawCommand[], deps: readonly unknown[] | undefined,
   ): DrawCommand[];
-  /** Close a frame: free the pyramids of layers it did not draw, and the scratch buffer if it baked nothing. */
+  /** Close a frame: free the pyramids of layers it did not draw, and the scratch buffer if it finished no tile. */
   endFrame(): void;
   /** Tiles are still wanted or fading: the canvas should draw another frame. */
   owesFrame(): boolean;
@@ -71,6 +71,8 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
   let owes = false;
   let stats: TileHostStats = { baked: 0, bakeMs: 0, standIns: 0, liveDraws: 0, held: 0, bytes: 0 };
   let opened = false;
+  /** Bakes asked for this frame, finished or not, which the tile budget counts. */
+  let asked = 0;
   /** Each damage feed's boxes this frame: `since()` drains a feed, so layers sharing one read it once. */
   const damageRead = new Map<TileDamage, ReturnType<TileDamage['since']>>();
   const damageOf = (feed: TileDamage) => damageRead.get(feed) ?? damageRead.set(feed, feed.since()).get(feed)!;
@@ -80,6 +82,7 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
     opened = true;
     frameStart = clock();
     owes = false;
+    asked = 0;
     damageRead.clear();
     stats = { baked: 0, bakeMs: 0, standIns: 0, liveDraws: 0, held: 0, bytes: 0 };
     // Every texture went with the context: start over.
@@ -136,13 +139,19 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       const t0 = clock();
       const ms = Math.max(0, share.ms - (t0 - frameStart));
       // The budget is the canvas's: once an earlier layer has spent it, this one draws from what it holds.
-      const spent = stats.baked > 0 && (stats.baked >= share.tiles || ms <= 0);
-      const frame = pyramid.run({ box, pxPerUnit, ...(motion ? { motion } : {}) }, t0, (key) => l.bakes.bake(key, draw, t0 + ms, pyramid.frame), {
-        ms, tiles: spent ? 0 : Math.max(1, share.tiles - stats.baked), clock,
+      const spent = asked > 0 && (asked >= share.tiles || ms <= 0);
+      const bake = (key: PlaneTileKey) => {
+        const b0 = clock();
+        const tile = l.bakes.bake(key, draw, t0 + ms, pyramid.frame);
+        stats.bakeMs += clock() - b0;
+        if (tile) stats.baked++;
+        return tile;
+      };
+      const frame = pyramid.run({ box, pxPerUnit, ...(motion ? { motion } : {}) }, t0, bake, {
+        ms, tiles: spent ? 0 : Math.max(1, share.tiles - asked), clock,
       });
       l.bakes.prune(pyramid.frame);
-      stats.baked += frame.baked;
-      stats.bakeMs += clock() - t0;
+      asked += frame.baked;
       if (frame.pending > 0 || frame.fading || l.bakes.inFlight) owes = true;
       if (frame.live) {
         stats.liveDraws++;
@@ -182,8 +191,8 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
         held += l.pyramid.cache.count;
       }
       stats.held = held;
-      stats.bytes = baker.bytes;
       if (stats.baked === 0) baker.idle();
+      stats.bytes = baker.bytes;
     },
     owesFrame: () => owes,
     stats: () => stats,

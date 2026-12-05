@@ -23,6 +23,7 @@ export interface TileFrame<K, P> {
   readonly draws: readonly TileDraw<K, P>[];
   /** The view is past `maxLevel`: draw the content live instead. */
   readonly live: boolean;
+  /** Bakes asked for, each counted against the budget's `tiles` whether or not it answered a payload. */
   readonly baked: number;
   /** Tiles still wanted after this frame's budget: the caller asks for another frame while any are. */
   readonly pending: number;

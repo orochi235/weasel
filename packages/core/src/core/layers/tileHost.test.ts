@@ -210,3 +210,63 @@ describe('the byte budget', () => {
     expect(held).toBeLessThanOrEqual(bytes);
   });
 });
+
+describe('its stats', () => {
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  const draw = () => [RECT];
+
+  it('time only bakes, so a frame that bakes nothing spent no bake time', () => {
+    let now = 0;
+    const host = createTileHost(fakeBaker(), { ms: Infinity, tiles: 100 }, () => now++);
+    const opts: TileOptions = { tilePx: 64, fadeMs: 0, bounds: () => [0, 0, 500, 500] };
+    for (let f = 0; f < 5; f++) {
+      host.layerFrame('a', opts, view, DIMS, draw, undefined);
+      host.endFrame();
+    }
+    expect(host.stats().baked).toBe(0);
+    expect(host.stats().bakeMs).toBe(0);
+  });
+
+  it('count a tile baked in parts only in the frame it is whole', () => {
+    let now = 0;
+    const finished: number[] = [];
+    const baker = { ...fakeBaker(), bake: (_c: readonly DrawCommand[], size: number): TileTexture => ({ kind: 'tile-texture', size }) };
+    const host = createTileHost(baker, { ms: 10, tiles: 100 }, () => now);
+    // A tile costs 40 ms against 10 a frame.
+    const slow = (_v: View, dims: { width: number; height: number; bake?: boolean }) => {
+      if (dims.bake) now += (40 * dims.width * dims.height) / (66 * 66);
+      return [RECT];
+    };
+    for (let f = 0; f < 6; f++) {
+      host.layerFrame('a', { tilePx: 64 }, view, { width: 64, height: 64, dpr: 1 }, slow, undefined);
+      host.endFrame();
+      finished.push(host.stats().baked);
+    }
+    expect(finished[0]).toBe(0);
+    expect(finished.reduce((a, b) => a + b, 0)).toBeLessThan(6);
+    expect(finished.some((n) => n > 0)).toBe(true);
+  });
+
+  it('report the bytes held once a frame that baked nothing frees the scratch buffer', () => {
+    const inner = fakeBaker();
+    let scratch = 0;
+    const baker = {
+      ...inner,
+      get bytes() { return inner.held.size + scratch; },
+      bake: (c: readonly DrawCommand[], size: number) => { scratch = 1; return inner.bake(c, size); },
+      idle: () => { scratch = 0; },
+    };
+    const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);
+    const opts: TileOptions = { tilePx: 64, fadeMs: 0, bounds: () => [0, 0, 500, 500] };
+    let baked = 0;
+    // The first frame to bake nothing after one that baked: the last the canvas may draw.
+    for (let f = 0; f < 10 && !(baked > 0 && host.stats().baked === 0); f++) {
+      baked = host.stats().baked;
+      host.layerFrame('a', opts, view, DIMS, draw, undefined);
+      host.endFrame();
+    }
+    expect(baked).toBeGreaterThan(0);
+    expect(host.stats().baked).toBe(0);
+    expect(host.stats().bytes).toBe(inner.held.size);
+  });
+});
