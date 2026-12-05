@@ -39,8 +39,9 @@ export interface TileBakes {
   /** Bake `key`, or more of it, until `deadline`: the tile once it is whole, else null. `frame` numbers
    *  the caller's frames: a tile part-baked earlier in the same one keeps its place over `key`. */
   bake(key: PlaneTileKey, draw: Draw, deadline: number, frame: number): TileTexture | null;
-  /** Throw away a tile part-baked under any of `boxes`, in world units, or under anything for `'all'`. */
-  damaged(boxes: 'all' | readonly TileBox[]): void;
+  /** Throw away a tile part-baked under any of `boxes`, in world units, or under anything for `'all'`:
+   *  the key of the tile thrown away, whose next bake starts over from the edited content, or null. */
+  damaged(boxes: 'all' | readonly TileBox[]): PlaneTileKey | null;
   /** A tile is part-baked: another frame is owed. */
   readonly inFlight: boolean;
   dispose(): void;
@@ -140,12 +141,14 @@ export function createTileBakes(baker: TileBaker, scheme: Scheme, tilePx: number
       return p.bake.finish();
     },
     damaged(boxes) {
-      if (!part) return;
-      if (boxes === 'all') return cancel();
+      if (!part) return null;
+      const { key } = part;
       // The bake covers the tile's gutter too, so damage there reaches it.
-      const b = scheme.boundsOf(part.key);
-      const g = GUTTER / scheme.texelsPerUnit(part.key);
-      if (boxes.some((d) => d[0]! < b[2]! + g && d[2]! > b[0]! - g && d[1]! < b[3]! + g && d[3]! > b[1]! - g)) cancel();
+      const b = scheme.boundsOf(key);
+      const g = GUTTER / scheme.texelsPerUnit(key);
+      if (boxes !== 'all' && !boxes.some((d) => d[0]! < b[2]! + g && d[2]! > b[0]! - g && d[1]! < b[3]! + g && d[3]! > b[1]! - g)) return null;
+      cancel();
+      return key;
     },
     get inFlight() { return part !== null; },
     dispose: cancel,

@@ -96,6 +96,13 @@ export class TilePyramid<K, V, P> {
     this.cache.dirtyAll(this.frameNo);
   }
 
+  /** The bake of `key` out now was thrown away and starts over, from content after every edit so far:
+   *  it arrives fresh, whatever edit met the bake thrown away. */
+  restartBake(key: K): void {
+    const b = this.inFlight.get(this.opts.scheme.idOf(key));
+    if (b !== undefined) b.dirtiedAt = -1;
+  }
+
   /** Plan and run one frame under `view`: bake what the budget allows with `bake`, and answer what to draw. */
   run(view: V, now: number, bake: (key: K) => P | null, budget: TileBudget): TileFrame<K, P> {
     const { scheme } = this.opts;

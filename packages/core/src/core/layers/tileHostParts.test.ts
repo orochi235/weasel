@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
+import type { TileBox } from '@weasel-js/tiles';
+import type { View } from 'core/viewport/view';
+import type { LayerDims } from './dims';
+import { createTileHost, type TileBaker } from './tileHost';
+import { GUTTER } from './tileSplit';
+import type { TileOptions } from './tiles';
+
+const TILE_PX = 64;
+const SIZE = TILE_PX + 2 * GUTTER;
+
+/** A host whose bakes move a clock: a tile costs `tileMs` whole, so one past the budget bakes in parts. */
+function rig(tileMs: number, budget = { ms: 10, tiles: 100 }) {
+  let now = 0;
+  const starts: View[] = [];
+  const baker: TileBaker = {
+    generation: 0, bytes: 0, idle: () => {}, release: () => {},
+    bake: (_c, size) => ({ kind: 'tile-texture', size }),
+    begin: (size) => ({ size, draw: () => true, cancel: () => {}, finish: (): TileTexture => ({ kind: 'tile-texture', size }) }),
+  };
+  const draw = (view: View, dims: LayerDims): DrawCommand[] => {
+    if (!dims.bake) return [];
+    now += (tileMs / (SIZE * SIZE)) * dims.width * dims.height;
+    starts.push(view);
+    return [];
+  };
+  const host = createTileHost(baker, budget, () => now);
+  const pending: TileBox[] = [];
+  const opts: TileOptions = { tilePx: TILE_PX, fadeMs: 0, damage: { since: () => pending.splice(0) } };
+  const dims = { width: TILE_PX, height: TILE_PX, dpr: 1 };
+  const frame = (view: View = { x: 0, y: 0, scale: { x: 1, y: 1 } }) => {
+    host.layerFrame('bg', opts, view, dims, draw, undefined);
+    host.endFrame();
+  };
+  /** Bakes begun of the level-0 tile at the origin: each first part (or whole bake) draws from its corner. */
+  const begunAtOrigin = () => starts.filter((v) => v.scale.x === 1 && v.x === -GUTTER && v.y === -GUTTER).length;
+  return { host, frame, begunAtOrigin, damage: (box: TileBox) => { pending.push(box); } };
+}
+
+describe('a tiled layer baking in parts', () => {
+  it('bakes a tile damaged mid-bake once more, not twice, since its restart already holds the edit', () => {
+    const r = rig(40);
+    for (let f = 0; f < 100; f++) r.frame();
+    expect(r.host.owesFrame()).toBe(false);
+    r.damage([20, 20, 30, 30]);
+    const before = r.begunAtOrigin();
+    for (let f = 0; f < 10 && r.begunAtOrigin() === before; f++) r.frame();
+    expect(r.begunAtOrigin()).toBe(before + 1);
+    r.damage([20, 20, 30, 30]);
+    const mid = r.begunAtOrigin();
+    for (let f = 0; f < 100; f++) r.frame();
+    expect(r.host.owesFrame()).toBe(false);
+    expect(r.begunAtOrigin() - mid).toBe(1);
+  });
+});

@@ -68,9 +68,9 @@ describe('tile bakes under a frame budget', () => {
     const r = rig(40 / (SIZE * SIZE));
     const key = { z: 0, x: 0, y: 0 };
     expect(r.bakes.bake(key, r.draw, 10, 0)).toBeNull();
-    r.bakes.damaged([[1000, 1000, 1010, 1010]]);
+    expect(r.bakes.damaged([[1000, 1000, 1010, 1010]])).toBeNull();
     expect(r.cancels()).toBe(0);
-    r.bakes.damaged([[10, 10, 20, 20]]);
+    expect(r.bakes.damaged([[10, 10, 20, 20]])).toEqual(key);
     expect(r.cancels()).toBe(1);
     expect(r.bakes.inFlight).toBe(false);
   });
