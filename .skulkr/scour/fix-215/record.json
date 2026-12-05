@@ -1,0 +1,166 @@
+{
+ "run": 215,
+ "area": "renderer.draw_2",
+ "commit": "dba5f4a390f6f88372ec2a7b7bfb432735208a02",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-05T15:07:11.610Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "dba5f4a390f6f88372ec2a7b7bfb432735208a02",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/groupEffects.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/groupEffects.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/groupEffects.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/groupEffects.ts",
+      "packages/renderer/src/draw/retained.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/idRender.ts",
+      "packages/renderer/src/WeaselRenderer.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/idRender.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/WeaselRenderer.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/customShader.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/renderer/src/draw/gradient.ts",
+      "packages/renderer/src/shaders/gradFill.ts",
+      "packages/renderer/src/draw/paintBind.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/idComposite.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 4af8a41dd7 (guided)",
+     "sha": "4af8a41dd7"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 4af8a41dd7 (guided)",
+     "sha": "4af8a41dd7"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed b526a8a31b (guided)",
+     "sha": "b526a8a31b"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed b526a8a31b (guided)",
+     "sha": "b526a8a31b"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 4af8a41dd7 (guided)",
+     "sha": "4af8a41dd7"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 4af8a41dd7 (guided)",
+     "sha": "4af8a41dd7"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 4af8a41dd7 (guided)",
+     "sha": "4af8a41dd7"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 4af8a41dd7 (guided)",
+     "sha": "4af8a41dd7"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 4af8a41dd7 (guided)",
+     "sha": "4af8a41dd7"
+    },
+    {
+     "id": "D17",
+     "verdict": "not fixed",
+     "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 3,
+   "branch": "scour215-renderer.draw_2-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 91.88336666666666,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-05T16:39:10.991Z",
+ "stopped": true
+}
