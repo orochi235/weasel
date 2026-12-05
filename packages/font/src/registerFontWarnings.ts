@@ -3,7 +3,7 @@
  */
 
 import type { FontStyle } from './fontStyle';
-import { claimFallbackWarning, getDefaultFontFamily } from './fallback';
+import { claimFallbackWarning, fallbackWarningClaimed, getDefaultFontFamily } from './fallback';
 
 // Resolution runs per frame, so an unguarded warn would flood the console.
 // The claimed keys live in fallback.ts so both reset seams clear them.
@@ -12,6 +12,14 @@ import { claimFallbackWarning, getDefaultFontFamily } from './fallback';
  *  slider moves every frame, each a new warning and a new key held for the page's life. */
 const warnKey = (kind: string, family: string, weight: number, style: FontStyle): string =>
   `${kind}|${family}|${weight >= 600 ? 'bold' : 'regular'}|${style}`;
+
+/** The warnings that say a face will draw nothing at all. */
+const NOTHING_RENDERS = ['unusable-default', 'self-unusable-default', 'unregistered-default'];
+
+/** Whether the registry has already said why text in this face draws nothing. */
+export function nothingRendersWarned(family: string, weight: number, style: FontStyle): boolean {
+  return NOTHING_RENDERS.some((kind) => fallbackWarningClaimed(warnKey(kind, family, weight, style)));
+}
 
 export function warnMissingFamilyOnce(
   family: string, weight: number, style: FontStyle, resolved: string, registered: boolean,
@@ -108,16 +116,3 @@ export function warnUnregisteredDefaultOnce(
   );
 }
 
-/**
- * The substitute policy engaged with no family to substitute: no default family
- * is set and no family registered has an atlas, landed or on its way.
- */
-export function warnNoFallbackOnce(family: string, weight: number, style: FontStyle): void {
-  if (!claimFallbackWarning(warnKey('no-fallback', family, weight, style))) return;
-  console.warn(
-    `weasel: font family "${family}" (${weight}/${style}) is not available, and the 'substitute' policy has no ` +
-    'family to draw it in instead: setDefaultFontFamily() was never called and no registered family has an atlas ' +
-    'face — this text will not render at all. Register an atlas with registerFont(), or name a family that covers ' +
-    'it with setDefaultFontFamily().',
-  );
-}

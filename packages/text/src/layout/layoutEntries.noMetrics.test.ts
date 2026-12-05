@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { registerFont, registerFontOutlines, subscribeGlyphReady } from '@weasel-js/font';
+import { registerFont, registerFontOutlines, setDefaultFontFamily, subscribeGlyphReady } from '@weasel-js/font';
 import {
   _resetFontRegistryForTests,
   _resetFallbackForTests,
@@ -78,6 +78,17 @@ describe('layoutRuns — a family with no metrics at all', () => {
 
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toContain('"lonely"');
+    warn.mockRestore();
+  });
+
+  it('says nothing more once the registry has warned that a weight draws nothing', () => {
+    setDefaultFontFamily('nowhere');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    layoutAndPaint([{ ...run('hello', 'nowhere'), fontWeight: 700 }], OPTS);
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain('also the fallback family');
     warn.mockRestore();
   });
 

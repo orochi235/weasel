@@ -3,7 +3,8 @@
  * frame, so each is claimed once through the fallback warning gate, which the
  * registry and fallback resets both clear.
  */
-import { claimFallbackWarning, fallbackWarningClaimed } from './fallback';
+import { claimFallbackWarning } from './fallback';
+import { nothingRendersWarned } from './registerFontWarnings';
 import type { FontStyle } from './fontStyle';
 import { isFontPending } from './registerFont';
 import { isExplicitCanvasFont } from './dynamic/dynamicAtlas';
@@ -23,9 +24,6 @@ export function warnMissingGlyph(family: string, cp: number): void {
   );
 }
 
-/** The registry's own warnings that a face will draw nothing, by key prefix. */
-const NOTHING_RENDERS = ['unusable-default', 'self-unusable-default', 'unregistered-default'];
-
 /**
  * Say, once per face, that text set in it has no metrics and lays out as
  * nothing. Silent while the face is still loading, which is late rather than
@@ -33,9 +31,8 @@ const NOTHING_RENDERS = ['unusable-default', 'self-unusable-default', 'unregiste
  */
 export function warnNoMetrics(family: string, weight: number, style: FontStyle): void {
   if (isFontPending(family, weight, style)) return;
-  const face = `${family}|${weight}|${style}`;
-  if (NOTHING_RENDERS.some((kind) => fallbackWarningClaimed(`${kind}|${face}`))) return;
-  if (!claimFallbackWarning(`no-metrics|${face}`)) return;
+  if (nothingRendersWarned(family, weight, style)) return;
+  if (!claimFallbackWarning(`no-metrics|${family}|${weight}|${style}`)) return;
   console.warn(
     `weasel: no metrics for "${family}" ${weight}/${style} — neither ` +
     `an atlas nor an outline face resolved, so every run set in it lays out as ` +

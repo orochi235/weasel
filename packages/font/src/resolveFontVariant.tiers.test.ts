@@ -3,10 +3,10 @@
  * serve nothing.
  */
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from 'vitest';
-import { registerFont, _resetFontRegistryForTests } from './registerFont';
+import { _resetFontRegistryForTests } from './registerFont';
 import { resolveFontVariant } from './resolveFontVariant';
 import { warmFonts } from './warmFonts';
-import { setFontFallbackPolicy, _resetFallbackForTests } from './fallback';
+import { _resetFallbackForTests } from './fallback';
 import { _resetDynamicFontsForTests } from './dynamic/dynamicAtlas';
 import { registerFontOutlines, _resetFontOutlinesForTests } from './outline/outlineRegistry';
 import type { OutlineFace } from './outline/OutlineFace';
@@ -45,14 +45,6 @@ describe('an outline face beside an atlas that would fake it', () => {
 });
 
 describe('the substitute policy warning once', () => {
-  it('warns when the only family registered failed to load, leaving none to substitute', async () => {
-    setFontFallbackPolicy('substitute');
-    global.fetch = vi.fn().mockRejectedValue(new Error('404')) as typeof fetch;
-    await registerFont('Brand', {}, '/brand.json', '/brand.png').catch(() => {});
-    resolveFontVariant('Nowhere', 400, 'normal');
-    expect(warnings().join('\n')).toMatch(/"Nowhere" \(400\/normal\).*no family to draw it in instead/);
-  });
-
   it('warns once per family, style and weight bucket, not once per weight', async () => {
     await registerTestFont('Inter', 400);
     for (const weight of [400, 401.5, 402, 450]) resolveFontVariant('Comic', weight, 'normal');

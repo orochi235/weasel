@@ -6,19 +6,18 @@
 
 import { variantKey } from './variantKey';
 import type { FontStyle } from './fontStyle';
-import { isCanvasFont, isExplicitCanvasFont, autoEnrollCanvasFont, listCanvasFonts, tryDynamicFace } from './dynamic/dynamicAtlas';
+import { isCanvasFont, isExplicitCanvasFont, autoEnrollCanvasFont, tryDynamicFace } from './dynamic/dynamicAtlas';
 import { getFontFallbackPolicy, getDefaultFontFamily } from './fallback';
 import { hasFontOutlines, listFontOutlines, outlineFace, outlineStatus } from './outline/outlineRegistry';
 import { chainPick, fakesOverOutlines, farPick, type ChainPick } from './familyFace';
 import { atlasResult, sharedExactResult } from './atlasResult';
 import type { ResolveResult } from './resolveResult';
 import {
-  atlasPending, familyFailure, firstRegisteredFamily, fontRegistry, isFontPending, isRegisteredFamily, registeredFamilyNames,
-  variantKeysOf,
+  atlasPending, familyFailure, firstRegisteredFamily, fontRegistry, isFontPending, isRegisteredFamily, variantKeysOf,
   wakeVariant,
 } from './registerFont';
 import {
-  warnMissingFamilyOnce, warnNoFallbackOnce, warnSelfUnusableDefaultOnce, warnUnregisteredDefaultOnce,
+  warnMissingFamilyOnce, warnSelfUnusableDefaultOnce, warnUnregisteredDefaultOnce,
   warnUnusableDefaultOnce, type FamilyGap,
 } from './registerFontWarnings';
 
@@ -128,9 +127,6 @@ function missResolveResult(
       // been named explicitly, because the implicit one is the first *registered* family.
       if (gap.kind === 'unregistered') warnUnregisteredDefaultOnce(family, weight, style);
       else warnSelfUnusableDefaultOnce(family, weight, style, gap);
-    } else if (fallback === null && !suppressWarn && registeredAnywhere()) {
-      // With nothing registered on any tier there is nothing misconfigured to point at.
-      warnNoFallbackOnce(family, weight, style);
     }
   }
 
@@ -214,9 +210,4 @@ function resolveFontVariantInternal(
   const near = chainPick(keys, weight, style);
   if (near && !fakesOverOutlines(near, family, weight, style)) return atlasServe(family, weight, style, near);
   return missResolveResult(family, weight, style, keys, suppressWarn);
-}
-
-/** Whether any family is registered on any tier: an atlas, outlines, or a canvas font. */
-function registeredAnywhere(): boolean {
-  return registeredFamilyNames().length > 0 || listFontOutlines().length > 0 || listCanvasFonts().length > 0;
 }
