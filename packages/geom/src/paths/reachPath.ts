@@ -4,14 +4,18 @@
  */
 
 import type { Path, PolygonPath } from '../path';
-import type { Point } from './cubicMath';
 import { segmentCrossings } from '../intersect/segmentIntersections';
 import { pathSegments, type PathSegment } from '../intersect/pathSegments';
 import { editAnchorSetTracked } from './anchorOrigins';
 import { anchorsToPath, pathToAnchors } from './anchors';
 import { resolveCorners } from './corners';
-import { tugPathEnd, pathEndFrame } from './tugPathEnd';
-import { easeLength, extensionPieces, pieceLengthAt, type EaseOptions, type TugMode } from './pathEndExtension';
+import { extendPathEnd, tugPathEnd, pathEndFrame } from './tugPathEnd';
+import {
+  easeLength, endBends, extensionPieces, pieceLengthAt, type EaseOptions, type ExtensionPiece, type TugMode,
+} from './pathEndExtension';
+import { splitCubicPoints, type Point } from './cubicMath';
+import { originOf } from './pathOrigin';
+import { lerp } from '../scalar';
 
 /** One end of an open subpath. `sub` counts subpaths as the path's anchor set
  *  (`pathToAnchors`) does, a bare `M` included. */
@@ -36,13 +40,26 @@ export function openEndRay(path: Path, end: OpenPathEnd): { at: Point; dir: Poin
   return frame && { at: frame.point, dir: frame.tangent };
 }
 
-/** `path`'s stroke segments but the one at `end`. */
-function segmentsBesideEnd(path: PolygonPath, end: OpenPathEnd): PathSegment[] {
+/** `path`'s stroke segments, and which of them is the one `end` closes. */
+function strokesOf(path: PolygonPath, end: OpenPathEnd): { segs: PathSegment[]; own: PathSegment | undefined } {
   const set = pathToAnchors(resolveCorners(path));
-  return set.anchors.flatMap((sub, s) => {
+  let own: PathSegment | undefined;
+  const segs = set.anchors.flatMap((sub, s) => {
     const segs = pathSegments(anchorsToPath([sub], [set.closed[s]]));
-    return s === end.sub ? segs.filter((g) => g.index !== (end.end === 'last' ? g.count - 1 : 0)) : segs;
+    if (s === end.sub) own = segs.find((g) => g.index === (end.end === 'last' ? g.count - 1 : 0));
+    return segs;
   });
+  return { segs, own };
+}
+
+/** `pieces` up to parameter `t` of piece `i`, that piece cut there. */
+function piecesTo(pieces: readonly ExtensionPiece[], i: number, t: number): ExtensionPiece[] {
+  const piece = pieces[i];
+  const [p0, p1, p2, p3] = piece.pts;
+  const cut = piece.pts.length === 2
+    ? [p0, t === 1 ? p1 : { x: lerp(p0.x, p1.x, t), y: lerp(p0.y, p1.y, t) }]
+    : splitCubicPoints(p0, p1, p2, p3, t).left;
+  return [...pieces.slice(0, i), { pts: cut, length: pieceLengthAt(piece, t) }];
 }
 
 /**
@@ -82,7 +99,8 @@ export function reachToMeet(
   const frame = pathEndFrame(pathToAnchors(path), end);
   if (!frame) return null;
   const mode = opts.mode ?? 'eased';
-  const all = [...boundaries.flatMap((b) => pathSegments(b)), ...segmentsBesideEnd(path, end)];
+  const { segs, own } = strokesOf(path, end);
+  const all = [...boundaries.flatMap((b) => pathSegments(b)), ...segs];
   const limit = opts.maxDistance ?? Infinity;
   let reach = limit === Infinity ? 0 : limit;
   if (limit === Infinity) {
@@ -92,25 +110,37 @@ export function reachToMeet(
     // A curve bends away before it runs straight: let the straight run cover the reach on its own.
     if (mode === 'eased') reach += Math.min(easeLength(frame, opts), reach);
     // An arc stops itself at one full turn; a straight end has no turn to stop it.
-    if (mode === 'curvature' && frame.curvature !== 0) reach = Infinity;
+    if (mode === 'curvature' && endBends(frame, reach)) reach = Infinity;
   }
   if (!(reach > 0)) return null;
-  let best: number | null = null;
+  // A stored pose is float32 from the path's origin: an end left on a stroke by the last extension sits a few ulps off it.
+  const o = originOf(path);
+  const touching = Math.max(1e-6, 1e-6 * Math.max(Math.abs(frame.point.x - o.x), Math.abs(frame.point.y - o.y)));
+  const pieces = extensionPieces(frame, reach, mode, opts);
+  let best: { d: number; i: number; t: number } | null = null;
   let walked = 0;
-  // A stored pose is float32: an end left on a stroke by the last extension sits a few ulps off it, not on it.
-  const touching = Math.max(1e-6, 1e-6 * Math.max(Math.abs(frame.point.x), Math.abs(frame.point.y)));
-  for (const piece of extensionPieces(frame, reach, mode, opts)) {
+  for (let i = 0; i < pieces.length && best === null; i++) {
     for (const s of all) {
-      for (const h of segmentCrossings(piece.pts, s.pts)) {
-        const d = walked + pieceLengthAt(piece, h.ta);
-        if (d > touching && (best === null || d < best)) best = d;
+      for (const h of segmentCrossings(pieces[i].pts, s.pts)) {
+        // The end's own segment meets the extension where it leaves, and a full turn back there: only a crossing elsewhere counts.
+        if (s === own && Math.hypot(h.x - frame.point.x, h.y - frame.point.y) <= ownTouch(own, touching)) continue;
+        const d = walked + pieceLengthAt(pieces[i], h.ta);
+        if (d > touching && (best === null || d < best.d)) best = { d, i, t: h.ta };
       }
     }
-    if (best !== null) break;
-    walked += piece.length;
+    walked += pieces[i].length;
   }
   if (best === null) return null;
-  const next = tugOpenEnd(path, end, best, mode, opts);
+  // The end goes where the search met the stroke: the same pieces, cut at the crossing, not a curve redrawn for its length.
+  const reached = piecesTo(pieces, best.i, best.t);
+  const next = editAnchorSetTracked(path, (set) => extendPathEnd(set, end, reached))?.path;
   const at = next && pathEndFrame(pathToAnchors(next), end)?.point;
-  return next && at ? { path: next, at, distance: best } : null;
+  return next && at ? { path: next, at, distance: best.d } : null;
+}
+
+/** How near the end a crossing with its own segment is the touch there: a
+ *  tangent meeting is only found to a few millionths of the segment. */
+function ownTouch(own: PathSegment, touching: number): number {
+  const [a, b] = [own.pts[0], own.pts[own.pts.length - 1]];
+  return Math.max(touching, 1e-5 * Math.hypot(b.x - a.x, b.y - a.y));
 }

@@ -82,7 +82,7 @@ export function forEachSegment(
 ): void {
   let ci = 0;
   let px = start?.x ?? 0, py = start?.y ?? 0;
-  let startX = 0, startY = 0;
+  let startX = px, startY = py;
   let open = false;
   for (let i = 0; i < commands.length; i++) {
     const cmd = commands[i];

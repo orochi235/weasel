@@ -23,7 +23,8 @@ import { cubicCurvatureAt, cubicDerivativeAt } from './curvature';
 import type { OpenPathEnd } from './reachPath';
 import { nearestOnCubic, nearestOnSegment } from '../nearest';
 import {
-  easeLength, extensionPieces, pieceLengthAt, type EaseOptions, type TugMode, type PathEndFrame,
+  easeLength, endBends, extensionPieces, pieceLengthAt,
+  type EaseOptions, type ExtensionPiece, type TugMode, type PathEndFrame,
 } from './pathEndExtension';
 import { flatPoints, segmentLength, segmentTAtLength } from './segmentLength';
 import { lerp } from '../scalar';
@@ -93,7 +94,7 @@ export function lengthToward(
   const vx = point.x - p.x;
   const vy = point.y - p.y;
   const ahead = vx * t.x + vy * t.y;
-  if (mode === 'tangent' || curvature === 0 || (mode === 'eased' && ahead <= 0)) return ahead;
+  if (mode === 'tangent' || !endBends(frame, Math.hypot(vx, vy)) || (mode === 'eased' && ahead <= 0)) return ahead;
   if (mode === 'eased') return lengthAlongEased(frame, point, opts);
   const s = Math.sign(curvature);
   const r = 1 / Math.abs(curvature);
@@ -180,8 +181,20 @@ function lengthAlongEased(frame: PathEndFrame, point: Point, opts: EaseOptions):
 
 function growTail(sub: PenAnchor[], distance: number, mode: TugMode, opts: EaseOptions): boolean {
   const frame = tailFrame(sub);
-  if (!frame) return false;
-  const pieces = extensionPieces(frame, distance, mode, opts);
+  return frame ? placeTail(sub, extensionPieces(frame, distance, mode, opts)) : false;
+}
+
+/**
+ * Carry `end` on along `pieces`, in place: an extension that starts at the
+ * frame `pathEndFrame` reads there, as `extensionPieces` draws it or a stretch
+ * of that cut short. Returns false when `end` is not the end of an open subpath
+ * or `pieces` is empty.
+ */
+export function extendPathEnd(set: AnchorSet, end: OpenPathEnd, pieces: readonly ExtensionPiece[]): boolean {
+  return atTail(set, end, (sub) => tailFrame(sub) !== null && placeTail(sub, pieces)) ?? false;
+}
+
+function placeTail(sub: PenAnchor[], pieces: readonly ExtensionPiece[]): boolean {
   const end = sub[sub.length - 1];
   const first = pieces[0];
   if (pieces.length === 1 && first.pts.length === 2 && isStraightSegment(sub[sub.length - 2], end)) {

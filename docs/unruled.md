@@ -909,6 +909,17 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - Ruled 2026-11-20 (my call, audit round 49): `circlePath` throws a `RangeError` for `segments` that is not a
   whole number of at least 3, and `roundRectPath` for `cornerSamples` that is not a whole number of at least 1,
   rather than clamping; they built NaN coordinates or a bare `Z`.
+- 2026-12-05 (my call, scour fix 220): `stationsAlongPath`, and so `repeatAlongPath` and the `repeatAlong` effect,
+  places at most `MAX_COPIES` (100,000) copies, cutting a longer run there with a warning, as `parseSvg`'s element
+  budget does; a spacing too fine for an array threw `Invalid array length`, and no effect caller catches a throw.
+  A `spacing` of `Infinity` is the limit of a huge one: one copy on an open path no longer than the shape is wide,
+  none round a closed one. An even spread of copies wider than its open path stacks every copy at the path's
+  middle, where it laid them in reverse.
+- 2026-12-05 (my call, scour fix 220): `fitCubicWithTangents` throws a `RangeError` for no samples, which left its
+  control points undefined, and for a `passes` that is not a whole number of at least 0, where `Infinity` refined
+  forever.
+- 2026-12-05 (my call, scour fix 220): `segmentLength(coords, dim, a, b)` is signed, as an integral is: `b` before `a`
+  gives minus the length from `b` to `a`, on a curve as a line already did, where a curve read 0.
 - Ruled 2026-11-20 (my call, audit round 49): `joinPaths` gives the joined path the `openFill` its parts holding
   an open subpath share; where they disagree it takes the first such part's and warns, since one path holds one rule.
 - 2026-11-22 (my call, audit round 67): `parseSvg` reads one viewport for an outermost `<svg>` with no

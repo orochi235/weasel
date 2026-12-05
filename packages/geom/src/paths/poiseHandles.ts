@@ -23,7 +23,8 @@ export interface PoiseLine {
 
 /**
  * The poise line of every curved segment in `set` that has both handles
- * pulled off their anchors. Dragging a line's grip scales both handles
+ * pulled off their anchors, and whose grip scaling moves: not one whose
+ * handles' offsets cancel, as a symmetric S-curve's do. Dragging a line's grip scales both handles
  * together ({@link scaleSegmentHandles}), which fills the curve out toward
  * its corner or flattens it toward its chord without turning either end.
  */
@@ -33,7 +34,7 @@ export function poiseLines(set: AnchorSet): PoiseLine[] {
     const count = set.anchors[sub].length - (set.closed[sub] ? 0 : 1);
     for (let segIdx = 0; segIdx < count; segIdx++) {
       const handles = segmentHandles(set, sub, segIdx);
-      if (!handles) continue;
+      if (!handles || !gripSlide(handles)) continue;
       const { from, to } = handles;
       out.push({
         sub,
@@ -63,6 +64,18 @@ function segmentHandles(
   return { a, b, from: a.outHandle, to: b.inHandle };
 }
 
+/** How the grip moves as both handles scale by `k`, `mid + k·w`, where `mid`
+ *  is the chord's middle and `w` the handles' mean offset; null when `w` is
+ *  too short beside the handles to move it. */
+function gripSlide({ a, b, from, to }: { a: Point; b: Point; from: Point; to: Point }): { mid: Point; w: Point } | null {
+  const w = { x: (from.x - a.x + to.x - b.x) / 2, y: (from.y - a.y + to.y - b.y) / 2 };
+  if (!(Math.hypot(w.x, w.y) > GRIP_STILL * (distance(a, from) + distance(b, to)))) return null;
+  return { mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, w };
+}
+
+/** Below this share of the handles' lengths, their mean offset leaves the grip where it is. */
+const GRIP_STILL = 1e-6;
+
 /**
  * Scale both handles of segment `(sub, segIdx)` by `factor`, each along its
  * own direction, so the segment keeps its end tangents. A smooth anchor at
@@ -73,7 +86,8 @@ function segmentHandles(
  * moves to the image of where that handle goes, the way `moveHandleSymmetric`
  * moves a dragged handle's.
  *
- * Returns false when the segment has no poise line or nothing moved.
+ * Returns false when the segment is straight, lacks a handle off its anchor,
+ * or nothing moved.
  */
 export function scaleSegmentHandles(
   set: AnchorSet,
@@ -100,19 +114,15 @@ export function scaleSegmentHandles(
  * The factor {@link scaleSegmentHandles} takes to bring segment
  * `(sub, segIdx)`'s grip as near `to` as scaling can: `to` projected onto the
  * line the grip slides along as both handles grow. 1 when the segment has no
- * poise line.
+ * poise line ({@link poiseLines}).
  */
 export function poiseFactorToward(set: AnchorSet, sub: number, segIdx: number, to: Point): number {
   const handles = segmentHandles(set, sub, segIdx);
-  if (!handles) return 1;
-  const { a, b, from, to: tip } = handles;
-  // grip(k) = mid + k·w, where mid is the chord's middle and w the handles'
-  // mean offset; k = 1 is where the grip is now.
-  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-  const w = { x: (from.x - a.x + tip.x - b.x) / 2, y: (from.y - a.y + tip.y - b.y) / 2 };
-  const w2 = w.x * w.x + w.y * w.y;
-  if (w2 < 1e-12) return 1;
-  return Math.max(0, ((to.x - mid.x) * w.x + (to.y - mid.y) * w.y) / w2);
+  const slide = handles && gripSlide(handles);
+  if (!slide) return 1;
+  // k = 1 is where the grip is now.
+  const { mid, w } = slide;
+  return Math.max(0, ((to.x - mid.x) * w.x + (to.y - mid.y) * w.y) / (w.x * w.x + w.y * w.y));
 }
 
 /**
@@ -123,8 +133,8 @@ export function poiseFactorToward(set: AnchorSet, sub: number, segIdx: number, t
  * length instead. Directions are kept either way, and under `syms` every
  * image of either handle follows it, as in {@link scaleSegmentHandles}.
  *
- * Returns false when the segment has no poise line or the handles already
- * match.
+ * Returns false when the segment is straight, lacks a handle off its anchor,
+ * or the handles already match.
  */
 export function equalizeSegmentHandles(
   set: AnchorSet,
@@ -142,7 +152,7 @@ export function equalizeSegmentHandles(
   const corner = rayCrossing(a, ua, b, ub);
   let nextA: number;
   let nextB: number;
-  if (corner) {
+  if (corner && corner.ta >= lenA && corner.tb >= lenB) {
     const share = (lenA / corner.ta + lenB / corner.tb) / 2;
     nextA = share * corner.ta;
     nextB = share * corner.tb;

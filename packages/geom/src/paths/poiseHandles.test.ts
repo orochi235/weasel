@@ -82,3 +82,29 @@ describe('equalizeSegmentHandles', () => {
     expect(set.anchors[0][1].inHandle).toEqual({ x: 100, y: 40 });
   });
 });
+
+describe('a segment whose grip scaling cannot move', () => {
+  /** M0 0 C20 30 80 -30 100 0: the handles' offsets cancel. */
+  const sCurve = (): AnchorSet => ({
+    anchors: [[{ x: 0, y: 0, outHandle: { x: 20, y: 30 } }, { x: 100, y: 0, inHandle: { x: 80, y: -30 } }]],
+    closed: [false],
+  });
+
+  it('offers no poise line for a symmetric S-curve', () => {
+    expect(poiseLines(sCurve())).toEqual([]);
+    expect(poiseFactorToward(sCurve(), 0, 0, { x: 50, y: 80 })).toBe(1);
+  });
+});
+
+describe('equalizeSegmentHandles with a corner behind a tip', () => {
+  it('takes the mean length when the handle lines cross short of a handle\'s tip', () => {
+    const set: AnchorSet = {
+      anchors: [[{ x: 0, y: 0, outHandle: { x: 2, y: 0 } }, { x: 1, y: -3, inHandle: { x: 1, y: -1 } }]],
+      closed: [false],
+    };
+    // The lines meet at (1, 0), behind the first tip at (2, 0); both handles are 2 long.
+    expect(equalizeSegmentHandles(set, 0, 0)).toBe(false);
+    expect(set.anchors[0][0].outHandle).toEqual({ x: 2, y: 0 });
+    expect(set.anchors[0][1].inHandle).toEqual({ x: 1, y: -1 });
+  });
+});

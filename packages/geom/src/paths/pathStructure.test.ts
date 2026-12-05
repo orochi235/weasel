@@ -99,3 +99,13 @@ describe('reverseSubpaths on a one-anchor loop', () => {
     expect(reverseSubpaths({ anchors: [[{ x: 0, y: 0 }]], closed: [true] })).toBe(false);
   });
 });
+
+describe('directionMarks on a cubic standing still at its middle', () => {
+  it('marks a cubic that runs out and back onto its start, heading the way it comes back', () => {
+    const set: AnchorSet = {
+      anchors: [[{ x: 0, y: 0, outHandle: { x: 10, y: 0 } }, { x: 0, y: 0, inHandle: { x: 10, y: 0 } }]],
+      closed: [false],
+    };
+    expect(directionMarks(set)).toEqual([{ x: 7.5, y: 0, dx: -1, dy: 0, sub: 0 }]);
+  });
+});

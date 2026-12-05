@@ -23,14 +23,19 @@ export function pathToD(given: Path): string {
   const cmds = path.commands;
   const xs = worldCoords(path);
   const out: string[] = [];
-  if (cmds.length > 0 && cmds[0] !== PATH_M) {
-    // SVG data must open with a moveto; the kit's readers start such a path at its origin.
-    const o = originOf(path);
-    out.push(`M${num(o.x)} ${num(o.y)}`);
-  }
   let ci = 0;
+  let moved = false, open = false;
   for (let i = 0; i < cmds.length; i++) {
     const c = cmds[i];
+    // A close with no subpath open draws nothing; written out, it would draw a dot.
+    if (c === PATH_Z && !open) continue;
+    open = c !== PATH_Z;
+    if (open && c !== PATH_M && !moved) {
+      // SVG data must open with a moveto; the kit's readers start such a path at its origin.
+      const o = originOf(path);
+      out.push(`M${num(o.x)} ${num(o.y)}`);
+    }
+    if (open) moved = true;
     if (c === PATH_M) {
       out.push(`M${num(xs[ci])} ${num(xs[ci + 1])}`);
       ci += 2;

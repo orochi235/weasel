@@ -22,19 +22,41 @@ const EDGE_NEAR = 0.05;
 /** How closely a refined panel's halves must agree, as a share of the segment's size. */
 const SETTLE = 1e-13;
 
-/** The speed of the segment at `t`: the length of its derivative. */
-function speed(c: ArrayLike<number>, dim: number, t: number): number {
+/** Component `k` of the segment's derivative at `t`. */
+function velocity(c: ArrayLike<number>, dim: number, t: number, k: number): number {
   const n = c.length / dim - 1;
   const u = 1 - t;
+  const d0 = c[dim + k] - c[k];
+  return n === 1 ? d0
+    : n === 2 ? 2 * (u * d0 + t * (c[2 * dim + k] - c[dim + k]))
+      : 3 * (u * u * d0 + 2 * u * t * (c[2 * dim + k] - c[dim + k]) + t * t * (c[3 * dim + k] - c[2 * dim + k]));
+}
+
+/** The speed of the segment at `t`: the length of its derivative. */
+function speed(c: ArrayLike<number>, dim: number, t: number): number {
   let sum = 0;
-  for (let k = 0; k < dim; k++) {
-    const d0 = c[dim + k] - c[k];
-    const v = n === 1 ? d0
-      : n === 2 ? 2 * (u * d0 + t * (c[2 * dim + k] - c[dim + k]))
-        : 3 * (u * u * d0 + 2 * u * t * (c[2 * dim + k] - c[dim + k]) + t * t * (c[3 * dim + k] - c[2 * dim + k]));
-    sum += v * v;
-  }
-  return Math.sqrt(sum);
+  for (let k = 0; k < dim; k++) { const v = velocity(c, dim, t, k); sum += v * v; }
+  // The quadrature's hot path: only a square past the safe range pays for the scaled norm.
+  return safeSquare(sum) ? Math.sqrt(sum) : norm(dim, (k) => velocity(c, dim, t, k));
+}
+
+const safeSquare = (sum: number): boolean => sum < SQUARE_MAX && (sum > SQUARE_MIN || sum === 0);
+
+/** Squares within this range neither overflow nor lose their digits to underflow. */
+const SQUARE_MAX = 1e300, SQUARE_MIN = 1e-280;
+
+/** The length of the vector of `dim` components `at` gives: squared and summed where
+ *  that is safe, else scaled by the largest first, so a finite length stays finite. */
+function norm(dim: number, at: (k: number) => number): number {
+  let sum = 0;
+  for (let k = 0; k < dim; k++) { const v = at(k); sum += v * v; }
+  if (safeSquare(sum)) return Math.sqrt(sum);
+  let big = 0;
+  for (let k = 0; k < dim; k++) big = Math.max(big, Math.abs(at(k)));
+  if (!(big > 0) || !Number.isFinite(big)) return big;
+  let scaled = 0;
+  for (let k = 0; k < dim; k++) { const v = at(k) / big; scaled += v * v; }
+  return big * Math.sqrt(scaled);
 }
 
 function rule(c: ArrayLike<number>, dim: number, a: number, b: number, xs: readonly number[], ws: readonly number[]): number {
@@ -56,11 +78,7 @@ function refined(c: ArrayLike<number>, dim: number, a: number, b: number, whole:
 /** @internal The length of the control polygon: the segment's own size, which tolerances scale by. */
 export function hullLength(c: ArrayLike<number>, dim: number): number {
   let sum = 0;
-  for (let i = dim; i < c.length; i += dim) {
-    let d2 = 0;
-    for (let k = 0; k < dim; k++) d2 += (c[i + k] - c[i - dim + k]) ** 2;
-    sum += Math.sqrt(d2);
-  }
+  for (let i = dim; i < c.length; i += dim) sum += norm(dim, (k) => c[i + k] - c[i - dim + k]);
   return sum;
 }
 
@@ -124,11 +142,13 @@ function panelLength(c: ArrayLike<number>, dim: number, p0: number, p1: number, 
  * are halved until they settle, and so is any other where the eight- and
  * four-point rules disagree. `coords` holds its control
  * points flat, `dim` components each: two points for a line, three for a
- * quadratic, four for a cubic. NaN when a coordinate is not finite.
+ * quadratic, four for a cubic. Signed, as an integral is: `b` before `a`
+ * gives the length from `b` to `a`, negated. NaN when a coordinate is not finite.
  */
 export function segmentLength(coords: ArrayLike<number>, dim: 2 | 3, a = 0, b = 1): number {
   if (!finite(coords)) return NaN;
   if (coords.length === 2 * dim) return speed(coords, dim, 0) * (b - a);
+  if (b < a) return -segmentLength(coords, dim, b, a);
   const size = hullLength(coords, dim);
   return lengthOver(coords, dim, a, b, size, speedDips(coords, dim));
 }
@@ -136,13 +156,10 @@ export function segmentLength(coords: ArrayLike<number>, dim: 2 | 3, a = 0, b = 
 /** The length of the segment's second derivative at `t`. */
 function bend(c: ArrayLike<number>, dim: number, t: number): number {
   const n = c.length / dim - 1;
-  let sum = 0;
-  for (let k = 0; k < dim; k++) {
+  return norm(dim, (k) => {
     const e0 = c[2 * dim + k] - 2 * c[dim + k] + c[k];
-    const v = n === 2 ? 2 * e0 : 6 * ((1 - t) * e0 + t * (c[3 * dim + k] - 2 * c[2 * dim + k] + c[dim + k]));
-    sum += v * v;
-  }
-  return Math.sqrt(sum);
+    return n === 2 ? 2 * e0 : 6 * ((1 - t) * e0 + t * (c[3 * dim + k] - 2 * c[2 * dim + k] + c[dim + k]));
+  });
 }
 
 /** A derivative root inside 0..1, and how wide its dip in speed is, in `t`. */
