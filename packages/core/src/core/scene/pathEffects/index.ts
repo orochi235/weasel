@@ -17,6 +17,8 @@ export {
 } from './derive';
 export {
   effectParts,
+  isPathEffectKind,
+  PATH_EFFECT_KINDS,
   type BendAlongEffect,
   type TweenEffect,
   type PathEffect,
