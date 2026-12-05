@@ -255,6 +255,17 @@ Owner tags, after the priority (2026-10-26):
   (`packages/core/src/domains/snap/pointSnap.ts`). The pointer dep the trail follows carries no modifiers and is
   not re-read when one changes; the canvas's `useHeldModifiers` is the source, and needs a way into a tool's deps.
   Closes when the pen and spiro trails snap with the held modifiers and redraw when one changes.
+- **(P3) [design] A round or square line cap shows inside hollow marker heads and past open ones** (scour stroke_2
+  D12 D14). `triangle-hollow` and `diamond-hollow` cut the line at their back edge, so the cap reaches into the
+  hollow; `arrow-open` and the crow's feet cut at or near the tip, so it pokes past (`strokeMarkerShapes.ts`). Cutting
+  a marker-bearing end back by the cap's reach too means SVG's `markerDefs`/`seatedHeads`/`readMarkers` and PDF's
+  `strokeOps` writing and reading that cut, since SVG places the head by the same inset it cuts the line by. Closes
+  when no cap shows inside or past a head, proven by stroke, SVG and PDF round-trip tests for each cap.
+- **(P3) [design] Outline Stroke drops a stroke's per-anchor colors** (scour path-tools.part2_1 D10).
+  `applyOutlineStroke` (`outlines/outlineStroke.ts`) keeps the paint and drops `vertexColors`, which ramp by arc
+  length along the ribbon; the outline's anchors don't line up with the stroke's, and a fill's vertex colors blend
+  over its triangulation. Needs a way for a filled region to carry a ramp along the stroke (each outline anchor's
+  source arc length, or a gradient fill). Closes when an outlined stroke shows the colors it showed as a stroke.
 
 ## Animation import
 
@@ -757,6 +768,13 @@ these entries are what is left of them.
   custom `drawOne` in the worker, and the page ghosts, sample wrong. A true answer comes from the worker, which makes
   `colorAt` asynchronous. Closes when worker-mode `colorAt` returns the worker's pixels, proven by a browser test with a
   custom `drawOne`.
+
+- **(P3) [design] An isolated group tests its children's pick ids before its alpha and color matrix map them**
+  (scour renderer.draw_2 D9 D13). Inside the buffer, `idDrawn` (`idFrame.ts`) holds each child to `minAlpha` under
+  the identity `pushIsolated` puts on the stack, so a child that qualifies only after the group's mapping loses its id
+  to the group's, or to none when the group has none (`idComposite.ts`). Lowering the inner threshold would let a faint
+  child over an opaque sibling take the pick. Closes when an isolated child picks as it would un-isolated, proven by
+  `idComposite` tests with a mapping that raises alpha.
 (WebGL1 fallback explicitly rejected — WebGL2 only.)
 
 ---
@@ -926,3 +944,9 @@ these entries are what is left of them.
   new package") can only be read on npmjs.com.
   Closes when the maintainer has read both packages' settings on npmjs.com and registered any that was
   missing.
+- **(P3) [design] Shapes dragged together with a connector cannot drop into a container** (scour
+  diagram.containers D9). `moveSources` keeps a selected connector among the drag's ids (it derives a path, not a
+  pose), and `diagramCanDropInto` (`containers/canDropInto.ts`) refuses the whole selection when one id is attached;
+  core's drop verdict is all-or-nothing, and loosening it alone would reparent the connector too. Needs a move that
+  reparents only the ids a container accepts and leaves connectors in place. Closes when such a drag drops its shapes
+  in and leaves its connectors where they were.
