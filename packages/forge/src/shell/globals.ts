@@ -101,9 +101,10 @@ export function followApp(declarations: GlobalDeclarations, values: StoryGlobals
 /**
  * The lab's values from what was stored: declared keys only. A value no option offers falls back to the default, and
  * one its declaration's `shows` hides or its option disables falls back to the shown, enabled option nearest it in
- * `options`, the earlier on a tie. Declarations resolve in order, each `shows` asked with the values resolved so far,
- * and again until none moves, so a value that falls back is what every later `shows` sees, as the toolbar and menu
- * do. `shows` is asked with each `App` resolved against `chrome`; without `chrome` it sees `App` itself.
+ * `options`, the earlier on a tie; with none, to `App` where the declaration follows the app. Declarations resolve in
+ * order, each `shows` asked with the values resolved so far, and again until none moves, so a value that falls back is
+ * what every later `shows` sees, as the toolbar and menu do. `shows` is asked with each `App` resolved against
+ * `chrome`; without `chrome` it sees `App` itself.
  */
 export function labGlobals(declarations: GlobalDeclarations, stored: unknown, chrome?: LabChrome): StoryGlobals {
   const from = isRecord(stored) ? stored : {};
@@ -137,7 +138,8 @@ export function labGlobals(declarations: GlobalDeclarations, stored: unknown, ch
 function settledValue(declaration: GlobalDeclaration, value: unknown, asked: StoryGlobals): unknown {
   if (value === FOLLOW_APP && declaration.follows) return value;
   const shown = shownOptions(declaration, asked).filter((option) => !option.disabled);
-  if (shown.length === 0 || shown.some((option) => option.value === value)) return value;
+  if (shown.some((option) => option.value === value)) return value;
+  if (shown.length === 0) return declaration.follows ? FOLLOW_APP : value;
   const at = (v: unknown) => declaration.options.findIndex((option) => option.value === v);
   const from = at(value);
   return shown.reduce((best, option) => (Math.abs(at(option.value) - from) < Math.abs(at(best.value) - from) ? option : best))

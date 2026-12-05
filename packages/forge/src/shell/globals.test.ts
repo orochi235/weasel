@@ -209,6 +209,18 @@ describe('a global that follows the app', () => {
     expect(labGlobals(screens, { mode: FOLLOW_APP, screen: 'oled' }, { mode: 'light' }).screen).toBe('lcd');
   });
 
+  it('falls back to App when no explicit option is shown and enabled', () => {
+    const only: GlobalDeclarations = {
+      mode: {
+        ...following.mode!,
+        options: following.mode!.options.map((o) => (o.value === 'dark' ? o : { ...o, disabled: true })),
+        shows: (value) => value !== 'dark',
+      },
+    };
+    expect(labGlobals(only, { mode: 'dark' }).mode).toBe(FOLLOW_APP);
+    expect(labGlobals(declarations, { mode: 'dark' }).mode).toBe('dark');
+  });
+
   it('resolves App to what the app’s chrome says, leaving every other value alone', () => {
     expect(followApp(following, { mode: FOLLOW_APP, font: 'inter' }, { mode: 'dark' })).toEqual({ mode: 'dark', font: 'inter' });
     const picked = { mode: 'light', font: 'inter' };
