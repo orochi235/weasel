@@ -188,7 +188,7 @@ function markerPaint(
     if (context.of === 'fill') onWarn(`a marker's ${attr}="context-fill" is read as the line's stroke paint`);
     return 'line';
   }
-  const paint = readPaint(style, attr, '#000000', gradients, onWarn);
+  const paint = readPaint(style, attr, gradients, onWarn);
   if (paint.kind === 'none') return 'none';
   if (paint.kind === 'gradient') return paint.paint;
   return paint.opacity != null ? { ...solid(paint.color), opacity: paint.opacity } : solid(paint.color);

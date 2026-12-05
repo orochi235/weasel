@@ -6,10 +6,15 @@ import type { GradientTable } from './readGradients';
 import { ownValue, resolveCurrentColor, setsOwn, styleValue, type StyleContext } from './cascade';
 import { readProperty, type InheritedPropertyName } from './properties';
 
+/** SVG's initial fill: black, which a kit node has to state. */
+export const INITIAL_FILL = '#000000';
+
+/** {@link INITIAL_FILL} as a text's `fill`. */
+export const INITIAL_TEXT_FILL: Fill = { paint: { kind: 'solid', color: INITIAL_FILL } };
+
 export function readPaint(
   style: StyleContext,
   attr: 'fill' | 'stroke',
-  defaultColor: string,
   gradients: GradientTable,
   onWarn: (msg: string) => void,
 ): SvgPaint {
@@ -17,14 +22,14 @@ export function readPaint(
   const opacity = styleValue(style, `${attr}-opacity`, onWarn);
   if (raw == null) {
     if (attr === 'stroke') return { kind: 'none' };
-    const out: SvgPaint = { kind: 'solid', color: defaultColor };
+    const out: SvgPaint = { kind: 'solid', color: INITIAL_FILL };
     if (opacity != null) (out as { opacity?: number }).opacity = opacity;
     return out;
   }
   const parsed = readProperty(attr, raw, onWarn);
   if (!parsed) {
     onWarn(`unrecognized ${attr} value: ${raw}`);
-    return { kind: 'solid', color: defaultColor };
+    return { kind: 'solid', color: INITIAL_FILL };
   }
   // Outside a marker there is no context element, and SVG paints `none`.
   if (parsed.kind === 'none' || parsed.kind === 'context') return { kind: 'none' };
@@ -81,7 +86,7 @@ export function readStroke(
   const inheritedStroke = style['stroke'] ?? null;
   const inheritedWidth = style['stroke-width'] ?? null;
   if (inheritedStroke == null && inheritedWidth == null && !marked) return undefined;
-  const paint = readPaint(style, 'stroke', '#000000', gradients, onWarn);
+  const paint = readPaint(style, 'stroke', gradients, onWarn);
   if (paint.kind === 'none' && !marked) return undefined;
   const n = styleValue(style, 'stroke-width', onWarn) ?? 1;
   const stroke: SvgStroke = { paint, width: nonScaling ? { px: n } : n };
@@ -167,6 +172,6 @@ export function corePaint(paint: SvgPaint): Paint | null {
  * `fill-opacity` and a color's own alpha come with it.
  */
 export function coreTextFill(style: StyleContext, gradients: GradientTable, onWarn: (msg: string) => void): Fill | null {
-  const paint = corePaint(readPaint(style, 'fill', '#000000', gradients, onWarn));
+  const paint = corePaint(readPaint(style, 'fill', gradients, onWarn));
   return paint ? { paint } : null;
 }
