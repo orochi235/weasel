@@ -63,6 +63,13 @@ describe('corner specs through path rewrites', () => {
     expect(cornersByPoint(reversed)).toEqual(cornersByPoint(path));
   });
 
+  it('reversePath keeps a spec on the end anchor of a contour closed by a line back to its start', () => {
+    const path = withCorners('M0 0 L10 0 L10 10 L0 0 Z', { 3: BEVEL });
+    const reversed = reversePath(path);
+    expect(cornerSpecAt(reversed, 3)).toEqual(BEVEL);
+    expect(cornerSpecAt(reversed, 0)).toBeNull();
+  });
+
   it('simplifyPath keeps the spec on a corner it keeps', () => {
     const path = withCorners('M0 0 L5 0 L10 0 L10 10 L0 10 Z', { 2: ROUND, 4: BEVEL });
     const simple = simplifyPath(path, 0.1);
