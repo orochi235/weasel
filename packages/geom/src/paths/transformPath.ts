@@ -17,7 +17,9 @@ const AXIS_ALIGNED_EPSILON = 1e-9;
  *
  * A polygon that had no origin and lands past `ORIGIN_THRESHOLD` is measured
  * from the one `originFor` picks, so the map's doubles survive the float32
- * coords; `autoOrigin: false` keeps it origin-free. */
+ * coords; `autoOrigin: false` keeps it origin-free. One with no origin that
+ * draws before its first `M`, so starts at (0, 0), is measured from where
+ * (0, 0) lands, whatever `autoOrigin` says. */
 export function transformPath(path: Path, m: Affine, opts: TransformPathOptions = {}): Path {
   const [a, b, c, d, e, f] = m;
   if (path.kind === 'rect') {
@@ -54,6 +56,15 @@ export function transformPath(path: Path, m: Affine, opts: TransformPathOptions 
   return transformPolygon(path, m, opts);
 }
 
+/** Whether a drawing command comes before the first `M` of `commands`. */
+export function drawsBeforeMove(commands: ArrayLike<number>): boolean {
+  for (let i = 0; i < commands.length; i++) {
+    if (commands[i] === PATH_M) return false;
+    if (commands[i] !== PATH_Z) return true;
+  }
+  return false;
+}
+
 /** Options for {@link transformPath}. */
 export interface TransformPathOptions {
   /** Give a far-out result with no origin one. Default true. */
@@ -66,7 +77,10 @@ function transformPolygon(path: PolygonPath, m: Affine, opts: TransformPathOptio
   const o = path.origin;
   if (o === undefined) {
     const mapped = transformCoords(m, path.coords);
-    const picked = opts.autoOrigin !== false ? originFor(mapped) : undefined;
+    // A path that draws before its first `M` starts at its origin, (0, 0) here: measure
+    // the result from where that start lands, or the start would stay behind.
+    const start = drawsBeforeMove(path.commands) && (m[4] !== 0 || m[5] !== 0) ? { x: m[4], y: m[5] } : undefined;
+    const picked = start ?? (opts.autoOrigin !== false ? originFor(mapped) : undefined);
     return picked
       ? { ...scaled, coords: coordsFrom(picked, mapped), origin: picked }
       : { ...scaled, coords: Float32Array.from(mapped) };

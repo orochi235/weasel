@@ -12,7 +12,7 @@ import { rectToRect } from '../affine';
 import { forEachSegment, pathCommandCoordCount } from '../commands';
 import { boundsOfPath } from './bounds';
 import { ORIGIN_THRESHOLD } from './pathOrigin';
-import { transformPath } from './transformPath';
+import { drawsBeforeMove, transformPath } from './transformPath';
 import type { Path, PolygonPath, RectPath } from '../path';
 
 /**
@@ -30,6 +30,8 @@ export function translatePath(path: Path, dx: number, dy: number): Path {
 function translatePolygonCopy(path: PolygonPath, dx: number, dy: number): PolygonPath {
   const o = path.origin;
   if (o) return { ...path, coords: path.coords.slice(), origin: { x: o.x + dx, y: o.y + dy } };
+  // Its implicit start at (0, 0) moves only with an origin.
+  if (drawsBeforeMove(path.commands)) return transformPath(path, [1, 0, 0, 1, dx, dy]) as PolygonPath;
   const next = new Float32Array(path.coords.length);
   const { commands, coords } = path;
   let reach = 0;

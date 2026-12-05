@@ -4748,3 +4748,7 @@ Calls the lanes made without a ruling:
 - 2026-12-05 (the fixer's call): `spiroToPath` splits a segment into as many cubics as its `tolerance` needs, up to
   1024, and warns when even that many miss it, where it stopped at 16 and returned them silently. A `tolerance` that is
   not positive and finite throws `RangeError`.
+- 2026-12-05 (the fixer's call): `transformPath` and `translatePath` give an origin-free path that draws before its
+  first `M` an origin where its implicit start (0, 0) lands, even under `autoOrigin: false`, since that start is the
+  path's origin and only an origin moves it. Inserting an `M` instead would have added an anchor and shifted corner
+  indices.

@@ -3,7 +3,10 @@ import { PathBuilder, polygonFromPoints, rectPath } from './builder';
 import { boundsOfPath } from './bounds';
 import { fitPathToRect, translatePath } from './transform';
 import { worldCoords } from './pathOrigin';
-import type { PolygonPath } from '../path';
+import type { Path, PolygonPath } from '../path';
+import { PATH_L, PATH_Z } from '../commands';
+import { pathToAnchors } from './anchors';
+import { transformPath } from './transformPath';
 
 describe('translatePath', () => {
   it('translates a RectPath without allocating coords', () => {
@@ -77,5 +80,21 @@ describe('fitPathToRect', () => {
     if (t.kind !== 'polygon') throw new Error('expected polygon');
     expect(t.coords[0]).toBe(50);
     expect(t.coords[2]).toBe(50);
+  });
+});
+
+describe('a path that draws before its first M', () => {
+  const implicit: PolygonPath = {
+    kind: 'polygon', commands: Uint8Array.of(PATH_L, PATH_L, PATH_Z), coords: Float32Array.of(10, 0, 10, 10), fillRule: 'nonzero',
+  };
+  const at = (p: Path) => pathToAnchors(p as PolygonPath).anchors[0].map((a) => [a.x, a.y]);
+
+  it('moves its implicit start with a translation', () => {
+    expect(at(translatePath(implicit, 5, 7))).toEqual([[5, 7], [15, 7], [15, 17]]);
+  });
+
+  it('maps its implicit start under any affine, origin or not', () => {
+    expect(at(transformPath(implicit, [0, 1, -1, 0, 100, 0]))).toEqual([[100, 0], [100, 10], [90, 10]]);
+    expect(at(transformPath(implicit, [0, 1, -1, 0, 100, 0], { autoOrigin: false }))).toEqual([[100, 0], [100, 10], [90, 10]]);
   });
 });
