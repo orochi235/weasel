@@ -3,14 +3,28 @@
  */
 
 import type { FontStyle } from './fontStyle';
-import { claimFallbackWarning, getDefaultFontFamily } from './fallback';
+import { claimFallbackWarning, fallbackWarningClaimed, getDefaultFontFamily } from './fallback';
 
 // Resolution runs per frame, so an unguarded warn would flood the console.
 // The claimed keys live in fallback.ts so both reset seams clear them.
+
+/** A warning's once-only key. It takes the weight's bucket, not the weight, which an animation or a variable-weight
+ *  slider moves every frame, each a new warning and a new key held for the page's life. */
+const warnKey = (kind: string, family: string, weight: number, style: FontStyle): string =>
+  `${kind}|${family}|${weight >= 600 ? 'bold' : 'regular'}|${style}`;
+
+/** The warnings that say a face will draw nothing at all. */
+const NOTHING_RENDERS = ['unusable-default', 'self-unusable-default', 'unregistered-default'];
+
+/** Whether the registry has already said why text in this face draws nothing. */
+export function nothingRendersWarned(family: string, weight: number, style: FontStyle): boolean {
+  return NOTHING_RENDERS.some((kind) => fallbackWarningClaimed(warnKey(kind, family, weight, style)));
+}
+
 export function warnMissingFamilyOnce(
   family: string, weight: number, style: FontStyle, resolved: string, registered: boolean,
 ): void {
-  if (!claimFallbackWarning(`substituted|${family}|${weight}|${style}`)) return;
+  if (!claimFallbackWarning(warnKey('substituted', family, weight, style))) return;
   const cause = registered
     ? `is registered, but none of its atlas faces loaded — ` +
       `rendering with "${resolved}" instead. Check the URLs given to ` +
@@ -53,7 +67,7 @@ function gapText(family: string, weight: number, style: FontStyle, gap: FamilyGa
 export function warnUnusableDefaultOnce(
   family: string, weight: number, style: FontStyle, fallback: string, gap: FamilyGap,
 ): void {
-  if (!claimFallbackWarning(`unusable-default|${family}|${weight}|${style}`)) return;
+  if (!claimFallbackWarning(warnKey('unusable-default', family, weight, style))) return;
   const origin = getDefaultFontFamily() === fallback
     ? 'set via setDefaultFontFamily'
     : 'the first registered family, since setDefaultFontFamily was never called';
@@ -72,7 +86,7 @@ export function warnUnusableDefaultOnce(
 export function warnSelfUnusableDefaultOnce(
   family: string, weight: number, style: FontStyle, gap: Exclude<FamilyGap, { kind: 'unregistered' }>,
 ): void {
-  if (!claimFallbackWarning(`self-unusable-default|${family}|${weight}|${style}`)) return;
+  if (!claimFallbackWarning(warnKey('self-unusable-default', family, weight, style))) return;
   const origin = getDefaultFontFamily() === family
     ? 'set via setDefaultFontFamily'
     : 'the first registered family, since setDefaultFontFamily was never called';
@@ -91,7 +105,7 @@ export function warnSelfUnusableDefaultOnce(
 export function warnUnregisteredDefaultOnce(
   family: string, weight: number, style: FontStyle,
 ): void {
-  if (!claimFallbackWarning(`unregistered-default|${family}|${weight}|${style}`)) return;
+  if (!claimFallbackWarning(warnKey('unregistered-default', family, weight, style))) return;
   console.warn(
     `weasel: font family "${family}" (${weight}/${style}) was never registered, and ` +
     `it is also the fallback family — setDefaultFontFamily("${family}") names a ` +
@@ -101,3 +115,4 @@ export function warnUnregisteredDefaultOnce(
     `at a family you have registered.`,
   );
 }
+

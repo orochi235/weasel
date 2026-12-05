@@ -1,4 +1,5 @@
 import type { FontStyle } from './fontStyle';
+import { hasFontOutlines } from './outline/outlineRegistry';
 
 /** The face the within-family chain lands on, and what the shader fakes to close the gap. */
 export interface ChainPick {
@@ -71,4 +72,10 @@ export function farPick(keys: Iterable<string>, weight: number, style: FontStyle
   const other: FontStyle = style === 'italic' ? 'normal' : 'italic';
   const f = nearest(faces, weight, style, false) ?? nearest(faces, weight, other, false);
   return pick(f, f !== null && weight >= 600 && f.weight < 600, style === 'italic' && f?.style === 'normal');
+}
+
+/** Whether `near` fakes a bold or italic the variant's own outline face, registered in the same family, draws for
+ *  real; the outline tier then outranks it. */
+export function fakesOverOutlines(near: ChainPick, family: string, weight: number, style: FontStyle): boolean {
+  return (near.bold || near.italic) && hasFontOutlines(family, weight, style);
 }

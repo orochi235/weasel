@@ -21,6 +21,7 @@ export {
 export { resolveFontVariant, cachedFontVariant } from './resolveFontVariant';
 export { resolveCanvasFallback } from './canvasFallback';
 export { warmFonts } from './warmFonts';
+export { atlasUrlsOf } from './heldFontUrls';
 export { listAtlasFonts, listFontWeights } from './fontCatalog';
 export type {
   FontEntry, FontFamilyFaces, ResolveResult, RegisterFontOptions,

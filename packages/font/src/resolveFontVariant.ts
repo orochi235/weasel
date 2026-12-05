@@ -9,7 +9,7 @@ import type { FontStyle } from './fontStyle';
 import { isCanvasFont, isExplicitCanvasFont, autoEnrollCanvasFont, tryDynamicFace } from './dynamic/dynamicAtlas';
 import { getFontFallbackPolicy, getDefaultFontFamily } from './fallback';
 import { hasFontOutlines, listFontOutlines, outlineFace, outlineStatus } from './outline/outlineRegistry';
-import { chainPick, farPick, type ChainPick } from './familyFace';
+import { chainPick, fakesOverOutlines, farPick, type ChainPick } from './familyFace';
 import { atlasResult, sharedExactResult } from './atlasResult';
 import type { ResolveResult } from './resolveResult';
 import {
@@ -17,8 +17,8 @@ import {
   wakeVariant,
 } from './registerFont';
 import {
-  warnMissingFamilyOnce, warnSelfUnusableDefaultOnce, warnUnregisteredDefaultOnce, warnUnusableDefaultOnce,
-  type FamilyGap,
+  warnMissingFamilyOnce, warnSelfUnusableDefaultOnce, warnUnregisteredDefaultOnce,
+  warnUnusableDefaultOnce, type FamilyGap,
 } from './registerFontWarnings';
 
 /**
@@ -208,6 +208,6 @@ function resolveFontVariantInternal(
   // on its way outranks a landed stand-in it would replace.
   const keys = variantKeysOf(family);
   const near = chainPick(keys, weight, style);
-  if (near) return atlasServe(family, weight, style, near);
+  if (near && !fakesOverOutlines(near, family, weight, style)) return atlasServe(family, weight, style, near);
   return missResolveResult(family, weight, style, keys, suppressWarn);
 }
