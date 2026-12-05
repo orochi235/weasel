@@ -37,8 +37,11 @@ interface Scheme { boundsOf(k: PlaneTileKey): Float64Array; texelsPerUnit(k: Pla
 /** One layer's bakes: what each level has cost, and the tile being baked in parts. */
 export interface TileBakes {
   /** Bake `key`, or more of it, until `deadline`: the tile once it is whole, else null. `frame` numbers
-   *  the caller's frames: a tile part-baked earlier in the same one keeps its place over `key`. */
+   *  the caller's frames: a tile part-baked and asked for in this frame or the one before keeps its
+   *  place over `key`, which bakes only whole. */
   bake(key: PlaneTileKey, draw: Draw, deadline: number, frame: number): TileTexture | null;
+  /** Close `frame`: throw away a part-baked tile asked for in neither it nor the one before. */
+  prune(frame: number): void;
   /** Throw away a tile part-baked under any of `boxes`, in world units, or under anything for `'all'`:
    *  the key of the tile thrown away, whose next bake starts over from the edited content, or null. */
   damaged(boxes: 'all' | readonly TileBox[]): PlaneTileKey | null;
@@ -92,8 +95,9 @@ export function createTileBakes(baker: TileBaker, scheme: Scheme, tilePx: number
   return {
     bake(key, draw, deadline, frame) {
       const id = scheme.idOf(key);
-      // A tile part-baked this frame was asked for first, so it ranks first: another tile may only bake whole.
-      const yields = part !== null && part.id !== id && part.frame === frame;
+      // A tile part-baked and still wanted keeps its place, though another is asked for first while a pan
+      // uncovers it: that one may only bake whole.
+      const yields = part !== null && part.id !== id && wanted(part, frame);
       if (part && part.id !== id && !yields) cancel();
       if (!part || yields) {
         const cost = costAt(key.z);
@@ -150,9 +154,17 @@ export function createTileBakes(baker: TileBaker, scheme: Scheme, tilePx: number
       cancel();
       return key;
     },
+    prune(frame) {
+      if (part && !wanted(part, frame)) cancel();
+    },
     get inFlight() { return part !== null; },
     dispose: cancel,
   };
+}
+
+/** A part-baked tile asked for in `frame` or the one before it. */
+function wanted(part: { frame: number }, frame: number): boolean {
+  return part.frame >= frame - 1;
 }
 
 /** `box` cut into four at its middle, in reading order. */

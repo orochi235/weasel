@@ -11,7 +11,7 @@ const TILE_PX = 64;
 const SIZE = TILE_PX + 2 * GUTTER;
 
 /** A host whose bakes move a clock: a tile costs `tileMs` whole, so one past the budget bakes in parts. */
-function rig(tileMs: number, budget = { ms: 10, tiles: 100 }) {
+function rig(tileMs: number, budget = { ms: 10, tiles: 100 }, more: TileOptions = {}) {
   let now = 0;
   const starts: View[] = [];
   const baker: TileBaker = {
@@ -27,7 +27,7 @@ function rig(tileMs: number, budget = { ms: 10, tiles: 100 }) {
   };
   const host = createTileHost(baker, budget, () => now);
   const pending: TileBox[] = [];
-  const opts: TileOptions = { tilePx: TILE_PX, fadeMs: 0, damage: { since: () => pending.splice(0) } };
+  const opts: TileOptions = { tilePx: TILE_PX, fadeMs: 0, damage: { since: () => pending.splice(0) }, ...more };
   const dims = { width: TILE_PX, height: TILE_PX, dpr: 1 };
   const frame = (view: View = { x: 0, y: 0, scale: { x: 1, y: 1 } }) => {
     host.layerFrame('bg', opts, view, dims, draw, undefined);
@@ -52,5 +52,14 @@ describe('a tiled layer baking in parts', () => {
     for (let f = 0; f < 100; f++) r.frame();
     expect(r.host.owesFrame()).toBe(false);
     expect(r.begunAtOrigin() - mid).toBe(1);
+  });
+
+  it('stops owing frames once a part-baked tile is no longer asked for, as past maxLevel', () => {
+    const r = rig(40, undefined, { maxLevel: 0 });
+    r.frame();
+    expect(r.host.owesFrame()).toBe(true);
+    const deep = { x: 0, y: 0, scale: { x: 8, y: 8 } };
+    for (let f = 0; f < 3; f++) r.frame(deep);
+    expect(r.host.owesFrame()).toBe(false);
   });
 });

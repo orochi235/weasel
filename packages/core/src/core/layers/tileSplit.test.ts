@@ -94,11 +94,35 @@ describe('tile bakes under a frame budget', () => {
     expect(r.cancels()).toBe(1);
   });
 
-  it('give up a part-baked tile for another asked first in a later frame', () => {
+  it('give up a part-baked tile for another once it goes a whole frame unasked', () => {
     const r = rig(40 / (SIZE * SIZE));
     expect(r.bakes.bake({ z: 0, x: 0, y: 0 }, r.draw, 10, 0)).toBeNull();
     r.step(1);
-    expect(r.bakes.bake({ z: 0, x: 1, y: 0 }, r.draw, r.at() + 10, 1)).toBeNull();
+    expect(r.bakes.bake({ z: 0, x: 1, y: 0 }, r.draw, r.at() + 10, 2)).toBeNull();
+    expect(r.cancels()).toBe(1);
+  });
+
+  it('finish a costly tile though another is asked for first in every frame, as a pan uncovers it', () => {
+    const r = rig(40 / (SIZE * SIZE));
+    const a = { z: 0, x: 0, y: 0 };
+    let tile = r.bakes.bake(a, r.draw, 10, 0);
+    for (let f = 1; f < 40 && !tile; f++) {
+      const deadline = r.at() + 10;
+      expect(r.bakes.bake({ z: 0, x: f, y: 0 }, r.draw, deadline, f)).toBeNull();
+      tile = r.bakes.bake(a, r.draw, deadline, f);
+    }
+    expect(tile).not.toBeNull();
+    expect(r.cancels()).toBe(0);
+  });
+
+  it('throw a part-baked tile away at the close of a frame once it goes a whole frame unasked', () => {
+    const r = rig(40 / (SIZE * SIZE));
+    expect(r.bakes.bake({ z: 0, x: 0, y: 0 }, r.draw, 10, 0)).toBeNull();
+    r.bakes.prune(0);
+    r.bakes.prune(1);
+    expect(r.bakes.inFlight).toBe(true);
+    r.bakes.prune(2);
+    expect(r.bakes.inFlight).toBe(false);
     expect(r.cancels()).toBe(1);
   });
 

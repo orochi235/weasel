@@ -140,6 +140,7 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       const frame = pyramid.run({ box, pxPerUnit, ...(motion ? { motion } : {}) }, t0, (key) => l.bakes.bake(key, draw, t0 + ms, pyramid.frame), {
         ms, tiles: spent ? 0 : Math.max(1, share.tiles - stats.baked), clock,
       });
+      l.bakes.prune(pyramid.frame);
       stats.baked += frame.baked;
       stats.bakeMs += clock() - t0;
       if (frame.pending > 0 || frame.fading || l.bakes.inFlight) owes = true;
