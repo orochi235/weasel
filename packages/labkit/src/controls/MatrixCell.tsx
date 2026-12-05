@@ -4,7 +4,14 @@ import { qty } from '@weasel-js/quantity';
 import { prefFieldProps } from '@weasel-js/ui/components/Prefs';
 import { defaultDisplay, type PropertyControlProps } from '@weasel-js/ui/components/Properties';
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
-import { type CSSProperties, type DOMAttributes, type MouseEvent, type ReactElement, type ReactNode, useId } from 'react';
+import {
+  type CSSProperties,
+  type DOMAttributes,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+  useId,
+} from 'react';
 import { AUTO } from '../config/auto';
 import { useFieldChoices } from './fieldChoices';
 import { fieldValue } from './fields';
@@ -67,7 +74,11 @@ export function MatrixCell({
   const write = (next: unknown): void => setConfig(path, next);
   const choices = useFieldChoices();
   const field = isBuiltinPref(leaf)
-    ? prefFieldProps(leaf, { value: shown, siblings, setValue: write, fields: choices, disabled }, 'lab')
+    ? prefFieldProps(
+        leaf,
+        { value: shown, siblings, setValue: write, fields: choices, disabled },
+        'lab',
+      )
     : null;
   const label = hint ? `${name}, ${hint}` : name;
 

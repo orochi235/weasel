@@ -75,7 +75,8 @@ export interface ControlRowProps<TC extends Record<string, unknown>> {
  *  all the target's. */
 export function ControlRow<TC extends Record<string, unknown>>(props: ControlRowProps<TC>) {
   const { leaf, resolved, renderers } = props;
-  if (leaf.kind !== 'alias' || drawsOwn(resolved, renderers, props.path, leaf)) return <TargetRow {...props} />;
+  if (leaf.kind !== 'alias' || drawsOwn(resolved, renderers, props.path, leaf))
+    return <TargetRow {...props} />;
   const alias = leaf as PrefAlias;
   const targets = aliasTargetsOf(resolved, props.config, props.over);
   const target = targets.shown(alias);
@@ -99,7 +100,9 @@ const activeAt = (
 ): boolean => (inside ? inside.activeAt(path) : isRowActive(resolved, path, config, over));
 
 /** The row of a leaf as drawn at `path`: words, a run of actions, or `LeafRow`, unless something draws it itself. */
-function TargetRow<TC extends Record<string, unknown>>(props: ControlRowProps<TC> & { inside?: PrefAliasTargets }) {
+function TargetRow<TC extends Record<string, unknown>>(
+  props: ControlRowProps<TC> & { inside?: PrefAliasTargets },
+) {
   const { leaf, resolved, renderers } = props;
   const custom = drawsOwn(resolved, renderers, props.path, leaf);
   if (prefDrawsNoControl(leaf) && !custom) {
@@ -182,7 +185,12 @@ function ActionRow({
 }: Pick<
   ControlRowProps<Record<string, unknown>>,
   'path' | 'leaf' | 'resolved' | 'config' | 'setConfig' | 'layout' | 'error' | 'over'
-> & { disabled: boolean; label: string; description: string | undefined; inside: PrefAliasTargets | undefined }) {
+> & {
+  disabled: boolean;
+  label: string;
+  description: string | undefined;
+  inside: PrefAliasTargets | undefined;
+}) {
   return (
     <RowScope error={error}>
       <PropertyRow
@@ -273,7 +281,16 @@ function LeafRow<TC extends Record<string, unknown>>({
       <RowScope {...state}>
         <CompoundRow
           dialog={dialog}
-          control={{ path, leaf, resolved, config, label, renderers, over, external: inside !== undefined }}
+          control={{
+            path,
+            leaf,
+            resolved,
+            config,
+            label,
+            renderers,
+            over,
+            external: inside !== undefined,
+          }}
           value={value}
           setValue={write}
         />

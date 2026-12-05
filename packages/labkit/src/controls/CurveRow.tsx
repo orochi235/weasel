@@ -30,7 +30,14 @@ export function CurveRow({
       ? (fallback as number[])
       : [];
   return (
-    <PropertyRow {...row} layout="block" span group disabled={disabled} disabledReason={leaf.disabledReason}>
+    <PropertyRow
+      {...row}
+      layout="block"
+      span
+      group
+      disabled={disabled}
+      disabledReason={leaf.disabledReason}
+    >
       <CurveField
         values={values}
         min={extra<number>(leaf, 'min') ?? 0}

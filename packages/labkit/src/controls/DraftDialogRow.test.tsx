@@ -4,9 +4,19 @@ import { describe, expect, it, vi } from 'vitest';
 import { DraftDialogRow } from './DraftDialogRow';
 
 /** A row whose body hands out its setter, as one that writes after an async step would keep it. */
-function row(props: { disabled?: boolean; setValue: (v: unknown) => void; kept: ((v: unknown) => void)[] }) {
+function row(props: {
+  disabled?: boolean;
+  setValue: (v: unknown) => void;
+  kept: ((v: unknown) => void)[];
+}) {
   return (
-    <DraftDialogRow label="Name" summary="name" value="old" setValue={props.setValue} disabled={props.disabled}>
+    <DraftDialogRow
+      label="Name"
+      summary="name"
+      value="old"
+      setValue={props.setValue}
+      disabled={props.disabled}
+    >
       {(value, set) => {
         props.kept.push(set);
         return <span>draft: {String(value)}</span>;

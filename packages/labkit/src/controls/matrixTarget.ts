@@ -35,4 +35,5 @@ export function matrixTargetAt(
 /** Whether the setting a cell at `path` shows has an editor of its own, a `.render` or `.dialog`, on the alias or
  *  on the leaf it shows, as `ControlRow` draws it. */
 export const drawsOwnCell = (schema: ResolvedConfig, path: string, cell: MatrixTarget): boolean =>
-  drawsOwn(schema, undefined, path, cell.node) || (!cell.own && drawsOwn(schema, undefined, cell.at, cell.leaf));
+  drawsOwn(schema, undefined, path, cell.node) ||
+  (!cell.own && drawsOwn(schema, undefined, cell.at, cell.leaf));

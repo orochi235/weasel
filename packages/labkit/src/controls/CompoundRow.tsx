@@ -1,9 +1,4 @@
-import type {
-  PrefGroup,
-  PrefLeaf,
-  PrefList,
-  PrefSection,
-} from '@weasel-js/prefs';
+import type { PrefGroup, PrefLeaf, PrefList, PrefSection } from '@weasel-js/prefs';
 import {
   entriesDisabled,
   entryDisabledAt,
@@ -46,7 +41,9 @@ function CompoundControl({
   renderers: Record<string, LeafRenderer> | undefined;
 }) {
   const choices = useFieldChoices();
-  const inside = external ? externalLeaf(resolved, path, leaf, config, over) : conditionedLeaf(resolved, path, leaf, config, over);
+  const inside = external
+    ? externalLeaf(resolved, path, leaf, config, over)
+    : conditionedLeaf(resolved, path, leaf, config, over);
   // Plain text entries keep the list's own fields, and the placeholder only they have.
   if (leaf.kind === 'list' && prefListIsText(leaf as PrefList, renderers?.string !== undefined)) {
     const list = leaf as PrefList;
@@ -92,7 +89,10 @@ function externalLeaf(
 ) {
   const targets = aliasTargetsOf(resolved, config, over);
   const now = targets.leafAt(path);
-  return { ...targets, leaf: now ? { ...now, name: leaf.name, description: leaf.description } : leaf };
+  return {
+    ...targets,
+    leaf: now ? { ...now, name: leaf.name, description: leaf.description } : leaf,
+  };
 }
 
 type CompoundControlProps = Parameters<typeof CompoundControl>[0];

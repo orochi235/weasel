@@ -36,11 +36,13 @@ export function DraftDialogRow({ value, setValue, commit, children, ...row }: Dr
     live.current = 0;
     setDraft(null);
   };
-  const writer = (opening: number) => (fn: (prev: unknown) => unknown): void => {
-    if (opening !== 0 && live.current === opening) {
-      if (!row.disabled) setDraft((prev) => ({ value: fn(prev === null ? value : prev.value) }));
-    } else if (isDev()) console.warn(lateWrite(row.label));
-  };
+  const writer =
+    (opening: number) =>
+    (fn: (prev: unknown) => unknown): void => {
+      if (opening !== 0 && live.current === opening) {
+        if (!row.disabled) setDraft((prev) => ({ value: fn(prev === null ? value : prev.value) }));
+      } else if (isDev()) console.warn(lateWrite(row.label));
+    };
   return (
     <DialogRow
       {...row}

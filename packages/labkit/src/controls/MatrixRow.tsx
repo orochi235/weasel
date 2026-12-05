@@ -6,10 +6,10 @@ import { configValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 import { isRowEnabled } from '../config/visible';
 import type { ControlMatrixColumn, ControlMatrixRow } from './ControlMatrix';
+import { siblingsAt } from './fields';
 import type { OpenCell } from './MatrixEditor';
 import { columnNameOf } from './MatrixHeads';
 import { MatrixSlot } from './MatrixSlot';
-import { siblingsAt } from './fields';
 import { drawsOwnCell, type MatrixTarget } from './matrixTarget';
 
 /** A row as drawn: its cells, one per column, and what its label says. */

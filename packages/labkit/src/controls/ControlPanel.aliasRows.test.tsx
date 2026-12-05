@@ -15,7 +15,10 @@ describe('<ControlPanel> alias rows', () => {
     const schema = resolveConfigSchema(
       f.schema({
         size: f.number(3).label('Size'),
-        again: f.alias('size').label('Size again').dialog(() => <span>alias body</span>),
+        again: f
+          .alias('size')
+          .label('Size again')
+          .dialog(() => <span>alias body</span>),
       }),
     );
     draw(schema, { size: 3 });
@@ -26,7 +29,17 @@ describe('<ControlPanel> alias rows', () => {
 
   it('draws an alias of a label as the label it shows', () => {
     const over = resolveConfigSchema(
-      f.prefs({ name: 'Other', members: { note: { kind: 'label', name: 'Heads up', description: '', default: undefined } as PrefLeaf } }),
+      f.prefs({
+        name: 'Other',
+        members: {
+          note: {
+            kind: 'label',
+            name: 'Heads up',
+            description: '',
+            default: undefined,
+          } as PrefLeaf,
+        },
+      }),
     ).group;
     draw(resolveConfigSchema(f.schema({ note: f.alias('note') })), {}, over);
     expect(screen.getByText('Heads up')).toBeInTheDocument();
@@ -39,7 +52,14 @@ describe('<ControlPanel> alias rows', () => {
         name: 'Other',
         members: {
           armed: { kind: 'boolean', name: 'Armed', description: '', default: false } as PrefLeaf,
-          clear: { kind: 'action', name: 'Clear', description: '', default: undefined, run: () => {}, activeIf: { path: 'armed' } } as PrefLeaf,
+          clear: {
+            kind: 'action',
+            name: 'Clear',
+            description: '',
+            default: undefined,
+            run: () => {},
+            activeIf: { path: 'armed' },
+          } as PrefLeaf,
         },
       }),
     ).group;
@@ -49,9 +69,20 @@ describe('<ControlPanel> alias rows', () => {
 
   it("shows a field of another schema's object as soon as the draft turns on what it waits for", () => {
     const over = resolveConfigSchema(
-      f.schema({ stop: f.object({ on: f.boolean(false).label('On'), soft: f.number(0).label('Soft').showIf({ path: 'stop.on' }) }).label('Stop') }),
+      f.schema({
+        stop: f
+          .object({
+            on: f.boolean(false).label('On'),
+            soft: f.number(0).label('Soft').showIf({ path: 'stop.on' }),
+          })
+          .label('Stop'),
+      }),
     ).group;
-    draw(resolveConfigSchema(f.schema({ stop: f.alias('stop') })), { stop: { on: false, soft: 0 } }, over);
+    draw(
+      resolveConfigSchema(f.schema({ stop: f.alias('stop') })),
+      { stop: { on: false, soft: 0 } },
+      over,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Edit Stop' }));
     expect(screen.queryByRole('spinbutton', { name: 'Soft' })).toBeNull();
     fireEvent.click(screen.getByRole('checkbox', { name: 'On' }));
