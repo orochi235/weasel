@@ -89,7 +89,10 @@ export function EffectList<T extends EffectListItem>({
       const from = items.findIndex((it) => it.id === id);
       if (!held && from >= 0) onChange(moveItems(items, [from], to));
     },
-    onPress: (id) => onSelectionChange?.(selected === id ? null : id),
+    // A press can start before the list is disabled and end after.
+    onPress: (id) => {
+      if (access.state !== 'disabled') onSelectionChange?.(selected === id ? null : id);
+    },
   });
   const { targetIndex, draggedIds } = drag.state;
   // A card removed with focus in it hands focus to the remove button of the card that takes its place, else its number.
