@@ -83,4 +83,13 @@ describe('storyDossier', () => {
     });
     expect(dossier.args.map((a) => a.path)).toEqual(['size']);
   });
+
+  it('shows a cleared arg as cleared, its default still beside it', () => {
+    const dossier = storyDossier({
+      entry: ENTRY,
+      instrument: instrumentWith({ size: f.number(4).clearable() }),
+      config: { size: undefined },
+    });
+    expect(dossier.args[0]).toMatchObject({ default: 4, value: undefined });
+  });
 });

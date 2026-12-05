@@ -1,5 +1,5 @@
 import type { Instrument } from '@weasel-js/labkit';
-import { type ConfigNode, type ConfigShape, isConfigBranch, configValueAt } from '@weasel-js/labkit/config';
+import { type ConfigNode, type ConfigShape, configValueAt, hasConfigPath, isConfigBranch } from '@weasel-js/labkit/config';
 import type { IndexEntry } from '../../story/types';
 import { type Libraries, TITLE_LIBRARIES } from '../../story/library';
 import { isForgePath } from '../globals';
@@ -13,7 +13,7 @@ export interface DossierArg {
   /** The control kind labkit resolved, or null while rules have not run. */
   kind: string | null;
   default: unknown;
-  /** The focused trial's value, which is `default` until someone edits it. */
+  /** The focused trial's value: `default` where its config holds none, `undefined` where it was cleared. */
   value: unknown;
   description?: string;
 }
@@ -66,13 +66,12 @@ export function storyDossier(input: {
   const schema = ready ? instrument?.config : undefined;
   const args = schema
     ? leaves(schema.nodes).map(({ path, node }): DossierArg => {
-        const value = configValueAt(config, path);
         return {
           path,
           label: node.annotations.name ?? path.split('.').pop() ?? path,
           kind: node.kind,
           default: node.default,
-          value: value === undefined ? node.default : value,
+          value: hasConfigPath(config, path) ? configValueAt(config, path) : node.default,
           ...(node.annotations.description === undefined
             ? {}
             : { description: node.annotations.description }),
