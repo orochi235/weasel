@@ -95,7 +95,7 @@ export interface DirectionMark {
 
 /**
  * One {@link DirectionMark} at the middle of every segment of `set`, closing
- * segments included, in walk order. A segment with no length gets none.
+ * segments included, in walk order, however small. A segment with no length gets none.
  */
 export function directionMarks(set: AnchorSet): DirectionMark[] {
   const out: DirectionMark[] = [];
@@ -114,18 +114,26 @@ export function directionMarks(set: AnchorSet): DirectionMark[] {
 type Point = { x: number; y: number };
 
 function midMark(a: Point & { outHandle?: Point }, b: Point & { inHandle?: Point }): Omit<DirectionMark, 'sub'> | null {
-  if (isStraightSegment(a, b)) return unit({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, b.x - a.x, b.y - a.y);
+  if (isStraightSegment(a, b)) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    return unit({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, dx, dy, Math.hypot(dx, dy));
+  }
   const c1 = a.outHandle ?? a;
   const c2 = b.inHandle ?? b;
   const mid = cubicPointAt(a, c1, c2, b, 0.5);
+  // Standing still is judged against the segment's own size, its control polygon's length.
+  const size = Math.hypot(c1.x - a.x, c1.y - a.y) + Math.hypot(c2.x - c1.x, c2.y - c1.y) + Math.hypot(b.x - c2.x, b.y - c2.y);
   // The cubic's derivative at t = 1/2, up to a constant factor.
-  const dx = (c2.x + b.x) - (a.x + c1.x);
-  const dy = (c2.y + b.y) - (a.y + c1.y);
+  const dx = (b.x - a.x) + (c2.x - c1.x);
+  const dy = (b.y - a.y) + (c2.y - c1.y);
   // Standing still there, it heads along its second derivative, the way it leaves the turn.
-  return unit(mid, dx, dy) ?? unit(mid, a.x + b.x - c1.x - c2.x, a.y + b.y - c1.y - c2.y) ?? unit(mid, b.x - a.x, b.y - a.y);
+  return unit(mid, dx, dy, size)
+    ?? unit(mid, (a.x - c1.x) + (b.x - c2.x), (a.y - c1.y) + (b.y - c2.y), size)
+    ?? unit(mid, b.x - a.x, b.y - a.y, size);
 }
 
-function unit(at: Point, dx: number, dy: number): Omit<DirectionMark, 'sub'> | null {
+/** The unit heading `(dx, dy)` marked at `at`, or null when it is too short beside `size` to have a direction. */
+function unit(at: Point, dx: number, dy: number, size: number): Omit<DirectionMark, 'sub'> | null {
   const len = Math.hypot(dx, dy);
-  return len > 1e-9 ? { x: at.x, y: at.y, dx: dx / len, dy: dy / len } : null;
+  return len > 1e-9 * size && len > 0 ? { x: at.x, y: at.y, dx: dx / len, dy: dy / len } : null;
 }

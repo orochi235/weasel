@@ -119,3 +119,14 @@ describe('directionMarks on a one-anchor loop', () => {
     expect(mark!.dy).toBeCloseTo(0);
   });
 });
+
+describe('directionMarks at small scales', () => {
+  it('marks a line far shorter than a unit', () => {
+    const set: AnchorSet = { anchors: [[{ x: 0, y: 0 }, { x: 1e-10, y: 0 }]], closed: [false] };
+    expect(directionMarks(set)).toEqual([{ x: 5e-11, y: 0, dx: 1, dy: 0, sub: 0 }]);
+  });
+
+  it('still gives none to a segment of no length', () => {
+    expect(directionMarks({ anchors: [[{ x: 3, y: 3 }, { x: 3, y: 3 }]], closed: [false] })).toEqual([]);
+  });
+});
