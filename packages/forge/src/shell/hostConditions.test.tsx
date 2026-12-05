@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FrameSetup } from '../frame/FrameController';
-import { useHostConditions } from './hostConditions';
+import { scopeOf, useHostConditions } from './hostConditions';
 
 afterEach(() => {
   for (const el of Array.from(document.head.querySelectorAll('[data-fg-globals], [data-fg-overrides]'))) el.remove();
@@ -27,5 +27,19 @@ describe('useHostConditions', () => {
     expect(rule).toContain('.inner');
     expect(rule).toContain('--accent');
     host.remove();
+  });
+});
+
+describe('scopeOf', () => {
+  it('matches the host whose id holds quotes and backslashes, and nothing else', () => {
+    const id = 'Designer\'s "Dark" \\ copy\n';
+    const host = document.createElement('div');
+    host.dataset.fgHost = id;
+    const other = document.createElement('div');
+    other.dataset.fgHost = 'Designer';
+    document.body.append(host, other);
+    expect(Array.from(document.querySelectorAll(scopeOf(id)))).toEqual([host]);
+    host.remove();
+    other.remove();
   });
 });

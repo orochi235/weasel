@@ -5,8 +5,12 @@ import { createGlobalsTarget } from '../frame/globalsTarget';
 import type { StoryGlobals } from '../protocol/messages';
 import type { CssOverrides } from './cssVars/overrides';
 
-/** A selector matching only the element carrying `id`. */
-export const scopeOf = (id: string) => `[data-fg-host="${id}"]`;
+/** `text` escaped for a CSS string token: a quote, a backslash, and a line break, which would end or bend it. */
+const inCssString = (text: string) =>
+  text.replace(/[\\"\n\r\f]/g, (c) => (c === '\\' || c === '"' ? `\\${c}` : `\\${c.charCodeAt(0).toString(16)} `));
+
+/** A selector matching only the element carrying `id`, whatever characters it holds. */
+export const scopeOf = (id: string) => `[data-fg-host="${inCssString(id)}"]`;
 
 /** Applies `globals` to the host carrying `hostId` through `setup`; the returned function removes what it styled. */
 export function applyGlobalsTo(host: HTMLElement, hostId: string, globals: StoryGlobals, setup: FrameSetup): () => void {
