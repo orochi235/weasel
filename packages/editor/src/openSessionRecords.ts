@@ -1,4 +1,4 @@
-import { localStorageAdapter, openRecords, sameStored, type RecordCache, type StorageAdapter } from '@weasel-js/storage';
+import { localStorageAdapter, openRecords, sameStored, type OwnedRecordCache, type RecordCache, type StorageAdapter } from '@weasel-js/storage';
 import { writeSession } from './sessionStore';
 import { savedAtOf } from './useSessionPersistence';
 
@@ -30,7 +30,7 @@ export interface OpenSessionOptions {
  * `fallback` scene with no stamp is kept under `setAsideKey` before it goes, unless it is the same scene.
  */
 export async function openSessionRecords(options: OpenSessionOptions): Promise<RecordCache | undefined> {
-  let records: RecordCache | undefined;
+  let records: OwnedRecordCache | undefined;
   try {
     records = await openRecords({ storage: options.storage, prefix: options.prefix ?? '' });
     if (!records.writable) {
@@ -46,7 +46,7 @@ export async function openSessionRecords(options: OpenSessionOptions): Promise<R
   }
 }
 
-async function giveUp(records: RecordCache): Promise<void> {
+async function giveUp(records: OwnedRecordCache): Promise<void> {
   records.stopWriting();
   await records.close();
 }
