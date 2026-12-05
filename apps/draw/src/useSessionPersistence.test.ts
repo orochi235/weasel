@@ -142,6 +142,7 @@ describe("draw's session in IndexedDB", () => {
     await openSession(database);
     expect(loadDoc().filename).toBe('moved.svg');
     expect(pictureOf('m')).toBe('data:image/png;base64,iVBORw0KGgo=');
-    expect(JSON.parse(localStorage.getItem(DOC_KEY)!)).toEqual({ filename: 'stale.svg' });
+    // With no scene beside it, the stale entry belongs to no session, and goes.
+    expect(localStorage.getItem(DOC_KEY)).toBeNull();
   }, 30_000);
 });
