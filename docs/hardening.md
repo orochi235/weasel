@@ -8,7 +8,7 @@ package to harden. Add a row whenever a pass merges.
 
 | Practice | Where it runs | Files |
 |---|---|---|
-| Property tests (fast-check): round-trips, laws, metamorphic rules | locally, replaying one seed (`scripts/vitest-pbt-seed.setup.ts`) so tally guards pass or fail alike every run; deep runs (10,000+, `WEASEL_PBT_RUNS`) on the fleet, with fresh seeds | `*.pbt.test.ts` beside the code |
+| Property tests (fast-check): round-trips, laws, metamorphic rules | on demand only, never in a routine run (CI, gate, verify): `npm run test:pbt` on the fleet, replaying one seed (`scripts/vitest-pbt-seed.setup.ts`), or deep runs (10,000+, `WEASEL_PBT_RUNS`) with fresh seeds. What they find stays as plain tests of the shrunk case (Mike, 2026-12-04) | `*.pbt.test.ts` beside the code |
 | Stateful model tests (`fc.commands`): random op sequences checked after every step | same | `*.pbt.test.ts` |
 | Hostile input for parsers: JSON junk with prototype keys, a valid document with one field dropped, duplicated or retyped, and 20,000-character text under a time budget | same | `*.pbt.test.ts` beside the parser, built from `@weasel-js/registry/testing/hostile.fixture` |
 | Unicode conformance files | locally | `packages/bidi`, `packages/text` |
