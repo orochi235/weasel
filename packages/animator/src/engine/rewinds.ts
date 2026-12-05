@@ -29,6 +29,8 @@ export interface Rewinds<V extends Rewindable> {
   has(v: V): boolean;
   /** Says `v` was cued again, from a start of its own. */
   recued(v: V): void;
+  /** The voices back at their start and no longer playing backward: each waits to be cued again. */
+  waiting(): V[];
   remove(v: V): void;
 }
 
@@ -39,7 +41,7 @@ export function createRewinds<V extends Rewindable>(): Rewinds<V> {
   const back = new Set<V>();
   return {
     rate(v, rate) {
-      // One back at its start has left blits' mix, and plays no further either way.
+      // One back at its start has left blits' mix; forward, the codec cues it again at its start.
       if (rate < 0) backward.add(v);
       else backward.delete(v);
     },
@@ -59,6 +61,7 @@ export function createRewinds<V extends Rewindable>(): Rewinds<V> {
     },
     has: (v) => back.has(v),
     recued: (v) => { back.delete(v); },
+    waiting: () => [...back].filter((v) => !backward.has(v)),
     remove(v) {
       backward.delete(v);
       back.delete(v);

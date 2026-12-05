@@ -5,7 +5,7 @@ Repeated blind reviews of the area `animator.engine_5` (7 files, 865 lines) at t
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $2.23, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $1.78. `skulkr scour report animator.engine_5` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.87. `skulkr scour report animator.engine_5` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -29,6 +29,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  12 | claude |        2 |   1 |        9 |   5 |   2 |       14.7 |    5.7 |    23.3% | $1.30 |    $1.23 |     2.7 |
 |  13 | codex  |        0 |   0 |        9 |   5 |   2 |       14.8 |    5.8 |    23.4% | $0.22 |    $1.25 |     0.1 |
 |  14 | codex  |        1 |   1 |       10 |   6 |   2 |       18.4 |    8.4 |    27.2% | $0.22 |    $1.15 |     0.1 |
+|  15 | codex  |        1 |   1 |       11 |   7 |   2 |       22.4 |   11.4 |    30.6% | $0.23 |    $1.07 |     0.1 |
+|  16 | codex  |        1 |   1 |       12 |   8 |   2 |       27.0 |   15.0 |    33.7% | $0.14 |    $0.99 |     0.1 |
 
 ## Estimates
 
@@ -38,9 +40,9 @@ the same things every time. Chapman between two sources is better while they fin
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
 | claude         | Chao2     |         1 |        2 |          – |      – |        – |       – |
-| codex          | Chao2     |         2 |        1 |        1.0 |    0.0 |     0.0% |       – |
-| all sources    | Chao2     |        24 |       10 |       14.0 |    8.6 |    27.8% |       – |
-| claude × codex | Chapman   |         – |       10 |       19.0 |    9.0 |        – |       0 |
+| codex          | Chao2     |         4 |        3 |        5.3 |    2.3 |    75.0% |       – |
+| all sources    | Chao2     |        26 |       12 |       16.0 |   15.4 |    34.1% |       – |
+| claude × codex | Chapman   |         – |       12 |       39.0 |   27.0 |        – |       0 |
 
 ## Defects
 
@@ -58,3 +60,5 @@ Each source's column counts the occasions that found the defect.
 | D8  | A spring or coast with no `onTick`, deferred to Infinity, is never ticked while the animator plays backward                                                                                               | packages/animator/src/engine/schedule.ts:83 (wait)                                                                      |    11 |      1 |     0 | low      |
 | D9  | Calling `cancelAll` from inside an `onCancel` during `retire` removes the animation from the schedule again and drives the `awake`/`waiting` counters negative, so later animations stall after one frame | packages/animator/src/engine/table.ts:165 (retire), packages/animator/src/engine/table.ts:259 (cancelEvery)             |    12 |      1 |     0 | medium   |
 | D10 | A rewind restores rotation offsets by component-wise addition instead of quaternion multiplication, which can show a non-unit quaternion to a frame callback                                              | packages/animator/src/engine/rewinds.ts:50                                                                              |    14 |      0 |     1 | low      |
+| D11 | A rewind restores a voice's rotation after rotations it originally preceded, so composition order changes and the orientation jumps at the rewind boundary                                                | packages/animator/src/engine/rewinds.ts:46                                                                              |    15 |      0 |     1 | –        |
+| D12 | A throw from the initial target read during registration leaves the animation registered with no handle returned and no frame requested                                                                   | packages/animator/src/engine/table.ts:237 (registration → showNow/readTarget)                                           |    16 |      0 |     1 | low      |

@@ -29,6 +29,8 @@ export interface VoiceClocks {
   rate(id: number, rate: number): readonly Voice[];
   /** The voices keeping clock `id`'s time. */
   voices(id: number): readonly Voice[];
+  /** The rate clock `id` plays its voices at; 1 where it has none. */
+  rateOf(id: number): number;
   /** Clock `id` now, in ms; undefined where no voice has kept it, or it was released. */
   read(id: number): number | undefined;
   release(id: number): void;
@@ -86,6 +88,7 @@ export function createVoiceClocks(): VoiceClocks {
       return c.voices;
     },
     voices: (id) => clocks.get(id)?.voices ?? [],
+    rateOf: (id) => clocks.get(id)?.rate ?? 1,
     read(id) {
       const c = clocks.get(id);
       return c && readOf(c);

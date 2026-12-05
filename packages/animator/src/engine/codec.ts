@@ -1,9 +1,9 @@
 import {
-  cueQueued, cueSpring, endVoice, joinPath, joinSpring, joinTween, motionOf, ownOf, queuedStart, springMotion, type Voice,
+  cueQueued, endVoice, joinPath, joinSpring, joinTween, motionOf, ownOf, playAt, queuedStart, recueSpring, springMotion, type Voice,
 } from './codecVoice';
 import { createLanes, type LaneColumns, type LanePlace, type Reader, type Slot } from './lanes';
 import { createParks } from './parks';
-import { createRewinds, type Rewinds } from './rewinds';
+import { createRewinds } from './rewinds';
 import { createVoiceClocks } from './voiceClocks';
 
 export type { Reader } from './lanes';
@@ -133,24 +133,6 @@ function requireVoice(voices: ReadonlyMap<number, Voice>, id: number): Voice {
   return v;
 }
 
-/** Plays `v` at `rate` from where it is; one still queued takes it as it is cued. */
-function playAt(rewinds: Rewinds<Voice>, v: Voice, rate: number): void {
-  rewinds.rate(v, rate);
-  if (v.queued) v.queuedRate = rate;
-  else v.handle.rate = rate;
-}
-
-/** Cues spring voice `v` afresh as `next`, at the rate it played at. */
-function recueSpring(rewinds: Rewinds<Voice>, v: Voice, next: SpringStart): void {
-  const rate = v.handle.rate;
-  v.handle.fade({ over: 0 });
-  const handle = cueSpring(v.slot.lane.mix, v.slot.key, next);
-  handle.rate = rate;
-  v.handle = handle;
-  v.spring = next;
-  rewinds.recued(v);
-}
-
 /** `placeOf` answers where a shared subject's voices run, for one kept in a lane of its own.
  *  `fault` hears a throw from a voice's own `ease` or `at` as a frame reads it, which then reads
  *  on as linear progress or where the voice last stood; by default the throw goes on. */
@@ -172,12 +154,30 @@ export function createCodec(
   const keep = (v: Voice, id: number, clock: number | undefined): void => {
     voices.set(id, v);
     const rate = clocks.join(clock ?? id, v);
+    if (v.kind === 'spring') v.cuedAt = clocks.read(clock ?? id);
     if (rate !== 1) play(v, rate);
   };
 
   const get = (id: number): Voice => requireVoice(voices, id);
 
-  const respring = (v: Voice, next: SpringStart): void => clocks.recue(v, () => recueSpring(rewinds, v, next));
+  const respring = (v: Voice, next: SpringStart): void => {
+    clocks.recue(v, () => recueSpring(rewinds, v, next));
+    if (v.clock !== undefined) v.cuedAt = clocks.read(v.clock);
+  };
+
+  /** Cues spring `v`, played back past its start, afresh from its first frame once its clock runs
+   *  forward to where it was cued, as far in as the clock has passed that. */
+  const replay = (v: Voice): void => {
+    if (v.kind !== 'spring' || v.clock === undefined || v.cuedAt === undefined) return;
+    const now = clocks.read(v.clock);
+    const rate = clocks.rateOf(v.clock);
+    if (now === undefined || !(rate > 0) || now < v.cuedAt) return;
+    const over = now - v.cuedAt;
+    clocks.recue(v, () => {
+      recueSpring(rewinds, v, v.spring!, rate);
+      if (over > 0) v.handle.seek(over);
+    });
+  };
 
   const parks = createParks<Voice>((v) => endVoice(lanes, v));
 
@@ -196,6 +196,7 @@ export function createCodec(
       parks.flushAll();
       for (const v of queue) cueQueued(v, fault);
       queue.length = 0;
+      for (const v of rewinds.waiting()) replay(v);
       time = Math.min(Number.MAX_VALUE, time + dtMs);
       lanes.frame(time);
       rewinds.frame();
@@ -247,7 +248,13 @@ export function createCodec(
       for (const v of clocks.rate(id, rate)) play(v, rate);
     },
     clockOf: (id) => clocks.read(id),
-    seat: (id, at) => clocks.seat(id, at),
+    seat(id, at) {
+      // Its voices' places on it move with it.
+      const was = clocks.read(id);
+      clocks.seat(id, at);
+      if (was === undefined) return;
+      for (const v of clocks.voices(id)) if (v.cuedAt !== undefined) v.cuedAt += at - was;
+    },
     ahead(id, ms) {
       for (const v of clocks.voices(id)) {
         if (v.queued) v.queued = { ...v.queued, seek: queuedStart(v.queued) + ms };
