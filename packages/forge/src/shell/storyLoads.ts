@@ -90,13 +90,18 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
   // Per file, its latest load: entries asking for a file its import still answers join it rather than load again.
   const fileLoads = useRef(new Map<string, FileLoad>());
 
+  // Imports that rejected: the next request imports the file again rather than answer the same failure.
+  const rejected = useRef(new WeakSet<Promise<Record<string, unknown>>>());
+
   const importOf = useCallback((file: string): Promise<Record<string, unknown>> => {
     let loading = imports.current.get(file);
-    if (!loading) {
+    if (!loading || rejected.current.has(loading)) {
       const importer = getOwn(liveRef.current.importers ?? {}, file);
       if (!importer) missing.current.add(file);
-      loading = importer ? importer() : Promise.reject(new Error(`No importer for ${file}`));
-      imports.current.set(file, loading);
+      const next = importer ? importer() : Promise.reject(new Error(`No importer for ${file}`));
+      next.catch(() => rejected.current.add(next));
+      imports.current.set(file, next);
+      loading = next;
     }
     return loading;
   }, [liveRef]);

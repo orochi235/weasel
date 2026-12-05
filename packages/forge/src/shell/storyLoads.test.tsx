@@ -104,4 +104,24 @@ describe('useStoryLoads', () => {
     expect(result.current.loaded.has('x--a')).toBe(false);
     expect(result.current.loaded.has('x--b')).toBe(false);
   });
+
+  it('imports a file again on the next request after its import fails', async () => {
+    const live = source(() => Promise.resolve());
+    const mod = { A: {}, B: {}, C: {} };
+    const importer = vi.fn().mockRejectedValueOnce(new Error('fetch failed')).mockResolvedValue(mod);
+    const flaky: StoryLoadSource = { ...live, importers: { '/x.stories.tsx': importer } };
+    const { result } = renderHook(() => useStoryLoads(flaky));
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(result.current.faults.get('x--a')?.message).toBe('fetch failed');
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(importer).toHaveBeenCalledTimes(2);
+    expect(result.current.faults.has('x--a')).toBe(false);
+    expect(result.current.loaded.has('x--a')).toBe(true);
+  });
 });
