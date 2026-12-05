@@ -1,0 +1,179 @@
+{
+ "run": 212,
+ "area": "core.core.scene.part3_2",
+ "commit": "715578b34c78ab2674f9d07578e2061260c1bc47",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-05T02:07:47.539Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/staleReplay.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/staleReplay.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/staleReplay.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/sessionHost.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/sessionHost.ts",
+      "packages/core/src/core/scene/sceneSelection.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/snapshotShape.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": true,
+     "files": [
+      "packages/core/src/core/scene/snapshotShape.ts",
+      "packages/core/src/core/pages/pages.ts",
+      "packages/core/src/core/scene/nodeLod.ts",
+      "packages/core/src/core/pages/pageNodes.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/sceneTouches.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/scrollOffsets.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/serialization.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/statedFields.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 6e1eabc464 (guided)",
+     "sha": "6e1eabc464"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 6e1eabc464 (guided)",
+     "sha": "6e1eabc464"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 6e1eabc464 (guided)",
+     "sha": "6e1eabc464"
+    },
+    {
+     "id": "D12",
+     "verdict": "not fixed",
+     "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed b528010738 (guided)",
+     "sha": "b528010738"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed b528010738 (guided)",
+     "sha": "b528010738"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed ecfb9ef4f4 (guided)",
+     "sha": "ecfb9ef4f4"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 5275c5f7ac (guided)",
+     "sha": "5275c5f7ac"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 8534291d1b (guided)",
+     "sha": "8534291d1b"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed bbc0e032b3 (guided)",
+     "sha": "bbc0e032b3"
+    }
+   ],
+   "commits": 10,
+   "branch": "scour212-core.core.scene.part3_2-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 718.1880333333334,
+   "guided": true
+  }
+ ],
+ "stopped": true,
+ "relanded": "2026-12-05T14:06:03.307Z"
+}
