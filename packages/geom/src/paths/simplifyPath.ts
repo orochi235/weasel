@@ -141,9 +141,12 @@ function fitStops(sub: PenAnchor[], stops: readonly number[], tol: number, out: 
     const last = closing && k === lastFitted;
     const fresh = out.length === 0;
     fitPointRun(pts, unit(sub2(pts[1], pts[0])), unit(sub2(pts[pts.length - 2], pts[pts.length - 1])), tol, out, last);
-    if (fresh) keepCorner(out[0], sub[stops[k] % n]);
+    // Skipped runs before the first fit sit on its start: the earliest stop there with a corner gives it.
+    if (fresh) for (let j = k; j >= 0; j--) keepCorner(out[0], sub[stops[j] % n]);
     if (!last) keepCorner(out[out.length - 1], sub[stops[k + 1] % n]);
   }
+  // And skipped runs after the last fit sit on its end, which the latest stop there with a corner gives.
+  if (!closing && out.length > 0) for (let j = lastFitted + 2; j < stops.length; j++) keepCorner(out[out.length - 1], sub[stops[j] % n]);
 }
 
 /** Whether the path turns at `sub[i]` by more than the corner angle. */
