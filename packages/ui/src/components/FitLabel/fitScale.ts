@@ -158,7 +158,9 @@ export class ScaleStage implements FitScale {
     const fits = waiting.map((m) => m.measure());
     waiting.forEach((m, i) => {
       const fit = fits[i];
+      // A member that can no longer be measured, as when it is hidden, holds the shared scale no longer.
       if (fit) m.hear(fit);
+      else m.fit = null;
     });
     this.resolve();
   }
