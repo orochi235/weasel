@@ -435,4 +435,12 @@ describe('a node\'s stated fields through a snapshot', () => {
     }
     expect(Object.keys(statedFields(scene.get(g)!)).sort()).toEqual(['clip', 'consumesChildren', 'hidden', 'locked', 'pickable', 'units']);
   });
+
+  it('writes each flag only off its default, so a pickable node states no `pickable`', () => {
+    const scene = createScene<Data, 'structures'>({ systemLayers: [{ id: 'structures' }] });
+    const a = scene.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'a' }, pickable: true, hidden: false });
+    const node = scene.toJSON().nodes.find((n) => n.id === a)!;
+    expect(node).not.toHaveProperty('pickable');
+    expect(node).not.toHaveProperty('hidden');
+  });
 });
