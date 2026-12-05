@@ -21,7 +21,8 @@ export interface DragGhostProps {
 
 /**
  * What follows the pointer during a drag while the dragged items hold their place: `children` on a raised surface at
- * a client-space point. Hidden from assistive tech and from the pointer, so it never becomes the drop target.
+ * a client-space point. Hidden from assistive tech and from the pointer, so it never becomes the drop target, and
+ * inert, so a control copied into it never takes focus.
  */
 export function DragGhost({ at, from, children, centered, bare }: DragGhostProps) {
   const seat = fixedSeat(from);
@@ -33,7 +34,7 @@ export function DragGhost({ at, from, children, centered, bare }: DragGhostProps
     fontFamily: getComputedStyle(from).fontFamily,
   };
   return createPortal(
-    <div className={[s.ghost, centered && s.centered, bare && s.bare].filter(Boolean).join(' ')} style={style} aria-hidden="true">
+    <div className={[s.ghost, centered && s.centered, bare && s.bare].filter(Boolean).join(' ')} style={style} aria-hidden="true" inert>
       {children}
     </div>,
     seat.host,
