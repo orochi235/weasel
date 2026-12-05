@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -151,4 +153,10 @@ describe('a child that is not a native control', () => {
     fireEvent.pointerDown(screen.getByTestId('row'), { pointerId: 1, button: 0, clientX: 40, clientY: 40 });
     expect(captured).toEqual([]);
   });
+});
+
+it('lets a child that opts out of dragging select its text', () => {
+  const css = readFileSync(resolve(__dirname, 'FloatingPanel.module.css'), 'utf8');
+  expect(css).toMatch(/\.panel \{[^}]*user-select: none;/);
+  expect(css).toMatch(/\.panel \[data-no-drag\] \{\s*user-select: text;\s*\}/);
 });

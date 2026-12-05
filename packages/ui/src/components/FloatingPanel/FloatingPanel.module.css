@@ -15,6 +15,11 @@
   visibility: hidden;
 }
 
+/* A child that opts out of dragging takes back text selection: under the panel's none, its auto would resolve to none. */
+.panel [data-no-drag] {
+  user-select: text;
+}
+
 .panel[data-dragging='true'] {
   cursor: grabbing;
 }
