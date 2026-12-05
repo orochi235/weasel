@@ -52,24 +52,23 @@ async function giveUp(records: RecordCache): Promise<void> {
 
 async function moveFromFallback(records: RecordCache, options: OpenSessionOptions): Promise<void> {
   const { primaryKey, dependentKeys = [], fallback = localStorageAdapter } = options;
-  const keys = [primaryKey, ...dependentKeys];
-  const found = await readFallback(fallback, keys);
-  const local = found.find(([key]) => key === primaryKey)?.[1];
+  const found = await readFallback(fallback, [primaryKey, ...dependentKeys]);
+  const primary = found.find(([key]) => key === primaryKey);
+  // Dependents with no scene beside them belong to no session: moving them would load them beside another one.
+  if (!primary) return clearFallback(fallback, found);
+  const dependents = found.filter((entry) => entry !== primary);
   if (records.has(primaryKey)) {
-    if (local === undefined) return;
     const kept = records.get(primaryKey);
-    if (!fallbackIsNewer(kept, local)) {
+    if (!fallbackIsNewer(kept, primary[1])) {
       const setAsideKey = options.setAsideKey ?? `${primaryKey}:set-aside`;
-      if (savedAtOf(local) === undefined && !sameStored(kept, local) && !(await setAside(records, setAsideKey, local))) return;
+      if (savedAtOf(primary[1]) === undefined && !sameStored(kept, primary[1]) && !(await setAside(records, setAsideKey, primary[1]))) return;
       return clearFallback(fallback, found);
     }
-    // The copy in `storage` goes whole: an undo stack left from it would load beside the other scene.
-    for (const key of keys) if (!found.some(([k]) => k === key)) records.delete(key);
-    await records.flush();
   }
-  const [primary, ...dependents] = found;
-  if (!primary) return;
-  if (!(await writeSession(primary, dependents, records))) return;
+  // What `storage` holds goes whole, inside the write so a failed one puts it back: an undo stack left from it
+  // would load beside the other scene.
+  const stale = dependentKeys.filter((key) => records.has(key) && !found.some(([k]) => k === key)).map((key) => [key, undefined] as const);
+  if (!(await writeSession(primary, [...dependents, ...stale], records))) return;
   if (!found.every(([key]) => records.has(key) && !records.pending(key))) return;
   await clearFallback(fallback, found);
 }

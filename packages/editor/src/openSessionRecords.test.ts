@@ -155,3 +155,51 @@ describe('openSessionRecords', () => {
     expect(await fallback.get(SCENE_KEY)).toBeUndefined();
   });
 });
+
+describe('openSessionRecords with part of a session left behind', () => {
+  it('drops an undo stack and document left in localStorage without their scene, rather than moving them', async () => {
+    const database = nextDatabase();
+    seedLocalStorage({ [HISTORY_KEY]: { version: 1 }, [DOC_KEY]: { filename: 'orphan.svg' } });
+    await openSession(database);
+    expect(sessionRecords()!.has(SCENE_KEY)).toBe(false);
+    expect(sessionRecords()!.has(HISTORY_KEY)).toBe(false);
+    expect(sessionRecords()!.has(DOC_KEY)).toBe(false);
+    expect(localKeys()).toEqual([null, null, null]);
+  });
+
+  it('clears an undo stack left in localStorage without its scene when IndexedDB holds one', async () => {
+    const database = nextDatabase();
+    await seedIndexedDb(database, { [SCENE_KEY]: scene('idb', 1_000) });
+    seedLocalStorage({ [HISTORY_KEY]: { version: 1 } });
+    await openSession(database);
+    expect(openedTag()).toBe('idb');
+    expect(sessionRecords()!.has(HISTORY_KEY)).toBe(false);
+    expect(localKeys()).toEqual([null, null, null]);
+  });
+
+  it('drops an undo stack IndexedDB holds without a scene when a scene moves in from localStorage', async () => {
+    const database = nextDatabase();
+    await seedIndexedDb(database, { [HISTORY_KEY]: { version: 1 } });
+    seedLocalStorage({ [SCENE_KEY]: scene('local', 2_000) });
+    await openSession(database);
+    expect(openedTag()).toBe('local');
+    expect(sessionRecords()!.has(HISTORY_KEY)).toBe(false);
+  });
+
+  it("keeps the IndexedDB scene's undo stack and document when the newer scene fails to move in", async () => {
+    const storage = createMemoryAdapter();
+    await storage.set(SCENE_KEY, scene('idb', 1_000));
+    await storage.set(HISTORY_KEY, { version: 1 });
+    await storage.set(DOC_KEY, { filename: 'kept.svg' });
+    const set = storage.set.bind(storage);
+    storage.set = (key, value) => ((value as { doc?: { tag?: string } }).doc?.tag === 'local'
+      ? Promise.reject(new DOMException('full', 'QuotaExceededError'))
+      : set(key, value));
+    seedLocalStorage({ [SCENE_KEY]: scene('local', 2_000) });
+    opened = await openSessionRecords({ storage, primaryKey: SCENE_KEY, dependentKeys: [HISTORY_KEY, DOC_KEY] });
+    expect(openedTag()).toBe('idb');
+    expect(sessionRecords()!.get(HISTORY_KEY)).toEqual({ version: 1 });
+    expect(sessionRecords()!.get(DOC_KEY)).toEqual({ filename: 'kept.svg' });
+    expect(localStorage.getItem(SCENE_KEY)).not.toBeNull();
+  });
+});
