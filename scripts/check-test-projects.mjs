@@ -39,7 +39,8 @@ const claimed = (projects) => {
   const out = execFileSync(
     'npx',
     ['vitest', 'list', '--filesOnly', ...projects.map((p) => `--project=${p}`)],
-    { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 },
+    // Property files run only on demand (`npm run test:pbt`), but must still have a project to run in.
+    { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, env: { ...process.env, WEASEL_PBT: '1' } },
   );
   const byFile = new Map();
   for (const line of out.split('\n')) {
