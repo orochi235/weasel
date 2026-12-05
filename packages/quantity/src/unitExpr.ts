@@ -25,9 +25,6 @@ type Token = { kind: 'value'; value: number; unit?: Unit } | { kind: 'op'; op: s
 
 /** A number as `parseNumber` reads one: `5.`, `.5` and `1e3` included. */
 const TOKEN = /\s*(?:((?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+−]?\d+)?)\s*([^\s\d.+\-−*×/÷()]+)?|([+\-−*×/÷()]))/y;
-/** A fraction written straight onto its unit, `3/4in`: whole numbers, no space around the `/` or before the unit. */
-const FRACTION = /\s*(\d+)\/(\d+)(?=[^\s\d.+\-−*×/÷(),])/y;
-const UNIT = /[^\s\d.+\-−*×/÷()]+/y;
 const OPS: Record<string, string> = { [MINUS_SIGN]: '-', '×': '*', '÷': '/' };
 
 /** How deeply an expression may nest parentheses and signs: far past any typed one, and short of the call stack. */
@@ -44,26 +41,7 @@ function tokenize(text: string, names: readonly string[]): Token[] {
   const tokens: Token[] = [];
   let at = 0;
   const end = text.trimEnd().length;
-  /** The unit name at `start`: the default lexing's, or a longer name the system carries there. */
-  const unitAt = (start: number, lexed: string | undefined): string | undefined =>
-    names.find((n) => n.length > (lexed?.length ?? 0) && text.startsWith(n, start)) ?? lexed;
   while (at < end) {
-    FRACTION.lastIndex = at;
-    const f = FRACTION.exec(text);
-    if (f) {
-      const d = Number(f[2]);
-      if (d === 0) throw new Error(`unitExpr: cannot divide by zero, in '${text}'`);
-      UNIT.lastIndex = FRACTION.lastIndex;
-      const unit = unitAt(FRACTION.lastIndex, UNIT.exec(text)?.[0])!;
-      at = FRACTION.lastIndex + unit.length;
-      const prev = tokens.at(-1);
-      // A whole number before it makes a mixed number: `5 1/2in`.
-      const whole = prev?.kind === 'value' && prev.unit === undefined && Number.isInteger(prev.value) ? tokens.pop()! as { value: number } : null;
-      const value = (whole?.value ?? 0) + Number(f[1]) / d;
-      if (!Number.isFinite(value)) throw new Error(`unitExpr: '${f[0].trim()}' is past the range of a number, in '${text}'`);
-      tokens.push({ kind: 'value', value, unit });
-      continue;
-    }
     TOKEN.lastIndex = at;
     const m = TOKEN.exec(text);
     if (!m) throw new Error(`unitExpr: cannot read '${text.slice(at).trim()}' in '${text}'`);
@@ -75,13 +53,14 @@ function tokenize(text: string, names: readonly string[]): Token[] {
     }
     const value = Number(m[1].replace(MINUS_SIGN, '-'));
     if (!Number.isFinite(value)) throw new Error(`unitExpr: '${m[1]}' is past the range of a number, in '${text}'`);
-    if (m[2]?.startsWith(',') && /\d/.test(text[at - m[2].length + 1] ?? '')) {
-      throw new Error(`unitExpr: '${text}' has a comma between digits; write a decimal point as '.', with no thousands separator`);
-    }
+    let unit = m[2];
     // A name the system carries outranks the default lexing where it reads further: `km/h`, `m2`.
-    const start = at - (m[2]?.length ?? 0);
-    const unit = unitAt(start, m[2]);
-    if (unit !== undefined) at = start + unit.length;
+    const start = at - (unit?.length ?? 0);
+    const named = names.find((n) => n.length > (unit?.length ?? 0) && text.startsWith(n, start));
+    if (named !== undefined) {
+      unit = named;
+      at = start + named.length;
+    }
     tokens.push(unit === undefined ? { kind: 'value', value } : { kind: 'value', value, unit });
   }
   return tokens;
@@ -91,11 +70,8 @@ function tokenize(text: string, names: readonly string[]): Token[] {
  * Parse arithmetic over unit-tagged numbers: `+ - * /` (also `− × ÷`),
  * parentheses, and adjacent terms read as one compound value (`5ft 3in`),
  * with a leading sign carried across all of them; every term of one carries a
- * unit. A fraction of whole numbers written straight onto its unit is one
- * measure, `3/4in` is 0.75in, and a whole number before it makes a mixed
- * number, `5 1/2in`; with spaces, `3 / 4in` divides. A comma between digits
- * (`1,5cm`) throws: the decimal point is `.`. Throws on text it cannot read,
- * and on a literal past the range of a number. Unit names are not checked here — resolving does that — but a
+ * unit. Throws on text it cannot read, and on a literal past the range of a
+ * number. Unit names are not checked here — resolving does that — but a
  * `unitSystem` given lets a term's unit be any name it carries, one holding a
  * `/` or a digit included: `5km/h`, `3m2`.
  */
