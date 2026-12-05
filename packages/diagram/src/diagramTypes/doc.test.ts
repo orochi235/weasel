@@ -75,6 +75,16 @@ describe('the diagram type a scene holds', () => {
     expect(diagramTypeDocValue('org', TYPES)).toEqual({ type: 'org', groups: ['containers'] });
     expect(diagramTypeDocValue('nope', TYPES)).toEqual(FLOWCHART);
   });
+
+  it('falls back to a type a catalog without flowchart holds, and keeps a group added under it', () => {
+    const types = { org: ORG };
+    const scene = newScene();
+    expect(diagramTypeDocOf(scene, types)).toEqual({ type: 'org', groups: ['containers'] });
+    addStencilGroup(scene, 'network', { types });
+    expect(diagramTypeDocOf(scene, types)).toEqual({ type: 'org', groups: ['containers', 'network'] });
+    expect(diagramTypeOf(scene, types)).toBe(ORG);
+    expect(diagramTypeDocValue('nope', types)).toEqual({ type: 'org', groups: ['containers'] });
+  });
 });
 
 describe('stencil groups', () => {

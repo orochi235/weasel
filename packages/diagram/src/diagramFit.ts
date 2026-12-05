@@ -10,6 +10,17 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { isBodyOrRegion } from './bodyNode';
 import { diagramEdgeOf } from './edgeTrait';
 import { diagramClusterOf } from './clusterBox';
+import { diagramContainerOf } from './containers/trait';
+import type { DiagramSpec } from './dataTypes';
+import { edgeDerivePath } from './edge';
+import { grownBy } from './footprint';
+import { labelDerivePose } from './label';
+import { diagramLabelOf } from './labelTrait';
+import { specDeps } from './specWorld';
+import { diagramNodeOf } from './trait';
+
+/** A spec, or a scene node at the world pose it is drawn at. */
+type FitNode = { id?: string; kind: string; pose: unknown; data: unknown; parent?: string | null; dependsOn?: readonly unknown[] | 'children' };
 
 /** How `fitDiagram` frames a diagram in its box. */
 export interface DiagramFit {
@@ -28,24 +39,50 @@ export interface DiagramFit {
 /** The space a fit keeps clear around a diagram, in CSS pixels, and a bounded view's margin in world units. */
 export const DEFAULT_FIT_PADDING = 16;
 
-/** The world rect every node box, cluster box and route point takes, and `extra`, or `null` for none. */
-function diagramBounds(specs: readonly { id?: string; kind: string; pose: unknown; data: unknown; parent?: string | null }[], extra?: Bounds): Bounds | null {
-  const world = worldPosesOf(specs as never, RIGID_POSE_COMPOSITION);
+/** The world rect every node box with its port labels, cluster box, route point and edge label takes, and
+ *  `extra`, or `null` for none. */
+function diagramBounds(specs: readonly FitNode[], extra?: Bounds): Bounds | null {
+  const world = worldPosesOf(specs as never, RIGID_POSE_COMPOSITION) as Map<string, RectPose>;
   const boxes: Bounds[] = specs.filter((s) => isBodyOrRegion(s) || diagramClusterOf(s) !== null)
-    .map((s) => (world.get((s as { id?: string }).id ?? '') ?? s.pose) as RectPose);
+    .map((s) => {
+      const box = (world.get(s.id ?? '') ?? s.pose) as RectPose;
+      return diagramContainerOf(s) === null ? grownBy(box, diagramNodeOf(s as never)?.margin) : box;
+    });
   for (const s of specs) {
     const edge = diagramEdgeOf(s);
     for (const p of [...(edge?.waypoints ?? []), ...(edge?.route ?? [])]) boxes.push({ x: p.x, y: p.y, width: 0, height: 0 });
   }
+  boxes.push(...edgeLabelBoxes(specs, world));
   if (extra !== undefined) boxes.push(extra);
   return unionRects(boxes);
 }
 
-/** The view `DiagramView` opens on: every node box and cluster box in view, never above
+const edgePathOf = edgeDerivePath<RectPose>();
+const labelPoseOf = labelDerivePose<RectPose>();
+
+/** Where each edge label draws, stationed on its edge's route as the scene stations it: a spec's own pose is
+ *  only a placeholder at the origin. */
+function edgeLabelBoxes(specs: readonly FitNode[], world: ReadonlyMap<string, RectPose>): RectPose[] {
+  const labels = specs.filter((s) => diagramLabelOf(s) !== null);
+  if (labels.length === 0) return [];
+  const dep = specDeps(specs as readonly DiagramSpec[], world);
+  const out: RectPose[] = [];
+  for (const label of labels) {
+    const edge = dep(Array.isArray(label.dependsOn) ? label.dependsOn[0] : undefined);
+    if (edge === undefined) continue;
+    const ends = edge.node.dependsOn;
+    const path = edgePathOf(edge.node, Array.isArray(ends) ? ends.map(dep) : []);
+    const pose = path === null ? null : labelPoseOf(label as { pose: RectPose; data: unknown }, [{ ...edge, path }]);
+    if (pose !== null) out.push(pose);
+  }
+  return out;
+}
+
+/** The view `DiagramView` opens on: every node box, cluster box, route and label in view, never above
  *  `maxScale` (default 1) and never below `minScale`. `extra` is further bounds to take in, such as the
  *  pages'. Takes specs, or a scene's nodes at the poses they are drawn at. */
 export function fitDiagram(
-  specs: readonly { id?: string; kind: string; pose: unknown; data: unknown; parent?: string | null }[],
+  specs: readonly FitNode[],
   size: { width: number; height: number },
   fit: DiagramFit = {},
   extra?: Bounds,
@@ -64,18 +101,16 @@ export function fitDiagram(
   return fit.bounds === undefined ? view : clampView(view, fit.bounds, size);
 }
 
-/** The world rect a bounded diagram's view stays inside: every node box, cluster box and route
- *  point, and `extra`, with `padding` world units around them; `undefined` for an empty diagram. */
-export function diagramViewBounds(specs: readonly { id?: string; kind: string; pose: unknown; data: unknown; parent?: string | null }[], padding: number, extra?: Bounds): Bounds | undefined {
+/** The world rect a bounded diagram's view stays inside: everything {@link fitDiagram} frames, and `extra`,
+ *  with `padding` world units around them; `undefined` for an empty diagram. */
+export function diagramViewBounds(specs: readonly FitNode[], padding: number, extra?: Bounds): Bounds | undefined {
   const b = diagramBounds(specs, extra);
   return b === null ? undefined : growRect(b, padding);
 }
 
-type Node = { id?: string; kind: string; pose: unknown; data: unknown; parent?: string | null };
-
 /** `current()`'s nodes, which are already at world poses: a `parent` left on would fold the
  *  container's pose in again. */
-export const worldNodesOf = (current: () => readonly Node[]): Node[] => current().map((n) => ({ ...n, parent: null }));
+export const worldNodesOf = (current: () => readonly FitNode[]): FitNode[] => current().map((n) => ({ ...n, parent: null }));
 
 const IDENTITY: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const sameView = (a: View, b: View) =>
@@ -100,9 +135,9 @@ export interface DiagramFitting {
 
 export function useDiagramFit(args: {
   canvasRef: RefObject<SceneCanvasApi | null>;
-  specs: readonly { id?: string; kind: string; pose: unknown; data: unknown; parent?: string | null }[];
+  specs: readonly FitNode[];
   /** The nodes as they stand now, at the world poses they are drawn at; any `parent` is ignored. */
-  current: () => readonly { id?: string; kind: string; pose: unknown; data: unknown; parent?: string | null }[];
+  current: () => readonly FitNode[];
   controlled: boolean;
   size: { width: number; height: number };
   fit: DiagramFit;
@@ -115,17 +150,26 @@ export function useDiagramFit(args: {
   const { canvasRef, specs, controlled, size, fit, extra } = args;
   // A filling canvas is 0 × 0 until measured, and no box to fit into.
   const unsized = size.width === 0 || size.height === 0;
-  const defaultView = useMemo(
-    () => (controlled || unsized ? undefined : fitDiagram(specs, size, fit, extra)),
-    // A later `specs` is the refit check's to answer.
+  // The nodes as drawn, so a fit after a live layout run frames where they stand rather than where the specs put
+  // them; unclamped, so a later fit is keyed to the fit options and not the bounds.
+  const opening = useMemo(
+    () => (controlled || unsized ? undefined : fitDiagram(worldNodesOf(args.current), size, { ...fit, bounds: undefined }, extra)),
+    // A later `specs` is the refit check's to answer, and `current` reads the scene as it stands.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [controlled, unsized, size.width, size.height, fit.minScale, fit.maxScale, fit.anchor, fit.padding, extra],
   );
   // A later fit holds until the box or a fit option changes.
   const [later, setLater] = useState<{ view: View | undefined; over: View | undefined } | null>(null);
-  const target = later !== null && later.over === defaultView ? later.view : defaultView;
+  const chosen = later !== null && later.over === opening ? later.view : opening;
+  // Kept inside `fit.bounds` as they stand, as the canvas keeps its view, so the canvas's view stays the fit.
+  const { x: bx, y: by, width: bw, height: bh } = fit.bounds ?? {};
+  const inBounds = (view: View | undefined) => (view === undefined || fit.bounds === undefined ? view : clampView(view, fit.bounds, size));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const defaultView = useMemo(() => inBounds(opening), [opening, bx, by, bw, bh]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const target = useMemo(() => inBounds(chosen), [chosen, bx, by, bw, bh, size.width, size.height]);
   const fitted = useRef(target);
-  const opts = useLatest({ controlled, unsized, size, fit, extra, defaultView, current: args.current, refit: args.refit ?? 'overflow' });
+  const opts = useLatest({ controlled, unsized, size, fit, extra, opening, current: args.current, refit: args.refit ?? 'overflow' });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -143,7 +187,7 @@ export function useDiagramFit(args: {
       first.current = false;
       return;
     }
-    const { controlled: c, unsized: u, size: box, fit: f, extra: more, defaultView: over, refit } = opts.current;
+    const { controlled: c, unsized: u, size: box, fit: f, extra: more, opening: over, refit } = opts.current;
     const canvas = canvasRef.current;
     const bounds = diagramBounds(specs, more);
     if (c || u || canvas === null || bounds === null) return;
@@ -160,7 +204,7 @@ export function useDiagramFit(args: {
       defaultView,
       settle: (bounds?: Bounds) => {
         if (opts.current.controlled || opts.current.unsized) return;
-        setLater({ view: now(bounds), over: opts.current.defaultView });
+        setLater({ view: now(bounds), over: opts.current.opening });
       },
       fitNow: () => {
         const canvas = canvasRef.current;
@@ -180,8 +224,8 @@ export function useDiagramFit(args: {
  *  `settleBounds` takes in where the nodes stand now and returns the result, for the settle fit. */
 export function useDiagramViewBounds(
   bounded: boolean,
-  specs: readonly Node[],
-  current: () => readonly Node[],
+  specs: readonly FitNode[],
+  current: () => readonly FitNode[],
   padding: number,
   extra: Bounds | undefined,
 ): { viewBounds: Bounds | undefined; settleBounds: () => Bounds | undefined } {
