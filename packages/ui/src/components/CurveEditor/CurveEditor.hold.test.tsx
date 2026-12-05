@@ -11,6 +11,25 @@ const POINTS = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }, { x: 1, y: 1 }];
 const svg = () => document.querySelector<SVGSVGElement>('svg')! as unknown as HTMLElement;
 const anchors = () => [...document.querySelectorAll<HTMLElement>('[data-anchor-index][tabindex]')];
 
+const middle = () => document.querySelectorAll('[data-anchor-index]')[1]!;
+
+/** Each way the plot's points change: drag, key, context menu, and a press on the curve. */
+const curvePaths = {
+  'anchor drag': () => {
+    fireEvent.pointerDown(middle(), { clientX: 100, clientY: 50, pointerId: 1 });
+    fireEvent.pointerMove(document, { clientX: 120, clientY: 30, pointerId: 1 });
+    fireEvent.pointerUp(document, { clientX: 120, clientY: 30, pointerId: 1 });
+  },
+  'anchor arrow key': () => fireEvent.keyDown(middle(), { key: 'ArrowUp' }),
+  // At the anchor itself: jsdom lays nothing out, so a client point is a plot point, and the middle anchor sits at 100, 50.
+  'anchor context menu': () => fireEvent.contextMenu(middle(), { clientX: 100, clientY: 50 }),
+  // On the curve, where a press inserts a point: x 0.25 of the diagonal is plot point 50, 75.
+  'curve press': () => {
+    fireEvent.pointerDown(svg(), { clientX: 50, clientY: 75, pointerId: 2 });
+    fireEvent.pointerUp(document, { clientX: 50, clientY: 75, pointerId: 2 });
+  },
+};
+
 // Its anchors are a layer's marks, which the plot's own `aria-disabled` covers, so only the plot says the reason.
 describeHold('CurveEditor', (mount, own) => {
   const onInput = vi.fn();
@@ -19,16 +38,7 @@ describeHold('CurveEditor', (mount, own) => {
   return {
     targets: () => [svg(), ...anchors()],
     described: () => [svg()],
-    tryAll: () => {
-      const middle = document.querySelectorAll('[data-anchor-index]')[1]!;
-      fireEvent.pointerDown(middle, { clientX: 100, clientY: 50, pointerId: 1 });
-      fireEvent.pointerMove(document, { clientX: 120, clientY: 30, pointerId: 1 });
-      fireEvent.pointerUp(document, { clientX: 120, clientY: 30, pointerId: 1 });
-      fireEvent.keyDown(document.querySelectorAll('[data-anchor-index]')[1]!, { key: 'ArrowUp' });
-      fireEvent.contextMenu(document.querySelectorAll('[data-anchor-index]')[1]!, { clientX: 120, clientY: 30 });
-      fireEvent.pointerDown(svg(), { clientX: 60, clientY: 20, pointerId: 2 });
-      fireEvent.pointerUp(document, { clientX: 60, clientY: 20, pointerId: 2 });
-    },
+    paths: curvePaths,
     changed: () => onInput.mock.calls.length + onChange.mock.calls.length > 0,
   };
 }, { ariaHeld: false });
@@ -44,16 +54,7 @@ describeHold('LayeredCurveEditor', (mount, own) => {
   return {
     targets: () => [svg(), ...anchors()],
     described: () => [svg()],
-    tryAll: () => {
-      const middle = document.querySelectorAll('[data-anchor-index]')[1]!;
-      fireEvent.pointerDown(middle, { clientX: 100, clientY: 50, pointerId: 1 });
-      fireEvent.pointerMove(document, { clientX: 120, clientY: 30, pointerId: 1 });
-      fireEvent.pointerUp(document, { clientX: 120, clientY: 30, pointerId: 1 });
-      fireEvent.keyDown(document.querySelectorAll('[data-anchor-index]')[1]!, { key: 'ArrowUp' });
-      fireEvent.contextMenu(document.querySelectorAll('[data-anchor-index]')[1]!, { clientX: 120, clientY: 30 });
-      fireEvent.pointerDown(svg(), { clientX: 60, clientY: 20, pointerId: 2 });
-      fireEvent.pointerUp(document, { clientX: 60, clientY: 20, pointerId: 2 });
-    },
+    paths: curvePaths,
     changed: () => onChange.mock.calls.length > 0,
   };
 }, { ariaHeld: false });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { act, screen } from '@testing-library/react';
+import { act, cleanup, screen } from '@testing-library/react';
 import { renderWithIcons } from '../../../testing/withIcons';
 import type { ReactElement, ReactNode } from 'react';
 import { Disabled, ReadOnly, type HoldProps } from '..';
@@ -10,9 +10,10 @@ export interface HeldMount {
   targets(): HTMLElement[];
   /** Those that say the reason; default `targets()`. */
   described?(): HTMLElement[];
-  /** Every input path that would change the value: drags, key steps, presses, context-menu edits. */
-  tryAll(): void;
-  /** Whether any of them reached the control's callbacks. */
+  /** Every input path that would change the value, by name: drags, key steps, presses, context-menu edits. Unheld,
+   *  each one alone changes it. */
+  paths: Record<string, () => void>;
+  /** Whether any input reached the control's callbacks. */
   changed(): boolean;
 }
 
@@ -32,6 +33,10 @@ function run(subject: HoldSubject, wrap: (node: ReactNode) => ReactNode, own: Ho
 
 const bare = (n: ReactNode) => n;
 
+function tryAll(m: HeldMount): void {
+  for (const path of Object.values(m.paths)) path();
+}
+
 /**
  * The cases every held control answers alike: an unheld one takes every input; disabled with no reason refuses them
  * and leaves the tab order; disabled for a reason, or read-only, refuses them, stays reachable, and says why; and
@@ -45,25 +50,31 @@ export function describeHold(
   { ariaHeld = true, readonlyRole = true }: { ariaHeld?: boolean; readonlyRole?: boolean } = {},
 ): void {
   describe(`${name} held`, () => {
-    it('unheld, takes its input and is reachable', () => {
-      const m = run(subject, bare);
-      expect(m.targets().length).toBeGreaterThan(0);
-      expect(m.targets().some(reachable)).toBe(true);
-      for (const t of m.targets()) expect(t.hasAttribute('aria-disabled')).toBe(false);
-      m.tryAll();
-      expect(m.changed()).toBe(true);
+    it('unheld, is reachable and takes its input by each path alone', () => {
+      const first = run(subject, bare);
+      expect(first.targets().length).toBeGreaterThan(0);
+      expect(first.targets().some(reachable)).toBe(true);
+      for (const t of first.targets()) expect(t.hasAttribute('aria-disabled')).toBe(false);
+      const names = Object.keys(first.paths);
+      expect(names.length).toBeGreaterThan(0);
+      for (const name of names) {
+        cleanup();
+        const m = run(subject, bare);
+        m.paths[name]!();
+        expect(m.changed(), `the ${name} path changed nothing`).toBe(true);
+      }
     });
 
     it('disabled with no reason refuses its input and leaves the tab order', () => {
       const m = run(subject, bare, { disabled: true });
-      m.tryAll();
+      tryAll(m);
       expect(m.changed()).toBe(false);
       for (const t of m.targets()) expect(reachable(t)).toBe(false);
     });
 
     it('disabled for a reason refuses its input, stays reachable, and says why', () => {
       const m = run(subject, bare, { disabled: true, disabledReason: 'Nothing selected' });
-      m.tryAll();
+      tryAll(m);
       expect(m.changed()).toBe(false);
       if (ariaHeld) for (const t of m.targets()) expect(t.getAttribute('aria-disabled')).toBe('true');
       expect(m.targets().some(reachable)).toBe(true);
@@ -75,7 +86,7 @@ export function describeHold(
 
     it('read-only refuses its input, stays reachable, and says why', () => {
       const m = run(subject, (n) => <ReadOnly reason="Shared">{n}</ReadOnly>);
-      m.tryAll();
+      tryAll(m);
       expect(m.changed()).toBe(false);
       expect(m.targets().some(reachable)).toBe(true);
       if (!readonlyRole) for (const t of m.targets()) expect(t.hasAttribute('aria-readonly')).toBe(false);
@@ -85,7 +96,7 @@ export function describeHold(
 
     it('nested scopes hold it, the nearest reason wins, and disabled={false} adds nothing', () => {
       const m = run(subject, (n) => <Disabled reason="Locked"><Disabled reason="Busy">{n}</Disabled></Disabled>, { disabled: false });
-      m.tryAll();
+      tryAll(m);
       expect(m.changed()).toBe(false);
       for (const t of m.described?.() ?? m.targets()) expect(t).toHaveAccessibleDescription('Busy');
     });

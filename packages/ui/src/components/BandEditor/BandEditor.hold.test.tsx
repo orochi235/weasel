@@ -31,15 +31,17 @@ const subject = (targets: () => HTMLElement[], described: () => HTMLElement[]): 
   return {
     targets,
     described,
-    tryAll: () => {
-      drag(seams()[0]!, 80, 120);
-      fireEvent.keyDown(seams()[0]!, { key: 'ArrowRight' });
-      drag(bodies()[1]!, 160, 200);
-      drag(edges()[1]!, 400, 360);
-      fireEvent.keyDown(edges()[0]!, { key: 'ArrowRight' });
-      fireEvent.pointerDown(document.querySelector('[data-band-ruler]')!, { clientX: 40, clientY: 5, button: 0 });
-      fireEvent.contextMenu(bodies()[1]!);
-      for (const key of ['s', 'l', 'x']) fireEvent.keyDown(bodies()[1]!, { key });
+    paths: {
+      'seam drag': () => drag(seams()[0]!, 80, 120),
+      'seam arrow key': () => fireEvent.keyDown(seams()[0]!, { key: 'ArrowRight' }),
+      'band drag': () => drag(bodies()[1]!, 160, 200),
+      'edge drag': () => drag(edges()[1]!, 400, 360),
+      'edge arrow key': () => fireEvent.keyDown(edges()[0]!, { key: 'ArrowRight' }),
+      'ruler press': () => fireEvent.pointerDown(document.querySelector('[data-band-ruler]')!, { clientX: 40, clientY: 5, button: 0 }),
+      'band context menu': () => fireEvent.contextMenu(bodies()[1]!),
+      'split key': () => fireEvent.keyDown(bodies()[1]!, { key: 's' }),
+      'l key': () => fireEvent.keyDown(bodies()[1]!, { key: 'l' }),
+      'x key': () => fireEvent.keyDown(bodies()[1]!, { key: 'x' }),
     },
     changed: () => Object.values(calls).some((f) => f.mock.calls.length > 0),
   };

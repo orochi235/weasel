@@ -17,12 +17,11 @@ describeHold('SwatchStrip', (mount, own) => {
   mount(<SwatchStrip store={store} palettes={[WARM]} onSelect={onSelect} onAltSelect={onAltSelect} {...own} />);
   return {
     targets: () => screen.getAllByRole('button'),
-    tryAll: () => {
-      for (const name of ['Orange', '#00ff00']) {
-        const swatch = screen.getByRole('button', { name });
-        fireEvent.click(swatch);
-        fireEvent.contextMenu(swatch);
-      }
+    paths: {
+      'palette click': () => fireEvent.click(screen.getByRole('button', { name: 'Orange' })),
+      'palette context menu': () => fireEvent.contextMenu(screen.getByRole('button', { name: 'Orange' })),
+      'recent click': () => fireEvent.click(screen.getByRole('button', { name: '#00ff00' })),
+      'recent context menu': () => fireEvent.contextMenu(screen.getByRole('button', { name: '#00ff00' })),
     },
     changed: () => onSelect.mock.calls.length + onAltSelect.mock.calls.length > 0 || store.get()[0] !== '#00ff00ff',
   };
