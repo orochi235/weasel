@@ -48,7 +48,7 @@ export interface TileBake {
   readonly size: number;
   /** Draw `commands`, in the tile's texel space, over what is there. False once the context was lost. */
   draw(commands: readonly DrawCommand[]): boolean;
-  /** Keep what was drawn as a tile, or null where the context was lost. Ends the bake. */
+  /** Keep what was drawn as a tile, or null where the context was lost. Ends the bake, though it throws. */
   finish(): TileTexture | null;
   /** End the bake and free what it holds. Idempotent. */
   cancel(): void;
@@ -127,9 +127,11 @@ export class BakedTiles implements RendererTiles {
         return true;
       },
       finish: () => {
-        const tile = live() ? this.textures.keep(size, scratch) : null;
-        cancel();
-        return tile;
+        try {
+          return live() ? this.textures.keep(size, scratch) : null;
+        } finally {
+          cancel();
+        }
       },
       cancel,
     };
