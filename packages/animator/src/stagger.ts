@@ -349,8 +349,7 @@ function makeBuilder<TItem>(
           restThreshold: opts.restThreshold,
         };
         if (target) return animator.spring({ ...shared, target });
-        const { interpolate } = opts as StaggerSpringOptions<unknown, TItem>;
-        return animator.spring({ ...shared, interpolate } as SpringOptions<unknown>);
+        return animator.spring(shared as SpringOptions<unknown>);
       })) as StaggerBuilder<TItem>['spring'],
   };
 }
