@@ -1,6 +1,6 @@
 /** Where cubic segments cross one another, as a parameter on each. */
-import { boxesIntersect } from '../box';
 import { cubicEvalAt } from '../curve';
+import { boxPairs } from './boxPairs';
 import type { CubicSegment } from './cubicContours';
 
 type Pt = [number, number];
@@ -26,21 +26,18 @@ export function crossingsAmong(segs: readonly CubicSegment[]): CubicCrossing[] {
   const flat = segs.map((s) => flatten(s));
   const boxes = flat.map(boxOf);
   const out: CubicCrossing[] = [];
-  for (let a = 0; a < segs.length; a++) {
-    for (let b = a + 1; b < segs.length; b++) {
-      if (!boxesIntersect(boxes[a]!, boxes[b]!)) continue;
-      const pa = flat[a]!,
-        pb = flat[b]!;
-      for (let i = 0; i + 1 < pa.length; i++) {
-        for (let j = 0; j + 1 < pb.length; j++) {
-          const hit = linesCross(pa[i]!, pa[i + 1]!, pb[j]!, pb[j + 1]!);
-          if (hit === null) continue;
-          const guess: Pt = [(i + hit[0]) / (pa.length - 1), (j + hit[1]) / (pb.length - 1)];
-          const [s, t] = segs[a]!.line && segs[b]!.line ? guess : refine(segs[a]!.c, segs[b]!.c, guess);
-          if (atEnd(s) && atEnd(t)) continue;
-          if (out.some((x) => x.a === a && x.b === b && Math.abs(x.s - s) < 1e-6 && Math.abs(x.t - t) < 1e-6)) continue;
-          out.push({ a, b, s, t });
-        }
+  for (const [a, b] of boxPairs(boxes)) {
+    const pa = flat[a]!,
+      pb = flat[b]!;
+    for (let i = 0; i + 1 < pa.length; i++) {
+      for (let j = 0; j + 1 < pb.length; j++) {
+        const hit = linesCross(pa[i]!, pa[i + 1]!, pb[j]!, pb[j + 1]!);
+        if (hit === null) continue;
+        const guess: Pt = [(i + hit[0]) / (pa.length - 1), (j + hit[1]) / (pb.length - 1)];
+        const [s, t] = segs[a]!.line && segs[b]!.line ? guess : refine(segs[a]!.c, segs[b]!.c, guess);
+        if (atEnd(s) && atEnd(t)) continue;
+        if (out.some((x) => x.a === a && x.b === b && Math.abs(x.s - s) < 1e-6 && Math.abs(x.t - t) < 1e-6)) continue;
+        out.push({ a, b, s, t });
       }
     }
   }
