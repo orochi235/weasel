@@ -193,7 +193,7 @@ describe('a drag that changes which marks the plot draws', () => {
     const previewed = new Set(drag.previewIds!());
     const data = new Map([...before].map((id) => [id, drag.previewData!(id) as PlotSceneData & { text?: string; path?: unknown; fill?: unknown }]));
     drag.onEnd!(ctx(at), 'commit');
-    const after = new Set(scene.childrenOf('p' as NodeId) as string[]);
+    const after = new Set<string>(scene.childrenOf('p' as NodeId));
     const dropped = [...before].filter((id) => !after.has(id));
     expect(dropped.length).toBeGreaterThan(0);
     for (const id of dropped) {
