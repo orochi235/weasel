@@ -186,6 +186,19 @@ describe('Scene — replaying an entry whose node an untracked edit took', () =>
     expect(scene.childrenOf(B)).toEqual([A]);
   });
 
+  it('skips redoing a removal of a node an untracked edit gave a dependent', () => {
+    const { scene, add } = makeScene();
+    add('a');
+    add('b');
+    scene.remove(A);
+    scene.undo();
+    scene.untracked(() => scene.setDependsOn(B, [A]));
+
+    expect(scene.redo()).toBe(true);
+    expect(scene.get(A)).toBeDefined();
+    expect(scene.get(B)!.dependsOn).toEqual([A]);
+  });
+
   it('does not undo an add out from under children an untracked edit gave it', () => {
     const { scene, spec, add } = makeScene();
     add('g', 'group');
@@ -314,6 +327,32 @@ describe('Scene — replaying an entry whose layer an untracked edit took', () =
     expect(layers()).toEqual(['default', 'M', 'M']);
     scene.redo();
     expect(layers()).toEqual(['L', 'L', 'L']);
+  });
+
+  it('skips undoing a removal whose child an untracked layer move put below its parent', () => {
+    const { scene } = layered();
+    scene.addLayer({ id: 'L', name: 'L' });
+    scene.add({ id: G, kind: 'group', layer: 'default', pose: { ...POSE }, data: { label: 'g' } });
+    scene.add({ id: A, kind: 'mark', layer: 'L', pose: { ...POSE }, data: { label: 'a' }, parent: G });
+    scene.remove(G);
+    scene.untracked(() => scene.moveLayer('L', 0));
+
+    expect(scene.undo()).toBe(true);
+    expect(scene.get(G)).toBeUndefined();
+    expect(scene.get(A)).toBeUndefined();
+  });
+
+  it('skips undoing a layer move that would put a child below its parent', () => {
+    const { scene } = layered();
+    scene.addLayer({ id: 'L', name: 'L' });
+    scene.moveLayer('L', 0);
+    scene.untracked(() => {
+      scene.add({ id: G, kind: 'group', layer: 'L', pose: { ...POSE }, data: { label: 'g' } });
+      scene.add({ id: A, kind: 'mark', layer: 'default', pose: { ...POSE }, data: { label: 'a' }, parent: G });
+    });
+
+    expect(scene.undo()).toBe(true);
+    expect(scene.layers.map((l) => l.id)).toEqual(['L', 'default']);
   });
 
   it('removes the layer an entry names, not the one an untracked move put at its old index', () => {

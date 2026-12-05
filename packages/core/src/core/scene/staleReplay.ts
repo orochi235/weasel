@@ -51,6 +51,24 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
     for (let at: NodeId | null = parent; at !== null; at = nodes.get(at)?.parent ?? null) if (at === id) return false;
     return true;
   };
+  /** Whether a live node outside `taken` depends on one inside it: removing them would leave it pointing at none. */
+  const dependedOn = (taken: ReadonlySet<NodeId>): boolean => {
+    for (const n of nodes.values()) {
+      if (!taken.has(n.id) && Array.isArray(n.dependsOn) && n.dependsOn.some((d: NodeId) => taken.has(d))) return true;
+    }
+    return false;
+  };
+  /** Whether placing `layer` at `index` keeps every child on a layer no lower than its parent's. */
+  const keepsChildrenAbove = (layer: TLayer, index: number): boolean => {
+    const order = [...layers.keys()].sort((a, b) => layers.get(a)! - layers.get(b)!).filter((l) => l !== layer);
+    order.splice(index, 0, layer);
+    const place = new Map(order.map((l, i) => [l, i]));
+    for (const n of nodes.values()) {
+      const parent = n.parent === null ? undefined : nodes.get(n.parent);
+      if (parent && place.get(n.layer)! < place.get(parent.layer)!) return false;
+    }
+    return true;
+  };
   const childless = (id: NodeId, within?: ReadonlySet<NodeId>): boolean => {
     const node = nodes.get(id);
     return node === undefined || !hasChildren(node) || node.children.every((c) => within?.has(c) === true);
@@ -67,9 +85,15 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
         if (!forward) {
           if (p.nodes.some((n) => nodes.has(n.id) || !layers.has(n.layer))) return true;
           const layerOf = new Map(p.nodes.map((n) => [n.id, n.layer]));
-          return !p.detached.every((d) => fits(d.id, layerOf.get(d.id)!, d.parent));
+          if (!p.detached.every((d) => fits(d.id, layerOf.get(d.id)!, d.parent))) return true;
+          // The restored subtree's own pairs: an untracked layer move can have put a child's layer under its parent's.
+          return p.nodes.some((n) => {
+            const parentLayer = n.parent === null ? undefined : layerOf.get(n.parent);
+            return parentLayer !== undefined && layers.get(n.layer)! < layers.get(parentLayer)!;
+          });
         }
         const taken = new Set(p.nodes.map((n) => n.id));
+        if (dependedOn(taken)) return true;
         const roots = new Set(p.detached.map((d) => d.id));
         // Only the detached roots leave a parent's children; an inner node moved out would be left listed there.
         return !p.nodes.every((n) => {
@@ -95,8 +119,11 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
       case 'kit:setLayerLocked':
       case 'kit:setLayerParallax':
       case 'kit:renameLayer':
-      case 'kit:moveLayer':
         return !layers.has((payload as { layer: TLayer }).layer);
+      case 'kit:moveLayer': {
+        const p = payload as { layer: TLayer; from: number; to: number };
+        return !layers.has(p.layer) || !keepsChildrenAbove(p.layer, forward ? p.to : p.from);
+      }
       case 'kit:addLayer':
       case 'kit:removeLayer': {
         const { id } = (payload as { record: { id: TLayer } }).record;
