@@ -589,6 +589,13 @@ only story runner in the repo.
   into that entry. A fix was tried and reverted on `inline-spot-fixes-2` because it breaks that test. Decide which
   rule holds; then fix or rule D7 dismissed in skulkr.
 
+- **(P3) [design] The lab header's shortcuts do nothing while a story's iframe has focus** (scour
+  forge.shell.part1_4 D10). Key events stay in the frame's document, so ⌘I (Info) and every other header item's
+  `keys` miss once a click lands in an isolated story; forge's frame protocol (`protocol/messages.ts`) carries no
+  keys. Fixing it means the frame posting the modified keydowns it does not handle to the shell, which runs them
+  through the header's bindings, without stealing keys a story binds itself. Closes when ⌘I opens Info with an
+  isolated story focused, proven by a browser test.
+
 - **(P3) [waiting] What holds `fseventsd` when macOS file events stop arriving is not known.** Measured
   2026-10-13 with `fseventsd` at 98% CPU and 2.6 GB: a write in a temp directory reached neither
   `fs.watch` on that directory nor the `fsevents` module in 12 seconds, while a watch on the file
