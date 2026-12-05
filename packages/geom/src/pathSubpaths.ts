@@ -7,7 +7,7 @@ import { DEFAULT_FLATTEN_TOLERANCE, flattenCubic, flattenQuadratic } from './fla
 import { fillsOpenSubpaths } from './openFill';
 import type { PolygonPath } from './path';
 import { resolveCorners } from './paths/corners';
-import { worldCoords } from './paths/pathOrigin';
+import { originOf, worldCoords } from './paths/pathOrigin';
 import { createPart } from '@weasel-js/registry';
 
 /**
@@ -75,7 +75,7 @@ function flatten(path: PolygonPath, tolerance: number): FlatSubpaths {
       default:
         throw new Error(`pathHitTest: unknown command ${cmd}`);
     }
-  });
+  }, originOf(drawn));
   if (sub.length >= 4) open.push(sub);
   return { closed, open };
 }

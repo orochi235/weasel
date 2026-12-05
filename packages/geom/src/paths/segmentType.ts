@@ -36,7 +36,8 @@ export function segmentsBetweenAnchors(set: AnchorSet, flatIndexes: Iterable<num
     const n = set.anchors[sub].length;
     const count = set.closed[sub] ? n : n - 1;
     for (let i = 0; i < count; i++) {
-      if (idxs.has(i) && idxs.has((i + 1) % n)) out.push({ sub, segIdx: i });
+      // A closed moveto with one anchor counts a segment it has no edge for.
+      if (idxs.has(i) && idxs.has((i + 1) % n) && segmentEnds(set.anchors, set.closed, sub, i)) out.push({ sub, segIdx: i });
     }
   }
   return out;

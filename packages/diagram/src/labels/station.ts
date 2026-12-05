@@ -5,7 +5,7 @@
  */
 import { pointAlongPath, type Path, type Vec2 } from '@weasel-js/core/math';
 import {
-  PATH_C, PATH_L, PATH_Q, forEachSegment, measurePath, nearestOnCubic, nearestOnSegment, nearestOnQuadratic, worldCoords,
+  PATH_C, PATH_L, PATH_Q, forEachSegment, measurePath, nearestOnCubic, nearestOnSegment, nearestOnQuadratic, originOf, worldCoords,
   type CurveNearest,
 } from '@weasel-js/geom';
 import type { DiagramLabel, LabelSpot } from '../labelTrait';
@@ -51,7 +51,7 @@ function segmentStations(path: Path, near: Vec2): { point: Vec2; tangent: Vec2; 
     const len = Math.hypot(d.x, d.y);
     if (len === 0) return;
     out.push({ point: { x: hit.x, y: hit.y }, tangent: { x: d.x / len, y: d.y / len }, distance: hit.distance });
-  });
+  }, originOf(path));
   return out;
 }
 

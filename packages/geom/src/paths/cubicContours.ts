@@ -9,7 +9,7 @@ import { forEachSegment, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../comma
 import type { Path, PolygonPath } from '../path';
 import { PathBuilder } from './builder';
 import { resolveCorners } from './corners';
-import { worldCoords } from './pathOrigin';
+import { originOf, worldCoords } from './pathOrigin';
 
 /** One cubic segment, `[x0, y0, x1, y1, x2, y2, x3, y3]`, and whether it was
  *  drawn straight. A straight one keeps its controls at its thirds, so it
@@ -117,7 +117,7 @@ export function pathToCubicContours(path: Path, opts: CubicContoursOptions = {})
         finish(true, px, py);
         break;
     }
-  });
+  }, originOf(drawn));
   const tail = current as CubicContour | null;
   if (tail !== null) {
     const last = tail.segs.at(-1);

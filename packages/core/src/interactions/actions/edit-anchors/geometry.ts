@@ -91,7 +91,7 @@ export function enumerateAnchors(path: PolygonPath): PathAnchor[] {
       default:
         throw new Error(`enumerateAnchors: unknown command ${cmd}`);
     }
-  });
+  }, originOf(path));
   return anchors;
 }
 

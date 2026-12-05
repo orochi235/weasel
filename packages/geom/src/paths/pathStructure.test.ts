@@ -87,3 +87,15 @@ describe('directionMarks', () => {
     expect(mark.dy).toBeCloseTo(Math.SQRT1_2);
   });
 });
+
+describe('reverseSubpaths on a one-anchor loop', () => {
+  it("turns a closed loop of one anchor by trading its handles", () => {
+    const set = { anchors: [[{ x: 0, y: 0, outHandle: { x: 20, y: 0 }, inHandle: { x: 0, y: 20 } }] as PenAnchor[]], closed: [true] };
+    expect(reverseSubpaths(set)).toBe(true);
+    expect(set.anchors[0]).toEqual([{ x: 0, y: 0, inHandle: { x: 20, y: 0 }, outHandle: { x: 0, y: 20 } }]);
+  });
+
+  it('leaves a lone anchor with no handle alone', () => {
+    expect(reverseSubpaths({ anchors: [[{ x: 0, y: 0 }]], closed: [true] })).toBe(false);
+  });
+});

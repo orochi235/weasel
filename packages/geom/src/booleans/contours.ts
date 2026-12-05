@@ -7,7 +7,7 @@ import type { Point } from '../paths/cubicMath';
 import { EPS } from '../scalar';
 import { fillsOpenSubpaths } from '../openFill';
 import { resolveCorners } from '../paths/corners';
-import { worldCoords } from '../paths/pathOrigin';
+import { originOf, worldCoords } from '../paths/pathOrigin';
 import { type Contour, evalSeg, derivSeg, reverseContour, sideCoeffs, signChanges } from './contourSegments';
 
 /** The contours a fill of `path` covers: an open subpath closes implicitly
@@ -37,7 +37,8 @@ export function parseSubpaths(given: Path, implicitClose = true): Subpath[] {
   }
   const out: Subpath[] = [];
   let cur: Contour = [];
-  let start: Point = { x: 0, y: 0 };
+  // A subpath that opens without an `M` starts at the origin, as it is drawn.
+  let start: Point = { ...originOf(path) };
   let pen: Point = start;
   const finish = (closed: boolean) => {
     if (cur.length > 0 && (closed || implicitClose) && (pen.x !== start.x || pen.y !== start.y)) {

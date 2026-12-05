@@ -13,7 +13,7 @@ import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, forEachSegment } from '../comma
 import { nearestOnCubic, nearestOnSegment } from '../nearest';
 import type { Path, PolygonPath } from '../path';
 import { PathBuilder } from './builder';
-import { worldCoords } from './pathOrigin';
+import { originOf, worldCoords } from './pathOrigin';
 import { lerp } from '../scalar';
 import { compactCorners, cornerSpecAt, withoutCorners, type CornerSpec } from './cornerSpec';
 import { flatAnchorIndices } from './cornerCarry';
@@ -115,7 +115,7 @@ export function decodeAnchors(
       default:
         throw new Error(`pathToAnchors: unknown command ${cmd}`);
     }
-  });
+  }, originOf(path));
   if (current) { anchors.push(current); closed.push(false); }
   if (path.corners) {
     let flat = 0;

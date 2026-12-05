@@ -8,6 +8,7 @@ import {
   PATH_Z,
   type Path,
   resolveCorners,
+  originOf,
   worldCoords,
 } from '@weasel-js/geom';
 import type { ContentStream } from './content';
@@ -51,7 +52,7 @@ export function pathOps(out: ContentStream, path: Path, which: 'all' | 'closed')
       cur.closed = true;
       cur = undefined;
     }
-  });
+  }, originOf(resolved));
   for (const c of contours) {
     if (which === 'closed' && !c.closed) continue;
     for (const [op, args] of c.ops) out.op(op, ...args);
