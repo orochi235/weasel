@@ -147,6 +147,14 @@ describe('scene.changesSince', () => {
     expect(touchedBy(s, () => bumpNodeMemoGeneration())).toBe('unknown');
   });
 
+  it('names nothing for a layer renamed, or a layer added or taken away empty', () => {
+    const s = makeScene();
+    mark(s);
+    expect(touchedBy(s, () => s.addLayer({ id: 'extra' as Layer, name: 'extra' }))).toEqual([]);
+    expect(touchedBy(s, () => s.renameLayer('extra' as Layer, 'beds'))).toEqual([]);
+    expect(touchedBy(s, () => s.removeLayer('extra' as Layer))).toEqual([]);
+  });
+
   it('answers unknown to a reader the journal no longer reaches back to', () => {
     const s = makeScene();
     const a = mark(s);

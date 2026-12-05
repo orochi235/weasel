@@ -96,8 +96,20 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
       case 'kit:setLayer':
         journal.note(p.id as NodeId, TOUCH_CONTENT | TOUCH_ORDER);
         return;
+      // A layer's visibility, lock, parallax or place reaches every node on it, and the render order: start over.
+      case 'kit:setLayerVisible':
+      case 'kit:setLayerLocked':
+      case 'kit:setLayerParallax':
+      case 'kit:moveLayer':
+        journal.reset();
+        return;
+      // A name, or a layer added or taken away empty, changes no node's paint, pose or box.
+      case 'kit:renameLayer':
+      case 'kit:addLayer':
+      case 'kit:removeLayer':
+        return;
       default:
-        // A layer's own record: its visibility, parallax, place or name.
+        // One node's own field: its pose, data, a declared field or a flag.
         if (typeof p.id === 'string') journal.note(p.id as NodeId, TOUCH_CONTENT);
         else journal.reset();
     }
