@@ -10,9 +10,9 @@ const INDEX: IndexEntry[] = [
   { id: 'ui-slider--basic', title: 'ui/Slider', name: 'Basic', exportName: 'Basic', file: '/x/Slider.stories.tsx' },
 ];
 
-function labFocused(instrumentName: string, focusedTrialId = 't1') {
+function labFocused(instrumentName: string, focusedTrialId = 't1', instruments: readonly object[] = []) {
   return {
-    instruments: [],
+    instruments,
     trials: [
       { id: 't1', instrumentName, config: {} },
       { id: 't2', instrumentName, config: { max: 3 } },
@@ -48,5 +48,16 @@ describe('issuesSection', () => {
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
     rerender(<LabContext.Provider value={labFocused('ui-slider--basic', 't2')}>{body}</LabContext.Provider>);
     expect(screen.queryByLabelText('Title')).toBeNull();
+  });
+
+  it('points a report at the mark tools only on a trial that takes marks', () => {
+    const body = sectionBody();
+    const marked = [{ name: 'ui-slider--basic', annotations: {} }];
+    const { rerender } = renderWithIcons(<LabContext.Provider value={labFocused('ui-slider--basic')}>{body}</LabContext.Provider>);
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    expect(screen.queryByText(/mark tools/)).toBeNull();
+    expect(screen.getByText('Take a screenshot of the trial to paste.')).toBeTruthy();
+    rerender(<LabContext.Provider value={labFocused('ui-slider--basic', 't1', marked)}>{body}</LabContext.Provider>);
+    expect(screen.getByText(/mark tools/)).toBeTruthy();
   });
 });

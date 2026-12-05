@@ -20,6 +20,8 @@ export interface IssuesPanelProps {
   listNote?: string;
   /** Where the rest of the open issues are, when `issues` holds only some of them. */
   moreHref?: string;
+  /** Whether the trial reported on takes marks, so a report can point at its mark tools. */
+  marks?: boolean;
   /**
    * Absent, the Report button stays disabled. Returns the address it could not open when the browser blocked it, and
    * the form stays open with its draft and a link to that address.
@@ -74,12 +76,12 @@ function IssueList({ component, issues, note, moreHref }: IssueListProps) {
   );
 }
 
-interface ReportFormProps extends Pick<IssuesPanelProps, 'component' | 'storyId' | 'onReport'> {
+interface ReportFormProps extends Pick<IssuesPanelProps, 'component' | 'storyId' | 'onReport' | 'marks'> {
   onClose: () => void;
 }
 
 /** The open report. The lab shows its marks while it is open, so the trial can be marked up for the screenshot. */
-function ReportForm({ component, storyId, onReport, onClose }: ReportFormProps) {
+function ReportForm({ component, storyId, onReport, marks = false, onClose }: ReportFormProps) {
   useHoldMarks(true);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -95,7 +97,11 @@ function ReportForm({ component, storyId, onReport, onClose }: ReportFormProps) 
   return (
     <form className="fg-issues__group" aria-label="Report an issue" onSubmit={submit}>
       <h3 className="fg-issues__heading">Report</h3>
-      <p className="fg-issues__note">Draw on the trial with the rail’s mark tools, then take the screenshot to paste.</p>
+      <p className="fg-issues__note">
+        {marks
+          ? 'Draw on the trial with the rail’s mark tools, then take the screenshot to paste.'
+          : 'Take a screenshot of the trial to paste.'}
+      </p>
       <Input label="Title" value={title} onChange={setTitle} />
       <TextArea label="Description" value={body} onChange={setBody} placeholder="What did you expect, and what happened?" />
       <div className="fg-issues__actions">
@@ -120,7 +126,7 @@ function ReportForm({ component, storyId, onReport, onClose }: ReportFormProps) 
 }
 
 /** A component's open issues, and a report to open against it. */
-export function IssuesPanel({ component, storyId, issues, listNote, moreHref, onReport }: IssuesPanelProps) {
+export function IssuesPanel({ component, storyId, issues, listNote, moreHref, marks, onReport }: IssuesPanelProps) {
   const [reporting, setReporting] = useState(false);
   return (
     <div className="fg-issues">
@@ -137,6 +143,7 @@ export function IssuesPanel({ component, storyId, issues, listNote, moreHref, on
         <ReportForm
           component={component}
           storyId={storyId}
+          {...(marks === undefined ? {} : { marks })}
           {...(onReport ? { onReport } : {})}
           onClose={() => setReporting(false)}
         />

@@ -30,11 +30,14 @@ export function TrackedIssues({
   storyId,
   trialId,
   component,
+  marks = false,
 }: {
   base: string;
   storyId: string;
   trialId: string;
   component: string;
+  /** Whether the trial takes marks. */
+  marks?: boolean;
 }) {
   const lab = useLabContext();
   const labGlobals = useContext(StoryGlobalsContext);
@@ -77,6 +80,7 @@ export function TrackedIssues({
     <IssuesPanel
       key={trialId}
       component={component}
+      marks={marks}
       storyId={storyId}
       {...('issues' in listing
         ? { issues: listing.issues, ...(listing.more ? { moreHref: listing.more } : {}) }
