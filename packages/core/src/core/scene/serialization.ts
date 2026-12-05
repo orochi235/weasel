@@ -162,7 +162,8 @@ function upgradedSave<TData, TLayer extends string, TPose>(
   json: SavedScene<TData, TLayer, TPose>,
   registry: Pick<SceneRegistry<TPose, TData, TLayer>, 'upgrades'>,
 ): SavedScene<TData, TLayer, TPose> {
-  const upgrades = Object.values(registry.upgrades ?? {});
+  const byKey = registry.upgrades ?? {};
+  const upgrades = Object.keys(byKey).sort().map((key) => byKey[key]!);
   if (upgrades.length === 0) return json;
   const nodes = (json.nodes as readonly SavedNode[]).map((n) => upgrades.reduce((node, up) => up(node), n));
   const out = { ...json, nodes } as unknown as SavedScene<TData, TLayer, TPose>;
