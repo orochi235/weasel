@@ -68,11 +68,32 @@ export function loadChartSession(): ChartFile {
  *  saved beside, so one beside a chart that loads rebuilt, or that cannot be read, is dropped. */
 export const CHART_SESSION = { sceneKey: CHART_SCENE_KEY, historyKey: CHART_HISTORY_KEY } as const;
 
+const latestChartLoad = new WeakMap<ChartScene, symbol>();
+
+export async function loadLatestChart<T, R>(
+  scene: ChartScene, read: () => Promise<T>, apply: (loaded: T) => R,
+): Promise<R | undefined> {
+  const selection = Symbol();
+  latestChartLoad.set(scene, selection);
+
+  let loaded: T;
+  try {
+    loaded = await read();
+  } catch (error) {
+    if (latestChartLoad.get(scene) === selection) throw error;
+    return undefined;
+  }
+  if (latestChartLoad.get(scene) !== selection) return undefined;
+  return apply(loaded);
+}
+
 /** Replaces everything in the chart, nodes, pages and document values, with `file`, as one undo entry. */
 export function replaceChart(scene: ChartScene, file: ChartFile, label: string): void {
   scene.batch(label, () => {
-    scene.unlocked(() => scene.removeMany([...scene.roots]));
-    for (const spec of file.specs) scene.add(spec);
+    scene.unlocked(() => {
+      scene.removeMany([...scene.roots]);
+      for (const spec of file.specs) scene.add(spec);
+    });
     replaceDoc(scene, file.doc);
   });
 }

@@ -4719,3 +4719,9 @@ Calls the lanes made without a ruling:
   every value it takes; an `oklab()`, `oklch()` or `color()` value, or one whose channels fall between 8-bit steps,
   makes it a `string` leaf, and a pinned value of that kind reads as no hex. Alpha may still round to its nearest
   byte, so the built-in theme's `rgba(…, 0.18)` tokens stay color leaves. Rejecting those too was the alternative.
+
+## Audit round 205 (2026-12-04): chart file selection
+
+- 2026-12-04 (the fixer's call): File › Open and File › Import share the latest file selection for a chart.
+  Canceling a picker leaves the pending selection in place. A superseded read is discarded even if the
+  newest selection fails, and only the newest selection can report a read failure.
