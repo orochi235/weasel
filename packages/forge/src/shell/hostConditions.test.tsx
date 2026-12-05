@@ -56,4 +56,18 @@ describe('applyGlobalsTo', () => {
     expect(() => applyGlobalsTo(host, 'h', {}, setup)).toThrow('half a theme');
     expect(globalsCss()).toEqual([]);
   });
+
+  it('runs what the setup handed its target to undo once the application is removed', () => {
+    const host = document.createElement('div');
+    const setup: FrameSetup = {
+      applyGlobals: (_globals, target) => {
+        target.root.dataset.mode = 'dark';
+        target.onDispose(() => delete target.root.dataset.mode);
+      },
+    };
+    const remove = applyGlobalsTo(host, 'h', {}, setup);
+    expect(host.dataset.mode).toBe('dark');
+    remove();
+    expect(host.dataset.mode).toBeUndefined();
+  });
 });

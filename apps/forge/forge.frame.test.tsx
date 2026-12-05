@@ -20,3 +20,18 @@ describe('the labkit frame decorator', () => {
     expect(screen.getByText('the story').closest('.lk-root')).not.toBeNull();
   });
 });
+
+describe('the frame config’s applyGlobals', () => {
+  it('takes its theme back off a host once forge disposes the host’s target', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const undos: (() => void)[] = [];
+    const target = { root, scope: '#host', style: () => {}, onDispose: (undo: () => void) => undos.push(undo) };
+    setup.applyGlobals!({ theme: 'win9x', density: 'compact', mode: 'dark' }, target);
+    expect(root.dataset.wzlTheme).toBe('win9x');
+    for (const undo of undos) undo();
+    expect(root.dataset.wzlTheme).toBeUndefined();
+    expect(root.dataset.wzlMode).toBeUndefined();
+    root.remove();
+  });
+});

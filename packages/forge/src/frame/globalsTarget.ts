@@ -6,12 +6,15 @@ export interface GlobalsTarget {
   scope: string;
   /** Replaces the CSS forge keeps for this target. */
   style: (css: string) => void;
+  /** Runs `undo` once forge is done with this target, to take back what `applyGlobals` did to `root` itself. */
+  onDispose: (undo: () => void) => void;
 }
 
-/** A target over `root`, owning one `<style>` in the document's head; `dispose` removes it. */
+/** A target over `root`, owning one `<style>` in the document's head; `dispose` removes it and runs each `onDispose`. */
 export function createGlobalsTarget(root: HTMLElement, scope: string): GlobalsTarget & { dispose: () => void } {
   const doc = root.ownerDocument;
   let style: HTMLStyleElement | null = null;
+  let undos: (() => void)[] = [];
   return {
     root,
     scope,
@@ -23,9 +26,15 @@ export function createGlobalsTarget(root: HTMLElement, scope: string): GlobalsTa
       }
       style.textContent = css;
     },
+    onDispose(undo) {
+      undos.push(undo);
+    },
     dispose() {
       style?.remove();
       style = null;
+      const ran = undos;
+      undos = [];
+      for (const undo of ran) undo();
     },
   };
 }

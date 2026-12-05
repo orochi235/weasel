@@ -38,8 +38,8 @@ const labkitRoot: Decorator = (story, ctx) =>
   LabRoot && isLabkit(ctx.title) ? <LabkitTrial globals={ctx.globals}>{story()}</LabkitTrial> : story();
 
 const applyGlobals = followScheme((globals, { root, scope, style }, mode) => {
-  applyTrialTheme(root, globals, mode);
   style(fontRule(globals, scope));
+  return applyTrialTheme(root, globals, mode);
 });
 import.meta.hot?.dispose(applyGlobals.dispose);
 
