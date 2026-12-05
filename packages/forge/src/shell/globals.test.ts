@@ -104,6 +104,10 @@ describe('effectiveGlobals', () => {
     expect(effectiveGlobals(lab, { mode: 'lab', font: 'lab' })).toBe(lab);
   });
 
+  it('lets a pin whose value its declaration no longer offers follow the lab', () => {
+    expect(effectiveGlobals(lab, { mode: 'sepia', font: 'inter' }, declarations)).toEqual({ mode: 'auto', font: 'inter' });
+  });
+
   it('lets a pinned value win over the lab’s, leaving the rest following the lab', () => {
     expect(effectiveGlobals(lab, { mode: 'dark', font: 'lab' })).toEqual({ mode: 'dark', font: 'oswald' });
   });

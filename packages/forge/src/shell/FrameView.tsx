@@ -13,14 +13,14 @@ import type { FrameActions } from './frameActions';
 import { useCssOverrides } from './cssVars/overrides';
 import { closeLink, type Fault, type Link, useFrameLink } from './frameLink';
 import { FramePoolContext, HELLO_TIMEOUT_MS, moveFrame } from './framePool';
-import { effectiveGlobals, GLOBALS_KEY } from './globals';
+import { GLOBALS_KEY } from './globals';
 import { applyGlobalsTo } from './hostConditions';
 import { useKeptFrame } from './keptFrame';
 import { scrollOf } from './loupe/frameScroll';
 import { type LensFrameCopy, LiveFrameCopies, useCopyConfig } from './loupe/LiveCopies';
 import type { FrameReady } from './readyKey';
 import { TrialFramesContext } from './trialFrames';
-import { StoryGlobalsContext } from './StoryGlobalsContext';
+import { useTrialGlobals } from './StoryGlobalsContext';
 
 export interface FrameViewProps {
   entry: IndexEntry;
@@ -110,9 +110,7 @@ const NO_ARGS: Readonly<Record<string, unknown>> = {};
 
 export function FrameView(props: FrameViewProps) {
   const { entry, frameUrl, answers, descriptionKey, ctx: trialCtx, copy } = props;
-  const labGlobals = useContext(StoryGlobalsContext);
-  const pins = (trialCtx.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY];
-  const own = useMemo(() => effectiveGlobals(labGlobals, pins), [labGlobals, pins]);
+  const own = useTrialGlobals((trialCtx.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
   const globals = copy ? copy.globals : own;
   const { config: laidConfig, setConfig: laidSetConfig } = useCopyConfig(trialCtx.config, trialCtx.setConfig, copy?.args ?? NO_ARGS);
   const ctx = useMemo(

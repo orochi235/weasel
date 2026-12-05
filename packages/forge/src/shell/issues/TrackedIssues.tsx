@@ -3,7 +3,7 @@ import type { ConfigSchema } from '@weasel-js/labkit/config';
 import { useContext, useEffect, useState } from 'react';
 import type { ForgeIssue, IssuesAnswer } from '../../vite/issues/answer';
 import { effectiveGlobals, GLOBALS_KEY } from '../globals';
-import { StoryGlobalsContext } from '../StoryGlobalsContext';
+import { GlobalDeclarationsContext, StoryGlobalsContext } from '../StoryGlobalsContext';
 import { IssuesPanel } from './IssuesPanel';
 import { fetchIssues, type IssueReport, newIssueUrl, reopenLink } from './tracker';
 import { messageOf } from '../../messageOf';
@@ -28,6 +28,7 @@ const NO_KNOBS: Pick<ConfigSchema<unknown>, 'nodes'> = { nodes: {} };
 export function TrackedIssues({ base, storyId, component }: { base: string; storyId: string; component: string }) {
   const lab = useLabContext();
   const labGlobals = useContext(StoryGlobalsContext);
+  const declarations = useContext(GlobalDeclarationsContext);
   const [answer, setAnswer] = useState<IssuesAnswer | null>(null);
   const [listing, setListing] = useState<Listing>({ note: 'Listing issues…' });
   useEffect(() => {
@@ -51,7 +52,7 @@ export function TrackedIssues({ base, storyId, component }: { base: string; stor
     const schema = lab.instruments.find((instrument) => instrument.name === storyId)?.config as
       | ConfigSchema<unknown>
       | undefined;
-    const globals = effectiveGlobals(labGlobals, config?.[GLOBALS_KEY]);
+    const globals = effectiveGlobals(labGlobals, config?.[GLOBALS_KEY], declarations);
     const page = `${location.origin}${location.pathname}${location.search}`;
     const link = reopenLink(page, storyId, schema ?? NO_KNOBS, config, globals);
     window.open(newIssueUrl(answer.repo, made, { link, branch: answer.branch, commit: answer.commit }), '_blank', 'noopener');

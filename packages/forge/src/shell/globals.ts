@@ -146,10 +146,17 @@ function settledValue(declaration: GlobalDeclaration, value: unknown, asked: Sto
     .value;
 }
 
-/** The lab's values, overridden by the pins in a trial's config that do not follow the lab. */
-export function effectiveGlobals(lab: StoryGlobals, pins: unknown): StoryGlobals {
+/**
+ * The lab's values, overridden by the pins in a trial's config that do not follow the lab. Given `declarations`, a pin
+ * whose value no option of its declaration offers follows the lab, as a stored lab value no option offers falls back.
+ */
+export function effectiveGlobals(lab: StoryGlobals, pins: unknown, declarations?: GlobalDeclarations): StoryGlobals {
   if (!isRecord(pins)) return lab;
-  const pinned = Object.entries(pins).filter(([key, value]) => Object.hasOwn(lab, key) && value !== FOLLOW_LAB);
+  const offered = (key: string, value: unknown) =>
+    declarations === undefined || (getOwn(declarations, key)?.options.some((option) => option.value === value) ?? false);
+  const pinned = Object.entries(pins).filter(
+    ([key, value]) => Object.hasOwn(lab, key) && value !== FOLLOW_LAB && offered(key, value),
+  );
   return pinned.length === 0 ? lab : { ...lab, ...Object.fromEntries(pinned) };
 }
 

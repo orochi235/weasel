@@ -122,7 +122,11 @@ export function trialPayload(
 ): CapturePayload | { unavailable: string } {
   if (!trial) return { unavailable: NO_STORY };
   const ctx = resolveContextOf(lab);
-  const own = effectiveGlobals(lab.labValues, (trial.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
+  const own = effectiveGlobals(
+    lab.labValues,
+    (trial.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY],
+    lab.declarations,
+  );
   const resolved = resolveComparison(c, own, ctx);
   const colorScheme = ctx.prefersDark ? 'dark' : 'light';
   const { playhead, ...inputs } = trial;

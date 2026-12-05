@@ -33,7 +33,7 @@ import { followApp, type GlobalDeclarations, type LabChrome, labGlobals } from '
 import { GlobalsToolbar, LabGlobals } from './GlobalsToolbar';
 import { GlobalsMenus } from './globalsMenu';
 import type { StoryChanges } from './storyChanges';
-import { StoryGlobalsContext } from './StoryGlobalsContext';
+import { GlobalDeclarationsContext, StoryGlobalsContext } from './StoryGlobalsContext';
 import { LAB_DENSITY } from './labDensity';
 import { RouteKnobs } from './RouteKnobs';
 import { StoryTree } from './tree/StoryTree';
@@ -205,6 +205,7 @@ export function Workshop(props: WorkshopProps) {
   return (
     <LibrariesContext.Provider value={libraries}>
     <StoryGlobalsContext.Provider value={labValues}>
+    <GlobalDeclarationsContext.Provider value={declarations}>
       <DependenciesContext.Provider value={dependencies ?? null}>
         <FramePoolContext.Provider value={pool}>
           <TrialFramesContext.Provider value={frames}>
@@ -246,6 +247,7 @@ export function Workshop(props: WorkshopProps) {
           </TrialFramesContext.Provider>
         </FramePoolContext.Provider>
       </DependenciesContext.Provider>
+    </GlobalDeclarationsContext.Provider>
     </StoryGlobalsContext.Provider>
     </LibrariesContext.Provider>
   );
