@@ -1,0 +1,205 @@
+{
+ "run": 202,
+ "area": "plot.part1_1",
+ "commit": "8555c85eec15ffd0028741c5241fad5fc471bfc9",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-04T23:02:34.572Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8555c85eec15ffd0028741c5241fad5fc471bfc9",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/editing/handleLayer.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/editing/handleLayer.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/editing/handleLayer.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/editing/handleLayer.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/editing/handleLayer.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/editing/handleLayer.ts",
+      "packages/plot/src/editing/createPlotEditingContribution.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/editing/textEdit.ts",
+      "packages/plot/src/PlotView.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/editing/textEdit.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/PlotView.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/editing/dragAction.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/editing/dragAction.ts",
+      "packages/plot/src/plotScene.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/chartTitle.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/marks/text.ts",
+      "packages/plot/src/measure.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 09655cd947 (guided)",
+     "sha": "09655cd947"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed db7c281f8d (guided)",
+     "sha": "db7c281f8d"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 1358a9b0fe (guided)",
+     "sha": "1358a9b0fe"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 2211149823 (guided)",
+     "sha": "2211149823"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 47712add06 (guided)",
+     "sha": "47712add06"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed ea6092cf4d (guided)",
+     "sha": "ea6092cf4d"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed d1d3dcec04 (guided)",
+     "sha": "d1d3dcec04"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 4fba296a37 (guided)",
+     "sha": "4fba296a37"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 646c511292 (guided)",
+     "sha": "646c511292"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 2a25adc21d (guided)",
+     "sha": "2a25adc21d"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed e073911b16 (guided)",
+     "sha": "e073911b16"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 0167a93d5d (guided)",
+     "sha": "0167a93d5d"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed b651c0e065 (guided)",
+     "sha": "b651c0e065"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour202-plot.part1_1-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 210.63515,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-05T02:33:19.242Z",
+ "stopped": true
+}

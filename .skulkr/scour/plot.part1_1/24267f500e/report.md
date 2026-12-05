@@ -1,0 +1,54 @@
+# plot.part1_1: saturation
+
+Repeated blind reviews of the area `plot.part1_1` (12 files, 825 lines) at the frozen commit
+`24267f500e`, with no fixes between them, from `claude`.
+Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
+defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
+finds something new falls under 20%, the next defect would cost over $0.74, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.75. `skulkr scour report plot.part1_1` rewrites this file from the ledger.
+
+## Yield by occasion
+
+The estimates on each row are Chao2 over every occasion up to it. "Unseen" is the estimated number of defects no
+occasion has found; "next-new" is the chance the next occasion's finding is one of them. "$/defect" is what every
+occasion up to the row has cost, divided by the distinct defects found so far.
+
+|   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
+|----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
+|   1 | claude |        7 |   7 |        7 |   7 |   0 |          – |      – |        – | $1.14 |    $0.16 |     1.8 |
+|   2 | claude |        4 |   3 |       10 |   9 |   1 |       19.0 |    9.0 |    66.9% | $1.03 |    $0.22 |     2.1 |
+|   3 | claude |        3 |   1 |       11 |   8 |   3 |       18.1 |    7.1 |    41.6% | $0.60 |    $0.25 |     1.4 |
+|   4 | claude |        2 |   0 |       11 |   8 |   1 |       21.5 |   10.5 |    46.2% | $0.54 |    $0.30 |     1.3 |
+|   5 | claude |        5 |   1 |       12 |   8 |   1 |       23.2 |   11.2 |    35.9% | $0.55 |    $0.32 |     1.2 |
+|   6 | claude |        3 |   0 |       12 |   6 |   3 |       17.0 |    5.0 |    20.8% | $0.55 |    $0.37 |     1.1 |
+|   7 | claude |        2 |   0 |       12 |   5 |   3 |       15.6 |    3.6 |    15.4% | $0.83 |    $0.44 |     1.3 |
+
+## Estimates
+
+Chao2 over one source is a floor for what that reviewer can find: its reviews resemble each other, so it misses
+the same things every time. Chapman between two sources is better while they find different kinds of defect.
+
+| over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
+|-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
+| all sources | Chao2     |         8 |       14 |        7.0 |    7.1 |    21.5% |       – |
+
+## Defects
+
+Each source's column counts the occasions that found the defect.
+
+| id  | defect                                                                                                                                                    | where                                                                                                                          | first | claude | severity |
+|-----|-----------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|------:|-------:|----------|
+| D1  | Dismissing an unchanged plot text editor calls scene.undo on a trimmed-tag spec diff, undoing an unrelated edit                                           | packages/plot/src/editing/textEdit.ts:55 (foldPlotText)                                                                        |     – |      0 | medium   |
+| D2  | Hidden plot marks still emit drag handles because only the root's visibility and locking are checked                                                      | packages/plot/src/editing/handleLayer.ts:91 (plotHandles)                                                                      |     – |      0 | medium   |
+| D3  | Default plot frame ignores the root's rotation and scale, so handles and drags land wrong on a rotated or scaled plot                                     | packages/plot/src/editing/handleLayer.ts:42 (plotOrigin), :55 (createPlotFrame)                                                |     1 |      5 | medium   |
+| D4  | Drag preview never shows marks the proposed spec adds, and keeps showing marks it drops                                                                   | packages/plot/src/editing/dragAction.ts:96 (previewIds)                                                                        |     1 |      4 | low      |
+| D5  | A whitespace-only title is drawn and given room, though every edit path treats it as no title                                                             | packages/plot/src/chartTitle.ts:16 (chartTitle)                                                                                |     1 |      2 | low      |
+| D6  | foldPlotText compares typed text against a compile at the default measure instead of the view's measure                                                   | packages/plot/src/editing/textEdit.ts:28 (compiledText)                                                                        |     1 |      3 | low      |
+| D7  | PlotView rebuilds its editing contribution on every render when `measure` is passed inline                                                                | packages/plot/src/PlotView.tsx:54 (Inner)                                                                                      |     1 |      2 | low      |
+| D8  | plotHandleScratchOf throws on a null payload                                                                                                              | packages/plot/src/editing/handleLayer.ts:38 (plotHandleScratchOf)                                                              |     1 |      1 | low      |
+| D9  | Handle regions recompute world poses for every handle and corner on every hit query, whatever the point                                                   | packages/plot/src/editing/handleLayer.ts:107 (handleAffordance), :42 (plotOrigin)                                              |     1 |      1 | low      |
+| D10 | A drag that ends on its starting value still commits an empty "Edit value" undo entry                                                                     | packages/plot/src/editing/dragAction.ts:111 (createPlotDragAction → onEnd)                                                     |     2 |      4 | medium   |
+| D11 | Box handles take the pointer over editable text, so double-clicking a gantt task name or timeline period label inside its bar never opens the text editor | packages/plot/src/editing/handleLayer.ts:108 (handleAffordance), packages/plot/src/editing/createPlotEditingContribution.ts:29 |     2 |      1 | medium   |
+| D12 | Handles are placed from the document pose, but presses arrive in the shown world, so a plot inside a scrolled container gets offset handles               | packages/plot/src/editing/handleLayer.ts:44 (plotOrigin)                                                                       |     2 |      2 | low      |
+| D13 | A press inside a short box handle near its point handle hits the box handle instead of the point handle that is meant to win                              | packages/plot/src/editing/handleLayer.ts:107 (handleAffordance)                                                                |     3 |      1 | low      |
+| D14 | The bold chart title is measured at regular weight, so the space reserved for it is the wrong size                                                        | packages/plot/src/chartTitle.ts:17 (chartTitle)                                                                                |     5 |      1 | low      |
