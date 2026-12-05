@@ -8,30 +8,36 @@ export function folderPathsOf(path: string): string[] {
   return segments.map((_, i) => segments.slice(0, i + 1).join('/'));
 }
 
-/** The folder at `path` in `list` or below it, after the folders it sits in, outermost first. */
-function folderAt(list: readonly StoryNode[], path: string): StoryFolder[] | undefined {
+/**
+ * The row standing for the folder at `path` in `list` or below it, after the folders it sits in, outermost first: the
+ * folder, or the story a component holding only that story was hoisted into.
+ */
+function rowAt(list: readonly StoryNode[], path: string): [...StoryFolder[], StoryNode] | undefined {
   for (const node of list) {
-    if (node.kind !== 'folder') continue;
+    if (node.kind !== 'folder') {
+      if (node.entry.title === path) return [node];
+      continue;
+    }
     if (node.path === path) return [node];
-    const inner = folderAt(node.children, path);
+    const inner = rowAt(node.children, path);
     if (inner) return [node, ...inner];
   }
   return undefined;
 }
 
 /**
- * The folder a reveal of `path` shows, the folders it sits in (outermost first), and the view it is in: the first of
- * `order` holding the path, failing all of them the nearest folder above it.
+ * The row a reveal of `path` shows (its folder, or the story hoisted in its place), the folders it sits in (outermost
+ * first), and the view it is in: the first of `order` holding the path, failing all of them the nearest folder above it.
  */
-export function revealedFolderIn<V>(
+export function revealedRowIn<V>(
   path: string,
   order: readonly V[],
   nodesOf: (view: V) => readonly StoryNode[],
-): { folder: StoryFolder; ancestors: StoryFolder[]; view: V } | undefined {
+): { node: StoryNode; ancestors: StoryFolder[]; view: V } | undefined {
   for (let at = path; at; at = at.includes('/') ? at.slice(0, at.lastIndexOf('/')) : '') {
     for (const view of order) {
-      const chain = folderAt(nodesOf(view), at);
-      if (chain) return { folder: chain.at(-1)!, ancestors: chain.slice(0, -1), view };
+      const chain = rowAt(nodesOf(view), at);
+      if (chain) return { node: chain.at(-1)!, ancestors: chain.slice(0, -1) as StoryFolder[], view };
     }
   }
   return undefined;

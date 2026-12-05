@@ -11,7 +11,7 @@ import { useRoute } from '../useRoute';
 import { filterTree, type TreeNode as StoryNode } from './buildTree';
 import { componentNodes, filterComponents, librariesIn } from './buildComponents';
 import { LibrariesContext } from '../../story/library';
-import { folderPathsOf, revealedFolderIn, useRowScroll } from './folderReveal';
+import { folderPathsOf, revealedRowIn, useRowScroll } from './folderReveal';
 import { openStory } from './openStory';
 import { useSidebarViews, type View, VIEWS } from './sidebarViews';
 import { foldKeyOf, keyOf, LibraryBadge, type StoryFolder, treeRowsFor } from './treeRows';
@@ -120,15 +120,16 @@ export function StoryTree({ ctx, index }: StoryTreeProps) {
   const reveal = (path: string): void => {
     // The current view first; a folder only another view holds switches to it.
     const order = [view, ...VIEWS.map((item) => item.value).filter((v) => v !== view && enabled(v))];
-    const found = revealedFolderIn(path, order, nodesOf);
+    const found = revealedRowIn(path, order, nodesOf);
     if (!found) return;
-    const { folder, ancestors } = found;
+    const { node, ancestors } = found;
     if (found.view !== view) setView(found.view);
     setQuery('');
     setFolds((prev) => ({ ...prev, ...Object.fromEntries(ancestors.map((above) => [foldKeyOf(above), true])) }));
-    scrollToRow(keyOf(folder));
-    if (folder.index) openIndex(folder, folder.index, false);
-    else setFolds((prev) => ({ ...prev, [foldKeyOf(folder)]: true }));
+    scrollToRow(keyOf(node));
+    if (node.kind !== 'folder') return;
+    if (node.index) openIndex(node, node.index, false);
+    else setFolds((prev) => ({ ...prev, [foldKeyOf(node)]: true }));
   };
   // Resubscribed every commit, so the listener always reads this render's view and data.
   useEffect(() => onRevealInTree(reveal));
