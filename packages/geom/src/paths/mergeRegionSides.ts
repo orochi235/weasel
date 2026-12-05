@@ -8,6 +8,9 @@ import type { CubicSegment } from './cubicContours';
  *  fraction of it to either side: near-tangent curves a tolerance apart keep their order when flattened. */
 export const SIDE_FLATTEN = 64;
 const SIDE_PROBE = 1024;
+/** How many times a side probe that finds both sides alike is halved before the piece counts as having no edge:
+ *  alike may only mean the probe reached past a boundary nearer than it. */
+const SIDE_HALVINGS = 20;
 
 /** Each contour's polyline, for counting winding against. */
 export function flattenAll(segs: readonly CubicSegment[], tol: number, lines: Map<CubicSegment, number[]>): number[][] {
@@ -80,7 +83,8 @@ export function windingOf(rings: readonly number[][]): Winding {
 }
 
 /** Whether the fill lies left of `seg`'s travel (`true`) or right of it, or
- *  `null` when it lies on both sides or neither. Judged at its middle. */
+ *  `null` when it lies on both sides or neither however near it is probed.
+ *  Judged at its middle. */
 export function filledSide(seg: CubicSegment, own: readonly number[], winding: Winding, tol: number): boolean | null {
   const [x, y] = cubicEvalAt(...seg.c, 0.5);
   // Probe beside the stretch of the segment's own polyline nearest the piece's middle, a hair either side: a
@@ -96,10 +100,12 @@ export function filledSide(seg: CubicSegment, own: readonly number[], winding: W
   }
   const len = Math.hypot(dx, dy);
   if (len < 1e-12) return null;
-  const probe = tol / SIDE_PROBE;
-  const nx = (dy / len) * probe,
-    ny = (-dx / len) * probe;
-  const left = winding(px + nx, py + ny) !== 0,
-    right = winding(px - nx, py - ny) !== 0;
-  return left === right ? null : left;
+  for (let k = 0, probe = tol / SIDE_PROBE; k <= SIDE_HALVINGS; k++, probe /= 2) {
+    const nx = (dy / len) * probe,
+      ny = (-dx / len) * probe;
+    const left = winding(px + nx, py + ny) !== 0,
+      right = winding(px - nx, py - ny) !== 0;
+    if (left !== right) return left;
+  }
+  return null;
 }
