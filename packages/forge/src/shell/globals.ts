@@ -31,9 +31,9 @@ export interface GlobalDeclaration {
   /** The glyph on the button opening the globals declared `under` this one. Default `core:tune`. */
   icon?: IconSpec;
   /**
-   * Whether the toolbar offers `value` given the lab's other values; every option shows when absent. `globals` is
-   * resolved without any declaration's `shows`, so one `shows` cannot depend on another's outcome, and with each `App`
-   * resolved to the mode the chrome shows.
+   * Whether the toolbar offers `value` given the lab's other values; every option shows when absent. `globals` holds
+   * the values after every fallback, earlier declarations' first (`labGlobals`), with each `App` resolved to the mode
+   * the chrome shows.
    */
   shows?: (value: string, globals: StoryGlobals) => boolean;
   /**
@@ -101,34 +101,47 @@ export function followApp(declarations: GlobalDeclarations, values: StoryGlobals
 /**
  * The lab's values from what was stored: declared keys only. A value no option offers falls back to the default, and
  * one its declaration's `shows` hides or its option disables falls back to the shown, enabled option nearest it in
- * `options`, the earlier on a tie. `shows` is asked with each `App` resolved against `chrome`; without `chrome` it sees
- * `App` itself.
+ * `options`, the earlier on a tie. Declarations resolve in order, each `shows` asked with the values resolved so far,
+ * and again until none moves, so a value that falls back is what every later `shows` sees, as the toolbar and menu
+ * do. `shows` is asked with each `App` resolved against `chrome`; without `chrome` it sees `App` itself.
  */
 export function labGlobals(declarations: GlobalDeclarations, stored: unknown, chrome?: LabChrome): StoryGlobals {
   const from = isRecord(stored) ? stored : {};
+  const entries = Object.entries(declarations);
   const offered: StoryGlobals = Object.fromEntries(
-    Object.entries(declarations).map(([key, declaration]) => {
+    entries.map(([key, declaration]) => {
       const value = getOwn(from, key);
       const known =
         declaration.options.some((option) => option.value === value) || (declaration.follows && value === FOLLOW_APP);
       return [key, known ? value : declaration.default];
     }),
   );
-  const asked = chrome ? followApp(declarations, offered, chrome) : offered;
-  return Object.fromEntries(
-    Object.entries(declarations).map(([key, declaration]) => {
-      const shown = shownOptions(declaration, asked).filter((option) => !option.disabled);
-      const value = getOwn(offered, key);
-      if (value === FOLLOW_APP && declaration.follows) return [key, value];
-      if (shown.length === 0 || shown.some((option) => option.value === value)) return [key, value];
-      const at = (v: unknown) => declaration.options.findIndex((option) => option.value === v);
-      const from = at(value);
-      const nearest = shown.reduce((best, option) =>
-        Math.abs(at(option.value) - from) < Math.abs(at(best.value) - from) ? option : best,
-      );
-      return [key, nearest.value];
-    }),
-  );
+  const values: Record<string, unknown> = { ...offered };
+  // Each pass can only move a value toward one its `shows` admits; the cap ends a cycle of `shows` that never settles.
+  for (let pass = 0; pass <= entries.length; pass++) {
+    let moved = false;
+    for (const [key, declaration] of entries) {
+      const asked = chrome ? followApp(declarations, values, chrome) : values;
+      const next = settledValue(declaration, getOwn(offered, key), asked);
+      if (next !== values[key]) {
+        values[key] = next;
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return values;
+}
+
+/** What `declaration` holds at `asked` for the offered `value`: it, or the nearest option shown and enabled. */
+function settledValue(declaration: GlobalDeclaration, value: unknown, asked: StoryGlobals): unknown {
+  if (value === FOLLOW_APP && declaration.follows) return value;
+  const shown = shownOptions(declaration, asked).filter((option) => !option.disabled);
+  if (shown.length === 0 || shown.some((option) => option.value === value)) return value;
+  const at = (v: unknown) => declaration.options.findIndex((option) => option.value === v);
+  const from = at(value);
+  return shown.reduce((best, option) => (Math.abs(at(option.value) - from) < Math.abs(at(best.value) - from) ? option : best))
+    .value;
 }
 
 /** The lab's values, overridden by the pins in a trial's config that do not follow the lab. */

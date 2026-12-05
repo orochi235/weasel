@@ -60,6 +60,41 @@ describe('labGlobals', () => {
   });
 });
 
+describe('labGlobals over globals whose `shows` depend on each other', () => {
+  const pairs = (...values: string[]) => values.map((value) => ({ value, label: value }));
+  const chained: GlobalDeclarations = {
+    preset: { label: 'Preset', default: 'phone', options: pairs('phone', 'desk') },
+    display: {
+      label: 'Display',
+      default: 'lcd',
+      options: pairs('oled', 'lcd'),
+      shows: (value, globals) => globals.preset === 'phone' || value === 'lcd',
+    },
+    hdr: {
+      label: 'HDR',
+      default: 'sdr',
+      options: pairs('hdr', 'sdr'),
+      shows: (value, globals) => globals.display === 'oled' || value === 'sdr',
+    },
+  };
+
+  it('asks a later `shows` with the value an earlier global fell back to', () => {
+    const values = labGlobals(chained, { preset: 'desk', display: 'oled', hdr: 'hdr' });
+    expect(values).toEqual({ preset: 'desk', display: 'lcd', hdr: 'sdr' });
+  });
+
+  it('applies only values the toolbar and menu offer at those same values', () => {
+    const values = labGlobals(chained, { preset: 'desk', display: 'oled', hdr: 'hdr' });
+    for (const [key, declaration] of Object.entries(chained)) {
+      expect(labOptions(declaration, values).map((option) => option.value)).toContain(values[key]);
+    }
+  });
+
+  it('keeps the stored choice once the global it hangs on shows it again', () => {
+    expect(labGlobals(chained, { preset: 'phone', display: 'oled', hdr: 'hdr' })).toEqual({ preset: 'phone', display: 'oled', hdr: 'hdr' });
+  });
+});
+
 describe('effectiveGlobals', () => {
   const lab = { mode: 'auto', font: 'oswald' };
 

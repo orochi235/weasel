@@ -14,18 +14,22 @@ import { followApp, type GlobalDeclaration, type GlobalDeclarations, type Global
 const RECORD = 'fg-globals';
 
 /**
- * The lab's global values, as persisted in the lab, and a setter for one. The setter writes onto what was stored, not
- * onto the values read from it, so a choice another global's `shows` hides for now comes back once it shows again.
+ * The lab's global values, as persisted in the lab, a setter for one, and the values with each `App` resolved, which
+ * the toolbar, the menu and the stories all read. The setter writes onto what was stored, not onto the values read
+ * from it, so a choice another global's `shows` hides for now comes back once it shows again.
  */
-export function useLabGlobals(declarations: GlobalDeclarations): [StoryGlobals, (key: string, value: string) => void] {
+export function useLabGlobals(
+  declarations: GlobalDeclarations,
+): [StoryGlobals, (key: string, value: string) => void, StoryGlobals] {
   const [stored, setStored] = usePersistedState<unknown>(RECORD, null, { scope: 'lab' });
   const { mode } = useLabContext();
   const values = useMemo(() => labGlobals(declarations, stored, { mode }), [declarations, stored, mode]);
+  const resolved = useMemo(() => followApp(declarations, values, { mode }), [declarations, values, mode]);
   const set = useCallback(
     (key: string, value: string) => setStored((prev: unknown) => ({ ...(isPlainObject(prev) ? prev : {}), [key]: value })),
     [setStored],
   );
-  return [values, set];
+  return [values, set, resolved];
 }
 
 /** A global's option as the select draws it. */
@@ -66,9 +70,7 @@ function GlobalSelect({ name, declaration, values, asked, set, labeled = false }
  * declaration that others are declared `under`, opening those others in a popover.
  */
 export function GlobalsToolbar({ declarations }: { declarations: GlobalDeclarations }) {
-  const [values, set] = useLabGlobals(declarations);
-  const { mode } = useLabContext();
-  const asked = useMemo(() => followApp(declarations, values, { mode }), [declarations, values, mode]);
+  const [values, set, asked] = useLabGlobals(declarations);
   const entries = Object.entries(declarations);
   const top = entries.filter(([, declaration]) => declaration.under === undefined);
   return (
@@ -154,9 +156,7 @@ export function LabGlobals({
   declarations: GlobalDeclarations;
   onChange: (values: StoryGlobals) => void;
 }) {
-  const [values] = useLabGlobals(declarations);
-  const { mode } = useLabContext();
-  const resolved = useMemo(() => followApp(declarations, values, { mode }), [declarations, values, mode]);
+  const [, , resolved] = useLabGlobals(declarations);
   // Before paint, so no trial is ever drawn with the values the lab held before it opened.
   useLayoutEffect(() => onChange(resolved), [resolved, onChange]);
   return null;
