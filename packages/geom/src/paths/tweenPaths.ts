@@ -18,10 +18,11 @@ import { wrapPositive } from '../angle';
 /** How a tween matches the second shape's anchors to the first's. */
 export interface TweenPathsOptions {
   /**
-   * Choose, for each pair of contours, the start point (and, when `reverse`
-   * is unset, the direction) of the second that keeps matched anchors
-   * closest, with both contours centered on their own middles first so that
-   * where the shapes sit does not decide it. Default `true`.
+   * Choose, for each pair of contours, the start point of the second that
+   * keeps matched anchors closest, and, when `reverse` is unset, the one
+   * direction for all of the second's contours that does over the whole
+   * shape, with each contour centered on its own middle first so that where
+   * the shapes sit does not decide it. Default `true`.
    */
   autoAlign?: boolean;
   /**
@@ -55,12 +56,19 @@ export function prepareTween(a: Path, b: Path, opts: TweenPathsOptions = {}): Pa
   const ca = pathToCubicContours(a);
   const cb = pathToCubicContours(b);
   const n = Math.max(ca.length, cb.length);
-  const pairs: [CubicContour, CubicContour][] = [];
-  for (let i = 0; i < n; i++) {
-    const x = ca[i] ?? collapsed(cb[i]!);
-    const y = cb[i] ?? collapsed(ca[i]!);
-    pairs.push(matchContours(x, y, opts));
+  const sources: [CubicContour, CubicContour][] = [];
+  for (let i = 0; i < n; i++) sources.push([ca[i] ?? collapsed(cb[i]!), cb[i] ?? collapsed(ca[i]!)]);
+  // One direction for the whole second shape: reversing some contours and not others
+  // would turn a hole into fill under nonzero.
+  const auto = opts.autoAlign ?? true;
+  const directions = opts.reverse !== undefined ? [opts.reverse] : auto ? [false, true] : [false];
+  let chosen: { score: number; pairs: [CubicContour, CubicContour][] } | null = null;
+  for (const reversed of directions) {
+    const matched = sources.map(([x, y]) => matchContours(x, y, reversed, opts));
+    const score = matched.reduce((sum, m) => sum + m.score, 0);
+    if (chosen === null || score < chosen.score * (1 - TIE) - 1e-9) chosen = { score, pairs: matched.map((m) => m.pair) };
   }
+  const pairs = chosen!.pairs;
   return {
     segmentCounts: pairs.map(([x]) => x.segs.length),
     at(t) {
@@ -80,7 +88,7 @@ function collapsed(contour: CubicContour): CubicContour {
   };
 }
 
-/** The mean of a contour's anchors. */
+/** The mean of a contour's anchors, an open one's last end included. */
 function centroid(contour: CubicContour): [number, number] {
   let x = 0;
   let y = 0;
@@ -88,37 +96,41 @@ function centroid(contour: CubicContour): [number, number] {
     x += c[0];
     y += c[1];
   }
-  const n = Math.max(contour.segs.length, 1);
+  let n = contour.segs.length;
+  const last = contour.segs.at(-1);
+  if (!contour.closed && last) {
+    x += last.c[6];
+    y += last.c[7];
+    n++;
+  }
+  n = Math.max(n, 1);
   return [x / n, y / n];
 }
 
-/** `a` and `b` with equal segment counts and `b` started where it best
- *  corresponds to `a`, each keeping its own `closed`; `b` turns round only
- *  when both are closed. */
-function matchContours(a: CubicContour, b: CubicContour, opts: TweenPathsOptions): [CubicContour, CubicContour] {
-  const closed = a.closed && b.closed;
+/** `a` and `b` with equal segment counts and `b`, run `reversed` or as drawn,
+ *  started where it best corresponds to `a`, each keeping its own `closed`, with
+ *  the score that start got. Auto-alignment turns `b` round only when both are
+ *  closed; `startOffset` turns any closed `b`. */
+function matchContours(
+  a: CubicContour, b: CubicContour, reversed: boolean, opts: TweenPathsOptions,
+): { pair: [CubicContour, CubicContour]; score: number } {
   const auto = opts.autoAlign ?? true;
   const offset = Math.round(opts.startOffset ?? 0);
-  const directions = opts.reverse !== undefined ? [opts.reverse] : auto ? [false, true] : [false];
-
   const n = Math.max(a.segs.length, b.segs.length);
   const ma = { closed: a.closed, segs: subdivideTo(a.segs, n) };
-  let best: { score: number; a: CubicContour; b: CubicContour; reversed: boolean; turn: number } | null = null;
-  for (const reversed of directions) {
-    const run = reversed ? reverseContour(b) : b;
-    const turns = closed && auto ? run.segs.length : 1;
-    for (let k = 0; k < turns; k++) {
-      const turned = rotate(run, k);
-      const mb = { closed: turned.closed, segs: subdivideTo(turned.segs, n) };
-      const score = auto ? correspondence(ma, mb) : 0;
-      if (best === null || score < best.score * (1 - TIE) - 1e-9) best = { score, a: ma, b: mb, reversed, turn: k };
-    }
+  const run = reversed ? reverseContour(b) : b;
+  const turns = a.closed && b.closed && auto ? run.segs.length : 1;
+  let best: { score: number; b: CubicContour; turn: number } | null = null;
+  for (let k = 0; k < turns; k++) {
+    const turned = rotate(run, k);
+    const mb = { closed: turned.closed, segs: subdivideTo(turned.segs, n) };
+    const score = auto ? correspondence(ma, mb) : 0;
+    if (best === null || score < best.score * (1 - TIE) - 1e-9) best = { score, b: mb, turn: k };
   }
   const chosen = best!;
-  if (!closed || offset === 0) return [chosen.a, chosen.b];
-  const run = chosen.reversed ? reverseContour(b) : b;
+  if (!b.closed || offset === 0) return { pair: [ma, chosen.b], score: chosen.score };
   const turned = rotate(run, chosen.turn + offset);
-  return [ma, { closed: turned.closed, segs: subdivideTo(turned.segs, n) }];
+  return { pair: [ma, { closed: turned.closed, segs: subdivideTo(turned.segs, n) }], score: chosen.score };
 }
 
 /** `contour` started `k` segments later; a no-op on an open one. */
