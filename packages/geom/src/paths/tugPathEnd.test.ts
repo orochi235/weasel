@@ -9,6 +9,7 @@ import {
   tugPathEnd,
   lengthToward,
   openEndAt,
+  pathEndAnchorIndex,
   pathEndFrame,
 } from './tugPathEnd';
 
@@ -54,6 +55,17 @@ describe('openEndAt', () => {
     expect(openEndAt(closed, 0)).toBeNull();
     const dot = decode((b) => { b.moveTo(5, 5); });
     expect(openEndAt(dot, 0)).toBeNull();
+  });
+});
+
+describe('pathEndAnchorIndex', () => {
+  it('finds no anchor for an end whose subpath has since closed', () => {
+    const triangle = decode((b) => { b.moveTo(0, 0); b.lineTo(100, 0); b.lineTo(50, 80); });
+    const end = { sub: 0, end: 'last' } as const;
+    expect(pathEndAnchorIndex(triangle, end)).toBe(2);
+    triangle.closed[0] = true;
+    expect(pathEndAnchorIndex(triangle, end)).toBe(-1);
+    expect(pathEndFrame(triangle, end)).toBeNull();
   });
 });
 

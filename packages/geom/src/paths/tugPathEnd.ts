@@ -47,10 +47,11 @@ export function openEndAt(set: AnchorSet, flatIndex: number): OpenPathEnd | null
   return null;
 }
 
-/** Flat index of the anchor at `end`, or -1 when there is none. */
+/** Flat index of the anchor at `end`, or -1 when it is not the end of an open
+ *  subpath of two or more anchors, as {@link pathEndFrame} reads one. */
 export function pathEndAnchorIndex(set: AnchorSet, end: OpenPathEnd): number {
   const sub = set.anchors[end.sub];
-  if (!sub) return -1;
+  if (!sub || set.closed[end.sub] || sub.length < 2) return -1;
   return flatAnchorIndex(set, end.sub, end.end === 'first' ? 0 : sub.length - 1);
 }
 
