@@ -1,4 +1,4 @@
-import { type RefObject, useCallback, useEffect, useRef } from 'react';
+import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import type { TreeNode as StoryNode } from './buildTree';
 import type { StoryFolder } from './treeRows';
 
@@ -43,11 +43,18 @@ export function revealedRowIn<V>(
   return undefined;
 }
 
+/** Asks for a row of a tree by id, scrolled into view once it has rendered, or drops the request. */
+export interface RowScroll {
+  scrollTo(id: string): void;
+  /** Drops a request whose row has not rendered, so it never scrolls the tree on a later, unrelated commit. */
+  cancel(): void;
+}
+
 /**
- * Returns a function asking for a row of `tree` by id, which is scrolled into view once it has rendered. Checked
- * after every commit, since the row may take more than one to appear.
+ * Scrolls a row of `tree` into view once it has rendered. Checked after every commit, since the row may take more than
+ * one to appear; the user acting on the tree first cancels it.
  */
-export function useRowScroll(tree: RefObject<HTMLElement | null>): (id: string) => void {
+export function useRowScroll(tree: RefObject<HTMLElement | null>): RowScroll {
   const scrollTo = useRef<string | null>(null);
   useEffect(() => {
     const id = scrollTo.current;
@@ -57,7 +64,15 @@ export function useRowScroll(tree: RefObject<HTMLElement | null>): (id: string) 
     scrollTo.current = null;
     (row.firstElementChild as HTMLElement | null)?.scrollIntoView({ block: 'nearest' });
   });
-  return useCallback((id: string) => {
-    scrollTo.current = id;
-  }, []);
+  return useMemo(
+    () => ({
+      scrollTo: (id: string) => {
+        scrollTo.current = id;
+      },
+      cancel: () => {
+        scrollTo.current = null;
+      },
+    }),
+    [],
+  );
 }

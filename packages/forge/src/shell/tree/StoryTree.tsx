@@ -87,8 +87,13 @@ export function StoryTree({ ctx, index }: StoryTreeProps) {
     [folderIds, byId, filtering, folds, routeAncestors],
   );
 
+  // A breadcrumb's reveal scrolls its row into view once it renders; the user acting on the tree first drops that.
+  const treeEl = useRef<HTMLUListElement>(null);
+  const rowScroll = useRowScroll(treeEl);
+
   // A filter forces every folder open, so a toggle then would change state nobody can see.
   const onExpandedChange = (next: Set<string>): void => {
+    rowScroll.cancel();
     if (filtering) return;
     const changed = folderIds.filter((id) => next.has(id) !== expanded.has(id));
     if (changed.length) setFolds((prev) => ({ ...prev, ...Object.fromEntries(changed.map((id) => [foldKeyOf(folderOf(byId, id)), next.has(id)])) }));
@@ -108,15 +113,14 @@ export function StoryTree({ ctx, index }: StoryTreeProps) {
   };
 
   const onAction: TreeProps['onAction'] = (id, mods) => {
+    rowScroll.cancel();
     const node = byId.get(id);
     if (node?.kind === 'story') activate(node.entry, mods.shiftKey);
     else if (node?.index) openIndex(node, node.index, mods.shiftKey);
   };
 
   // A breadcrumb asks for a folder; it is shown the way clicking its row shows it, in the Tree view when the
-  // current one has no such folder. The row scrolls itself into view once it has rendered.
-  const treeEl = useRef<HTMLUListElement>(null);
-  const scrollToRow = useRowScroll(treeEl);
+  // current one has no such folder.
   const reveal = (path: string): void => {
     // The current view first; a folder only another view holds switches to it.
     const order = [view, ...VIEWS.map((item) => item.value).filter((v) => v !== view && enabled(v))];
@@ -131,7 +135,7 @@ export function StoryTree({ ctx, index }: StoryTreeProps) {
     if (found.view !== view) setView(found.view);
     setQuery('');
     setFolds((prev) => ({ ...prev, ...Object.fromEntries(ancestors.map((above) => [foldKeyOf(above), true])) }));
-    scrollToRow(keyOf(node));
+    rowScroll.scrollTo(keyOf(node));
     if (node.kind !== 'folder') return;
     if (node.index) openIndex(node, node.index, false);
     else setFolds((prev) => ({ ...prev, [foldKeyOf(node)]: true }));
@@ -156,16 +160,23 @@ export function StoryTree({ ctx, index }: StoryTreeProps) {
         items={views}
         value={view}
         onChange={(next) => {
+          rowScroll.cancel();
           if (next) setView(next);
         }}
       />
-      <LibraryFilter libraries={libraries} hidden={hidden} onHiddenChange={(next) => setHidden((prev) => ({ ...prev, ...next }))} />
+      <LibraryFilter libraries={libraries} hidden={hidden} onHiddenChange={(next) => {
+          rowScroll.cancel();
+          setHidden((prev) => ({ ...prev, ...next }));
+        }} />
       <input
         type="search"
         className="fg-tree__filter"
         aria-label="Filter stories"
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={(event) => {
+          rowScroll.cancel();
+          setQuery(event.target.value);
+        }}
       />
       <Tree
         ref={treeEl}

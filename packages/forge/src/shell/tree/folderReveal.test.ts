@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { IndexEntry } from '../../story/types';
 import { buildTree } from './buildTree';
-import { revealedRowIn } from './folderReveal';
+import { revealedRowIn, useRowScroll } from './folderReveal';
 
 const entry = (title: string, name: string): IndexEntry => ({
   id: `${title.toLowerCase().replaceAll('/', '-')}--${name.toLowerCase()}`,
@@ -24,5 +25,41 @@ describe('revealedRowIn', () => {
     const tree = buildTree([entry('ui/Button', 'Primary'), entry('ui/Button', 'Ghost')]);
     const found = revealedRowIn('ui/Button', ['tree'], () => tree);
     expect(found?.node).toMatchObject({ kind: 'folder', path: 'ui/Button' });
+  });
+});
+
+describe('useRowScroll', () => {
+  const treeWith = (ids: string[]) => {
+    const tree = document.createElement('ul');
+    for (const id of ids) {
+      const item = document.createElement('li');
+      item.dataset.treeId = id;
+      const row = document.createElement('div');
+      row.scrollIntoView = vi.fn();
+      item.append(row);
+      tree.append(item);
+    }
+    return tree;
+  };
+
+  it('scrolls to a row that renders on a later commit', () => {
+    const ref = { current: treeWith([]) };
+    const { result, rerender } = renderHook(() => useRowScroll(ref));
+    result.current.scrollTo('folder:a');
+    rerender();
+    ref.current = treeWith(['folder:a']);
+    rerender();
+    expect(ref.current.querySelector('div')!.scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it('never scrolls to a row asked for before a cancel', () => {
+    const ref = { current: treeWith([]) };
+    const { result, rerender } = renderHook(() => useRowScroll(ref));
+    result.current.scrollTo('folder:a');
+    rerender();
+    result.current.cancel();
+    ref.current = treeWith(['folder:a']);
+    rerender();
+    expect(ref.current.querySelector('div')!.scrollIntoView).not.toHaveBeenCalled();
   });
 });
