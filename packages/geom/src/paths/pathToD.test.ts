@@ -36,4 +36,25 @@ describe('pathToD', () => {
     };
     expect(pathToD(p)).toBe('M1 2L3 4');
   });
+
+  it('writes nothing for a close with no subpath open, so it draws no dot', () => {
+    const p: PolygonPath = {
+      kind: 'polygon',
+      commands: Uint8Array.of(PATH_Z, PATH_M, PATH_L, PATH_Z, PATH_Z),
+      coords: Float32Array.of(20, 20, 30, 20),
+      fillRule: 'nonzero',
+    };
+    expect(pathToD(p)).toBe('M20 20L30 20Z');
+  });
+
+  it('opens at the origin a path whose drawing starts after a stray close', () => {
+    const p: PolygonPath = {
+      kind: 'polygon',
+      commands: Uint8Array.of(PATH_Z, PATH_L),
+      coords: Float32Array.of(10, 0),
+      origin: { x: 5, y: 7 },
+      fillRule: 'nonzero',
+    };
+    expect(pathToD(p)).toBe('M5 7L15 7');
+  });
 });

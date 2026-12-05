@@ -32,6 +32,12 @@ describe('forEachSegment', () => {
 });
 
 describe('forEachSegment pen bookkeeping', () => {
+  it('keeps the pen at its start through a close with no subpath open', () => {
+    const seen: Array<[number, number, number]> = [];
+    forEachSegment(Uint8Array.of(PATH_Z, PATH_L), Float64Array.of(15, 7), (cmd, _ci, px, py) => { seen.push([cmd, px, py]); }, { x: 5, y: 7 });
+    expect(seen).toEqual([[PATH_Z, 5, 7], [PATH_L, 5, 7]]);
+  });
+
   it('returns the pen to the subpath start after Z', () => {
     // M 0,0  L 10,0  Z  L 5,5 — the trailing L starts from the subpath start.
     const commands = Uint8Array.of(PATH_M, PATH_L, PATH_Z, PATH_L);
