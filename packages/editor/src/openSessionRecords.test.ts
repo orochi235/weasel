@@ -126,6 +126,16 @@ describe("openSessionRecords with a drawing in both IndexedDB and localStorage",
     expect(localStorage.getItem(SCENE_KEY)).toBeNull();
   });
 
+  it('keeps a second losing localStorage drawing aside beside the first, not over it', async () => {
+    const database = nextDatabase();
+    await seedIndexedDb(database, { [SCENE_KEY]: scene('idb'), [SET_ASIDE_KEY]: scene('first') });
+    seedLocalStorage({ [SCENE_KEY]: scene('second') });
+    await openSession(database);
+    expect((sessionRecords()!.get(SET_ASIDE_KEY) as { doc: { tag: string } }).doc.tag).toBe('first');
+    expect((sessionRecords()!.get(`${SET_ASIDE_KEY}:2`) as { doc: { tag: string } }).doc.tag).toBe('second');
+    expect(localStorage.getItem(SCENE_KEY)).toBeNull();
+  });
+
   it('clears an unstamped localStorage copy the same as the IndexedDB one without keeping it aside', async () => {
     const database = nextDatabase();
     await seedIndexedDb(database, { [SCENE_KEY]: scene('same') });

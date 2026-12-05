@@ -16,7 +16,8 @@ export interface OpenSessionOptions {
    *  `readStored` keeps it without records. Defaults to `localStorage`. */
   fallback?: StorageAdapter;
   /** Where a scene found in `fallback` is kept when it lost without being known to be the older: it has no stamp,
-   *  and differs. Defaults to `<primaryKey>:set-aside`. */
+   *  and differs. Defaults to `<primaryKey>:set-aside`; one set aside before keeps it, and the next takes `:2`, `:3`
+   *  and on after it. */
   setAsideKey?: string;
 }
 
@@ -92,8 +93,13 @@ async function clearFallback(fallback: StorageAdapter, found: readonly [string, 
   }
 }
 
-/** Keep `scene` under `key`, and answer whether it landed. */
-async function setAside(records: RecordCache, key: string, scene: unknown): Promise<boolean> {
+/** Keep `scene` under `key`, or `key:2`, `key:3` and on when an earlier scene holds it, and answer whether it landed. */
+async function setAside(records: RecordCache, base: string, scene: unknown): Promise<boolean> {
+  let key = base;
+  for (let n = 2; records.has(key); n++) {
+    if (sameStored(records.get(key), scene)) return true;
+    key = `${base}:${n}`;
+  }
   records.set(key, scene);
   await records.flush();
   return records.has(key) && !records.pending(key);
