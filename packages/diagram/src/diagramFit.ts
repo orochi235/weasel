@@ -20,7 +20,7 @@ import { specDeps } from './specWorld';
 import { diagramNodeOf } from './trait';
 
 /** A spec, or a scene node at the world pose it is drawn at. */
-type FitNode = { id?: string; kind: string; pose: unknown; data: unknown; parent?: string | null; dependsOn?: readonly unknown[] };
+type FitNode = { id?: string; kind: string; pose: unknown; data: unknown; parent?: string | null; dependsOn?: readonly unknown[] | 'children' };
 
 /** How `fitDiagram` frames a diagram in its box. */
 export interface DiagramFit {
@@ -68,7 +68,7 @@ function edgeLabelBoxes(specs: readonly FitNode[], world: ReadonlyMap<string, Re
   const dep = specDeps(specs as readonly DiagramSpec[], world);
   const out: RectPose[] = [];
   for (const label of labels) {
-    const edge = dep(label.dependsOn?.[0]);
+    const edge = dep(Array.isArray(label.dependsOn) ? label.dependsOn[0] : undefined);
     if (edge === undefined) continue;
     const ends = edge.node.dependsOn;
     const path = edgePathOf(edge.node, Array.isArray(ends) ? ends.map(dep) : []);
@@ -82,7 +82,7 @@ function edgeLabelBoxes(specs: readonly FitNode[], world: ReadonlyMap<string, Re
  *  `maxScale` (default 1) and never below `minScale`. `extra` is further bounds to take in, such as the
  *  pages'. Takes specs, or a scene's nodes at the poses they are drawn at. */
 export function fitDiagram(
-  specs: readonly { id?: string; kind: string; pose: unknown; data: unknown; parent?: string | null; dependsOn?: readonly unknown[] }[],
+  specs: readonly FitNode[],
   size: { width: number; height: number },
   fit: DiagramFit = {},
   extra?: Bounds,
