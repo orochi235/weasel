@@ -1,5 +1,4 @@
 import type {
-  PrefAliasTargets,
   PrefGroup,
   PrefLeaf,
   PrefList,
@@ -15,7 +14,7 @@ import {
 } from '@weasel-js/ui/components/Prefs';
 import { withConfigValueAt } from '../config/path';
 import type { LeafRenderer, ResolvedConfig } from '../config/types';
-import { conditionedLeaf } from '../config/visible';
+import { aliasTargetsOf, conditionedLeaf } from '../config/visible';
 import { DraftDialogRow, type DraftDialogRowProps } from './DraftDialogRow';
 import { useFieldChoices } from './fieldChoices';
 import { extra } from './fields';
@@ -31,7 +30,7 @@ function CompoundControl({
   onChange,
   renderers,
   over,
-  given,
+  external,
 }: {
   path: string;
   leaf: PrefLeaf;
@@ -39,15 +38,15 @@ function CompoundControl({
   config: Record<string, unknown>;
   over?: PrefGroup | PrefSection;
 
-  /** What the leaf answers to when it is one of another schema, which `resolved` holds no conditions for. */
-  given: PrefAliasTargets | undefined;
+  /** The leaf is one of `over`, another schema an alias points into, which `resolved` holds no conditions for. */
+  external: boolean;
   label: string;
   value: unknown;
   onChange: (value: unknown) => void;
   renderers: Record<string, LeafRenderer> | undefined;
 }) {
   const choices = useFieldChoices();
-  const inside = given ? { leaf, ...given } : conditionedLeaf(resolved, path, leaf, config, over);
+  const inside = external ? externalLeaf(resolved, path, leaf, config, over) : conditionedLeaf(resolved, path, leaf, config, over);
   // Plain text entries keep the list's own fields, and the placeholder only they have.
   if (leaf.kind === 'list' && prefListIsText(leaf as PrefList, renderers?.string !== undefined)) {
     const list = leaf as PrefList;
@@ -80,6 +79,20 @@ function CompoundControl({
       entryAt={inside.entryAt}
     />
   );
+}
+
+/** `leaf`, at `path` of the schema an alias points into, with its conditions applied to `config` as it is now: the
+ *  draft, while a dialog edits one. Under the alias's own name and description, as the alias draws it. */
+function externalLeaf(
+  resolved: ResolvedConfig,
+  path: string,
+  leaf: PrefLeaf,
+  config: Record<string, unknown>,
+  over: PrefGroup | PrefSection | undefined,
+) {
+  const targets = aliasTargetsOf(resolved, config, over);
+  const now = targets.leafAt(path);
+  return { ...targets, leaf: now ? { ...now, name: leaf.name, description: leaf.description } : leaf };
 }
 
 type CompoundControlProps = Parameters<typeof CompoundControl>[0];
