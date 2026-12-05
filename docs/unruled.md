@@ -4752,3 +4752,6 @@ Calls the lanes made without a ruling:
   first `M` an origin where its implicit start (0, 0) lands, even under `autoOrigin: false`, since that start is the
   path's origin and only an origin moves it. Inserting an `M` instead would have added an anchor and shifted corner
   indices.
+- 2026-12-05 (the fixer's call): `zigzagPath`, `roughenPath`, and `puckerBloatPath` keep a subpath with no segment (a
+  lone `M`) where it was, unmoved, where they dropped it. Zigzag has no normal to push it along; roughen and pucker
+  could move it as they move other anchors, but leave it, so the three treat it alike.

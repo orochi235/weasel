@@ -4,8 +4,7 @@
  * seed, so the same path and options always roughen the same way.
  */
 import type { Path } from '../path';
-import { countParam, polylineContour, sampleContour } from './contourSamples';
-import { cubicContoursToPath, pathToCubicContours } from './cubicContours';
+import { countParam, mapContours, polylineContour, sampleContour } from './contourSamples';
 
 /** How a path is roughened. */
 export interface RoughenPathOptions {
@@ -40,19 +39,19 @@ function hash01(key: readonly number[], i: number, k: number): number {
 /**
  * `path` with each point of its outline, anchors and the `detail` points added
  * between them, moved by up to `size` on each axis, joined by straight
- * segments. A `size` of zero or less answers `path` itself.
+ * segments. A subpath with no segment, a lone `M`, stays as it is. A `size`
+ * of zero or less answers `path` itself.
  */
 export function roughenPath(path: Path, opts: RoughenPathOptions): Path {
   const { size, seed = 0 } = opts;
   if (!(size > 0 && Number.isFinite(size))) return path;
   const pieces = countParam(opts.detail, 4) + 1;
   const key = seedKey(seed);
-  const contours = pathToCubicContours(path, { keepDots: true }).map((contour, r) => polylineContour(
+  return mapContours(path, (contour, r) => polylineContour(
     sampleContour(contour, pieces).map(({ at }, i) => ({
       x: at.x + (hash01(key, i, 2 * r) * 2 - 1) * size,
       y: at.y + (hash01(key, i, 2 * r + 1) * 2 - 1) * size,
     })),
     contour.closed,
   ));
-  return cubicContoursToPath(contours, path);
 }

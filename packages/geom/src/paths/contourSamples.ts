@@ -1,11 +1,16 @@
 /**
- * What roughen and zigzag share: a contour sampled at even steps of each
- * segment's arc length, and points joined back into a contour by straight
- * segments.
+ * What roughen, zigzag, and pucker and bloat share: a path's contours mapped
+ * one by one, a contour sampled at even steps of each segment's arc length,
+ * and points joined back into a contour by straight segments.
  */
 import { cubicEvalAt } from '../curve';
 import { tangentAt } from './cornerSegments';
-import { lineSegment, type CubicContour, type CubicSegment } from './cubicContours';
+import type { Path, PolygonPath } from '../path';
+import {
+  cubicContoursToPath, lineSegment, pathToCubicContours, type CubicContour, type CubicSegment,
+} from './cubicContours';
+import { joinPaths } from './pathOrigin';
+import { placeSubpaths } from './splitSubpaths';
 import type { Point } from './cubicMath';
 import { segmentLength, segmentTAtLength } from './segmentLength';
 
@@ -38,6 +43,22 @@ export function sampleContour(contour: CubicContour, pieces: number): ContourSam
   const last = contour.segs.at(-1);
   if (!contour.closed && last !== undefined) out.push(sampleAt(last, 1));
   return out;
+}
+
+/**
+ * `path` with each contour `pathToCubicContours` reads (dots kept) replaced by
+ * `map(contour, i)`, `i` counting contours, written back with `path`'s fill
+ * settings. A subpath with no segment, a lone `M`, has nothing to map and
+ * keeps its place as it is.
+ */
+export function mapContours(path: Path, map: (contour: CubicContour, i: number) => CubicContour): PolygonPath {
+  const slices = path.kind === 'polygon' ? placeSubpaths(path).map((p) => p.sub) : [path];
+  const contours = slices.map((slice) => pathToCubicContours(slice, { keepDots: true }));
+  let i = 0;
+  const mapped = contours.map((cs) => cs.map((c) => map(c, i++)));
+  if (contours.every((cs) => cs.length > 0)) return cubicContoursToPath(mapped.flat(), path);
+  const parts = slices.map((slice, k) => (mapped[k]!.length > 0 ? cubicContoursToPath(mapped[k]!, path) : slice as PolygonPath));
+  return { ...joinPaths(parts), fillRule: path.kind === 'polygon' ? path.fillRule : 'nonzero' };
 }
 
 /** `points` joined by straight segments. A closed one leaves its last edge

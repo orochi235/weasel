@@ -84,6 +84,14 @@ describe('zigzagPath', () => {
     expect(out.slice(0, 2).map((p) => Math.abs(p.y))).toEqual([1, 1]);
   });
 
+  it('keeps a lone M where it was, as roughen and pucker do', () => {
+    const d = pathFromD('M0 0 L100 0 M200 200');
+    for (const out of [zigzagPath(d, { size: 5, ridges: 1 }), roughenPath(d, { size: 5 }), puckerBloatPath(d, { amount: 0.5 })]) {
+      expect(anchorsOf(out).at(-1)).toEqual([{ x: 200, y: 200 }]);
+    }
+    expect(anchorsOf(zigzagPath(d, { size: 5, ridges: 1 })).map((sub) => sub.length)).toEqual([3, 1]);
+  });
+
   it('ends an open path on its last point', () => {
     const out = points(zigzagPath(linePath({ x: 0, y: 0 }, { x: 100, y: 0 }), { size: 5, ridges: 1 }));
     expect(out).toEqual([{ x: 0, y: 5 }, { x: 50, y: -5 }, { x: 100, y: 5 }]);

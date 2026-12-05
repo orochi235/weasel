@@ -3,8 +3,8 @@
  * point of the outline pushed alternately to one side of it and the other.
  */
 import type { Path } from '../path';
-import { countParam, polylineContour, sampleContour, type ContourSample } from './contourSamples';
-import { cubicContoursToPath, pathToCubicContours, type CubicContour } from './cubicContours';
+import { countParam, mapContours, polylineContour, sampleContour, type ContourSample } from './contourSamples';
+import type { CubicContour } from './cubicContours';
 import type { Point } from './cubicMath';
 
 /** How a path is zigzagged. */
@@ -22,14 +22,15 @@ export interface ZigzagPathOptions {
  * `path` with `ridges` points added to each segment and every point, anchors
  * included, pushed `size` along the outline's normal, the side alternating
  * from one point to the next. A closed contour that would end on the side it
- * starts on gains one more point on its last segment. A `size` of zero answers
- * `path` itself.
+ * starts on gains one more point on its last segment. A subpath with no
+ * segment, a lone `M`, has no normal to push along and stays as it is. A
+ * `size` of zero answers `path` itself.
  */
 export function zigzagPath(path: Path, opts: ZigzagPathOptions): Path {
   const { size, smooth = false } = opts;
   if (!(size !== 0 && Number.isFinite(size))) return path;
   const pieces = countParam(opts.ridges, 4) + 1;
-  const contours = pathToCubicContours(path, { keepDots: true }).map((contour) => {
+  return mapContours(path, (contour) => {
     const samples = zigzagSamples(contour, pieces);
     // A point where the outline has no direction keeps the one before's normal; those
     // before the first direction take the first.
@@ -42,7 +43,6 @@ export function zigzagPath(path: Path, opts: ZigzagPathOptions): Path {
     });
     return smooth ? smoothThrough(points, contour.closed) : polylineContour(points, contour.closed);
   });
-  return cubicContoursToPath(contours, path);
 }
 
 /** `sampleContour`'s samples, with one more on a closed contour's last segment when it would have an odd count, so the
