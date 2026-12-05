@@ -45,7 +45,10 @@ function print(e: UnitExpr, pick: () => number = () => 0): string {
       return `-(${print(e.of, pick)})`;
     default: {
       const glyphs = GLYPH[e.op];
-      return `(${print(e.left, pick)}${sp()}${glyphs[pick() % glyphs.length]}${sp()}${print(e.right, pick)})`;
+      const glyph = glyphs[pick() % glyphs.length]!;
+      // Unspaced, `3/4in` is one fraction, not a division.
+      const gap = () => (glyph === '/' ? sp() || ' ' : sp());
+      return `(${print(e.left, pick)}${gap()}${glyph}${gap()}${print(e.right, pick)})`;
     }
   }
 }
