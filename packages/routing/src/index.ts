@@ -240,6 +240,7 @@ export {
 } from './tools/toolOptions';
 export type { ToolOptionsSpec, ToolOptionShare, ToolOptionStep, ToolOptionValues } from './tools/toolOptions';
 export { TOOL_GROUP, toolOptionSteps } from './tools/toolOptionSteps';
+export { createWheelSteps, WHEEL_BURST_MS, WHEEL_MAX_STEPS, WHEEL_STEP_PX } from './tools/wheelSteps';
 export { prefsToolOptionValues, toolOptionsPrefs } from './tools/toolOptionPrefs';
 export { declaredToolShortcuts, TOOL_ACTIVATE_ID, toolShortcutsOf } from './tools/toolShortcuts';
 export type { ToolShortcuts } from './tools/toolShortcuts';

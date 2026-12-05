@@ -5,6 +5,7 @@
  */
 import type { PrefNumber } from '@weasel-js/prefs-schema';
 import { getOwn, isFiniteNumber } from '@weasel-js/registry';
+import { createWheelSteps } from './wheelSteps';
 import type { KeySpec } from '@weasel-js/gestures';
 import { ActionDisabledReason, type Action } from '../interactions/actions/action';
 import type { ActionDeps, ImmediateInvoker } from '../interactions/actions/invoker';
@@ -78,28 +79,22 @@ function stepAction(toolId: string, toolLabel: string, options: ToolOptionsSpec,
   };
 }
 
-/** Wheel travel, in px of delta, that moves the size one more step within a burst. */
-export const WHEEL_SIZE_STEP_PX = 60;
-/** The most steps one wheel event takes, however far it travels. */
-export const WHEEL_SIZE_MAX_STEPS = 1_000;
-/** How long the wheel rests, in ms, before its next event starts a new burst. */
-export const WHEEL_SIZE_BURST_MS = 150;
+export {
+  WHEEL_STEP_PX as WHEEL_SIZE_STEP_PX, WHEEL_MAX_STEPS as WHEEL_SIZE_MAX_STEPS, WHEEL_BURST_MS as WHEEL_SIZE_BURST_MS,
+} from './wheelSteps';
 
 const finite = (v: unknown): number => (isFiniteNumber(v) ? v : 0);
 
 /**
- * The size, stepped by the wheel: up grows it, down shrinks it. The first event
- * of a burst steps at once, so one notch of a mouse wheel is one step, and a
- * trackpad's stream of small deltas steps once per {@link WHEEL_SIZE_STEP_PX}.
- * Reads `deltaX` when `deltaY` is 0, because macOS turns a Shift+wheel into a
- * horizontal one.
+ * The size, stepped by the wheel ({@link createWheelSteps}): up grows it, down shrinks it. Reads `deltaX` when
+ * `deltaY` is 0, because macOS turns a Shift+wheel into a horizontal one.
  */
 function wheelSizeAction(toolId: string, toolLabel: string, options: ToolOptionsSpec): Action | null {
   const step = options.size;
   const leaf = step ? toolOptionNumberLeaf(options, step.option) : undefined;
   if (!step || !leaf) return null;
   // Keyed by the option values a canvas hands in, so two canvases sharing this tool keep separate bursts.
-  const bursts = new WeakMap<ToolOptionValues, { travel: number; last: number; sign: number }>();
+  const wheelSteps = createWheelSteps<ToolOptionValues>();
   return {
     id: `${toolId}.wheelSize`,
     label: `Resize ${toolLabel} with the wheel`,
@@ -111,25 +106,10 @@ function wheelSizeAction(toolId: string, toolLabel: string, options: ToolOptions
         const values = deps.toolOptionValues;
         const dy = finite(params?.deltaY);
         const d = dy !== 0 ? dy : finite(params?.deltaX);
-        if (!values || d === 0) return;
-        let burst = bursts.get(values);
-        if (!burst) bursts.set(values, burst = { travel: 0, last: -Infinity, sign: 0 });
-        const now = Date.now();
-        // A clock set back since the last notch gives a negative gap: a new burst, not one going on.
-        const gap = now - burst.last;
-        const fresh = !(gap >= 0 && gap <= WHEEL_SIZE_BURST_MS) || burst.sign !== Math.sign(d);
-        burst.last = now;
-        burst.sign = Math.sign(d);
-        const dir: 1 | -1 = d < 0 ? 1 : -1;
-        if (fresh) {
-          burst.travel = 0;
-          stepOption(toolId, options, values, step, leaf, dir);
-          return;
-        }
-        burst.travel += d;
-        const steps = Math.floor(Math.abs(burst.travel) / WHEEL_SIZE_STEP_PX);
-        burst.travel -= Math.sign(burst.travel) * steps * WHEEL_SIZE_STEP_PX;
-        for (let i = Math.min(steps, WHEEL_SIZE_MAX_STEPS); i > 0; i--) stepOption(toolId, options, values, step, leaf, dir);
+        if (!values) return;
+        const steps = wheelSteps(values, d);
+        const dir: 1 | -1 = steps > 0 ? -1 : 1;
+        for (let i = Math.abs(steps); i > 0; i--) stepOption(toolId, options, values, step, leaf, dir);
       },
     } satisfies ImmediateInvoker,
     enabled: enabledFor(toolId),
