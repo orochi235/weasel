@@ -2,7 +2,7 @@ import { isPlainObject } from '@weasel-js/core';
 import type { IconSpec } from '@weasel-js/icons';
 import type { LabMode } from '@weasel-js/labkit';
 import { type ConfigSchema, f } from '@weasel-js/labkit/config';
-import { getOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import type { StoryGlobals } from '../protocol/messages';
 
 /** One value a global offers. */
@@ -124,8 +124,8 @@ export function labGlobals(declarations: GlobalDeclarations, stored: unknown, ch
     for (const [key, declaration] of entries) {
       const asked = chrome ? followApp(declarations, values, chrome) : values;
       const next = settledValue(declaration, getOwn(offered, key), asked);
-      if (next !== values[key]) {
-        values[key] = next;
+      if (next !== getOwn(values, key)) {
+        setOwn(values, key, next);
         moved = true;
       }
     }
@@ -169,7 +169,7 @@ export function storyConfig(config: unknown, previous?: unknown): unknown {
   const rest = Object.fromEntries(Object.entries(config).filter(([key]) => !FORGE_KEYS.has(key)));
   if (isRecord(previous)) {
     const keys = Object.keys(rest);
-    const same = (key: string) => Object.hasOwn(previous, key) && Object.is(rest[key], previous[key]);
+    const same = (key: string) => Object.hasOwn(previous, key) && Object.is(getOwn(rest, key), getOwn(previous, key));
     if (keys.length === Object.keys(previous).length && keys.every(same)) return previous;
   }
   return rest;
