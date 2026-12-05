@@ -124,7 +124,8 @@ function midMark(a: Point & { outHandle?: Point }, b: Point & { inHandle?: Point
   // The cubic's derivative at t = 1/2, up to a constant factor.
   const dx = (c2.x + b.x) - (a.x + c1.x);
   const dy = (c2.y + b.y) - (a.y + c1.y);
-  return unit(mid, dx, dy) ?? unit(mid, b.x - a.x, b.y - a.y);
+  // Standing still there, it heads along its second derivative, the way it leaves the turn.
+  return unit(mid, dx, dy) ?? unit(mid, a.x + b.x - c1.x - c2.x, a.y + b.y - c1.y - c2.y) ?? unit(mid, b.x - a.x, b.y - a.y);
 }
 
 function unit(at: Point, dx: number, dy: number): Omit<DirectionMark, 'sub'> | null {
