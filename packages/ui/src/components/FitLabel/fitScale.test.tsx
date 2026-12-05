@@ -143,8 +143,10 @@ describe('ScaleStage', () => {
     const stage = new ScaleStage({ current: scope }, '--s', min);
     stage.attach();
     vi.unstubAllGlobals();
-    const resize = (el: HTMLElement, width: number) =>
-      deliver([{ target: el, contentRect: { width, height: 10 } } as unknown as ResizeObserverEntry]);
+    const resize = (el: HTMLElement, width: number) => {
+      Object.defineProperty(el, 'clientWidth', { value: width, configurable: true });
+      deliver([{ target: el, contentRect: { width, height: 0 } } as unknown as ResizeObserverEntry]);
+    };
     const member = (id: string, measure: () => ScaleFit | null) => {
       const el = document.createElement('span');
       stage.join(id, { el, measure, onFit: () => {} });
@@ -162,6 +164,17 @@ describe('ScaleStage', () => {
     floored.member('narrow', () => ({ scale: 0.5, shared: true }));
     floored.stage.flush();
     expect(floored.published()).toBe('0.66666');
+  });
+
+  it('fits a member again when its room changed before the first observation came', () => {
+    const { stage, member, resize, published } = staged();
+    let fit: ScaleFit = { scale: 0.9, shared: true };
+    const el = member('m', () => fit);
+    stage.flush();
+    expect(published()).toBe('0.9');
+    fit = { scale: 0.7, shared: true };
+    resize(el, 70);
+    expect(published()).toBe('0.7');
   });
 
   it('lets go of the scale a member needed once it can no longer be measured', () => {
