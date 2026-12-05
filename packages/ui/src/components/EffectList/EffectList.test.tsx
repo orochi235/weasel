@@ -260,6 +260,20 @@ describe('EffectList', () => {
     expect(outer).not.toHaveBeenCalled();
   });
 
+  it('moves no outer card on a reorder key in a read-only list in its open card', () => {
+    const outer = vi.fn();
+    renderWithIcons(
+      <Held
+        onItems={outer}
+        renderBody={() => <EffectList aria-label="Inner" kinds={KINDS} items={START} onChange={() => {}} readOnly />}
+      />,
+    );
+    fireEvent.click(handle('B'));
+    const inner = screen.getByRole('group', { name: 'Inner' });
+    fireEvent.keyDown(within(inner).getByRole('textbox', { name: 'Name of card 1' }), { key: 'ArrowDown', altKey: true });
+    expect(outer).not.toHaveBeenCalled();
+  });
+
   it('has no remove buttons when not removable', () => {
     renderWithIcons(<Held removable={false} />);
     expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();

@@ -111,11 +111,12 @@ export function EffectList<T extends EffectListItem>({
   });
 
   const nudge = (e: KeyboardEvent, item: T, i: number): void => {
-    // A list nested in a card's body has already moved its own card.
-    if (e.defaultPrevented || held) return;
+    // A list nested in a card's body has already taken the keys for its own card, held or not.
+    if (e.defaultPrevented) return;
     const by = nudgeOf(e);
     if (by === null) return;
     e.preventDefault();
+    if (held) return;
     if (drag.nudge(item.id, i, by)) refocus.current = e.target as HTMLElement;
   };
   const patch = (id: string, next: Partial<EffectListItem>): void => {
