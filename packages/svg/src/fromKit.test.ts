@@ -187,11 +187,11 @@ describe('svgLeafFromKit', () => {
     expect(text).toMatchObject({ kind: 'text', text: 'hi', x: 15, y: 25, width: 90, height: 40 });
   });
 
-  it('writes a text leaf that clips as a group clipped to its box', () => {
+  it('writes a text leaf that clips as a text frame clipped to its box, its box unpainted', () => {
     const node = svgLeafFromKit({ text: 'hi', overflow: 'clip' }, BOX) as SvgGroupNode;
-    expect(node.kind).toBe('group');
-    expect(node.clip).toEqual(rect);
-    expect(node.children.map((c) => c.kind)).toEqual(['text']);
+    expect(node).toMatchObject({ kind: 'group', textFrame: true, clip: rect });
+    expect(node.children.map((c) => c.kind)).toEqual(['path', 'text']);
+    expect((node.children[0] as SvgPathNode).fill).toEqual({ kind: 'none' });
   });
 
   it('clips a clipped text leaf\'s background with it', () => {
@@ -206,12 +206,12 @@ describe('svgLeafFromKit', () => {
     expect(boundsOf(node.clip!)).toMatchObject({ x: expect.closeTo(35), y: expect.closeTo(-5), width: expect.closeTo(50), height: expect.closeTo(100) });
   });
 
-  it('reads a clipped text leaf back as a clipped group around its text', () => {
+  it('reads a clipped text leaf back as a clipped text frame', () => {
     const svg = serializeSvg([svgLeafFromKit({ text: 'hi', overflow: 'clip' }, BOX)!]);
     const [g] = parseSvg(svg).nodes as SvgGroupNode[];
-    expect(g.kind).toBe('group');
+    expect(g).toMatchObject({ kind: 'group', textFrame: true });
     expect(boundsOf(g.clip!)).toMatchObject(BOX);
-    expect(g.children.map((c) => c.kind)).toEqual(['text']);
+    expect(g.children.map((c) => c.kind)).toEqual(['path', 'text']);
   });
 
   it("writes a text leaf's edge over its box and its shadow under it, outside the clip", () => {
