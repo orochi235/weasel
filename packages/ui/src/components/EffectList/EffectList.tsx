@@ -92,9 +92,10 @@ export function EffectList<T extends EffectListItem>({
   });
   const { targetIndex, draggedIds } = drag.state;
   // A card removed with focus in it hands focus to the remove button of the card that takes its place, else its number.
-  const kept = useRemovedRowFocus<HTMLDivElement>(reorderItems, (id, els) => {
-    const card = els.get(id);
-    (card?.querySelector<HTMLElement>('[data-effect-remove]') ?? card?.querySelector<HTMLElement>(`.${s.number}`))?.focus();
+  const numbers = useRef(new Map<string, HTMLElement>());
+  const removes = useRef(new Map<string, HTMLElement>());
+  const kept = useRemovedRowFocus<HTMLDivElement>(reorderItems, (id) => {
+    (removes.current.get(id) ?? numbers.current.get(id))?.focus();
   });
 
   // A browser drops focus from a node the reorder moves in the DOM.
@@ -146,6 +147,8 @@ export function EffectList<T extends EffectListItem>({
           <EffectCard
             key={item.id}
             cardRef={kept.rowRef(item.id)}
+            numberRef={refIn(numbers.current, item.id)}
+            removeRef={refIn(removes.current, item.id)}
             item={item}
             index={i}
             kind={kind}
@@ -170,4 +173,12 @@ export function EffectList<T extends EffectListItem>({
       })}
     </div>
   ));
+}
+
+/** A ref that keeps `map`'s entry for `id` on the element it is attached to. */
+function refIn(map: Map<string, HTMLElement>, id: string): (el: HTMLElement | null) => void {
+  return (el) => {
+    if (el) map.set(id, el);
+    else map.delete(id);
+  };
 }

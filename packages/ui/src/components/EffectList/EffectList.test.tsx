@@ -193,6 +193,31 @@ describe('EffectList', () => {
     expect(document.activeElement).toBe(handle('C'));
   });
 
+  it('hands focus to the next card\'s own number, not a remove button in a list in its body', () => {
+    function Dropping() {
+      const [items, setItems] = useState(START);
+      return (
+        <>
+          <EffectList
+            aria-label="Stages"
+            kinds={KINDS}
+            items={items}
+            onChange={setItems}
+            removable={false}
+            selected="c"
+            renderBody={() => <EffectList aria-label="Inner" kinds={KINDS} items={START} onChange={() => {}} />}
+          />
+          <button type="button" onClick={() => setItems((v) => v.filter((it) => it.id !== 'b'))}>Drop B</button>
+        </>
+      );
+    }
+    renderWithIcons(<Dropping />);
+    const outer = screen.getByRole('group', { name: 'Stages' });
+    act(() => within(outer).getAllByRole('textbox', { name: 'Name of card 2' })[0]!.focus());
+    act(() => screen.getByRole('button', { name: 'Drop B' }).click());
+    expect(document.activeElement).toBe(within(outer).getAllByRole('button', { name: 'Drag to reorder C' })[0]);
+  });
+
   it('moves only the inner card when one list sits in another\'s open card', () => {
     const outer = vi.fn();
     const inner = vi.fn();

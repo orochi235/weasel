@@ -10,6 +10,8 @@ import s from './EffectList.module.css';
 
 interface EffectCardProps {
   cardRef: Ref<HTMLDivElement>;
+  numberRef: Ref<HTMLButtonElement>;
+  removeRef: Ref<HTMLButtonElement>;
   item: EffectListItem;
   index: number;
   kind: EffectKind | undefined;
@@ -37,7 +39,7 @@ interface EffectCardProps {
 
 /** One card of a `EffectList`: its header row, and its body when it is open. */
 export function EffectCard({
-  cardRef, item, index, kind, kinds, open, color, dragging, drop, onGripDown, onToggleOpen, onKeyDown, onPatch, onSolo, onDuplicate, onRemove, renamable, headerEnd, children,
+  cardRef, numberRef, removeRef, item, index, kind, kinds, open, color, dragging, drop, onGripDown, onToggleOpen, onKeyDown, onPatch, onSolo, onDuplicate, onRemove, renamable, headerEnd, children,
 }: EffectCardProps) {
   // React Aria's switch reports only its new value; the click that changed it still carries the modifiers.
   const alt = useRef(false);
@@ -59,6 +61,7 @@ export function EffectCard({
     >
       <div className={s.head} onClickCapture={(e) => { alt.current = e.altKey; }}>
         <ReorderHandle
+          ref={numberRef}
           className={s.number}
           label={item.name}
           badge={index + 1}
@@ -93,7 +96,7 @@ export function EffectCard({
           </button>,
         )}
         {onRemove && removeHold.wrap(
-          <button type="button" className={s.action} aria-label={`Remove ${item.name}`} data-effect-remove="" {...removeHold.attrs} onClick={onRemove}>
+          <button ref={removeRef} type="button" className={s.action} aria-label={`Remove ${item.name}`} {...removeHold.attrs} onClick={onRemove}>
             <Icon name={icon('close')} size={16} />
           </button>,
         )}
