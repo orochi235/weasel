@@ -170,7 +170,10 @@ export function storyConfig(config: unknown, previous?: unknown): unknown {
 
 const PIN_ROWS = { layout: 'inline', pack: 'pairs' } as const;
 
-/** `schema` with a `$globals` group appended: one leaf per declaration, following the lab until pinned. */
+/**
+ * `schema` with a `$globals` group appended: one leaf per declaration, following the lab until pinned. What it is drawn
+ * over, what it admits, and its own starting config are kept.
+ */
 export function withGlobals(schema: ConfigSchema<unknown>, declarations: GlobalDeclarations): ConfigSchema<unknown> {
   const entries = Object.entries(declarations);
   if (entries.length === 0) return schema;
@@ -182,5 +185,14 @@ export function withGlobals(schema: ConfigSchema<unknown>, declarations: GlobalD
   );
   // An empty group name contributes rows without a heading of its own, under the section's.
   const group = f.group(leaves).label('').section('Globals', { ...PIN_ROWS, className: 'fg-globals-pins' });
-  return f.schema({ ...schema.nodes, [GLOBALS_KEY]: group }) as ConfigSchema<unknown>;
+  const pins = f.schema({ [GLOBALS_KEY]: group });
+  return {
+    nodes: { ...schema.nodes, ...pins.nodes },
+    defaults: () => {
+      const config = schema.defaults();
+      return isRecord(config) ? { ...config, ...pins.defaults() } : config;
+    },
+    ...(schema.over === undefined ? {} : { over: schema.over }),
+    ...(schema.admitted === undefined ? {} : { admitted: schema.admitted }),
+  };
 }

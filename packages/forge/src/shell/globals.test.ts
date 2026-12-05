@@ -1,4 +1,5 @@
 import { type ConfigBranch, type ConfigNode, f } from '@weasel-js/labkit/config';
+import { pref } from '@weasel-js/prefs-schema';
 import { describe, expect, it } from 'vitest';
 import {
   effectiveGlobals,
@@ -175,6 +176,18 @@ describe('withGlobals', () => {
       { value: 'lab', label: 'Lab' },
       ...declarations.mode!.options,
     ]);
+  });
+});
+
+describe('withGlobals over a schema with more than nodes', () => {
+  it('keeps what the schema is drawn over, what it admits, and its own starting config', () => {
+    const over = pref.group('Prefs', { accent: pref.string('Accent', 'teal') });
+    const base = f.schema({ label: f.string('hi') }, { over }).admits('doc');
+    const schema = { ...base, defaults: () => ({ label: 'custom' }) };
+    const out = withGlobals(schema, declarations);
+    expect(out.over).toBe(over);
+    expect(out.admitted).toEqual(['doc']);
+    expect(out.defaults()).toEqual({ label: 'custom', $globals: { mode: 'lab', font: 'lab' } });
   });
 });
 
