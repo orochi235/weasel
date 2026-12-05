@@ -121,6 +121,31 @@ describe('captureHost', () => {
     expect(host.hasAttribute('data-pending')).toBe(true);
   });
 
+  it('pictures form controls as the user left them, not at their defaults', () => {
+    const host = document.createElement('div');
+    host.innerHTML =
+      '<input type="text" value="default"><input type="checkbox" checked><input type="password">' +
+      '<textarea>default</textarea><select><option>a</option><option>b</option></select>';
+    document.body.append(host);
+    cleanups.push(() => host.remove());
+    const [text, box, password] = host.querySelectorAll('input');
+    text!.value = 'typed';
+    box!.checked = false;
+    password!.value = 'secret';
+    host.querySelector('textarea')!.value = 'written';
+    host.querySelector('select')!.value = 'b';
+    const markup = captureHost(host).markup;
+    const doc = parse(markup);
+    const inputs = doc.getElementsByTagName('input');
+    expect(inputs[0]?.getAttribute('value')).toBe('typed');
+    expect(inputs[1]?.hasAttribute('checked')).toBe(false);
+    expect(markup).not.toContain('secret');
+    expect(doc.getElementsByTagName('textarea')[0]?.textContent).toBe('written');
+    const options = doc.getElementsByTagName('option');
+    expect([options[0]?.hasAttribute('selected'), options[1]?.hasAttribute('selected')]).toEqual([false, true]);
+    expect(text!.getAttribute('value')).toBe('default');
+  });
+
   it("restates the custom properties as they resolve on the host, which no :root rule reaches", () => {
     const sheet = document.createElement('style');
     sheet.textContent = ':root{--fg-probe:#123456}.probe{color:var(--fg-probe)}';
