@@ -137,3 +137,22 @@ describe('segmentTAtLength', () => {
     expect(segmentTAtLength(quarter, 2, 1e6)).toBe(1);
   });
 });
+
+describe('segmentLength far from unit scale and over a reversed interval', () => {
+  it('measures a segment whose length is finite though its squared speed is not', () => {
+    expect(segmentLength([0, 0, 1e160, 0], 2)).toBe(1e160);
+    const cubic = [0, 0, 1e160 / 3, 0, 2e160 / 3, 0, 1e160, 0];
+    expect(segmentLength(cubic, 2) / 1e160).toBeCloseTo(1, 12);
+    expect(segmentTAtLength(cubic, 2, 0.5e160)).toBeCloseTo(0.5, 9);
+  });
+
+  it('measures a segment too small to square', () => {
+    const cubic = [0, 0, 1e-160 / 3, 0, 2e-160 / 3, 0, 1e-160, 0];
+    expect(segmentLength(cubic, 2) / 1e-160).toBeCloseTo(1, 12);
+  });
+
+  it('reads a reversed interval as the forward one negated, on a line and on a curve alike', () => {
+    expect(segmentLength([0, 0, 12, 0], 2, 0.75, 0.25)).toBeCloseTo(-6, 12);
+    expect(segmentLength([0, 0, 4, 0, 8, 0, 12, 0], 2, 0.75, 0.25)).toBeCloseTo(-6, 12);
+  });
+});
