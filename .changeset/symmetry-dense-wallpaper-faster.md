@@ -2,6 +2,6 @@
 '@weasel-js/symmetry': patch
 ---
 
-Dragging a wallpaper's step or row handle close to its center no longer stalls the canvas. The nearest copies are found without sorting every lattice point.
+A dense wallpaper lattice finds the copies nearest its center without sorting every lattice point, so dragging its step or row handle close to the center no longer stalls the canvas.
 
 <!-- entry: perf fix -->
