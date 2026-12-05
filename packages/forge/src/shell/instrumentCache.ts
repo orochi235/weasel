@@ -34,7 +34,7 @@ export interface InstrumentCache {
 
 export const EMPTY_CACHE: InstrumentCache = { built: new Map(), books: new Map(), list: [] };
 
-/** What is known of each entry so far, by entry id; `generations` is by file. */
+/** What is known of each entry so far, by entry id. */
 export interface EntryStates {
   readies: ReadonlyMap<string, FrameReady>;
   loaded: ReadonlyMap<string, Loaded>;
@@ -62,7 +62,7 @@ function buildEntry(entry: IndexEntry, held: Built | undefined, answers: AnswerB
   const inDocument = inputs.inDocument && entry.isolate === undefined;
   const had = states.loaded.get(entry.id);
   const fault = states.faults.get(entry.id);
-  const generation = states.generations.get(entry.file) ?? 0;
+  const generation = states.generations.get(entry.id) ?? 0;
   const revision = states.revisions.get(entry.id) ?? 0;
   const entryKey = stableStringify(entry);
   return held &&

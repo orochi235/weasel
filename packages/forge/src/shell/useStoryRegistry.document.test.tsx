@@ -195,6 +195,27 @@ describe('useStoryRegistry in the document', () => {
     expect(screen.queryByText('old')).toBeNull();
     expect(screen.getAllByText('new').length).toBeGreaterThan(0);
   });
+
+  it('loads an index page again when one of its other files is edited while it loads', async () => {
+    const d: IndexEntry = { id: 'x--d', title: 'X', name: 'D', exportName: 'D', file: '/x2.stories.tsx' };
+    const x2Module = { default: meta({ title: 'X' }), D: story({ render: () => <p>D</p> }) } as unknown as Record<string, unknown>;
+    let landX!: () => void;
+    const slow = new Promise<Record<string, unknown>>((resolve) => { landX = () => resolve(xModule as unknown as Record<string, unknown>); });
+    const imports = { '/x.stories.tsx': vi.fn(() => slow), '/x2.stories.tsx': vi.fn(() => Promise.resolve(x2Module)) };
+    const { result } = renderHook(() => useStoryRegistry([a, d, xIndex], { frameUrl: '/frame.html', importers: imports }));
+    const page = () => (
+      <LabContext.Provider value={{ instruments: [] } as unknown as LabContextValue}>
+        {result.current.instruments[2]!.render(ctx)}
+      </LabContext.Provider>
+    );
+    const { rerender } = renderWithIcons(page());
+    await waitFor(() => expect(imports['/x2.stories.tsx']).toHaveBeenCalledTimes(1));
+    act(() => result.current.reload('/x2.stories.tsx'));
+    rerender(page());
+    await act(async () => { landX(); await slow; });
+    await waitFor(() => expect(result.current.isReady(xIndex.id)).toBe(true));
+    expect(imports['/x2.stories.tsx']).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('Workshop in the document', () => {
