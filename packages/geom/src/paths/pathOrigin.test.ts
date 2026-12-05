@@ -82,6 +82,13 @@ describe('joinPaths with a part that opens without an M', () => {
     const joined = joinPaths([pathFromD('M20 0 L30 0'), bare([PATH_Z, PATH_M, PATH_L], [0, 0, 10, 0])]);
     expect(Array.from(joined.commands)).toEqual([PATH_M, PATH_L, PATH_M, PATH_L]);
   });
+
+  it('drops the first part\'s leading close too, so rebasing it adds no closed dot', () => {
+    const joined = joinPaths([bare([PATH_Z, PATH_M, PATH_L], [1, 0, 2, 0]), pathFromD('M100000 0 L100001 0')]);
+    expect(joined.origin).toBeDefined();
+    expect(Array.from(joined.commands)).toEqual([PATH_M, PATH_L, PATH_M, PATH_L]);
+    expect(Array.from(worldCoords(joined)).slice(0, 4)).toEqual([1, 0, 2, 0]);
+  });
 });
 
 describe('originFor near the end of the double range', () => {

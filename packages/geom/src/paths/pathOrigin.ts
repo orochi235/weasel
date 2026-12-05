@@ -95,7 +95,7 @@ export function originFor(xy: ArrayLike<number>): { x: number; y: number } | und
  * part's origin while every part lies within {@link ORIGIN_THRESHOLD} of it,
  * else from {@link originFor} over every part; a part measured from another
  * origin is re-measured in doubles. A part that opens with a drawing command
- * gains an `M` at its own start, and a later part's leading closes, which have
+ * gains an `M` at its own start, and any part's leading closes, which have
  * no subpath of their own to close, are dropped. Each part's corner specs move with its
  * anchors. `openFill` is the one the parts holding an open subpath share; where
  * they disagree it is the first such part's, with a warning.
@@ -130,8 +130,9 @@ export function joinPaths(parts: readonly PolygonPath[]): PolygonPath {
 interface Lead { skip: number; move: Float32Array | null }
 
 function leadOf(p: PolygonPath, i: number, origin: Origin): Lead {
+  // A leading close has no subpath of its own: joined it would close the part before, and given an `M` a dot.
   let skip = 0;
-  if (i > 0) while (skip < p.commands.length && p.commands[skip] === PATH_Z) skip++;
+  while (skip < p.commands.length && p.commands[skip] === PATH_Z) skip++;
   const first = p.commands[skip];
   // Alone, a part with no `M` starts at its origin; joined, it would start where the part before left the pen.
   const needs = first !== undefined && first !== PATH_M && (i > 0 || !sameOrigin(p.origin, origin));
