@@ -153,6 +153,17 @@ describe('ScaleStage', () => {
     return { stage, member, resize, published: () => scope.style.getPropertyValue('--s') };
   }
 
+  it('publishes a scale no larger than the one that fits, and no smaller than its floor', () => {
+    const { stage, member, published } = staged(0.6);
+    member('tight', () => ({ scale: 0.6668, shared: true }));
+    stage.flush();
+    expect(published()).toBe('0.666');
+    const floored = staged(0.66666);
+    floored.member('narrow', () => ({ scale: 0.5, shared: true }));
+    floored.stage.flush();
+    expect(floored.published()).toBe('0.66666');
+  });
+
   it('lets go of the scale a member needed once it can no longer be measured', () => {
     const { stage, member, resize, published } = staged();
     let hidden: ScaleFit | null = { scale: 0.5, shared: true };

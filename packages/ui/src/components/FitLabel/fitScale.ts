@@ -167,7 +167,8 @@ export class ScaleStage implements FitScale {
 
   private resolve(): void {
     const shared = sharedScale([...this.members.values()].map((m) => m.fit), this.min);
-    const next = shared === null ? null : Math.round(shared * 1000) / 1000;
+    // Rounded down, so the published scale still fits, and never below the floor.
+    const next = shared === null ? null : Math.max(this.min, Math.floor(shared * 1000 + 1e-9) / 1000);
     if (next === this.scale) return;
     this.scale = next;
     this.write();
