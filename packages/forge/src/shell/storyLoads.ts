@@ -50,6 +50,29 @@ function trackedImports(importOf: (file: string) => Promise<Record<string, unkno
   };
 }
 
+/** `entry`'s file, imported as `mod`: each of `siblings` loaded and prepared under `setup`, or faulted, on its own. */
+async function prepareFile(
+  mod: Record<string, unknown>,
+  entry: IndexEntry,
+  siblings: readonly IndexEntry[],
+  setup: FrameSetup,
+  load: StoryLoader,
+): Promise<FileOutcome> {
+  const stories = load(mod, entry.title, setup.parameters, entry.metaId);
+  const out: FileOutcome = { loaded: new Map(), faults: new Map() };
+  for (const sibling of siblings) {
+    const story = stories.find((s) => s.exportName === sibling.exportName);
+    if (!story) continue;
+    try {
+      await setup.prepare?.(story);
+      out.loaded.set(sibling.id, { kind: 'story', story });
+    } catch (error) {
+      out.faults.set(sibling.id, toError(error));
+    }
+  }
+  return out;
+}
+
 /** What stories load from: read at the time of each load, so a load asked for earlier sees the newest. */
 export interface StoryLoadSource {
   index: readonly IndexEntry[];
@@ -141,21 +164,7 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
       const key = ids.join('\n');
       let shared = fileLoads.current.get(entry.file);
       if (!shared || shared.module !== module || shared.ids !== key || shared.setup !== current || shared.load !== loadModule) {
-        const result = module.then(async (mod): Promise<FileOutcome> => {
-          const stories = loadModule(mod, entry.title, current.parameters, entry.metaId);
-          const out: FileOutcome = { loaded: new Map(), faults: new Map() };
-          for (const sibling of siblings) {
-            const story = stories.find((s) => s.exportName === sibling.exportName);
-            if (!story) continue;
-            try {
-              await current.prepare?.(story);
-              out.loaded.set(sibling.id, { kind: 'story', story });
-            } catch (error) {
-              out.faults.set(sibling.id, toError(error));
-            }
-          }
-          return out;
-        });
+        const result = module.then((mod) => prepareFile(mod, entry, siblings, current, loadModule));
         shared = { module, ids: key, setup: current, load: loadModule, result };
         fileLoads.current.set(entry.file, shared);
       }

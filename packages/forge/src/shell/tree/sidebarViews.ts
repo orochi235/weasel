@@ -47,6 +47,21 @@ export function viewNodesFor(index: readonly IndexEntry[], table: Libraries, hid
   return (v) => (v === 'tree' ? buildTree(rest) : componentNodes(buildComponents(v === 'gallery' ? galleries : rest, table)));
 }
 
+/**
+ * The packages to turn back on to show the folder at `path`, each mapped to `false` for `hidden`: those of its stories
+ * when every one of them is hidden, else none.
+ */
+export function unhiddenFor(
+  path: string,
+  index: readonly IndexEntry[],
+  table: Libraries,
+  hidden: Readonly<Record<string, boolean>>,
+): Record<string, false> | undefined {
+  const under = index.filter((entry) => entry.title === path || entry.title.startsWith(`${path}/`));
+  if (under.length === 0 || under.some((entry) => !getOwn(hidden, table.of(entry)))) return undefined;
+  return Object.fromEntries(under.map((entry) => [table.of(entry), false]));
+}
+
 /** The sidebar's views of `index`, less the packages `hidden` turns off, with `chosen` shown when it can be. */
 export function useSidebarViews(
   index: readonly IndexEntry[],
