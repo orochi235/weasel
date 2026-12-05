@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FrameSetup } from '../frame/FrameController';
-import { scopeOf, useHostConditions } from './hostConditions';
+import { applyGlobalsTo, scopeOf, useHostConditions } from './hostConditions';
 
 afterEach(() => {
   for (const el of Array.from(document.head.querySelectorAll('[data-fg-globals], [data-fg-overrides]'))) el.remove();
@@ -41,5 +41,19 @@ describe('scopeOf', () => {
     expect(Array.from(document.querySelectorAll(scopeOf(id)))).toEqual([host]);
     host.remove();
     other.remove();
+  });
+});
+
+describe('applyGlobalsTo', () => {
+  it('takes back the CSS a setup styled before it threw', () => {
+    const host = document.createElement('div');
+    const setup: FrameSetup = {
+      applyGlobals: (_globals, target) => {
+        target.style('a {}');
+        throw new Error('half a theme');
+      },
+    };
+    expect(() => applyGlobalsTo(host, 'h', {}, setup)).toThrow('half a theme');
+    expect(globalsCss()).toEqual([]);
   });
 });

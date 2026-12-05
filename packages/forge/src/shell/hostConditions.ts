@@ -15,7 +15,12 @@ export const scopeOf = (id: string) => `[data-fg-host="${inCssString(id)}"]`;
 /** Applies `globals` to the host carrying `hostId` through `setup`; the returned function removes what it styled. */
 export function applyGlobalsTo(host: HTMLElement, hostId: string, globals: StoryGlobals, setup: FrameSetup): () => void {
   const target = createGlobalsTarget(host, scopeOf(hostId));
-  setup.applyGlobals?.(globals, target);
+  try {
+    setup.applyGlobals?.(globals, target);
+  } catch (error) {
+    target.dispose();
+    throw error;
+  }
   return () => target.dispose();
 }
 
