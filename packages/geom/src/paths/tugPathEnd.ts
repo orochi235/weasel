@@ -226,6 +226,9 @@ function appendPieces(sub: PenAnchor[], pieces: readonly { pts: Point[] }[]): vo
     if (pts.length === 4) {
       prev.outHandle = { ...pts[1] };
       next.inHandle = { ...pts[2] };
+    } else {
+      // A handle left dangling off the old end would bend the straight piece.
+      delete prev.outHandle;
     }
     sub.push(next);
     prev = next;
