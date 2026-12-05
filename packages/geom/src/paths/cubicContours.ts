@@ -32,13 +32,22 @@ export function lineSegment(ax: number, ay: number, bx: number, by: number): Cub
   return { c: [ax, ay, ax + dx, ay + dy, bx - dx, by - dy, bx, by], line: true };
 }
 
+/** Options for {@link pathToCubicContours}. */
+export interface CubicContoursOptions {
+  /** Keep a subpath that draws only at its start point (`M5 5 L5 5`, or
+   *  `M5 5 Z`), which a round cap shows as a dot, as one straight segment of
+   *  no length. A lone `M` is left out either way. Default `false`. */
+  keepDots?: boolean;
+}
+
 /**
  * `path`'s contours as cubic segments. A closed contour whose last point
  * stops short of its first gains the straight closing edge it is drawn with;
  * zero-length straight segments are dropped. A contour with no segments is a
- * lone point and is left out. Corner specs are expanded first.
+ * lone point and is left out, unless `keepDots` keeps it. Corner specs are
+ * expanded first.
  */
-export function pathToCubicContours(path: Path): CubicContour[] {
+export function pathToCubicContours(path: Path, opts: CubicContoursOptions = {}): CubicContour[] {
   if (path.kind === 'rect') {
     const { x, y, width: w, height: h } = path;
     return [{
@@ -55,14 +64,18 @@ export function pathToCubicContours(path: Path): CubicContour[] {
   let current: CubicContour | null = null;
   let sx = 0;
   let sy = 0;
+  // Whether the current subpath drew anything, a segment of no length included.
+  let drew = false;
   const finish = (closed: boolean, px: number, py: number) => {
     if (current === null) return;
     if (closed) {
       if (px !== sx || py !== sy) current.segs.push(lineSegment(px, py, sx, sy));
       current.closed = true;
     }
+    if (current.segs.length === 0 && opts.keepDots && (drew || closed)) current.segs.push(lineSegment(sx, sy, sx, sy));
     if (current.segs.length > 0) out.push(current);
     current = null;
+    drew = false;
   };
   const drawn = resolveCorners(path);
   const { commands } = drawn;
@@ -84,6 +97,7 @@ export function pathToCubicContours(path: Path): CubicContour[] {
         const x = coords[ci]!;
         const y = coords[ci + 1]!;
         if (x !== px || y !== py) current!.segs.push(lineSegment(px, py, x, y));
+        drew = true;
         break;
       }
       case PATH_Q: {

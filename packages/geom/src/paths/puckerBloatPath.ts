@@ -30,7 +30,7 @@ export function puckerBloatPath(path: Path, opts: PuckerBloatPathOptions): Path 
   const cy = b.y + b.height / 2;
   const handle = (x: number, y: number): [number, number] => [x + (x - cx) * amount, y + (y - cy) * amount];
   const anchor = (x: number, y: number): [number, number] => [x - (x - cx) * amount / 2, y - (y - cy) * amount / 2];
-  const contours = pathToCubicContours(path).map(({ segs, closed }) => ({
+  const contours = pathToCubicContours(path, { keepDots: true }).map(({ segs, closed }) => ({
     closed,
     segs: segs.map(({ c }) => ({
       c: [...anchor(c[0], c[1]), ...handle(c[2], c[3]), ...handle(c[4], c[5]), ...anchor(c[6], c[7])] as typeof c,
