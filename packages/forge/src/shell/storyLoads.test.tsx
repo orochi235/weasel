@@ -124,4 +124,26 @@ describe('useStoryLoads', () => {
     expect(result.current.faults.has('x--a')).toBe(false);
     expect(result.current.loaded.has('x--a')).toBe(true);
   });
+
+  it('keeps the load started under a new setup when the old one lands after it', async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const live = source(() => held);
+    const { result, rerender } = renderHook((props: StoryLoadSource) => useStoryLoads(props), { initialProps: live });
+    act(() => result.current.request(index[0]!));
+    const prepared: LoadedStory[] = [];
+    const fresh: StoryLoadSource = { ...live, setup: { prepare: (story) => { prepared.push(story); return Promise.resolve(); } } };
+    rerender(fresh);
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    const loaded = result.current.loaded.get('x--a');
+    expect(loaded?.kind === 'story' && prepared.includes(loaded.story)).toBe(true);
+    await act(async () => {
+      release();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(result.current.loaded.get('x--a')).toBe(loaded);
+  });
 });

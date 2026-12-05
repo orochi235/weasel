@@ -159,13 +159,16 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
         shared = { module, ids: key, setup: current, load: loadModule, result };
         fileLoads.current.set(entry.file, shared);
       }
-      void shared.result
+      const answered = shared;
+      // A load the file's newer one replaced (a reload, a new setup or loader) must not overwrite it when it lands late.
+      const latest = () => reads.latest() && fileLoads.current.get(entry.file) === answered;
+      void answered.result
         .then(({ loaded: result, faults: failed }) => {
-          if (!reads.latest()) return;
+          if (!latest()) return;
           if (result.has(entry.id) || failed.has(entry.id)) settle(result, failed);
           else settle(result, new Map([...failed, [entry.id, new Error(`${entry.file} has no story export "${entry.exportName}"`)]]));
         })
-        .catch((error: unknown) => { if (reads.latest()) fail(ids, error); });
+        .catch((error: unknown) => { if (latest()) fail(ids, error); });
     },
     [importOf, liveRef],
   );
