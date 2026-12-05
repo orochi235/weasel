@@ -1,0 +1,164 @@
+{
+ "run": 210,
+ "area": "diagram.part1_4",
+ "commit": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-05T00:17:40.651Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/diagramEditing.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/trait.ts",
+      "packages/diagram/src/diagramEditing.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/diagramEditing.ts",
+      "packages/diagram/src/DiagramView.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/diagramFit.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/diagramFit.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/diagramFit.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/dataEdges.ts",
+      "packages/diagram/src/fromData.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/dataEdges.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/dataPages.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/diagramTypes/doc.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed cb7e50d943 (guided)",
+     "sha": "cb7e50d943"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed e8eae8721c (guided)",
+     "sha": "e8eae8721c"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed b9166f6e97 (guided)",
+     "sha": "b9166f6e97"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 608d88d86f (guided)",
+     "sha": "608d88d86f"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 3390c324ba (guided)",
+     "sha": "3390c324ba"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed d0cd72c454 (guided)",
+     "sha": "d0cd72c454"
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 2c1972f0c6 (guided)",
+     "sha": "2c1972f0c6"
+    }
+   ],
+   "commits": 22,
+   "branch": "scour210-diagram.part1_4-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 135.48133333333334,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-05T02:33:15.128Z"
+}
