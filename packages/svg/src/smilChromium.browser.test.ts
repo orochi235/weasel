@@ -156,7 +156,10 @@ describe('imported SMIL against Chromium', () => {
     const parsed = parseSvg(svg);
     const { binder, read } = recordingBinder({ 'r.y': 0 });
     const imported = importedPlayback(parsed.clip!, binder);
-    const browser = browserPlayback(svg);
+    // `animVal` holds the last frame Chromium serviced, which on a loaded machine trails `getCurrentTime()` after the
+    // pause; a width counting milliseconds, sampled in that same frame, says which time it was.
+    const browser = browserPlayback(svg.replace('</svg>',
+      '<rect id="clock" width="0" height="1"><animate attributeName="width" from="0" to="100000" dur="100s"/></rect></svg>'));
     cleanups.push(imported.dispose, browser.remove);
     const root = browser.el('r').ownerSVGElement!;
     root.setCurrentTime(0);
@@ -166,7 +169,8 @@ describe('imported SMIL against Chromium', () => {
       poll();
     });
     root.pauseAnimations();
-    const ms = root.getCurrentTime() * 1000;
+    const ms = (browser.el('clock') as SVGRectElement).width.animVal.value;
+    expect(ms).toBeGreaterThan(1300);
     // Chromium handles the repeat event at the frame after the repeat, so it begins up to two frames past 1200 ms.
     const late = (root.getElementById('b') as SVGAnimationElement).getStartTime() * 1000 - 1200;
     expect(late).toBeGreaterThanOrEqual(-0.5);
