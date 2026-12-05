@@ -3,6 +3,7 @@ import { rectToRect, rotateAboutPoint } from '../affine';
 import { rectPath, PathBuilder } from './builder';
 import { boundsOfPath } from './bounds';
 import { transformPath } from './transformPath';
+import type { PolygonPath } from '../path';
 
 describe('transformPath', () => {
   it('keeps a rect a rect under an axis-aligned box→box map', () => {
@@ -24,6 +25,23 @@ describe('transformPath', () => {
     const out = transformPath(rectPath(0, 0, 10, 20), rotateAboutPoint(0, 0, Math.PI));
     expect(out.kind).toBe('rect');
     expect(boundsOfPath(out)).toEqual({ kind: 'rect', x: -10, y: -20, width: 10, height: 20 });
+  });
+
+  it('keeps a far-out rect its size under an axis-aligned map', () => {
+    expect(transformPath(rectPath(2 ** 54, 0, 1, 1), [1, 0, 0, 1, 0, 0])).toEqual({ kind: 'rect', x: 2 ** 54, y: 0, width: 1, height: 1 });
+    expect(transformPath(rectPath(2 ** 54, 0, 4, 1), [-1, 0, 0, 1, 0, 0])).toEqual({ kind: 'rect', x: -(2 ** 54) - 4, y: 0, width: 4, height: 1 });
+  });
+
+  it('maps a promoted rect\'s corners before rounding them to the path\'s float32 coords', () => {
+    const out = transformPath(rectPath(8192.0001, 0, 1, 1), [1, 0, 1, 1, -8192, 0]) as PolygonPath;
+    expect(out.origin).toBeUndefined();
+    expect(out.coords[0]).toBeCloseTo(0.0001, 7);
+    expect(out.coords[6]).toBeCloseTo(1.0001, 6);
+  });
+
+  it('keeps a promoted rect origin-free under autoOrigin: false', () => {
+    const out = transformPath(rectPath(1e9, 1, 10, 10), [0, 1, -1, 0, 0, 0], { autoOrigin: false }) as PolygonPath;
+    expect(out.origin).toBeUndefined();
   });
 
   it('promotes a rotated rect to a polygon with baked corners', () => {

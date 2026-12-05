@@ -4758,3 +4758,19 @@ Calls the lanes made without a ruling:
 - 2026-12-05 (the fixer's call): Get Info prints a bigint inside an object arg as `"1n"`, and an object JSON cannot
   write (one that holds itself) as `stableStringify` writes it. It decides which args show by the trial's stored
   config and prints their values from the config with its unpinned paths resolved; `enableIf` is not consulted.
+## Audit scour fix 222 (2026-12-05): geom path transforms
+
+- 2026-12-05 (the fixer's call): `spiroToPath` splits a segment into as many cubics as its `tolerance` needs, up to
+  1024, and warns when even that many miss it, where it stopped at 16 and returned them silently. A `tolerance` that is
+  not positive and finite throws `RangeError`.
+- 2026-12-05 (the fixer's call): `transformPath` and `translatePath` give an origin-free path that draws before its
+  first `M` an origin where its implicit start (0, 0) lands, even under `autoOrigin: false`, since that start is the
+  path's origin and only an origin moves it. Inserting an `M` instead would have added an anchor and shifted corner
+  indices.
+- 2026-12-05 (the fixer's call): `zigzagPath`, `roughenPath`, and `puckerBloatPath` keep a subpath with no segment (a
+  lone `M`) where it was, unmoved, where they dropped it. Zigzag has no normal to push it along; roughen and pucker
+  could move it as they move other anchors, but leave it, so the three treat it alike.
+- 2026-12-05 (the fixer's call): a closed spiro contour whose last point lands on its first, reached by a curve, is
+  written with that point's anchor folded into the first, as `pathToAnchors` reads it back, and its `at` index names
+  the first anchor (`at` falls back to the contour's first index there). `spiroContoursOf` accepts that one fall and
+  no other; the spiro insert action stops its scan at it.

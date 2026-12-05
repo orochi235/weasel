@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder } from './builder';
-import { anchorsToPath, pathToAnchors, type PenAnchor } from './anchors';
+import { anchorsToPath, isStraightSegment, pathToAnchors, type PenAnchor } from './anchors';
 import type { AnchorSet } from './anchorEdits';
 import { cubicPointAt } from './cubicMath';
 import { cubicDerivativeAt } from './curvature';
@@ -9,6 +9,7 @@ import {
   tugPathEnd,
   lengthToward,
   openEndAt,
+  pathEndAnchorIndex,
   pathEndFrame,
 } from './tugPathEnd';
 
@@ -57,6 +58,17 @@ describe('openEndAt', () => {
   });
 });
 
+describe('pathEndAnchorIndex', () => {
+  it('finds no anchor for an end whose subpath has since closed', () => {
+    const triangle = decode((b) => { b.moveTo(0, 0); b.lineTo(100, 0); b.lineTo(50, 80); });
+    const end = { sub: 0, end: 'last' } as const;
+    expect(pathEndAnchorIndex(triangle, end)).toBe(2);
+    triangle.closed[0] = true;
+    expect(pathEndAnchorIndex(triangle, end)).toBe(-1);
+    expect(pathEndFrame(triangle, end)).toBeNull();
+  });
+});
+
 describe('tugPathEnd along the tangent', () => {
   it('lengthens a straight end segment without adding an anchor', () => {
     const set = line();
@@ -87,6 +99,34 @@ describe('tugPathEnd along the tangent', () => {
     const end = set.anchors[0].at(-1)!;
     expect(end.x).toBeCloseTo(110, 4);
     expect(end.y).toBeCloseTo(0, 4);
+  });
+});
+
+describe('an end on a doubled anchor', () => {
+  const doubled = () => decode((b) => { b.moveTo(0, 0); b.lineTo(10, 0); b.lineTo(10, 0); });
+
+  it('heads along the segment before its empty last one', () => {
+    const set = doubled();
+    expect(pathEndFrame(set, { sub: 0, end: 'last' })).toMatchObject({ point: { x: 10, y: 0 }, tangent: { x: 1, y: 0 } });
+    expect(tugPathEnd(set, { sub: 0, end: 'last' }, 5, 'tangent')).toBe(true);
+    expect(set.anchors[0].at(-1)).toMatchObject({ x: 15, y: 0 });
+  });
+});
+
+describe('a straight extension from an end with a dangling handle', () => {
+  it('runs straight, dropping the handle', () => {
+    // The first anchor carries an inHandle off the tangent; the first segment is a curve.
+    const set: AnchorSet = {
+      anchors: [[
+        { x: 0, y: 0, inHandle: { x: -10, y: 20 }, outHandle: { x: 30, y: 0 } },
+        { x: 100, y: 50, inHandle: { x: 70, y: 50 } },
+      ]],
+      closed: [false],
+    };
+    expect(tugPathEnd(set, { sub: 0, end: 'first' }, 40, 'tangent')).toBe(true);
+    const [start, from] = set.anchors[0];
+    expect(start).toMatchObject({ x: -40, y: 0 });
+    expect(isStraightSegment(start, from)).toBe(true);
   });
 });
 

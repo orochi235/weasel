@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { pathToAnchors } from './anchors';
 import { forEachSegment, PATH_C } from '../commands';
 import { cubicPointAt } from './cubicMath';
@@ -62,6 +62,35 @@ describe('spiroToPath', () => {
   });
 });
 
+describe('spiroToPath tolerance', () => {
+  const bent: SpiroContour = { points: pts('smooth', [0, 0], [50, 50], [100, 0]), closed: false };
+  const cubicsOf = (path: ReturnType<typeof spiroToPath>['path']): number =>
+    Array.from(path.commands).filter((c) => c === PATH_C).length;
+
+  it('splits a segment past 16 cubics when a tight tolerance needs it', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      // 16 pieces stray about 4e-7 of the length here; 1e-8 needs about 40.
+      expect(cubicsOf(spiroToPath([bent], { tolerance: 1e-8 }).path)).toBeGreaterThan(2 * 16);
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('warns when a tolerance cannot be met within its piece cap, and rejects one that is not positive', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      spiroToPath([bent], { tolerance: 1e-30 });
+      expect(warn).toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+    expect(() => spiroToPath([bent], { tolerance: 0 })).toThrow(RangeError);
+    expect(() => spiroToPath([bent], { tolerance: Number.NaN })).toThrow(RangeError);
+  });
+});
+
 describe('spiroContoursOf', () => {
   it('reads a closed two-point contour back as closed', () => {
     const contour: SpiroContour = { points: pts('smooth', [0, 0], [100, 0]), closed: true };
@@ -80,6 +109,24 @@ describe('spiroContoursOf', () => {
       expect(p.x).toBeCloseTo(contour.points[i].x + 10, 3);
       expect(p.y).toBeCloseTo(contour.points[i].y - 5, 3);
     });
+  });
+
+  it('reads back a closed contour whose last point repeats its first, and the contour after it', () => {
+    const loop: SpiroContour = { points: pts('corner', [0, 0], [100, 0], [0, 0]), closed: true };
+    const { path, at } = spiroToPath([loop, wave()]);
+    const kinds = [...loop.points, ...wave().points].map((p) => p.kind);
+    const back = spiroContoursOf(path, kinds, at)!;
+    expect(back).not.toBeNull();
+    expect(back[0].closed).toBe(true);
+    expect(back[0].points.map((p) => [p.x, p.y])).toEqual([[0, 0], [100, 0], [0, 0]]);
+    expect(back[1].points).toHaveLength(wave().points.length);
+    expect(back[1].points[0].x).toBeCloseTo(0, 4);
+  });
+
+  it('declines an index that is not a whole number', () => {
+    const contour: SpiroContour = { points: pts('smooth', [0, 0], [50, 50], [100, 0]), closed: false };
+    const { path } = spiroToPath([contour]);
+    expect(spiroContoursOf(path, ['smooth', 'smooth'], [0, 1.5])).toBeNull();
   });
 
   it('declines indexes that do not describe the path', () => {
@@ -103,5 +150,15 @@ describe('spiroContoursFromControl', () => {
     expect(spiroContoursFromControl(dragged, before)[0].points.map((p) => p.kind)).toEqual(['corner', 'smooth', 'left']);
     const fewer = spiroControlPath([{ points: [before[0].points[0], before[0].points[2]], closed: false }]);
     expect(spiroContoursFromControl(fewer, before)[0].points.map((p) => p.kind)).toEqual(['corner', 'left']);
+  });
+
+  it('keeps distinct kinds of points that share a place when the count changes', () => {
+    const before: SpiroContour[] = [
+      { points: [{ x: 0, y: 0, kind: 'corner' }, { x: 50, y: 0, kind: 'smooth' }], closed: false },
+      { points: [{ x: 0, y: 0, kind: 'smooth' }, { x: 0, y: 50, kind: 'left' }], closed: false },
+    ];
+    const grown = spiroControlPath([before[0], { ...before[1], points: [...before[1].points, { x: 30, y: 80, kind: 'smooth' }] }]);
+    const kinds = spiroContoursFromControl(grown, before, 'right').map((c) => c.points.map((p) => p.kind));
+    expect(kinds).toEqual([['corner', 'smooth'], ['smooth', 'left', 'right']]);
   });
 });

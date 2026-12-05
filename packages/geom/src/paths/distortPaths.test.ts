@@ -6,6 +6,7 @@ import { linePath, polygonFromPoints, rectPath } from './builder';
 import { puckerBloatPath } from './puckerBloatPath';
 import { roughenPath, type RoughenPathOptions } from './roughenPath';
 import { zigzagPath } from './zigzagPath';
+import { pathFromD } from './pathFromD';
 
 const square = (): PolygonPath => polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]);
 const anchorsOf = (p: unknown) => pathToAnchors(p as PolygonPath).anchors;
@@ -40,6 +41,13 @@ describe('roughenPath', () => {
   });
 });
 
+describe('roughenPath spacing', () => {
+  it('spaces the added points evenly along a segment whose parameter runs unevenly', () => {
+    const out = points(roughenPath(pathFromD('M0 0 C0 0 0 0 100 0'), { size: 0.01, detail: 3 }));
+    expect(out.slice(1, 4).map((p) => p.x)).toEqual([25, 50, 75].map((x) => expect.closeTo(x, 1)));
+  });
+});
+
 describe('zigzagPath', () => {
   it('pushes the points alternately to either side of the outline', () => {
     const out = points(zigzagPath(square(), { size: 5, ridges: 1 }));
@@ -63,6 +71,25 @@ describe('zigzagPath', () => {
     const [anchors] = anchorsOf(zigzagPath(square(), { size: 5, ridges: 2, smooth: true }));
     expect(anchors).toHaveLength(12);
     expect(anchors!.every((a) => a.inHandle && a.outHandle)).toBe(true);
+  });
+
+  it('spaces the added points evenly along a segment whose parameter runs unevenly', () => {
+    const out = points(zigzagPath(pathFromD('M0 0 C0 0 0 0 100 0'), { size: 1, ridges: 3 }));
+    expect(out.slice(1, 4).map((p) => p.x)).toEqual([25, 50, 75].map((x) => expect.closeTo(x, 3)));
+  });
+
+  it('pushes the points of a leading segment of no length off the first edge that has a direction', () => {
+    // A first curve with every control on one point: its samples have no direction of their own.
+    const out = points(zigzagPath(pathFromD('M0 0 C0 0 0 0 0 0 L10 0 L10 10 Z'), { size: 1, ridges: 1 }));
+    expect(out.slice(0, 2).map((p) => Math.abs(p.y))).toEqual([1, 1]);
+  });
+
+  it('keeps a lone M where it was, as roughen and pucker do', () => {
+    const d = pathFromD('M0 0 L100 0 M200 200');
+    for (const out of [zigzagPath(d, { size: 5, ridges: 1 }), roughenPath(d, { size: 5 }), puckerBloatPath(d, { amount: 0.5 })]) {
+      expect(anchorsOf(out).at(-1)).toEqual([{ x: 200, y: 200 }]);
+    }
+    expect(anchorsOf(zigzagPath(d, { size: 5, ridges: 1 })).map((sub) => sub.length)).toEqual([3, 1]);
   });
 
   it('ends an open path on its last point', () => {

@@ -25,7 +25,11 @@ export function splitByClosure(
   const closed: Placed[] = [];
   const open: Placed[] = [];
   if (path.commands.length > 0) {
-    for (const placed of placeSubpaths(path)) (endsInZ(placed.sub) ? closed : open).push(placed);
+    for (const placed of placeSubpaths(path)) {
+      // A `Z` with no subpath open before it closes nothing.
+      if (placed.sources.length === 0) continue;
+      (endsInZ(placed.sub) ? closed : open).push(placed);
+    }
   }
   const join = (placed: Placed[]): PolygonPath | null => {
     if (placed.length === 0) return null;

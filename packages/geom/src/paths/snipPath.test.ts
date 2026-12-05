@@ -33,6 +33,12 @@ describe('snipPathAt', () => {
     expect(coords(r.path)).toEqual([0, 0, 10, 10, 10, 10, 0, 20]);
   });
 
+  it('leaves a move-only subpath where it was', () => {
+    const r = snipPathAt(pathFromD('M0 0 L100 0 M200 200'), [pathFromD('M50 -10 V10')], { x: 25, y: 0 })!;
+    expect(cmds(r.path)).toEqual([PATH_M, PATH_L, PATH_M]);
+    expect(coords(r.path)).toEqual([50, 0, 100, 0, 200, 200]);
+  });
+
   it('declines when nothing crosses, or the probe is out of reach', () => {
     expect(snipPathAt(line, [], { x: 15, y: 0 })).toBeNull();
     expect(snipPathAt(line, walls, { x: 15, y: 6 }, { radius: 5 })).toBeNull();

@@ -132,7 +132,9 @@ export function reversePath(path: PolygonPath): PolygonPath {
       if (s.cmd === PATH_C) out.push(s.args[2], s.args[3], s.args[0], s.args[1]);
       else if (s.cmd === PATH_Q) out.push(s.args[0], s.args[1]);
       out.push(s.fromX, s.fromY);
-      sources.push(s.from);
+      // A contour closed by a segment of its own back onto its start ends reversed on that
+      // segment's end anchor, the start's twin, which keeps its own spec.
+      sources.push(i === 0 && closed && !implicit ? anchor : s.from);
     }
     if (closed) cmds.push(PATH_Z);
     segs = [];

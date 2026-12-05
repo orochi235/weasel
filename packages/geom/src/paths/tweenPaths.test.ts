@@ -94,3 +94,33 @@ describe('tweenPaths with near-equal segments', () => {
     for (let i = 1; i < lefts.length; i++) expect(Math.abs(lefts[i]! - lefts[i - 1]!)).toBeLessThan(1);
   });
 });
+
+describe('tweenPaths matching', () => {
+  const area = (pts: number[][]) => pts.reduce((sum, [x, y], i) => {
+    const [nx, ny] = pts[(i + 1) % pts.length]!;
+    return sum + x! * ny! - nx! * y!;
+  }, 0) / 2;
+
+  it('turns the whole second shape one way, so a hole stays a hole at the end', () => {
+    // a: both squares clockwise. b: the inner one counterclockwise, a hole under nonzero.
+    const a = pathFromD('M0 0 L100 0 L100 100 L0 100 Z M40 40 L60 40 L60 60 L40 60 Z') as PolygonPath;
+    const b = pathFromD('M0 0 L100 0 L100 100 L0 100 Z M40 40 L40 60 L60 60 L60 40 Z') as PolygonPath;
+    const [outer, inner] = anchors(tweenPaths(a, b, 1));
+    expect(Math.sign(area(outer!))).toBe(Math.sign(area(anchors(b)[0]!)));
+    expect(Math.sign(area(inner!))).toBe(Math.sign(area(anchors(b)[1]!)));
+  });
+
+  it('grows an open line it has nothing to match from the line\'s middle', () => {
+    const empty: PolygonPath = { kind: 'polygon', commands: new Uint8Array(0), coords: new Float32Array(0), fillRule: 'nonzero' };
+    const line = pathFromD('M0 0 L100 0');
+    const mid = pathToCubicContours(tweenPaths(empty, line, 0.5))[0]!.segs[0]!.c;
+    expect([mid[0], mid[1], mid[6], mid[7]]).toEqual([25, 0, 75, 0]);
+  });
+
+  it('turns a closed second shape by startOffset when the first is open', () => {
+    const open = pathFromD('M0 0 L10 0 L10 10 L0 10');
+    const triangle = pathFromD('M0 0 L10 0 L5 10 Z');
+    expect(anchors(tweenPaths(open, triangle, 1, { autoAlign: false, startOffset: 1 }))[0]![0]).toEqual([10, 0]);
+  });
+});
+

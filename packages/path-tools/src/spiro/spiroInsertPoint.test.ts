@@ -11,8 +11,8 @@ const points: SpiroPoint[] = [
   { x: 200, y: 0, kind: 'corner' },
 ];
 
-function setup() {
-  const { path, representation } = spiroNodeData([{ points, closed: false }]);
+function setup(contour: { points: SpiroPoint[]; closed: boolean } = { points, closed: false }) {
+  const { path, representation } = spiroNodeData([contour]);
   const shape = { pose: path as unknown, data: { representation } as unknown };
   const edits: PolygonPath[] = [];
   const dep = makeEditAnchorsDep({
@@ -47,5 +47,18 @@ describe('a press on a spiro curve in path edit', () => {
     handle.onEnd!(at(deps, 50, 20), 'cancel');
     expect(edits).toHaveLength(0);
     expect([...dep.selectedAnchors]).toEqual([2]);
+  });
+
+  it('inserts on the last span of a closed curve whose last point repeats its first, before that point', () => {
+    const loop: SpiroPoint[] = [
+      { x: 0, y: 0, kind: 'corner' }, { x: 100, y: 0, kind: 'smooth' }, { x: 50, y: 80, kind: 'smooth' }, { x: 0, y: 0, kind: 'corner' },
+    ];
+    const { deps, edits } = setup({ points: loop, closed: true });
+    // An anchor of the curve between its third point and the repeated first.
+    const handle = spiroSegmentPress(deps, { x: 8.6035, y: 31.7248 })!();
+    handle.onMove!(at(deps, 20, 50));
+    handle.onEnd!(at(deps, 20, 50), 'commit');
+    expect(edits).toHaveLength(1);
+    expect(pathToAnchors(edits[0]).anchors[0].map((a) => [a.x, a.y])).toEqual([[0, 0], [100, 0], [50, 80], [20, 50], [0, 0]]);
   });
 });

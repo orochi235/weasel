@@ -1,6 +1,6 @@
 import type { Affine } from '../affine';
 import { transformCoords } from '../affine';
-import { PathBuilder } from './builder';
+import { PATH_L, PATH_M, PATH_Z } from '../commands';
 import type { Path, PolygonPath } from '../path';
 import { scaleCorners } from './cornerSpec';
 import { coordsFrom, originFor } from './pathOrigin';
@@ -17,35 +17,52 @@ const AXIS_ALIGNED_EPSILON = 1e-9;
  *
  * A polygon that had no origin and lands past `ORIGIN_THRESHOLD` is measured
  * from the one `originFor` picks, so the map's doubles survive the float32
- * coords; `autoOrigin: false` keeps it origin-free. */
+ * coords; `autoOrigin: false` keeps it origin-free. One with no origin that
+ * draws before its first `M`, so starts at (0, 0), is measured from where
+ * (0, 0) lands, whatever `autoOrigin` says. */
 export function transformPath(path: Path, m: Affine, opts: TransformPathOptions = {}): Path {
   const [a, b, c, d, e, f] = m;
   if (path.kind === 'rect') {
     if (Math.abs(b) < AXIS_ALIGNED_EPSILON && Math.abs(c) < AXIS_ALIGNED_EPSILON) {
-      // Pure scale + translate — corners remain axis-aligned.
+      // Pure scale + translate — corners remain axis-aligned. The extent scales
+      // on its own, so a far-out rect keeps a size its edges' difference would round away.
       const x0 = a * path.x + e;
       const y0 = d * path.y + f;
-      const x1 = a * (path.x + path.width) + e;
-      const y1 = d * (path.y + path.height) + f;
+      const w = a * path.width;
+      const h = d * path.height;
       return {
         kind: 'rect',
-        x: Math.min(x0, x1),
-        y: Math.min(y0, y1),
-        width: Math.abs(x1 - x0),
-        height: Math.abs(y1 - y0),
+        x: w < 0 ? x0 + w : x0,
+        y: h < 0 ? y0 + h : y0,
+        width: Math.abs(w),
+        height: Math.abs(h),
       };
     }
-    // Rotation / shear — promote to polygon with the four rect corners.
-    const poly = new PathBuilder().autoOrigin()
-      .moveTo(path.x, path.y)
-      .lineTo(path.x + path.width, path.y)
-      .lineTo(path.x + path.width, path.y + path.height)
-      .lineTo(path.x, path.y + path.height)
-      .close()
-      .build();
-    return transformPolygon(poly, m, opts);
+    // Rotation / shear — promote to polygon with the four rect corners, mapped
+    // in doubles and measured from an origin only once they land.
+    const x0 = a * path.x + c * path.y + e, y0 = b * path.x + d * path.y + f;
+    const ux = a * path.width, uy = b * path.width;
+    const vx = c * path.height, vy = d * path.height;
+    const mapped = [x0, y0, x0 + ux, y0 + uy, x0 + ux + vx, y0 + uy + vy, x0 + vx, y0 + vy];
+    const picked = opts.autoOrigin !== false ? originFor(mapped) : undefined;
+    return {
+      kind: 'polygon',
+      commands: Uint8Array.of(PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z),
+      coords: coordsFrom(picked, mapped),
+      fillRule: 'nonzero',
+      ...(picked ? { origin: picked } : {}),
+    };
   }
   return transformPolygon(path, m, opts);
+}
+
+/** Whether a drawing command comes before the first `M` of `commands`. */
+export function drawsBeforeMove(commands: ArrayLike<number>): boolean {
+  for (let i = 0; i < commands.length; i++) {
+    if (commands[i] === PATH_M) return false;
+    if (commands[i] !== PATH_Z) return true;
+  }
+  return false;
 }
 
 /** Options for {@link transformPath}. */
@@ -60,7 +77,10 @@ function transformPolygon(path: PolygonPath, m: Affine, opts: TransformPathOptio
   const o = path.origin;
   if (o === undefined) {
     const mapped = transformCoords(m, path.coords);
-    const picked = opts.autoOrigin !== false ? originFor(mapped) : undefined;
+    // A path that draws before its first `M` starts at its origin, (0, 0) here: measure
+    // the result from where that start lands, or the start would stay behind.
+    const start = drawsBeforeMove(path.commands) && (m[4] !== 0 || m[5] !== 0) ? { x: m[4], y: m[5] } : undefined;
+    const picked = start ?? (opts.autoOrigin !== false ? originFor(mapped) : undefined);
     return picked
       ? { ...scaled, coords: coordsFrom(picked, mapped), origin: picked }
       : { ...scaled, coords: Float32Array.from(mapped) };

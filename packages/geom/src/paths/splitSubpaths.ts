@@ -33,9 +33,9 @@ export function placeSubpaths(path: PolygonPath): { sub: PolygonPath; sources: I
     let xs = coords.slice(coordStart, coordEnd);
     let sources = anchorRange(anchorStart, anchors - anchorStart);
     if (pen) {
-      cmds = Uint8Array.of(PATH_M, ...cmds);
-      xs = Float32Array.of(pen[0], pen[1], ...xs);
-      sources = Int32Array.of(-1, ...sources);
+      cmds = prepend(new Uint8Array(cmds.length + 1), [PATH_M], cmds);
+      xs = prepend(new Float32Array(xs.length + 2), pen, xs);
+      sources = prepend(new Int32Array(sources.length + 1), [-1], sources);
     }
     const sub = { ...bare, commands: cmds, coords: xs };
     out.push({ sub: path.corners ? carryCorners(path, sub, sources) : sub, sources });
@@ -43,8 +43,8 @@ export function placeSubpaths(path: PolygonPath): { sub: PolygonPath; sources: I
   };
 
   forEachSegment(commands, coords, (cmd, ci, px, py, i, opens) => {
-    if ((cmd === PATH_M || opens) && i > cmdStart) {
-      emit(i, ci);
+    if (cmd === PATH_M || opens) {
+      if (i > cmdStart) emit(i, ci);
       cmdStart = i;
       coordStart = ci;
       pen = opens ? [px, py] : null;
@@ -54,5 +54,12 @@ export function placeSubpaths(path: PolygonPath): { sub: PolygonPath; sources: I
 
   emit(commands.length, coords.length);
 
+  return out;
+}
+
+/** `out` holding `head` then `tail`, without spreading either into a call. */
+function prepend<T extends Uint8Array | Float32Array | Int32Array>(out: T, head: readonly number[], tail: ArrayLike<number>): T {
+  out.set(head);
+  out.set(tail, head.length);
   return out;
 }
