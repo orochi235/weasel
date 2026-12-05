@@ -1,7 +1,6 @@
 /** Reading SVG path data into commands: what `pathFromD` lowers. */
 
-const NUM_RE = /[+-]?(?:\d*\.\d+|\d+\.?)(?:[eE][+-]?\d+)?/g;
-/** Same grammar, anchored — used where a number's position matters. */
+/** A number of path data, anchored where the scan stands. */
 const NUM_RE_AT = /[+-]?(?:\d*\.\d+|\d+\.?)(?:[eE][+-]?\d+)?/y;
 
 /**
@@ -22,13 +21,16 @@ function isCommandLetter(d: string, j: number): boolean {
 export interface PathDataCommand {
   cmd: string;
   args: number[];
+  /** Its arguments stop at a character SVG cannot read there, which ends the path after the numbers before it. */
+  stray?: true;
 }
 
 /**
  * The commands of an SVG path-data string, each with its numbers, read as SVG reads them: `1e2` is a number and not
  * an `e` command, `.5` and `1.5.5` are `0.5` and `1.5`, `0.5`, and an arc's flags need no separator. Letters are
  * kept as written, relative ones included; a number past the double range is dropped, and in an arc's arguments ends
- * them there, since the flags after it could no longer be told apart. What `pathFromD` lowers.
+ * them there, since the flags after it could no longer be told apart. Any other character in an argument run ends
+ * the run, and the command is marked `stray`. What `pathFromD` lowers.
  */
 export function tokenizePathData(d: string): PathDataCommand[] {
   const out: PathDataCommand[] = [];
@@ -41,10 +43,8 @@ export function tokenizePathData(d: string): PathDataCommand[] {
       while (j < d.length && !isCommandLetter(d, j)) j++;
       const argSlice = d.slice(i + 1, j);
       const cmd = d[i];
-      out.push({
-        cmd,
-        args: cmd === 'A' || cmd === 'a' ? readArcArgs(argSlice) : readNumbers(argSlice),
-      });
+      const { args, stray } = cmd === 'A' || cmd === 'a' ? readArcArgs(argSlice) : readNumbers(argSlice);
+      out.push(stray ? { cmd, args, stray } : { cmd, args });
       i = j;
     } else {
       // Skip any whitespace / commas at the head.
@@ -54,15 +54,25 @@ export function tokenizePathData(d: string): PathDataCommand[] {
   return out;
 }
 
-function readNumbers(s: string): number[] {
+/** What an argument run reads as: its numbers, and whether a character that is no number cut it short. */
+type ArgRun = { args: number[]; stray: boolean };
+
+const isSeparator = (c: string): boolean =>
+  c === ',' || c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\f';
+
+function readNumbers(s: string): ArgRun {
   const out: number[] = [];
-  let m: RegExpExecArray | null;
-  NUM_RE.lastIndex = 0;
-  while ((m = NUM_RE.exec(s)) !== null) {
+  let i = 0;
+  while (i < s.length) {
+    if (isSeparator(s[i])) { i++; continue; }
+    NUM_RE_AT.lastIndex = i;
+    const m = NUM_RE_AT.exec(s);
+    if (!m) return { args: out, stray: true };
     const n = Number(m[0]);
     if (Number.isFinite(n)) out.push(n);
+    i = NUM_RE_AT.lastIndex;
   }
-  return out;
+  return { args: out, stray: false };
 }
 
 /**
@@ -71,28 +81,28 @@ function readNumbers(s: string): number[] {
  * written `a25 25 -30 0150 -25` — which a plain number scan reads as two
  * arguments instead of four, leaving the whole arc short and dropped.
  */
-function readArcArgs(s: string): number[] {
+function readArcArgs(s: string): ArgRun {
   const out: number[] = [];
   let i = 0;
   while (i < s.length) {
     const c = s[i];
-    if (c === ',' || c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\f') { i++; continue; }
+    if (isSeparator(c)) { i++; continue; }
     const slot = out.length % 7;
     if (slot === 3 || slot === 4) {
-      if (c !== '0' && c !== '1') return out;
+      if (c !== '0' && c !== '1') return { args: out, stray: true };
       out.push(c === '1' ? 1 : 0);
       i++;
       continue;
     }
     NUM_RE_AT.lastIndex = i;
     const m = NUM_RE_AT.exec(s);
-    if (!m) return out;
+    if (!m) return { args: out, stray: true };
     const n = Number(m[0]);
-    if (!Number.isFinite(n)) return out;
+    if (!Number.isFinite(n)) return { args: out, stray: true };
     out.push(n);
     i = NUM_RE_AT.lastIndex;
   }
-  return out;
+  return { args: out, stray: false };
 }
 
 /** The first character of `d` past leading whitespace when it is not a letter, as when numbers come before the
