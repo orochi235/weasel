@@ -61,7 +61,7 @@ export const VERTICAL_AXIS = Math.PI / 2;
 export const HORIZONTAL_AXIS = 0;
 
 /** A mirror across the vertical axis, with the other fields at their defaults. */
-export const DEFAULT_SYMMETRY: SymmetrySpec = {
+export const DEFAULT_SYMMETRY: SymmetrySpec = Object.freeze({
   kind: 'mirror',
   angle: VERTICAL_AXIS,
   count: 6,
@@ -71,8 +71,8 @@ export const DEFAULT_SYMMETRY: SymmetrySpec = {
   cellAngle: 0,
   rowAngle: Math.PI / 2,
   rowSpacing: 120,
-  extent: { x: -360, y: -240, width: 720, height: 480 },
-};
+  extent: Object.freeze({ x: -360, y: -240, width: 720, height: 480 }),
+});
 
 
 const about = (c: Point, m: Affine): Affine => multiply(translate(c.x, c.y), multiply(m, translate(-c.x, -c.y)));

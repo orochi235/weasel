@@ -1,4 +1,7 @@
-import { SNAP_ANGLE_STEP, SNAP_ROLES, snapMods, type Action, type InvocationCtx, type NodeId, type OngoingHandle } from '@weasel-js/core';
+import {
+  SNAP_ANGLE_STEP, SNAP_ROLES, snapMods, stepAngles, type Action, type InvocationCtx, type NodeId, type OngoingHandle, type SnapBegin,
+  type SnapMods, type SnapSource,
+} from '@weasel-js/core';
 import type { SymmetryChange, SymmetryController } from './controller';
 import { restorer } from './frames';
 import type { SymmetryHandlePress } from './guide';
@@ -55,7 +58,8 @@ function unmoved(handle: SymmetryHandlePress['handle'], origin: { center: Point;
  * axis, a step handle sets a repeat's or a wallpaper's direction and
  * spacing, and a row handle a wallpaper's row angle and row spacing, all
  * through a `rotate` session about the center, so the axis meets the
- * canvas's angle targets and `snap.constrain` (Shift) holds it to 15° steps.
+ * canvas's angle targets and `snap.constrain` (Shift) holds it to 15° steps:
+ * a row's measured from the step axis, as the spec stores it.
  * Without a `snap` dep nothing snaps. The drag lands as one undo step, and
  * cancel puts the group back.
  */
@@ -75,12 +79,18 @@ export function createSymmetryHandleAction(ctrl: SymmetryController): Action & {
         if (!origin) return {};
         const from = { x: ctx.world.x, y: ctx.world.y };
         const c = origin.center;
+        const base = press.handle === 'row' ? origin.spec.angle : 0;
         const session = ctx.deps.snap?.begin(press.handle === 'center'
           ? { gesture: 'point', press: c }
           : {
-            gesture: 'rotate', press: from, pivot: c, ids: [id],
-            theta0: Math.atan2(from.y - c.y, from.x - c.x), constrain: { step: SNAP_ANGLE_STEP },
+            gesture: 'rotate', press: from, pivot: c, ids: [id], theta0: Math.atan2(from.y - c.y, from.x - c.x),
+            ...angleSteps(press.handle, base),
           }) ?? null;
+        const angleAt = (theta: number, mods: SnapMods): number => {
+          // Sources are not asked while snapping is suspended, so a row's own step is taken here then.
+          const stepped = press.handle === 'row' && mods.constrain && mods.suspend ? nearestStep(theta, base) : theta;
+          return session ? session.angle(stepped, mods).theta : stepped;
+        };
         let last: SymmetryChange | null = null;
         const restore = restorer(ctrl.scene, id);
         return {
@@ -89,7 +99,7 @@ export function createSymmetryHandleAction(ctrl: SymmetryController): Action & {
             const mods = snapMods(move);
             last = symmetryHandleChange(press, origin, from, move.world, {
               point: (p) => (session ? session.at(p, mods).point : p),
-              angle: (theta) => (session ? session.angle(theta, mods).theta : theta),
+              angle: (theta) => angleAt(theta, mods),
             });
             ctrl.preview(id, last);
           },
@@ -106,3 +116,19 @@ export function createSymmetryHandleAction(ctrl: SymmetryController): Action & {
     },
   };
 }
+
+const ROW_STEP_SOURCE = 'symmetry.rowStep';
+
+/** What Shift holds a handle's angle to: 15° steps from 0, or for a row handle from the step axis at `base`, which
+ *  a rotate session's own `constrain` step cannot offset. */
+function angleSteps(handle: SymmetryHandlePress['handle'], base: number): Pick<SnapBegin, 'constrain' | 'sources'> {
+  if (handle !== 'row') return { constrain: { step: SNAP_ANGLE_STEP } };
+  const source: SnapSource = {
+    id: ROW_STEP_SOURCE, roles: [], gestures: ['rotate'], collect: () => [],
+    angles: (q) => (q.mods.constrain ? stepAngles(q.theta - base, SNAP_ANGLE_STEP).map((a) => ({ angle: a + base, required: true })) : []),
+  };
+  return { sources: [source] };
+}
+
+const nearestStep = (theta: number, base: number): number =>
+  base + SNAP_ANGLE_STEP * Math.round((theta - base) / SNAP_ANGLE_STEP);

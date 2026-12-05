@@ -24,11 +24,14 @@ export function keepContentsPut(scene: AnyScene, id: NodeId, change: () => void)
   }
   const held = heldInFrame(scene, id).map((n) => ({ n, world: worldPoseOf(scene, n, 'document') }));
   change();
-  for (const { n, world } of held) {
-    const local = localPoseUnder(scene, world, scene.get(n)!.parent);
-    // A node in a singular frame drew flat before the change and does after it; nothing stored keeps it.
-    if (local !== null) scene.setPose(n, local);
-  }
+  // Keeping a locked node where it drew is not an edit of it, so the lock does not refuse it.
+  scene.unlocked(() => {
+    for (const { n, world } of held) {
+      const local = localPoseUnder(scene, world, scene.get(n)!.parent);
+      // A node in a singular frame drew flat before the change and does after it; nothing stored keeps it.
+      if (local !== null) scene.setPose(n, local);
+    }
+  });
 }
 
 /** Put back exactly what `id` and everything held in its frame store now, data and poses, with no undo step. */
@@ -41,7 +44,9 @@ export function restorer(scene: AnyScene, id: NodeId): () => void {
     if (!scene.get(id)) return;
     if (scene.get(id)!.data !== data) scene.update(id, { data });
     if (scene.get(id)!.pose !== pose) scene.setPose(id, pose);
-    for (const h of held) if (scene.get(h.n) && scene.get(h.n)!.pose !== h.pose) scene.setPose(h.n, h.pose);
+    scene.unlocked(() => {
+      for (const h of held) if (scene.get(h.n) && scene.get(h.n)!.pose !== h.pose) scene.setPose(h.n, h.pose);
+    });
   });
 }
 

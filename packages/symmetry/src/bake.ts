@@ -32,6 +32,20 @@ const isBox = (pose: unknown): pose is BoxPose => {
  *  saved pose. */
 const clean = (v: number): number => (Math.abs(v) < 1e-12 ? 0 : Math.abs(v - Math.round(v)) < 1e-12 ? Math.round(v) : v);
 
+/** {@link clean} for one column of a linear frame, its rounding measured against the column's own length, so an
+ *  authored scale too small for {@link clean}'s absolute bound is kept rather than made singular. */
+function cleanColumn(x: number, y: number): [number, number] {
+  const tiny = 1e-12 * Math.hypot(x, y);
+  const one = (v: number): number => {
+    if (Math.abs(v) <= tiny) return 0;
+    const r = Math.round(v);
+    return r !== 0 && Math.abs(v - r) < 1e-12 ? r : v;
+  };
+  return [one(x), one(y)];
+}
+
+const cleanLinear = (a: number, b: number, c: number, d: number): PoseLinear => [...cleanColumn(a, b), ...cleanColumn(c, d)];
+
 /**
  * `pose` carried through `m`: the same box, centered where `m` takes its
  * center, and a frame that is `m`'s turn or mirror composed with the pose's
@@ -40,7 +54,8 @@ const clean = (v: number): number => (Math.abs(v) < 1e-12 ? 0 : Math.abs(v - Mat
  */
 export function carryPose<P extends BoxPose>(pose: P, m: Affine): P {
   const frame = poseFrameOf(pose) ?? [1, 0, 0, 1, 0, 0];
-  const [a, b, c, d] = multiply(m, frame).map(clean);
+  const [m0, m1, m2, m3] = multiply(m, frame);
+  const [a, b, c, d] = cleanLinear(m0, m1, m2, m3);
   const [cx, cy] = transformPoint(m, pose.x + pose.width / 2, pose.y + pose.height / 2);
   const { rotation: _r, transform: _t, ...rest } = pose;
   const out = { ...rest, x: clean(cx - pose.width / 2), y: clean(cy - pose.height / 2) } as P;
@@ -52,9 +67,7 @@ export function carryPose<P extends BoxPose>(pose: P, m: Affine): P {
   const cos = Math.cos(turn);
   const sin = Math.sin(turn);
   // What is left once the turn is taken back out: a mirror, or a skew the pose already had.
-  const t: PoseLinear = [
-    clean(cos * a + sin * b), clean(-sin * a + cos * b), clean(cos * c + sin * d), clean(-sin * c + cos * d),
-  ];
+  const t = cleanLinear(cos * a + sin * b, -sin * a + cos * b, cos * c + sin * d, -sin * c + cos * d);
   out.rotation = turn;
   if (t[0] !== 1 || t[1] !== 0 || t[2] !== 0 || t[3] !== 1) out.transform = t;
   return out;
@@ -66,12 +79,15 @@ export function carryPose<P extends BoxPose>(pose: P, m: Affine): P {
  * inside is baked first. A copy keeps its leaf's data, and its pose is
  * carried through the copy's transform by {@link carryPose}; a leaf whose pose
  * is not a box is reported in `skipped`. Returns `null` when `id` is not a
- * symmetry group. In a scene that composes frames, every node stays where it
- * drew.
+ * symmetry group, and throws when it is locked. A locked node inside bakes like
+ * any other, and its copies are locked. In a scene that composes frames, every
+ * node stays where it drew.
  */
 export function bakeSymmetry(scene: Scene<unknown, string, unknown>, id: NodeId, label = 'Bake symmetry'): BakeResult | null {
   if (!isSymmetryGroup(scene, id)) return null;
-  return scene.batch(label, () => bakeInBatch(scene, id));
+  if (scene.isLocked(id)) throw new Error(`bakeSymmetry: "${id}", a group holding it, or its layer is locked`);
+  // A lock inside the group guards its nodes from edits; baking moves and copies them whole, locks included.
+  return scene.batch(label, () => scene.unlocked(() => bakeInBatch(scene, id)));
 }
 
 function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeResult {
@@ -100,7 +116,10 @@ function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeRe
     for (const child of children) scene.move(child, plain);
   });
   for (const m of copies) {
-    for (const child of children) copySubtree(scene, child, m, plain, skipped);
+    const copyOf = new Map<NodeId, NodeId>();
+    for (const child of children) copySubtree(scene, child, m, plain, skipped, copyOf);
+    followCopies(scene, copyOf);
+    for (const [from, sub] of copyOf) if (scene.get(from)?.locked === true) scene.setLocked(sub, true);
   }
   scene.remove(id);
   return { group: plain, skipped: [...new Set(skipped)] };
@@ -117,34 +136,55 @@ function descendantGroups(scene: Scene<unknown, string, unknown>, id: NodeId): N
 }
 
 /**
- * Add `id` and everything under it, carried through `m`, under `parent`. Each
- * copy keeps its node's kind, data, stated fields and copies, so a declared clip, a
+ * Add `id` and everything under it, carried through `m`, under `parent`, noting each copy in `copyOf`. Each
+ * copy keeps its node's kind, data, stated fields, derivations and copies, so a declared clip, a
  * unit scope and a mark's own children come with it; its pose goes through
  * {@link carryPose}, which carries what the node clips to as well, since a
  * clip is drawn in its node's pose. A node whose pose derives from its
- * children keeps that derivation and is placed by them.
+ * children keeps that derivation and is placed by them, or at its carried pose when it has none.
  */
-function copySubtree(scene: Scene<unknown, string, unknown>, id: NodeId, m: Affine, parent: NodeId, skipped: NodeId[]): void {
+function copySubtree(
+  scene: Scene<unknown, string, unknown>, id: NodeId, m: Affine, parent: NodeId, skipped: NodeId[], copyOf: Map<NodeId, NodeId>,
+): void {
   const node = scene.get(id);
   if (!node) return;
-  const derived = node.dependsOn === 'children' && node.derivePose !== undefined;
+  const derived = node.dependsOn !== undefined && node.derivePose !== undefined;
   const world = worldPoseOf(scene, id, 'document');
-  const pose = derived || !isBox(world) ? node.pose : localPoseUnder(scene, carryPose(world as BoxPose, m), parent);
-  if (!derived && (!isBox(world) || pose === null)) {
+  // A derived pose is placed by what it derives from, and falls back to the carried one when that gives none.
+  const carried = isBox(world) ? localPoseUnder(scene, carryPose(world, m), parent) : null;
+  if (!derived && carried === null) {
     skipped.push(id);
     return;
   }
   const sub = scene.add({
     kind: node.kind,
     layer: node.layer,
-    pose,
+    pose: carried ?? node.pose,
     data: node.data,
     parent,
-    ...statedFields(node),
-    ...(derived ? { dependsOn: 'children' as const, derivePose: node.derivePose } : {}),
+    // Locked once its children are in, as core's copyOps does.
+    ...withoutLock(statedFields(node)),
+    ...(node.dependsOn !== undefined ? { dependsOn: node.dependsOn } : {}),
+    ...(node.derivePose ? { derivePose: node.derivePose } : {}),
+    ...(node.derivePath ? { derivePath: node.derivePath } : {}),
     ...(node.clipFromPose ? { clipFromPose: node.clipFromPose } : {}),
     ...(node.layout ? { layout: node.layout } : {}),
     ...(node.kind === 'group' && node.copiesFromPose ? { copiesFromPose: node.copiesFromPose } : {}),
   });
-  for (const c of scene.childrenOf(id)) copySubtree(scene, c, m, sub, skipped);
+  copyOf.set(id, sub);
+  for (const c of scene.childrenOf(id)) copySubtree(scene, c, m, sub, skipped, copyOf);
+}
+
+function withoutLock<T extends { locked?: boolean }>(fields: T): Omit<T, 'locked'> {
+  const { locked: _l, ...rest } = fields;
+  return rest;
+}
+
+/** Point each copy that derives from an id list at the copies made with it, and at the original of any that was not
+ *  copied, as core's `copyOps` does. */
+function followCopies(scene: Scene<unknown, string, unknown>, copyOf: ReadonlyMap<NodeId, NodeId>): void {
+  for (const sub of copyOf.values()) {
+    const deps = scene.get(sub)?.dependsOn;
+    if (Array.isArray(deps) && deps.some((d) => copyOf.has(d))) scene.setDependsOn(sub, deps.map((d) => copyOf.get(d) ?? d));
+  }
 }

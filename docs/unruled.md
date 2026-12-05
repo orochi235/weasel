@@ -4725,3 +4725,9 @@ Calls the lanes made without a ruling:
 - 2026-12-04 (the fixer's call): File › Open and File › Import share the latest file selection for a chart.
   Canceling a picker leaves the pending selection in place. A superseded read is discarded even if the
   newest selection fails, and only the newest selection can report a read failure.
+## Audit scour fix 203 (2026-12-04): symmetry
+
+- 2026-12-04 (the fixer's call): the symmetry guide's center handle wins a press that is as near a step or row handle,
+  and is drawn on top of them. A repeat or wallpaper with a zero spacing has its step or row handle on the center, so
+  that handle cannot be pressed from the guide until its spacing is set some other way; a short spacing is reached by
+  zooming in. Before, the step took the tie and the center could not be moved.
