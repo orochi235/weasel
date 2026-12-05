@@ -115,6 +115,34 @@ describe('TrialHost', () => {
     await waitFor(() => expect(frames.get('t2').a11y).toEqual(outcome));
   }, 20_000);
 
+  it('keeps an audit still running when the trial swaps stories off the next story’s frame', async () => {
+    let settle!: () => void;
+    const ready = new Promise<void>((resolve) => { settle = resolve; });
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+    const frames = createTrialFrames();
+    const hosted = (story: string) => (
+      <TrialFramesContext.Provider value={frames}>
+        <TrialIdContext.Provider value="t6">
+          <TrialHost key={story} layout="padded" setup={{}} config={{}}>
+            {() => <p>{story}</p>}
+          </TrialHost>
+        </TrialIdContext.Provider>
+      </TrialFramesContext.Provider>
+    );
+    try {
+      const { rerender } = render(hosted('A'));
+      const audited = frames.get('t6').audit!();
+      rerender(hosted('B'));
+      settle();
+      await audited;
+      await new Promise((r) => setTimeout(r, 0));
+      expect(frames.get('t6').audit).not.toBeNull();
+      expect(frames.get('t6').a11y).toBeNull();
+    } finally {
+      delete (document as { fonts?: unknown }).fonts;
+    }
+  }, 20_000);
+
   it('waits for its first render before auditing, so an audit asked for on connect sees the story', async () => {
     let settle!: () => void;
     const ready = new Promise<void>((resolve) => { settle = resolve; });
