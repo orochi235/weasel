@@ -7,6 +7,7 @@ import { nearestOnCubic, nearestOnSegment } from '../nearest';
 import { anchorsToPath, isAnchorSmooth, pathToAnchors, type PenAnchor } from './anchors';
 import { fitTolerance, keepCorner } from './fitRun';
 import { arcRun, type ArcRun } from './arcRun';
+import { lerp } from '../scalar';
 import type { Point } from './cubicMath';
 import { fitCubicWithTangents } from './schneiderFit';
 
@@ -165,7 +166,7 @@ function fitPiece(
 ): void {
   const at = [...Array.from({ length: FIT_SAMPLES + 1 }, (_, i) => i / FIT_SAMPLES), ...jointsIn(run, s0, s1)]
     .sort((a, b) => a - b);
-  const samples = at.map((u) => run.pointAt(s0 + (s1 - s0) * u));
+  const samples = at.map((u) => run.pointAt(lerp(s0, s1, u)));
   const a = samples[0];
   const e = samples[samples.length - 1];
   const tStart = run.headingAt(s0);
