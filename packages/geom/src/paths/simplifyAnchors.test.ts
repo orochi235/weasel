@@ -149,3 +149,12 @@ describe('simplifyAnchorsAt', () => {
     expect(set.anchors).toEqual([[{ x: 5, y: 5 }]]);
   });
 });
+
+describe('simplifyAnchorsAt on a closed subpath whose run passes its start', () => {
+  it('keeps the seam on the start anchor when the refit keeps it', () => {
+    const pts = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 5]];
+    const set: AnchorSet = { anchors: [pts.map(([x, y]) => ({ x, y }))], closed: [true] };
+    expect(simplifyAnchorsAt(set, [3, 4, 0, 1], 0.5)).toBe(true);
+    expect(set.anchors[0].map((p) => [p.x, p.y])).toEqual([[0, 0], [10, 0], [10, 10], [0, 10]]);
+  });
+});

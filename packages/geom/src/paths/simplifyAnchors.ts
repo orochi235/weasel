@@ -1,4 +1,5 @@
 import { locateAnchor, type AnchorSet } from './anchorEdits';
+import type { PenAnchor } from './anchors';
 import { simplifySpan, simplifySubpath, type SimplifyPathOptions } from './simplifyPath';
 
 /**
@@ -51,7 +52,7 @@ export function simplifyAnchorsAt(
         if (refit.length < end - start + 1) {
           out.splice(start, end - start + 1, ...refit);
           if (head > end) head -= end - start + 1 - refit.length;
-          else if (head > start) head = start + refit.length - 1;
+          else if (head > start) head = start + seamIn(refit, order[head]);
           thinned = true;
         }
       }
@@ -60,4 +61,11 @@ export function simplifyAnchorsAt(
     if (thinned) { set.anchors[s] = [...out.slice(head), ...out.slice(0, head)]; changed = true; }
   }
   return changed;
+}
+
+/** Where in `refit` a closed subpath's first anchor, `seam`, now sits: on itself
+ *  where the refit kept it, as it keeps a corner in place, else on the refit's last anchor. */
+function seamIn(refit: readonly PenAnchor[], seam: PenAnchor): number {
+  const kept = refit.findIndex((p) => p.x === seam.x && p.y === seam.y);
+  return kept >= 0 ? kept : refit.length - 1;
 }
