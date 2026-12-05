@@ -76,6 +76,14 @@ export function useStoryRegistry(index: readonly IndexEntry[], options: StoryReg
     setRevisions((prev) => pruned(prev, ids));
   }
 
+  // What a frame reported holds only for that frame: a new frame URL replaces every one, and a reload the entry's.
+  const [framedBy, setFramedBy] = useState({ frameUrl, generations });
+  if (framedBy.frameUrl !== frameUrl || framedBy.generations !== generations) {
+    setFramedBy({ frameUrl, generations });
+    const kept = (id: string) => framedBy.frameUrl === frameUrl && framedBy.generations.get(id) === generations.get(id);
+    setReadies((prev) => pruned(prev, new Set([...prev.keys()].filter(kept))));
+  }
+
   const committed = useRef<InstrumentCache>(EMPTY_CACHE);
 
   const cache = useMemo<InstrumentCache>(

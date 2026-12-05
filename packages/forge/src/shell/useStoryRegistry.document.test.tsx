@@ -143,6 +143,24 @@ describe('useStoryRegistry in the document', () => {
   });
 
 
+  it('lets go of a story loaded from a file the index has since moved it out of', async () => {
+    const moved = { ...a, file: '/moved.stories.tsx' };
+    const movedModule = {
+      default: meta({ title: 'X' }),
+      A: story({ config: f.schema({ label: f.string('moved') }), render: () => <p>moved</p> }),
+    } as unknown as Record<string, unknown>;
+    const imports = { ...importers(), '/moved.stories.tsx': vi.fn(() => Promise.resolve(movedModule)) };
+    const { result, rerender } = renderHook(({ entries }) => useStoryRegistry(entries, { frameUrl: '/frame.html', importers: imports }), {
+      initialProps: { entries: [a] },
+    });
+    renderWithIcons(<>{result.current.instruments[0]!.render(ctx)}</>);
+    await waitFor(() => expect(result.current.isReady('x--a')).toBe(true));
+    rerender({ entries: [moved] });
+    expect(result.current.isReady('x--a')).toBe(false);
+    renderWithIcons(<>{result.current.instruments[0]!.render(ctx)}</>);
+    await waitFor(() => expect(result.current.instruments[0]?.config?.defaults()).toEqual({ label: 'moved' }));
+  });
+
   it('reload drops a file and imports it again for the entries that had it', async () => {
     const imports = importers();
     const { result } = renderHook(() => useStoryRegistry([a, b], { frameUrl: '/frame.html', importers: imports }));

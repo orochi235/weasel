@@ -94,7 +94,10 @@ export interface StoryLoads {
   request: (entry: IndexEntry) => void;
   /** Drops what was loaded from `file`, so the entries that had it load again. */
   reload: (file: string) => void;
-  /** Forget every entry `index` does not hold, and every file none of them names. Called while rendering, as the index changes. */
+  /**
+   * Forget every entry `index` does not hold or now names another file for, and every file none of them names. Called
+   * while rendering, as the index changes.
+   */
   prune: (index: readonly IndexEntry[]) => void;
 }
 
@@ -112,6 +115,10 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
   const missing = useRef(new Set<string>());
   // Per file, its latest load: entries asking for a file its import still answers join it rather than load again.
   const fileLoads = useRef(new Map<string, FileLoad>());
+
+  // Each entry's file as the index last pruned against named it: an entry moved to another file loads afresh.
+  const filesRef = useRef<ReadonlyMap<string, string> | null>(null);
+  filesRef.current ??= new Map(source.index.map((entry) => [entry.id, entry.file]));
 
   // Imports that rejected: the next request imports the file again rather than answer the same failure.
   const rejected = useRef(new WeakSet<Promise<Record<string, unknown>>>());
@@ -209,7 +216,9 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
   }, [importers, reload]);
 
   const prune = (index: readonly IndexEntry[]) => {
-    const ids = new Set(index.map((entry) => entry.id));
+    const was = filesRef.current;
+    filesRef.current = new Map(index.map((entry) => [entry.id, entry.file]));
+    const ids = new Set(index.filter((entry) => (was?.get(entry.id) ?? entry.file) === entry.file).map((entry) => entry.id));
     const files = new Set(index.map((entry) => entry.file));
     for (const cache of [imports.current, fileLoads.current]) {
       for (const file of [...cache.keys()]) if (!files.has(file)) cache.delete(file);
