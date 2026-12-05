@@ -18,7 +18,7 @@ export interface ScrollOffsets {
   /** How far `id`'s content is scrolled, or `undefined` when it is not. */
   get(id: NodeId): ScrollOffset | undefined;
   /** Scroll `id`'s content to `offset`. `null`, or an offset of zero on every
-   *  axis, unscrolls it. */
+   *  axis, unscrolls it. Throws a `RangeError` on an axis that is not finite. */
   set(id: NodeId, offset: ScrollOffset | null): void;
   /** The scrolled containers. */
   ids(): IterableIterator<NodeId>;
@@ -50,6 +50,9 @@ export function createScrollOffsets(): ScrollOffsets {
   return {
     get: (id) => offsets.get(id),
     set(id, offset) {
+      if (offset !== null && ![offset.x, offset.y, offset.z ?? 0].every(Number.isFinite)) {
+        throw new RangeError(`scroll: offset ${JSON.stringify(offset)} for "${id}" is not finite on every axis`);
+      }
       const held = offsets.get(id);
       if (offset === null || (offset.x === 0 && offset.y === 0 && !offset.z)) {
         if (held === undefined) return;

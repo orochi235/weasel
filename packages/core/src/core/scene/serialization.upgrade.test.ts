@@ -63,6 +63,18 @@ describe('SceneRegistry.upgrades', () => {
     expect(seen).toEqual(['one:a', 'two:a', 'one:b', 'two:b']);
   });
 
+  it('runs them in key order however the registries were merged', () => {
+    const seen: string[] = [];
+    const mark = (k: string): NodeUpgrade => (n) => (seen.push(k), n);
+    const plugin = { 'b:rename': mark('b') };
+    const app = { 'a:retag': mark('a') };
+    specsFromSerialized(oldSave(), { ...registry, upgrades: { ...plugin, ...app, rename } });
+    const pluginFirst = seen.splice(0);
+    specsFromSerialized(oldSave(), { ...registry, upgrades: { ...app, ...plugin, rename } });
+    expect(pluginFirst).toEqual(['a', 'b', 'a', 'b']);
+    expect(seen).toEqual(pluginFirst);
+  });
+
   it('refuses a node an upgrade leaves malformed', () => {
     const breaks: NodeUpgrade = (n) => ({ ...n, layer: undefined as never });
     expect(() => specsFromSerialized(oldSave(), { upgrades: { breaks } })).toThrow('no string `layer`');

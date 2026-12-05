@@ -85,7 +85,7 @@ describe('Scene ownership of document values, declared fields and layer settings
     const scene = setup();
     scene.add({
       id: asNodeId('p'), kind: 'group', layer: 'l', pose: at(0), data: { label: 'p', tags: [] },
-      page: { name: 'One', meta: { k: { v: 1 } } }, units: { length: 'mm' } as never,
+      page: { name: 'One', meta: { k: { v: 1 } } }, units: { system: { base: 'mm', units: { mm: 1 } } },
       dependsOn: [A],
     });
     scene.doc.set('t:theme', { accent: 'blue' });
