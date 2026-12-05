@@ -120,7 +120,8 @@ interface CubicFit {
  *
  * `params` is the curve parameter each sample starts at, chord length when
  * omitted; `passes` is how many times those are refined and the lengths
- * solved again.
+ * solved again. Throws a `RangeError` for no samples, or a `passes` that is
+ * not a whole number of at least 0.
  */
 export function fitCubicWithTangents(
   samples: ReadonlyArray<Point>,
@@ -128,7 +129,12 @@ export function fitCubicWithTangents(
   tEnd: Point,
   opts: { params?: ReadonlyArray<number>; passes?: number } = {},
 ): { cp1: Point; cp2: Point } {
-  const { cp1, cp2 } = fitWithTangents(samples, tStart, tEnd, opts.passes ?? 4, opts.params);
+  if (samples.length === 0) throw new RangeError('fitCubicWithTangents: no samples to fit');
+  const passes = opts.passes ?? 4;
+  if (!(Number.isInteger(passes) && passes >= 0)) {
+    throw new RangeError(`fitCubicWithTangents: passes must be a whole number of at least 0, not ${passes}`);
+  }
+  const { cp1, cp2 } = fitWithTangents(samples, tStart, tEnd, passes, opts.params);
   return { cp1, cp2 };
 }
 
@@ -200,8 +206,13 @@ function solveLS(
   const chord = distance(a, e);
   let alpha1: number;
   let alpha2: number;
+  const trace = c11 + c22;
   if (Math.abs(det) < 1e-12) {
-    alpha1 = alpha2 = chord / 3;
+    // Rank one, as when both tangents run along one line: the least-norm lengths solve it where any do.
+    const t2 = trace * trace;
+    alpha1 = t2 > 0 ? (c11 * x1 + c12 * x2) / t2 : 0;
+    alpha2 = t2 > 0 ? (c12 * x1 + c22 * x2) / t2 : 0;
+    if (!(alpha1 > 1e-6 * chord && alpha2 > 1e-6 * chord)) alpha1 = alpha2 = chord / 3;
   } else {
     alpha1 = (c22 * x1 - c12 * x2) / det;
     alpha2 = (c11 * x2 - c12 * x1) / det;

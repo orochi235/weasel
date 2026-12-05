@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { schneiderFit } from './schneiderFit';
+import { fitCubicWithTangents, schneiderFit } from './schneiderFit';
 import { PATH_C, PATH_M, PATH_CMD_LENGTHS } from '../commands';
 import type { PolygonPath } from '../path';
 
@@ -215,5 +215,26 @@ describe('fitCubicWithTangents — scale', () => {
       return cp1.y / k;
     };
     expect(fitAt(1e-9)).toBeCloseTo(fitAt(1), 6);
+  });
+});
+
+describe('fitCubicWithTangents — degenerate input', () => {
+  it('throws a RangeError for no samples rather than handing back undefined points', () => {
+    expect(() => fitCubicWithTangents([], { x: 1, y: 0 }, { x: -1, y: 0 })).toThrow(RangeError);
+  });
+
+  it('throws a RangeError for passes that are not a whole number, rather than refining forever', () => {
+    const samples = [{ x: 0, y: 0 }, { x: 5, y: 2 }, { x: 10, y: 0 }];
+    for (const passes of [Infinity, NaN, -1, 1.5]) {
+      expect(() => fitCubicWithTangents(samples, { x: 1, y: 0 }, { x: -1, y: 0 }, { passes })).toThrow(RangeError);
+    }
+  });
+
+  it('fits an out-and-back run through its turn, where the normal matrix is singular', () => {
+    const { cp1, cp2 } = fitCubicWithTangents([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 0 }], { x: 1, y: 0 }, { x: 1, y: 0 });
+    expect(cp1.x).toBeCloseTo(40 / 3, 9);
+    expect(cp2.x).toBeCloseTo(40 / 3, 9);
+    expect(cp1.y).toBe(0);
+    expect(cp2.y).toBe(0);
   });
 });
