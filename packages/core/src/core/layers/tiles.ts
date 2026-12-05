@@ -26,7 +26,8 @@ export interface TileOptions {
    *  null, there is no floor, and nothing stands in for a tile until it is baked. */
   bounds?: () => TileBox | null;
   /** Where its content changed. Without one, only the layer's `deps` moving stales its tiles, all of
-   *  them, and a layer with neither is taken to be still. */
+   *  them, and a layer with neither is taken to be still. Another object here than the last frame's
+   *  stales every tile too, as for another scene. */
   damage?: TileDamage;
 }
 

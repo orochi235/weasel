@@ -137,6 +137,19 @@ describe('a tiled layer', () => {
     expect(baker.baked).toBeGreaterThan(before);
   });
 
+  it('stales every tile when its damage source is another, as for another scene with the same layers', () => {
+    const baker = fakeBaker();
+    const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);
+    const quiet = () => ({ since: () => [] as const });
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const first = quiet();
+    for (let f = 0; f < 5; f++) frame(tiledLayer({ tilePx: 64, fadeMs: 0, bounds: () => [0, 0, 500, 500], damage: first }, []), host, view);
+    const before = baker.baked;
+    const next = quiet();
+    for (let f = 0; f < 3; f++) frame(tiledLayer({ tilePx: 64, fadeMs: 0, bounds: () => [0, 0, 500, 500], damage: next }, []), host, view);
+    expect(baker.baked).toBeGreaterThan(before);
+  });
+
   it('frees its tiles once it is no longer drawn tiled', () => {
     const baker = fakeBaker();
     const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);

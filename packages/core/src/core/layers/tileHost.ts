@@ -33,7 +33,7 @@ export interface TileHost {
    * The commands drawing `layer` from its tiles under `view`, in world space: tile quads, and the
    * layer drawn live through its stale tiles while they are being edited. `draw` is the layer's own
    * draw, which a bake calls under the tile's view. A change in `deps` from the last frame's that gave
-   * them stales every tile of the layer.
+   * them, or in which `opts.damage` object reports the layer's edits, stales every tile of the layer.
    */
   layerFrame(
     layerId: string, opts: TileOptions, view: View, dims: LayerDims,
@@ -107,12 +107,16 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
   return {
     layerFrame(layerId, opts, view, dims, draw, deps) {
       open();
+      const kept = layers.get(layerId);
+      const priorSource = kept?.live.opts.damage;
       const l = pyramidFor(layerId, opts);
       const depsMoved = deps !== undefined && l.deps !== undefined && !sameList(l.deps, deps, Object.is);
+      // Another damage source reports none of what changed before it: nothing held can be trusted.
+      const sourceMoved = l === kept && priorSource !== opts.damage;
       if (deps !== undefined) l.deps = deps;
       const { pyramid, tilePx } = l;
       const damage = opts.damage?.since();
-      const hit = depsMoved ? 'all' : damage;
+      const hit = depsMoved || sourceMoved ? 'all' : damage;
       if (hit === 'all') pyramid.dirtyAll();
       else if (hit) for (const box of hit) pyramid.dirty(box, GUTTER);
       if (hit && hit.length > 0) l.bakes.damaged(hit);
