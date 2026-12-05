@@ -1,5 +1,5 @@
 import { variantKey } from './variantKey';
-import { chainPick, farPick } from './familyFace';
+import { chainPick, fakesOverOutlines, farPick } from './familyFace';
 import { normalizeVariant, type FontStyle } from './fontStyle';
 import { isExplicitCanvasFont, tryDynamicFace } from './dynamic/dynamicAtlas';
 import { getFontFallbackPolicy, getDefaultFontFamily } from './fallback';
@@ -62,7 +62,7 @@ function variantLoads(family: string, weight: number, style: FontStyle): Promise
   const out: Promise<unknown>[] = outline ? [outline] : [];
   if (fontRegistry.get(family)?.has(variantKey(weight, style))) return out;
   const near = chainPick(variantKeysOf(family), weight, style);
-  if (near) return [...out, ...pickedLoad(family, near.key)];
+  if (near && !fakesOverOutlines(near, family, weight, style)) return [...out, ...pickedLoad(family, near.key)];
   // The canvas tier serves only where there is a canvas to rasterize into.
   if (isExplicitCanvasFont(family) && tryDynamicFace(family, weight, style)) return out;
   // A failed outline face hands the variant on to the tiers past it.
