@@ -1,0 +1,202 @@
+{
+ "run": 213,
+ "area": "font_3",
+ "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-05T13:51:48.895Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5b3525567b6e4139329653e2fd28697547e90a88",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/registerFont.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/registerFont.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/registerFont.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/registerFont.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/registerFont.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/registerFont.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/registerFont.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/registerFont.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/resolveFontVariant.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/resolveFontVariant.ts",
+      "packages/font/src/warmFonts.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/warmFonts.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/warmFonts.ts",
+      "packages/font/src/registerFont.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/registerFontWarnings.ts",
+      "packages/font/src/fallback.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed d81a05c446 (guided)",
+     "sha": "d81a05c446"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed d81a05c446 (guided)",
+     "sha": "d81a05c446"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed d81a05c446 (guided)",
+     "sha": "d81a05c446"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed d81a05c446 (guided)",
+     "sha": "d81a05c446"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed d81a05c446 (guided)",
+     "sha": "d81a05c446"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed d81a05c446 (guided)",
+     "sha": "d81a05c446"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed d81a05c446 (guided)",
+     "sha": "d81a05c446"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed d81a05c446 (guided)",
+     "sha": "d81a05c446"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 1ee5447f97 (guided)",
+     "sha": "1ee5447f97"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 1ee5447f97 (guided)",
+     "sha": "1ee5447f97"
+    },
+    {
+     "id": "D2",
+     "verdict": "not fixed",
+     "line": "[D2] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed d81a05c446 (guided)",
+     "sha": "d81a05c446"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 1ee5447f97 (guided)",
+     "sha": "1ee5447f97"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour213-font_3-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 9.107383333333333,
+   "guided": true
+  }
+ ]
+}
