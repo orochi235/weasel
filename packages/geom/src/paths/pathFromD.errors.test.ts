@@ -41,11 +41,26 @@ describe('pathFromD and path data in error', () => {
     expect(out.warnings).toEqual([expect.stringMatching(/Z.*no arguments/)]);
   });
 
-  it('keeps the whole groups of a repeated command before a short one', () => {
+  it('keeps the whole groups of a repeated command before a short one, and says the path ends after them', () => {
     const out = read('M0 0 L10 10 20 20 30 Z');
     expect(out.commands).toEqual([PATH_M, PATH_L, PATH_L]);
     expect(out.coords).toEqual([0, 0, 10, 10, 20, 20]);
-    expect(out.warnings).toHaveLength(1);
+    expect(out.warnings).toEqual([expect.stringMatching(/ends after its last whole group/)]);
+  });
+
+  it('draws nothing after an unknown command, even one that comes first', () => {
+    const out = read('X M0 0 L10 0');
+    expect(out.commands).toEqual([]);
+    expect(out.warnings).toEqual([expect.stringMatching(/unknown path command: X/)]);
+  });
+
+  it('stops at a character in the arguments that is no number', () => {
+    const out = read('M0 0 L10% 20 L30 40');
+    expect(out.commands).toEqual([PATH_M]);
+    expect(out.warnings).toEqual([expect.stringMatching(/L.*cannot read.*before it/)]);
+    const after = read('M0 0 L10 20 % L30 40');
+    expect(after.commands).toEqual([PATH_M, PATH_L]);
+    expect(after.coords).toEqual([0, 0, 10, 20]);
   });
 
   it('stops at an arc whose flag is not 0 or 1', () => {

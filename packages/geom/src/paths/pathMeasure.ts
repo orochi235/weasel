@@ -134,7 +134,7 @@ export function measurePath(path: Path, opts: MeasurePathOptions = {}): PathMeas
     length: total,
     closed,
     at(s, smooth = false) {
-      const target = Math.min(Math.max(s, 0), total);
+      const target = Number.isNaN(s) ? 0 : Math.min(Math.max(s, 0), total);
       const seg = segments[segmentAt(segments, target)]!;
       const point = pointAt(seg, target);
       if (!smooth) return { point, tangent: { x: seg.tx, y: seg.ty } };
@@ -234,7 +234,8 @@ function isCorner(a: Segment, b: Segment, tolerance: number): boolean {
   return turn > (16 * tolerance) / Math.min(a.len, b.len);
 }
 
-/** Index of the segment covering arc length `s`: binary search on `start`. */
+/** Index of the segment covering arc length `s`: binary search on `start`. At a pen lift, where one run ends and the
+ *  next starts at the same length, the run that ends, as the length table reads it. */
 function segmentAt(segments: readonly Segment[], s: number): number {
   let lo = 0;
   let hi = segments.length - 1;
@@ -243,5 +244,6 @@ function segmentAt(segments: readonly Segment[], s: number): number {
     if (segments[mid]!.start <= s) lo = mid;
     else hi = mid - 1;
   }
-  return lo;
+  const prev = segments[lo - 1];
+  return prev && prev.run !== segments[lo]!.run && segments[lo]!.start === s ? lo - 1 : lo;
 }

@@ -68,12 +68,12 @@ describe('pathFromD', () => {
     expect(r.commands).toEqual([PATH_M, PATH_L, PATH_L]);
   });
 
-  it('reports unknown command letters via onWarn and skips them', () => {
+  it('reports an unknown command letter via onWarn and ends the path before it, as SVG does', () => {
     const warnings: string[] = [];
     const r = pathFromD('M0 0 K5 5 L10 10', (m) => warnings.push(m));
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toMatch(/unknown path command: K/);
-    expect(Array.from(r.commands)).toEqual([PATH_M, PATH_L]);
+    expect(Array.from(r.commands)).toEqual([PATH_M]);
   });
 
   it('reads an arc whose arguments a form feed separates, as SVG whitespace allows', () => {
@@ -92,5 +92,19 @@ describe('pathFromD', () => {
     // A radius too small for its chord scales up to the half-circle on that chord.
     const tiny = dump('M0 0 A1e-170 1e-170 0 0 1 20 0').coords;
     expect(Math.min(...tiny.filter((_, i) => i % 2 === 1))).toBeCloseTo(-10, 4);
+  });
+
+  it('draws the half-circle on its chord for radii so small dividing by them overflows', () => {
+    const r = dump('M0 0 A1e-310 1e-310 0 0 1 20 0');
+    expect(r.commands.length).toBeGreaterThan(2);
+    expect(r.coords.every(Number.isFinite)).toBe(true);
+    expect(Math.min(...r.coords.filter((_, i) => i % 2 === 1))).toBeCloseTo(-10, 4);
+  });
+
+  it('draws nearly the whole circle for a large arc whose ends are close together', () => {
+    const r = dump('M0 0 A1000000000 1000000000 0 1 1 2 0');
+    // A circle of radius 1e9 through both ends spans about 2e9; coordinates that large are kept from an origin.
+    const ys = r.coords.filter((_, i) => i % 2 === 1);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(1.9e9);
   });
 });

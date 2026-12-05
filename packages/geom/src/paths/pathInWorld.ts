@@ -9,7 +9,7 @@
 
 import { transformPoint, rectToRect } from '../affine';
 import type { Path, PolygonPath } from '../path';
-import { poseFrameInverseOf, poseFrameOf, type PoseLinear } from '../poseFrame';
+import { pathThroughPoseFrame, poseFrameInverseOf, poseFrameOf, type PoseLinear } from '../poseFrame';
 import { boundsOfPath } from './bounds';
 import { translatePath } from './transform';
 import { transformPath } from './transformPath';
@@ -53,18 +53,17 @@ export function pathInPoseBox(path: Path, pose: PathInWorldPose): Path {
 
 /**
  * Bake `pose` into `path`'s coordinates so the returned path is positioned
- * in world space. Returns a fresh `Path` instance; never mutates inputs.
+ * in world space. Never mutates inputs; where the pose leaves `path` where it
+ * is, returns `path` itself, so a caller that edits the result copies it first.
  */
 export function pathInWorld(path: Path, pose: PathInWorldPose): Path {
   // Shares `pathInPoseBox` with the renderer so world geometry never diverges
   // from what's painted.
   const local = pathInPoseBox(path, pose);
 
-  // The pose's rotation and its `transform` about its AABB center, composed by
-  // `poseFrameOf` as the renderer's wrap composes them.
-  const frame = poseFrameOf(pose);
-  if (!frame) return local;
-  return transformPath(local, frame) as PolygonPath;
+  // The pose's rotation and its `transform` about its AABB center, as the renderer draws them: corners resolved
+  // first under a stretch that is not uniform.
+  return pathThroughPoseFrame(local, pose);
 }
 
 /**

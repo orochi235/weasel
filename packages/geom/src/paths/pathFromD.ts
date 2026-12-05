@@ -34,12 +34,13 @@ interface ParseState {
 }
 
 /**
- * Build a weasel `PolygonPath` from an SVG path-data (`d`) string. Unknown
- * command letters are skipped (and reported via `onWarn` when provided); the
- * builder still returns whatever valid commands preceded them. Data that does
- * not begin with a moveto builds an empty path, and a command with the wrong
- * number of arguments ends the path before it, as SVG renders both. Data that
- * reaches past `ORIGIN_THRESHOLD` builds a path measured from an origin.
+ * Build a weasel `PolygonPath` from an SVG path-data (`d`) string, drawn as SVG
+ * renders data in error: up to the error and no further, each reported via
+ * `onWarn` when provided. Data that does not begin with a moveto builds an
+ * empty path; an unknown command letter ends the path before it; a command
+ * with the wrong number of arguments, or an argument SVG cannot read, ends it
+ * after the command's last whole group of arguments. Data that reaches past
+ * `ORIGIN_THRESHOLD` builds a path measured from an origin.
  */
 export function pathFromD(
   d: string,
@@ -58,13 +59,13 @@ export function pathFromD(
   };
 
   let started = false;
-  for (const { cmd, args } of tokens) {
+  for (const { cmd, args, stray } of tokens) {
     const upper = cmd.toUpperCase();
     const relative = cmd !== upper;
     const argCount = getOwn(ARG_COUNTS, upper);
     if (argCount === undefined) {
-      onWarn?.(`unknown path command: ${cmd}`);
-      continue;
+      onWarn?.(`unknown path command: ${cmd}; the path ends before it`);
+      break;
     }
     if (!started && upper !== 'M') {
       onWarn?.(`path data does not begin with a moveto ("${cmd}" comes first); nothing is drawn`);
@@ -93,8 +94,13 @@ export function pathFromD(
     }
     // SVG draws a path up to the command in error and no further: carrying on
     // would start every later relative command from the wrong point.
+    const ends = groups === 0 ? 'before it' : 'after its last whole group';
+    if (stray) {
+      onWarn?.(`path command "${cmd}" has an argument SVG cannot read; the path ends ${ends}`);
+      break;
+    }
     if (groups === 0 || args.length % argCount !== 0) {
-      onWarn?.(`path command "${cmd}" takes ${argCount} arguments at a time and has ${args.length}; the path ends before it`);
+      onWarn?.(`path command "${cmd}" takes ${argCount} arguments at a time and has ${args.length}; the path ends ${ends}`);
       break;
     }
   }
@@ -246,7 +252,13 @@ function arcToCubics(
   const reach = Math.hypot(ux, uy);
   let rxFixed = rx;
   let ryFixed = ry;
-  if (reach > 1) {
+  if (!Number.isFinite(reach)) {
+    // Radii so small the division overflowed: grown to span the chord without dividing by them.
+    rxFixed = Math.hypot(x1p, y1p * (rx / ry));
+    ryFixed = Math.hypot(x1p * (ry / rx), y1p);
+    ux = x1p / rxFixed;
+    uy = y1p / ryFixed;
+  } else if (reach > 1) {
     // Radii too small for the chord grow until they span it.
     rxFixed = reach * rx;
     ryFixed = reach * ry;
@@ -262,13 +274,9 @@ function arcToCubics(
   const cuy = -factor * ux;
 
   // Step 3: start and sweep angles.
-  const angle = (ux: number, uy: number, vx: number, vy: number): number => {
-    const dot = ux * vx + uy * vy;
-    const len = Math.hypot(ux, uy) * Math.hypot(vx, vy);
-    let a = Math.acos(Math.max(-1, Math.min(1, dot / len)));
-    if (ux * vy - uy * vx < 0) a = -a;
-    return a;
-  };
+  // atan2 keeps an angle near 0 or π that acos rounds away.
+  const angle = (ux: number, uy: number, vx: number, vy: number): number =>
+    Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
   const theta1 = angle(1, 0, ux - cux, uy - cuy);
   let dTheta = angle(ux - cux, uy - cuy, -ux - cux, -uy - cuy);
   if (!sweep && dTheta > 0) dTheta -= 2 * Math.PI;
