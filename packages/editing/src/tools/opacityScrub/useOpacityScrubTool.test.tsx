@@ -2,11 +2,12 @@
  * Hold O and turn the wheel: the scrub tool engages at hotkey scope, so the
  * wheel reaches its nudge action and not the viewport's pan/zoom bindings.
  */
-import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { paintAlpha, solid } from '@weasel-js/paint';
 import { ActionsProvider, SceneCanvas, asNodeId, toolGaps, useScene, type View, type Fill, type Stroke, type Tool } from '@weasel-js/core';
+import { WHEEL_BURST_MS, WHEEL_STEP_PX } from '@weasel-js/routing';
 import { useOpacityScrubTool } from './useOpacityScrubTool';
 import { useSelection } from '../../selection/useSelection';
 import * as presets from '../../presets';
@@ -25,7 +26,8 @@ beforeAll(() => {
   proto.setPointerCapture = vi.fn();
   proto.releasePointerCapture = vi.fn();
 });
-afterEach(() => cleanup());
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); });
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const HOME: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const ID = asNodeId('a');
@@ -75,7 +77,9 @@ function setup({ selected = true, data = { fill: { paint: solid('#ff0000') } } a
   const { container } = render(<Harness />);
   if (locked) act(() => { api.scene.setLocked(ID, true); });
   const canvas = container.querySelector('canvas')!;
-  const wheel = (init: WheelEventInit = {}) => act(() => {
+  // Each turn is its own notch unless `burst` says it follows the last at once, as a trackpad's stream does.
+  const wheel = (init: WheelEventInit = {}, { burst = false } = {}) => act(() => {
+    if (!burst) vi.setSystemTime(Date.now() + WHEEL_BURST_MS + 1);
     canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 10, bubbles: true, cancelable: true, ...init }));
   });
   const key = (type: 'keydown' | 'keyup') => act(() => {
@@ -105,6 +109,14 @@ describe('opacity scrub', () => {
     t.wheel({ shiftKey: true });
     expect(t.alpha()).toBe(89);
     expect(t.onViewChange).not.toHaveBeenCalled();
+  });
+
+  it("steps a trackpad's stream of small turns once per WHEEL_STEP_PX of travel, not once per event", () => {
+    const t = setup();
+    t.key('keydown');
+    t.wheel({ deltaY: 2 });
+    for (let travelled = 0; travelled < WHEEL_STEP_PX; travelled += 2) t.wheel({ deltaY: 2 }, { burst: true });
+    expect(t.alpha()).toBe(90);
   });
 
   it('steps finer on a Shift turn the browser sends as a horizontal scroll', () => {
