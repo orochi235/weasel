@@ -1,0 +1,188 @@
+{
+ "run": 203,
+ "area": "symmetry",
+ "commit": "8555c85eec15ffd0028741c5241fad5fc471bfc9",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-04T23:02:40.674Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8555c85eec15ffd0028741c5241fad5fc471bfc9",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/symmetry/src/bake.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/symmetry/src/bake.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/symmetry/src/bake.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/symmetry/src/bake.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/symmetry/src/handleDrag.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/symmetry/src/handleDrag.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/symmetry/src/handleDrag.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/symmetry/src/wallpaper.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/symmetry/src/wallpaper.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/symmetry/src/frames.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/symmetry/src/group.ts",
+      "packages/symmetry/src/kinds.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/symmetry/src/guide.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed baa3f789d2 (guided)",
+     "sha": "baa3f789d2"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed d65619baee (guided)",
+     "sha": "d65619baee"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 2395806b78 (guided)",
+     "sha": "2395806b78"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 9abab56c48 (guided)",
+     "sha": "9abab56c48"
+    },
+    {
+     "id": "D10",
+     "verdict": "not fixed",
+     "line": "[D10] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 2404f61690 (guided)",
+     "sha": "2404f61690"
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 0e40c6b0aa (guided)",
+     "sha": "0e40c6b0aa"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 5d9bb323c1 (guided)",
+     "sha": "5d9bb323c1"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 6f494113aa (guided)",
+     "sha": "6f494113aa"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 07e4a7b917 (guided)",
+     "sha": "07e4a7b917"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed a074894c2c (guided)",
+     "sha": "a074894c2c"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour203-symmetry-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 881.22295,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-05T00:40:11.432Z"
+}
