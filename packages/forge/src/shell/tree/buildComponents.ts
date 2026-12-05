@@ -168,5 +168,5 @@ export function componentNodes(rows: readonly ComponentRow[]): TreeNode[] {
 
 /** Every library present in `index`, alphabetically. */
 export function librariesIn(index: readonly IndexEntry[], libraries: Libraries): string[] {
-  return [...new Set(index.map(libraries.of))].sort((a, b) => a.localeCompare(b));
+  return [...new Set(index.map((entry) => libraries.of(entry)))].sort((a, b) => a.localeCompare(b));
 }
