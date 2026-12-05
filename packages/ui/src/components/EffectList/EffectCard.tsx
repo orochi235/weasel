@@ -41,8 +41,10 @@ interface EffectCardProps {
 export function EffectCard({
   cardRef, numberRef, removeRef, item, index, kind, kinds, open, color, dragging, drop, onGripDown, onToggleOpen, onKeyDown, onPatch, onSolo, onDuplicate, onRemove, renamable, headerEnd, children,
 }: EffectCardProps) {
-  // React Aria's switch reports only its new value; the click that changed it still carries the modifiers.
+  // React Aria's switch reports only its new value, so Alt is read off the gesture. A click on the switch's track
+  // reaches its input as a second click from the label, which a browser may send without the modifiers.
   const alt = useRef(false);
+  const press = (e: { altKey: boolean }) => { alt.current = e.altKey; };
   // The list's scope holds these, as it does the card's switch and number.
   const nameHold = useNativeHold({});
   const duplicateHold = useNativeHold({}, { readonlyRole: false, changes: true });
@@ -59,7 +61,7 @@ export function EffectCard({
       data-drop-after={drop === 'after' || undefined}
       onKeyDown={onKeyDown}
     >
-      <div className={s.head} onClickCapture={(e) => { alt.current = e.altKey; }}>
+      <div className={s.head} onPointerDownCapture={press} onKeyDownCapture={press} onClickCapture={(e) => { alt.current ||= e.altKey; }}>
         <ReorderHandle
           ref={numberRef}
           className={s.number}
@@ -69,7 +71,12 @@ export function EffectCard({
           onPointerDown={onGripDown}
           onClick={onToggleOpen}
         />
-        <Switch className={s.switch} isSelected={item.on} onChange={(on) => (alt.current ? onSolo() : onPatch({ on }))} aria-label={`Run ${item.name}`} />
+        <Switch className={s.switch} isSelected={item.on} onChange={(on) => {
+          const solo = alt.current;
+          alt.current = false;
+          if (solo) onSolo();
+          else onPatch({ on });
+        }} aria-label={`Run ${item.name}`} />
         <span className={s.kind}>
           <KindLabel kind={kind} fallback={item.kind} />
           {kinds.map((k, i) => (

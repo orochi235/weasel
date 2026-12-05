@@ -175,6 +175,16 @@ describe('EffectList', () => {
     expect(on()).toEqual([false, true, true]);
   });
 
+  it('runs a card alone on an Alt-press whose click reaches the switch without Alt', () => {
+    const onItems = vi.fn();
+    renderWithIcons(<Held onItems={onItems} />);
+    const run = screen.getByRole('switch', { name: 'Run C' });
+    // A press on the track: the label forwards its click to the input, and a browser may drop the modifiers.
+    fireEvent.pointerDown(run, { altKey: true });
+    fireEvent.click(run);
+    expect(onItems.mock.lastCall![0].map((it: EffectListItem) => it.on)).toEqual([false, false, true]);
+  });
+
   it('renames a card', () => {
     const onItems = vi.fn();
     renderWithIcons(<Held onItems={onItems} />);
