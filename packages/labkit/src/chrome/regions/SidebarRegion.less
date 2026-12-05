@@ -17,6 +17,14 @@
 
 /* BEGIN GENERATED stance rules: sidebar-section — `npm run gen:stances`, do not edit. */
 
+@property --wzl-accent { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+@property --wzl-accent-base { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+@property --wzl-accent-strong { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+@property --wzl-accent-soft { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+@property --wzl-accent-hover { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+@property --wzl-accent-fg { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+@property --wzl-focus-ring { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+
 .lk-sidebar-section {
   --wzl-tint: initial;
 }
@@ -47,6 +55,7 @@
   --_s-title-case: var(--wzl-stance-clarify-title-case, uppercase);
   --_s-title-tracking: var(--wzl-stance-clarify-title-tracking, 0.08em);
   --_s-title-color: var(--wzl-stance-clarify-title-color, var(--wzl-fg-muted));
+  --_s-recolor: var(--wzl-stance-clarify-accent, var(--_s-unset));
 }
 
 .lk-sidebar-section[data-stance='aside'] {
@@ -61,6 +70,7 @@
   --_s-title-case: var(--wzl-stance-aside-title-case, uppercase);
   --_s-title-tracking: var(--wzl-stance-aside-title-tracking, 0.08em);
   --_s-title-color: var(--wzl-stance-aside-title-color, var(--wzl-fg-muted));
+  --_s-recolor: var(--wzl-stance-aside-accent, var(--_s-unset));
 }
 
 .lk-sidebar-section[data-stance='advanced'] {
@@ -75,6 +85,7 @@
   --_s-title-case: var(--wzl-stance-advanced-title-case, uppercase);
   --_s-title-tracking: var(--wzl-stance-advanced-title-tracking, 0.08em);
   --_s-title-color: var(--wzl-stance-advanced-title-color, var(--wzl-fg-muted));
+  --_s-recolor: var(--wzl-stance-advanced-accent, var(--_s-unset));
 }
 
 .lk-sidebar-section[data-stance='debug'] {
@@ -89,6 +100,7 @@
   --_s-title-case: var(--wzl-stance-debug-title-case, uppercase);
   --_s-title-tracking: var(--wzl-stance-debug-title-tracking, 0.08em);
   --_s-title-color: var(--wzl-stance-debug-title-color, var(--wzl-fg-muted));
+  --_s-recolor: var(--wzl-stance-debug-accent, var(--_s-unset));
 }
 
 .lk-sidebar-section[data-stance='preview'] {
@@ -103,6 +115,7 @@
   --_s-title-case: var(--wzl-stance-preview-title-case, uppercase);
   --_s-title-tracking: var(--wzl-stance-preview-title-tracking, 0.08em);
   --_s-title-color: var(--wzl-stance-preview-title-color, var(--wzl-fg-muted));
+  --_s-recolor: var(--wzl-stance-preview-accent, var(--_s-unset));
 }
 
 .lk-sidebar-section[data-stance='confirm'] {
@@ -117,6 +130,7 @@
   --_s-title-case: var(--wzl-stance-confirm-title-case, uppercase);
   --_s-title-tracking: var(--wzl-stance-confirm-title-tracking, 0.08em);
   --_s-title-color: var(--wzl-stance-confirm-title-color, var(--wzl-fg-muted));
+  --_s-recolor: var(--wzl-stance-confirm-accent, var(--_s-unset));
 }
 
 .lk-sidebar-section[data-stance='cancel'] {
@@ -131,6 +145,7 @@
   --_s-title-case: var(--wzl-stance-cancel-title-case, uppercase);
   --_s-title-tracking: var(--wzl-stance-cancel-title-tracking, 0.08em);
   --_s-title-color: var(--wzl-stance-cancel-title-color, var(--wzl-fg-muted));
+  --_s-recolor: var(--wzl-stance-cancel-accent, var(--_s-unset));
 }
 
 .lk-sidebar-section[data-emphasis='high'] {
@@ -159,14 +174,24 @@
   --_s-fill: color-mix(in oklab, var(--_s-tint) var(--_s-tint-mix), var(--_s-surface));
 }
 
+:where(.lk-sidebar-section[data-stance]) {
+  --wzl-accent: var(--_s-recolor);
+  --wzl-accent-base: var(--_s-recolor);
+  --wzl-accent-strong: color-mix(in oklab, var(--_s-recolor) 70%, var(--wzl-fg));
+  --wzl-accent-soft: color-mix(in oklab, var(--_s-recolor) 45%, var(--wzl-surface));
+  --wzl-accent-hover: color-mix(in oklab, var(--_s-recolor) 70%, var(--wzl-fg));
+  --wzl-accent-fg: color-mix(in oklab, var(--_s-recolor) 70%, var(--wzl-fg));
+  --wzl-focus-ring: color-mix(in oklab, var(--_s-recolor) 70%, var(--wzl-fg));
+}
+
 .lk-sidebar-section[data-tint] {
   --wzl-accent: var(--_s-accent);
   --wzl-accent-base: var(--_s-accent);
   --wzl-accent-strong: color-mix(in oklab, var(--_s-accent) 70%, var(--wzl-fg));
   --wzl-accent-soft: color-mix(in oklab, var(--_s-accent) 45%, var(--wzl-surface));
-  --wzl-accent-hover: var(--wzl-accent-strong);
-  --wzl-accent-fg: var(--wzl-accent-strong);
-  --wzl-focus-ring: var(--wzl-accent-strong);
+  --wzl-accent-hover: color-mix(in oklab, var(--_s-accent) 70%, var(--wzl-fg));
+  --wzl-accent-fg: color-mix(in oklab, var(--_s-accent) 70%, var(--wzl-fg));
+  --wzl-focus-ring: color-mix(in oklab, var(--_s-accent) 70%, var(--wzl-fg));
 }
 
 /* END GENERATED stance rules: sidebar-section */

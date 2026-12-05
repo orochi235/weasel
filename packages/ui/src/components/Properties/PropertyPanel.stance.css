@@ -3,6 +3,14 @@
    slot. The slots are @weasel-js/theme's STANCE_SLOTS. */
 /* BEGIN GENERATED stance rules: panel — `npm run gen:stances`, do not edit. */
 
+@property --wzl-accent { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+@property --wzl-accent-base { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+@property --wzl-accent-strong { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+@property --wzl-accent-soft { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+@property --wzl-accent-hover { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+@property --wzl-accent-fg { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+@property --wzl-focus-ring { syntax: '<color>'; inherits: true; initial-value: CanvasText; }
+
 .panel[data-motif] {
   --wzl-tint: initial;
 }
@@ -45,6 +53,7 @@
   --_s-title-tracking: var(--wzl-stance-clarify-title-tracking, var(--wzl-params-label-tracking, var(--wzl-tracking-wide)));
   --_s-title-color: var(--wzl-stance-clarify-title-color, var(--wzl-fg-muted));
   --_s-title-inset: var(--wzl-stance-clarify-title-inset, var(--wzl-panel-title-inset));
+  --_s-recolor: var(--wzl-stance-clarify-accent, var(--_s-unset));
 }
 
 .panel[data-motif][data-stance='clarify'][data-nested] {
@@ -65,6 +74,7 @@
   --_s-title-tracking: var(--wzl-stance-clarify-nested-title-tracking, var(--wzl-stance-clarify-title-tracking, var(--wzl-params-label-tracking, var(--wzl-tracking-wide))));
   --_s-title-color: var(--wzl-stance-clarify-nested-title-color, var(--wzl-stance-clarify-title-color, var(--wzl-fg-muted)));
   --_s-title-inset: var(--wzl-stance-clarify-nested-title-inset, var(--wzl-stance-clarify-title-inset, var(--wzl-panel-title-inset)));
+  --_s-recolor: var(--wzl-stance-clarify-nested-accent, var(--wzl-stance-clarify-accent, var(--_s-unset)));
 }
 
 .panel[data-motif][data-stance='aside'] {
@@ -85,6 +95,7 @@
   --_s-title-tracking: var(--wzl-stance-aside-title-tracking, var(--wzl-params-label-tracking, var(--wzl-tracking-wide)));
   --_s-title-color: var(--wzl-stance-aside-title-color, var(--wzl-fg-muted));
   --_s-title-inset: var(--wzl-stance-aside-title-inset, var(--wzl-panel-title-inset));
+  --_s-recolor: var(--wzl-stance-aside-accent, var(--_s-unset));
 }
 
 .panel[data-motif][data-stance='aside'][data-nested] {
@@ -105,6 +116,7 @@
   --_s-title-tracking: var(--wzl-stance-aside-nested-title-tracking, var(--wzl-stance-aside-title-tracking, var(--wzl-params-label-tracking, var(--wzl-tracking-wide))));
   --_s-title-color: var(--wzl-stance-aside-nested-title-color, var(--wzl-stance-aside-title-color, var(--wzl-fg-muted)));
   --_s-title-inset: var(--wzl-stance-aside-nested-title-inset, var(--wzl-stance-aside-title-inset, var(--wzl-panel-title-inset)));
+  --_s-recolor: var(--wzl-stance-aside-nested-accent, var(--wzl-stance-aside-accent, var(--_s-unset)));
 }
 
 .panel[data-motif][data-stance='advanced'] {
@@ -125,6 +137,7 @@
   --_s-title-tracking: var(--wzl-stance-advanced-title-tracking, var(--wzl-params-label-tracking, var(--wzl-tracking-wide)));
   --_s-title-color: var(--wzl-stance-advanced-title-color, var(--wzl-fg-muted));
   --_s-title-inset: var(--wzl-stance-advanced-title-inset, var(--wzl-panel-title-inset));
+  --_s-recolor: var(--wzl-stance-advanced-accent, var(--_s-unset));
 }
 
 .panel[data-motif][data-stance='advanced'][data-nested] {
@@ -145,6 +158,7 @@
   --_s-title-tracking: var(--wzl-stance-advanced-nested-title-tracking, var(--wzl-stance-advanced-title-tracking, var(--wzl-params-label-tracking, var(--wzl-tracking-wide))));
   --_s-title-color: var(--wzl-stance-advanced-nested-title-color, var(--wzl-stance-advanced-title-color, var(--wzl-fg-muted)));
   --_s-title-inset: var(--wzl-stance-advanced-nested-title-inset, var(--wzl-stance-advanced-title-inset, var(--wzl-panel-title-inset)));
+  --_s-recolor: var(--wzl-stance-advanced-nested-accent, var(--wzl-stance-advanced-accent, var(--_s-unset)));
 }
 
 .panel[data-motif][data-stance='debug'] {
@@ -165,6 +179,7 @@
   --_s-title-tracking: var(--wzl-stance-debug-title-tracking, var(--wzl-params-label-tracking, var(--wzl-tracking-wide)));
   --_s-title-color: var(--wzl-stance-debug-title-color, var(--wzl-fg-muted));
   --_s-title-inset: var(--wzl-stance-debug-title-inset, var(--wzl-panel-title-inset));
+  --_s-recolor: var(--wzl-stance-debug-accent, var(--_s-unset));
 }
 
 .panel[data-motif][data-stance='debug'][data-nested] {
@@ -185,6 +200,7 @@
   --_s-title-tracking: var(--wzl-stance-debug-nested-title-tracking, var(--wzl-stance-debug-title-tracking, var(--wzl-params-label-tracking, var(--wzl-tracking-wide))));
   --_s-title-color: var(--wzl-stance-debug-nested-title-color, var(--wzl-stance-debug-title-color, var(--wzl-fg-muted)));
   --_s-title-inset: var(--wzl-stance-debug-nested-title-inset, var(--wzl-stance-debug-title-inset, var(--wzl-panel-title-inset)));
+  --_s-recolor: var(--wzl-stance-debug-nested-accent, var(--wzl-stance-debug-accent, var(--_s-unset)));
 }
 
 .panel[data-motif][data-stance='preview'] {
@@ -205,6 +221,7 @@
   --_s-title-tracking: var(--wzl-stance-preview-title-tracking, var(--wzl-params-label-tracking, var(--wzl-tracking-wide)));
   --_s-title-color: var(--wzl-stance-preview-title-color, var(--wzl-fg-muted));
   --_s-title-inset: var(--wzl-stance-preview-title-inset, var(--wzl-panel-title-inset));
+  --_s-recolor: var(--wzl-stance-preview-accent, var(--_s-unset));
 }
 
 .panel[data-motif][data-stance='preview'][data-nested] {
@@ -225,6 +242,7 @@
   --_s-title-tracking: var(--wzl-stance-preview-nested-title-tracking, var(--wzl-stance-preview-title-tracking, var(--wzl-params-label-tracking, var(--wzl-tracking-wide))));
   --_s-title-color: var(--wzl-stance-preview-nested-title-color, var(--wzl-stance-preview-title-color, var(--wzl-fg-muted)));
   --_s-title-inset: var(--wzl-stance-preview-nested-title-inset, var(--wzl-stance-preview-title-inset, var(--wzl-panel-title-inset)));
+  --_s-recolor: var(--wzl-stance-preview-nested-accent, var(--wzl-stance-preview-accent, var(--_s-unset)));
 }
 
 .panel[data-motif][data-stance='confirm'] {
@@ -245,6 +263,7 @@
   --_s-title-tracking: var(--wzl-stance-confirm-title-tracking, var(--wzl-params-label-tracking, var(--wzl-tracking-wide)));
   --_s-title-color: var(--wzl-stance-confirm-title-color, var(--wzl-fg-muted));
   --_s-title-inset: var(--wzl-stance-confirm-title-inset, var(--wzl-panel-title-inset));
+  --_s-recolor: var(--wzl-stance-confirm-accent, var(--_s-unset));
 }
 
 .panel[data-motif][data-stance='confirm'][data-nested] {
@@ -265,6 +284,7 @@
   --_s-title-tracking: var(--wzl-stance-confirm-nested-title-tracking, var(--wzl-stance-confirm-title-tracking, var(--wzl-params-label-tracking, var(--wzl-tracking-wide))));
   --_s-title-color: var(--wzl-stance-confirm-nested-title-color, var(--wzl-stance-confirm-title-color, var(--wzl-fg-muted)));
   --_s-title-inset: var(--wzl-stance-confirm-nested-title-inset, var(--wzl-stance-confirm-title-inset, var(--wzl-panel-title-inset)));
+  --_s-recolor: var(--wzl-stance-confirm-nested-accent, var(--wzl-stance-confirm-accent, var(--_s-unset)));
 }
 
 .panel[data-motif][data-stance='cancel'] {
@@ -285,6 +305,7 @@
   --_s-title-tracking: var(--wzl-stance-cancel-title-tracking, var(--wzl-params-label-tracking, var(--wzl-tracking-wide)));
   --_s-title-color: var(--wzl-stance-cancel-title-color, var(--wzl-fg-muted));
   --_s-title-inset: var(--wzl-stance-cancel-title-inset, var(--wzl-panel-title-inset));
+  --_s-recolor: var(--wzl-stance-cancel-accent, var(--_s-unset));
 }
 
 .panel[data-motif][data-stance='cancel'][data-nested] {
@@ -305,6 +326,7 @@
   --_s-title-tracking: var(--wzl-stance-cancel-nested-title-tracking, var(--wzl-stance-cancel-title-tracking, var(--wzl-params-label-tracking, var(--wzl-tracking-wide))));
   --_s-title-color: var(--wzl-stance-cancel-nested-title-color, var(--wzl-stance-cancel-title-color, var(--wzl-fg-muted)));
   --_s-title-inset: var(--wzl-stance-cancel-nested-title-inset, var(--wzl-stance-cancel-title-inset, var(--wzl-panel-title-inset)));
+  --_s-recolor: var(--wzl-stance-cancel-nested-accent, var(--wzl-stance-cancel-accent, var(--_s-unset)));
 }
 
 .panel[data-motif][data-emphasis='high'],
@@ -341,14 +363,24 @@
   --wzl-surface-sunken: oklch(from var(--_s-fill) calc(l - 0.06) c h);
 }
 
+:where(.panel[data-motif][data-stance]) {
+  --wzl-accent: var(--_s-recolor);
+  --wzl-accent-base: var(--_s-recolor);
+  --wzl-accent-strong: color-mix(in oklab, var(--_s-recolor) 70%, var(--wzl-fg));
+  --wzl-accent-soft: color-mix(in oklab, var(--_s-recolor) 45%, var(--wzl-surface));
+  --wzl-accent-hover: color-mix(in oklab, var(--_s-recolor) 70%, var(--wzl-fg));
+  --wzl-accent-fg: color-mix(in oklab, var(--_s-recolor) 70%, var(--wzl-fg));
+  --wzl-focus-ring: color-mix(in oklab, var(--_s-recolor) 70%, var(--wzl-fg));
+}
+
 .panel[data-motif][data-tint] {
   --wzl-accent: var(--_s-accent);
   --wzl-accent-base: var(--_s-accent);
   --wzl-accent-strong: color-mix(in oklab, var(--_s-accent) 70%, var(--wzl-fg));
   --wzl-accent-soft: color-mix(in oklab, var(--_s-accent) 45%, var(--wzl-surface));
-  --wzl-accent-hover: var(--wzl-accent-strong);
-  --wzl-accent-fg: var(--wzl-accent-strong);
-  --wzl-focus-ring: var(--wzl-accent-strong);
+  --wzl-accent-hover: color-mix(in oklab, var(--_s-accent) 70%, var(--wzl-fg));
+  --wzl-accent-fg: color-mix(in oklab, var(--_s-accent) 70%, var(--wzl-fg));
+  --wzl-focus-ring: color-mix(in oklab, var(--_s-accent) 70%, var(--wzl-fg));
 }
 
 /* END GENERATED stance rules: panel */

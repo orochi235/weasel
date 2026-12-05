@@ -29,7 +29,8 @@ export const STANCE_SLOTS: readonly StanceSlot[] = [
   { name: 'blur', drives: 'backdrop-filter' },
   { name: 'tint-mix', drives: 'how much of the tint mixes into the surface' },
   { name: 'tint', drives: 'the tint a surface takes when it names none' },
-  { name: 'accent', drives: 'the color a stanced mark paints when it names no tint: a badge’s edge, code’s text, a link’s text' },
+  // A named tint wins over it; unset, a surface's controls keep the accent they inherit.
+  { name: 'accent', drives: 'the accent of the controls inside a stanced surface, and the color a stanced badge, code span or link paints' },
   { name: 'title-font', drives: 'font-family' },
   { name: 'title-weight', drives: 'font-weight' },
   { name: 'title-size', drives: 'font-size' },

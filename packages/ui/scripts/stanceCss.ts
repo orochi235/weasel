@@ -49,6 +49,36 @@ const end = (id: string) => `/* END GENERATED stance rules: ${id} */`;
 /** `var(--wzl-stance-<name>, <fallback>)`, spelled so the token-read checker sees no literal read. */
 const stanceVar = (name: string, fallback: string) => `var(${`--wzl-stance-${name}`}, ${fallback})`;
 
+/**
+ * The accent family a surface hands its controls, every name derived from `accent` alone. Derived
+ * against fg, so the family lightens in a dark mode and darkens in a light one, as the theme's own
+ * accent steps do. No name reads another of the family: under a stance with no accent of its own,
+ * each one is invalid by itself and falls back to the accent it inherited.
+ */
+const accentFamily = (accent: string): string[] => {
+  const strong = `color-mix(in oklab, ${accent} 70%, var(--wzl-fg))`;
+  return [
+    `  --wzl-accent: ${accent};`,
+    `  --wzl-accent-base: ${accent};`,
+    `  --wzl-accent-strong: ${strong};`,
+    `  --wzl-accent-soft: color-mix(in oklab, ${accent} 45%, var(--wzl-surface));`,
+    `  --wzl-accent-hover: ${strong};`,
+    `  --wzl-accent-fg: ${strong};`,
+    `  --wzl-focus-ring: ${strong};`,
+  ];
+};
+
+/**
+ * Registered as colors so a declaration whose stance accent is unset is invalid at computed-value
+ * time and inherits; an unregistered custom property would go empty instead. Every region that
+ * relies on it carries its own copy, since a surface's stylesheet can load without the theme's.
+ */
+const ACCENT_REGISTRATIONS = ['accent', 'accent-base', 'accent-strong', 'accent-soft', 'accent-hover', 'accent-fg']
+  .map((name) => `--wzl-${name}`)
+  .concat('--wzl-focus-ring')
+  .map((name) => `@property ${name} { syntax: '<color>'; inherits: true; initial-value: CanvasText; }`)
+  .join('\n');
+
 const slotDecls = (surface: StanceSurface, pairs: [string, string][]) =>
   pairs.filter(([name]) => Object.hasOwn(surface.base, name)).map(([name, value]) => `  --_s-${name}: ${value};`);
 
@@ -75,8 +105,18 @@ function gradeRules(surface: StanceSurface): string[] {
 
 export function stanceCss(surface: StanceSurface): string {
   const slots = STANCE_SLOTS.filter((slot) => Object.hasOwn(surface.base, slot.name));
-  const block = (selector: string, decl: (name: string) => string) =>
-    `${selector} {\n${slots.map(({ name }) => `  --_s-${name}: ${decl(name)};`).join('\n')}\n}`;
+  const stanceRecolors = 'accent' in surface.base && !surface.stanceless;
+  const block = (selector: string, decl: (name: string) => string, recolor?: string) =>
+    `${selector} {\n${[
+      ...slots.map(({ name }) => `  --_s-${name}: ${decl(name)};`),
+      ...(recolor === undefined ? [] : [`  --_s-recolor: ${recolor};`]),
+    ].join('\n')}\n}`;
+  // What a stance recolors its controls with: the theme's accent for it, and nothing where it declares none.
+  const recolorOf = (stance: string, nested: boolean) => {
+    if (!stanceRecolors) return undefined;
+    const own = stanceVar(`${stance}-accent`, fallbackOf(UNSET));
+    return nested ? stanceVar(`${stance}-nested-accent`, own) : own;
+  };
 
   const stanced = (stance: string, nested: boolean) => (name: string) => {
     if (name === 'tint') {
@@ -97,8 +137,8 @@ export function stanceCss(surface: StanceSurface): string {
     `${sel} {\n  --wzl-tint: initial;\n}`,
     block(sel, (name) => surface.base[name]),
     ...(surface.stanceless ? [] : STANCES).flatMap((stance) => [
-      block(`${sel}[data-stance='${stance}']`, stanced(stance, false)),
-      ...(surface.nests ? [block(`${sel}[data-stance='${stance}'][data-nested]`, stanced(stance, true))] : []),
+      block(`${sel}[data-stance='${stance}']`, stanced(stance, false), recolorOf(stance, false)),
+      ...(surface.nests ? [block(`${sel}[data-stance='${stance}'][data-nested]`, stanced(stance, true), recolorOf(stance, true))] : []),
     ]),
     ...emphasisRules(surface),
     ...gradeRules(surface),
@@ -113,25 +153,11 @@ export function stanceCss(surface: StanceSurface): string {
     // A fixed lightness step, so a well reads one step down in either mode.
     rules.push(`${sel}[data-tint],\n${sel}[data-grade] {\n  --wzl-surface-sunken: oklch(from var(--_s-fill) calc(l - 0.06) c h);\n}`);
   }
-  if ('accent' in surface.base) {
-    // Only a surface that names its tint recolors its controls. Derived against
-    // fg, so the family lightens in a dark mode and darkens in a light one, as
-    // the theme's own accent steps do.
-    rules.push(
-      [
-        `${sel}[data-tint] {`,
-        '  --wzl-accent: var(--_s-accent);',
-        '  --wzl-accent-base: var(--_s-accent);',
-        '  --wzl-accent-strong: color-mix(in oklab, var(--_s-accent) 70%, var(--wzl-fg));',
-        '  --wzl-accent-soft: color-mix(in oklab, var(--_s-accent) 45%, var(--wzl-surface));',
-        '  --wzl-accent-hover: var(--wzl-accent-strong);',
-        '  --wzl-accent-fg: var(--wzl-accent-strong);',
-        '  --wzl-focus-ring: var(--wzl-accent-strong);',
-        '}',
-      ].join('\n'),
-    );
-  }
-  return [begin(surface.id), ...rules, end(surface.id)].join('\n\n');
+  // Zero specificity, so a named tint's rule below wins at any nesting. With no stance accent,
+  // `--_s-recolor` is unset and every name of the family keeps the value it inherited.
+  if (stanceRecolors) rules.push(`:where(${sel}[data-stance]) {\n${accentFamily('var(--_s-recolor)').join('\n')}\n}`);
+  if ('accent' in surface.base) rules.push(`${sel}[data-tint] {\n${accentFamily('var(--_s-accent)').join('\n')}\n}`);
+  return [begin(surface.id), ...(stanceRecolors ? [ACCENT_REGISTRATIONS] : []), ...rules, end(surface.id)].join('\n\n');
 }
 
 /** `css` with `surface`'s generated region replaced by a fresh one. */

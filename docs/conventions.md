@@ -679,7 +679,8 @@ Color resolves as `hue = tint ?? grade ?? stance`, and emphasis sets how loudly
 that hue shows. `danger` is the only red word: a delete button takes
 `grade="danger"`, and there is no destructive stance (2026-10-23). A `danger`
 dialog's Cancel button stays plain, because grade does not recolor the controls
-inside a surface; tint does. A component may still read its parent's
+inside a surface. A tint does, and so does a stance whose theme declares
+`--wzl-stance-<stance>-accent`; a named tint wins over the stance (2026-12-04). A component may still read its parent's
 `--wzl-grade` as a hint. Button's accent-filled button is `stance="confirm"`,
 not a variant: `variant` (`solid`, `ghost`, `link`, and their kin on other
 components) says only how a component is drawn.
@@ -700,6 +701,10 @@ The theme decides how a stance looks. A stance reads
 the surface's own look, so a theme declares only what a stance changes. A nested
 panel reads `-nested-<slot>` first. The generated rules apply stance, then
 emphasis, then grade, so grade wins the hue, and a named tint wins over both.
+A stance with no `accent` leaves its controls the accent they inherit: the
+accent tokens are registered as `<color>` (`@property` in each generated
+region), so a declaration reading an unset stance accent inherits instead of
+going empty.
 
 To give another surface the props, add it to
 `packages/ui/scripts/stanceSurfaces.ts` with its base look, put an empty

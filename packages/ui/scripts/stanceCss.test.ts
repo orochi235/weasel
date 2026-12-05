@@ -85,6 +85,24 @@ describe('stance rules', () => {
     expect(text).not.toMatch(/\.panel\[data-motif\]\[data-grade\][^{]*\{\n  --wzl-accent:/);
   });
 
+  it("recolors a stanced surface's controls from its stance accent, below a named tint", () => {
+    const text = stanceCss(panel);
+    expect(text).toContain("@property --wzl-accent { syntax: '<color>'; inherits: true; initial-value: CanvasText; }");
+    expect(text).toContain('  --_s-recolor: var(--wzl-stance-debug-accent, var(--_s-unset));\n}');
+    expect(text).toContain('  --_s-recolor: var(--wzl-stance-debug-nested-accent, var(--wzl-stance-debug-accent, var(--_s-unset)));\n}');
+    const stanced = text.indexOf(':where(.panel[data-motif][data-stance]) {\n  --wzl-accent: var(--_s-recolor);');
+    expect(stanced).toBeGreaterThan(-1);
+    expect(text.indexOf('.panel[data-motif][data-tint] {\n  --wzl-accent:')).toBeGreaterThan(stanced);
+    // Each name reads the stance accent itself, so an unset one leaves every name to inherit.
+    expect(text).not.toMatch(/--wzl-accent-(hover|fg): var\(--wzl-accent-strong\)/);
+  });
+
+  it('leaves a stanceless surface to its tint alone', () => {
+    const text = stanceCss({ ...panel, stanceless: true });
+    expect(text).not.toContain('@property');
+    expect(text).not.toContain('--_s-recolor');
+  });
+
   it('lets a named tint win the accent over a stance', () => {
     const text = stanceCss(panel);
     expect(text).toContain('--_s-accent: var(--wzl-tint, var(--wzl-stance-debug-accent, var(--wzl-tint)));');
