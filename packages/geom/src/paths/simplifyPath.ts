@@ -95,8 +95,14 @@ export function simplifySpan(
   const result: PenAnchor[] = [{ x: first.x, y: first.y, ...(first.inHandle ? { inHandle: { ...first.inHandle } } : {}) }];
   keepCorner(result[0], first);
   fitStops(sub, stops, tol, result, false);
-  const lastOut = sub[to % n].outHandle;
-  if (lastOut) result[result.length - 1].outHandle = { ...lastOut };
+  // The run's last anchor always stays, with its own corner: a final stretch
+  // of coincident anchors fits nothing, so the anchor before it may stand in.
+  const last = sub[to % n];
+  if (result.length === 1) result.push({ x: last.x, y: last.y, ...(last.inHandle ? { inHandle: { ...last.inHandle } } : {}) });
+  const end = result[result.length - 1];
+  delete end.corner;
+  keepCorner(end, last);
+  if (last.outHandle) end.outHandle = { ...last.outHandle };
   return result;
 }
 
@@ -107,11 +113,12 @@ function fitParams(tolerance: number, opts: SimplifyPathOptions): { tol: number;
   };
 }
 
-/** The anchors a refit must keep: corners, and both ends of a long straight. */
+/** The anchors a refit must keep: corners, anchors with a corner shape cut,
+ *  and both ends of a long straight. */
 function breaksOf(sub: PenAnchor[], closed: boolean, cosCorner: number, tol: number): Set<number> {
   const n = sub.length;
   const breaks = new Set<number>();
-  for (let i = 0; i < n; i++) if (isCorner(sub, i, closed, cosCorner)) breaks.add(i);
+  for (let i = 0; i < n; i++) if (isCorner(sub, i, closed, cosCorner) || (sub[i].corner?.radius ?? 0) > 0) breaks.add(i);
   for (const [from, to] of longStraights(sub, closed, tol)) {
     breaks.add(from);
     breaks.add(to);
@@ -123,11 +130,15 @@ function breaksOf(sub: PenAnchor[], closed: boolean, cosCorner: number, tol: num
  *  `closing`, the last run ends on the subpath's first anchor. */
 function fitStops(sub: PenAnchor[], stops: readonly number[], tol: number, out: PenAnchor[], closing: boolean): void {
   const n = sub.length;
+  const runs = stops.slice(1).map((to, k) => sampleRun(sub, stops[k], to, tol));
+  // Coincident anchors sample to a single point, which has no run to fit; the
+  // last run that does fit is the one that closes on the first anchor.
+  let lastFitted = runs.length - 1;
+  while (lastFitted >= 0 && runs[lastFitted].length < 2) lastFitted--;
   for (let k = 0; k + 1 < stops.length; k++) {
-    const pts = sampleRun(sub, stops[k], stops[k + 1], tol);
-    // Coincident anchors sample to a single point, which has no run to fit.
+    const pts = runs[k];
     if (pts.length < 2) continue;
-    const last = closing && k + 2 === stops.length;
+    const last = closing && k === lastFitted;
     const fresh = out.length === 0;
     fitPointRun(pts, unit(sub2(pts[1], pts[0])), unit(sub2(pts[pts.length - 2], pts[pts.length - 1])), tol, out, last);
     if (fresh) keepCorner(out[0], sub[stops[k] % n]);
