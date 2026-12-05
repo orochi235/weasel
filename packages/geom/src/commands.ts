@@ -61,7 +61,9 @@ export function pathCommandCoordCount(cmd: number): number {
  * A command following a `Z` without an intervening `M` opens a new subpath at
  * the pen, as does a drawing command no `M` precedes at all. The visitor is
  * told with `opensSubpath`, and has to start its contour at `(penX, penY)`
- * then: there is no `M` to do it.
+ * then: there is no `M` to do it. The pen starts at `start`, `(0, 0)` when
+ * absent: a reader walking a path's own-space coords passes its origin, where
+ * the renderer starts a path that opens without an `M`.
  *
  * A code `PATH_COMMANDS` does not declare throws once the visitor has seen it.
  */
@@ -76,9 +78,10 @@ export function forEachSegment(
     commandIndex: number,
     opensSubpath: boolean,
   ) => void | boolean,
+  start?: { readonly x: number; readonly y: number },
 ): void {
   let ci = 0;
-  let px = 0, py = 0;
+  let px = start?.x ?? 0, py = start?.y ?? 0;
   let startX = 0, startY = 0;
   let open = false;
   for (let i = 0; i < commands.length; i++) {

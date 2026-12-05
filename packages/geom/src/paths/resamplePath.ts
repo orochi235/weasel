@@ -5,8 +5,9 @@
 import type { PolygonPath } from '../path';
 import { nearestOnCubic, nearestOnSegment } from '../nearest';
 import { anchorsToPath, isAnchorSmooth, pathToAnchors, type PenAnchor } from './anchors';
-import { keepCorner } from './fitRun';
+import { fitTolerance, keepCorner } from './fitRun';
 import { arcRun, type ArcRun } from './arcRun';
+import { lerp } from '../scalar';
 import type { Point } from './cubicMath';
 import { fitCubicWithTangents } from './schneiderFit';
 
@@ -52,10 +53,10 @@ interface Span {
 export function resamplePath(path: PolygonPath, opts: ResamplePathOptions = {}): PolygonPath {
   const { anchors, closed } = pathToAnchors(path);
   const keepCorners = opts.keepCorners ?? true;
-  const tol = Math.max(opts.tolerance ?? 0.5, 1e-6);
+  const tol = fitTolerance(opts.tolerance);
   const fixedBySub = anchors.map((sub, s) => fixedAnchors(sub, closed[s], keepCorners));
   const spansBySub = anchors.map((sub, s) => spansOf(sub, closed[s], fixedBySub[s]));
-  allocate(spansBySub.flat(), fixedBySub, opts, anchors);
+  allocate(spansBySub, fixedBySub, opts, anchors, closed);
 
   const out: PenAnchor[][] = [];
   anchors.forEach((sub, s) => {
@@ -99,19 +100,21 @@ function spansOf(sub: readonly PenAnchor[], closed: boolean, fixed: number[]): S
 }
 
 /** How many equal pieces each span is cut into. */
-function allocate(spans: Span[], fixedBySub: number[][], opts: ResamplePathOptions, anchors: PenAnchor[][]): void {
+function allocate(spansBySub: Span[][], fixedBySub: number[][], opts: ResamplePathOptions, anchors: PenAnchor[][], closed: boolean[]): void {
+  const spans = spansBySub.flat();
   let asked = opts.count;
   if (opts.spacing !== undefined && opts.spacing > 0) {
-    const pieces = spans.map((span) => Math.max(1, Math.round(span.run.length / opts.spacing!)));
-    if (pieces.reduce((n, k) => n + k, 0) <= MAX_ANCHORS) {
-      spans.forEach((span, i) => { span.pieces = pieces[i]; });
+    const pieces = spansBySub.map((sub) => sub.map((span) => Math.max(1, Math.round(span.run.length / opts.spacing!))));
+    if (anchorsPlaced(pieces, anchors, closed) <= MAX_ANCHORS) {
+      spansBySub.forEach((sub, s) => sub.forEach((span, k) => { span.pieces = pieces[s][k]; }));
       return;
     }
     asked = MAX_ANCHORS;
   }
-  const count = Number.isFinite(asked)
-    ? Math.min(Math.floor(asked!), MAX_ANCHORS)
-    : anchors.reduce((n, sub) => n + sub.length, 0);
+  const count = Math.min(
+    Number.isFinite(asked) ? Math.floor(asked!) : anchors.reduce((n, sub) => n + sub.length, 0),
+    MAX_ANCHORS,
+  );
   const fixedCount = fixedBySub.reduce((n, f, s) => n + (anchors[s].length < 2 ? anchors[s].length : f.length), 0);
   const free = count - fixedCount;
   const total = spans.reduce((n, span) => n + span.run.length, 0);
@@ -123,6 +126,16 @@ function allocate(spans: Span[], fixedBySub: number[][], opts: ResamplePathOptio
   let left = free - spans.reduce((n, span) => n + span.pieces - 1, 0);
   const order = shares.map((v, i) => ({ i, r: v - Math.floor(v) })).sort((a, b) => b.r - a.r);
   for (let k = 0; left > 0 && k < order.length; k++, left--) spans[order[k].i].pieces++;
+}
+
+/** How many anchors cutting each subpath's spans into `pieces` writes: a
+ *  closed subpath one per piece, an open one a piece more, and a subpath too
+ *  short to resample its own. */
+function anchorsPlaced(pieces: number[][], anchors: PenAnchor[][], closed: boolean[]): number {
+  return anchors.reduce((n, sub, s) => {
+    if (sub.length < 2) return n + sub.length;
+    return n + pieces[s].reduce((m, k) => m + k, 0) + (closed[s] ? 0 : 1);
+  }, 0);
 }
 
 /** Cut `span` into its pieces, fit each, and append the anchors after the
@@ -145,26 +158,25 @@ function appendSpan(span: Span, tol: number, out: PenAnchor[], closing: boolean)
 }
 
 /** Fit the stretch `[s0, s1]` of `run`, halving it while one cubic strays
- *  past `tol`. */
+ *  past `tol`. It is checked at evenly spaced points and at every original
+ *  anchor inside it, so a short feature between two even points still counts. */
 function fitPiece(
   run: ArcRun, s0: number, s1: number, tol: number, depth: number,
   out: Array<{ c1?: Point; c2?: Point; end: Point }>,
 ): void {
-  const samples: Point[] = [];
-  const params: number[] = [];
-  for (let i = 0; i <= FIT_SAMPLES; i++) {
-    params.push(i / FIT_SAMPLES);
-    samples.push(run.pointAt(s0 + ((s1 - s0) * i) / FIT_SAMPLES));
-  }
+  const at = [...Array.from({ length: FIT_SAMPLES + 1 }, (_, i) => i / FIT_SAMPLES), ...jointsIn(run, s0, s1)]
+    .sort((a, b) => a - b);
+  const samples = at.map((u) => run.pointAt(lerp(s0, s1, u)));
   const a = samples[0];
-  const e = samples[FIT_SAMPLES];
-  if (worst(samples, (p) => nearestOnSegment(p.x, p.y, a.x, a.y, e.x, e.y).distance) <= tol) {
+  const e = samples[samples.length - 1];
+  const tStart = run.headingAt(s0);
+  const into = run.headingAt(s1, true);
+  if (headsAlong(tStart, a, e) && headsAlong(into, a, e)
+    && worst(samples, (p) => nearestOnSegment(p.x, p.y, a.x, a.y, e.x, e.y).distance) <= tol) {
     out.push({ end: e });
     return;
   }
-  const tStart = run.headingAt(s0);
-  const into = run.headingAt(s1, true);
-  const { cp1, cp2 } = fitCubicWithTangents(samples, tStart, { x: -into.x, y: -into.y }, { params, passes: 3 });
+  const { cp1, cp2 } = fitCubicWithTangents(samples, tStart, { x: -into.x, y: -into.y }, { params: at, passes: 3 });
   const err = worst(samples, (p) => nearestOnCubic(p.x, p.y, a.x, a.y, cp1.x, cp1.y, cp2.x, cp2.y, e.x, e.y).distance);
   if (err > tol && depth < MAX_HALVINGS) {
     const mid = (s0 + s1) / 2;
@@ -173,6 +185,21 @@ function fitPiece(
     return;
   }
   out.push({ c1: cp1, c2: cp2, end: e });
+}
+
+/** Where `run`'s original anchors fall strictly inside `[s0, s1]`, as fractions of it. */
+function jointsIn(run: ArcRun, s0: number, s1: number): number[] {
+  const span = s1 - s0;
+  if (span <= 0) return [];
+  return run.joints.filter((s) => s > s0 && s < s1).map((s) => (s - s0) / span);
+}
+
+/** Whether `heading` runs along the chord `a`→`e`, so a straight piece there
+ *  keeps the original's direction at its ends. */
+function headsAlong(heading: Point, a: Point, e: Point): boolean {
+  const len = Math.hypot(e.x - a.x, e.y - a.y);
+  if (len === 0) return true;
+  return (heading.x * (e.x - a.x) + heading.y * (e.y - a.y)) / len > 1 - 1e-6;
 }
 
 function worst(samples: readonly Point[], dist: (p: Point) => number): number {

@@ -53,3 +53,10 @@ describe('convertSegments', () => {
     expect(convertSegments(set, segs, 'line')).toBe(false);
   });
 });
+
+describe('segmentsBetweenAnchors on a closed moveto', () => {
+  it('names no segment for a lone anchor closed on itself', () => {
+    const set = { anchors: [[{ x: 5, y: 5 }]], closed: [true] };
+    expect(segmentsBetweenAnchors(set, [0])).toEqual([]);
+  });
+});

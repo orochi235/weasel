@@ -29,7 +29,7 @@ export function zigzagPath(path: Path, opts: ZigzagPathOptions): Path {
   const { size, smooth = false } = opts;
   if (!(size !== 0 && Number.isFinite(size))) return path;
   const pieces = countParam(opts.ridges, 4) + 1;
-  const contours = pathToCubicContours(path).map((contour) => {
+  const contours = pathToCubicContours(path, { keepDots: true }).map((contour) => {
     let normal: Point = { x: 0, y: 0 };
     const points = zigzagSamples(contour, pieces).map(({ at, dir }, i) => {
       // A point where the outline has no direction keeps the one before's normal.

@@ -30,4 +30,20 @@ describe('roughenPath', () => {
     const first = new Set(offsets.slice(0, second));
     expect(offsets.slice(second).filter((o) => first.has(o)).length).toBeLessThan(40);
   });
+
+  it('roughens a fractional seed apart from the integer its double folds to', () => {
+    expect(coords(1.5)).not.toEqual(coords(Math.imul(0x3ff80000, 0x27d4eb2f)));
+  });
+
+  it('keeps a closed single-segment loop at detail zero, as its one offset point', () => {
+    const loop = pathFromD('M0 0 C0 20 20 20 0 0 Z');
+    const out = roughenPath(loop, { size: 1, detail: 0 }) as PolygonPath;
+    expect(out.commands.length).toBeGreaterThan(0);
+  });
+
+  it('keeps a zero-length stroke, which a round cap draws as a dot', () => {
+    const out = roughenPath(pathFromD('M5 5 L5 5'), { size: 1 }) as PolygonPath;
+    expect(out.commands.length).toBeGreaterThan(0);
+  });
 });
+

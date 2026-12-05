@@ -33,14 +33,18 @@ export function setSubpathStart(set: AnchorSet, flatIndex: number): boolean {
  * Run each subpath in `subs` the other way, every one when `subs` is absent.
  * The shape is unchanged: each anchor's handles trade places. A closed
  * subpath keeps its start anchor, as `reversePath` does; an open one starts
- * where it used to end. Returns whether any subpath had a segment to turn.
+ * where it used to end; a closed loop of one anchor trades its handles.
+ * Returns whether any subpath had a segment to turn.
  */
 export function reverseSubpaths(set: AnchorSet, subs?: Iterable<number>): boolean {
   const which = subs ? new Set(subs) : set.anchors.map((_, s) => s);
   let changed = false;
   for (const s of which) {
     const sub = set.anchors[s];
-    if (!sub || sub.length < 2) continue;
+    // A closed subpath of one anchor with a handle is a loop back to itself, a
+    // curve to turn; with none it has no segment.
+    const loop = sub?.length === 1 && set.closed[s] && Boolean(sub[0].inHandle || sub[0].outHandle);
+    if (!sub || (sub.length < 2 && !loop)) continue;
     const back = reverseAnchors(sub);
     // `reverseAnchors` ends on the old start; a closed subpath turns it back to the front.
     set.anchors[s] = set.closed[s] ? [back[back.length - 1], ...back.slice(0, -1)] : back;

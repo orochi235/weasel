@@ -92,7 +92,8 @@ export { pointAlongPath, type PathStation, type PointAlongPathOptions } from './
 export { measurePath, type MeasurePathOptions, type PathMeasure, type PathNearestStation } from './paths/pathMeasure';
 export { segmentLength, segmentTAtLength } from './paths/segmentLength';
 export {
-  pathToCubicContours, cubicContoursToPath, type CubicContour, type CubicSegment,
+  pathToCubicContours, cubicContoursToPath, type CubicContour, type CubicContoursOptions,
+  type CubicSegment,
 } from './paths/cubicContours';
 export { tweenPaths, prepareTween, type TweenPathsOptions, type PathTween } from './paths/tweenPaths';
 export { bendAlongPath, type BendAlongPathOptions } from './paths/bendAlongPath';

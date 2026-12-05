@@ -104,4 +104,42 @@ describe('resamplePath', () => {
     expect(Array.from(resamplePath(src, { count: NaN }).coords)).toEqual(plain);
     expect(Array.from(resamplePath(src, { count: Infinity }).coords)).toEqual(plain);
   });
+
+  it('reads a tolerance that is NaN as the default, keeping straight runs straight', () => {
+    const src = polygon('M 0 0 L 100 0 L 100 100');
+    const plain = Array.from(resamplePath(src, { count: 6 }).coords);
+    expect(Array.from(resamplePath(src, { count: 6, tolerance: NaN }).coords)).toEqual(plain);
+    expect(pathToAnchors(resamplePath(src, { count: 6, tolerance: NaN })).anchors[0].every((a) => !a.inHandle && !a.outHandle)).toBe(true);
+  });
+
+  it('caps the default count at 10,000 anchors, as it caps an explicit one', () => {
+    const d = `M 0 0 ${Array.from({ length: 11_999 }, (_, i) => `L ${i + 1} 0`).join(' ')}`;
+    const out = resamplePath(polygon(d), { keepCorners: false });
+    expect(pathToAnchors(out).anchors[0].length).toBeLessThanOrEqual(10_000);
+  });
+
+  it("caps spacing's anchors, not its pieces, at 10,000", () => {
+    // 2,000 open subpaths of 5 pieces each: 10,000 pieces, but 12,000 anchors.
+    const d = Array.from({ length: 2000 }, (_, i) => `M 0 ${i * 10} L 50 ${i * 10}`).join(' ');
+    const out = resamplePath(polygon(d), { spacing: 10 });
+    const placed = pathToAnchors(out).anchors.reduce((n, sub) => n + sub.length, 0);
+    expect(placed).toBeLessThanOrEqual(10_000);
+  });
+
+  it('keeps the heading of a smooth join that a chord would hold within tolerance', () => {
+    const src = polygon('M 0 0 C 3 0.5 7 0.5 10 0 C 13 -0.5 17 -0.5 20 0');
+    const sub = pathToAnchors(resamplePath(src, { count: 3 })).anchors[0];
+    expect(sub).toHaveLength(3);
+    const mid = sub[1];
+    expect(mid.inHandle && mid.outHandle).toBeTruthy();
+    expect(isAnchorSmooth(mid)).toBe(true);
+  });
+
+  it('follows a spike that falls between two of the even check points', () => {
+    const src = polygon('M 0 0 L 50 0 L 50 20 L 50 0 L 1600 0');
+    const out = resamplePath(src, { count: 2, keepCorners: false, tolerance: 0.5 });
+    // Unseen, the result ran 20 from the tip; halving stops at its limit a hair past the tolerance.
+    expect(pathDistanceToPoint(out, 50, 20)).toBeLessThan(1);
+  });
 });
+

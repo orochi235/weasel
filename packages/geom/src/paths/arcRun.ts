@@ -27,6 +27,8 @@ interface Seg {
  *  distance along it. */
 export interface ArcRun {
   length: number;
+  /** How far along the run each anchor between its ends lies, ascending. */
+  joints: readonly number[];
   pointAt(s: number): Point;
   /** The unit direction of travel at `s`. At a joint between segments it is
    *  the later segment's unless `arriving`, when it is the earlier one's. */
@@ -113,6 +115,7 @@ export function arcRun(sub: readonly PenAnchor[], from: number, to: number): Arc
   const start: Point = { x: sub[from % n].x, y: sub[from % n].y };
   return {
     length,
+    joints: segs.slice(1).map((seg) => seg.from),
     pointAt(s) {
       if (segs.length === 0) return start;
       const { seg, t } = locate(s, false);

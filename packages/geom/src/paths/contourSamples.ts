@@ -35,9 +35,11 @@ export function sampleContour(contour: CubicContour, pieces: number): ContourSam
 }
 
 /** `points` joined by straight segments. A closed one leaves its last edge
- *  to the close, so its first point is not written twice. */
+ *  to the close, so its first point is not written twice. A single point is
+ *  one segment of no length, so the contour is kept as a dot. */
 export function polylineContour(points: readonly Point[], closed: boolean): CubicContour {
   const segs: CubicSegment[] = [];
+  if (points.length === 1) return { segs: [lineSegment(points[0]!.x, points[0]!.y, points[0]!.x, points[0]!.y)], closed };
   for (let i = 1; i < points.length; i++) {
     segs.push(lineSegment(points[i - 1]!.x, points[i - 1]!.y, points[i]!.x, points[i]!.y));
   }
