@@ -26,6 +26,17 @@ export interface IssuesPanelProps {
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
+/** When an issue was opened, or nothing where its date cannot be read. */
+function Opened({ at }: { at: string }) {
+  const date = new Date(at);
+  if (Number.isNaN(date.getTime())) return null;
+  return (
+    <time className={`fg-issues__opened ${num.numeric}`} dateTime={at}>
+      {dateFormat.format(date)}
+    </time>
+  );
+}
+
 interface IssueListProps {
   component: string;
   issues?: readonly ForgeIssue[];
@@ -45,9 +56,7 @@ function IssueList({ component, issues, note, moreHref }: IssueListProps) {
               <span className={`fg-issues__number ${num.numeric}`}>#{issue.number}</span>
               <span className="fg-issues__title">{issue.title}</span>
             </a>
-            <time className={`fg-issues__opened ${num.numeric}`} dateTime={issue.opened}>
-              {dateFormat.format(new Date(issue.opened))}
-            </time>
+            <Opened at={issue.opened} />
           </li>
         ))}
       </ul>

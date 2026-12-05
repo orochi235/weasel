@@ -18,6 +18,13 @@ describe('IssuesPanel', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
   });
 
+  it('keeps an issue whose date cannot be read, its link in place and no date beside it', () => {
+    renderWithIcons(<IssuesPanel component="Slider" storyId="slider--basic" issues={[{ ...ISSUES[0]!, opened: '' }]} />);
+    expect(screen.getByRole('link', { name: /Thumb drifts off the track/ })).toBeTruthy();
+    expect(document.querySelector('time')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Report an issue…' })).toBeTruthy();
+  });
+
   it('links to the rest of the open issues when its host lists only some', () => {
     const more = 'https://github.com/acme/widgets/issues?q=label%3Aforge%3ASlider';
     renderWithIcons(<IssuesPanel component="Slider" storyId="slider--basic" issues={ISSUES} moreHref={more} />);
