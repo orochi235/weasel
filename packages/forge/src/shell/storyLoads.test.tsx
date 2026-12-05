@@ -146,4 +146,24 @@ describe('useStoryLoads', () => {
     });
     expect(result.current.loaded.get('x--a')).toBe(loaded);
   });
+
+  it('lets go of a file that leaves the index, importing it afresh if it comes back', async () => {
+    const live = source(() => Promise.resolve());
+    const mod = { A: {}, B: {}, C: {} };
+    const importer = vi.fn(() => Promise.resolve(mod));
+    const counted: StoryLoadSource = { ...live, importers: { '/x.stories.tsx': importer } };
+    const { result } = renderHook(() => useStoryLoads(counted));
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    act(() => result.current.prune([]));
+    expect(result.current.loaded.size).toBe(0);
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(importer).toHaveBeenCalledTimes(2);
+    expect(result.current.loaded.has('x--a')).toBe(true);
+  });
 });

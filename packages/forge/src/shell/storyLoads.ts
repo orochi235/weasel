@@ -71,8 +71,8 @@ export interface StoryLoads {
   request: (entry: IndexEntry) => void;
   /** Drops what was loaded from `file`, so the entries that had it load again. */
   reload: (file: string) => void;
-  /** Forget every entry `ids` does not hold. Called while rendering, as the index changes. */
-  prune: (ids: Set<string>) => void;
+  /** Forget every entry `index` does not hold, and every file none of them names. Called while rendering, as the index changes. */
+  prune: (index: readonly IndexEntry[]) => void;
 }
 
 /** Loads story modules and index pages on request, one import per file shared by every entry it holds. */
@@ -195,7 +195,13 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
     }
   }, [importers, reload]);
 
-  const prune = (ids: Set<string>) => {
+  const prune = (index: readonly IndexEntry[]) => {
+    const ids = new Set(index.map((entry) => entry.id));
+    const files = new Set(index.map((entry) => entry.file));
+    for (const cache of [imports.current, fileLoads.current]) {
+      for (const file of [...cache.keys()]) if (!files.has(file)) cache.delete(file);
+    }
+    for (const file of [...missing.current]) if (!files.has(file)) missing.current.delete(file);
     setLoaded((prev) => pruned(prev, ids));
     setFaults((prev) => pruned(prev, ids));
   };

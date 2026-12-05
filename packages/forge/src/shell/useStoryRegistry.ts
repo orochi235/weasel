@@ -65,13 +65,14 @@ export function useStoryRegistry(index: readonly IndexEntry[], options: StoryReg
   }, []);
 
   // Keyed by content: a caller may rebuild an equal index every render, and an identity key would loop.
-  const indexIds = JSON.stringify(index.map((entry) => entry.id));
+  // Files count too: a story file renamed under the same ids lets go of the old file's import.
+  const indexIds = JSON.stringify(index.map((entry) => [entry.id, entry.file]));
   const [prunedFor, setPrunedFor] = useState(indexIds);
   if (prunedFor !== indexIds) {
     setPrunedFor(indexIds);
     const ids = new Set(index.map((entry) => entry.id));
     setReadies((prev) => pruned(prev, ids));
-    prune(ids);
+    prune(index);
     setRevisions((prev) => pruned(prev, ids));
   }
 
