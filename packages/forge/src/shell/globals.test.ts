@@ -125,6 +125,19 @@ describe('storyConfig', () => {
     expect(storyConfig({ label: 'bye', grid: inner, $globals: { mode: 'dark' } }, previous)).toEqual({ label: 'bye', grid: inner });
   });
 
+  it('returns a new story config when its own keys change, though each reads undefined', () => {
+    const previous = storyConfig({ a: undefined, $globals: {} });
+    const next = storyConfig({ b: undefined, $globals: {} }, previous);
+    expect(next).not.toBe(previous);
+    expect(Object.keys(next as object)).toEqual(['b']);
+  });
+
+  it('keeps the previous story config over a NaN arg, and tells 0 from -0', () => {
+    const previous = storyConfig({ n: Number.NaN, z: 0, $globals: {} });
+    expect(storyConfig({ n: Number.NaN, z: 0, $globals: { mode: 'dark' } }, previous)).toBe(previous);
+    expect(storyConfig({ n: Number.NaN, z: -0, $globals: {} }, previous)).not.toBe(previous);
+  });
+
   it('strips a playhead an older forge kept in the config, and a change to it alone is no change', () => {
     const previous = storyConfig({ label: 'hi', $playhead: 1000 });
     expect(previous).toEqual({ label: 'hi' });

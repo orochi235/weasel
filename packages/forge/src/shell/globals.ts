@@ -162,7 +162,8 @@ export function storyConfig(config: unknown, previous?: unknown): unknown {
   const rest = Object.fromEntries(Object.entries(config).filter(([key]) => !FORGE_KEYS.has(key)));
   if (isRecord(previous)) {
     const keys = Object.keys(rest);
-    if (keys.length === Object.keys(previous).length && keys.every((key) => rest[key] === getOwn(previous, key))) return previous;
+    const same = (key: string) => Object.hasOwn(previous, key) && Object.is(rest[key], previous[key]);
+    if (keys.length === Object.keys(previous).length && keys.every(same)) return previous;
   }
   return rest;
 }
