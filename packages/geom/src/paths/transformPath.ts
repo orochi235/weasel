@@ -22,17 +22,18 @@ export function transformPath(path: Path, m: Affine, opts: TransformPathOptions 
   const [a, b, c, d, e, f] = m;
   if (path.kind === 'rect') {
     if (Math.abs(b) < AXIS_ALIGNED_EPSILON && Math.abs(c) < AXIS_ALIGNED_EPSILON) {
-      // Pure scale + translate — corners remain axis-aligned.
+      // Pure scale + translate — corners remain axis-aligned. The extent scales
+      // on its own, so a far-out rect keeps a size its edges' difference would round away.
       const x0 = a * path.x + e;
       const y0 = d * path.y + f;
-      const x1 = a * (path.x + path.width) + e;
-      const y1 = d * (path.y + path.height) + f;
+      const w = a * path.width;
+      const h = d * path.height;
       return {
         kind: 'rect',
-        x: Math.min(x0, x1),
-        y: Math.min(y0, y1),
-        width: Math.abs(x1 - x0),
-        height: Math.abs(y1 - y0),
+        x: w < 0 ? x0 + w : x0,
+        y: h < 0 ? y0 + h : y0,
+        width: Math.abs(w),
+        height: Math.abs(h),
       };
     }
     // Rotation / shear — promote to polygon with the four rect corners.
