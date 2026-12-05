@@ -85,4 +85,23 @@ describe('useStoryLoads', () => {
     expect(result.current.loaded.has('x--c')).toBe(true);
     expect(result.current.loaded.has('x--b')).toBe(false);
   });
+
+  it('drops the stories a file had when loading it again fails', async () => {
+    const live = source(() => Promise.resolve());
+    const { result, rerender } = renderHook((props: StoryLoadSource) => useStoryLoads(props), { initialProps: live });
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(result.current.loaded.has('x--a')).toBe(true);
+    const broken: StoryLoadSource = { ...live, setup: { prepare: () => Promise.resolve() }, load: () => { throw new Error('load broke'); } };
+    rerender(broken);
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(result.current.faults.get('x--a')?.message).toBe('load broke');
+    expect(result.current.loaded.has('x--a')).toBe(false);
+    expect(result.current.loaded.has('x--b')).toBe(false);
+  });
 });

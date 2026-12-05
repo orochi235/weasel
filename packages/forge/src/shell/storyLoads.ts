@@ -118,6 +118,7 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
       };
       const fail = (ids: string[], error: unknown) => {
         const fault = toError(error);
+        setLoaded((prev) => pruned(prev, new Set([...prev.keys()].filter((id) => !ids.includes(id)))));
         setFaults((prev) => new Map([...prev, ...ids.map((id): [string, Error] => [id, fault])]));
       };
       const reads = trackedImports(importOf, imports.current);
