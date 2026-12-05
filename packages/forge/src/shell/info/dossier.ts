@@ -1,5 +1,16 @@
 import type { Instrument } from '@weasel-js/labkit';
-import { type ConfigNode, type ConfigShape, configValueAt, hasConfigPath, isConfigBranch } from '@weasel-js/labkit/config';
+import { isPlainObject } from '@weasel-js/core';
+import {
+  type ConfigEntry,
+  type ConfigNode,
+  type ConfigSchema,
+  type ConfigShape,
+  configValueAt,
+  hasConfigPath,
+  isConfigBranch,
+  isConfigNodeShown,
+  resolveConfigSchema,
+} from '@weasel-js/labkit/config';
 import type { IndexEntry } from '../../story/types';
 import { type Libraries, TITLE_LIBRARIES } from '../../story/library';
 import { isForgePath } from '../globals';
@@ -36,16 +47,24 @@ export interface Dossier {
   argsPending: boolean;
 }
 
-/** Every visible leaf of `shape`, depth first, carrying its dotted path. */
-function leaves(shape: ConfigShape, prefix = ''): { path: string; node: ConfigNode }[] {
+/** Every leaf of `shape` the trial's controls show at `config`, depth first, carrying its dotted path. */
+function leaves(shape: ConfigShape, shown: (entry: ConfigEntry) => boolean, prefix = ''): { path: string; node: ConfigNode }[] {
   const out: { path: string; node: ConfigNode }[] = [];
   for (const [key, entry] of Object.entries(shape)) {
     if (prefix === '' && isForgePath(key)) continue;
+    if (!shown(entry)) continue;
     const path = prefix ? `${prefix}.${key}` : key;
-    if (isConfigBranch(entry)) out.push(...leaves(entry.children, path));
+    if (isConfigBranch(entry)) out.push(...leaves(entry.children, shown, path));
     else if (!entry.annotations.hidden) out.push({ path, node: entry });
   }
   return out;
+}
+
+/** Whether the trial's controls draw an entry of `schema` at `config`, by its own `showIf`. */
+function shownAt(schema: ConfigSchema<unknown>, config: unknown): (entry: ConfigEntry) => boolean {
+  const { group } = resolveConfigSchema(schema, [], schema.over);
+  const record = isPlainObject(config) ? config : {};
+  return (entry) => isConfigNodeShown(entry, record, group, schema.over);
 }
 
 /**
@@ -65,7 +84,7 @@ export function storyDossier(input: {
   const { entry, libraries = TITLE_LIBRARIES, instrument, config, ready = true } = input;
   const schema = ready ? instrument?.config : undefined;
   const args = schema
-    ? leaves(schema.nodes).map(({ path, node }): DossierArg => {
+    ? leaves(schema.nodes, shownAt(schema, config)).map(({ path, node }): DossierArg => {
         return {
           path,
           label: node.annotations.name ?? path.split('.').pop() ?? path,

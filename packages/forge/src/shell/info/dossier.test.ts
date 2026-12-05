@@ -92,4 +92,17 @@ describe('storyDossier', () => {
     });
     expect(dossier.args[0]).toMatchObject({ default: 4, value: undefined });
   });
+
+  it('skips an arg its showIf hides at the trial config, and every arg under a group hidden so', () => {
+    const nodes = {
+      look: f.string('rack'),
+      router: f.string('a').showIf((config) => config.look !== 'rack'),
+      wiring: f.group({ bus: f.number(1) }).showIf((config) => config.look !== 'rack'),
+      size: f.number(2),
+    };
+    const at = (look: string) =>
+      storyDossier({ entry: ENTRY, instrument: instrumentWith(nodes), config: { look } }).args.map((a) => a.path);
+    expect(at('rack')).toEqual(['look', 'size']);
+    expect(at('desk')).toEqual(['look', 'router', 'wiring.bus', 'size']);
+  });
 });
