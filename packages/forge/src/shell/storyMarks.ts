@@ -54,6 +54,28 @@ function keepFormState(source: Element, copy: Element): void {
 }
 
 /**
+ * Swaps each canvas in `copy` for an `<img>` of its source's pixels, since a clone carries no bitmap. A canvas that
+ * refuses to be read (drawn from another origin) stays a blank canvas.
+ */
+function keepCanvases(source: Element, copy: Element): void {
+  for (const [el, out] of counterparts<HTMLCanvasElement>(source, copy, 'canvas')) {
+    let src: string;
+    try {
+      src = el.toDataURL();
+    } catch {
+      continue;
+    }
+    const img = copy.ownerDocument.createElement('img');
+    for (const { name, value } of Array.from(out.attributes)) img.setAttribute(name, value);
+    // Styles written for `canvas` no longer match: the picture keeps the size the canvas was laid out at.
+    img.style.width = `${el.offsetWidth}px`;
+    img.style.height = `${el.offsetHeight}px`;
+    img.setAttribute('src', src);
+    out.replaceWith(img);
+  }
+}
+
+/**
  * A story host's whole content as an SVG picture, however far it scrolls: its DOM inside a `<foreignObject>`, with
  * the document's stylesheets beside it, and the host's copy sized to the content so its scroller shows all of it.
  *
@@ -79,6 +101,7 @@ export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: '
   // Pending only hides the host from view until its fonts have painted; a still picture has no jump to hide.
   copy.removeAttribute('data-pending');
   keepFormState(host, copy);
+  keepCanvases(host, copy);
   root.append(style, copy);
   // XML, not HTML: an `<svg>` base is parsed again as XML, where `<br>` and friends have to be closed.
   const inner = new XMLSerializer().serializeToString(root);
