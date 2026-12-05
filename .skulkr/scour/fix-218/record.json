@@ -1,0 +1,244 @@
+{
+ "run": 218,
+ "area": "geom.paths.part2_2",
+ "commit": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-05T17:14:04.878Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/resamplePath.ts",
+      "packages/geom/src/paths/simplifyPath.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/resamplePath.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": true,
+     "files": [
+      "packages/geom/src/paths/resamplePath.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/resamplePath.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/resamplePath.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/simplifyPath.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/simplifyPath.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/resamplePath.ts",
+      "packages/geom/src/paths/simplifyPath.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/simplifyPath.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/simplifyPath.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchors.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchors.ts",
+      "packages/geom/src/commands.ts",
+      "packages/geom/src/paths/cubicContours.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/roughenPath.ts",
+      "packages/geom/src/paths/cubicContours.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/roughenPath.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/contourSamples.ts",
+      "packages/geom/src/paths/cubicContours.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchors.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 105ca3b444 (guided)",
+     "sha": "105ca3b444"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 105ca3b444 (guided)",
+     "sha": "105ca3b444"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 105ca3b444 (guided)",
+     "sha": "105ca3b444"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 105ca3b444 (guided)",
+     "sha": "105ca3b444"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 105ca3b444 (guided)",
+     "sha": "105ca3b444"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed ce5690bd40 (guided)",
+     "sha": "ce5690bd40"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed ce5690bd40 (guided)",
+     "sha": "ce5690bd40"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 105ca3b444 (guided)",
+     "sha": "105ca3b444"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed ce5690bd40 (guided)",
+     "sha": "ce5690bd40"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed ce5690bd40 (guided)",
+     "sha": "ce5690bd40"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 21912d9bbc (guided)",
+     "sha": "21912d9bbc"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 21912d9bbc (guided)",
+     "sha": "21912d9bbc"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 0bd2a938bf (guided)",
+     "sha": "0bd2a938bf"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 0bd2a938bf (guided)",
+     "sha": "0bd2a938bf"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 0bd2a938bf (guided)",
+     "sha": "0bd2a938bf"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 21912d9bbc (guided)",
+     "sha": "21912d9bbc"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour218-geom.paths.part2_2-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 14.018,
+   "guided": true
+  }
+ ]
+}
