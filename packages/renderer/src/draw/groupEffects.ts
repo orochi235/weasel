@@ -120,49 +120,64 @@ export function drawGroupWithEffects(
   const pass = { target: own.target, viewport: { x: 0, y: 0, width: rect.width, height: rect.height } };
   ctx.renderTarget = { pass, fragOrigin: [-rect.x, rect.y + rect.height - height], window: rect };
 
-  gpu.endPass();
-  gpu.beginPass({ ...pass, clear: { color: true, stencil: true } });
+  let childrenFlushed = false;
+  try {
+    try {
+      gpu.endPass();
+      gpu.beginPass({ ...pass, clear: { color: true, stencil: true } });
 
-  for (const child of cmd.children) dispatch(ctx, child);
-  flushBatch(ctx);
+      for (const child of cmd.children) dispatch(ctx, child);
+      flushBatch(ctx);
+      childrenFlushed = true;
 
-  // Passes replace rather than blend: each writes every texel of its target
-  // from the whole of its source, and no pass target has a clip's bits.
-  for (const effect of cmd.effects ?? []) {
-    const program = ctx.ensureProgram?.(effect.program.id) ?? null;
-    if (!program) {
-      warnOnceUniform(effect.program.id, '(program)');
-      continue;
+      // Passes replace rather than blend: each writes every texel of its target
+      // from the whole of its source, and no pass target has a clip's bits.
+      for (const effect of cmd.effects ?? []) {
+        const program = ctx.ensureProgram?.(effect.program.id) ?? null;
+        if (!program) {
+          warnOnceUniform(effect.program.id, '(program)');
+          continue;
+        }
+        const back = targets.acquire(rect.width, rect.height);
+        const source = front;
+        front = back;
+        try {
+          gpu.endPass();
+          gpu.beginPass({ target: back.target, viewport: pass.viewport, clear: { color: true } });
+          drawFullscreenQuad(ctx, program, source.target.color!, rect.width, rect.height, {
+            uniforms: effect.uniforms, programId: effect.program.id, windowOrigin: [rect.x, rect.y], draw: UNBLENDED,
+          });
+        } finally {
+          if (source !== own) targets.release(source);
+        }
+      }
+    } finally {
+      if (!childrenFlushed) {
+        ctx.drawBatch.reset();
+        ctx.batchState = undefined;
+      }
+      // Back to the parent's buffer, and back under its rules.
+      ctx.state.pop();
+      ctx.clipDepth = parentClipDepth;
+      ctx.clipStack = parentClipStack;
+      ctx.drawBatch.clip = parentBatchClip;
+      ctx.projection = parentProjection;
+      ctx.renderTarget = parentTarget;
+      returnToRenderTarget(ctx);
     }
-    const back = targets.acquire(rect.width, rect.height);
-    gpu.endPass();
-    gpu.beginPass({ target: back.target, viewport: pass.viewport, clear: { color: true } });
-    drawFullscreenQuad(ctx, program, front.target.color!, rect.width, rect.height, {
-      uniforms: effect.uniforms, programId: effect.program.id, windowOrigin: [rect.x, rect.y], draw: UNBLENDED,
-    });
+
+    const composite = ctx.ensureProgram?.(compositeProgramId()) ?? null;
+    if (composite) {
+      const stencil = clipTest(ctx.clipDepth);
+      const blend = isOwnComposite(cmd.composite) ? blendFactorsOf(cmd.composite!) : undefined;
+      // The color alone: the ids composite next, from the group's own.
+      compositeOver(ctx, composite, front.target.color!, rect, composited, { stencil, blend, ids: false });
+      if (ids && own.target.ids) {
+        compositeIds(ctx, ids, front.target.color!, own.target.ids, rect, composited, groupId, stencil);
+      }
+    }
+  } finally {
     if (front !== own) targets.release(front);
-    front = back;
+    targets.release(own);
   }
-
-  // Back to the parent's buffer, and back under its rules.
-  ctx.state.pop();
-  ctx.clipDepth = parentClipDepth;
-  ctx.clipStack = parentClipStack;
-  ctx.drawBatch.clip = parentBatchClip;
-  ctx.projection = parentProjection;
-  ctx.renderTarget = parentTarget;
-  returnToRenderTarget(ctx);
-
-  const composite = ctx.ensureProgram?.(compositeProgramId()) ?? null;
-  if (composite) {
-    const stencil = clipTest(ctx.clipDepth);
-    const blend = isOwnComposite(cmd.composite) ? blendFactorsOf(cmd.composite!) : undefined;
-    // The color alone: the ids composite next, from the group's own.
-    compositeOver(ctx, composite, front.target.color!, rect, composited, { stencil, blend, ids: false });
-    if (ids && own.target.ids) {
-      compositeIds(ctx, ids, front.target.color!, own.target.ids, rect, composited, groupId, stencil);
-    }
-  }
-  if (front !== own) targets.release(front);
-  targets.release(own);
 }
