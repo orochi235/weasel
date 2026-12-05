@@ -377,6 +377,16 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   contribution re-attaches (a theme change re-memos `useHudContribution`) stays lit and keeps repeating, since the
   HUD outlives the attachment. Closes when unwatch's doc says which, with a test.
 
+- **(P3) [agent] `useFitScope`'s `settleSpent` checks the scope's own step, not the shown one** (2026-12-05). Scour
+  ui.components.part3 D2 (fixed in guided fix 219) made `--fit-natural` measure only when the shown step, outer scope
+  included, is 0; `settleSpent` (`packages/ui/src/components/FitLabel/useFitScope.ts`) still decides the labels are at
+  their last forms from the scope's own step, so a nested scope whose outer scope has stepped may settle early. Not
+  reproduced. Closes when `settleSpent` reads the shown step, with a nested-scope test, or a test showing it can't.
+
+- **(P3) [agent] FitLabel's `useCommittedElement` and `Bar/useBarOverflow.ts` write one pattern twice** (2026-12-05).
+  Guided fix 219 added `useCommittedElement` in `packages/ui/src/components/FitLabel/FitLabel.tsx` to follow a new
+  element rendered under the same ref; `useBarOverflow.ts` does the same inline. Closes when both use one hook.
+
 - **(P3) [agent] `PlotDataPanel` can't unset an optional color or boolean field** (ruled 2026-11-28).
   `valueControl` (`packages/ui-canvas/src/components/PlotDataPanel/valueControl.ts`) clears a number or enum through
   `onClear`; `@weasel-js/ui`'s color and boolean controls have no unset state. The color swatch gets the same clear
