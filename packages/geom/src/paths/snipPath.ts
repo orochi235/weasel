@@ -9,6 +9,8 @@ import { evalSeg, nearestOnSeg, subSeg, type Seg } from '../booleans/contourSegm
 import { parseSubpaths } from '../booleans/contours';
 import { crossingStops } from '../intersect/pathCrossings';
 import { writeSubpaths, type SegmentRun } from '../intersect/writeSubpaths';
+import { joinPaths } from './pathOrigin';
+import { placeSubpaths } from './splitSubpaths';
 import { keepCorners } from './cornerRestore';
 import { wrapPositive } from '../angle';
 
@@ -99,13 +101,23 @@ export function snipPathAt(
     if (hi < n - EDGE) keep.push({ segs: stretch(segs, hi, n), closed: false });
   }
 
-  const runs: SegmentRun[] = [];
-  subs.forEach((s, i) => {
-    if (i === found.sub) runs.push(...keep);
-    else runs.push({ segs: s.segs, closed: s.closed });
-  });
+  const snipped = keepCorners([path], writeSubpaths(keep, path));
   return {
-    path: keepCorners([path], writeSubpaths(runs, path)),
+    path: path.kind === 'rect' ? snipped : withOthersAsHeld(path, found.sub, snipped),
     removed: writeSubpaths([{ segs: removed, closed: false }], path),
   };
+}
+
+/** `path` with its stroked subpath `sub` (as `parseSubpaths` counts them) replaced
+ *  by `snipped`, every other subpath as `path` holds it, one that strokes nothing
+ *  (a lone `M`) included. */
+function withOthersAsHeld(path: PolygonPath, sub: number, snipped: PolygonPath): PolygonPath {
+  const parts: PolygonPath[] = [];
+  let stroked = 0;
+  for (const { sub: slice } of placeSubpaths(path)) {
+    if (parseSubpaths(slice, false).length === 0) parts.push(slice);
+    else if (stroked++ !== sub) parts.push(slice);
+    else if (snipped.commands.length > 0) parts.push(snipped);
+  }
+  return { ...joinPaths(parts), fillRule: path.fillRule };
 }
