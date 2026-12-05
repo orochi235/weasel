@@ -30,9 +30,12 @@ export function zigzagPath(path: Path, opts: ZigzagPathOptions): Path {
   if (!(size !== 0 && Number.isFinite(size))) return path;
   const pieces = countParam(opts.ridges, 4) + 1;
   const contours = pathToCubicContours(path, { keepDots: true }).map((contour) => {
-    let normal: Point = { x: 0, y: 0 };
-    const points = zigzagSamples(contour, pieces).map(({ at, dir }, i) => {
-      // A point where the outline has no direction keeps the one before's normal.
+    const samples = zigzagSamples(contour, pieces);
+    // A point where the outline has no direction keeps the one before's normal; those
+    // before the first direction take the first.
+    const first = samples.find((s) => s.dir)?.dir;
+    let normal: Point = first ? { x: -first.y, y: first.x } : { x: 0, y: 0 };
+    const points = samples.map(({ at, dir }, i) => {
       if (dir) normal = { x: -dir.y, y: dir.x };
       const side = i % 2 === 0 ? size : -size;
       return { x: at.x + normal.x * side, y: at.y + normal.y * side };
@@ -42,9 +45,6 @@ export function zigzagPath(path: Path, opts: ZigzagPathOptions): Path {
   return cubicContoursToPath(contours, path);
 }
 
-/** A Catmull-Rom curve through `points`: each one's handles parallel to the
- *  line between its neighbors. An open run's ends stand in for their own
- *  missing neighbor. */
 /** `sampleContour`'s samples, with one more on a closed contour's last segment when it would have an odd count, so the
  *  points alternate sides across the seam too. */
 function zigzagSamples(contour: CubicContour, pieces: number): ContourSample[] {
@@ -55,6 +55,9 @@ function zigzagSamples(contour: CubicContour, pieces: number): ContourSample[] {
   return samples;
 }
 
+/** A Catmull-Rom curve through `points`: each one's handles parallel to the
+ *  line between its neighbors. An open run's ends stand in for their own
+ *  missing neighbor. */
 function smoothThrough(points: readonly Point[], closed: boolean): CubicContour {
   const n = points.length;
   const at = (i: number): Point => (closed ? points[(i + n) % n]! : points[Math.max(0, Math.min(n - 1, i))]!);

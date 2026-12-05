@@ -78,6 +78,12 @@ describe('zigzagPath', () => {
     expect(out.slice(1, 4).map((p) => p.x)).toEqual([25, 50, 75].map((x) => expect.closeTo(x, 3)));
   });
 
+  it('pushes the points of a leading segment of no length off the first edge that has a direction', () => {
+    // A first curve with every control on one point: its samples have no direction of their own.
+    const out = points(zigzagPath(pathFromD('M0 0 C0 0 0 0 0 0 L10 0 L10 10 Z'), { size: 1, ridges: 1 }));
+    expect(out.slice(0, 2).map((p) => Math.abs(p.y))).toEqual([1, 1]);
+  });
+
   it('ends an open path on its last point', () => {
     const out = points(zigzagPath(linePath({ x: 0, y: 0 }, { x: 100, y: 0 }), { size: 5, ridges: 1 }));
     expect(out).toEqual([{ x: 0, y: 5 }, { x: 50, y: -5 }, { x: 100, y: 5 }]);
