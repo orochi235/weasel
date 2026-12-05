@@ -12,9 +12,9 @@ import { diagramEdgeOf } from './edgeTrait';
 import { diagramClusterOf } from './clusterBox';
 import { diagramContainerOf } from './containers/trait';
 import type { DiagramSpec } from './dataTypes';
-import { EDGE_DERIVE_PATH } from './edge';
+import { edgeDerivePath } from './edge';
 import { grownBy } from './footprint';
-import { LABEL_DERIVE_POSE } from './label';
+import { labelDerivePose } from './label';
 import { diagramLabelOf } from './labelTrait';
 import { specDeps } from './specWorld';
 import { diagramNodeOf } from './trait';
@@ -57,6 +57,9 @@ function diagramBounds(specs: readonly FitNode[], extra?: Bounds): Bounds | null
   return unionRects(boxes);
 }
 
+const edgePathOf = edgeDerivePath<RectPose>();
+const labelPoseOf = labelDerivePose<RectPose>();
+
 /** Where each edge label draws, stationed on its edge's route as the scene stations it: a spec's own pose is
  *  only a placeholder at the origin. */
 function edgeLabelBoxes(specs: readonly FitNode[], world: ReadonlyMap<string, RectPose>): RectPose[] {
@@ -68,9 +71,9 @@ function edgeLabelBoxes(specs: readonly FitNode[], world: ReadonlyMap<string, Re
     const edge = dep(label.dependsOn?.[0]);
     if (edge === undefined) continue;
     const ends = edge.node.dependsOn;
-    const path = EDGE_DERIVE_PATH(edge.node, Array.isArray(ends) ? ends.map(dep) : []);
-    const pose = path === null ? null : LABEL_DERIVE_POSE(label, [{ ...edge, path }]);
-    if (pose !== null) out.push(pose as RectPose);
+    const path = edgePathOf(edge.node, Array.isArray(ends) ? ends.map(dep) : []);
+    const pose = path === null ? null : labelPoseOf(label as { pose: RectPose; data: unknown }, [{ ...edge, path }]);
+    if (pose !== null) out.push(pose);
   }
   return out;
 }
