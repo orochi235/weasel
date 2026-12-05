@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { linePath, rectPath } from './builder';
 import { boundsOfPath } from './bounds';
-import { repeatAlongPath, stationsAlongPath, type RepeatAlongPathOptions } from './repeatAlongPath';
+import { MAX_COPIES, repeatAlongPath, stationsAlongPath, type RepeatAlongPathOptions } from './repeatAlongPath';
 import { pathFromD } from './pathFromD';
 
 const line = linePath({ x: 0, y: 0 }, { x: 100, y: 0 });
@@ -47,6 +47,30 @@ describe('stationsAlongPath', () => {
 
   it('wraps a slid copy round a closed path', () => {
     expect(stationsAlongPath(rectPath(0, 0, 10, 10), { count: 4, offset: 15 }).map((s) => s.distance)).toEqual([15, 25, 35, 5]);
+  });
+
+  it('caps a spacing too fine to place at MAX_COPIES, with a warning, rather than failing', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const stations = at({ spacing: 1e-8 });
+      expect(stations).toHaveLength(MAX_COPIES);
+      expect(stations[1]).toBeCloseTo(1e-8, 12);
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('fits one copy at an infinite spacing on an open path, and none round a closed one', () => {
+    expect(at({ spacing: Infinity })).toEqual([0]);
+    expect(at({ spacing: Infinity, count: 1 })).toEqual([0]);
+    expect(stationsAlongPath(line, { spacing: Infinity }, 200)).toEqual([]);
+    expect(stationsAlongPath(rectPath(0, 0, 10, 10), { spacing: Infinity })).toEqual([]);
+  });
+
+  it('stacks an even spread of copies wider than an open path at its middle, never in reverse', () => {
+    const short = linePath({ x: 0, y: 0 }, { x: 10, y: 0 });
+    expect(stationsAlongPath(short, { count: 2 }, 20).map((s) => s.distance)).toEqual([5, 5]);
   });
 
   it('reports the heading', () => {
