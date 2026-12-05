@@ -1,0 +1,161 @@
+{
+ "run": 211,
+ "area": "apps.draw.src.part2_1",
+ "commit": "8ae91537ceade8d22f17bf42201d4db12559feae",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-05T01:46:44.070Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/openSession.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/openSession.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/openSession.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/openSession.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/openSession.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/openSession.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/opacityScrub/computeScrubbedPaints.ts",
+      "apps/draw/src/opacityScrub/useOpacityScrub.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/opacityScrub/useOpacityScrub.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/opacityScrub/useOpacityScrub.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "apps/draw/src/opacityScrub/OpacityHud.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed a4d32b20b1 (guided)",
+     "sha": "a4d32b20b1"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 848fa1671d (guided)",
+     "sha": "848fa1671d"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 848fa1671d (guided)",
+     "sha": "848fa1671d"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 848fa1671d (guided)",
+     "sha": "848fa1671d"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 848fa1671d (guided)",
+     "sha": "848fa1671d"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 86c5f9f398 (guided)",
+     "sha": "86c5f9f398"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 6d6457b77d (guided)",
+     "sha": "6d6457b77d"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 3d5b11a2f9 (guided)",
+     "sha": "3d5b11a2f9"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 03444d817e (guided)",
+     "sha": "03444d817e"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed b02a372c46 (guided)",
+     "sha": "b02a372c46"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour211-apps.draw.src.part2_1-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 20.828983333333333,
+   "guided": true
+  }
+ ]
+}
