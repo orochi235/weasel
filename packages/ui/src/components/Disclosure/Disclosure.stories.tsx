@@ -63,13 +63,12 @@ export const FacetTree: Story = {
                 {family}
               </Checkbox>
             </DisclosureRow>
-            {open[family] && (
-              <div id={`facet-${family}`} className={s.members}>
-                {members.map((m) => (
-                  <div key={m}>{m}</div>
-                ))}
-              </div>
-            )}
+            {/* Hidden rather than unmounted, so the twisty's aria-controls still names its panel while shut. */}
+            <div id={`facet-${family}`} className={s.members} hidden={!open[family]}>
+              {members.map((m) => (
+                <div key={m}>{m}</div>
+              ))}
+            </div>
           </div>
         ))}
       </div>
