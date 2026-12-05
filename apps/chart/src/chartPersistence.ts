@@ -81,9 +81,10 @@ export async function loadLatestChart<T, R>(
     loaded = await read();
   } catch (error) {
     if (latestChartLoad.get(scene) === selection) throw error;
-    return;
+    return undefined;
   }
-  if (latestChartLoad.get(scene) === selection) return apply(loaded);
+  if (latestChartLoad.get(scene) !== selection) return undefined;
+  return apply(loaded);
 }
 
 /** Replaces everything in the chart, nodes, pages and document values, with `file`, as one undo entry. */
