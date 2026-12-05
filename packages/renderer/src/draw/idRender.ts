@@ -18,6 +18,8 @@ export interface IdFrameSpec extends Pick<RenderIdsOptions, 'rect' | 'minAlpha' 
   width: number;
   height: number;
   dpr: number;
+  scaleX?: number;
+  scaleY?: number;
 }
 
 type RootTarget = NonNullable<DrawContext['renderTarget']>;
@@ -25,14 +27,14 @@ type RootTarget = NonNullable<DrawContext['renderTarget']>;
 /** The device pixels `rect` touches, top-left origin, clamped to the drawing:
  *  at least one pixel for a rect of no size, and none for one off the drawing. */
 export function idReadRect(spec: IdFrameSpec): Rect {
-  const { width, height, dpr, rect } = spec;
+  const { width, height, dpr, rect, scaleX = dpr, scaleY = dpr } = spec;
   if (!rect) return { x: 0, y: 0, width, height };
-  const fx = Math.floor(rect.x * dpr);
-  const fy = Math.floor(rect.y * dpr);
+  const fx = Math.floor(rect.x * scaleX);
+  const fy = Math.floor(rect.y * scaleY);
   const x0 = Math.max(0, fx);
   const y0 = Math.max(0, fy);
-  const x1 = Math.min(width, Math.max(fx + 1, Math.ceil((rect.x + rect.width) * dpr)));
-  const y1 = Math.min(height, Math.max(fy + 1, Math.ceil((rect.y + rect.height) * dpr)));
+  const x1 = Math.min(width, Math.max(fx + 1, Math.ceil((rect.x + rect.width) * scaleX)));
+  const y1 = Math.min(height, Math.max(fy + 1, Math.ceil((rect.y + rect.height) * scaleY)));
   if (x1 <= x0 || y1 <= y0) return { x: Math.min(x0, width), y: Math.min(y0, height), width: 0, height: 0 };
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
@@ -60,7 +62,9 @@ export function drawIdFrame(
   if (data.length === 0) return sync ? { ...read, data } : Promise.resolve({ ...read, data });
   const { width, height } = spec;
   const kept = spec.exclude && spec.exclude.size > 0 ? withoutPickIds(commands, spec.exclude) : commands;
-  const culled = spec.rect ? cullDrawCommands(kept, mat3.identity(), spec.rect, spec.dpr) : kept;
+  const { scaleX = spec.dpr, scaleY = spec.dpr } = spec;
+  const readCss = { x: read.x / scaleX, y: read.y / scaleY, width: read.width / scaleX, height: read.height / scaleY };
+  const culled = spec.rect ? cullDrawCommands(kept, mat3.identity(), readCss, scaleX) : kept;
   const borrowed = targets.acquire(width, height, true);
   const { target } = borrowed;
   const glRead = { x: read.x, y: height - read.y - read.height, width: read.width, height: read.height };

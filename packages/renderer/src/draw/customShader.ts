@@ -54,6 +54,7 @@ export function setUniform(ctx: DrawContext, program: ShaderProgram, name: strin
     const entry = getTexture(handle.id);
     if (!entry) {
       if (isDev()) console.warn(`weasel setUniform: TextureHandle "${handle.id}" not registered`);
+      program.setTexture(name, null);
       return;
     }
     ctx.textureCache.uploadRegistered(handle.id, entry.source);

@@ -13,7 +13,7 @@ import type { DrawOptions } from './drawTriangles';
 import { flushForOwnDraw } from './clip';
 import { flushBatch } from './flushBatch';
 import { compositeIds } from './idComposite';
-import { growRect } from '@weasel-js/geom';
+import { growRect, unionRects } from '@weasel-js/geom';
 
 type Dispatch = (ctx: DrawContext, cmd: DrawCommand) => void;
 
@@ -41,12 +41,28 @@ export function effectsWindow(
   width: number, height: number, scale: number, maxSide: number,
 ): Rect | null {
   const reach = cmd.effects && cmd.effects.length > 0 ? effectsReach(cmd.effects) : 0;
-  if (!Number.isFinite(reach)) return { x: 0, y: 0, width, height };
-  if (isOwnComposite(cmd.composite) && !leavesUncovered(cmd.composite!)) return window;
-  const read = growRect(window, Math.ceil(reach));
-  const box = contentBox([{ ...cmd, clip: undefined }], transform, [], scale);
-  const rect = boxWithin(box, read);
-  if (rect.width === 0 || rect.height === 0) return null;
+  const coversWindow = isOwnComposite(cmd.composite) && !leavesUncovered(cmd.composite!);
+  let rect: Rect;
+  if (Number.isFinite(reach)) {
+    const read = growRect(window, Math.ceil(reach));
+    const box = contentBox([{ ...cmd, clip: undefined }], transform, [], scale);
+    rect = boxWithin(box, read);
+  } else {
+    rect = { x: 0, y: 0, width, height };
+    if (!coversWindow) return rect;
+  }
+  if (rect.width === 0 || rect.height === 0) return coversWindow ? window : null;
+  if (coversWindow) {
+    const combined = unionRects([window, rect])!;
+    // Preserve the entire destination if the effect input exceeds the texture limit.
+    const x = Math.max(combined.x, window.x + window.width - maxSide);
+    const y = Math.max(combined.y, window.y + window.height - maxSide);
+    return {
+      x, y,
+      width: Math.min(maxSide, combined.x + combined.width - x),
+      height: Math.min(maxSide, combined.y + combined.height - y),
+    };
+  }
   // Grown toward the buffer's far edges, and back inside it where it was, so
   // rounding does not cost it the frame's own projection.
   const w = Math.min(maxSide, Math.ceil(rect.width / SIDE_STEP) * SIDE_STEP);
