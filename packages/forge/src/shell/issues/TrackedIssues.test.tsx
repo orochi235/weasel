@@ -29,7 +29,7 @@ function mount() {
   return renderWithIcons(
     <LabContext.Provider value={lab}>
       <StoryGlobalsContext.Provider value={{ mode: 'dark' }}>
-        <TrackedIssues base="/" storyId="slider--basic" component="Slider" />
+        <TrackedIssues base="/" storyId="slider--basic" trialId="t1" component="Slider" />
       </StoryGlobalsContext.Provider>
     </LabContext.Provider>,
   );
@@ -95,6 +95,26 @@ describe('TrackedIssues', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Report' }));
     expect(tab.opener).toBeNull();
     expect(screen.queryByLabelText('Title')).toBeNull();
+  });
+
+  it('links a report to the trial its draft belongs to, not whichever has focus', async () => {
+    serve({ ...CHECKOUT, issues: [] });
+    const open = vi.spyOn(window, 'open').mockImplementation(() => ({}) as Window);
+    const two = {
+      ...lab,
+      trials: [...lab.trials, { id: 't2', instrumentName: 'slider--basic', config: { max: 3 } }],
+    } as unknown as LabContextValue;
+    renderWithIcons(
+      <LabContext.Provider value={two}>
+        <TrackedIssues base="/" storyId="slider--basic" trialId="t2" component="Slider" />
+      </LabContext.Provider>,
+    );
+    await screen.findByText('No open issues for Slider.');
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Report' }));
+    const body = new URL(open.mock.calls[0]![0] as string).searchParams.get('body')!;
+    expect(body).toContain('#/slider--basic?max=3');
   });
 
   it('keeps Report disabled when the checkout names no GitHub repository', async () => {

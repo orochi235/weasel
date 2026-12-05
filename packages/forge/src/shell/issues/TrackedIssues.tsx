@@ -22,10 +22,20 @@ const NO_KNOBS: Pick<ConfigSchema<unknown>, 'nodes'> = { nodes: {} };
 
 /**
  * The Issues panel for one story, connected to the dev server at `base`: it lists the component's issues through
- * the server, and Report opens GitHub's new-issue page for the checkout's repository with a link reopening the
- * focused trial as it stands.
+ * the server, and Report opens GitHub's new-issue page for the checkout's repository with a link reopening the trial
+ * `trialId` as it stands. A report's draft belongs to that trial: another one starts afresh.
  */
-export function TrackedIssues({ base, storyId, component }: { base: string; storyId: string; component: string }) {
+export function TrackedIssues({
+  base,
+  storyId,
+  trialId,
+  component,
+}: {
+  base: string;
+  storyId: string;
+  trialId: string;
+  component: string;
+}) {
   const lab = useLabContext();
   const labGlobals = useContext(StoryGlobalsContext);
   const declarations = useContext(GlobalDeclarationsContext);
@@ -47,7 +57,7 @@ export function TrackedIssues({ base, storyId, component }: { base: string; stor
 
   const report = (made: IssueReport): string | undefined => {
     if (!answer?.repo) return undefined;
-    const trial = lab.trials.find((t) => t.id === lab.focusedTrialId);
+    const trial = lab.trials.find((t) => t.id === trialId);
     const config = (trial?.config ?? null) as Record<string, unknown> | null;
     const schema = lab.instruments.find((instrument) => instrument.name === storyId)?.config as
       | ConfigSchema<unknown>
@@ -65,6 +75,7 @@ export function TrackedIssues({ base, storyId, component }: { base: string; stor
 
   return (
     <IssuesPanel
+      key={trialId}
       component={component}
       storyId={storyId}
       {...('issues' in listing

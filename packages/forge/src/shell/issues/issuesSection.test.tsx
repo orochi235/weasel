@@ -1,5 +1,5 @@
 import { LabContext, type LabContextValue } from '@weasel-js/labkit';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { describe, expect, it } from 'vitest';
 import { indexId } from '../../story/indexPages';
@@ -10,15 +10,24 @@ const INDEX: IndexEntry[] = [
   { id: 'ui-slider--basic', title: 'ui/Slider', name: 'Basic', exportName: 'Basic', file: '/x/Slider.stories.tsx' },
 ];
 
-function mount(instrumentName: string) {
-  const lab = {
+function labFocused(instrumentName: string, focusedTrialId = 't1') {
+  return {
     instruments: [],
-    trials: [{ id: 't1', instrumentName, config: {} }],
-    focusedTrialId: 't1',
+    trials: [
+      { id: 't1', instrumentName, config: {} },
+      { id: 't2', instrumentName, config: { max: 3 } },
+    ],
+    focusedTrialId,
   } as unknown as LabContextValue;
+}
+
+const sectionBody = () => {
   const section = issuesSection(INDEX);
-  const body = 'item' in section && section.item && 'body' in section.item ? section.item.body : null;
-  return renderWithIcons(<LabContext.Provider value={lab}>{body}</LabContext.Provider>);
+  return 'item' in section && section.item && 'body' in section.item ? section.item.body : null;
+};
+
+function mount(instrumentName: string) {
+  return renderWithIcons(<LabContext.Provider value={labFocused(instrumentName)}>{sectionBody()}</LabContext.Provider>);
 }
 
 describe('issuesSection', () => {
@@ -30,5 +39,14 @@ describe('issuesSection', () => {
   it("lists the component's issues for a trial showing its index page", () => {
     mount(indexId('ui/Slider'));
     expect(screen.getByRole('region', { name: 'Issues' }).textContent).toContain('Slider');
+  });
+
+  it('drops an open draft when focus moves to another trial of the same story', () => {
+    const body = sectionBody();
+    const { rerender } = renderWithIcons(<LabContext.Provider value={labFocused('ui-slider--basic')}>{body}</LabContext.Provider>);
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
+    rerender(<LabContext.Provider value={labFocused('ui-slider--basic', 't2')}>{body}</LabContext.Provider>);
+    expect(screen.queryByLabelText('Title')).toBeNull();
   });
 });

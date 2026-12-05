@@ -12,15 +12,15 @@ function FocusedIssues({ index, base }: { index: readonly IndexEntry[]; base: st
   const record = trials.find((trial) => trial.id === focusedTrialId);
   const id = record?.instrumentName;
   const entry = id === undefined ? undefined : (index.find((e) => e.id === id) ?? pages.find((e) => e.id === id));
-  if (!entry) return null;
+  if (!record || !entry) return null;
   const component = entry.componentName ?? entry.title.split('/').at(-1) ?? entry.title;
   return (
     <section className="fg-issues-focus" aria-label="Issues">
       <p className="fg-issues__component">{component}</p>
       {base === undefined ? (
-        <IssuesPanel key={entry.id} component={component} storyId={entry.id} />
+        <IssuesPanel key={`${entry.id}\n${record.id}`} component={component} storyId={entry.id} />
       ) : (
-        <TrackedIssues key={entry.id} base={base} storyId={entry.id} component={component} />
+        <TrackedIssues key={entry.id} base={base} storyId={entry.id} trialId={record.id} component={component} />
       )}
     </section>
   );
