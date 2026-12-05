@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { hasOpenSubpath, splitByClosure } from './splitByClosure';
 import { pathFromD } from './pathFromD';
+import { PathBuilder } from './builder';
 import { PATH_L, PATH_M, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
 
 const poly = (d: string): PolygonPath => pathFromD(d) as PolygonPath;
 
 describe('splitByClosure', () => {
+  it('puts a Z that closes no subpath on neither side', () => {
+    expect(splitByClosure(new PathBuilder().close().build() as PolygonPath)).toEqual({ closed: null, open: null });
+    const { closed, open } = splitByClosure({
+      kind: 'polygon', commands: Uint8Array.of(PATH_Z, PATH_M, PATH_L), coords: Float32Array.of(0, 0, 10, 0), fillRule: 'nonzero',
+    });
+    expect(closed).toBeNull();
+    expect(Array.from(open!.commands)).toEqual([PATH_M, PATH_L]);
+  });
+
   it('sorts subpaths by whether a Z ends them, in order', () => {
     const path = { ...poly('M0 0L10 0L10 10Z M20 0L30 0L30 10 M40 0L50 0L50 10Z M60 0L70 0'), openFill: 'none' as const };
     const { closed, open } = splitByClosure(path);
