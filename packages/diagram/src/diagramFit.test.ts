@@ -78,4 +78,20 @@ describe('useDiagramFit', () => {
     rerender({ fit: { bounds } });
     expect(setView).toHaveBeenLastCalledWith({ x: -70, y: 30, scale: { x: 1, y: 1 } });
   });
+
+  it('refits a resized box to where the nodes stand, not where the specs put them', () => {
+    const specs = diagramScene({ nodes: [{ id: 'a', lines: [], width: 40, height: 40, at: { x: 0, y: 0 } }], edges: [] }, { layout: 'none' });
+    // Where a live layout run left the node, with the specs never written back.
+    const moved = specs.map((s) => (s.id === 'a' ? { ...s, pose: { x: 1000, y: 800, width: 40, height: 40 } } : s));
+    let drawn: readonly typeof specs[number][] = specs;
+    let view = fitDiagram(specs, { width: 400, height: 200 })!;
+    const setView = vi.fn((next: typeof view) => { view = next; });
+    const canvasRef = { current: { getView: () => view, setView } as unknown as SceneCanvasApi };
+    const { rerender } = renderHook(({ size }) => useDiagramFit({
+      canvasRef, specs, current: () => drawn, controlled: false, size, fit: {}, extra: undefined,
+    }), { initialProps: { size: { width: 400, height: 200 } } });
+    drawn = moved;
+    rerender({ size: { width: 500, height: 300 } });
+    expect(setView).toHaveBeenLastCalledWith(fitDiagram(moved, { width: 500, height: 300 }));
+  });
 });

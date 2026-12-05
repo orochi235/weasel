@@ -147,10 +147,11 @@ export function useDiagramFit(args: {
   const { canvasRef, specs, controlled, size, fit, extra } = args;
   // A filling canvas is 0 × 0 until measured, and no box to fit into.
   const unsized = size.width === 0 || size.height === 0;
-  // Unclamped, so a later fit is keyed to what the specs and the fit options gave, not to the bounds.
+  // The nodes as drawn, so a fit after a live layout run frames where they stand rather than where the specs put
+  // them; unclamped, so a later fit is keyed to the fit options and not the bounds.
   const opening = useMemo(
-    () => (controlled || unsized ? undefined : fitDiagram(specs, size, { ...fit, bounds: undefined }, extra)),
-    // A later `specs` is the refit check's to answer.
+    () => (controlled || unsized ? undefined : fitDiagram(worldNodesOf(args.current), size, { ...fit, bounds: undefined }, extra)),
+    // A later `specs` is the refit check's to answer, and `current` reads the scene as it stands.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [controlled, unsized, size.width, size.height, fit.minScale, fit.maxScale, fit.anchor, fit.padding, extra],
   );
