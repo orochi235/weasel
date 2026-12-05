@@ -40,7 +40,7 @@ function halfBaked(r: ReturnType<typeof rig>): Quad {
     if (!r.host.owesFrame()) break;
   }
   expect(r.host.owesFrame()).toBe(false);
-  const own = quads(r.frame({ x: 0, y: 0, scale: { x: 1, y: 1 } })).filter((q) => q.source.width === 64);
+  const own = quads(r.frame({ x: 0, y: 0, scale: { x: 1, y: 1 } })).filter((q) => q.source?.width === 64);
   expect(own).toHaveLength(1);
   return own[0]!;
 }
@@ -71,7 +71,7 @@ describe('an edit drawn live through its stale tiles', () => {
     expect(clip).toBeDefined();
     expect(pathContainsPoint(clip!, cx, cy)).toBe(true);
     expect(pathContainsPoint(clip!, s.x + 32, s.y + 32)).toBe(false);
-    expect(quads(out).some((q) => q.x === s.x && q.y === s.y && q.source.width === 64)).toBe(true);
+    expect(quads(out).some((q) => q.x === s.x && q.y === s.y && q.source?.width === 64)).toBe(true);
   });
 
   it('leaves out a finer tile fading in over the edited stand-in, drawing live over its spot instead', () => {
