@@ -15,6 +15,24 @@ describe('fitDiagram', () => {
     expect(view.y + box.height / view.scale.y).toBeGreaterThanOrEqual(300);
   });
 
+  it("takes in a port label drawn past its node's box", () => {
+    const specs = diagramScene({
+      nodes: [{ id: 'a', lines: [], width: 40, height: 40, at: { x: 0, y: 0 }, portLabels: { e: 'a long output name' } }],
+      edges: [],
+    }, { layout: 'none' });
+    const bounds = diagramViewBounds(specs, 0)!;
+    expect(bounds.x + bounds.width).toBeGreaterThan(60);
+  });
+
+  it('takes in an end label drawn past the box its edge ends on', () => {
+    const specs = diagramScene({
+      nodes: [{ id: 'a', lines: [], width: 20, height: 20, at: { x: 0, y: 0 } }, { id: 'b', lines: [], width: 20, height: 20, at: { x: 0, y: 200 } }],
+      edges: [{ from: 'a', to: 'b', router: 'straight', endLabels: { to: 'a long end label' } }],
+    }, { layout: 'none' });
+    const bounds = diagramViewBounds(specs, 0)!;
+    expect(bounds.x + bounds.width).toBeGreaterThan(60);
+  });
+
   it('keeps a fit inside bounds, centering a diagram smaller than the box', () => {
     const specs = diagramScene({ nodes: [{ id: 'a', lines: [], width: 40, height: 40, at: { x: 0, y: 0 } }], edges: [] }, { layout: 'none' });
     const bounds = diagramViewBounds(specs, 10)!;
