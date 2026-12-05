@@ -21,25 +21,30 @@ export interface DiagramTypeWriteOptions {
   label?: string;
 }
 
-/** A new document's value for type `id`: it, and its groups. Flowchart for an id `types` lacks. */
+/** The type `types` falls back to: its flowchart, else its first type, else the shipped flowchart for an empty catalog. */
+const fallbackTypeIn = (types: Readonly<Record<string, DiagramType>>): DiagramType =>
+  getOwn(types, FLOWCHART_TYPE.id) ?? Object.values(types)[0] ?? FLOWCHART_TYPE;
+
+/** A new document's value for type `id`: it, and its groups. The catalog's fallback (its flowchart, else its first
+ *  type) for an id `types` lacks. */
 export function diagramTypeDocValue(id: string, types: Readonly<Record<string, DiagramType>> = DIAGRAM_TYPES): DiagramTypeDoc {
-  const type = getOwn(types, id) ?? FLOWCHART_TYPE;
+  const type = getOwn(types, id) ?? fallbackTypeIn(types);
   return { type: type.id, groups: [...type.groups] };
 }
 
 /** The type and shown groups a scene holds. A scene holding none, or naming a type `types` lacks,
- *  reads as flowchart with its groups. */
+ *  reads as the catalog's fallback with its groups: its flowchart, else its first type. */
 export function diagramTypeDocOf(scene: DiagramTypeReadable, types: Readonly<Record<string, DiagramType>> = DIAGRAM_TYPES): DiagramTypeDoc {
   const value = scene.doc.get(DIAGRAM_TYPE_DOC_KEY) as Partial<DiagramTypeDoc> | null | undefined;
   const id = typeof value?.type === 'string' && getOwn(types, value.type) !== undefined ? value.type : null;
-  if (id === null) return diagramTypeDocValue(FLOWCHART_TYPE.id, types);
+  if (id === null) return diagramTypeDocValue(fallbackTypeIn(types).id, types);
   const groups = Array.isArray(value?.groups) ? value.groups.filter((g): g is string => typeof g === 'string') : null;
   return groups === null ? diagramTypeDocValue(id, types) : { type: id, groups };
 }
 
 /** The type a scene holds, as {@link diagramTypeDocOf} reads it. */
 export function diagramTypeOf(scene: DiagramTypeReadable, types: Readonly<Record<string, DiagramType>> = DIAGRAM_TYPES): DiagramType {
-  return getOwn(types, diagramTypeDocOf(scene, types).type) ?? FLOWCHART_TYPE;
+  return getOwn(types, diagramTypeDocOf(scene, types).type) ?? fallbackTypeIn(types);
 }
 
 /** The notation a graph page of the scene's type is written in. */
