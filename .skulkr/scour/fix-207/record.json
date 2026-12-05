@@ -1,0 +1,47 @@
+{
+ "run": 207,
+ "area": "animator_3",
+ "commit": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-05T00:01:02.196Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/types.ts",
+      "packages/animator/src/engine/physicsAnimation.ts",
+      "packages/animator/src/stagger.ts",
+      "packages/animator/src/staggerTypes.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 989359c1bb (guided)",
+     "sha": "989359c1bb"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour207-animator_3-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 116.53556666666667,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-05T01:57:40.776Z"
+}

@@ -111,6 +111,18 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.23755880000000001,
+   "minutes": 0.11448333333333334,
+   "at": "2026-12-04T22:11:08.149Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
   }
  ],
  "defects": [
@@ -309,6 +321,28 @@
    "sources": {
     "codex": [
      9
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A throwing cancel callback during unmount makes cancelAll() rethrow before the color and trim registries are cleared, so stale overrides persist",
+   "where": "packages/animator/src/useAnimator.ts:109 (unmount cleanup)",
+   "severity": "",
+   "scenario": "On unmount, a cancel callback throws; cancelAll retires the animations and then rethrows, so both registry clears are skipped and a consumer holding a registry reads stale overrides",
+   "fix": [
+    "packages/animator/src/useAnimator.ts"
+   ],
+   "size": "line",
+   "cause": "registry clears not protected against cancelAll throwing",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
     ]
    }
   }
