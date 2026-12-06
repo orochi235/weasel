@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { arrowMove } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
+import { isPrimaryPress } from '@weasel-js/gestures';
+import { openPointerSession, type PointerSession } from '@weasel-js/routing';
 import type { Track } from '@weasel-js/animator';
 import { samePath, type KeyEdit, type KeySelection } from './keys';
 import { trackAtPath } from './lanes';
@@ -132,22 +134,26 @@ function trackReading(tracks: readonly Track[], path: readonly number[]): string
 
 /**
  * Refuses key edits from the keyboard while a press on the lanes is held: the drag's release commits its track as it
- * began from, and would undo them. `onPointerDownCapture` goes on the lanes, `onKeyDownCapture` on the root.
+ * began from, and would undo them. `onPointerDownCapture` goes on the lanes, `onKeyDownCapture` on the root. A press
+ * counts as held by the same rules as the drag it starts (a pen's eraser, a blur, a missed release), and is let go
+ * once the timeline unmounts.
  */
 export function useKeyEditsHeldByPress() {
   // Each pointer pressed on the lanes and not yet let go, so a second finger lifting leaves the first one's drag held.
-  const pressed = useRef(new Set<number>());
-  const onPointerDownCapture = (e: ReactPointerEvent): void => {
-    if (e.button !== 0) return;
-    const id = e.pointerId;
-    pressed.current.add(id);
-    const release = (ev: PointerEvent): void => {
-      if (ev.pointerId !== id || (ev.type === 'pointermove' && ev.buttons !== 0)) return;
-      pressed.current.delete(id);
-      for (const type of ['pointerup', 'pointercancel', 'pointermove'] as const) window.removeEventListener(type, release, true);
+  const pressed = useRef(new Map<number, PointerSession>());
+  useEffect(() => {
+    const held = pressed.current;
+    return () => {
+      for (const session of [...held.values()]) session.cancel();
     };
-    // Capture, so the press lets go before the drag's own release commits.
-    for (const type of ['pointerup', 'pointercancel', 'pointermove'] as const) window.addEventListener(type, release, true);
+  }, []);
+  const onPointerDownCapture = (e: ReactPointerEvent): void => {
+    if (!isPrimaryPress(e)) return;
+    const id = e.pointerId;
+    const letGo = (): void => { if (pressed.current.get(id) === session) pressed.current.delete(id); };
+    // Opened ahead of the drag's own session, so the press lets go before the drag's release commits.
+    const session = openPointerSession(e.currentTarget, e, { onEnd: letGo, onCancel: letGo }, { capture: false, escape: false });
+    pressed.current.set(id, session);
   };
   const onKeyDownCapture = (e: ReactKeyboardEvent): void => {
     if (pressed.current.size === 0) return;
