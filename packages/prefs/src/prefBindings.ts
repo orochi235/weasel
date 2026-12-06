@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import type { PrefGroup, PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
+import { prefLeafAt, prefValueOrDefault, type PrefGroup, type PrefPath, type PrefValueAt } from '@weasel-js/prefs-schema';
 import type { PrefsStore } from './store';
 
 /** The paths of `S` whose leaf holds a `V`. */
@@ -18,10 +18,14 @@ export interface PrefChoiceBinding<V> {
   onChange: (next: V | string | number | null) => void;
 }
 
-function useLeaf<S extends PrefGroup, P extends PrefPath<S>>(store: PrefsStore<S>, path: P): PrefValueAt<S, P> {
+/** What the control over the leaf at `path` shows: its default where the store reads nothing, as an auto leaf
+ *  with no `auto.value` does, so the control is never handed `undefined`. */
+function useShown<S extends PrefGroup, P extends PrefPath<S>>(store: PrefsStore<S>, path: P): unknown {
   const subscribe = useCallback((onChange: () => void) => store.subscribe(onChange), [store]);
   const getSnapshot = () => store.get(path);
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const held = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const leaf = prefLeafAt(store.schema, path);
+  return leaf ? prefValueOrDefault(leaf, held) : held;
 }
 
 /** Binds an on/off control to a boolean leaf of `store`, so its setting outlives a reload:
@@ -30,7 +34,7 @@ export function usePrefToggle<S extends PrefGroup, P extends PrefPathHolding<S, 
   store: PrefsStore<S>,
   path: P,
 ): PrefToggleBinding {
-  const isSelected = useLeaf(store, path) as boolean;
+  const isSelected = useShown(store, path) === true;
   const onChange = useCallback((next: boolean) => store.set(path, next as PrefValueAt<S, P>), [store, path]);
   return { isSelected, onChange };
 }
@@ -42,7 +46,7 @@ export function usePrefChoice<S extends PrefGroup, P extends PrefPathHolding<S, 
   store: PrefsStore<S>,
   path: P,
 ): PrefChoiceBinding<PrefValueAt<S, P>> {
-  const value = useLeaf(store, path);
+  const value = useShown(store, path) as PrefValueAt<S, P>;
   const onChange = useCallback(
     (next: PrefValueAt<S, P> | string | number | null) => {
       if (next !== null) store.set(path, next as PrefValueAt<S, P>);
