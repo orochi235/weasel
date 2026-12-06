@@ -2,6 +2,6 @@
 '@weasel-js/prefs': patch
 ---
 
-Renaming or moving a setting in the schema editor carries the conditions inside an object preference made from a named type, whose fields the editor shows as one row, to the setting's new path.
+Renaming a setting carries the conditions inside a typed object preference along. The editor shows such an object's fields as one row.
 
 <!-- entry: fix -->

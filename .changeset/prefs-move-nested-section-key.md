@@ -2,6 +2,6 @@
 '@weasel-js/prefs': patch
 ---
 
-Moving or copying a section into a property schema's panel numbers a section inside it whose name a leaf there already has, so the panel's key list stays free of clashes.
+Moving or copying a section into a property panel numbers a section inside it named like a leaf there. The panel's key list stays free of clashes.
 
 <!-- entry: fix -->
