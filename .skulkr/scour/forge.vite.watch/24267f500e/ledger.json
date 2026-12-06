@@ -1,0 +1,934 @@
+{
+ "area": "forge.vite.watch",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/forge/src/vite/typedoc/json.ts",
+  "packages/forge/src/vite/typedoc/print.ts",
+  "packages/forge/src/vite/virtualModules.ts",
+  "packages/forge/src/vite/warnNew.ts",
+  "packages/forge/src/vite/watchProbe.ts",
+  "packages/forge/src/vite/watchRecovery.ts",
+  "packages/forge/src/vite/watchSettle.ts",
+  "packages/forge/src/vite/wrappers.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.008994799999999999,
+   "minutes": 0.13831666666666667,
+   "at": "2026-12-05T21:09:17.531Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2861396,
+   "minutes": 1.9646166666666667,
+   "at": "2026-12-05T21:11:16.676Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.30264280000000005,
+   "minutes": 2.3986333333333336,
+   "at": "2026-12-05T21:13:41.958Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3904512,
+   "minutes": 3.1578833333333334,
+   "at": "2026-12-05T21:16:51.757Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.32412,
+   "minutes": 2.7364499999999996,
+   "at": "2026-12-05T21:19:36.259Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Watch events from an old server can prevent its replacement from recovering a missed edit.",
+   "where": "packages/forge/src/vite/watchRecovery.ts (configureServer)",
+   "severity": "low",
+   "scenario": "During a restart, the replacement server is configured before the old server closes. If the old watcher sees an edit that the replacement misses, it records the new modification time while the replacement still serves the stale module, so recovery skips the edit.",
+   "fix": [
+    "packages/forge/src/vite/watchRecovery.ts"
+   ],
+   "cause": "Old watcher callbacks remain active and write to shared recovery state.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Array brackets bind to an infer constraint instead of the inferred element",
+   "where": "packages/forge/src/vite/typedoc/print.ts:21 (typeText)",
+   "severity": "medium",
+   "scenario": "A prop type containing `T extends (infer U extends string)[] ? U : never` prints `T extends infer U extends string[] ? U : never`. Copying the displayed type infers the whole array and constrains it to `string[]`, so for `string[]` it yields `string[]` where the original yields `string`.",
+   "size": "line",
+   "cause": "constrained infer omitted from postfix grouping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Object type members with punctuation print as invalid TypeScript",
+   "where": "packages/forge/src/vite/typedoc/print.ts:98 (memberText)",
+   "severity": "medium",
+   "scenario": "A reflected inline type with a property named `data-id` prints `{ data-id: string }` because the TypeDoc member name is interpolated verbatim. The name needs quotes in the displayed type. A quoted method name with punctuation has the same problem.",
+   "size": "function",
+   "cause": "raw reflection names emitted as property syntax",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Accessor types lose the setter's accepted type",
+   "where": "packages/forge/src/vite/typedoc/print.ts:103 (memberText)",
+   "severity": "medium",
+   "scenario": "An inline object type declares `get value(): number` and `set value(input: string | number)`. With both signatures present the printer shows `{ value: number }`, hiding the supported string assignment.",
+   "size": "function",
+   "cause": "getter type used for both access directions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "TypeDoc links with unbalanced parentheses in their URLs break in Markdown",
+   "where": "packages/forge/src/vite/typedoc/print.ts:148 (inlineTag)",
+   "severity": "low",
+   "scenario": "A TypeDoc URL target of `https://example.com/guide)` becomes `[\\`the guide\\`](https://example.com/guide))`. Markdown closes the link at the first closing parenthesis, dropping the final parenthesis from the destination and displaying it as stray text.",
+   "size": "function",
+   "cause": "unescaped Markdown link destination",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A throwing probe cleanup can leave its promise pending",
+   "where": "packages/forge/src/vite/watchProbe.ts:58 (fileEventsArrive)",
+   "severity": "low",
+   "scenario": "A custom watcher returns a stopper that throws and then asynchronously reports an event. The callback sets `settled` and clears both timers, then the stopper throws before the temp directory is removed or the promise resolves. The exception escapes the callback and there is no subsequent opportunity to settle the promise.",
+   "size": "function",
+   "cause": "user-provided cleanup runs before settlement without protection",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The probe can describe the sweep mode of an inactive recovery plugin",
+   "where": "packages/forge/src/vite/watchProbe.ts:126 (warnWhenWatchIsSilent)",
+   "severity": "low",
+   "scenario": "A config places `forge(...)` before an explicit `watchRecovery({ quietMs: Infinity })`. Recovery selects the explicit copy over Forge's fallback, but the probe finds the earlier fallback and tells the user that edits are pushed within seconds. The selected plugin checks files only on request.",
+   "fix": [
+    "packages/forge/src/vite/watchRecovery.ts"
+   ],
+   "size": "function",
+   "cause": "warning and runtime use different plugin selection rules",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Request-time recovery replays events while the watcher is still within its grace period",
+   "where": "packages/forge/src/vite/watchRecovery.ts:207 (weaselWatchRecovery)",
+   "severity": "medium",
+   "scenario": "Save a served module and reload the page immediately, before chokidar's normal write-settle delay has elapsed. The middleware immediately emits a synthetic change. Chokidar's real change then runs the same listeners again. The documented half-second grace period only applies to sweeps.",
+   "size": "design",
+   "cause": "request path bypasses event grace and duplicate suppression",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Sweep recovery can wait an entire extra quiet interval after detecting an edit",
+   "where": "packages/forge/src/vite/watchRecovery.ts:212 (watchRecovery)",
+   "severity": "medium",
+   "scenario": "Configure a 30-second quiet interval and miss a write to a served file. The first quiet check records the changed timestamp, but the next check is 30 seconds later, so the page remains stale for another 30 seconds after detection despite the documented half-second replay delay.",
+   "size": "function",
+   "cause": "grace expiry is checked only at the sweep cadence",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Unreported SSR edits stay cached in a server using watch recovery",
+   "where": "packages/forge/src/vite/watchRecovery.ts:219 (watchRecovery.load)",
+   "severity": "medium",
+   "scenario": "An SSR page renders data imported only by its server entry. With OS events unavailable, editing the data module leaves the next SSR render stale, even with sweeps enabled. The SSR module is never recorded by either hook, so the all-environment invalidation in recovery is never reached for it.",
+   "size": "design",
+   "cause": "served-file tracking is restricted to the client environment",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A closed recovery server remains held by its plugin",
+   "where": "packages/forge/src/vite/watchRecovery.ts:237 (watchRecovery.buildEnd)",
+   "severity": "low",
+   "scenario": "Retain a Vite config or its plugin array after closing a dev server. The recovery plugin's hooks still reference the closed server, pending reads, and every served-file stamp because teardown only clears the interval. The plugin pins the old server and these maps for as long as the config is retained.",
+   "size": "function",
+   "cause": "teardown clears the timer but retains server state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The macOS settle exemption also applies when the server uses polling",
+   "where": "packages/forge/src/vite/watchSettle.ts:15 (settledWatch)",
+   "severity": "low",
+   "scenario": "On macOS, configure Forge with `server.watch: { usePolling: true, interval: 10 }` to work around a silent native watcher. Two writes picked up by polls less than 50 ms apart can still hit the change throttle this helper is intended to avoid, because the platform check suppresses write settling even though the server is no longer using FSEvents.",
+   "size": "line",
+   "cause": "native watcher behavior inferred from platform alone",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A TypeDoc link to a documented namespace loses its destination",
+   "where": "packages/forge/src/vite/typedoc/json.ts:127 (indexProject)",
+   "severity": "low",
+   "scenario": "A component prop comment links to an exported namespace such as `Widgets`. When TypeDoc supplies the namespace's reflection ID and the caller's href resolver could supply its page, the comment still renders as plain code. The namespace is traversed as a container but never given an `exportOf` entry, so the href resolver never sees it.",
+   "size": "function",
+   "cause": "namespace traversed without indexing its own reflection ID",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Wrapper resolution classifies imports from disk even when Forge tests transformed source",
+   "where": "packages/forge/src/vite/wrappers.ts:54 (createWrapperResolver)",
+   "severity": "medium",
+   "scenario": "A Vite pre-transform adds `export { helper } from './helpers'` to a story file using Forge metadata. If the helper is a utility rather than a story, the resolver should exclude it from the story index. Forge's test transform supplies the generated source for indexing, but foreign classification reparses the on-disk file, never asks about the added re-export, and leaves it eligible for indexing as a story.",
+   "fix": [
+    "packages/forge/src/vite/indexStory.ts"
+   ],
+   "size": "function",
+   "cause": "foreign classification reads a different version of the entry module",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Links to re-export aliases lose their destination",
+   "where": "packages/forge/src/vite/typedoc/json.ts:131 (indexProject)",
+   "severity": "medium",
+   "scenario": "TypeDoc documents a declaration and a named re-export of it through another entry point. An inline link targeting the re-export's ReferenceReflection ID has no exportOf entry, so Forge prints a code label even though the underlying declaration has a reference page.",
+   "size": "function",
+   "cause": "reference reflection IDs are skipped without resolving their targets",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Displayed method signatures drop const type parameters",
+   "where": "packages/forge/src/vite/typedoc/print.ts:128 (typeParameterText)",
+   "severity": "medium",
+   "scenario": "A ref handle declares `set<const T extends readonly string[]>(items: T): T`. TypeDoc marks T as const, but the API panel shows `<T extends readonly string[]>`, which gives callers a different impression of how literal arguments are inferred.",
+   "fix": [
+    "packages/forge/src/vite/typedoc/json.ts"
+   ],
+   "size": "line",
+   "cause": "the printer ignores the TypeDoc isConst flag",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Reusing a recovery plugin across live servers routes recovery to the wrong server",
+   "where": "packages/forge/src/vite/watchRecovery.ts:181 (watchRecovery configureServer)",
+   "severity": "medium",
+   "scenario": "A program creates two Vite dev servers using the same plugin array, as with parallel fixtures. Starting the second clears the first server's sweep and assigns the closure's server to the second. Requests handled by the first server's existing middleware can still detect a missed edit, but recovery invalidates the second graph and emits on the second watcher, leaving the first server's cached code stale.",
+   "size": "design",
+   "cause": "mutable recovery state is shared by all servers using the plugin object",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A linked story helper using another Forge installation is indexed as CSF",
+   "where": "packages/forge/src/vite/wrappers.ts:41 (createWrapperResolver)",
+   "severity": "medium",
+   "scenario": "A story imports meta from a linked shared helper package. The helper re-exports meta from its nested Forge installation, while the story project resolves its own installation. The runtime recognizes the helper's meta through the shared Symbol.for brand, but the indexer compares the helper's binding against only the story project's installation. It falls back to CSF indexing and can list an ordinary named utility export as a story.",
+   "size": "design",
+   "cause": "wrapper recognition assumes a single physical Forge installation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/trace.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Displayed overloads require parameters that have defaults",
+   "where": "packages/forge/src/vite/typedoc/print.ts:119 (signatureParts)",
+   "severity": "low",
+   "scenario": "An exposed method implementation such as `reset(mode = 'soft')` has a TypeDoc defaultValue on the parameter. For a reflection with that defaultValue and no isOptional flag, Forge displays `(mode: string) => void`. A caller reading the API panel would think that `reset()` is invalid.",
+   "fix": [
+    "packages/forge/src/vite/typedoc/json.ts"
+   ],
+   "size": "line",
+   "cause": "optionality is read from flags alone",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Template literal types change escaped carriage returns to newlines",
+   "where": "packages/forge/src/vite/typedoc/print.ts:56 (templateText)",
+   "severity": "low",
+   "scenario": "A signature contains a template literal type ending in an escaped carriage return, as when modeling a protocol delimiter. TypeDoc supplies the decoded CR. Forge emits it directly in the displayed template, where TypeScript normalizes a literal CR to LF if the signature is copied back into code.",
+   "size": "line",
+   "cause": "template literal source escaping omits carriage returns",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A stat failure is replayed as a file deletion",
+   "where": "packages/forge/src/vite/watchRecovery.ts:80 (servedFiles.missed)",
+   "severity": "low",
+   "scenario": "Temporarily remove search permission from a directory containing a previously served module. The next request or quiet sweep sees `EACCES` from stat, synthesizes an unlink for the file, and drops its tracking. The file still exists and may become readable again without any event for that path.",
+   "size": "function",
+   "cause": "stat errors are conflated with missing files",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Abstract constructor types print as concrete constructors",
+   "where": "packages/forge/src/vite/typedoc/print.ts:117 (signatureParts)",
+   "severity": "medium",
+   "scenario": "An API accepts a parameter typed as `abstract new () => Base`. TypeDoc records an abstract constructor signature, but the Forge panel prints `new () => Base`, incorrectly excluding abstract classes as arguments.",
+   "fix": [
+    "packages/forge/src/vite/typedoc/json.ts"
+   ],
+   "size": "line",
+   "cause": "constructor rendering ignores the abstract flag",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A missed deletion can keep serving the old transform with HMR disabled",
+   "where": "packages/forge/src/vite/watchRecovery.ts:148 (recover)",
+   "severity": "medium",
+   "scenario": "Serve a module with `server.hmr: false`, delete its file without a watcher event, then request it again. Recovery discards the file's stamps and replays unlink, but Vite's unlink handler only removes importer relationships and the HMR path is disabled. The cached transform can still answer the request, with no tracking left to recheck it.",
+   "size": "line",
+   "cause": "synthetic unlink skips synchronous module invalidation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Request-only recovery misses URL aliases for a served module",
+   "where": "packages/forge/src/vite/watchRecovery.ts:234 (watchRecovery transform handler)",
+   "severity": "medium",
+   "scenario": "With `quietMs: Infinity`, load a module through an extensionless script URL such as `/entry` that Vite resolves to `entry.ts`. Vite's module graph canonicalizes the URL to `/entry.ts`, so Forge stores that key. After a missed save, a repeated request to `/entry` never checks the file and Vite returns the stale cached transform.",
+   "size": "function",
+   "cause": "raw request lookup uses canonical module URLs as exact keys",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Package-relative TypeDoc paths can attach another package's documentation",
+   "where": "packages/forge/src/vite/typedoc/json.ts:122 (indexProject)",
+   "severity": "medium",
+   "scenario": "A TypeDoc project contains a package module named @a/ui with no packageVersion and documents Button at src/Button.tsx. Forge reads @b/kit's own src/Button.tsx while @b/kit is absent from the JSON. With just one suffix match, the lookup accepts @a/ui's props and reference link because the index recorded no package for that export.",
+   "size": "function",
+   "cause": "package ownership inferred from optional version metadata",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Links to members of inline type-operator operands lose their destination",
+   "where": "packages/forge/src/vite/typedoc/json.ts:152 (reflectionsUnder)",
+   "severity": "low",
+   "scenario": "A TypeDoc comment links by reflection ID to a property in the inline object operand of a keyof type alias. Its declaration sits inside the operator's target object. The traversal discards the entire operand, so the link degrades to plain code even if href has a page for the containing alias.",
+   "size": "function",
+   "cause": "type operands and references share the target key",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "forge.vite.part2",
+ "carried": {
+  "area": "forge.vite.part2",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1648384,
+    "minutes": 0.12353333333333333,
+    "at": "2026-11-25T21:18:33.235Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.0930604,
+    "minutes": 2.875983333333333,
+    "at": "2026-11-26T09:28:53.634Z",
+    "findings": 4
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.6656396,
+    "minutes": 3.0695833333333336,
+    "at": "2026-11-26T09:31:58.055Z",
+    "findings": 5
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.7138422,
+    "minutes": 3.280383333333333,
+    "at": "2026-11-26T09:35:15.060Z",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.6405711999999999,
+    "minutes": 2.653,
+    "at": "2026-11-26T09:37:54.402Z",
+    "findings": 7
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.6870310000000001,
+    "minutes": 3.1243,
+    "at": "2026-11-26T09:41:02.051Z",
+    "findings": 6
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.6486296,
+    "minutes": 2.9218333333333333,
+    "at": "2026-11-26T09:43:57.502Z",
+    "findings": 6
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.5679444,
+    "minutes": 2.4178666666666664,
+    "at": "2026-11-26T09:46:22.745Z",
+    "findings": 1
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.597859,
+    "minutes": 2.3140333333333336,
+    "at": "2026-11-26T09:48:41.742Z",
+    "findings": 6
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.651124,
+    "minutes": 3.0651333333333333,
+    "at": "2026-11-26T09:51:45.836Z",
+    "findings": 5
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.8079338,
+    "minutes": 3.4959,
+    "at": "2026-11-26T09:55:15.746Z",
+    "findings": 5
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.6859999999999999,
+    "minutes": 3.1054166666666663,
+    "at": "2026-11-26T09:58:22.241Z",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.6651396,
+    "minutes": 3.12695,
+    "at": "2026-11-26T10:01:30.023Z",
+    "findings": 5
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.6930259999999999,
+    "minutes": 3.3363166666666664,
+    "at": "2026-11-26T10:04:50.389Z",
+    "findings": 3
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.6310348,
+    "minutes": 2.876516666666667,
+    "at": "2026-11-26T10:07:43.149Z",
+    "findings": 6
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.9721406,
+    "minutes": 4.5363,
+    "at": "2026-11-26T10:12:15.736Z",
+    "findings": 3
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.9261132000000001,
+    "minutes": 4.016033333333334,
+    "at": "2026-11-26T10:16:16.978Z",
+    "findings": 6
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.8302284,
+    "minutes": 3.8710500000000003,
+    "at": "2026-11-26T10:20:09.474Z",
+    "findings": 5
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.7590450000000001,
+    "minutes": 3.561916666666667,
+    "at": "2026-11-26T10:23:43.389Z",
+    "findings": 6
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.6850880000000001,
+    "minutes": 3.2075333333333336,
+    "at": "2026-11-26T10:26:56.163Z",
+    "findings": 5
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.6893583999999999,
+    "minutes": 3.2648333333333337,
+    "at": "2026-11-26T10:30:12.464Z",
+    "findings": 4
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.8344482,
+    "minutes": 4.127183333333333,
+    "at": "2026-11-26T10:34:20.280Z",
+    "findings": 10
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.5881508000000001,
+    "minutes": 2.6074333333333337,
+    "at": "2026-11-26T10:36:57.193Z",
+    "findings": 5
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 0.5979874,
+    "minutes": 2.8133833333333333,
+    "at": "2026-11-26T10:39:46.241Z",
+    "findings": 4
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 0.6570159999999999,
+    "minutes": 2.87575,
+    "at": "2026-11-26T10:42:38.964Z",
+    "findings": 2
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 1.0241612000000002,
+    "minutes": 4.94645,
+    "at": "2026-11-26T10:47:35.960Z",
+    "findings": 4
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 0.9297472,
+    "minutes": 4.287983333333333,
+    "at": "2026-11-26T10:51:53.430Z",
+    "findings": 5
+   },
+   {
+    "n": 28,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/28-claude.md",
+    "costUsd": 0.7207858,
+    "minutes": 3.31745,
+    "at": "2026-11-26T10:55:12.666Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 892,
+ "firstArea": "forge.vite.part2_3"
+}

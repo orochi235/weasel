@@ -1,0 +1,248 @@
+{
+ "run": 297,
+ "area": "forge.vite.watch",
+ "commit": "7386206ee250380efaa1432104e59ae4b66364f6",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T21:38:06.735Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7386206ee250380efaa1432104e59ae4b66364f6",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/watchRecovery.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/watchRecovery.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/watchRecovery.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/watchRecovery.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/watchRecovery.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/watchRecovery.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/watchRecovery.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/watchRecovery.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/watchRecovery.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/watchRecovery.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/typedoc/print.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/typedoc/print.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/typedoc/print.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/typedoc/print.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/typedoc/print.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/watchProbe.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 51527bdb4c (guided)",
+     "sha": "51527bdb4c"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed a18d8b2153 (guided)",
+     "sha": "a18d8b2153"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 1b98d869c2 (guided)",
+     "sha": "1b98d869c2"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed c45001c547 (guided)",
+     "sha": "c45001c547"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed a18d8b2153 (guided)",
+     "sha": "a18d8b2153"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed c2938802b7 (guided)",
+     "sha": "c2938802b7"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 1a66ab7404 (guided)",
+     "sha": "1a66ab7404"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed a18d8b2153 (guided)",
+     "sha": "a18d8b2153"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 00a66de8cc (guided)",
+     "sha": "00a66de8cc"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed a18d8b2153 (guided)",
+     "sha": "a18d8b2153"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 6f8906cda5 (guided)",
+     "sha": "6f8906cda5"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 4f0715e7b9 (guided)",
+     "sha": "4f0715e7b9"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 0b6ec30721 (guided)",
+     "sha": "0b6ec30721"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 0811478c8e (guided)",
+     "sha": "0811478c8e"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 06da6ec729 (guided)",
+     "sha": "06da6ec729"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 5e8fbb7a4f (guided)",
+     "sha": "5e8fbb7a4f"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour297-forge.vite.watch-b1",
+   "verify": {
+    "ok": true,
+    "files": 20,
+    "testFiles": {
+     "failed": 0,
+     "passed": 6254,
+     "total": 6254
+    },
+    "gui": true,
+    "tip": "f158ac9f51844ce68f09a28d36ac831b9f1a01e7"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 21.37035,
+   "guided": true
+  }
+ ]
+}
