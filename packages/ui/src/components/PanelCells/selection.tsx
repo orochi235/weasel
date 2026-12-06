@@ -95,11 +95,15 @@ function sharedRows(rows: readonly PanelRow[], renderers: Record<string, LeafRen
   return out;
 }
 
-/** Each flag a bar fuses into a cell with the flags before it, by the flag that cell is drawn for: the run's first. */
+/**
+ * Each flag a bar fuses into a cell with the flags before it, by the flag that cell is drawn for: the run's first;
+ * and each field of an object leaf on the bar drawn in a row for another, as its popover draws them.
+ */
 function fusedFlags(rows: readonly PanelRow[], renderers: Record<string, LeafRenderer> | undefined): Map<string, string> {
   const out = new Map<string, string>();
   for (const row of rows) {
     if (row.pair !== undefined) fuseFlags(row.leaves.map((item) => ({ key: panelLeafKey(item), path: item.path, leaf: item.leaf })), renderers, out);
+    for (const item of row.leaves) if (item.leaf.kind === 'object') sharedFields(item.leaf as PrefObject, item.path, renderers, out);
   }
   return out;
 }

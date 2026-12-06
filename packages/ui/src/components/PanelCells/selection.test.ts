@@ -40,6 +40,13 @@ describe("panelMarkedPaths over an object leaf's fields", () => {
     expect(marked(schema, ['data.o.t'])).toEqual(['data.o.t']);
     expect(marked(schema, ['data.o.u'])).toEqual(['data.o.t']);
   });
+
+  it("marks a pair of an object leaf's fields drawn in a bar's popover as the row of its first", () => {
+    const schema: PrefSection = { name: 'K', members: {
+      tools: { name: 'Tools', as: 'bar', members: { 'data.o': object('O', { a: num('A', { pair: { with: 'data.o.b' } }), b: num('B') }) } },
+    } };
+    expect(marked(schema, ['data.o.b'])).toEqual(['data.o.a']);
+  });
 });
 
 describe("panelMarkedPaths over an alias of an object leaf", () => {
