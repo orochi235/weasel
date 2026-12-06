@@ -1,0 +1,687 @@
+{
+ "area": "prefs.edit.conditions",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/prefs/src/edit/conditionGroups.ts",
+  "packages/prefs/src/edit/conditionLeaves.ts",
+  "packages/prefs/src/edit/conditionMarks.ts",
+  "packages/prefs/src/edit/conditionRows.ts",
+  "packages/prefs/src/edit/document.ts",
+  "packages/prefs/src/edit/draft.ts",
+  "packages/prefs/src/edit/draftChangedAssets.ts",
+  "packages/prefs/src/edit/folds.ts",
+  "packages/prefs/src/edit/kindAttrTable.ts",
+  "packages/prefs/src/edit/kindSchemas.ts",
+  "packages/prefs/src/edit/layoutEdit.ts",
+  "packages/prefs/src/edit/loose.ts",
+  "packages/prefs/src/edit/nodeOrigins.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2332246,
+   "minutes": 0.26503333333333334,
+   "at": "2026-12-06T11:07:59.829Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.7841790000000001,
+   "minutes": 3.15595,
+   "at": "2026-12-06T11:11:15.982Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.7007006,
+   "minutes": 7.207316666666666,
+   "at": "2026-12-06T11:18:34.957Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5415478,
+   "minutes": 2.3639833333333335,
+   "at": "2026-12-06T11:21:07.883Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6072713999999999,
+   "minutes": 3.037333333333333,
+   "at": "2026-12-06T11:24:18.405Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Draft packing turns an attribute holding any function into a reference to the original, so edits to its serializable fields are lost on reopen",
+   "where": "packages/prefs/src/edit/draft.ts:107",
+   "severity": "medium",
+   "scenario": "A numeric preference with a function-backed custom unit; replace the unit object to edit its suffix while keeping toDisplay and fromDisplay. The new object is not in the source identity map, so the draft saves a reference to the original unit, and reopening restores the old suffix.",
+   "cause": "any nested function marks the whole value as code",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   },
+   "carried": {
+    "area": "prefs.edit",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "size": "design"
+  },
+  {
+   "id": "D2",
+   "claim": "Adding a second bound makes a strict numeric condition impossible",
+   "where": "packages/prefs/src/edit/conditionRows.ts:133 (withBound)",
+   "severity": "medium",
+   "scenario": "Click “and…” on “is above 10” → the editor immediately writes “above 10 and at most 10”, hiding or disabling the affected control at every value. Adding an upper bound should seed a value on the valid side of the existing strict bound.",
+   "size": "function",
+   "cause": "opposite bound seeded at an excluded endpoint",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/prefs-editor/src/PrefConditionEditor/ConditionRow.tsx"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Clearing an enum membership list writes an invalid condition",
+   "where": "packages/prefs/src/edit/conditionRows.ts:118 (withValue)",
+   "severity": "medium",
+   "scenario": "Remove the final selected option in an enum membership comparison → the row writes `in: []`, which the condition checker rejects. The edit needs to retain a valid comparison or prevent clearing the last option.",
+   "fix": [
+    "packages/prefs-editor/src/PrefConditionEditor/ConditionRow.tsx"
+   ],
+   "size": "function",
+   "cause": "empty membership operands accepted by editing",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Typed object fields can contain condition errors that are never reported",
+   "where": "packages/prefs/src/edit/conditionMarks.ts:48 (rowless)",
+   "severity": "medium",
+   "scenario": "Give a list a registered object item type with a field whose `enableIf` reads a removed setting → the store's schema-wide checker finds the missing leaf, but the editor places no mark on the list. The typed item's fields have no tree rows and should be checked under the list's row. A standalone typed object also skips its fields in `walk`.",
+   "size": "function",
+   "cause": "tree visibility used as the boundary of condition validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/edit/schemaTree.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "The condition picker omits a union's discriminator",
+   "where": "packages/prefs/src/edit/conditionLeaves.ts:47 (add)",
+   "severity": "medium",
+   "scenario": "A schema has a union at `shape` with tag `type` and variants `circle` and `square` → the checker accepts `{ path: 'shape.type', is: 'circle' }`, but the editor cannot author that test from the picker and shows pasted instances without enum controls. The picker should expose the discriminator with the same options the checker resolves.",
+   "fix": [
+    "packages/prefs-schema/src/holding.ts"
+   ],
+   "size": "function",
+   "cause": "condition leaf enumeration descends into objects only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Saving a registered list or map with object entries throws",
+   "where": "packages/prefs/src/edit/draft.ts:140 (packNode)",
+   "severity": "high",
+   "scenario": "Register a list type with an untyped object item, instantiate it unchanged, and edit another setting → packing omits the inherited `item` from the typed leaf's overrides, then attempts to assign `children` to `out.item`. Draft packing should preserve the inherited item and save successfully.",
+   "size": "function",
+   "cause": "inherited item assumed present in the packed overrides",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Draft reload reads schema keys as serialization markers",
+   "where": "packages/prefs/src/edit/draft.ts:139 (packNode)",
+   "severity": "high",
+   "scenario": "Add a setting named `$type` or `$data` to a group and reopen the saved draft → the packed children map goes through the generic marker decoder, which replaces it with a fake typed leaf or with the decoded payload, losing or corrupting its settings. Child maps need the same marker escaping as ordinary data.",
+   "size": "function",
+   "cause": "manually packed child maps bypass marker escaping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Invalid saved history can prevent a valid draft from opening",
+   "where": "packages/prefs/src/edit/draft.ts:261 (openDraft)",
+   "severity": "medium",
+   "scenario": "Storage supplies a valid saved schema and `steps: { schemas: {} }` → calling `openDraft` throws before the guarded history decoder runs. It should open the saved schema with no undo or redo stacks.",
+   "size": "function",
+   "cause": "history transformation outside the decoding guard",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A moved action can pick up another action's callback on draft reload",
+   "where": "packages/prefs/src/edit/draft.ts:89 (codeOrigins)",
+   "severity": "medium",
+   "scenario": "Actions A and B share a run callback in the baseline. Move A in the editor and save. A newer baseline changes only B's callback. On reopening, moved A resolves its saved callback through B and now invokes B's new behavior. The saved reference needs to identify A's original attribute.",
+   "size": "design",
+   "cause": "one origin per shared callback identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Changing a color default cannot set its opacity",
+   "where": "packages/prefs/src/edit/kindSchemas.ts:90 (valueAttr)",
+   "severity": "medium",
+   "scenario": "Edit the Default or Auto value of a color preference with Alpha enabled → the generated color control hides opacity, even though the preference accepts transparent colors. The generated attribute needs to carry the leaf's alpha option.",
+   "size": "design",
+   "cause": "alpha omitted from the editable value schema",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Prefs/prefField.tsx",
+    "packages/ui/src/components/Properties/fieldControls.tsx",
+    "packages/ui/src/components/PaintInput/PaintInput.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A layout can gain settings inside an existing object",
+   "where": "packages/prefs/src/edit/layoutEdit.ts:29 (settingsIn)",
+   "severity": "medium",
+   "scenario": "A hand-authored layout already contains an object leaf at `style`. Pass an edit adding a number field to that object → `gainsSetting` returns false because it only sees the existing object path, so `editAsset` accepts a new setting. The layout guard needs to account for the new field.",
+   "size": "function",
+   "cause": "setting enumeration stops at value containers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Moving two layout settings backed by the same leaf object is rejected",
+   "where": "packages/prefs/src/edit/layoutEdit.ts:45 (gainsSetting)",
+   "severity": "low",
+   "scenario": "A hand-authored layout reuses one leaf object under two distinct keys in a group. Rename that group → both settings move, but the first destination consumes their single entry in `carried`, so the second is mistaken for an addition and the edit is refused. Each old occurrence needs its own allowance.",
+   "size": "function",
+   "cause": "identity set collapses multiple occurrences",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Undo leaves dead expanded paths in the live fold state",
+   "where": "packages/prefs/src/edit/folds.ts:29 (openAfterStep)",
+   "severity": "low",
+   "scenario": "Rename an expanded group to a fresh key and undo, then repeat with more fresh keys → each undo preserves the discarded key in the live expanded set. Reusing one of those keys can open a different group and the set grows with the number of discarded keys. Each step should retain only paths foldable in its destination.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/useAssetView.ts"
+   ],
+   "size": "function",
+   "cause": "undo restores open paths without pruning paths that left",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Reused leaf objects lose their separate baseline origins",
+   "where": "packages/prefs/src/edit/nodeOrigins.ts:26 (trackOrigins)",
+   "severity": "medium",
+   "scenario": "Reuse one number leaf object at keys `a` and `b`, then change the key and display name of `b` in separate edits → the changes view reports a removal and an addition instead of a move and name edit. Both original rows need distinct origins even when they share the same object.",
+   "fix": [
+    "packages/prefs/src/edit/schemaExport.ts"
+   ],
+   "size": "design",
+   "cause": "node identity used as an occurrence identifier",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Changing the comparison of an empty enum membership condition writes a value the enum cannot hold",
+   "where": "packages/prefs/src/edit/conditionRows.ts:114 (withComparison)",
+   "severity": "medium",
+   "scenario": "Uncheck all options in an “is one of” comparison on an enum with values a and b, then change the operator to “is.” The row stores an empty string, shows an unselected dropdown, and flags an unknown option even though a and b are available. The comparison should seed a selectable option when there is no previous choice to retain.",
+   "size": "line",
+   "cause": "empty previous selection bypasses the default option",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A valid pasted numeric condition can show a blank comparison picker",
+   "where": "packages/prefs/src/edit/conditionRows.ts:88 (clauseChoices)",
+   "severity": "medium",
+   "scenario": "Paste { path: 'width', above: 2, atLeast: 5 } for a numeric setting. Both comparisons are valid and evaluated. clausesOf draws both controls, but each picker removes both lower-bound options because the other clause is also a lower bound. Each picker should retain its current comparison so the existing condition is readable.",
+   "size": "line",
+   "cause": "filtering alternatives also removes the selected comparison",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A layout cannot pick a group-relative reference to a setting in its dialog",
+   "where": "packages/prefs/src/edit/conditionLeaves.ts:67 (conditionLeaves)",
+   "severity": "low",
+   "scenario": "In a layout group named canvas, write a condition on the dialog's canvas.grid setting. The checker accepts { from: 'group', path: 'grid' } and resolves it through the dialog, but the picker only offers the absolute dialog path. Group-relative options should include the dialog's unshadowed settings beneath the same group path.",
+   "size": "function",
+   "cause": "group-relative choices collected before overlay leaves",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Layout validation rejects moving a setting when another setting takes its old path",
+   "where": "packages/prefs/src/edit/layoutEdit.ts:45 (gainsSetting)",
+   "severity": "low",
+   "scenario": "A hand-authored layout already holds settings a and b. A caller applies a single next tree moving b to c and a to b, keeping both leaf objects. gainsSetting rejects the edit because the old path b is still occupied, so it does not count b's old object as moveable. Both settings already belonged to the layout and the edit should be accepted.",
+   "size": "function",
+   "cause": "path occupancy mistaken for preservation of the original setting",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A number's Default and Auto value controls drop its endless setting",
+   "where": "packages/prefs/src/edit/kindSchemas.ts:85 (valueAttr)",
+   "severity": "medium",
+   "scenario": "Edit the default of a number with max 100, endless 'max', and a valid Infinity default. The synthetic attribute leaf omits endless, so the numeric control rejects the stored Infinity as a usable value and cannot restore it after a finite edit. The same synthetic leaf is used for a numeric Auto value.",
+   "size": "line",
+   "cause": "numeric attribute schema omits endless and infinity presentation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Turning on Clearable for an enum entry keeps its old default instead of resetting it",
+   "where": "packages/prefs/src/edit/kindAttrTable.ts:68 (KIND_ATTRS)",
+   "severity": "medium",
+   "scenario": "Change a list entry's kind to enum, which starts with default `a`, then enable Clearable in Entry attributes. The entry write replaces the outer item's object and bypasses setAttribute's enum check. The entry retains default `a` while its Default row disappears, violating the clearable enum contract.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/AttributesPane.tsx"
+   ],
+   "size": "function",
+   "cause": "independent attribute edit violates dependent default invariant",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An optional custom flag attribute whose control defaults to on cannot be turned off",
+   "where": "packages/prefs/src/edit/kindSchemas.ts:208 (normalizeAttr)",
+   "severity": "medium",
+   "scenario": "A custom kind registers an optional boolean attribute with a control default of true, and a leaf stores true. Toggling it off normalizes false to undefined, so the attribute form falls back to true again. The explicit false must survive the write.",
+   "size": "function",
+   "cause": "false treated as empty regardless of the attribute's default",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Renaming a layout group changes which dialog setting its group-relative tests read",
+   "where": "packages/prefs/src/edit/layoutEdit.ts:7 (renameLayoutKey)",
+   "severity": "medium",
+   "scenario": "A layout group named view contains a node testing `{ from: 'group', path: 'enabled' }` against the dialog's `view.enabled`. Renaming the layout group to display leaves the test relative to the renamed group, so it now reads `display.enabled` or reads nothing. The layout key edit should preserve the condition's pointer to the dialog setting.",
+   "size": "design",
+   "cause": "layout edits preserve relative syntax while changing its resolution context",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Item visibility marks hide invalid group-relative condition paths, so they are never reported",
+   "where": "packages/prefs/src/edit/conditionMarks.ts:27 (conditionProblems)",
+   "severity": "low",
+   "scenario": "A list in group `view` has an item showIf reading `{ from: 'group', path: 'missing' }`. The editor reports only that items cannot be hidden. The checker branch used here drops the group before checking the path, while the store resolves the group first and reports both the ineffective showIf and the missing `view.missing` path.",
+   "fix": [
+    "packages/prefs/src/conditionCheck.ts"
+   ],
+   "size": "line",
+   "cause": "item showIf recheck loses group scope",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Unpacking draft undo snapshots can resolve a reference to an array property instead of a schema node",
+   "where": "packages/prefs/src/edit/draft.ts:219 (unpackSteps)",
+   "severity": "low",
+   "scenario": "A stored history op has `before: \"length\"` or an index pointing to a packed primitive. The lookup returns a number and the decoder accepts it as a schema, allowing the restored undo op to install a value with no schema tree. Invalid history should be dropped while retaining the valid draft.",
+   "size": "function",
+   "cause": "snapshot lookup tests only for undefined",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The condition picker leaves out the declared fields of a union's variants",
+   "where": "packages/prefs/src/edit/conditionLeaves.ts:47 (conditionLeaves)",
+   "severity": "medium",
+   "scenario": "A union pref `shape` has two object variants that both declare a boolean `locked` field. `{ path: 'shape.locked', is: true }` validates and evaluates, but the picker never offers that path and treats an existing test as having no matching leaf. A declared field with the same kind in every variant should be available like an ordinary object field.",
+   "size": "function",
+   "cause": "leaf collection descends through objects only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Moving settings that share a name can swap their baseline origins",
+   "where": "packages/prefs/src/edit/nodeOrigins.ts:40 (follow)",
+   "severity": "medium",
+   "scenario": "Two number prefs have the same displayed name and different keys and defaults. Move both into another group in reverse order. The pairing used to carry origins matches the first old path to the first added name, even when the exact original node object is the other addition. The resulting diff reports the moves against the wrong baseline settings and can report spurious default changes.",
+   "fix": [
+    "packages/prefs/src/edit/schemaExport.ts"
+   ],
+   "size": "function",
+   "cause": "ambiguous name pairing ignores node identity",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "prefs.edit",
+ "carried": {
+  "area": "prefs.edit",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1649284,
+    "minutes": 0.16408333333333333,
+    "at": "2026-11-26T05:19:44.251Z",
+    "findings": 1
+   }
+  ]
+ },
+ "firstArea": "prefs.edit_2",
+ "lines": 1411
+}
