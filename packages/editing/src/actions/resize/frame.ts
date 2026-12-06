@@ -1,10 +1,10 @@
 import { poseFrameOf } from '@weasel-js/geom';
-import { holdInPlace } from './held';
+import { holdInPlace, inWrittenFrames } from './held';
 import type { InvocationCtx } from '@weasel-js/routing';
-import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, insetBox, outsetBox, quantizedPreview } from '@weasel-js/core';
+import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, insetBox, outsetBox, quantizedPreview, framedBounds, type InkExtents } from '@weasel-js/core';
 import type { NodeId, Bounds, GestureReaders, BoundsConstraint, GestureContext, ResizeAnchor, RotatedPose } from '@weasel-js/core';
-import { boundsForRules } from './ruleBounds';
-import { boxFrame } from './boxFrame';
+import { boxFrame, isTurned } from './boxFrame';
+import { landedBox, pastShortfall } from './landed';
 import type { ResizeBox, ResizeFrame, ResizeSession } from './session';
 import { clampToMinSize, clampToMinSizeKeepingAspect } from './behaviors/clampMinSize';
 import { edgeAspect, onDiagonal } from './aspect';
@@ -24,17 +24,35 @@ function computeProposedBounds(
   return movedEdges(ob, anchor, dx, dy);
 }
 
-/** `proposed` as the constraints rewrite it, each seeing the one before's. */
+/** `moved`, its pose box resized from `start`, with each axis the drag took
+ *  through its anchor shortened by the ink on both sides: the ink's anchored
+ *  edge crosses to the far side of the pose, so the dragged ink edge, not the
+ *  pose edge, lands where the pointer does. */
+function acrossAnchor(moved: Bounds, start: Bounds, e: InkExtents, anchor: ResizeAnchor): Bounds {
+  const axis = (at: number, extent: number, from: number, side: ResizeAnchor['x'], ink: number) => {
+    if (side === 'free' || ink === 0 || extent === 0 || Math.sign(extent) === Math.sign(from)) return { at, extent };
+    const next = Math.sign(extent) * Math.max(0, Math.abs(extent) - ink);
+    return { at: side === 'max' ? at + extent - next : at, extent: next };
+  };
+  const x = axis(moved.x, moved.width, start.width, anchor.x, e.left + e.right);
+  const y = axis(moved.y, moved.height, start.height, anchor.y, e.top + e.bottom);
+  return { ...moved, x: x.at, width: x.extent, y: y.at, height: y.extent };
+}
+
+/** `proposed` as the constraints rewrite it, each seeing the one before's in
+ *  the frame `box` is drawn in, as `ctx.origin` and `ctx.current` carry it. */
 function constrain(
   constraints: readonly BoundsConstraint<Bounds>[],
   gctx: GestureContext<Bounds>,
-  anchor: ResizeAnchor,
+  box: Pick<ResizeBox, 'anchor' | 'rotation' | 'transform'>,
   proposed: Bounds,
   aspect: boolean,
 ): Bounds {
+  const { anchor, rotation, transform } = box;
+  const framed = (b: Bounds): Bounds => ({ ...b, ...(rotation ? { rotation } : {}), ...(transform ? { transform } : {}) });
   let bounds = proposed;
   for (const b of constraints) {
-    const r = b.onMove?.(gctx, { pose: bounds, anchor, aspect });
+    const r = b.onMove?.(gctx, { pose: framed(bounds), anchor, aspect });
     if (!r) continue;
     if (r.pose !== undefined) {
       bounds = { x: r.pose.x, y: r.pose.y, width: r.pose.width, height: r.pose.height };
@@ -59,7 +77,27 @@ function leafPose(
   if (sharedBox && poseFrameOf(start) !== null) {
     return remapRotatedLeaf(start as RotatedPose, src, dst);
   }
+  if (sharedBox && isTurned(g, start)) return remapTurnedLeaf(g, start, src, dst);
+  // A lone target collapsed flat has no extent to scale on that axis: it is posed at `dst` afresh,
+  // keeping its rotation, so a handle can reopen it.
+  if (!sharedBox && ((src.width === 0 && dst.width !== 0) || (src.height === 0 && dst.height !== 0))) {
+    const opened = g.fromBounds(dst, start);
+    const rotation = g.getRotation?.(start) ?? 0;
+    return rotation !== 0 && g.withRotation ? g.withRotation(opened, rotation) : opened;
+  }
   return g.remapBounds(start, src, dst);
+}
+
+/** {@link remapRotatedLeaf} for a pose whose rotation only its descriptor
+ *  reads: its unturned box is remapped as a turned rect, and the result written
+ *  back through the descriptor. A skew the scale leaves, which such a pose
+ *  cannot carry, is dropped. */
+function remapTurnedLeaf(g: PoseDescriptor<unknown>, start: unknown, src: Bounds, dst: Bounds): unknown {
+  const rotation = g.getRotation?.(start) ?? 0;
+  const b = g.getBounds(g.withRotation ? g.withRotation(start, 0) : start);
+  const turned = remapRotatedLeaf({ x: b.x, y: b.y, width: b.width, height: b.height, rotation }, src, dst);
+  const next = g.remapBounds(start, b, { x: turned.x, y: turned.y, width: turned.width, height: turned.height });
+  return g.withRotation ? g.withRotation(next, turned.rotation ?? rotation) : next;
 }
 
 /** `pose` shifted so the corner opposite the dragged one stays where the
@@ -88,32 +126,53 @@ function storedPose(
   id: NodeId,
   world: unknown,
 ): unknown {
+  return place.poseFrame.local(id, sceneWorld(place, id, world));
+}
+
+/** A world result for `id` carried into the plane its layer is stored in. */
+function sceneWorld(place: Pick<ResizeSession, 'scene' | 'view' | 'geometryOf'>, id: NodeId, world: unknown): unknown {
   const layer = place.scene.get(id)?.layer;
-  return place.poseFrame.local(
-    id,
-    carryPose(place.geometryOf(id), world, layer === undefined ? null : planeOf(place.view, layer)),
-  );
+  return carryPose(place.geometryOf(id), world, layer === undefined ? null : planeOf(place.view, layer));
 }
 
 /** Every write id's stored pose with the box taken from where the press found
  *  it to `asked`, held to the place's minimum, scaling every axis alike when
  *  `aspect` locks them together, and put on the scene's output grid holding
- *  the anchored side. Each node a written frame holds is re-expressed in its
+ *  the anchored side, at a step no smaller than the minimum. Each node a written frame holds is re-expressed in its
  *  frame's pose, so it stays where it draws. A lone target is also pinned at
  *  the fixed corner, and comes back with its world pose. `proposed` is the box
- *  they were put in. The drag and the command path both resize through it. */
+ *  they landed in. The drag and the command path both resize through it. */
 export function posesInBox(
   place: Pick<ResizeSession, 'scene' | 'poseFrame' | 'view' | 'geometryOf' | 'writeIds' | 'startWorlds' | 'box' | 'sharedBox' | 'minimum' | 'held'>,
   asked: Bounds,
   opts: { aspect?: boolean } = {},
 ): BoxedPoses {
+  let { landed, quantized, clamped } = quantizedInBox(place, asked, opts);
+  // Nearest rounding can take a size the minimum held back under it: ask again past the shortfall
+  // until the grid's step meets the minimum.
+  for (let i = 0; i < 3 && place.minimum; i++) {
+    const grown = pastShortfall(clamped, landed.proposed, place.minimum, place.box.anchor);
+    if (!grown) break;
+    ({ landed, quantized, clamped } = quantizedInBox(place, grown, opts));
+  }
+  return { ...landed, previews: holdInPlace(quantized, place.held, place.poseFrame) };
+}
+
+/** {@link rawPosesInBox} with the poses put on the output grid, and the box read back off them. */
+function quantizedInBox(
+  place: Pick<ResizeSession, 'scene' | 'poseFrame' | 'view' | 'geometryOf' | 'writeIds' | 'startWorlds' | 'box' | 'sharedBox' | 'minimum'>,
+  asked: Bounds,
+  opts: { aspect?: boolean },
+): { landed: BoxedPoses; quantized: Map<NodeId, unknown>; clamped: Bounds } {
   const boxed = rawPosesInBox(place, asked, opts);
   // The output grid is the invariant, so it shapes the poses after the snap and the constraints.
   const quantized = new Map([...boxed.previews].map(([id, pose]) => [id, quantizedPreview(place.scene, id, pose, place.box.anchor)]));
-  return { ...boxed, previews: holdInPlace(quantized, place.held, place.poseFrame) };
+  const landed = [...quantized].every(([id, pose]) => pose === boxed.previews.get(id)) ? boxed : landedBox(place, boxed, quantized);
+  return { landed, quantized, clamped: boxed.proposed };
 }
 
-type BoxedPoses = { previews: Map<NodeId, unknown>; proposed: Bounds; lone?: { id: NodeId; g: PoseDescriptor<unknown>; world: unknown } };
+/** `proposed` is the box the poses landed in, after the minimum and the output grid. */
+export type BoxedPoses = { previews: Map<NodeId, unknown>; proposed: Bounds; lone?: { id: NodeId; g: PoseDescriptor<unknown>; world: unknown } };
 
 /** {@link posesInBox} before the output grid and the held contents. */
 function rawPosesInBox(
@@ -132,13 +191,15 @@ function rawPosesInBox(
   };
 
   if (place.sharedBox) {
+    const worlds = new Map<NodeId, unknown>();
     for (const id of place.writeIds) {
       const next = worldOf(id);
       if (next === undefined) continue;
+      worlds.set(id, sceneWorld(place, id, next));
       const stored = storedPose(place, id, next);
       if (stored !== null) previews.set(id, stored);
     }
-    return { previews, proposed };
+    return { previews: inWrittenFrames(previews, worlds, place.poseFrame), proposed };
   }
 
   const id = place.writeIds[0];
@@ -186,14 +247,17 @@ export function nextFrame(session: ResizeSession, readers: GestureReaders, moveC
   const at = snapped.point;
   // The constraints see the box as drawn; the stroke keeps its width, so the
   // extents come back off what they leave.
-  const moved = computeProposedBounds(box.bounds, box.anchor, at.x - session.startWorld.x, at.y - session.startWorld.y, frame);
+  const moved = acrossAnchor(
+    computeProposedBounds(box.bounds, box.anchor, at.x - session.startWorld.x, at.y - session.startWorld.y, frame),
+    box.bounds, box.extents, box.anchor,
+  );
   const drawn = outsetBox(moved, box.extents);
   const shaped = mods.constrain ? edgeAspect(drawn, drawnStart, box.anchor) : drawn;
-  const constrained = insetBox(constrain(session.constraints, gctx, box.anchor, shaped, mods.constrain), box.extents);
+  const constrained = insetBox(constrain(session.constraints, gctx, box, shaped, mods.constrain), box.extents);
 
   const { previews, proposed, lone } = posesInBox(session, constrained, { aspect: mods.constrain });
   const key = gctx.draggedIds[0]!;
-  const ruled = lone ? boundsForRules(lone.g, lone.world) : proposed;
+  const ruled = lone ? framedBounds(lone.world, lone.g) : proposed;
   gctx.current = new Map<string, Bounds>([[key, outsetBox(ruled, box.extents)]]);
   return { previews, proposed };
 }

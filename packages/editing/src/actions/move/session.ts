@@ -3,7 +3,7 @@ import { operandMethods, nodeDescriptors, poseDescriptorOf, isPaged } from '@wea
 import { isPathEditPart, resolveParams } from '@weasel-js/routing';
 import type { MoveParams, Op, NodeId, Scene, ReparentOnDrop, SwapOnDrop } from '@weasel-js/core';
 import type { PoseDescriptor, PoseComposition, GestureContext, MoveBehavior, CanDropIntoDep, LayoutDep, LayoutDropTargetMode, NodeAtPointDep, DropVerdict, GeometryProjection } from '@weasel-js/core/engine';
-import { gestureReaders, type GestureReaders, childVerdict, commitRunOps, readRunLifecycle, type RunLifecycle, transformFinisher, type TransformFinisher, moveSources, swappable } from '@weasel-js/core';
+import { gestureReaders, type GestureReaders, childVerdict, commitRunOps, readRunLifecycle, runBehaviorStart, type RunLifecycle, transformFinisher, type TransformFinisher, moveSources, swappable } from '@weasel-js/core';
 import { layoutDrop } from './behaviors/layoutDrop';
 import { reparentOnDrop } from './behaviors/reparentOnDrop';
 import { pageDrop } from './behaviors/pageDrop';
@@ -163,7 +163,7 @@ export function beginMove(
     commitRunOps({ scene, applyOps, adapter: through, finish }, lifecycle, ops), operandMethods(selection));
   const readers = gestureReaders(ctx.deps);
   const gestureCtx = buildGestureContext(ctx, scene, ids, startPoses, adapter, readers);
-  for (const b of behaviors) b.onStart?.(gestureCtx);
+  runBehaviorStart(behaviors, gestureCtx);
 
   const outer = outermost(ids, (id) => scene.get(id)?.parent ?? null);
   const verdict = verdictOf(ctx.deps.canDropInto, outer, scene);

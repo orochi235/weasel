@@ -1,11 +1,9 @@
-import { poseLinearOf } from '@weasel-js/geom';
-import { operandMethods, unionAabb, fixedCornerOf, visualBoundsViaDescriptor, type PoseDescriptor } from '@weasel-js/core/engine';
+import { operandMethods, unionAabb, fixedCornerOf, framedBounds, visualBoundsViaDescriptor, type PoseDescriptor } from '@weasel-js/core/engine';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { localToWorld, pointerStateOf, sceneGestureFrames, carryPose, invertPlane, planeOf, shapeSources } from '@weasel-js/core';
 import { moveGestureAdapter } from '../move/gestureAdapter';
 import type { NodeId, Scene, Bounds, GestureReaders, BoundsConstraint, GestureContext, ResizeAnchor } from '@weasel-js/core';
 import type { ResizePolicy, PoseFrame, DrawnBoxes } from '@weasel-js/core/engine';
-import { boundsForRules } from './ruleBounds';
 import { boxFrame } from './boxFrame';
 import type { ResizeBox } from './session';
 import {
@@ -46,7 +44,9 @@ export function captureTargets(
   ids: readonly NodeId[],
   expandIds: (ids: string[]) => string[],
 ): { writeIds: NodeId[]; isGroupPath: boolean } | null {
-  const expanded = shapeSources(scene, expandIds(ids as unknown as string[]));
+  // Each source taken on its own: a resize holds a written frame's contents where they draw, so a
+  // selected node in a selected frame is not carried by it and is written as a member of the box.
+  const expanded = [...new Set(expandIds(ids as unknown as string[]).flatMap((id) => shapeSources(scene, [id])))];
   if (expanded.length === 0) return null;
   const isGroupPath =
     ids.length === 1 && (expanded.length !== 1 || expanded[0] !== (ids[0] as string));
@@ -123,8 +123,7 @@ export function captureBox(
   geometryOf: (id: NodeId) => PoseDescriptor<unknown>,
 ): { box: ResizeBox; ruleOrigin: Bounds } {
   const { leafBounds, drawnBounds } = starts;
-  // Rotation captured only for the single-write-id path; group-resize
-  // takes the AABB-frame (unrotated) path even if leaves have rotation.
+  // A shared box is resized axis-aligned, whatever its members' frames.
   const lone = !isGroupPath && writeIds.length === 1;
   // A shared box's handles sit on the union of what is drawn — a multi-selection's, and a group's,
   // whose pose is `unionOfChildren` — so that is the box its drag resizes.
@@ -132,15 +131,17 @@ export function captureBox(
   const originPose = lone ? starts.startWorlds.get(writeIds[0]) : (bounds as unknown);
   // A lone target is read as its own shape; a shared box is a plain rect.
   const originGeometry = lone ? geometryOf(writeIds[0]) : geometry;
-  const rotation = !isGroupPath ? (originGeometry.getRotation?.(originPose) ?? 0) : 0;
-  const transform = (lone && poseLinearOf(originPose)) || undefined;
+  // A lone target's frame is the one its chrome is drawn in.
+  const framed = lone ? framedBounds(originPose, originGeometry) : null;
+  const rotation = framed?.rotation ?? 0;
+  const transform = framed?.transform;
 
   const fixedLocal = fixedCornerOf(bounds, anchor);
   const fixedWorld = localToWorld(boxFrame({ rotation, transform }, bounds), fixedLocal.x, fixedLocal.y);
   const extents = boxExtents(starts, bounds, lone);
   return {
     box: { bounds, anchor, rotation, transform, fixedWorld, extents },
-    ruleOrigin: outsetBox(boundsForRules(originGeometry, originPose), extents),
+    ruleOrigin: outsetBox(framed ?? bounds, extents),
   };
 }
 

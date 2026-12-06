@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { createResizeAction } from './action';
-import { createScene } from '@weasel-js/core/engine';
+import { createScene, defaultCommitAdapter } from '@weasel-js/core/engine';
+import { resizeSelectionOps } from './replay';
 import { lastTransform, recordTransform, type NodeId } from '@weasel-js/core';
 
 type Pose = { x: number; y: number; width: number; height: number };
@@ -79,5 +80,18 @@ describe('a resize constraint', () => {
     const s = setup([{ onStart: (ctx: { adapter: { getNode(id: string): unknown }; draggedIds: string[] }) => seen.push(ctx.adapter.getNode(ctx.draggedIds[0]!)) }]);
     drag(createResizeAction(), s, 'commit');
     expect(seen).toEqual([s.scene.get(s.a)]);
+  });
+});
+
+describe('a resize through a geometry projection', () => {
+  it('hands the projection the pose it commits beside the data, flip normalized', () => {
+    const scene = createScene<{ kind: string }, 'main', Pose>({ systemLayers: [{ id: 'main' }] });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 100, height: 100 }, data: { kind: 'rect' } });
+    let to: unknown;
+    const geometryProjection = { transform: (node: { data: unknown }, _m: unknown, change: { to: unknown }) => { to = change.to; return node.data; } };
+    const ops = resizeSelectionOps(scene as never, [a], { x: 'min', y: 'min' }, { x: 0, y: 0, width: -0.2, height: 1 }, { geometryProjection }, 'Flip');
+    scene.applyBatch(ops, 'Flip', defaultCommitAdapter(scene));
+    expect(scene.get(a)!.pose).toEqual({ x: -20, y: 0, width: 20, height: 100 });
+    expect(to).toEqual(scene.get(a)!.pose);
   });
 });

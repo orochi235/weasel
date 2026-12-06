@@ -22,9 +22,10 @@ export interface ResizeActionOptions {
  *
  * The dragged corner or edge snaps through the `snap` dep's session before
  * the box is resized, held to the handle's axis, and to the box's diagonal
- * while `snap.constrain` (Shift) is held. The optional `resizePolicy` dep
- * carries the constraints, point snaps, and `expandIds`; absent, the invoker
- * runs no constraints and `ids => ids` expansion.
+ * while `snap.constrain` (Shift) is held; the `snap` dep supplies every snap
+ * target. The optional `resizePolicy` dep carries the constraints and
+ * `expandIds`; absent, the invoker runs no constraints and `ids => ids`
+ * expansion.
  */
 export function createResizeAction(opts: ResizeActionOptions = {}): Action & { requires: string[] } {
   const { commit } = opts;

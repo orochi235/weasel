@@ -1,7 +1,7 @@
 import { rectToRect, type Affine } from '@weasel-js/geom';
 import type { Op, NodeId } from '@weasel-js/core';
 import { defaultCommitAdapter, type GeometryProjection } from '@weasel-js/core/engine';
-import { commitRunOps, reduceBehaviorEnd } from '@weasel-js/core';
+import { commitRunOps, positiveBox, reduceBehaviorEnd } from '@weasel-js/core';
 import type { PoseDescriptor } from '@weasel-js/core/engine';
 import type { ResizeFrame, ResizeSession } from './session';
 import { holdInPlace, type HeldNode } from './held';
@@ -24,23 +24,12 @@ function projectedGeometry(
     sb.x, sb.y, sb.width, sb.height,
     db.x, db.y, db.width, db.height,
   );
-  const dataOp = coreOps.geometryData(projection, { id: node.id, data: node.data, pose: from }, m, next, label);
-  if (!dataOp) return null;
-  // The data absorbed the affine — including any mirror from a
-  // drag past the opposite edge — so the pose must commit as a
-  // normalized AABB. Leaving signed extents on the pose makes
-  // the node unhittable (hit-testing assumes normalized boxes).
-  // Without the seam the signed pose is kept: a bare-AABB pose
-  // is the only carrier of the flip there.
-  if (!(db.width < 0 || db.height < 0)) return { dataOp, pose: next };
-  const nb = {
-    ...db,
-    x: db.width < 0 ? db.x + db.width : db.x,
-    y: db.height < 0 ? db.y + db.height : db.y,
-    width: Math.abs(db.width),
-    height: Math.abs(db.height),
-  };
-  return { dataOp, pose: g.remapBounds(next, db, nb) };
+  // The data absorbs the affine, mirror included, so the pose commits as a
+  // normalized box: hit-testing assumes one. Without the seam the signed pose
+  // is kept, the only carrier of the flip there.
+  const pose = db.width < 0 || db.height < 0 ? g.remapBounds(next, db, positiveBox(db)) : next;
+  const dataOp = coreOps.geometryData(projection, { id: node.id, data: node.data, pose: from }, m, pose, label);
+  return dataOp ? { dataOp, pose } : null;
 }
 
 /** One transform op per write id, `from` the pose stored at press and `to`

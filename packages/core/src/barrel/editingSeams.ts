@@ -77,7 +77,7 @@ export { swappable } from '../interactions/actions/canSwap';
 export { finiteFrame } from '../interactions/actions/finiteFrame';
 export { followerMove } from '../interactions/actions/followerMoves';
 export { sceneGestureFrames } from '../interactions/actions/gestureFrames';
-export { closeRun, commitRunOps, readRunLifecycle, reduceBehaviorEnd, runBehaviorCancel, runBehaviorSettled } from '../interactions/actions/runLifecycle';
+export { closeRun, commitRunOps, readRunLifecycle, reduceBehaviorEnd, runBehaviorCancel, runBehaviorSettled, runBehaviorStart } from '../interactions/actions/runLifecycle';
 export type { ClosingRun, RunLifecycle, OwnEndFields } from '../interactions/actions/runLifecycle';
 export { targetsOf, selectionFromHits } from '../interactions/actions/hitSelection';
 export { translateNodeOps } from '../interactions/actions/moveNodes';

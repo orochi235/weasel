@@ -1,8 +1,8 @@
 import type { PoseLinear } from '@weasel-js/geom';
-import { operandMethods, nodeDescriptors, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxes, createBareSnapSession } from '@weasel-js/core/engine';
+import { operandMethods, nodeDescriptors, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxesIn, createBareSnapSession } from '@weasel-js/core/engine';
 import type { CommitSelectionMethods, GeometryProjection, PoseDescriptor, InkExtents, SnapBegin, SnapSession } from '@weasel-js/core/engine';
 import type { ActionDeps, InvocationCtx } from '@weasel-js/routing';
-import { transformFinisher, type TransformFinisher, gestureReaders, type GestureReaders, readRunLifecycle, type RunLifecycle, localToWorld, outsetBox } from '@weasel-js/core';
+import { transformFinisher, type TransformFinisher, gestureReaders, type GestureReaders, readRunLifecycle, runBehaviorStart, type RunLifecycle, localToWorld, outsetBox } from '@weasel-js/core';
 import type { Op, NodeId, Scene, Bounds, BoundsConstraint, GestureContext, ResizeAnchor, MinSize } from '@weasel-js/core';
 import { buildGestureContext, captureBox, captureStarts, captureTargets, resolvePolicy, type ResizeStarts } from './capture';
 import { derivedBoxOwner } from '../derivedBox';
@@ -74,7 +74,8 @@ export interface ResizeSession {
 export interface ResizeFrame {
   /** Stored-frame pose of every write id the move reached. */
   readonly previews: Map<NodeId, unknown>;
-  /** The box the move resized `ResizeBox.bounds` to; absent before the first move. */
+  /** The box the move resized `ResizeBox.bounds` to, as its poses landed on the
+   *  output grid; absent before the first move. */
   readonly proposed?: Bounds;
 }
 
@@ -113,7 +114,7 @@ export function captureResize(
   // to its node's plane and stored in the node's own parent frame.
   const poseFrame = scenePoseFrame(scene);
   const view = deps.view;
-  const boxes = drawnBoxes({ ...deps, scene }, poseFrame);
+  const boxes = drawnBoxesIn(scene, deps, poseFrame);
   const starts = captureStarts(scene, targets.writeIds, geometryOf, poseFrame, view, boxes);
   if (starts.startPoses.size === 0) return null;
 
@@ -132,7 +133,7 @@ export function captureResize(
       scene,
       writeIds,
       sharedBox,
-      minimum: boxMinimum(scene, writeIds, starts.leafBounds, starts.startWorlds, box.bounds, sharedBox),
+      minimum: boxMinimum(scene, writeIds, starts.leafBounds, starts.startWorlds, box.bounds, sharedBox, geometryOf),
       box,
       startPoses: starts.startPoses,
       startWorlds: starts.startWorlds,
@@ -203,7 +204,7 @@ export function beginResize(
   const startWorld = { x: ctx.drag?.start.x ?? 0, y: ctx.drag?.start.y ?? 0 };
   const readers = gestureReaders(ctx.deps);
   const gestureCtx = buildGestureContext(ctx, scene, ids, ruleOrigin, startWorld, readers);
-  for (const b of constraints) b.onStart?.(gestureCtx);
+  runBehaviorStart(constraints, gestureCtx);
 
   const session: ResizeSession = {
     ...place,

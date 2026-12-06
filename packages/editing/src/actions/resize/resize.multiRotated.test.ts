@@ -3,8 +3,8 @@
  * the union of what is drawn, and a turned member's own axes are not the axes
  * the drag scales.
  */
-import { describe, it } from 'vitest';
-import { createScene } from '@weasel-js/core/engine';
+import { describe, expect, it } from 'vitest';
+import { createScene, type PoseDescriptor } from '@weasel-js/core/engine';
 import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
 import { expectSamePoseForTests as expectSamePose } from '@weasel-js/core/test-seams';
 import type { InvocationCtx } from '@weasel-js/routing';
@@ -54,6 +54,40 @@ describe('resizeAction on a multi-selection with a rotated member', () => {
     // Drawn 40 wide now: its stored height is the horizontal extent. Its
     // right edge, 240 + 20, is where the pointer is.
     expectSamePose(scene.get(T)!.pose as RectPose, { x: 220, y: 30, width: 40, height: 40, rotation: Math.PI / 2 });
+  });
+});
+
+describe('resizeAction on a multi-selection with a member turned through its pose descriptor', () => {
+  type Custom = { left: number; top: number; w: number; h: number; angle: number };
+  const CUSTOM: PoseDescriptor<Custom> = {
+    getBounds: (p) => ({ x: p.left, y: p.top, width: p.w, height: p.h }),
+    getRotation: (p) => p.angle,
+    withRotation: (p, angle) => ({ ...p, angle }),
+    fromBounds: (b, t) => ({ ...t, left: b.x, top: b.y, w: b.width, h: b.height }),
+    remapBounds: (p, s, d) => {
+      const kx = s.width === 0 ? 1 : d.width / s.width;
+      const ky = s.height === 0 ? 1 : d.height / s.height;
+      return { ...p, left: d.x + (p.left - s.x) * kx, top: d.y + (p.top - s.y) * ky, w: p.w * kx, h: p.h * ky };
+    },
+  };
+
+  it('stretches the turned member along the axis it is drawn on', () => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] }) as unknown as Scene<unknown, 'main', Custom>;
+    scene.add({ id: U, kind: 'mark', layer: 'main', data: {}, pose: { left: 0, top: 0, w: 100, h: 100, angle: 0 } });
+    scene.add({ id: T, kind: 'mark', layer: 'main', data: {}, pose: { left: 100, top: 40, w: 40, h: 20, angle: Math.PI / 2 } });
+    const at = (p: { x: number; y: number }) => {
+      const c = ctxAt(scene as never, p);
+      return { ...c, deps: { ...c.deps, poseDescriptor: CUSTOM } } as InvocationCtx;
+    };
+    const invoker = resizeAction.invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('expected ongoing');
+    const handle = invoker.start(at(START), undefined);
+    handle.onMove!(at({ x: 260, y: 100 }));
+    handle.onEnd!(at({ x: 260, y: 100 }), 'commit');
+    const turned = scene.get(T)!.pose as Custom;
+    expect(turned.w).toBeCloseTo(40);
+    expect(turned.h).toBeCloseTo(40);
+    expect(turned.left + turned.w / 2).toBeCloseTo(240);
   });
 });
 
