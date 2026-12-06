@@ -4452,7 +4452,8 @@ Calls the lanes made without a ruling:
 
 - 2026-11-26 (the fixer's call): a `Timeline` key drag torn down by an unmount (its row removed, or the timeline
   itself) sends neither `onInput` nor `onCancel`, since the tracks it began from may no longer be the consumer's.
-  Reverting to them as a canceled drag does, which handed back a removed track, was the alternative.
+  Reverting to them as a canceled drag does, which handed back a removed track, was the alternative. A row the
+  timeline folds away mid-drag is not removed: its drag is canceled as for Escape, preview put back (2026-12-05).
 ## Scour round seven (2026-11-27): core's viewport
 
 - 2026-11-27 (the fixer's call): `useDecayLoop`'s `start` throws a `TypeError` for `viewBounds` with a `boundary` but

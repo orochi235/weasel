@@ -97,7 +97,8 @@ export function useKeyAndSegment(
   return { selection, inspected, segmentSelection: segment?.sel ?? null, selectKey, selectSegment, dropSegment, send, preview: setPreviewed };
 }
 
-/** Which nested rows are open, by `LaneRow.fold`. Folding one drops a key or segment selection on a row under it. */
+/** Which nested rows are open, by `LaneRow.fold`. Folding one drops a key or segment selection on a row under it.
+ *  `foldedAway` says whether a row whose lane is unmounting went with a fold, rather than with its track. */
 export function useFolds(sel: {
   selection: KeySelection | null;
   segmentSelection: KeySelection | null;
@@ -105,6 +106,9 @@ export function useFolds(sel: {
   dropSegment: () => void;
 }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
+  // The rows folded since the last commit: their lanes unmount in it, before this is cleared.
+  const shut = useRef<string[]>([]);
+  useEffect(() => { shut.current = []; });
   const toggle = (row: { fold: string; key: string }): void => {
     const { fold, key } = row;
     const folding = expanded.has(fold);
@@ -114,12 +118,17 @@ export function useFolds(sel: {
       return next;
     });
     if (!folding) return;
-    const under = (s: KeySelection | null): boolean => s !== null && s.trackPath.join('.').startsWith(`${key}.`);
+    shut.current.push(key);
+    const under = (s: KeySelection | null): boolean => s !== null && isUnder(s.trackPath.join('.'), key);
     if (under(sel.selection)) sel.selectKey(null);
     else if (under(sel.segmentSelection)) sel.dropSegment();
   };
-  return { expanded, toggle };
+  const foldedAway = (rowKey: string): boolean => shut.current.some((key) => isUnder(rowKey, key));
+  return { expanded, toggle, foldedAway };
 }
+
+/** Whether the row at dotted path `rowKey` is nested under the row at `key`. */
+const isUnder = (rowKey: string, key: string): boolean => rowKey.startsWith(`${key}.`);
 
 const selectionKey = (sel: KeySelection | null | undefined): string =>
   (sel ? `${sel.trackPath.join('.')}:${sel.keyIndex}` : String(sel));

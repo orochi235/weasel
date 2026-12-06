@@ -81,7 +81,7 @@ export function Timeline(props: TimelineProps): ReactElement {
   const hold = useControlHold(props, { readonlyRole: false });
   const { win, bounds, setWindow } = useTimeWindow(props.window, duration, props.onWindowChange);
   const { selection, inspected, segmentSelection, selectKey, selectSegment, dropSegment, send, preview } = useKeyAndSegment(props.selection, tracks, props.onSelectionChange);
-  const { expanded, toggle } = useFolds({ selection, segmentSelection, selectKey, dropSegment });
+  const { expanded, toggle, foldedAway } = useFolds({ selection, segmentSelection, selectKey, dropSegment });
   const [mode, setMode] = useHeld<'dope' | 'graph'>(props.mode, 'dope', props.onModeChange);
   const pressHold = useKeyEditsHeldByPress();
   const latest = useLatest(tracks);
@@ -170,6 +170,7 @@ export function Timeline(props: TimelineProps): ReactElement {
               limit={duration}
               hold={laneHold}
               onExpandedChange={() => toggle(row)}
+              foldedAway={() => foldedAway(row.key)}
               onSelectionChange={(keyIndex) => selectKey({ trackPath, keyIndex })}
               {...bindLaneEdits(tracks, () => latest.current, trackPath, { onInput, onChange, commit, preview }, props.seedKey)}
               onCancel={props.onCancel}

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { renderWithIcons } from '../../testing/withIcons';
 import type { SampledTrack, TimelineTrack, Track } from '@weasel-js/animator';
 import { Timeline } from './Timeline';
@@ -88,6 +89,26 @@ describe('Timeline key drags torn down by an unmount', () => {
     unmount();
     expect(calls.onInput).not.toHaveBeenCalled();
     expect(calls.onCancel).not.toHaveBeenCalled();
+  });
+});
+
+describe('Timeline key drags on a row folded away mid-drag', () => {
+  it('puts the preview back and reports the cancel', () => {
+    const calls = { onInput: vi.fn(), onChange: vi.fn(), onCancel: vi.fn() };
+    function Echo() {
+      const [tracks, setTracks] = useState(() => nestedAfterKey([50, 200]));
+      return <Timeline {...base} tracks={tracks} {...calls} onInput={(next) => { setTracks(next); calls.onInput(next); }} />;
+    }
+    renderWithIcons(<Echo />);
+    fireEvent.click(screen.getByTestId('timeline-disclosure'));
+    fireEvent.pointerDown(childKeys()[1]!, { clientX: 400, clientY: 10, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 450, clientY: 10 });
+    expect(nestedKeys(calls.onInput.mock.calls.at(-1)![0] as Track[])).toEqual([50, 300]);
+    fireEvent.keyDown(screen.getByTestId('timeline-disclosure'), { key: 'Enter' });
+    fireEvent.pointerUp(document, { clientX: 450, clientY: 10 });
+    expect(nestedKeys(calls.onInput.mock.calls.at(-1)![0] as Track[])).toEqual([50, 200]);
+    expect(calls.onCancel).toHaveBeenCalledTimes(1);
+    expect(calls.onChange).not.toHaveBeenCalled();
   });
 });
 

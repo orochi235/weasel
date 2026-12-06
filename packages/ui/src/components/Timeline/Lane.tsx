@@ -62,6 +62,9 @@ export interface LaneProps {
   onPressEmpty?: () => void;
   /** Default: nothing held. */
   hold?: LaneHold;
+  /** Asked as the lane unmounts mid-drag: true when the timeline folded it away, so the drag is put back and canceled
+   *  as for Escape. Default: an unmounted drag reports nothing. */
+  foldedAway?: () => boolean;
 }
 
 export function Lane(props: LaneProps): ReactElement {
@@ -79,6 +82,7 @@ export function Lane(props: LaneProps): ReactElement {
   const onDragEnd = (i: number, t: number): void => { refocusRef.current = true; onKeyChange(i, t); };
   const { drag, msAt, onKeyPointerDown } = useKeyDrag({
     trackRef, window: win, offset: row.offset, limit, snapTimes, times, onSelect, onKeyInput, onKeyChange: onDragEnd, onRevert: props.onKeyRevert, onCancel: props.onCancel, drags: hold.edits && !graph,
+    revertsOnUnmount: props.foldedAway,
   });
   const pct = (ms: number): string => toPercent(win, ms + row.offset);
   // A drag draws its keys where they were at press, which a consumer echoing the preview back would otherwise re-sort.
