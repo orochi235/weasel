@@ -113,3 +113,11 @@ describe('lines of text written as positioned tspans', () => {
     expect(warnings).toEqual([expect.stringMatching(/<tspan x="10 20 30">/)]);
   });
 });
+
+describe('a stated line count past what a text can hold', () => {
+  it('is read as one line, with a warning', () => {
+    const { node, warnings } = text('<text>A<tspan x="0" dy="20" data-weasel-lines="1000000000">B</tspan></text>');
+    expect(node.text).toBe('A\nB');
+    expect(warnings.some((w) => w.includes('data-weasel-lines'))).toBe(true);
+  });
+});
