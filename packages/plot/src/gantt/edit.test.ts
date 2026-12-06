@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLOT_THEME } from '../theme';
 import { compileGantt } from './compile';
+import { setGanttEndDay, setGanttStartDay } from './edit';
 import { ganttEditor } from './editor';
 import type { GanttData, GanttTask } from './types';
 
@@ -21,5 +22,22 @@ describe('dragging a gantt task', () => {
     const data = chart('YYYY-MM-DD HH:mm', { name: 'a', start: { kind: 'date', date: '2026-01-05 09:15' }, end: { kind: 'duration', amount: 10, unit: 'm' } });
     const { drag, x } = dragOf(data, 0, 'move');
     expect(drag({ x: x(Date.UTC(2026, 0, 5, 9, 16, 10)), y: 0 }).sections[0]!.tasks[0]!.start).toEqual({ kind: 'date', date: '2026-01-05 09:16' });
+  });
+});
+
+describe('gantt date edits', () => {
+  const day = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d);
+
+  it('changes nothing for a date the format writes as text that reads back as another date', () => {
+    const data = chart('YYYYMD', { name: 'a', start: { kind: 'date', date: '202615' }, end: { kind: 'date', date: '2026120' } });
+    expect(setGanttStartDay(data, 0, 0, day(2026, 1, 11))).toBe(data);
+    expect(setGanttEndDay(data, 0, 0, day(2026, 1, 11))).toBe(data);
+    expect(setGanttStartDay(data, 0, 0, day(2026, 1, 6)).sections[0]!.tasks[0]!.start).toEqual({ kind: 'date', date: '202616' });
+    expect(setGanttEndDay(data, 0, 0, day(2026, 11, 2)).sections[0]!.tasks[0]!.end).toEqual({ kind: 'date', date: '2026112' });
+  });
+
+  it('still writes a date past the years its format reads at the last one', () => {
+    const data = chart('YYYY-MM-DD', { name: 'a', start: { kind: 'date', date: '2026-01-05' }, end: { kind: 'duration', amount: 1, unit: 'd' } });
+    expect(setGanttStartDay(data, 0, 0, day(9999, 12, 31) + 5 * 86_400_000).sections[0]!.tasks[0]!.start).toEqual({ kind: 'date', date: '9999-12-31' });
   });
 });

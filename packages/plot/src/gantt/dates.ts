@@ -121,11 +121,37 @@ function yearsOf(parts: readonly Part[]): [number, number] | null {
   return years;
 }
 
+/** `t` held to the years a date in `parts` reads back as. */
+function heldToYears(t: number, parts: readonly Part[]): number {
+  const years = yearsOf(parts);
+  return years === null ? t : Math.min(Math.max(t, utc(years[0], 0, 1)), utc(years[1] + 1, 0, 1) - 1);
+}
+
+/** The first instant after `t`, a date `format` reads back as, with its finest field one more; `Infinity` for a format
+ *  of only literal text. */
+export function nextGanttDate(t: number, format: string): number {
+  const step = stepOf(format);
+  if (step === null) return Infinity;
+  if (typeof step === 'number') return t + step;
+  const d = new Date(t);
+  if (step === 'month') d.setUTCMonth(d.getUTCMonth() + 1);
+  else d.setUTCFullYear(d.getUTCFullYear() + 1);
+  return d.getTime();
+}
+
+/** `t` written in Day.js `format`, held to the years the format reads back; `null` where that text reads back as a
+ *  date other than the one `t` falls in, as when two dates a format writes alike (`YYYYMD`) read as the first. */
+export function exactGanttDate(t: number, format: string): string | null {
+  const text = formatGanttDate(t, format);
+  const held = heldToYears(t, partsOf(format));
+  const back = parseGanttDate(text, format);
+  return back !== null && back <= held && held < nextGanttDate(back, format) ? text : null;
+}
+
 /** `t` written in Day.js `format`, held to the years the format reads back. */
 export function formatGanttDate(t: number, format: string): string {
   const parts = partsOf(format);
-  const years = yearsOf(parts);
-  if (years !== null) t = Math.min(Math.max(t, utc(years[0], 0, 1)), utc(years[1] + 1, 0, 1) - 1);
+  t = heldToYears(t, parts);
   const d = new Date(t);
   const field: Readonly<Record<Token, () => string>> = {
     YYYY: () => pad(d.getUTCFullYear(), 4), YY: () => pad(d.getUTCFullYear() % 100), MM: () => pad(d.getUTCMonth() + 1),
