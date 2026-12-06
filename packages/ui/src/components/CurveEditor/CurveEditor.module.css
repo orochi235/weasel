@@ -56,17 +56,24 @@
 
 .anchor.active {
   fill: var(--curve-anchor-active-fill, var(--curve-line));
-  cursor: grabbing;
 }
 
 .anchor.pinned {
   fill: var(--curve-pinned-fill);
+}
+
+/* An anchor's cursor stays at one class's specificity, so a held plot's cursor wins over each. */
+.anchor:where(.active) {
+  cursor: grabbing;
+}
+
+.anchor:where(.pinned) {
   cursor: default;
 }
 
 /* Caller-set locked anchors share the gray pinned fill but signal
  * "not interactive at all" via the not-allowed cursor. */
-.anchor.locked {
+.anchor:where(.locked) {
   cursor: not-allowed;
 }
 

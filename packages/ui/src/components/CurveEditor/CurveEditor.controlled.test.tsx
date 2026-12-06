@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useState, type ReactElement } from 'react';
 import { fireEvent, render } from '@testing-library/react';
 import { CurveEditor, type ControlPoint } from './CurveEditor';
@@ -12,12 +12,13 @@ const dragMiddle = (x: number, y: number): void => {
   fireEvent.pointerUp(document, { clientX: x, clientY: y, pointerId: 1 });
 };
 
-function Rounding(): ReactElement {
+function Rounding({ onChange }: { onChange?: (next: ControlPoint[]) => void }): ReactElement {
   const [value, setValue] = useState(INITIAL);
   return (
     <CurveEditor
       value={value}
       onInput={(next) => setValue(next.map((p) => ({ ...p, y: Math.round(p.y * 4) / 4 })))}
+      onChange={onChange}
       width={200}
       height={100}
     />
@@ -43,5 +44,14 @@ describe('CurveEditor — value is the source of truth between gestures', () => 
     fireEvent.pointerMove(document, { clientX: 100, clientY: 32, pointerId: 1, buttons: 1 });
     expect(Number(middle().getAttribute('cy'))).toBeCloseTo(32);
     fireEvent.pointerUp(document, { clientX: 100, clientY: 32, pointerId: 1 });
+  });
+
+  it('commits the points the consumer normalized, which it draws once the drag ends', () => {
+    const onChange = vi.fn();
+    render(<Rounding onChange={onChange} />);
+    // y 0.68, which the consumer rounds to 0.75.
+    dragMiddle(100, 32);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0][1]).toEqual({ x: 0.5, y: 0.75 });
   });
 });
