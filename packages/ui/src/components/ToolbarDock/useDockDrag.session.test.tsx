@@ -1,0 +1,126 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, renderHook } from '@testing-library/react';
+import { ToolbarDock } from './ToolbarDock';
+import { useDockDrag } from './useDockDrag';
+import type { ToolbarLayout } from './layout';
+import { bar, bars, docks, handle, installDockGeometry, press, pt, release, scroll, setup, start } from './testing/dockHarness';
+
+installDockGeometry();
+
+const ghost = bar('ghost', { render: () => null });
+
+describe('a drag beside a bar drawn as nothing', () => {
+  it('calls nothing for a drop back in the slot the bar was drawn in', () => {
+    const onChange = setup(start([['file', 'ghost', 'view']]), [...bars, ghost]);
+    press(handle('File'), [50, 15], [[60, 15], [65, 15]]);
+    release([65, 15]);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('the release of a drag', () => {
+  it('drops where the pointer is let go, past the last move', () => {
+    const onChange = setup(start([['file', 'view'], ['shape']]));
+    press(handle('File'), [50, 15], [[60, 15], [190, 15]]);
+    release([150, 45]);
+    expect(onChange.mock.calls[0]![0].docks.top).toEqual([['view'], ['shape', 'file']]);
+  });
+
+  it('drops where it is let go when the release itself crosses the threshold', () => {
+    const onChange = setup(start([['file', 'view', 'shape']]));
+    press(handle('File'), [50, 15], []);
+    release([260, 15]);
+    expect(onChange.mock.calls[0]![0].docks.top).toEqual([['view', 'shape', 'file']]);
+  });
+
+  it('moves the bar in the layout the host has now, keeping a change it made mid-drag', () => {
+    const onChange = vi.fn<(l: ToolbarLayout) => void>();
+    const dock = (layout: ToolbarLayout) => <ToolbarDock docks={docks} bars={bars} layout={layout} movable onLayoutChange={onChange} />;
+    const { rerender } = render(dock(start([['file', 'view', 'shape']])));
+    press(handle('File'), [50, 15], [[60, 15], [160, 15]]);
+    rerender(dock(start([['file', 'view']], [], [['shape']])));
+    release([160, 15]);
+    expect(onChange.mock.calls[0]![0].docks).toEqual({ top: [['view', 'file']], left: [], bottom: [['shape']] });
+  });
+});
+
+describe('a drag while the host changes the dock', () => {
+  it('drops nothing into a dock the host took away mid-drag', () => {
+    const onChange = vi.fn<(l: ToolbarLayout) => void>();
+    const layout = start([['file', 'view']], [['shape']]);
+    const dock = (offered: typeof docks) => <ToolbarDock docks={offered} bars={bars} layout={layout} movable onLayoutChange={onChange} />;
+    const { rerender } = render(dock(docks));
+    press(handle('View'), [150, 15], [[150, 30], [15, 180]]);
+    rerender(dock(docks.filter((d) => d.id !== 'left')));
+    fireEvent.pointerMove(document, pt(15, 185));
+    expect(document.querySelector('[data-dock-drop]')).toBeNull();
+    release([15, 185]);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('a drag when the dock stops being movable', () => {
+  it('ends the drag, and the release moves nothing', () => {
+    const onChange = vi.fn<(l: ToolbarLayout) => void>();
+    const dock = (movable: boolean) => <ToolbarDock docks={docks} bars={bars} layout={start([['file', 'view', 'shape']])} movable={movable} onLayoutChange={onChange} />;
+    const { rerender } = render(dock(true));
+    press(handle('File'), [50, 15], [[60, 15], [260, 15]]);
+    rerender(dock(false));
+    expect(document.querySelector('[data-dock-dragging], [data-dock-drop]')).toBeNull();
+    fireEvent.pointerMove(document, pt(250, 15));
+    release([250, 15]);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('a drag while the docks scroll', () => {
+  it('drops by where the rows are drawn now', () => {
+    const onChange = setup(start([['file', 'view'], ['shape']]));
+    press(handle('File'), [50, 15], [[60, 15]]);
+    scroll.y = 100;
+    fireEvent.pointerMove(document, pt(150, -55));
+    release([150, -55]);
+    expect(onChange.mock.calls[0]![0].docks.top).toEqual([['view'], ['shape', 'file']]);
+  });
+});
+
+describe('a move the host has not taken up', () => {
+  const order = () => Array.from(document.querySelectorAll('[data-dock-bar]'), (el) => el.getAttribute('data-dock-bar'));
+
+  it('stays drawn when the host passes fresh bars with the same layout', () => {
+    const layout = start([['file', 'view', 'shape']]);
+    const dock = (offered: typeof bars) => <ToolbarDock docks={docks} bars={offered} layout={layout} movable onLayoutChange={() => {}} />;
+    const { rerender } = render(dock(bars));
+    press(handle('File'), [50, 15], [[60, 15], [260, 15]]);
+    release([260, 15]);
+    expect(order()).toEqual(['view', 'shape', 'file']);
+    rerender(dock([...bars]));
+    expect(order()).toEqual(['view', 'shape', 'file']);
+    rerender(dock([...bars, bar('pin')]));
+    expect(order()).toEqual(['view', 'shape', 'file', 'pin']);
+  });
+
+  it('gives way to the host’s next layout', () => {
+    const dock = (layout: ToolbarLayout) => <ToolbarDock docks={docks} bars={bars} layout={layout} movable onLayoutChange={() => {}} />;
+    const { rerender } = render(dock(start([['file', 'view', 'shape']])));
+    press(handle('File'), [50, 15], [[60, 15], [260, 15]]);
+    release([260, 15]);
+    rerender(dock(start([['shape', 'file', 'view']])));
+    expect(order()).toEqual(['shape', 'file', 'view']);
+  });
+});
+
+describe('the handlers kept for each bar', () => {
+  // A proxy: a map's size is not in reach, so a bar that comes back getting handlers made afresh shows its old ones
+  // were let go.
+  it('lets a removed bar’s handlers go', () => {
+    const layout = start([['file', 'view']]);
+    const nulls = { current: null };
+    const { result, rerender } = renderHook(({ offered }) => useDockDrag({ root: nulls, layer: nulls, docks, bars: offered, layout, source: layout, onLayoutChange: () => {}, movable: true }), { initialProps: { offered: bars } });
+    const was = result.current.handlers('file');
+    expect(result.current.handlers('file')).toBe(was);
+    rerender({ offered: bars.slice(1) });
+    rerender({ offered: bars });
+    expect(result.current.handlers('file')).not.toBe(was);
+  });
+});

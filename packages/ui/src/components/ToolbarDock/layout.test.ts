@@ -16,6 +16,11 @@ const bar = (id: string, extra: Partial<DockBar> = {}): DockBar => ({
 const place: FloatPlace = { x: 10, y: 20, anchor: null, orientation: 'horizontal' };
 
 describe('resolveLayout', () => {
+  it('places a bar id offered twice once, in the first offer’s home dock', () => {
+    const out = resolveLayout(docks, [bar('tools', { docks: ['top'] }), bar('tools', { docks: ['left'] })], undefined);
+    expect(out.docks).toEqual({ top: [['tools']], left: [] });
+  });
+
   it('puts every bar in its first allowed dock, in bar order, when there is no layout', () => {
     const out = resolveLayout(docks, [bar('a'), bar('b', { docks: ['left'] }), bar('c')], undefined);
     expect(out).toEqual({ docks: { top: [['a', 'c']], left: [['b']] }, floating: {} });
@@ -213,5 +218,10 @@ describe('ids that name Object.prototype members', () => {
   it('moves a bar into a dock the layout has no rows for yet', () => {
     const out = moveBar({ docks: {}, floating: {} }, 'a', { dock: 'toString', row: 0, index: 0 });
     expect(out.docks).toEqual({ toString: [['a']] });
+  });
+
+  it('moves a bar to a fractional row as to the row it falls in', () => {
+    const was: ToolbarLayout = { docks: { top: [['a'], ['b']] }, floating: {} };
+    expect(moveBar(was, 'c', { dock: 'top', row: 0.5, index: 1 }).docks.top).toEqual([['a', 'c'], ['b']]);
   });
 });

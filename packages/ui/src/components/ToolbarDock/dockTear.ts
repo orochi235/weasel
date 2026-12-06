@@ -1,6 +1,6 @@
 import { DEFAULT_INSET } from 'windease';
 import { dragPlacement, floatingItem } from '../FloatingPanel/dragPlacement';
-import { DOCK_BAR, drawnBars, dropAt, locateBar, measureDocks, type DockBox, type DockDropMark, type DockPoint } from './dockDrop';
+import { barElement, drawnBars, dropAt, locateBar, measureDocks, ownElements, type DockBox, type DockDropMark, type DockPoint } from './dockDrop';
 import { canEnter, dockRows, floatOf, homeDock, isVerticalEdge, type BarTarget, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 
 /** How far across its dock row a docked bar is dragged before it lifts off to float, in pixels. */
@@ -32,6 +32,8 @@ export interface DockGrab {
   from: FloatPlace;
   size: { w: number; h: number };
   container: { w: number; h: number };
+  /** Where the dock's root was on screen at the press; every box above is measured as it stood then. */
+  origin: { x: number; y: number };
 }
 
 /** Where a drag would put a bar now: a slot in a dock, a floating place, both for a floating bar over a dock, or neither. */
@@ -39,9 +41,6 @@ export interface DockTearStep {
   drop: { target: BarTarget; mark: DockDropMark | null } | null;
   float: FloatPlace | null;
 }
-
-const barElement = (root: HTMLElement, id: string) =>
-  Array.from(root.querySelectorAll<HTMLElement>(`[${DOCK_BAR}]`)).find((el) => el.getAttribute(DOCK_BAR) === id);
 
 /** Where the bar `id` sits in `layer` now, as a free floating place keeping `orientation`. */
 export function floatHere(root: HTMLElement, layer: HTMLElement, id: string, orientation: FloatPlace['orientation']): FloatPlace {
@@ -69,6 +68,7 @@ export function grabBar(root: HTMLElement, layer: HTMLElement, docks: readonly D
   const orientation = floating?.orientation ?? (row?.vertical ? 'vertical' : 'horizontal');
   const r = barElement(root, bar.id)?.getBoundingClientRect();
   const l = layer.getBoundingClientRect();
+  const o = root.getBoundingClientRect();
   const drawn = drawnBars(root);
   const emptyDocks = docks.filter((d) => canEnter(bar, d) && !dockRows(layout, d.id)?.some((row) => row.some((id) => drawn.has(id)))).map((d) => d.id);
   return {
@@ -80,14 +80,22 @@ export function grabBar(root: HTMLElement, layer: HTMLElement, docks: readonly D
     from: floatHere(root, layer, bar.id, orientation),
     size: { w: r?.width ?? 0, h: r?.height ?? 0 },
     container: { w: l.width, h: l.height },
+    origin: { x: o.left, y: o.top },
   };
 }
 
-/** The strips under `root` that mark empty docks. */
-export function measureEmpties(root: HTMLElement): EmptyBox[] {
-  return Array.from(root.querySelectorAll<HTMLElement>(`[${DOCK_EMPTY}]`), (el) => {
+/** How far the dock's root has moved on screen since `grab` measured it, as when a pane round the dock scrolls. */
+export function scrolledBy(root: HTMLElement, grab: DockGrab): { x: number; y: number } {
+  const r = root.getBoundingClientRect();
+  return { x: r.left - grab.origin.x, y: r.top - grab.origin.y };
+}
+
+/** The strips under `root` that mark empty docks, as they would have stood at `grab`'s press. */
+export function measureEmpties(root: HTMLElement, grab: DockGrab): EmptyBox[] {
+  const by = scrolledBy(root, grab);
+  return ownElements(root, `[${DOCK_EMPTY}]`).map((el) => {
     const { left, top, right, bottom } = el.getBoundingClientRect();
-    return { id: el.getAttribute(DOCK_EMPTY)!, left, top, right, bottom };
+    return { id: el.getAttribute(DOCK_EMPTY)!, left: left - by.x, top: top - by.y, right: right - by.x, bottom: bottom - by.y };
   });
 }
 
@@ -100,10 +108,14 @@ function emptyDropAt(empties: readonly EmptyBox[], p: DockPoint): DockTearStep['
  * One move of a drag that began at `press`. A docked bar that may float lifts once the pointer is more than `TEAR_PX`
  * across from its row, and follows the pointer, keeping where it was held and caught by the corners the way a floating
  * panel is. Within `TEAR_PX` of a dock row it may enter, it drops into the dock again, as a floating bar does; a
- * floating bar keeps following the pointer while it does. `torn` carries the lift from move to move.
+ * floating bar keeps following the pointer while it does. `torn` carries the lift from move to move. Only `docks`,
+ * those on offer now, take a drop: one the host took away since the press takes none.
  */
-export function tearStep(grab: DockGrab, bar: DockBar, press: DockPoint, p: DockPoint, torn: { now: boolean }): DockTearStep {
-  const drop = dropAt(grab.boxes, bar, p, bar.float ? TEAR_PX : 0) ?? emptyDropAt(grab.empties ?? [], p);
+export function tearStep(grab: DockGrab, bar: DockBar, press: DockPoint, p: DockPoint, torn: { now: boolean }, docks: readonly DockSpec[]): DockTearStep {
+  const offered = (id: string) => docks.some((d) => d.id === id);
+  const boxes = grab.boxes.filter((d) => offered(d.id));
+  const empties = (grab.empties ?? []).filter((e) => offered(e.id));
+  const drop = dropAt(boxes, bar, p, bar.float ? TEAR_PX : 0) ?? emptyDropAt(empties, p);
   const row = grab.row;
   if (bar.float && row && !torn.now) {
     const cross = row.vertical ? p.clientX : p.clientY;

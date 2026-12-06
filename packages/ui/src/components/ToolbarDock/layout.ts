@@ -12,6 +12,11 @@ export interface DockSpec {
   edge: DockEdge;
   /** A class for the dock's own element, holding its rows: the host's hook for styling one dock. */
   className?: string;
+  /**
+   * The dock's name in what a keyboard move announces. Unset, it is named by its edge, "top dock", and by its place
+   * among the docks on that edge, "top dock 2", where it shares one.
+   */
+  label?: string;
 }
 
 /**
@@ -140,6 +145,7 @@ export function resolveLayout(
 
   for (const bar of bars) {
     if (placed.has(bar.id)) continue;
+    placed.add(bar.id);
     const home = homeDock(docks, bar);
     if (home) {
       const rows = dockRows(out, home.id)!;
@@ -161,8 +167,8 @@ export function homeDock(docks: readonly DockSpec[], bar: DockBar): DockSpec | u
   return undefined;
 }
 
-/** Takes a bar out of wherever it sits and places it at `to`, among its row's end bars with `end`. Does not check
- *  permissions. */
+/** Takes a bar out of wherever it sits and places it at `to`, among its row's end bars with `end`. A fractional row
+ *  is the row it falls in. Does not check permissions. */
 export function moveBar(layout: ToolbarLayout, barId: string, to: BarTarget): ToolbarLayout {
   const rowsOf = (rows: string[][]) => rows.map((r) => r.filter((id) => id !== barId));
   const out: ToolbarLayout = { docks: {}, floating: {} };
@@ -174,7 +180,7 @@ export function moveBar(layout: ToolbarLayout, barId: string, to: BarTarget): To
   } else {
     if (!dockRows(out, to.dock)) setOwn(out.docks, to.dock, []);
     const rows = dockRows(out, to.dock)!;
-    const row = Math.max(0, to.row);
+    const row = Math.max(0, Math.floor(to.row) || 0);
     if (to.newRow) rows.splice(row, 0, [barId]);
     else if (row >= rows.length) rows.push([barId]);
     else rows[row].splice(Math.max(0, to.index), 0, barId);

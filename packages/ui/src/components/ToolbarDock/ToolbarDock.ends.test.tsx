@@ -67,7 +67,7 @@ describe('a row’s far end', () => {
       const ended = press(layout, 'b', 'ArrowRight')!;
       expect(ended.docks.top![0]).toEqual(['a', 'b', 'c']);
       expect(ended.atEnd).toEqual(['b', 'c']);
-      expect(placeWords(ended, docks, bar('b'))).toBe('B toolbar, row 1, position 2 of 3, at the end');
+      expect(placeWords(ended, docks, bar('b'))).toBe('B toolbar, top dock, row 1, position 2 of 3, at the end');
       const back = press(ended, 'b', 'ArrowLeft')!;
       expect(back.atEnd).toEqual(['c']);
     });

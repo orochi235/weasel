@@ -1,10 +1,10 @@
-import { memo, useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { getOwn, isDev } from '@weasel-js/registry';
 import type { BarOrientation } from '../Bar';
 import { useBarHosts } from './barHosts';
 import { DockBarContext } from './dockContext';
-import { DOCK_BAR, DOCK_END } from './dockDrop';
+import { DOCK_BAR, DOCK_END, DOCK_ROOT } from './dockDrop';
 import { FloatingLayer, floatPlaces } from './floatingLayer';
 import { dockRows, homeDock, isAtEnd, isVerticalEdge, resolveLayout, type DockBar, type DockEdge, type DockSpec, type ToolbarLayout } from './layout';
 import { useDockDrag, type DockDrag, type DockDragView } from './useDockDrag';
@@ -32,18 +32,20 @@ export interface ToolbarDockProps {
 
 const EDGES: readonly DockEdge[] = ['top', 'left', 'right', 'bottom'];
 
-/** Each bar warned of, by what it was warned against: its own docks and the docks on offer. */
-const warnedNowhere = new Map<string, string>();
-
-/** Warn once per bar, its docks and the docks on offer, in dev, of a bar that can enter none of `docks` and may not float. */
-function warnNowhere(docks: readonly DockSpec[], bars: readonly DockBar[]): void {
+/**
+ * Warn once per bar, its docks and the docks on offer, in dev, of a bar that can enter none of `docks` and may not
+ * float. `warned` holds each bar warned of, by what it was warned against, and lets go of bars no longer in `bars`.
+ */
+function warnNowhere(warned: Map<string, string>, docks: readonly DockSpec[], bars: readonly DockBar[]): void {
   if (!isDev()) return;
+  const ids = new Set(bars.map((b) => b.id));
+  for (const id of warned.keys()) if (!ids.has(id)) warned.delete(id);
   for (const bar of bars) {
     if (bar.float || homeDock(docks, bar)) continue;
     const offered = docks.map((d) => `"${d.id}" (${d.edge})`).join(', ') || 'none';
     const key = `${bar.docks.join('\0')}\0\0${offered}`;
-    if (warnedNowhere.get(bar.id) === key) continue;
-    warnedNowhere.set(bar.id, key);
+    if (warned.get(bar.id) === key) continue;
+    warned.set(bar.id, key);
     console.warn(`weasel: ToolbarDock bar "${bar.id}" lists docks ${JSON.stringify(bar.docks)}, but none of them is a dock it may enter, and it may not float, so it is never drawn. The docks on offer are ${offered}; a left or right dock takes only a bar with \`vertical\`. Fix its \`docks\`, or give it \`vertical\` or \`float\`.`);
   }
 }
@@ -70,14 +72,13 @@ function warnNowhere(docks: readonly DockSpec[], bars: readonly DockBar[]): void
  * dropped near.
  */
 export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = false, className, children }: ToolbarDockProps) {
-  const resolved = useMemo(() => {
-    warnNowhere(docks, bars);
-    return resolveLayout(docks, bars, layout);
-  }, [docks, bars, layout]);
+  const resolved = useMemo(() => resolveLayout(docks, bars, layout), [docks, bars, layout]);
+  const warned = useRef(new Map<string, string>());
+  useEffect(() => warnNowhere(warned.current, docks, bars), [docks, bars]);
   const byId = useMemo(() => new Map(bars.map((b) => [b.id, b])), [bars]);
   const root = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
-  const move = useDockDrag({ root, layer, docks, bars, layout: resolved, onLayoutChange });
+  const move = useDockDrag({ root, layer, docks, bars, layout: resolved, source: layout, onLayoutChange, movable });
   const { view, layout: shown } = move;
   const empties = view ? docks.filter((d) => view.empties.includes(d.id)) : [];
 
@@ -88,7 +89,7 @@ export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = fal
   const setLeast = useCallback((id: string, px: number | undefined) => setLeasts((prev) => (getOwn(prev, id) === px ? prev : withLeast(prev, id, px))), []);
 
   return (
-    <div ref={root} className={[s.root, className].filter(Boolean).join(' ')}>
+    <div ref={root} className={[s.root, className].filter(Boolean).join(' ')} {...{ [DOCK_ROOT]: '' }}>
       {movable && <span aria-live="polite" aria-atomic="true" data-dock-announce="" className={s.status}>{move.announcement}</span>}
       {EDGES.map((edge) => {
         const filled = docks.filter((d) => d.edge === edge && (dockRows(shown, d.id)?.length ?? 0) > 0);
@@ -125,8 +126,8 @@ export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = fal
       })}
       <div className={s.main}>{children}</div>
       <FloatingLayer layerRef={layer} layout={shown} view={view} empties={empties} drawn={drawn} attach={hosts.attach} />
-      {/* Last, so each bar's own effects run once its slot has taken it in. */}
-      {[...at].map(([id, orientation]) => {
+      {/* Last, so each bar's own effects run once its slot has taken it in. Only on the client, so hydration matches. */}
+      {hosts.live && [...at].map(([id, orientation]) => {
         // A held move or a drag in progress may still place a bar the host has since taken away.
         const bar = byId.get(id);
         return bar && createPortal(<DockedBar bar={bar} orientation={orientation} movable={movable} handlers={move.handlers} setLeast={setLeast} />, hosts.host(id), id);

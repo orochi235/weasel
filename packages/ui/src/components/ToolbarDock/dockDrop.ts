@@ -11,6 +11,18 @@ export const DOCK_HOST = 'data-dock-host';
 /** Marks a dock's slot whose bar sits at the far end of its row. */
 export const DOCK_END = 'data-dock-end';
 
+/** Marks a ToolbarDock's own element, so one nested in another's workspace keeps its marks to itself. */
+export const DOCK_ROOT = 'data-toolbar-dock';
+
+/** The elements under `root` matching `selector` that belong to its own dock, not to one nested in its workspace. */
+export function ownElements<E extends Element = HTMLElement>(root: HTMLElement, selector: string): E[] {
+  return Array.from(root.querySelectorAll<E>(selector)).filter((el) => el.closest(`[${DOCK_ROOT}]`) === root);
+}
+
+/** The element the dock under `root` draws round bar `id`, docked or floating. */
+export const barElement = (root: HTMLElement, id: string): HTMLElement | undefined =>
+  ownElements(root, `[${DOCK_BAR}]`).find((el) => el.getAttribute(DOCK_BAR) === id);
+
 /**
  * Where a drag would drop a bar: beside a bar in a row, as a new row at `row` of `dock`, or against the start or the
  * far end of a row with no bars at that end.
@@ -55,9 +67,20 @@ const isDrawn = (slot: Element): boolean => {
   return inner !== null && !(inner instanceof Element && inner.hasAttribute(DOCK_HOST) && inner.firstChild === null);
 };
 
+/**
+ * Whether bar `id` sits in a line drawn right to left, read as a drag reads it: from its row, or from a side dock's
+ * own element. Null for a bar in no dock row.
+ */
+export function isRtlAt(root: HTMLElement, id: string): boolean | null {
+  const slot = barElement(root, id);
+  const edge = slot?.closest('[data-dock-edge]')?.getAttribute('data-dock-edge') as DockEdge | null | undefined;
+  const line = slot?.closest(isVerticalEdge(edge ?? undefined) ? '[data-dock]' : '[data-dock-row]');
+  return line ? getComputedStyle(line).direction === 'rtl' : null;
+}
+
 /** The ids of the bars under `root` that draw something. */
 export function drawnBars(root: HTMLElement): Set<string> {
-  return new Set(Array.from(root.querySelectorAll(`[${DOCK_BAR}]`)).filter(isDrawn).map((el) => el.getAttribute(DOCK_BAR)!));
+  return new Set(ownElements(root, `[${DOCK_BAR}]`).filter(isDrawn).map((el) => el.getAttribute(DOCK_BAR)!));
 }
 
 /** `layout` with only the bars in `drawn`, and `barId`, left in its rows; rows left empty stay, so row indices hold. */
@@ -69,20 +92,26 @@ export function drawnLayout(layout: ToolbarLayout, drawn: ReadonlySet<string>, b
 
 /**
  * `to`, a slot counted among the drawn bars of its row, as a slot among all of them: before the drawn bar it names,
- * or after the last drawn bar, so bars drawn as nothing keep their places.
+ * or after the last drawn bar, so bars drawn as nothing keep their places. A bar sent to the gap between drawn bars
+ * it already sits in keeps its place there.
  */
 export function spreadTarget(layout: ToolbarLayout, barId: string, to: BarTarget, drawn: ReadonlySet<string>): BarTarget {
   if ('float' in to || to.newRow) return to;
-  const row = (dockRows(layout, to.dock)?.[to.row] ?? []).filter((id) => id !== barId);
+  const full = dockRows(layout, to.dock)?.[to.row] ?? [];
+  const row = full.filter((id) => id !== barId);
   const shown = row.filter((id) => drawn.has(id));
   if (!shown.length) return to;
   const beside = shown[to.index];
-  return { ...to, index: beside === undefined ? row.indexOf(shown.at(-1)!) + 1 : row.indexOf(beside) };
+  const after = to.index > 0 ? row.indexOf(shown[to.index - 1]!) + 1 : 0;
+  const before = beside === undefined ? row.length : row.indexOf(beside);
+  const own = full.indexOf(barId);
+  if (own >= after && own <= before) return { ...to, index: own };
+  return { ...to, index: beside === undefined ? row.indexOf(shown.at(-1)!) + 1 : before };
 }
 
 /** The boxes of every dock drawn under `root`, and of its rows and bars. */
 export function measureDocks(root: HTMLElement, docks: readonly DockSpec[]): DockBox[] {
-  return Array.from(root.querySelectorAll<HTMLElement>('[data-dock]'), (el) => {
+  return ownElements(root, '[data-dock]').map((el) => {
     const id = el.getAttribute('data-dock')!;
     const edge = docks.find((d) => d.id === id)?.edge ?? 'top';
     const vertical = isVerticalEdge(edge);
@@ -192,8 +221,9 @@ const keysFor = (edge: DockEdge | undefined, rtl: boolean) => {
  * of the row's start bars on, or the first of its end bars back, across the gap to the other end; for Up and Down the
  * previous or next row of its dock at the same place in the same end, and past its dock's first or last row the
  * previous or next dock it may enter: after the start bars of that dock's last row going back, of its first row going
- * on. A left or right dock turns this a quarter: Up and Down move along the column, Left and Right across columns and
- * docks. With `rtl`, Left and Right swap, following the rows and columns as they are drawn. Null where it has nowhere to go.
+ * on. `layout` holds only drawn bars, so a row left empty is passed over, as it takes no room. A left or right dock
+ * turns this a quarter: Up and Down move along the column, Left and Right across columns and docks. With `rtl`, Left
+ * and Right swap, following the rows and columns as they are drawn. Null where it has nowhere to go.
  */
 export function keyTarget(layout: ToolbarLayout, docks: readonly DockSpec[], bar: DockBar, key: string, rtl = false): BarTarget | null {
   const at = locateBar(layout, bar.id);
@@ -202,19 +232,22 @@ export function keyTarget(layout: ToolbarLayout, docks: readonly DockSpec[], bar
   const [alongBack, alongOn, acrossBack] = keysFor(docks.find((d) => d.id === at.dock)?.edge, rtl);
   if (key === alongBack || key === alongOn) return alongTarget(layout, at, key === alongOn);
   const step = key === acrossBack ? -1 : 1;
-  const row = rows[at.row + step];
+  let to = at.row + step;
+  while (rows[to]?.length === 0) to += step;
+  const row = rows[to];
   if (row) {
     const starts = startCount(layout, row);
     const index = at.end
       ? starts + Math.min(at.index - startCount(layout, rows[at.row]!), row.length - starts)
       : Math.min(at.index, starts);
-    return { dock: at.dock, row: at.row + step, index, ...(at.end ? { end: true } : {}) };
+    return { dock: at.dock, row: to, index, ...(at.end ? { end: true } : {}) };
   }
   const allowed = docks.filter((d) => canEnter(bar, d)).map((d) => d.id);
   const dock = allowed[allowed.indexOf(at.dock) + step];
   if (dock === undefined) return null;
   const into = dockRows(layout, dock) ?? [];
-  const entry = step < 0 ? Math.max(0, into.length - 1) : 0;
+  const drawnRows = into.flatMap((r, i) => (r.length ? [i] : []));
+  const entry = (step < 0 ? drawnRows.at(-1) : drawnRows[0]) ?? (step < 0 ? Math.max(0, into.length - 1) : 0);
   return { dock, row: entry, index: into[entry] ? startCount(layout, into[entry]) : 0 };
 }
 
@@ -238,10 +271,18 @@ export function placeWords(layout: ToolbarLayout, docks: readonly DockSpec[], ba
   const at = locateBar(layout, bar.id);
   if (!at) return '';
   const name = state ? `${bar.label} toolbar ${state}` : `${bar.label} toolbar`;
-  const line = isVerticalEdge(docks.find((d) => d.id === at.dock)?.edge) ? 'column' : 'row';
+  const spec = docks.find((d) => d.id === at.dock);
+  const line = isVerticalEdge(spec?.edge) ? 'column' : 'row';
   const rows = dockRows(layout, at.dock)!;
   // `layout` holds only drawn bars, so a row left empty draws nothing and is not counted.
   const shown = rows.slice(0, at.row).filter((r) => r.length > 0).length;
-  const where = `${name}, ${line} ${shown + 1}, position ${at.index + 1} of ${rows[at.row]!.length}`;
+  const where = `${name}, ${spec ? dockName(docks, spec) : at.dock}, ${line} ${shown + 1}, position ${at.index + 1} of ${rows[at.row]!.length}`;
   return at.end ? `${where}, at the end` : where;
+}
+
+/** `dock`'s name as announced: its label, or its edge and, where it shares that edge, its place among those docks. */
+function dockName(docks: readonly DockSpec[], dock: DockSpec): string {
+  if (dock.label) return dock.label;
+  const peers = docks.filter((d) => d.edge === dock.edge);
+  return peers.length > 1 ? `${dock.edge} dock ${peers.indexOf(dock) + 1}` : `${dock.edge} dock`;
 }

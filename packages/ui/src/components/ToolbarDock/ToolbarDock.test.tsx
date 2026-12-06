@@ -129,4 +129,14 @@ describe('ToolbarDock', () => {
     expect(warn.mock.calls[1]![0]).toContain('The docks on offer are "bottom" (bottom)');
     warn.mockRestore();
   });
+
+  // A proxy: the record of warnings is out of reach, so a dock mounted afresh warning again shows the last one let it go.
+  it('keeps no record of a warning once its dock unmounts', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const gone: DockBar = { ...bar('gone', 'Gone'), docks: ['nowhere'] };
+    render(<ToolbarDock docks={docks} bars={[gone]} layout={layout} />).unmount();
+    render(<ToolbarDock docks={docks} bars={[gone]} layout={layout} />);
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
 });
