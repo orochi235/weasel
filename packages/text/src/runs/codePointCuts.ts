@@ -35,7 +35,9 @@ interface PairRun { text: string; srcMap?: RunSourceMap; sizeMap?: readonly numb
 /**
  * `runs` with every surrogate pair a run boundary splits moved whole into the
  * run holding its high surrogate, which styles it. The same array when none is
- * split; otherwise a copy of the same length, each moved run a new object.
+ * split; otherwise a copy of the same length, each moved run a new object. The
+ * moved character's source span takes the low half's and any empty run's
+ * between, so source offsets keep their order.
  */
 export function rejoinSplitPairs<T extends PairRun>(runs: readonly T[]): readonly T[] {
   let out: T[] | null = null;
@@ -46,35 +48,72 @@ export function rejoinSplitPairs<T extends PairRun>(runs: readonly T[]): readonl
     while (j < runs.length && (out ?? runs)[j].text.length === 0) j++;
     if (j === runs.length) continue;
     const b = (out ?? runs)[j];
-    if (!isLow(b.text.charCodeAt(0)) || (b.srcMap && b.srcMap.ends[0] !== 1)) continue;
+    if (!isLow(b.text.charCodeAt(0))) continue;
+    const lowSource = leadingSource(b);
+    if (lowSource === null) continue;
     out ??= runs.slice();
-    out[i] = withUnit(a, b.text[0]);
-    out[j] = withoutFirst(b);
+    let skipped = 0;
+    for (let k = i + 1; k < j; k++) {
+      skipped += sourceLength(out[k]);
+      out[k] = withNoSource(out[k]);
+    }
+    out[i] = withUnit(a, b.text[0], skipped + lowSource);
+    out[j] = withoutFirst(b, lowSource);
   }
   return out ?? runs;
 }
 
-function withUnit<T extends PairRun>(a: T, low: string): T {
+const sourceLength = (r: PairRun): number => r.srcMap?.length ?? r.text.length;
+
+/** How many source units `b`'s first drawn unit alone came from, or null when
+ *  that span opens late or is shared with the unit after it. */
+function leadingSource(b: PairRun): number | null {
+  if (!b.srcMap) return 1;
+  const { starts, ends } = b.srcMap;
+  if (starts[0] !== 0) return null;
+  if (b.text.length > 1 && starts[1] < ends[0]) return null;
+  return ends[0];
+}
+
+/** An empty run whose dropped source moved into the character before it. */
+function withNoSource<T extends PairRun>(r: T): T {
+  return r.srcMap && r.srcMap.length > 0 ? { ...r, srcMap: { length: 0, starts: [], ends: [] } } : r;
+}
+
+/** Unit-per-unit map of `text`, each code point's units sharing its span. */
+function identityMap(text: string): RunSourceMap {
+  const starts: number[] = [], ends: number[] = [];
+  for (let at = 0; at < text.length;) {
+    const len = isHigh(text.charCodeAt(at)) && isLow(text.charCodeAt(at + 1)) ? 2 : 1;
+    for (let k = 0; k < len; k++) { starts.push(at); ends.push(at + len); }
+    at += len;
+  }
+  return { length: text.length, starts, ends };
+}
+
+function withUnit<T extends PairRun>(a: T, low: string, source: number): T {
   const next: T = { ...a, text: a.text + low };
   const last = a.text.length - 1;
   if (a.sizeMap) next.sizeMap = [...a.sizeMap, a.sizeMap[last]];
-  if (a.srcMap) {
-    const { length, starts, ends } = a.srcMap;
-    next.srcMap = {
-      length: length + 1,
-      starts: [...starts, starts[last]],
-      ends: [...ends.slice(0, last), length + 1, length + 1],
-    };
+  const map = a.srcMap ?? (source === 1 ? undefined : identityMap(a.text));
+  if (map) {
+    const { length, starts, ends } = map;
+    const end = length + source;
+    next.srcMap = { length: end, starts: [...starts, starts[last]], ends: [...ends.slice(0, last), end, end] };
   }
   return next;
 }
 
-function withoutFirst<T extends PairRun>(b: T): T {
+function withoutFirst<T extends PairRun>(b: T, source: number): T {
   const next: T = { ...b, text: b.text.slice(1) };
   if (b.sizeMap) next.sizeMap = b.sizeMap.slice(1);
   if (b.srcMap) {
     const { length, starts, ends } = b.srcMap;
-    next.srcMap = { length: length - 1, starts: starts.slice(1).map((s) => s - 1), ends: ends.slice(1).map((e) => e - 1) };
+    next.srcMap = {
+      length: length - source,
+      starts: starts.slice(1).map((s) => s - source),
+      ends: ends.slice(1).map((e) => e - source),
+    };
   }
   return next;
 }
