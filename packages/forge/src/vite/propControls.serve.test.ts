@@ -34,6 +34,7 @@ describe('propControls serving', () => {
     const reloadModule = vi.fn(async () => {});
     hook(plugin.configureServer).call(undefined, {
       environments: { client: { moduleGraph: { getModuleById: (id: string) => ({ id }) }, reloadModule } },
+      watcher: { on() {} },
       config: { logger: { error() {} } },
     });
     const addWatchFile = vi.fn();
