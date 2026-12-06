@@ -63,6 +63,17 @@ describe('storiesOf', () => {
     for (const args of seen) expect(Object.keys(args)).toEqual(['size']);
   });
 
+  it("gives a story's context the id forge gives it", () => {
+    const ids: unknown[] = [];
+    const draw = (_: Ctx, ctx: Ctx) => (ids.push(ctx.id), null);
+    const stories = [
+      ...storiesOf({ default: { title: 'UI/Button' }, Primary: { render: draw }, withIcon2: { render: draw } }),
+      ...storiesOf({ default: { title: 'UI/Button', id: 'kit-button' }, Primary: { render: draw } }),
+    ];
+    for (const [, story] of stories) render(createElement(story));
+    expect(ids).toEqual(['ui-button--primary', 'ui-button--with-icon-2', 'kit-button--primary']);
+  });
+
   describe('parameters', () => {
     const parametersOf = (meta: Ctx, story: Ctx): Ctx => {
       let seen: Ctx = {};

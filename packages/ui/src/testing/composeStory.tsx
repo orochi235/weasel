@@ -1,5 +1,6 @@
 import { createElement, useState, type ComponentType, type ReactNode } from 'react';
 import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
+import { storyId, storyName } from './storyIds';
 
 // A story module's stories as components a test can render outside forge: a CSF story on its args, a native one on
 // its config's defaults. What only forge's frame provides (`useArgs`, a timeline's playhead) is not here.
@@ -11,6 +12,7 @@ interface Csf {
   name?: string;
   storyName?: string;
   title?: string;
+  id?: string;
   args?: Ctx;
   parameters?: Ctx;
   globals?: Ctx;
@@ -48,18 +50,6 @@ function combine(...sources: (Ctx | undefined)[]): Ctx {
   return out;
 }
 
-/** forge's `storyNameFromExport`: `primaryButton_2` reads "Primary Button 2". */
-const storyName = (exportName: string): string =>
-  exportName
-    .replace(/[_.-]/g, ' ')
-    .replace(/([^\n])([A-Z])([a-z])/g, '$1 $2$3')
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/([a-z])([0-9])/gi, '$1 $2')
-    .replace(/([0-9])([a-z])/gi, '$1 $2')
-    .replace(/(\s|^)(\w)/g, (_, a: string, b: string) => `${a}${b.toUpperCase()}`)
-    .replace(/ +/g, ' ')
-    .trim();
-
 /** Storybook's `deleteUndefined`, which forge applies to a story's args. */
 const withoutUndefined = (args: Ctx): Ctx => Object.fromEntries(Object.entries(args).filter(([, value]) => value !== undefined));
 
@@ -71,7 +61,7 @@ function csf(meta: Csf, spec: Csf, exportName: string): ComponentType | null {
   const name = spec.name || spec.storyName || storyName(exportName);
   const globals = { ...meta.globals, ...spec.globals };
   const parameters = combine(meta.parameters, spec.parameters);
-  const ctx = { args, globals, parameters, title: meta.title ?? '', name, id: exportName, viewMode: 'story' };
+  const ctx = { args, globals, parameters, title: meta.title ?? '', name, id: storyId(meta.id ?? meta.title ?? '', exportName), viewMode: 'story' };
   const component = meta.component;
   const draw = spec.render ?? meta.render ?? (component ? (a: Ctx) => createElement(component, a) : null);
   if (!draw) return null;
