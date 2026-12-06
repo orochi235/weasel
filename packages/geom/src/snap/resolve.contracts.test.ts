@@ -49,3 +49,13 @@ describe('a large pool', () => {
     expect(pool(live, live.length)).toHaveLength(live.length);
   });
 });
+
+describe('a fallback', () => {
+  it('never takes an axis a target in reach claims, though alone it pins more', () => {
+    const target = cand(vline(1));
+    const gridPoint = cand(point(2, 0), { tier: 'fallback', reachPx: Infinity });
+    const r = resolveSnap(problem([target, gridPoint]));
+    expectVecClose(r.delta, [1, 0]);
+    expect(r.members).toEqual([target]);
+  });
+});

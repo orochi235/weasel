@@ -73,10 +73,11 @@ for one canvas. A candidate whose solution moves its probe further than its reac
 The resolver combines in-reach candidates — up to `dim(H)` of them, each adding a constraint, all
 within reach at the combined `δ` — and ranks the combinations by these keys, best first:
 
-1. **Codimension within `H`.** A point beats a line, and a line beats nothing. Two lines through
+1. **Target-tier codimension.** A source is a `target` (default) or a `fallback`. The grid is a
+   fallback with unlimited reach: it fills any axis no target claims and never displaces one, so a
+   combination pinning more of `H` with targets wins whatever fallbacks the other adds.
+2. **Codimension within `H`.** A point beats a line, and a line beats nothing. Two lines through
    different probes combine, which is how x aligns to one shape while y aligns to another.
-2. **Target-tier codimension.** A source is a `target` (default) or a `fallback`. The grid is a
-   fallback with unlimited reach: it fills any axis no target claims and never displaces one.
 3. **Screen displacement**, smaller first: the largest distance any member's probe moves from
    where `δ₀`, held to `H`, put it. Distances within `1e-9` px count as equal.
 4. **Order.** Candidates are numbered in source order, then in the order each source yields them,

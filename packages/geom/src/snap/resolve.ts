@@ -170,8 +170,8 @@ function compareOrders<M>(a: Live<M>[], b: Live<M>[]): number {
 
 /** Negative when `a` ranks ahead of `b`. */
 function compareCombos<M>(a: Combo<M>, b: Combo<M>): number {
-  if (a.codim !== b.codim) return b.codim - a.codim;
   if (a.targetCodim !== b.targetCodim) return b.targetCodim - a.targetCodim;
+  if (a.codim !== b.codim) return b.codim - a.codim;
   if (Math.abs(a.px - b.px) > SAME_PX) return a.px - b.px;
   return compareOrders(a.members, b.members);
 }
