@@ -205,3 +205,27 @@ describe('recording session options', () => {
     expect(t.host.failed).toHaveBeenCalledWith('unserializable node', 'record');
   });
 });
+
+describe('recording session hosts and attachments', () => {
+  it("takes a baseline from a class host's snapshot with the host as its receiver", async () => {
+    class Host implements RecordingHost {
+      readonly scene = SNAPSHOT;
+      snapshot() { return this.scene; }
+      restore = vi.fn();
+      profile = () => 'gesture-only' as const;
+      saved: Blob[] = [];
+      save = (blob: Blob) => { this.saved.push(blob); };
+      pick = async () => null;
+      changed = vi.fn();
+      failed = vi.fn();
+    }
+    const host = new Host();
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const session = createRecordingSession(host);
+    session.attach(() => canvas);
+    await session.toggle();
+    await session.toggle();
+    expect(host.failed).not.toHaveBeenCalled();
+    expect((await deserializeRecording(host.saved[0])).scene).toEqual(SNAPSHOT);
+  });
+});

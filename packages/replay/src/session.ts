@@ -80,7 +80,7 @@ export function createRecordingSession<TView = unknown>(
       if (replay || !surface()) return;
       if (!recorder.isRecording()) {
         try {
-          recorder.start({ snapshotScene: host.snapshot, profile: host.profile() });
+          recorder.start({ snapshotScene: () => host.snapshot(), profile: host.profile() });
         } catch (err) {
           host.failed(messageOf(err), 'record');
           return;
