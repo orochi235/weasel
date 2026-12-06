@@ -1160,6 +1160,10 @@ only story runner in the repo.
 
 ## Scale
 
+- **(P3) [agent] core: clear biome's `noAssignInExpressions` errors in canvas** (2026-12-06). `npx biome lint`
+  reports a `??=` inside an expression, predating guided fix 300, at `packages/core/src/canvas/derivedPath.ts:238` and
+  `canvas/scenePickSource.ts` lines 67 and 169. Closes when biome lints both files clean.
+
 Arcs toward scenes far larger than a screen (2026-11-19, from comparing pezlie's wall, which pans a
 1.1M-cell corpus at 60 fps). Render-time visibility landed on 2026-11-19, and level of detail, tile
 pyramids and streaming on 2026-11-21 (`docs/concepts.md`, "Visibility index" and the sections after it);
