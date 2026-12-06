@@ -249,6 +249,11 @@ export interface HudTextInput {
   /** Text entered without a key: a finished composition, or a character from the platform's picker. Ends any
    *  composition. */
   insert(text: string): void;
+  /** The text a copy takes: the selection, '' with none. Without it a copy takes nothing. */
+  selection?(): string;
+  /** Take the selection out, as a cut does, and give back what it held; '' with none. Without it a cut takes
+   *  nothing. A paste arrives as {@link HudTextInput.insert}. */
+  cut?(): string;
 }
 
 /** A widget's accessibility tree and how to hear it change. */

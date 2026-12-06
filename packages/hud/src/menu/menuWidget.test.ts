@@ -311,6 +311,22 @@ describe('createMenuWidget text rows on a Mac', () => {
   });
 });
 
+describe('createMenuWidget clipboard', () => {
+  it('lets Mod+C, Mod+X, and Mod+V through while typing, and cuts the selection for the platform', () => {
+    const set = vi.fn();
+    const row: MenuEntry = { kind: 'text', key: 'name', label: 'Name', value: 'abc', set };
+    const { w } = widget({ ...open, source: 'keyboard', entries: [row] });
+    w.onKey!(keydown('Enter'));
+    for (const k of ['c', 'x', 'v']) expect(w.onKey!(keydown(k, { code: `Key${k.toUpperCase()}`, ctrlKey: true }))).toBe(false);
+    w.onKey!(keydown('ArrowLeft', { shiftKey: true }));
+    expect(w.textInput!.selection!()).toBe('c');
+    expect(w.textInput!.cut!()).toBe('c');
+    w.textInput!.insert('XY');
+    w.onKey!(keydown('Enter'));
+    expect(set).toHaveBeenLastCalledWith('abXY');
+  });
+});
+
 describe('createMenuWidget kill buffer on a Mac', () => {
   it('yanks into one text row what Ctrl+K cut from another', () => {
     vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');

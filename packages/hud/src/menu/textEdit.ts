@@ -233,6 +233,8 @@ export function editKey(edit: HudTextEdit, key: string, mods: EditMods = {}): { 
   return { edit };
 }
 
+const CLIPBOARD_KEYS = new Set(['c', 'x', 'v']);
+
 /** The text row a HUD menu is typing into, kept by the widget since it has no field: what is typed, written through
  *  `c` on Enter. `changed` hears every change to what is drawn. */
 export function createTextEditor(c: Pick<MenuController, 'textValue' | 'setText'>, changed: () => void) {
@@ -244,6 +246,11 @@ export function createTextEditor(c: Pick<MenuController, 'textValue' | 'setText'
     edit = null;
     if (was && commit !== undefined) c.setText(was.entry, commit);
     changed();
+  };
+  const selectedText = () => {
+    if (!edit) return '';
+    const [from, to] = selectionOf(edit);
+    return Array.from(edit.draft).slice(from, to).join('');
   };
   return {
     current: () => edit,
@@ -281,9 +288,20 @@ export function createTextEditor(c: Pick<MenuController, 'textValue' | 'setText'
       edit = insertText(edit, text);
       changed();
     },
-    /** Feed a key to the edit; false when nothing is being typed. */
+    /** The selected text, '' with none or with nothing being typed. */
+    selectedText,
+    /** Take the selected text out of the draft and give it back, as a cut does; '' with nothing selected. */
+    cut(): string {
+      const text = selectedText();
+      if (!edit || !text) return text;
+      edit = insertText(edit, '');
+      changed();
+      return text;
+    },
+    /** Feed a key to the edit; false when nothing is being typed, and for the clipboard's Mod+C, Mod+X, and Mod+V,
+     *  which the platform turns into copy, cut, and paste. */
     key(key: string, mods: EditMods = {}): boolean {
-      if (!edit) return false;
+      if (!edit || (mods.mod && CLIPBOARD_KEYS.has(key.toLowerCase()))) return false;
       const next = editKey(edit, key, mods);
       kill = next.edit?.kill ?? kill;
       if (next.edit) { edit = next.edit; changed(); } else end(next.commit);

@@ -36,6 +36,8 @@ function editor() {
     subscribe: changes.subscribe,
     compose: (t) => { composed.push(t); },
     insert: (t) => { inserted.push(t); },
+    selection: () => 'sel',
+    cut: () => 'gone',
   };
   const w: Widget = {
     id: 'editor', bounds: { x: 0, y: 0, width: 100, height: 100 }, hidden: false, focusable: true,
@@ -142,6 +144,26 @@ describe('the hidden text input', () => {
     e.setEditing(true);
     input().dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: '😀' }));
     expect(e.inserted).toEqual(['😀']);
+  });
+
+  it('copies and cuts the edit\'s selection, and pastes into it without line breaks', () => {
+    const e = editor();
+    hud.add(e.w);
+    hud.focus(e.w);
+    e.setEditing(true);
+    const clip = (type: string, data = '') => {
+      const store = new Map([['text/plain', data]]);
+      const evt = new Event(type, { cancelable: true });
+      Object.defineProperty(evt, 'clipboardData', {
+        value: { getData: (k: string) => store.get(k) ?? '', setData: (k: string, v: string) => { store.set(k, v); } },
+      });
+      input().dispatchEvent(evt);
+      return { prevented: evt.defaultPrevented, data: store.get('text/plain') };
+    };
+    expect(clip('copy')).toEqual({ prevented: true, data: 'sel' });
+    expect(clip('cut')).toEqual({ prevented: true, data: 'gone' });
+    expect(clip('paste', 'a\nb').prevented).toBe(true);
+    expect(e.inserted).toEqual(['ab']);
   });
 
   it('blurs the HUD when DOM focus leaves the input for anything but the canvas', () => {
