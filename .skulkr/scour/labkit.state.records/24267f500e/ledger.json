@@ -1,0 +1,1026 @@
+{
+ "area": "labkit.state.records",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/state/Persistence.tsx",
+  "packages/labkit/src/state/SingletonExperiment.tsx",
+  "packages/labkit/src/state/bindLabStore.ts",
+  "packages/labkit/src/state/context.tsx",
+  "packages/labkit/src/state/document.ts",
+  "packages/labkit/src/state/helpers.ts",
+  "packages/labkit/src/state/hydrate.ts",
+  "packages/labkit/src/state/index.ts",
+  "packages/labkit/src/state/instrumentHooks.ts",
+  "packages/labkit/src/state/labRecordReads.ts",
+  "packages/labkit/src/state/labRecordWrites.ts",
+  "packages/labkit/src/state/labRecords.ts",
+  "packages/labkit/src/state/labStorage.ts",
+  "packages/labkit/src/state/openLabStore.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0086188,
+   "minutes": 0.11921666666666667,
+   "at": "2026-12-05T22:36:25.339Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.30492520000000006,
+   "minutes": 2.3320499999999997,
+   "at": "2026-12-05T22:38:46.321Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.28527159999999996,
+   "minutes": 2.2923166666666663,
+   "at": "2026-12-05T22:41:04.141Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.27387480000000003,
+   "minutes": 2.27025,
+   "at": "2026-12-05T22:43:20.652Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3080884,
+   "minutes": 2.43225,
+   "at": "2026-12-05T22:45:46.919Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.31883639999999996,
+   "minutes": 2.2981,
+   "at": "2026-12-05T22:48:05.099Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The snapshot menu can show the same records in different orders across tabs and after reload.",
+   "where": "packages/labkit/src/state/labRecordReads.ts:58",
+   "severity": "low",
+   "scenario": "If an older snapshot from another tab arrives after a newer local save, it appears at the end of the menu until reload moves it to its chronological position.",
+   "cause": "Live updates preserve arrival order, while opening the lab sorts snapshots by savedAt.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/labkit/src/state/labRecords.ts",
+    "packages/labkit/src/state/labRecordWrites.ts",
+    "packages/labkit/src/state/snapshotActions.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "An empty trial ID makes useTrialId throw inside its provider",
+   "where": "packages/labkit/src/state/context.tsx:65 (useTrialId)",
+   "severity": "low",
+   "scenario": "A SingletonExperimentProvider receives id=\"\" and creates the trial with that ID. A child calling useTrialId gets an exception claiming the provider is missing, although its context supplies the trial ID. The missing-context sentinel is null.",
+   "size": "design",
+   "cause": "falsy check on a string context value",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/state/labRecords.ts",
+    "packages/labkit/src/state/SingletonExperiment.tsx",
+    "packages/labkit/src/state/useTrialState.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Empty trial IDs are written but cannot be read back",
+   "where": "packages/labkit/src/state/labRecords.ts:51 (parseRecordName)",
+   "severity": "low",
+   "scenario": "Add a trial with id=\"\" through addTrial or SingletonExperimentProvider and close the store. The writer emits \"trial:\", but the reader rejects that name. On reload the trial is absent, and SingletonExperimentProvider recreates it with its initial state.",
+   "size": "design",
+   "cause": "writer and parser disagree on an empty ID",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/state/labRecords.ts",
+    "packages/labkit/src/state/SingletonExperiment.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "A partial migration can be accepted as complete on the next open",
+   "where": "packages/labkit/src/state/openLabStore.ts:274 (writeConfirmed)",
+   "severity": "high",
+   "scenario": "An adapter silently drops a trial write and successfully saves meta. The readback detects the missing trial and leaves the old document intact. On the next open readLab finds meta and loads the incomplete records, so the missing trial stays invisible even after storage recovers.",
+   "size": "function",
+   "cause": "commit marker written before payload verification",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Folding legacy buckets can delete another lab's current trial",
+   "where": "packages/labkit/src/state/openLabStore.ts:197 (foldOldStorage)",
+   "severity": "medium",
+   "scenario": "A current lab with storageKey=\"a\" has a trial with ID \"layout\", stored at lk:a:trial:layout. Opening a fresh lab with storageKey=\"a:trial\" reads that same key as its own legacy layout bucket, copies the trial into its layout, and deletes the original after migration. The first lab loses the trial.",
+   "fix": [
+    "packages/labkit/src/state/document.ts",
+    "packages/labkit/src/state/labRecords.ts"
+   ],
+   "size": "design",
+   "cause": "unencoded legacy keys alias encoded record paths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Null entries in a legacy document crash hydration",
+   "where": "packages/labkit/src/state/hydrate.ts:143 (hydrated)",
+   "severity": "medium",
+   "scenario": "Open a pre-record document with one valid trial and a null entry in its trials array, or a null entry in saves. The array passes document normalization. During the fold, forming the record name can throw while reading the null entry's ID. If that document is supplied directly to createLabStore, hydration catches the initial error and then throws again while logging stored.id, so the good entries cannot open either.",
+   "fix": [
+    "packages/labkit/src/state/labRecords.ts",
+    "packages/labkit/src/state/document.ts"
+   ],
+   "size": "function",
+   "cause": "unchecked array members and unsafe failure reporting",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Reordering trials can overwrite an unrelated edit from another tab",
+   "where": "packages/labkit/src/state/labRecordWrites.ts:109 (writeTrialChanges)",
+   "severity": "medium",
+   "scenario": "With trials A, B and C in two tabs, the first tab edits C while the second tab swaps A and B before hearing that edit. The reorder queues full records for all three trials, including the second tab's stale C even though C's index is unchanged. If that batch reaches storage last, it restores stale C and loses the edit.",
+   "size": "design",
+   "cause": "renumbering rewrites untouched trial payloads",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/state/bindLabStore.ts",
+    "packages/labkit/src/state/labRecords.ts",
+    "packages/labkit/src/state/labRecordReads.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A remote write from a newer labkit can still change the live store",
+   "where": "packages/labkit/src/state/labRecordReads.ts:93 (remoteState)",
+   "severity": "medium",
+   "scenario": "A storage adapter delivers a future-version meta record alongside a trial in one remote batch. The meta branch disables writing, but the same loop still hydrates the trial using this version's hooks and installs it. On reopening the same records, readLab refuses the future version and never hydrates that trial.",
+   "size": "function",
+   "cause": "version guard applies only to the meta record",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Edits triggered by a remote store notification are lost on reload",
+   "where": "packages/labkit/src/state/bindLabStore.ts:38 (bindLabStore)",
+   "severity": "medium",
+   "scenario": "A caller subscribes to the open store and responds to a remote trial update by synchronously setting a layout value or updating a different trial. Zustand immediately notifies the binding about the nested local change. The remote flag is still set, so the local value appears in memory but is neither written nor sent to other tabs.",
+   "size": "design",
+   "cause": "blanket suppression covers nested local mutations",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Closing during a late migration allows storage writes after close resolves",
+   "where": "packages/labkit/src/state/openLabStore.ts:90 (bindOpened)",
+   "severity": "medium",
+   "scenario": "A list retry lands and the late fold waits on a legacy document read. The caller closes the opened store before that read finishes. Close flushes the cache and resolves, but the pending fold can then call the adapter directly to write the records and delete the legacy keys.",
+   "size": "design",
+   "cause": "close does not join the late migration",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Opening persistence during render leaks a cache when React abandons the render",
+   "where": "packages/labkit/src/state/Persistence.tsx:27 (Persistence)",
+   "severity": "medium",
+   "scenario": "A transition renders Persistence and a later sibling suspends. A subsequent navigation abandons that render before commit. useOpenOnce already started openRecords during render, which installs browser lifecycle listeners and can subscribe to storage. The cleanup effect never mounts, so the cache stays open. SingletonExperimentProvider has the same opening path.",
+   "fix": [
+    "packages/labkit/src/state/useOpenOnce.ts",
+    "packages/labkit/src/state/SingletonExperiment.tsx",
+    "packages/labkit/src/lab/Lab.tsx"
+   ],
+   "size": "design",
+   "cause": "resource acquisition before commit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Adding an instrument after open leaves its saved state in serialized form",
+   "where": "packages/labkit/src/state/hydrate.ts:130 (rehydrated)",
+   "severity": "medium",
+   "scenario": "Open a stored trial while its instrument is absent, then register the instrument with setInstruments. For example, its deserializer turns a stored array into a Set and its serializer calls Set.values or Set.has. The late hydration repairs config only, so the instrument receives the array. If the config changed, persistence can immediately call the new serializer with the array and throw.",
+   "fix": [
+    "packages/labkit/src/state/store.ts"
+   ],
+   "size": "design",
+   "cause": "late hydration lacks state decoding and provenance",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Rehydration ignores migrations that change structured-clone configuration values",
+   "where": "packages/labkit/src/state/hydrate.ts:130 (rehydrated)",
+   "severity": "low",
+   "scenario": "An IndexedDB-backed instrument has a config field holding a Map. A replacement instrument's config migration changes a Map entry without changing the surrounding keys. Both configs produce the same JSON text because Map serializes as an empty object. setInstruments keeps the original config and silently drops the migration.",
+   "size": "line",
+   "cause": "JSON equality used for structured-clone data",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A lab with persistence disabled still queues unwritable records",
+   "where": "packages/labkit/src/state/openLabStore.ts:83 (bindOpened)",
+   "severity": "medium",
+   "scenario": "A stored lab has a future-version meta record. readLab stops writes and returns an empty working document. Adding a trial still drives the binding and fills the cache's pending queue, even though that queue can never send. close reports failed writes, and direct cache reads can see values the supposedly disabled persistence binding installed.",
+   "fix": [
+    "packages/labkit/src/state/bindLabStore.ts"
+   ],
+   "size": "function",
+   "cause": "binding ignores permanently stopped persistence",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A remote trial reset can leave its previous instrument undo active",
+   "where": "packages/labkit/src/state/labRecordReads.ts:37 (remoteTrial)",
+   "severity": "medium",
+   "scenario": "Two tabs have a trial with a mounted instrument-owned history. One resets the trial and persists its new state with no own undo. The receiving tab replaces the record, but it neither signals a restart nor clears the mounted source. The history restoration hook skips absent undo, so that tab can still undo a pre-reset edit and can serialize the stale history on its next trial write.",
+   "fix": [
+    "packages/labkit/src/trial/useRestoredHistory.ts",
+    "packages/labkit/src/state/bindLabStore.ts"
+   ],
+   "size": "design",
+   "cause": "absent remote history is treated as no update",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Two tabs can fold the same legacy document and overwrite a post-migration edit",
+   "where": "packages/labkit/src/state/openLabStore.ts:248 (foldOldStorage)",
+   "severity": "medium",
+   "scenario": "Two opens both read the legacy document before either writes meta. The first finishes, a user edits a migrated trial, and that edit flushes. The second open then resumes its pending migration and directly writes the old trial over the edit. The fold never rechecks which generation of storage it is replacing.",
+   "size": "design",
+   "cause": "unsynchronized read and unconditional migration writes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Legacy theme keys returned as JSON text lose the saved mode",
+   "where": "packages/labkit/src/state/document.ts:114 (readLegacyDocument)",
+   "severity": "low",
+   "scenario": "A raw-string adapter returns the old theme value as JSON text containing \"dark\" with its quotes. The legacy reader parses JSON text for the other buckets but compares the theme before parsing. Migration falls back to the supplied initial mode and deletes the original theme key.",
+   "size": "line",
+   "cause": "inconsistent legacy value parsing",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An abandoned singleton render can persist its initial trial",
+   "where": "packages/labkit/src/state/SingletonExperiment.tsx:44 (SingletonExperimentProvider)",
+   "severity": "medium",
+   "scenario": "Start rendering a fresh singleton under Suspense with a suspending fallback, then leave before it commits → the open callback still creates and persists the synthetic trial. The lab binding stays live without a mounted owner, and a later real mount can pick up the abandoned render's initial state.",
+   "fix": [
+    "packages/labkit/src/state/useOpenOnce.ts"
+   ],
+   "size": "design",
+   "cause": "opening and seeding a lab during render",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Migration readback rejects cyclic state that IndexedDB stored successfully",
+   "where": "packages/labkit/src/state/openLabStore.ts:276 (writeConfirmed)",
+   "severity": "medium",
+   "scenario": "A version-3 IndexedDB document has a trial with structured-cloneable cyclic state → the new record reads back as a separate cyclic clone, which sameStored always treats as unequal. The first upgraded session disables persistence even though the fold succeeded, so its subsequent edits disappear on reload.",
+   "fix": [
+    "packages/storage/src/index.ts"
+   ],
+   "size": "line",
+   "cause": "JSON comparison of structured-clone values",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A new lab can miss trials already present when its first meta record arrives",
+   "where": "packages/labkit/src/state/labRecordReads.ts:110 (remoteState)",
+   "severity": "medium",
+   "scenario": "Tab A persists a fresh lab's first trial and its meta in separate writes. Tab B opens after the trial lands but before meta lands → its cache holds the trial, but documentOfRecords returns null. When the meta notification arrives, Tab B applies only the mode and stays empty until the trial changes again or the page reloads.",
+   "fix": [
+    "packages/labkit/src/state/openLabStore.ts",
+    "packages/labkit/src/state/bindLabStore.ts"
+   ],
+   "size": "design",
+   "cause": "transition from no meta never loads cached records",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A queued mode change can overwrite a newer lab's version marker",
+   "where": "packages/labkit/src/state/bindLabStore.ts:41 (bindLabStore)",
+   "severity": "high",
+   "scenario": "An old tab queues a mode change, then a newer tab's higher-version meta reaches it before its debounce expires → the cache delivers the incoming meta only to onOverruled. The lab listens only to applied changes, never stops writing, and flushes its older version marker over the newer one.",
+   "fix": [
+    "packages/labkit/src/state/labRecordReads.ts"
+   ],
+   "size": "function",
+   "cause": "version guard only sees applied record changes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Legacy layout keys can alias another lab's current layout record",
+   "where": "packages/labkit/src/state/labRecords.ts:8 (labPrefix)",
+   "severity": "medium",
+   "scenario": "Two lab keys are a:b and a%3Ab. The former's current layout record and the latter's legacy layout key are both lk:a%3Ab:layout. Folding the latter's loose keys can import and then delete the former's layout. Each lab should retain its own layout.",
+   "fix": [
+    "packages/labkit/src/state/openLabStore.ts",
+    "packages/labkit/src/state/helpers.ts",
+    "packages/labkit/src/state/document.ts"
+   ],
+   "size": "design",
+   "cause": "encoded namespace overlaps raw legacy namespace",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A malformed undock entry can crash an otherwise readable trial",
+   "where": "packages/labkit/src/state/document.ts:167 (normalizeDocument)",
+   "severity": "low",
+   "scenario": "Reopen a lab with a valid trial and an undockedPanels entry whose value is null → normalization accepts the outer object, then useTrialPanels dereferences panel.trialId. The live remote reader accepts the same bad entry and can crash a previously working tab.",
+   "fix": [
+    "packages/labkit/src/state/labRecordReads.ts"
+   ],
+   "size": "function",
+   "cause": "undock entries are cast without validation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Discarded unreadable trials leave their order entries in memory",
+   "where": "packages/labkit/src/state/labRecordWrites.ts:67 (deleteDiscarded)",
+   "severity": "low",
+   "scenario": "A long-running lab repeatedly receives trials that its deserializer rejects, and the user discards each failed record → remoteTrial adds each ID to orderOf before hydration, while discard removes its stored records but leaves its order entry. The map keeps growing and each nextOrderIn scans all discarded entries.",
+   "size": "function",
+   "cause": "discard path omits order-map cleanup",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Undo after an instrument upgrade can restore a config from the old schema",
+   "where": "packages/labkit/src/state/hydrate.ts:53 (hydrateTrials)",
+   "severity": "medium",
+   "scenario": "Save a trial and its undo stack with config.gridSize, then reopen under an instrument that migrates that key to grid.size → the current config is migrated, but saved edit arguments still carry gridSize. Undo writes that old config back into the live trial. A config-dependent state deserializer also receives the old config when the saved edits are restored.",
+   "fix": [
+    "packages/labkit/src/state/savedUndo.ts",
+    "packages/labkit/src/trial/useRestoredHistory.ts",
+    "packages/labkit/src/trial/useTrialSnapshot.ts"
+   ],
+   "size": "design",
+   "cause": "hydration skips the configs embedded in saved edits",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Binding after a late read can leave subscriptions installed if serialization throws.",
+   "where": "packages/labkit/src/state/bindLabStore.ts:53 (bindLabStore)",
+   "severity": "medium",
+   "scenario": "While the first storage read is unavailable, a caller adds a trial whose serializer throws. When storage comes back, bind installs the undo, store and record subscriptions before writing that trial. The throw prevents bind from returning the unsubscriber, so the open store's late-read catch disables writing yet even close cannot remove those subscriptions. Editing the retained store can still call the failing serializer after close.",
+   "size": "function",
+   "cause": "subscription setup has no rollback on failed initial write",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "An edit made by a store subscriber during a late merge can be lost on reload.",
+   "where": "packages/labkit/src/state/openLabStore.ts:129 (mergeLate)",
+   "severity": "medium",
+   "scenario": "A caller watches for a known stored trial to appear after recovery and sets that trial's title from a synchronous store subscription. That notification runs before the persistence binding is installed. The initial write only includes IDs built during the outage, so the title is visible in memory but missing after close and reopen.",
+   "fix": [
+    "packages/labkit/src/state/bindLabStore.ts"
+   ],
+   "size": "design",
+   "cause": "merge is published before persistence observes edits",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A bad legacy entry can make folding throw before hydration can isolate the entry.",
+   "where": "packages/labkit/src/state/labRecords.ts:80 (recordsOfDocument)",
+   "severity": "medium",
+   "scenario": "A legacy trials array has a null entry next to valid trials. Normalization accepts the array, but folding reads the null entry's id to mint a key. The open rejects on every retry, before hydration or quarantine, so the valid trials are inaccessible.",
+   "fix": [
+    "packages/labkit/src/state/openLabStore.ts",
+    "packages/labkit/src/state/document.ts"
+   ],
+   "size": "function",
+   "cause": "conversion assumes each element has a record shape",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Persistence renders editable children after a failed read.",
+   "where": "packages/labkit/src/state/Persistence.tsx:27 (Persistence)",
+   "severity": "medium",
+   "scenario": "A transient adapter error prevents the first listing, but a persisted control already has a value on disk. `openRecords` resolves an unread cache after the error, so the provider drops its documented loading fallback and renders the control's initial value. An edit based on that value queues a write and takes precedence over the actual saved value when recovery lands.",
+   "size": "function",
+   "cause": "cache availability is mistaken for completed loading",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Read-only labs queue a tombstone for each trial they create and close.",
+   "where": "packages/labkit/src/state/bindLabStore.ts:38 (bindLabStore)",
+   "severity": "low",
+   "scenario": "An older tab opens records with future-version meta, which permanently stops writing. The store still binds and callers can repeatedly add and remove a trial. Each removed ID remains as a tombstone in the cache write queue, which cannot flush while stopped. A read-only session grows memory with the total number of discarded IDs rather than its active trials.",
+   "fix": [
+    "packages/labkit/src/state/openLabStore.ts",
+    "packages/storage/src/records.ts"
+   ],
+   "size": "function",
+   "cause": "write binding and cache enqueue continue after permanent write stop",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A lone UTF-16 surrogate causes storage key construction to throw.",
+   "where": "packages/labkit/src/state/labRecords.ts:9 (labPrefix)",
+   "severity": "low",
+   "scenario": "A caller derives a storage key from a label using a one-code-unit truncation, and the boundary splits an emoji. The resulting JavaScript string is accepted by the provider API, but encodeURIComponent throws a URIError during open. The same encoding issue affects caller-supplied trial IDs and persisted value names.",
+   "size": "function",
+   "cause": "URI encoding requires well-formed UTF-16",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/state/SingletonExperiment.tsx"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Reading an older record set does not announce its successful upgrade.",
+   "where": "packages/labkit/src/state/openLabStore.ts:170 (readLab)",
+   "severity": "medium",
+   "scenario": "Open a version-4 record set in version 5 and take an undoable step. The trial gains its version-5 undo payload, but the version-4 meta stays in place until a mode change. A version-4 tab sharing the lab receives no newer-version warning and can keep overwriting records.",
+   "fix": [
+    "packages/labkit/src/state/labRecordWrites.ts",
+    "packages/labkit/src/state/bindLabStore.ts"
+   ],
+   "size": "design",
+   "cause": "migration version only updated in memory",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A standalone Persistence and a Lab using the same default key miss each other's live writes.",
+   "where": "packages/labkit/src/state/Persistence.tsx:27 (Persistence)",
+   "severity": "medium",
+   "scenario": "Mount a Lab and a Persistence with the same storageKey in one page and read the same lab-scoped value in each. Each opens a separate cache over the same default adapter. A write through one cache does not reach the other because adapter subscriptions exclude writes from that adapter. The two mounted controls show different values until reopened.",
+   "fix": [
+    "packages/labkit/src/state/openLabStore.ts",
+    "packages/labkit/src/state/labStorage.ts"
+   ],
+   "size": "design",
+   "cause": "independent caches share a self-excluding adapter",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Reset can persist stale undo history for an unmounted instrument.",
+   "where": "packages/labkit/src/state/bindLabStore.ts:28 (bindLabStore)",
+   "severity": "medium",
+   "scenario": "Unmount an instrument's own history source while its trial stays open, so the source is parked, then reset the trial. The store write serializes the reset state with the still-parked history. The subsequent restart signal drops the parked history without emitting a write. Reloading the trial can restore the pre-reset history into the reset state.",
+   "fix": [
+    "packages/labkit/src/state/ownUndo.ts",
+    "packages/labkit/src/state/snapshotActions.ts"
+   ],
+   "size": "design",
+   "cause": "persistence samples the parked history before restart cleanup",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A newer meta record arriving during startup can bypass the write guard.",
+   "where": "packages/labkit/src/state/openLabStore.ts:81 (bindOpened)",
+   "severity": "medium",
+   "scenario": "Another writer advances meta from version 5 to 6 after readLab snapshots the record cache and before bindLabStore subscribes. The cache accepts the notification, but the store initializes from the old snapshot and never runs remoteMode for the already-delivered change. A later mode edit writes version 5 over version 6.",
+   "fix": [
+    "packages/labkit/src/state/bindLabStore.ts"
+   ],
+   "size": "design",
+   "cause": "a subscription gap separates the opening snapshot and live updates",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Rewriting an orderless trial can change its position only in other tabs.",
+   "where": "packages/labkit/src/state/labRecordReads.ts:36 (remoteTrial)",
+   "severity": "low",
+   "scenario": "Two tabs load trials A and B with missing order fields and both display A then B. Another writer sends an updated A still without order. A tab processing the update assigns A a new end position even though it already knows A's order. Reopening the same records reconstructs A then B, while the live tab shows B then A.",
+   "size": "line",
+   "cause": "remote fallback allocates a fresh order for existing IDs",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "If the first metadata write fails, reopening hides trial records that were written successfully.",
+   "where": "packages/labkit/src/state/openLabStore.ts:167 (readLab)",
+   "severity": "medium",
+   "scenario": "Create the first trial in a fresh lab and close it. The close flush lands the trial record but its separate meta write fails. Reopen after storage recovers. The trial remains in storage, but the missing meta sends opening down the legacy path, which returns an empty lab. No future write is queued to finish the first flush.",
+   "fix": [
+    "packages/labkit/src/state/labRecordWrites.ts",
+    "packages/labkit/src/state/labRecords.ts"
+   ],
+   "size": "design",
+   "cause": "missing metadata conflates an empty lab with a partial first save",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Closing a singleton's trial leaves its children mounted without a trial.",
+   "where": "packages/labkit/src/state/SingletonExperiment.tsx:61 (SingletonExperimentProvider)",
+   "severity": "medium",
+   "scenario": "Mount a singleton with a child that uses useTrialState, then remove its trial through the exposed lab store or from another tab sharing that store. The provider still renders the children with the deleted ID, so useTrialState throws and the experiment goes to its error boundary.",
+   "size": "function",
+   "cause": "synthetic trial existence is checked only at opening",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "labkit.state",
+ "carried": {
+  "area": "labkit.state",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16742839999999998,
+    "minutes": 0.17121666666666666,
+    "at": "2026-11-26T05:12:19.932Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1581,
+ "firstArea": "labkit.state_1"
+}

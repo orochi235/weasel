@@ -1,0 +1,256 @@
+{
+ "run": 244,
+ "area": "labkit.state.records",
+ "commit": "29b04a954dfd3914f9cd23d92f67140b3e029bc6",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T06:40:32.344Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "29b04a954dfd3914f9cd23d92f67140b3e029bc6",
+   "defects": [
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/state/ownUndo.ts",
+      "packages/labkit/src/state/snapshotActions.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/state/bindLabStore.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/state/openLabStore.ts",
+      "packages/storage/src/records.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/state/labRecordReads.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/state/bindLabStore.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/labkit/src/state/labRecords.ts",
+      "packages/labkit/src/state/SingletonExperiment.tsx",
+      "packages/labkit/src/state/useTrialState.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/state/document.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/state/labRecordReads.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/state/savedUndo.ts",
+      "packages/labkit/src/trial/useRestoredHistory.ts",
+      "packages/labkit/src/trial/useTrialSnapshot.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "packages/labkit/src/state/labRecords.ts",
+      "packages/labkit/src/state/document.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/state/labRecordReads.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useRestoredHistory.ts",
+      "packages/labkit/src/state/bindLabStore.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/state/store.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/state/hydrate.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/index.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/state/Persistence.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed d9ebd6af16 (guided)",
+     "sha": "d9ebd6af16"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed f547776b4d (guided)",
+     "sha": "f547776b4d"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 24ddcd0d31 (guided)",
+     "sha": "24ddcd0d31"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 90f834a1e9 (guided)",
+     "sha": "90f834a1e9"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed d92d4d2cba (guided)",
+     "sha": "d92d4d2cba"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 68479f8c39 (guided)",
+     "sha": "68479f8c39"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 39a1117f78 (guided)",
+     "sha": "39a1117f78"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed d20bf3a152 (guided)",
+     "sha": "d20bf3a152"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 660fdb0039 (guided)",
+     "sha": "660fdb0039"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 9d6264c73c (guided)",
+     "sha": "9d6264c73c"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed dd8d165875 (guided)",
+     "sha": "dd8d165875"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed dd4878efa5 (guided)",
+     "sha": "dd4878efa5"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed b7b64d6ee9 (guided)",
+     "sha": "b7b64d6ee9"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed a562a7bb60 (guided)",
+     "sha": "a562a7bb60"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 71329e18ba (guided)",
+     "sha": "71329e18ba"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed da652d5c48 (guided)",
+     "sha": "da652d5c48"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour244-labkit.state.records-b1",
+   "verify": {
+    "ok": true,
+    "files": 43,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1244,
+     "total": 1244
+    },
+    "gui": true,
+    "tip": "a9e077abb8c93616d3286f69fad93a54737f4893"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 36.39671666666667,
+   "guided": true
+  }
+ ]
+}
