@@ -69,7 +69,8 @@ export interface DataGridProps<Row extends { id: string }> extends HoldProps {
    * `undefined`, `false`, or `''` for no detail row.
    */
   renderDetail?: (row: Row) => ReactNode;
-  /** Which rows offer the disclosure. Default: every row. */
+  /** Which rows offer the disclosure. Default: every row `renderDetail` draws something for, which then renders
+   *  each row's detail to find out; pass this to skip that. */
   rowExpandable?: (row: Row) => boolean;
   /** Expanded row ids, controlled. Pair with `onExpandedChange`. */
   expandedIds?: ReadonlySet<string>;
@@ -139,7 +140,6 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
             </tr>
           )}
           {shownRows.map((row, i) => {
-            const expandable = detailEnabled && (rowExpandable?.(row) ?? true);
             return (
               <DataGridRow
                 key={row.id}
@@ -155,8 +155,8 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
                 activates={activates}
                 onRowClick={onRowClick}
                 detail={renderDetail && {
-                  expandable,
-                  expanded: expandable && expanded.has(row.id),
+                  expandable: rowExpandable?.(row),
+                  expanded: expanded.has(row.id),
                   id: `${detailIdBase}-detail-${idTokenFor(row.id)}`,
                   render: renderDetail,
                   onToggle: () => toggleExpanded(row.id),

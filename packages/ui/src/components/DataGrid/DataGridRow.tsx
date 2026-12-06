@@ -28,7 +28,8 @@ export function cellOf<Row>(col: DataGridColumn<Row>, row: Row): ReactNode {
 
 /** A row's place in the disclosure column, on a grid that has one. */
 export interface RowDetail<Row> {
-  expandable: boolean;
+  /** Whether the row offers the disclosure; unset, it does when `render` draws something for it. */
+  expandable: boolean | undefined;
   expanded: boolean;
   /** The detail row's id, which the disclosure controls. */
   id: string;
@@ -59,10 +60,12 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
   const { row, index: i, columns, colCount, hold, drag, activates, onRowClick, detail } = props;
   const isDragging = drag?.state.draggedIds?.includes(row.id) ?? false;
   const side = drag ? dropSide(drag.state.targetIndex, i, props.rowCount) : null;
-  const isExpanded = !!detail?.expandable && detail.expanded;
-  const content = isExpanded ? detail.render(row) : null;
+  const content = detail && (detail.expandable === undefined || (detail.expandable && detail.expanded)) ? detail.render(row) : null;
   // What React draws as nothing, so `cond && <X/>` opens no empty row.
-  const hasDetail = content != null && typeof content !== 'boolean' && content !== '';
+  const draws = content != null && typeof content !== 'boolean' && content !== '';
+  const expandable = detail?.expandable ?? draws;
+  const isExpanded = expandable && !!detail?.expanded;
+  const hasDetail = isExpanded && draws;
   // A row lands after its own detail row, so a drop past the last row is drawn under that.
   const dropAfter = side === 'after' && s.dropAfter;
   const rowCls = [
@@ -97,7 +100,7 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
         )}
         {detail && (
           <td className={s.detailCell}>
-            {detail.expandable && (
+            {expandable && (
               <Disclosure
                 open={isExpanded}
                 disabled={hold.disabled}

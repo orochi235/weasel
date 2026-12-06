@@ -41,11 +41,22 @@ describe('DataGridRow activation', () => {
 });
 
 describe('DataGridRow detail', () => {
+  it('offers no disclosure on a row renderDetail draws nothing for, unless rowExpandable says it does', () => {
+    const renderDetail = (r: Row) => (r.id === 'a' ? null : <span>detail {r.id}</span>);
+    const columns = [{ id: 'name', header: 'Name' }];
+    const { rerender } = render(<DataGrid<Row> rows={ROWS} columns={columns} renderDetail={renderDetail} />);
+    expect(screen.getAllByRole('button', { name: 'Show details' })).toHaveLength(1);
+    expect(screen.getByText('Alpha').closest('tr')!.querySelector('button')).toBeNull();
+    rerender(<DataGrid<Row> rows={ROWS} columns={columns} renderDetail={renderDetail} rowExpandable={() => true} />);
+    expect(screen.getAllByRole('button', { name: 'Show details' })).toHaveLength(2);
+  });
+
   it.each([false, '', undefined])('draws no detail row, and links none, when renderDetail returns %j', (none) => {
     const { container } = render(
       <DataGrid<Row>
         rows={ROWS} columns={[{ id: 'name', header: 'Name' }]}
         renderDetail={(r) => (r.id === 'a' ? none : <span>detail {r.id}</span>)} defaultExpandedIds={['a', 'b']}
+        rowExpandable={() => true}
       />,
     );
     expect(container.querySelectorAll('tbody tr[data-detail-of]')).toHaveLength(1);
