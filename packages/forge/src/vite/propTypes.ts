@@ -145,10 +145,18 @@ function propTable(
 ): PropTable {
   const argTypes: Record<string, ArgType> = {};
   const reading: Reading = { tsm, checker, at, skipped, sources: new Set() };
-  for (const { symbol: prop } of propsOf(checker, props)) {
+  for (const { symbol: prop, symbols } of propsOf(checker, props)) {
     const files = declaredIn(prop);
     if (files.length > 0 && files.every(skipped)) continue;
-    const argType = controlFor(reading, checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(prop, at)), () =>
+    const typeOf = (symbol: ts.Symbol) => checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(symbol, at));
+    const type = typeOf(prop);
+    // Union members that declare the prop with different types get no control, rather than one fit to a single branch.
+    const agree = symbols.every((other) => {
+      const theirs = typeOf(other);
+      return checker.isTypeAssignableTo(theirs, type) && checker.isTypeAssignableTo(type, theirs);
+    });
+    if (!agree) continue;
+    const argType = controlFor(reading, type, () =>
       writtenOrder(tsm, checker, prop),
     );
     if (!argType) continue;

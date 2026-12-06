@@ -30,6 +30,11 @@ export function Overloaded(_props?: { label: string; size?: number }) { return n
     'flagged.stories.ts': `import { Flagged } from './Flagged';\nexport default { component: Flagged };\n`,
     'reversed.stories.ts': `import { Reversed } from './Flagged';\nexport default { component: Reversed };\n`,
     'overloaded.stories.ts': `import { Overloaded } from './Flagged';\nexport default { component: Overloaded };\n`,
+    'Sized.ts': `export const Sized = (_props: { kind: 'a'; size: number; on?: boolean } | { kind: 'b'; size: string; on?: boolean } | { kind: 'c' }) => null;
+export const Resized = (_props: { kind: 'c' } | { kind: 'b'; size: string } | { kind: 'a'; size: number }) => null;
+`,
+    'sized.stories.ts': `import { Sized } from './Sized';\nexport default { component: Sized };\n`,
+    'resized.stories.ts': `import { Resized } from './Sized';\nexport default { component: Resized };\n`,
     'types.ts': `export type ComponentType = (props: never) => null;\n`,
   };
   const stories = Object.keys(files).filter((name) => name.endsWith('.stories.ts'));
@@ -66,5 +71,16 @@ export function Overloaded(_props?: { label: string; size?: number }) { return n
 
   it('reads an overloaded component by its first overload that takes props', () => {
     expect(names(api('overloaded'))).toEqual(['label', 'size']);
+  });
+
+  it("types a prop some union members declare by every declaring member's type, with no control when they disagree", () => {
+    for (const name of ['sized', 'resized']) {
+      const size = api(name)?.props.find((p) => p.name === 'size');
+      expect(size?.type.split(' | ').sort()).toEqual(['number', 'string']);
+      expect(size?.required).toBe(false);
+      const argTypes = reader.read(at(`${name}.stories.ts`))?.argTypes;
+      expect(argTypes && Object.keys(argTypes)).not.toContain('size');
+    }
+    expect(reader.read(at('sized.stories.ts'))?.argTypes.on).toEqual({ control: { type: 'boolean' } });
   });
 });
