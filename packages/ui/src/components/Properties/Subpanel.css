@@ -21,3 +21,9 @@
 .subpanelBody > .span {
   grid-column: 1 / -1;
 }
+
+/* `pack`: as a list's rows, every one full width (`one-up`) or all but a color row (`auto-color`). */
+.subpanelOneUp > *,
+.subpanelAutoColor > :not(.rowColor) {
+  grid-column: 1 / -1;
+}

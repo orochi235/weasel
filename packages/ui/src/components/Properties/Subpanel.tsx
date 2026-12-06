@@ -5,6 +5,14 @@ import { type CollapseProps, foldTitle, foldTwisty, useCollapse } from './collap
 import s from './Properties.module.css';
 import { holdScope, useDisabled, type HoldProps } from '../Disabled';
 import { type PropertyMetricProps, propertyMetricClass } from './metrics';
+import { type PropertyListPack, PropertyNote } from './PropertyList';
+
+const bodyClass = (pack: PropertyListPack | undefined): string =>
+  pack === 'one-up'
+    ? `${s.subpanelBody} ${s.subpanelOneUp}`
+    : pack === 'auto-color'
+      ? `${s.subpanelBody} ${s.subpanelAutoColor}`
+      : s.subpanelBody;
 
 /** Props for `<Subpanel>`. */
 export interface SubpanelProps extends PropertyMetricProps, AppearanceProps, CollapseProps, HoldProps {
@@ -15,6 +23,10 @@ export interface SubpanelProps extends PropertyMetricProps, AppearanceProps, Col
   leading?: ReactNode;
   /** After the title: a summary of the rows' value, a reset button. */
   actions?: ReactNode;
+  /** Help text for the whole subpanel, drawn under the title and above the rows, as on `<PropertyGroup>`. */
+  description?: ReactNode;
+  /** How rows pack into the 2-column grid — see `<PropertyList pack>`. Unset, every row takes one column. */
+  pack?: PropertyListPack;
   children: ReactNode;
   className?: string;
 }
@@ -28,6 +40,8 @@ export function Subpanel(props: SubpanelProps) {
     motif,
     leading,
     actions,
+    description,
+    pack,
     children,
     className,
     spacing,
@@ -60,7 +74,8 @@ export function Subpanel(props: SubpanelProps) {
       emphasis={emphasis}
       tint={tint}
     >
-      <div className={s.subpanelBody} {...fold.body}>
+      {description !== undefined && description !== '' && <PropertyNote>{description}</PropertyNote>}
+      <div className={bodyClass(pack)} {...fold.body}>
         {holdScope(props, children)}
       </div>
     </MotifFrame>
