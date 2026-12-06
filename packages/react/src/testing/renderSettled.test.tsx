@@ -49,6 +49,17 @@ describe('renderSettled', () => {
     expect(ran).not.toHaveBeenCalled();
   });
 
+  it('runs no held frame an earlier held frame canceled as it ran', async () => {
+    const second = vi.fn();
+    await actSettled(async () => {
+      let secondId = 0;
+      requestAnimationFrame(() => cancelAnimationFrame(secondId));
+      secondId = requestAnimationFrame(second);
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    expect(second).not.toHaveBeenCalled();
+  });
+
   it('leaves in place a frame function stubbed while it held frames', async () => {
     const stub = vi.fn(() => 0);
     await actSettled(() => { vi.stubGlobal('requestAnimationFrame', stub); });
