@@ -20,7 +20,7 @@ import {
   readClipRef, readColor, readLinecap, readLinejoin, readMarkerRef, readPaint, readSolidColor,
 } from './propertyPaint';
 import {
-  keyword, readDecoration, readFontStyle, readFontVariant, readFontWeight, readTextTransform,
+  badDecorationLine, keyword, readDecoration, readFontStyle, readFontVariant, readFontWeight, readTextTransform,
 } from './propertyText';
 
 export type { Warn } from './propertyLengths';
@@ -99,7 +99,7 @@ export const PROPERTIES = {
     'use-script', 'no-change', 'reset-size', 'text-before-edge', 'text-after-edge',
   ), 'unread'),
   'letter-spacing': inherited(readLetterSpacing, 'plain'),
-  'text-decoration': inherited(readDecoration),
+  'text-decoration': inherited(readDecoration, badDecorationLine),
   'direction': inherited(keyword('ltr', 'rtl'), 'unread'),
   'text-transform': inherited(readTextTransform),
   'font-variant': inherited(readFontVariant),

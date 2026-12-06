@@ -34,3 +34,22 @@ describe('a dash list with an empty entry', () => {
     expect(readProperty('stroke-dasharray', '8 , 3,2 1')).toEqual([8, 3, 2, 1]);
   });
 });
+
+describe('a text-decoration line CSS rejects', () => {
+  it.each(['none underline', 'underline none', 'underline underline', 'none none'])('is invalid as %s', (v) => {
+    expect(isDeclarationInvalid('text-decoration', v)).toBe(true);
+    expect(isDeclarationHonored('text-decoration', v)).toBe(false);
+    expect(readProperty('text-decoration', v)).toBeUndefined();
+  });
+
+  it('lets a lower-ranked line-through stand under none underline', () => {
+    const { nodes } = parse('<text text-decoration="line-through" style="text-decoration: none underline">a</text>');
+    const text = leafOf(nodes[0]) as SvgNode & { style?: Record<string, unknown> };
+    expect(text.style).toMatchObject({ strikethrough: true });
+    expect(text.style?.underline).toBeUndefined();
+  });
+
+  it('still takes none beside a color', () => {
+    expect(isDeclarationInvalid('text-decoration', 'none red')).toBe(false);
+  });
+});

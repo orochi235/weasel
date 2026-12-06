@@ -46,7 +46,16 @@ export function numericFontWeight(w: ReturnType<typeof readFontWeight>, parent =
 
 export interface Decoration { underline?: boolean; strikethrough?: boolean; overline?: boolean }
 
-export function readDecoration(v: string, warn: Warn): Decoration {
+const DECORATION_LINES = new Set(['none', 'underline', 'overline', 'line-through', 'blink']);
+
+/** Whether `v` combines line keywords CSS rejects: `none` beside another, or one twice. */
+export function badDecorationLine(v: string): boolean {
+  const lines = v.toLowerCase().split(/\s+/).filter((t) => DECORATION_LINES.has(t));
+  return new Set(lines).size < lines.length || (lines.length > 1 && lines.includes('none'));
+}
+
+export function readDecoration(v: string, warn: Warn): Decoration | undefined {
+  if (badDecorationLine(v)) return undefined;
   const out: Decoration = {};
   for (const t of v.toLowerCase().split(/\s+/)) {
     if (t === 'underline') out.underline = true;
