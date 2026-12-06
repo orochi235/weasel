@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import { prefLeafAt, prefValueOrDefault, type PrefGroup, type PrefPath, type PrefValueAt } from '@weasel-js/prefs-schema';
+import { prefDecodedValue, prefLeafAt, prefValueOrDefault, type PrefGroup, type PrefLeaf, type PrefPath, type PrefValueAt } from '@weasel-js/prefs-schema';
 import type { PrefsStore } from './store';
 
 /** The paths of `S` whose leaf holds a `V`. */
@@ -18,14 +18,22 @@ export interface PrefChoiceBinding<V> {
   onChange: (next: V | string | number | null) => void;
 }
 
-/** What the control over the leaf at `path` shows: its default where the store reads nothing, as an auto leaf
- *  with no `auto.value` does, so the control is never handed `undefined`. */
+/** What the control over the leaf at `path` shows: what the store holds read through the leaf's `encoding`, and
+ *  its default where the store reads nothing, as an auto leaf with no `auto.value` does, so the control is never
+ *  handed `undefined`. */
 function useShown<S extends PrefGroup, P extends PrefPath<S>>(store: PrefsStore<S>, path: P): unknown {
   const subscribe = useCallback((onChange: () => void) => store.subscribe(onChange), [store]);
   const getSnapshot = () => store.get(path);
   const held = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const leaf = prefLeafAt(store.schema, path);
-  return leaf ? prefValueOrDefault(leaf, held) : held;
+  return leaf ? prefDecodedValue(leaf, prefValueOrDefault(leaf, held)) : held;
+}
+
+/** What the store holds for a control's `value` at the leaf at `path`: the leaf's `encoding` of it, where it has one.
+ *  A store's leaf is a field of no object, so the encoding is handed no siblings. */
+function storedFor(leaf: PrefLeaf | undefined, value: unknown): unknown {
+  const encoding = (leaf as { encoding?: { write: (value: unknown, siblings: undefined) => unknown } } | undefined)?.encoding;
+  return encoding ? encoding.write(value, undefined) : value;
 }
 
 /** Binds an on/off control to a boolean leaf of `store`, so its setting outlives a reload:
@@ -35,7 +43,10 @@ export function usePrefToggle<S extends PrefGroup, P extends PrefPathHolding<S, 
   path: P,
 ): PrefToggleBinding {
   const isSelected = useShown(store, path) === true;
-  const onChange = useCallback((next: boolean) => store.set(path, next as PrefValueAt<S, P>), [store, path]);
+  const onChange = useCallback(
+    (next: boolean) => store.set(path, storedFor(prefLeafAt(store.schema, path), next) as PrefValueAt<S, P>),
+    [store, path],
+  );
   return { isSelected, onChange };
 }
 
@@ -49,7 +60,7 @@ export function usePrefChoice<S extends PrefGroup, P extends PrefPathHolding<S, 
   const value = useShown(store, path) as PrefValueAt<S, P>;
   const onChange = useCallback(
     (next: PrefValueAt<S, P> | string | number | null) => {
-      if (next !== null) store.set(path, next as PrefValueAt<S, P>);
+      if (next !== null) store.set(path, storedFor(prefLeafAt(store.schema, path), next) as PrefValueAt<S, P>);
     },
     [store, path],
   );

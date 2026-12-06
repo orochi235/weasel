@@ -23,6 +23,21 @@ const SCHEMA = {
 
 const open = () => openPrefsSync(SCHEMA, { storage: createMemoryAdapter(), prefix: 'p.' });
 
+describe('usePrefToggle and usePrefChoice over an encoded leaf', () => {
+  it('show the stored form decoded and store the control value encoded', () => {
+    const store = open();
+    const toggle = renderHook(() => usePrefToggle(store as never, 'italic' as never));
+    act(() => toggle.result.current.onChange(true));
+    expect(store.get('italic' as never)).toBe('italic');
+    expect(toggle.result.current.isSelected).toBe(true);
+
+    const choice = renderHook(() => usePrefChoice(store as never, 'weight' as never));
+    act(() => choice.result.current.onChange('bold'));
+    expect(store.get('weight' as never)).toBe(700);
+    expect(choice.result.current.value).toBe('bold');
+  });
+});
+
 describe('usePrefToggle and usePrefChoice over an auto leaf with no auto value', () => {
   it('show the default, never undefined', () => {
     const store = open();
