@@ -2,12 +2,13 @@ import { resolveScreenLength } from '@weasel-js/paint';
 import type { StyledRun } from './runs';
 import type { FaceMetrics, FontStyle } from '@weasel-js/font';
 import { resolveRunFace, scriptMetrics } from './runs/resolveRuns';
-import { clustersIn, piecesOf as spansOf, sequenceOf, type Piece } from './markdownSequence';
+import { piecesOf, sequenceOf } from './markdownSequence';
+import { createLineSetter, type PlacedRun } from './markdownLines';
 import { transformRunTexts } from './runs/textTransform';
 import { rejoinSplitPairs } from './runs/codePointCuts';
 import { hasOwnSmallCaps, smallCapsScale, smallCapsText } from './runs/smallCaps';
-import { endsHyphenated, hangs, wrapLines, type HyphenWidth } from './layout/lineBreak/wrapLines';
-import { DEFAULT_TAB_SIZE, tabAdvance, widthWithTabs, type TabStop } from './layout/tabStops';
+import { endsHyphenated, hangs, wrapLines } from './layout/lineBreak/wrapLines';
+import { DEFAULT_TAB_SIZE } from './layout/tabStops';
 
 export type { StyledRun };
 
@@ -140,8 +141,6 @@ export function layoutCanvasRuns(
   measure: CanvasMeasureFn,
   opts: LayoutCanvasRunsOptions = {},
 ): CanvasRunsLayout {
-  const lineHeightFactor = opts.lineHeight ?? 1.3;
-  const tabSize = opts.tabSize ?? DEFAULT_TAB_SIZE;
   const node = {
     fontFamily: opts.family ?? 'sans-serif', fontWeight: opts.weight ?? 400, fontStyle: 'normal' as const,
   };
@@ -151,84 +150,51 @@ export function layoutCanvasRuns(
   // One sequence across every run, so a break opportunity that depends on a
   // neighbor in the next run is found the way `layoutRuns` finds it.
   const seq = sequenceOf(segs);
-  const { cps, runOf } = seq;
-  // Already a screen-pixel layout, so a run's `{ px }` size is its size.
-  const placed = segs.map(({ smallCaps, ownSmallCaps, source: _source, ...run }) => {
-    const runFace = resolveRunFace(run, node);
-    const face = opts.faceOf?.(runFace);
-    const { size: runSize, y } = runMetrics(run, fontSize, face);
-    const font: MarkdownFont = {
-      ...runFace,
-      fontSize: smallCaps ? runSize * smallCapsScale(face) : runSize,
-      ...(ownSmallCaps ? { fontVariantCaps: 'small-caps' as const } : {}),
-    };
-    const tracking = run.letterSpacing !== undefined
-      ? resolveScreenLength(run.letterSpacing, 1)
-      : opts.letterSpacing ?? 0;
-    // As on the GL tier: the run's size holds the line, however small its capitals, and a size
-    // relative to the node's holds it at least at the node's (`strutSize`).
-    const holds = run.fontSize === undefined ? Math.max(runSize, fontSize) : runSize;
-    return { run, face, y, runSize, holds, font, tracking };
+  const { cps } = seq;
+  const placed = segs.map((seg) => placeSegment(seg, fontSize, node, opts));
+  const setter = createLineSetter(seq, placed, measure, {
+    tabSize: opts.tabSize ?? DEFAULT_TAB_SIZE, fontSize, lineHeight: opts.lineHeight ?? 1.3,
   });
-  const pieceText = (p: Piece): string => {
-    const text = placed[p.run].run.text;
-    return p.hyphen ? `${text.slice(p.start, p.end - 1)}\u2010` : text.slice(p.start, p.end);
-  };
-  const pieceWidth = (p: Piece): number => {
-    const { font, tracking } = placed[p.run];
-    return measure(pieceText(p), font) + (tracking === 0 ? 0 : clustersIn(seq, p) * tracking);
-  };
-  const piecesOf = (from: number, to: number): Piece[] => spansOf(seq, from, to);
 
-  const lines: CanvasRunsLine[] = [];
-
-  function commitLine(line: Piece[]) {
-    let x = 0;
-    let maxSize = 0;
-    const positioned: CanvasPositionedRun[] = [];
-    for (const p of line) {
-      const { run, face, font, tracking, y, runSize, holds } = placed[p.run];
-      const tab = run.text[p.start] === '\t' ? stopOf(p.run) : null;
-      const width = tab ? tabAdvance(x, tab.stop, tab.min) : pieceWidth(p);
-      positioned.push({
-        ...run, text: pieceText(p), x, width, y, font, lineSize: runSize, tracking,
-        ...(face ? { face } : {}),
-      });
-      x += width;
-      maxSize = Math.max(maxSize, holds);
-    }
-    lines.push({ runs: positioned, width: x, height: (maxSize > 0 ? maxSize : fontSize) * lineHeightFactor });
-  }
-
-  // A tab is not tracked, but its stops are spaces with their tracking, as on the GL tier.
-  const stopOf = (run: number): TabStop => {
-    const { font, tracking } = placed[run];
-    const space = measure(' ', font);
-    return { stop: tabSize * (space + tracking), min: space / 2 };
-  };
-  const tabs: number[] = [];
-  cps.forEach((cp, k) => { if (cp === 9) tabs.push(k); });
-  const flatWidth = (start: number, end: number): number =>
-    piecesOf(start, end).reduce((w, p) => w + pieceWidth(p), 0);
-  const widthOf = (start: number, end: number): number =>
-    widthWithTabs(start, end, tabs, (k) => stopOf(runOf[k]), flatWidth);
-  const hyphenOf: HyphenWidth = (start, k) => {
-    const last = piecesOf(start, k + 1).pop()!;
-    return pieceWidth({ ...last, hyphen: true }) - pieceWidth(last);
-  };
-  for (const line of wrapLines(cps, maxWidth, widthOf, hyphenOf)) {
+  const wrapped = wrapLines(cps, maxWidth, setter.widthOf, setter.hyphenOf);
+  const lines = wrapped.map((line, i) => {
     let end = line.end;
     // A line's trailing spaces and tabs hang past the edge, as they do in `layoutRuns`.
     while (end > line.start && hangs(cps[end - 1])) end--;
-    const pieces = piecesOf(line.start, end);
+    const pieces = piecesOf(seq, line.start, end);
     if (endsHyphenated(cps, line.end, line.wrapped)) pieces[pieces.length - 1].hyphen = true;
-    commitLine(pieces);
-  }
+    return setter.setLine({ pieces, from: line.start, to: wrapped[i + 1]?.start ?? cps.length });
+  });
 
   if (lines.length === 0) return { lines: [], width: 0, height: 0 };
   const width = lines.reduce((w, l) => Math.max(w, l.width), -Infinity);
   const height = lines.reduce((sum, l) => sum + l.height, 0);
   return { lines, width, height };
+}
+
+/** A segment with its face, size, baseline offset and tracking resolved.
+ *  Already a screen-pixel layout, so a run's `{ px }` size is its size. */
+function placeSegment(
+  { smallCaps, ownSmallCaps, source: _source, ...run }: Segment,
+  fontSize: number,
+  node: Parameters<typeof resolveRunFace>[1],
+  opts: LayoutCanvasRunsOptions,
+): PlacedRun {
+  const runFace = resolveRunFace(run, node);
+  const face = opts.faceOf?.(runFace);
+  const { size: runSize, y } = runMetrics(run, fontSize, face);
+  const font: MarkdownFont = {
+    ...runFace,
+    fontSize: smallCaps ? runSize * smallCapsScale(face) : runSize,
+    ...(ownSmallCaps ? { fontVariantCaps: 'small-caps' as const } : {}),
+  };
+  const tracking = run.letterSpacing !== undefined
+    ? resolveScreenLength(run.letterSpacing, 1)
+    : opts.letterSpacing ?? 0;
+  // As on the GL tier: the run's size holds the line, however small its capitals, and a size
+  // relative to the node's holds it at least at the node's (`strutSize`).
+  const holds = run.fontSize === undefined ? Math.max(runSize, fontSize) : runSize;
+  return { run, face, y, runSize, holds, font, tracking };
 }
 
 /** Font styling options threaded through `createMarkdownRenderer`. */
