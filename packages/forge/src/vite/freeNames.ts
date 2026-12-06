@@ -37,7 +37,8 @@ function lexicalNames(statements: readonly t.Node[]): string[] {
     if (s.type === 'VariableDeclaration' && s.kind !== 'var') return s.declarations.flatMap((d) => patternNames(d.id));
     if ((s.type === 'FunctionDeclaration' || s.type === 'ClassDeclaration') && s.id) return [s.id.name];
     if ('declare' in s && s.declare) return [];
-    if (s.type === 'TSEnumDeclaration' || (s.type === 'TSModuleDeclaration' && s.id.type === 'Identifier')) return [s.id.name];
+    if (s.type === 'TSEnumDeclaration') return [s.id.name];
+    if (s.type === 'TSModuleDeclaration') return s.id.type === 'Identifier' ? [s.id.name] : [];
     if (s.type === 'TSImportEqualsDeclaration' && s.importKind !== 'type') return [s.id.name];
     return [];
   });
