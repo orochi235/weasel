@@ -11,11 +11,12 @@
   border-radius: var(--wzl-radius-sm);
   font-size: var(--wzl-font-size-xs);
   line-height: 1;
-  touch-action: none;
 }
 
+/* Only a cut that drags keeps a touch from scrolling the list. */
 .cut[data-movable] {
   cursor: row-resize;
+  touch-action: none;
 }
 
 .cut[data-axis='x'] {

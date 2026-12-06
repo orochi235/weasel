@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
@@ -22,6 +24,13 @@ function Cut(props: Partial<ItemListProps> & { initial?: string[]; onChange?(cut
     />
   );
 }
+
+const cutCss = readFileSync(resolve(__dirname, 'CutBar.module.css'), 'utf8');
+/** The declarations of the stylesheet's first rule for `selector`, written at the top level. */
+const cutRule = (selector: string) => {
+  const escaped = selector.replace(/[.[\]]/g, '\\$&');
+  return cutCss.match(new RegExp(`(?:^|\\n)${escaped} \\{([^}]*)\\}`))?.[1] ?? '';
+};
 
 const order = (list: HTMLElement) => Array.from(list.children).map((el) => (
   el.getAttribute('role') === 'separator' ? '|' : el.textContent
@@ -218,5 +227,10 @@ describe('ItemList cuts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'e' }));
     rerender(<ItemList {...props} cuts={['e']} />);
     expect(screen.getByRole('button', { name: 'e open' })).toBeInTheDocument();
+  });
+
+  it('keeps touches from scrolling only on a cut that drags', () => {
+    expect(cutRule('.cut')).not.toMatch(/touch-action/);
+    expect(cutRule('.cut[data-movable]')).toMatch(/touch-action:\s*none/);
   });
 });
