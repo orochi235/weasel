@@ -15,6 +15,7 @@ import {
   objectOf,
   parseFile,
   prop,
+  stringLiteral,
   stringOf,
   stringsOf,
   valueOf,
@@ -211,9 +212,11 @@ function assignedProps(program: t.Program): Map<string, t.ObjectProperty[]> {
     const e = stmt.type === 'ExpressionStatement' ? stmt.expression : undefined;
     if (e?.type !== 'AssignmentExpression' || e.operator !== '=' || e.left.type !== 'MemberExpression') continue;
     const { object, property, computed } = e.left;
-    if (object.type !== 'Identifier' || computed || property.type !== 'Identifier') continue;
+    const name = computed ? stringLiteral(property) : property.type === 'Identifier' ? property.name : undefined;
+    if (object.type !== 'Identifier' || name === undefined) continue;
     const props = out.get(object.name) ?? [];
-    props.push({ type: 'ObjectProperty', key: property, value: e.right, computed: false, shorthand: false } as t.ObjectProperty);
+    const key: t.Identifier = { type: 'Identifier', name };
+    props.push({ type: 'ObjectProperty', key, value: e.right, computed: false, shorthand: false } as t.ObjectProperty);
     out.set(object.name, props);
   }
   return out;
