@@ -15,6 +15,8 @@ import { createSpreadTarget, paintLensFor } from './smilPaints';
 import { createDisplayTarget } from './smilDisplay';
 import { createDraftTree } from './smilReach';
 import { createTransformTargets } from './smilTransforms';
+import { NEUTRAL } from './smilValues';
+import { isCssTransformType } from './cssTransformTrack';
 
 export type { SvgClipScene } from './smilGeometry';
 
@@ -33,6 +35,15 @@ export interface SvgClipBinderOptions {
   /** Where `<id>.trim.start` and `<id>.trim.end` move the trim of the stroke drafted from element `id`.
    *  Without one those names are left to `target`. */
   trims?: SvgTrimTargets;
+}
+
+/** `<id>.transform.<type>` split where `<type>` is one a transform target takes, as an id may hold dots, `.transform.` included. */
+function transformSplit(name: string): { id: string; type: string } | null {
+  for (let at = name.lastIndexOf('.transform.'); at > 0; at = name.lastIndexOf('.transform.', at - 1)) {
+    const type = name.slice(at + 11);
+    if (Object.hasOwn(NEUTRAL, type) || isCssTransformType(type)) return { id: name.slice(0, at), type };
+  }
+  return null;
 }
 
 /** How much a shape's lengths grew on their way into node `id`: the parse's matrix, then the placing of its box. */
@@ -127,8 +138,8 @@ export function svgClipBinder(
 
   const own = (name: string): Target<unknown> | undefined => {
     if (TRIM.test(name)) return trimOf(name);
-    const turn = name.lastIndexOf('.transform.');
-    if (turn > 0) return transformOf(name.slice(0, turn), name.slice(turn + 11));
+    const turn = transformSplit(name);
+    if (turn) return transformOf(turn.id, turn.type);
     const dot = name.lastIndexOf('.');
     if (dot <= 0) return undefined;
     const id = name.slice(0, dot);
