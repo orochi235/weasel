@@ -4,7 +4,7 @@ import {
 import { type Polyline, polylineAtCurve, trimPolyline } from '@weasel-js/geom/tessellate';
 import type { StrokeTrim } from '@weasel-js/paint';
 import { polylinesLength } from '../tessellate/dash';
-import { trimSpan } from './trimSpan';
+import { spanRuns, trimSpan } from './trimSpan';
 
 const EPS = 1e-9;
 
@@ -34,13 +34,12 @@ export function windowPolylines(
   const first = Math.max(span.from.run, 0), last = Math.min(span.to.run, polylines.length - 1);
   const place = (r: number, at: CurvePosition) => polylineAtCurve(polylines[r], at.segment, at.t, runs?.[r]);
   const isDot = (r: number) => r >= 0 && r < polylines.length && polylinesLength([polylines[r]]) <= EPS;
-  // A curve position never falls in a subpath of no length, so a dot the window reaches at its very
-  // start or end sits beside the first or last run, not in it; it is drawn whole, as untrimmed.
-  let r0 = first, r1 = last;
-  if (first <= last && place(first, span.from).length <= EPS) while (isDot(r0 - 1)) r0--;
-  if (first <= last && polylinesLength([polylines[last]]) - place(last, span.to).length <= EPS) {
-    while (isDot(r1 + 1)) r1++;
-  }
+  const [r0, r1] = spanRuns(
+    first, last,
+    first <= last && place(first, span.from).length <= EPS,
+    first <= last && polylinesLength([polylines[last]]) - place(last, span.to).length <= EPS,
+    isDot,
+  );
   for (let r = r0; r <= r1; r++) {
     const pl = polylines[r];
     const total = polylinesLength([pl]);

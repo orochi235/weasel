@@ -121,3 +121,35 @@ describe('trimmedRuns', () => {
     expect(trimmedRuns(late, { dashed: true }).map((r) => r.dashPhase)).toEqual([10, 0]);
   });
 });
+
+describe('trimmedPath on a path with dots', () => {
+  const window = { start: 0.1, end: 0.9 };
+
+  it('keeps a zero-length segment inside the window, as the canvas draws its cap', () => {
+    const { path, dashPhases, fromClosed } = cut('M0 0 L100 0 M50 50 L50 50 M0 10 L100 10', window);
+    expect(Array.from(path.commands)).toEqual([PATH_M, PATH_L, PATH_M, PATH_L, PATH_M, PATH_L]);
+    expect(coords(path)).toEqual([20, 0, 100, 0, 50, 50, 50, 50, 0, 10, 80, 10]);
+    expect(dashPhases).toEqual([20, 0, 0]);
+    expect(fromClosed).toEqual([false, false, false]);
+  });
+
+  it('keeps a closed point inside the window', () => {
+    const { path, fromClosed } = cut('M0 0 L100 0 M50 50 Z M0 10 L100 10', window);
+    expect(Array.from(path.commands)).toEqual([PATH_M, PATH_L, PATH_M, PATH_Z, PATH_M, PATH_L]);
+    expect(coords(path).slice(4, 6)).toEqual([50, 50]);
+    expect(fromClosed).toEqual([false, true, false]);
+    expect(trimmedRuns(cut('M0 0 L100 0 M50 50 Z M0 10 L100 10', window), { byClosed: true }).map((r) => r.fromClosed))
+      .toEqual([false, true, false]);
+  });
+
+  it('writes nothing for a bare move, which draws nothing', () => {
+    const { path } = cut('M0 0 L100 0 M50 50 M0 10 L100 10', window);
+    expect(Array.from(path.commands)).toEqual([PATH_M, PATH_L, PATH_M, PATH_L]);
+  });
+
+  it('keeps a dot beside the window\'s start when the window starts at the run after it', () => {
+    const { path } = cut('M0 0 L0 0 M10 0 L100 0', { end: 0.5 });
+    expect(Array.from(path.commands)).toEqual([PATH_M, PATH_L, PATH_M, PATH_L]);
+    expect(coords(path)).toEqual([0, 0, 0, 0, 10, 0, 55, 0]);
+  });
+});

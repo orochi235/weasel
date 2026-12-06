@@ -4,7 +4,7 @@ import {
   lerp,
 } from '@weasel-js/geom';
 import type { StrokeTrim } from '@weasel-js/paint';
-import { trimSpan } from './trimSpan';
+import { spanRuns, trimSpan } from './trimSpan';
 
 const EPS = 1e-9;
 
@@ -34,14 +34,30 @@ export function trimmedPath(path: Path, trim: StrokeTrim | undefined): TrimmedPa
   const out: TrimmedPath = { path, dashPhases: [], fromClosed: [] };
   const commands: number[] = [];
   const coords: number[] = [];
-  for (let r = span.from.run; r <= span.to.run; r++) {
+  const runLength = (r: number) => table.runStart[r + 1] - table.runStart[r];
+  const isDot = (r: number) => r >= 0 && r < table.runs.length && runLength(r) <= EPS;
+  const [r0, r1] = spanRuns(
+    span.from.run, span.to.run,
+    lengthAtCurve(table, span.from) - table.runStart[span.from.run] <= EPS,
+    table.runStart[span.to.run + 1] - lengthAtCurve(table, span.to) <= EPS,
+    isDot,
+  );
+  for (let r = r0; r <= r1; r++) {
     const segs = runSegments(table, r);
+    const { closed } = table.runs[r];
+    if (isDot(r)) {
+      // Drawn whole, as the ribbon draws it: a cap's dot where the run has a segment or a Z.
+      if (writeDot(table, r, segs, commands, coords)) {
+        out.dashPhases.push(0);
+        out.fromClosed.push(closed);
+      }
+      continue;
+    }
     const lo: CurvePosition = r === span.from.run ? span.from : { run: r, segment: 0, t: 0 };
     const hi: CurvePosition = r === span.to.run ? span.to : { run: r, segment: segs - 1, t: 1 };
     const at = table.runStart[r];
     const head = lengthAtCurve(table, lo) - at;
     if (segs <= 0 || lengthAtCurve(table, hi) - at - head <= EPS) continue;
-    const { closed } = table.runs[r];
     const whole = closed && head <= EPS && table.runStart[r + 1] - lengthAtCurve(table, hi) <= EPS;
     writeRun(table, r, lo, hi, whole, commands, coords);
     out.dashPhases.push(whole ? 0 : head);
@@ -108,6 +124,21 @@ function writeRun(
     for (let i = 2; i < piece.length; i++) coords.push(piece[i]);
   }
   if (whole) commands.push(PATH_Z);
+}
+
+/** Run `r` of `table`, of no length, as it stands: false, writing nothing, when it has neither a
+ *  segment nor a Z, and so draws nothing. */
+function writeDot(table: LengthTable, r: number, segs: number, commands: number[], coords: number[]): boolean {
+  const { points, closed } = table.runs[r];
+  if (segs > 0) {
+    writeRun(table, r, { run: r, segment: 0, t: 0 }, { run: r, segment: segs - 1, t: 1 }, closed, commands, coords);
+  } else if (closed && points.length >= 2) {
+    commands.push(PATH_M, PATH_Z);
+    coords.push(points[0], points[1]);
+  } else {
+    return false;
+  }
+  return true;
 }
 
 /** Segment `c`, drawn by `cmd`, between parameters `t0` and `t1`, as its pen then its coords. */
