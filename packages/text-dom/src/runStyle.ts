@@ -265,7 +265,8 @@ export function styleStateFromElement(el: Element, parent: StyleState): StyleSta
   if (!(el instanceof HTMLElement)) return next;
   readWeight(el, next);
   const fs = el.style.fontStyle;
-  if (fs === 'italic') next.italic = true;
+  // Oblique is a slant too, and italic is the run model's one spelling of it.
+  if (fs === 'italic' || fs.startsWith('oblique')) next.italic = true;
   if (fs === 'normal') next.italic = false;
   readDecoration(el, next);
   readSizeAndScript(el, next);

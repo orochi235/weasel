@@ -8,4 +8,9 @@ describe('styleStateFromElement, through a paste', () => {
     ]);
     expect(htmlToRuns('<address>Here</address>')).toEqual([{ text: 'Here', italic: true }]);
   });
+
+  it('reads an oblique slant as italic', () => {
+    expect(htmlToRuns('a<span style="font-style: oblique">b</span><span style="font-style: oblique 10deg">c</span>'))
+      .toEqual([{ text: 'a' }, { text: 'bc', italic: true }]);
+  });
 });
