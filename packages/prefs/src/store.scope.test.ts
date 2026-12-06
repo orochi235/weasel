@@ -158,6 +158,25 @@ describe('a write at a stated selection', () => {
     expect(store.isSet('script')).toBe(false);
   });
 
+  it('leaves a member cleared in a whole scope out of what it stores, as JSON storage would', () => {
+    const schema = {
+      name: 'Test',
+      children: {
+        look: SCHEMA.children.look,
+        script: {
+          kind: 'enum', name: 'Script', description: '', default: undefined, clearable: true, scopes: [{ selector: MODE }],
+          options: [{ value: 'super', label: 'Super' }, { value: 'sub', label: 'Sub' }],
+        },
+      },
+    } satisfies PrefGroup;
+    const cache = createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.' });
+    const store = createPrefsStore(schema, cache);
+    store.set('script', shared(MODE, 'sub', { dark: undefined }));
+    expect(recordValue(cache.get('script'))).toEqual(shared(MODE, 'sub'));
+    expect(Object.hasOwn((recordValue(cache.get('script')) as { $in: object }).$in, 'dark')).toBe(false);
+    expect(store.get('script')).toBe('sub');
+  });
+
   it('keeps a plain value as the shared one when it writes an option', () => {
     const { cache, store } = make([['gap', 4]]);
     store.set('gap', 9, { at: { [MODE]: 'light' } });

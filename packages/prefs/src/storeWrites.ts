@@ -88,7 +88,7 @@ export function prefWrites({ leaves, cache, selectors, admitted, version, select
     }
     const split = !!declaredSelectorsOf(leaf)?.length;
     if (split && isPrefScope(value)) {
-      store(path, dropUnlisted(mapScopeValues(value, (member) => encodeInfinity(leaf, member)), prefOverridesLookup(leaf)));
+      store(path, dropCleared(dropUnlisted(mapScopeValues(value, (member) => encodeInfinity(leaf, member)), prefOverridesLookup(leaf))));
       return;
     }
     const stored = encodeInfinity(leaf, value);
