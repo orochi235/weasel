@@ -150,7 +150,8 @@ export function forge(options: ForgeOptions): Plugin[] {
     server.ws.send({ type: 'custom', event: 'forge:index', data: update.index });
     // Nothing imports a file that was just added, so vite has no update of its own to hand the open page the importer.
     const importers = server.environments.client.moduleGraph.getModuleById(`\0${PREFIX}importers.js`);
-    if (importers && update.importablesChanged) await server.environments.client.reloadModule(importers);
+    // Logged here, so a failed reload still lets the caller push the deps the new index needs.
+    if (importers && update.importablesChanged) await server.environments.client.reloadModule(importers).catch(logError);
     return true;
   }
 
