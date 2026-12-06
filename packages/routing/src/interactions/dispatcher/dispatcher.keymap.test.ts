@@ -188,6 +188,17 @@ describe('the dispatcher with a keymap open', () => {
     expect(stack.open().map((k) => k.id)).toEqual(['loupe']);
   });
 
+  it('runs none of its own over bindings on a surface that hears a key only because the pointer is over it', () => {
+    const ctx = ctxFor({ keyReach: { held: false, over: true } });
+    const entry = ctx.entriesById.get('loupe')!;
+    const overOnly = { ...entry, bindings: [{ spec: key('2'), actionId: 'inside', opts: { over: true } }] };
+    stack.push('loupe', 'Loupe');
+    const d = createDispatcher();
+    keystroke(d, { ...ctx, entriesById: new Map([['loupe', overOnly]]) }, '2');
+    expect(inside.run).not.toHaveBeenCalled();
+    expect(stack.open().map((k) => k.id)).toEqual(['loupe']);
+  });
+
   it('lets a Ctrl or Cmd chord through under modal, and stays open', () => {
     stack.push('loupe', 'Loupe');
     const d = createDispatcher();

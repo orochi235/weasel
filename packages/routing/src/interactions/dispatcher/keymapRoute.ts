@@ -66,8 +66,9 @@ export function routeThroughKeymap(
   const isKey = event.kind === 'key' || event.kind === 'keyHeld';
   // A chord typed in a text field is never a keymap's, and closes nothing.
   if (isKey && ctx.keyReach?.field) return passes.run('none', event);
-  // A key this surface hears only because the pointer is over it belongs to whoever holds the keys.
-  if (isKey && ctx.keyReach && !ctx.keyReach.held) return undefined;
+  // A key this surface hears only because the pointer is over it belongs to whoever holds the keys, and so does the
+  // keymap: only the bindings outside it hear it.
+  if (isKey && ctx.keyReach && !ctx.keyReach.held) return passes.run('none', event);
   if (!stillLive(open.id, ctx)) {
     effects.closeAll();
     return undefined;
