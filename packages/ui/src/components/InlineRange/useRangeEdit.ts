@@ -83,17 +83,18 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
       document.removeEventListener('pointercancel', onLost);
       window.removeEventListener('keydown', onKey, true);
     };
+    // A canceled drag the native range moved on after leaves its value as the echo, so a trailing `change` commits nothing.
     const onRelease = () => {
-      if (edit?.canceled) edit = null;
-      else released = commit()?.last ?? released;
+      if (edit?.canceled) {
+        released = read();
+        edit = null;
+      } else released = commit()?.last ?? released;
       unlisten();
     };
     // A pointer the browser took (a scroll, a pinch) cancels; the `change` that may trail it is an echo of the drag.
     const onLost = () => {
-      if (edit && !edit.canceled) {
-        cancel(edit);
-        released = edit.last;
-      }
+      if (edit && !edit.canceled) cancel(edit);
+      if (edit) released = read();
       edit = null;
       unlisten();
     };

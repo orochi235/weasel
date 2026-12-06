@@ -173,6 +173,20 @@ describe('InlineRange edit protocol', () => {
     expect(onWindow).toHaveBeenCalledTimes(1);
   });
 
+  it('commits nothing for a canceled drag whose change comes after its release', () => {
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(<Previewing onChange={onChange} onCancel={onCancel} />);
+    press();
+    slide(9);
+    fireEvent.keyDown(range(), { key: 'Escape' });
+    slide(12);
+    release();
+    fireEvent.change(range(), { target: { value: '12' } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
   it('unmounting mid-drag cancels the edit', () => {
     const onCancel = vi.fn();
     const onChange = vi.fn();
