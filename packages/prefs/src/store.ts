@@ -6,8 +6,8 @@ import { autoRecord, isAutoRecord, recordValue } from './stamp';
 import { prefCanAuto, prefStartsAuto } from './autoReset';
 import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup } from '@weasel-js/prefs-schema';
 import { assignPrefValueAt, setOwnPrefValue, selectionWeights } from '@weasel-js/prefs-schema/internal';
-import { createSnapshots, resolveHeld, selectionAt, unsetHeldOf, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
-import { checkPrefScopes, prefSelectors, admittedSelectors } from './splitCheck';
+import { createSnapshots, readSelectorsOf, resolveHeld, selectionAt, unsetHeldOf, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
+import { checkPrefScopes, prefReadSelectors, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
 import { prefWrites } from './storeWrites';
 
@@ -141,7 +141,7 @@ export function createPrefsStore<S extends PrefGroup>(
     if ((leaf.kind === 'list' || leaf.kind === 'map') && !(leaf as { item?: unknown }).item) console.warn(`[prefs] "${path}" is a ${leaf.kind} with no \`item\`; its entries are stored as given`);
   }
   for (const { at, problem } of checkPrefScopes(schema)) console.warn(`[prefs] ${at === '' ? 'the schema' : `scopes of "${at}"`}: ${problem}`);
-  const source: SnapshotSource = { leaves, cache, selectors: prefSelectors(leaves), admitted: admittedSelectors(schema), validators, blends };
+  const source: SnapshotSource = { leaves, cache, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted: admittedSelectors(schema), validators, blends };
   const { current, peek, drop } = createSnapshots(source);
 
   let storedTree: Record<string, unknown> | null = null;
@@ -171,7 +171,7 @@ export function createPrefsStore<S extends PrefGroup>(
     warned = true;
     console.warn(`[prefs] write to a closed store${path === undefined ? '' : ` at "${path}"`}; it will not persist`);
   };
-  const writes = prefWrites({ leaves, cache, selectors: source.selectors, admitted: source.admitted!, version, selection: () => current().selection,
+  const writes = prefWrites({ leaves, cache, selectors: source.selectors, readSelectors: source.readSelectors, admitted: source.admitted!, version, selection: () => current().selection,
     autoHeld: (path) => (current().auto.has(path) ? { held: current().held.get(path) } : undefined), warnIfClosed });
   return {
     schema,
@@ -199,9 +199,10 @@ export function createPrefsStore<S extends PrefGroup>(
       const now = current();
       if (!read?.weights && !read?.at) return now.byPath.get(path) as never;
       const leaf = leaves.get(path);
-      const selection = read.at ? selectionAt(source.selectors, now.selection, read.at, source.admitted) : now.selection;
-      if (read.at && source.selectors.has(path)) return getOwn(selection, path) as never;
-      const weights = weightsUnder(source.selectors, selection, read.weights ?? {}, source.admitted);
+      const selectors = readSelectorsOf(source);
+      const selection = read.at ? selectionAt(selectors, now.selection, read.at, source.admitted) : now.selection;
+      if (read.at && selectors.has(path)) return getOwn(selection, path) as never;
+      const weights = weightsUnder(selectors, selection, read.weights ?? {}, source.admitted);
       return (leaf ? resolveHeld(source, leaf, now.held.get(path), weights) : undefined) as never;
     },
     scope: (path) => {
@@ -255,11 +256,12 @@ export function createPrefsStore<S extends PrefGroup>(
 
 /** The tree as `now` reads with each selector `at` names set to the option it gives. */
 function valuesAt(source: SnapshotSource, now: Snapshot, at: PrefSelection): Record<string, unknown> {
-  const selection = selectionAt(source.selectors, now.selection, at, source.admitted);
+  const selectors = readSelectorsOf(source);
+  const selection = selectionAt(selectors, now.selection, at, source.admitted);
   const weights = selectionWeights(selection);
   const tree: Record<string, unknown> = {};
   for (const [path, leaf] of source.leaves) {
-    const set = source.selectors.has(path) ? getOwn(selection, path) : resolveHeld(source, leaf, now.held.get(path), weights);
+    const set = selectors.has(path) ? getOwn(selection, path) : resolveHeld(source, leaf, now.held.get(path), weights);
     assignPrefValueAt(tree, path, set);
   }
   return tree;

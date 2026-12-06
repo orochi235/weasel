@@ -53,6 +53,8 @@ export interface PrefWritesSource {
   cache: OwnedRecordCache;
   /** The options of each leaf a value may be split by. */
   selectors: ReadonlyMap<string, readonly string[]>;
+  /** The options of every leaf a stored scope may be split by and still read; `selectors` where absent. */
+  readSelectors?: ReadonlyMap<string, readonly string[]>;
   /** The admitted selectors: paths the schema admits as no pref, whose options the app names. */
   admitted: ReadonlySet<string>;
   /** The schema version a value written is in, stamped on its record. */
@@ -65,7 +67,7 @@ export interface PrefWritesSource {
 }
 
 /** A store's `set`. */
-export function prefWrites({ leaves, cache, selectors, admitted, version, selection, autoHeld, warnIfClosed }: PrefWritesSource): {
+export function prefWrites({ leaves, cache, selectors, readSelectors, admitted, version, selection, autoHeld, warnIfClosed }: PrefWritesSource): {
   set: (path: string, value: unknown, write?: { at?: PrefSelection }) => void;
 } {
   /** The leaf's split default as stored, where it has one it can hold. */
@@ -79,7 +81,7 @@ export function prefWrites({ leaves, cache, selectors, admitted, version, select
    *  reads as nothing stored, and a write kept on top of it would read so too. */
   const readable = (leaf: PrefLeaf, stored: unknown): unknown => {
     if (!isPrefScope(stored)) return stored;
-    const read = repairScope(stored, knownSelectorsOf({ selectors, admitted }), (by) => optionsOf({ selectors, admitted }, by), (member) => member, prefOverridesLookup(leaf));
+    const read = repairScope(stored, knownSelectorsOf({ selectors, readSelectors, admitted }), (by) => optionsOf({ selectors, readSelectors, admitted }, by), (member) => member, prefOverridesLookup(leaf));
     return read === undefined ? unsetScope(leaf) : stored;
   };
   const store = (path: string, stored: unknown): void => {

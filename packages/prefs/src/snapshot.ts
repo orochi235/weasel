@@ -33,6 +33,8 @@ export interface SnapshotSource {
   cache: OwnedRecordCache;
   /** The options of each leaf a value may be split by. */
   selectors: ReadonlyMap<string, readonly string[]>;
+  /** The options of every leaf a stored scope may be split by and still read, declared or not; `selectors` where absent. */
+  readSelectors?: ReadonlyMap<string, readonly string[]>;
   /** The admitted selectors: paths the schema admits as no pref, whose options the app names. */
   admitted?: ReadonlySet<string>;
   validators?: Readonly<Record<string, PrefValidator>>;
@@ -47,7 +49,7 @@ export interface SnapshotSource {
  * schema lacks, or by one twice, reads as `unreadable`.
  */
 export function readStored(
-  source: Pick<SnapshotSource, 'selectors' | 'admitted' | 'validators'>,
+  source: Pick<SnapshotSource, 'selectors' | 'readSelectors' | 'admitted' | 'validators'>,
   leaf: PrefLeaf,
   stored: unknown,
   unreadable: () => unknown = () => leaf.default,
@@ -58,12 +60,18 @@ export function readStored(
   return read === undefined ? unreadable() : read;
 }
 
+type SelectorSource = Pick<SnapshotSource, 'selectors' | 'readSelectors' | 'admitted'>;
+
+/** The selectors a read folds by: every leaf a stored scope may be split by, declared or not. */
+export const readSelectorsOf = (source: Pick<SnapshotSource, 'selectors' | 'readSelectors'>): ReadonlyMap<string, readonly string[]> =>
+  source.readSelectors ?? source.selectors;
+
 /** Every selector a stored scope may be split by and still read: the schema's, declared or admitted. */
-export const knownSelectorsOf = (source: Pick<SnapshotSource, 'selectors' | 'admitted'>): string[] => [...source.selectors.keys(), ...(source.admitted ?? [])];
+export const knownSelectorsOf = (source: SelectorSource): string[] => [...readSelectorsOf(source).keys(), ...(source.admitted ?? [])];
 
 /** A selector's options: `null` for an admitted one, and `undefined` for a path that is neither. */
-export const optionsOf = (source: Pick<SnapshotSource, 'selectors' | 'admitted'>, path: string): readonly string[] | null | undefined =>
-  source.selectors.get(path) ?? (source.admitted?.has(path) ? null : undefined);
+export const optionsOf = (source: SelectorSource, path: string): readonly string[] | null | undefined =>
+  readSelectorsOf(source).get(path) ?? (source.admitted?.has(path) ? null : undefined);
 
 /** `held` folded under `weights`: itself where it is not split. */
 export function resolveHeld(source: Pick<SnapshotSource, 'blends'>, leaf: PrefLeaf, held: unknown, weights: PrefWeights): unknown {
@@ -71,25 +79,26 @@ export function resolveHeld(source: Pick<SnapshotSource, 'blends'>, leaf: PrefLe
 }
 
 /** What a pinned leaf holding nothing holds: its split default, repaired, where it has one; else its default. */
-function pinnedUnsetHeld(source: Pick<SnapshotSource, 'selectors' | 'admitted' | 'validators'>, leaf: PrefLeaf): unknown {
+function pinnedUnsetHeld(source: Pick<SnapshotSource, 'selectors' | 'readSelectors' | 'admitted' | 'validators'>, leaf: PrefLeaf): unknown {
   const scope = prefScopedDefault(leaf);
   return scope === undefined ? leaf.default : readStored(source, leaf, scope);
 }
 
 /** What an auto leaf holds: its `auto.value`, repaired. A store computes nothing else, so else `undefined`. */
-function autoHeldOf(source: Pick<SnapshotSource, 'selectors' | 'admitted' | 'validators'>, leaf: PrefLeaf): unknown {
+function autoHeldOf(source: Pick<SnapshotSource, 'selectors' | 'readSelectors' | 'admitted' | 'validators'>, leaf: PrefLeaf): unknown {
   const declared = leaf.auto?.value;
   return declared === undefined ? undefined : readStored(source, leaf, declared, () => undefined);
 }
 
 /** What a leaf with nothing stored holds: auto where its schema starts it so, else pinned. */
-export function unsetHeldOf(source: Pick<SnapshotSource, 'selectors' | 'admitted' | 'validators'>, leaf: PrefLeaf): unknown {
+export function unsetHeldOf(source: Pick<SnapshotSource, 'selectors' | 'readSelectors' | 'admitted' | 'validators'>, leaf: PrefLeaf): unknown {
   return prefStartsAuto(leaf) ? autoHeldOf(source, leaf) : pinnedUnsetHeld(source, leaf);
 }
 
 /** The store's snapshots: `current` builds one when there is none, and `drop` discards it when a record changed. */
 export function createSnapshots(source: SnapshotSource): { current: () => Snapshot; peek: () => Snapshot | null; drop: () => void } {
-  const { leaves, cache, selectors } = source;
+  const { leaves, cache } = source;
+  const selectors = readSelectorsOf(source);
   let snapshot: Snapshot | null = null;
   let previous: { raw: Map<string, unknown>; held: Map<string, unknown> } | null = null;
 
