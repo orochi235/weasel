@@ -9,6 +9,9 @@ export interface RecordingBaseline<TView = unknown> {
    *  through the replacer persistence uses. */
   scene: unknown;
   view: TView;
+  /** The host's active tool at `start()`, for a host whose input means something different under each tool;
+   *  its restore makes it active again. Absent, a replay runs under whatever tool is active. */
+  tool?: string;
 }
 
 /** How aggressively the recorder samples pointermove. Other event types are always captured.
@@ -106,6 +109,10 @@ export interface Recording<TView = unknown> {
   /** Viewport size at record time. Replay can sanity-check that coordinates
    *  are within plausible range against the current viewport. */
   viewport: { width: number; height: number };
+  /** Where the canvas's top-left corner was in the window at record time, in client pixels. Replay moves each
+   *  event's position by how far the canvas has moved since. Absent from files saved before 2026-12-06, which
+   *  replay at their recorded positions. */
+  origin?: { left: number; top: number };
   /** Baseline scene captured at `start()`, for replay to restore before the first event.
    *  Null if the caller didn't pass a snapshot fn. */
   scene: RecordingBaseline<TView> | null;

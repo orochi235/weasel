@@ -45,6 +45,13 @@ function listen(bindings: readonly CaptureBinding[]): () => void {
   };
 }
 
+/** Where `canvas`'s top-left corner is in its window, or nothing for no canvas. */
+const originOf = (canvas: Element | null): Pick<Recording, 'origin'> => {
+  if (!canvas) return {};
+  const { left, top } = canvas.getBoundingClientRect();
+  return { origin: { left, top } };
+};
+
 const viewportNow = (): Recording['viewport'] => ({
   width: typeof window !== 'undefined' ? window.innerWidth : 0,
   height: typeof window !== 'undefined' ? window.innerHeight : 0,
@@ -71,6 +78,7 @@ export function createInputRecorder<TView = unknown>(opts: {
   let startedAt = '';
   let profile: RecordingProfile = 'gesture-only';
   let viewport = { width: 0, height: 0 };
+  let origin: Pick<Recording, 'origin'> = {};
   /** The document of the surface recorded, which may be a frame's. */
   let doc: Document = document;
 
@@ -119,6 +127,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       pointers.reset(profile, startOpts?.throttleMs ?? 16);
       startedAt = new Date().toISOString();
       viewport = viewportNow();
+      origin = originOf(opts.canvas());
       scene = startOpts?.snapshotScene?.() ?? null;
       const surface = opts.surface?.() ?? opts.canvas()?.ownerDocument ?? document;
       doc = documentOf(surface);
@@ -137,7 +146,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       unlisten = null;
       pointers.clear();
       keysDown.clear();
-      const out: Recording<TView> = { version: 1, startedAt, profile, viewport, scene, events };
+      const out: Recording<TView> = { version: 1, startedAt, profile, viewport, ...origin, scene, events };
       scene = null;
       events = [];
       return out;

@@ -45,7 +45,8 @@ not a recording, saying what it lacks.
 
 `createRecordingSession(host, { recordKey, filePrefix })` puts the two together: `toggle()` starts a
 recording and, on the second call, saves it through `host.save`; `play()` asks `host.pick` for a file
-and replays it over the attached element, restoring its baseline through `host.restore` first.
+and replays it over the attached element, restoring its baseline through `host.restore` first. A function
+`host.restore` returns runs once the replay ends, to put the app back as it was before Play.
 
 `@weasel-js/replay/canvas` turns a session into a `<SceneCanvas ambient>` entry, which needs
 `@weasel-js/core`:

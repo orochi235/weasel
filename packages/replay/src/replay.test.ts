@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { replayRecording } from './replay';
-import type { Recording } from './recorder';
+import { createInputRecorder, type Recording } from './recorder';
 
 function makeCanvas(): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -219,7 +219,7 @@ describe('replayRecording', () => {
     ]), { canvas, mode: 'flush' });
     expect(modes).toEqual([1, 0]);
   });
-  it("replays a move's own button state over its press's", async () => {
+  it("replays a move's own button state over its press's, and a move naming no button as changing none", async () => {
     const moves: Array<[number, number]> = [];
     canvas.addEventListener('pointermove', (e) => moves.push([(e as PointerEvent).button, (e as PointerEvent).buttons]));
     await replayRecording(baseRecording([
@@ -227,7 +227,7 @@ describe('replayRecording', () => {
       { type: 'pointermove', t: 1, clientX: 2, clientY: 2, button: 2, buttons: 3, target: 'canvas' },
       { type: 'pointermove', t: 2, clientX: 4, clientY: 4, target: 'canvas' },
     ]), { canvas, mode: 'flush' });
-    expect(moves).toEqual([[2, 3], [0, 1]]);
+    expect(moves).toEqual([[2, 3], [-1, 1]]);
   });
   it("replays a pen's pressure, tilt and twist", async () => {
     const seen: Array<[number, number, number, number]> = [];
@@ -256,5 +256,73 @@ describe('replayRecording', () => {
       { type: 'pointerup', t: 0, clientX: 2, clientY: 2, pointerId: 3, target: 'canvas' },
     ]), { canvas, mode: 'flush', signal: controller.signal, onEvent: (e) => { if (e.type === 'pointermove') controller.abort(); } });
     expect(seen).toEqual(['pointerdown:3', 'keydown:Shift', 'pointercancel:3', 'keyup:Shift']);
+  });
+});
+
+describe('replayRecording when stopped', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+  });
+
+  it('ends a flush replay waiting on a frame that never comes, as in a hidden tab', async () => {
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const controller = new AbortController();
+    const done = replayRecording(baseRecording([
+      { type: 'keydown', t: 0, key: 'a', target: 'canvas' },
+      { type: 'keyup', t: 1, key: 'a', target: 'canvas' },
+    ]), { canvas, mode: 'flush', signal: controller.signal });
+    await Promise.resolve();
+    controller.abort();
+    await expect(Promise.race([done.then(() => 'ended'), new Promise((r) => setTimeout(() => r('pending'), 50))])).resolves.toBe('ended');
+  });
+
+  it('dispatches no event once its progress callback aborts the replay', async () => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const seen: string[] = [];
+    canvas.addEventListener('keydown', (e) => seen.push((e as KeyboardEvent).key));
+    const controller = new AbortController();
+    await replayRecording(baseRecording([
+      { type: 'keydown', t: 0, key: 'a', target: 'canvas' },
+      { type: 'keydown', t: 0, key: 'b', code: 'KeyB', target: 'canvas' },
+    ]), { canvas, mode: 'realtime', signal: controller.signal, onEvent: (e) => { if (e.code === 'KeyB') controller.abort(); } });
+    expect(seen).toEqual(['a']);
+  });
+});
+
+describe('replayRecording over a canvas that has moved', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  const placeAt = (el: Element, left: number, top: number): void => {
+    el.getBoundingClientRect = () => ({ left, top, x: left, y: top, width: 100, height: 100, right: left + 100, bottom: top + 100, toJSON: () => ({}) });
+  };
+
+  it('moves each pointer and wheel position with the canvas, and leaves a file that names no origin as it was', async () => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    placeAt(canvas, 10, 20);
+    const recorder = createInputRecorder({ canvas: () => canvas });
+    recorder.start();
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 15, clientY: 25, pointerId: 1, buttons: 1 }));
+    canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 15, clientY: 25, pointerId: 1 }));
+    canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true, clientX: 30, clientY: 40, deltaY: 5 }));
+    const recording = recorder.stop();
+    expect(recording.origin).toEqual({ left: 10, top: 20 });
+
+    placeAt(canvas, 110, 70);
+    const seen: Array<[string, number, number]> = [];
+    for (const type of ['pointerdown', 'pointerup', 'wheel']) {
+      canvas.addEventListener(type, (e) => seen.push([type, (e as MouseEvent).clientX, (e as MouseEvent).clientY]));
+    }
+    await replayRecording(recording, { canvas, mode: 'realtime' });
+    expect(seen).toEqual([['pointerdown', 115, 75], ['pointerup', 115, 75], ['wheel', 130, 90]]);
+
+    seen.length = 0;
+    const { origin: _origin, ...legacy } = recording;
+    await replayRecording(legacy, { canvas, mode: 'realtime' });
+    expect(seen).toEqual([['pointerdown', 15, 25], ['pointerup', 15, 25], ['wheel', 30, 40]]);
   });
 });

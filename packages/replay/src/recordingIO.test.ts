@@ -52,6 +52,27 @@ describe('recordingIO', () => {
     await expect(read({ ...sample, events: [{ type: 'keydown', key: 'a' }] })).rejects.toThrow('not a input recording');
     const kept = { ...sample, scene: { version: 2, scene: { nodes: [] }, view: { x: 0, y: 0, zoom: 1 } } };
     expect(await read(kept)).toEqual(kept);
+    const tooled = { ...sample, scene: { ...kept.scene, tool: 'rect' } };
+    expect(await read(tooled)).toEqual(tooled);
+    await expect(read({ ...sample, scene: { ...kept.scene, tool: 3 } })).rejects.toThrow('not a input recording');
+  });
+
+  it('deserializeRecording refuses an event whose fields replay would misread, saying which', async () => {
+    const read = (event: unknown) =>
+      deserializeRecording(new Blob([JSON.stringify({ ...sample, events: [sample.events[0], event] })], { type: 'application/json' }));
+    const down = { type: 'pointerdown', t: 0, clientX: 1, clientY: 2, target: 'canvas' };
+    await expect(read({ ...down, clientX: null, clientY: null })).rejects.toThrow('its event 2 has no position');
+    await expect(read({ ...down, buttons: '1' })).rejects.toThrow('its event 2 has a buttons that is not a number');
+    await expect(read({ ...down, pointerType: 3 })).rejects.toThrow('its event 2 has a pointerType that is not text');
+    await expect(read({ ...down, target: undefined })).rejects.toThrow('its event 2 has no target');
+    await expect(read({ type: 'keyup', t: 0, target: 'document' })).rejects.toThrow('its event 2 has no key');
+    expect((await read({ type: 'keyup', t: 0, key: 'a', target: 'document' })).events).toHaveLength(2);
+  });
+
+  it('deserializeRecording reads the canvas origin, and refuses one it cannot', async () => {
+    const read = (rec: unknown) => deserializeRecording(new Blob([JSON.stringify(rec)], { type: 'application/json' }));
+    expect((await read({ ...sample, origin: { left: 4, top: 8 } })).origin).toEqual({ left: 4, top: 8 });
+    await expect(read({ ...sample, origin: { left: 4 } })).rejects.toThrow('it has no canvas origin a replay can read');
   });
 
   it('deserializeRecording reads a viewport saved as w/h', async () => {

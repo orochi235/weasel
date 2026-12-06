@@ -1,4 +1,4 @@
-import { type Contribution, type SurfaceContribution, useLatest, type View } from '@weasel-js/core';
+import { type Contribution, type SurfaceContribution, type ToolsApi, useLatest, type View } from '@weasel-js/core';
 import { useHudContribution } from '@weasel-js/hud/react';
 import { createEmitter } from '@weasel-js/registry';
 import { useLayoutEffect, useMemo } from 'react';
@@ -26,6 +26,8 @@ export interface EditorAmbientArgs {
   };
   view: View;
   setView: (view: View) => void;
+  /** The canvas's tools, once it has built them; a recording begins under the active one. */
+  tools: ToolsApi | null;
   openPalette: () => void;
 }
 
@@ -62,7 +64,18 @@ export function useEditorAmbient(args: EditorAmbientArgs): readonly SurfaceContr
   ].join();
   useLayoutEffect(() => commandsChanged.emit(), [commandsChanged, shown]);
 
-  const recordingKeys = useRecording({ scene, view: () => view, setView });
+  const { tools } = args;
+  const recordingKeys = useRecording({
+    scene,
+    view: () => view,
+    setView,
+    tool: () => tools?.active ?? null,
+    setTool: (id) => {
+      if (!tools?.has(id)) return false;
+      tools.setActive(id);
+      return true;
+    },
+  });
   const symmetry = args.symmetry.contribution;
   const { pathOverlays } = args;
 
