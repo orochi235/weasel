@@ -127,7 +127,8 @@ export function Lane(props: LaneProps): ReactElement {
             selectedSegment={selectedSegment}
             onSelect={onSelect}
             onSelectSegment={onSelectSegment}
-            onKeysInput={hold.edits ? props.onKeysInput : undefined}
+            // Not held back with `edits`, which refuses new previews: a hold arriving mid-drag still puts one back.
+            onKeysInput={props.onKeysInput}
             onKeysChange={(keys, keyIndex) => { if (hold.edits) props.onKeysChange?.(keys, keyIndex); }} onCancel={props.onCancel}
             edits={hold.edits}
             mark={mark}
