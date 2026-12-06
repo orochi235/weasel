@@ -6,10 +6,10 @@ import { PATH_ATTR } from './selection';
 
 afterEach(() => { cleanup(); });
 
-function Form({ on = true }: { on?: boolean }) {
+function Form({ on = true, fast }: { on?: boolean; fast?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useDropMotion(ref, on, null, 'root', 'page');
-  return <div ref={ref}><div {...{ [PATH_ATTR]: 'a' }} data-test-row="" /></div>;
+  return <div ref={ref} data-fast={fast}><div {...{ [PATH_ATTR]: 'a' }} data-test-row="" /></div>;
 }
 
 it('slides a row by how far it moved in the form\'s own px when an ancestor draws the form at twice its size', () => {
@@ -63,5 +63,30 @@ it('slides nothing on the first render after motion is turned back on, whatever 
     view.rerender(<Form on={false} />);
     view.rerender(<Form />);
     expect(animate).not.toHaveBeenCalled();
+  });
+});
+
+it('slides nothing where the theme sets --wzl-motion-fast to zero, and for 120 ms where it sets nothing', () => {
+  withLayout((rowTop, animate) => {
+    const computed = window.getComputedStyle;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const style = computed(el, pseudo);
+      const fast = el.getAttribute('data-fast');
+      if (fast === null) return style;
+      return Object.assign(Object.create(style) as CSSStyleDeclaration, {
+        getPropertyValue: (name: string) => (name === '--wzl-motion-fast' ? fast : style.getPropertyValue(name)),
+      });
+    });
+    try {
+      const view = render(<Form fast="0ms" />);
+      rowTop.y = 80;
+      view.rerender(<Form fast="0ms" />);
+      expect(animate).not.toHaveBeenCalled();
+      rowTop.y = 40;
+      view.rerender(<Form fast="" />);
+      expect(animate.mock.calls[0]?.[1]).toMatchObject({ duration: 120 });
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });

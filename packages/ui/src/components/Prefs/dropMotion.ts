@@ -93,7 +93,13 @@ export function useDropMotion(form: RefObject<Element | null>, on: boolean, drop
     }
     if (slides.length === 0) return;
     const style = getComputedStyle(el);
-    const duration = milliseconds(style.getPropertyValue('--wzl-motion-fast')) || 120;
+    const fast = milliseconds(style.getPropertyValue('--wzl-motion-fast'));
+    // Only a token missing or unreadable falls back; a zero turns the slide off.
+    const duration = Number.isFinite(fast) ? fast : 120;
+    if (duration <= 0) {
+      for (const a of running.values()) a.cancel();
+      return;
+    }
     const easing = style.getPropertyValue('--wzl-ease-out-cubic').trim() || 'ease-out';
     for (const [e, from] of slides) {
       running.get(e)?.cancel();
