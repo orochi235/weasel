@@ -24,6 +24,7 @@ import {
 import { computeFontRelative, fontSizeOf } from './fontSize';
 import { parseUrlRef } from './color';
 import { animationLonghands, isAnimationLonghandInvalid } from './cssTiming';
+import { appendAll } from './appendAll';
 
 export { parseDeclarations, specificity, type Declaration, type Specificity };
 export { CascadeLayers, parseStylesheet, type StyleRule, type StylesheetContext };
@@ -112,7 +113,7 @@ function collectRules(
   const styles = doc.getElementsByTagNameNS('*', 'style');
   for (let i = 0; i < styles.length; i++) {
     if (!appliesAsCss(styles[i], ctx)) continue;
-    rules.push(...parseStylesheet(styles[i].textContent ?? '', rules.length, ctx, layers));
+    appendAll(rules, parseStylesheet(styles[i].textContent ?? '', rules.length, ctx, layers));
   }
   const ranks = layers.ranks();
   return {

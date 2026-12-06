@@ -45,6 +45,7 @@ import { animatedFromOf, isTransformAnimated, noteShape, noteTransform, takeShap
 import { collectDocumentMeta, collectElementMeta } from './readMeta';
 import { SCENE_META_NAMESPACES } from './sceneMeta';
 import { rootFactsOf, wrapRoot } from './rootElement';
+import { appendAll } from './appendAll';
 
 const quiet = (): void => {};
 
@@ -176,7 +177,7 @@ function readChildren(
   out: SvgNode[],
 ): void {
   for (let i = 0; i < children.length; i++) {
-    out.push(...readChild(children[i], ctm, style, from, gradients, clips, onWarn, uriToPrefix, keepHidden));
+    appendAll(out, readChild(children[i], ctm, style, from, gradients, clips, onWarn, uriToPrefix, keepHidden));
   }
 }
 
