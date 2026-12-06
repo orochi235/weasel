@@ -17,7 +17,12 @@
   --_edge: var(--wzl-tint, var(--_s-border-color));
   /* Black or white, whichever reads on the edge color. */
   --wzl-ink-ground: var(--_edge);
-  --_edge-ink: var(--wzl-ink-on);
+  /* Relative luminance in XYZ D65 puts the black–white crossover at 0.179. */
+  --_edge-ink-xyz: color(from var(--_edge) xyz-d65
+    calc(0.95047 * clamp(0, (0.1791288 - y) * 100000, 1))
+    clamp(0, (0.1791288 - y) * 100000, 1)
+    calc(1.08883 * clamp(0, (0.1791288 - y) * 100000, 1)) / 1);
+  --_edge-ink: oklch(from var(--_edge-ink-xyz) round(l, 1) 0 0 / 1);
   /* Only a panel's slots set these; a frame inside a panel would inherit them. */
   --_s-blur: initial;
   --_s-title-inset: initial;

@@ -3,9 +3,9 @@ import { drawn, headed, headingTag, withMotifClass, twistySides } from '../root'
 import type { Motif } from '../types';
 import s from './rule.module.css';
 
-const ruleTwisty = (twisty: ReactNode, end: boolean) =>
+const ruleTwisty = (twisty: ReactNode) =>
   drawn(twisty) && (
-    <span className={s.twisty} data-end={end ? '' : undefined}>
+    <span className={s.twisty}>
       {twisty}
     </span>
   );
@@ -25,10 +25,10 @@ export function rule(): Motif<Record<string, never>> {
         <Heading className={s.title} aria-labelledby={named ? titleId : undefined}>
           <hr />
           <span className={s.mid}>
-            {ruleTwisty(fold.start, false)}
+            {ruleTwisty(fold.start)}
             {drawn(title) && <span id={titleId}>{title}</span>}
             {inline}
-            {ruleTwisty(fold.end, true)}
+            {ruleTwisty(fold.end)}
           </span>
           <hr />
         </Heading>

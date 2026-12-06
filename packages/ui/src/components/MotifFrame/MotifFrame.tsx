@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext, useId } from 'react';
-import { useAppearance } from '../appearance';
+import { useAppearance, type Emphasis } from '../appearance';
 import s from './MotifFrame.module.css';
 import { divider } from './motifs/divider';
 import { rule } from './motifs/rule';
@@ -15,6 +15,7 @@ const MotifContext = createContext<Readonly<Partial<Record<FrameKind, Motif>>>>(
 
 /** The motifs a `<DefaultMotif named>` above defines, for a frame asked for one by name. */
 const NamedMotifContext = createContext<Readonly<Record<string, Motif>>>({});
+const FrameEmphasis = createContext<Emphasis | undefined>(undefined);
 
 /** Props for `<DefaultMotif>`: the motif for each kind of frame, where it changes. */
 export type DefaultMotifProps = Partial<Record<FrameKind, Motif>> & {
@@ -43,7 +44,7 @@ export function DefaultMotif({ children, named, ...kinds }: DefaultMotifProps) {
   const outer = useContext(MotifContext);
   const outerNamed = useContext(NamedMotifContext);
   const frames = <MotifContext.Provider value={over(outer, kinds)}>{children}</MotifContext.Provider>;
-  return named ? <NamedMotifContext.Provider value={over(outerNamed, named)}>{frames}</NamedMotifContext.Provider> : frames;
+  return <NamedMotifContext.Provider value={named ? over(outerNamed, named) : outerNamed}>{frames}</NamedMotifContext.Provider>;
 }
 
 /** `outer` with each motif `inner` gives laid over it; a key given as `undefined` keeps the outer motif. */
@@ -90,6 +91,8 @@ export function MotifFrame({
   const appearance = useAppearance({ stance, grade, emphasis, tint });
   const inherited = useContext(MotifContext);
   const named = useContext(NamedMotifContext);
+  const inheritedEmphasis = useContext(FrameEmphasis);
+  const effectiveEmphasis = emphasis ?? inheritedEmphasis;
   if (hidden) return null;
   const asked = typeof motif === 'string' ? getOwn(named, motif) : motif;
   const chosen = asked ?? inherited[kind] ?? fallback ?? BUILT_IN[kind];
@@ -98,10 +101,15 @@ export function MotifFrame({
     ...appearance,
     className: [s.frame, className].filter(Boolean).join(' '),
     ...(drawn(title) ? { role, 'aria-labelledby': titleId } : {}),
-    ...(disabled ? { 'data-disabled': '' } : {}),
+    ...(disabled ? { 'data-disabled': '', inert: true } : {}),
+    'data-inherited-emphasis': inheritedEmphasis,
     'data-motif': chosen.id,
     ...(onContextMenu ? { onContextMenu } : {}),
   };
   const shownTitle = disabled && drawn(title) ? <span className={s.titleDisabled}>{title}</span> : title;
-  return chosen.render({ heading: { title: shownTitle, titleId, inline, note, level, twisty, twistyAt, leading, actions }, body: children, root });
+  return (
+    <FrameEmphasis.Provider value={effectiveEmphasis}>
+      {chosen.render({ heading: { title: shownTitle, titleId, inline, note, level, twisty, twistyAt, leading, actions }, body: children, root })}
+    </FrameEmphasis.Provider>
+  );
 }

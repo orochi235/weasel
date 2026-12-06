@@ -29,7 +29,7 @@ export function divider(): Motif<Record<string, never>> {
               ) : (
                 inline
               )}
-              <hr />
+              <hr aria-hidden="true" />
               {drawn(actions) && <span className={s.actions}>{actions}</span>}
               {fold.end}
             </div>
