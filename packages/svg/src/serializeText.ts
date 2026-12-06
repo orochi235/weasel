@@ -124,7 +124,7 @@ export function textXml(
     : [{ text: node.text, attrs: null }];
   const body = layout
     ? laidLinesXml(pieces, layout, { anchor, rtl: direction === 'rtl' })
-    : linesXml(pieces, x, resolved.fontSize * resolved.lineHeight);
+    : linesXml(pieces, x, resolved.fontSize * resolved.lineHeight, leading ?? 0);
   const metaAttrs = metaAttrsXml(node.meta, namespaces);
   const metaEls = metaElementsXml(node.meta, namespaces);
   return `<text ${attrs.join(' ')}${metaAttrs}>${body}${metaEls}</text>`;
