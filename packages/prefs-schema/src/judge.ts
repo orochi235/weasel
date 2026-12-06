@@ -5,7 +5,7 @@ import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves, prefValueAt } from './helpers';
 import { fieldHolding, prefSchemaHolding } from './holding';
 import { prefObjectBase, prefObjectField } from './object';
-import { prefValueAbsent } from './leafValue';
+import { prefIsClearable, prefValueAbsent } from './leafValue';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
 import type { PrefLeaf, PrefObject } from './schema';
@@ -162,5 +162,6 @@ function shownValue(leaf: PrefLeaf, held: unknown, read: (path: string) => unkno
 
 function unsetValue(leaf: PrefLeaf): unknown {
   if (prefHoldsValue(leaf) && typeof leaf.auto === 'object' && leaf.auto !== null && leaf.auto.on === true) return leaf.auto.value;
+  if (prefIsClearable(leaf)) return undefined;
   return prefScopedDefault(leaf) ?? leaf.default;
 }

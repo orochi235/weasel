@@ -1,5 +1,7 @@
-import type { PrefLeaf } from '@weasel-js/prefs-schema';
 import { upgradeScope } from '@weasel-js/prefs-schema/internal';
+
+/** Whether a leaf may hold no value, and so be pinned empty. */
+export { prefIsClearable as isClearable } from '@weasel-js/prefs-schema/internal';
 
 /**
  * How a pref is stored: its value, stamped with the schema version it was
@@ -59,9 +61,6 @@ export function isEmptyRecord(record: unknown): record is EmptyRecord {
   if (record === null || typeof record !== 'object') return false;
   return Object.keys(record).length === 2 && (record as EmptyRecord).$empty === true && isVersion((record as EmptyRecord).$at);
 }
-
-/** Whether `leaf` may hold no value, and so be pinned empty. */
-export const isClearable = (leaf: PrefLeaf): boolean => (leaf as { clearable?: boolean }).clearable === true;
 
 /**
  * A stored record's value and the version it is in. One with no stamp was

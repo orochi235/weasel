@@ -153,3 +153,19 @@ describe('a row holding no value over a setting at its key', () => {
     expect(prefJudge(own, read, undefined, over)({ path: 'enabled', is: true }, 'showIf')).toBe(true);
   });
 });
+
+describe('a clearable leaf holding nothing', () => {
+  const limit = num('Limit', { clearable: true } as Partial<PrefLeaf>);
+
+  it('reads as cleared, as its field shows, not as its default', () => {
+    const box = { kind: 'object', name: 'Box', description: '', default: {}, children: { limit } } as PrefObject;
+    const rows = { kind: 'list', name: 'Rows', description: '', default: [], item: limit } as unknown as PrefLeaf;
+    const root: PrefGroup = { name: '', children: { limit, box, rows } };
+    const read = prefReader(root, { box: {}, rows: [null] });
+    expect(read('limit')).toBeUndefined();
+    expect(read('box.limit')).toBeUndefined();
+    expect(read('rows.0')).toBeUndefined();
+    expect(prefJudge(root, read)({ path: 'limit' }, 'showIf')).toBe(false);
+    expect(prefJudge(root, () => undefined, { item: limit, value: undefined })({ from: 'item', path: '' }, 'showIf')).toBe(false);
+  });
+});
