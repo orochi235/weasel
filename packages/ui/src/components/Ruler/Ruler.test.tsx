@@ -86,6 +86,27 @@ describe('Ruler', () => {
     expect(ticksOf(container)[0]!.firstElementChild!.hasAttribute('data-crowded')).toBe(false);
   });
 
+  it('runs the cleanup a callback ref returns when the ruler unmounts', () => {
+    const cleanup = vi.fn();
+    const ref = vi.fn((el: HTMLDivElement | null) => (el ? cleanup : undefined));
+    const { unmount } = render(<Ruler ref={ref} scale={scale} />);
+    expect(ref).toHaveBeenCalledWith(expect.any(HTMLDivElement));
+    unmount();
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(ref).not.toHaveBeenCalledWith(null);
+  });
+
+  it('clears an object ref and a callback ref with no cleanup when the ruler unmounts', () => {
+    const objectRef: { current: HTMLDivElement | null } = { current: null };
+    const callback = vi.fn();
+    const first = render(<Ruler ref={objectRef} scale={scale} />);
+    expect(objectRef.current).toBeInstanceOf(HTMLDivElement);
+    first.unmount();
+    expect(objectRef.current).toBeNull();
+    render(<Ruler ref={callback} scale={scale} />).unmount();
+    expect(callback).toHaveBeenLastCalledWith(null);
+  });
+
   it('passes a mark’s own attributes through', () => {
     const { getByTestId } = render(<Ruler scale={scale}><RulerMark at={30} cursor data-testid="head" /></Ruler>);
     expect(getByTestId('head').style.left).toBe('30%');
