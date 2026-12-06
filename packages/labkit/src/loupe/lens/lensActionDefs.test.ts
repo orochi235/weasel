@@ -292,6 +292,19 @@ describe('lens actions', () => {
     expect(settingsOf(api.scene, lensId)).not.toBeNull();
   });
 
+  it('leaves an open quick lens where it was when its carry is canceled', () => {
+    press(LENS_ACTION_IDS.quick)();
+    const lensId = api.current()!;
+    const steps = api.scene.history.undoDepth();
+    const release = press(LENS_ACTION_IDS.quick);
+    trigger(LENS_ACTION_IDS.followMove, { clientX: 300, clientY: 300 });
+    vi.advanceTimersByTime(QUICK_TAP_MS);
+    release('cancel');
+    expect(api.scene.overrides.read(`${lensId}:body` as never)).toBeUndefined();
+    expect(centerOf(`${lensId}:body`)).toEqual({ x: 100, y: 100 });
+    expect(api.scene.history.undoDepth()).toBe(steps);
+  });
+
   it('picks the open quick lens up on a long press instead of closing it', () => {
     press(LENS_ACTION_IDS.quick)();
     const lensId = api.current()!;

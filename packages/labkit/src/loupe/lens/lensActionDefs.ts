@@ -343,7 +343,7 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
               return;
             }
             // Where the pointer carried it, and the reticle with it under Glass.
-            const aimed = aimedNodeOf(scene, lensId);
+            const aimed = reason === 'commit' ? aimedNodeOf(scene, lensId) : null;
             if (aimed !== null) api.apply(keepHeldOps(scene, aimed, 'move quick lens'));
             api.unfollow(lensId);
           },
