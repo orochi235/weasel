@@ -31,10 +31,13 @@ const handleLength = (p: ConstraintPoint, h: { x: number; y: number } | undefine
 function joinedBy(pairs: readonly AnchorPair[]): (a: number) => number {
   const parent = new Map<number, number>();
   const find = (a: number): number => {
-    const p = parent.get(a);
-    if (p === undefined || p === a) return a;
-    const r = find(p);
-    parent.set(a, r);
+    let r = a;
+    for (let p = parent.get(r); p !== undefined && p !== r; p = parent.get(r)) r = p;
+    for (let at = a; at !== r;) {
+      const next = parent.get(at)!;
+      parent.set(at, r);
+      at = next;
+    }
     return r;
   };
   for (const [a, b] of pairs) {

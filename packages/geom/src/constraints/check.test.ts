@@ -69,3 +69,14 @@ describe('unsatisfiedConstraints with float32', () => {
     expect(unsatisfiedConstraints(pts, off(0.1), { float32: true })).toEqual([0]);
   });
 });
+
+describe('collapsedBy over long chains', () => {
+  it('checks a satisfied drawing joined by a very long coincident chain without overflowing', () => {
+    const n = 50000;
+    const points = Array.from({ length: n }, () => P(0, 0));
+    const constraints: PathConstraint[] = Array.from({ length: n - 1 }, (_, i) => ({ kind: 'coincident', anchors: [i, i + 1] }));
+    constraints.push({ kind: 'horizontal', segment: [0, 1] });
+    const r = solveConstraints(points, constraints);
+    expect(r.converged).toBe(true);
+  });
+});
