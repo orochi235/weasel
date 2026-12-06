@@ -12,11 +12,13 @@ const schema: PrefGroup = {
   name: 'Shape',
   as: 'bar',
   children: {
+    on: { kind: 'boolean', name: 'On', description: '', default: false, control: 'toggle' } as PrefLeaf,
     pose: {
       kind: 'object', name: 'Pose', description: '', default: { x: 0, y: 0 },
       children: {
         x: num('X'),
         y: num('Y'),
+        go: { kind: 'action', name: 'Go', description: '', default: undefined, run: () => {}, activeIf: { path: 'on' } } as PrefLeaf,
       },
     } as PrefLeaf,
   },
@@ -32,5 +34,11 @@ describe('PrefsBar object leaf', () => {
     fireEvent.blur(x);
     expect(onChange).toHaveBeenCalledWith('pose.x', 5);
     expect(onChange.mock.calls.some(([path]) => path === 'pose')).toBe(false);
+  });
+
+  it('draws an action field pressed while its activeIf holds', () => {
+    renderWithIcons(<PrefsBar schema={schema} values={{ on: true, pose: { x: 1, y: 2 } }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Pose' }));
+    expect(screen.getByRole('button', { name: 'Go' })).toHaveAttribute('aria-pressed', 'true');
   });
 });

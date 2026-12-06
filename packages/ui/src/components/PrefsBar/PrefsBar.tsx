@@ -145,6 +145,7 @@ function leafCell({ path: own, leaf, at }: BarLeafNode, surface: ControlForm, dr
     // The cell answers by the bar's own schema, at its own path; what is inside an alias's by its target's.
     disabledAt: at === undefined ? (under) => draw.disabled.has(under) : draw.targets.disabledAt,
     ...(draw.active.has(own) ? { active: true } : {}),
+    activeAt: at === undefined ? (under) => draw.active.has(under) : draw.targets.activeAt,
     entryAt: at === undefined ? draw.entryAt : draw.targets.entryAt,
     settles: draw.settles,
     textWaitMs: draw.textWaitMs,
