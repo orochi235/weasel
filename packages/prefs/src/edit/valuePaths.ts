@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import { isPrefCondition, isPrefLeaf, isPrefSection, mapPrefConditionPaths, prefHoldsValue, PREF_CONDITION_FIELDS, PREF_ENTRY, type PrefConditionField, type PrefLeaf } from '../index';
+import { isPrefCondition, isPrefLeaf, isPrefScope, isPrefSection, mapPrefConditionPaths, PREF_ELSE, prefHoldsValue, PREF_CONDITION_FIELDS, PREF_ENTRY, type PrefConditionField, type PrefLeaf } from '../index';
 import { childrenOf, innerOf, joinPath, keysOf, nodeAt, ownChildrenOf, pathOf, slotOf, withChildren, type ChildMap, type SchemaNode, type SchemaRoot } from './schemaTree';
 
 /**
@@ -131,9 +131,34 @@ function rebased(path: string, moves: readonly ValueMove[]): string {
   return path;
 }
 
-/** The value paths a leaf holds to others, followed through `moves`: an alias's `of`, a pair's `with`, and a `field` leaf's default. */
-function rebasedLeaf(leaf: PrefLeaf, moves: readonly ValueMove[]): PrefLeaf {
+/** `value` with the selector of each split it holds, at any depth, followed through `moves`; itself where none moved. */
+function rebasedScope(value: unknown, moves: readonly ValueMove[]): unknown {
+  if (!isPrefScope(value)) return value;
+  const by = rebased(value.$by, moves);
+  const options = Object.entries(value.$in).map(([k, v]): [string, unknown] => [k, rebasedScope(v, moves)]);
+  const held = Object.hasOwn(value, PREF_ELSE) ? rebasedScope(value[PREF_ELSE], moves) : undefined;
+  const same = by === value.$by && options.every(([k, v]) => v === getOwn(value.$in, k)) && held === value[PREF_ELSE];
+  if (same) return value;
+  return { ...value, $by: by, $in: Object.fromEntries(options), ...(Object.hasOwn(value, PREF_ELSE) ? { [PREF_ELSE]: held } : {}) };
+}
+
+/** `leaf` with the selectors its value is split by followed through `moves`: its `scopes`, and the splits its
+ *  `defaultScope` and its auto value hold. */
+function rebasedScopes(leaf: PrefLeaf, moves: readonly ValueMove[]): PrefLeaf {
   let next = leaf;
+  const scopes = leaf.scopes?.map((s) => (rebased(s.selector, moves) === s.selector ? s : { ...s, selector: rebased(s.selector, moves) }));
+  if (scopes && scopes.some((s, i) => s !== leaf.scopes![i])) next = { ...next, scopes };
+  const split = rebasedScope(leaf.defaultScope, moves);
+  if (split !== leaf.defaultScope) next = { ...next, defaultScope: split } as PrefLeaf;
+  const auto = leaf.auto && rebasedScope(leaf.auto.value, moves);
+  if (leaf.auto && auto !== leaf.auto.value) next = { ...next, auto: { ...leaf.auto, value: auto } } as PrefLeaf;
+  return next;
+}
+
+/** The value paths a leaf holds to others, followed through `moves`: an alias's `of`, a pair's `with`, a `field`
+ *  leaf's default, and the selectors its value is split by. */
+function rebasedLeaf(leaf: PrefLeaf, moves: readonly ValueMove[]): PrefLeaf {
+  let next = rebasedScopes(leaf, moves);
   const held = leaf.kind === 'alias' ? 'of' : leaf.kind === 'field' ? 'default' : undefined;
   const path = held === undefined ? undefined : (leaf as unknown as Record<string, unknown>)[held];
   if (held !== undefined && typeof path === 'string' && rebased(path, moves) !== path) next = { ...next, [held]: rebased(path, moves) } as PrefLeaf;

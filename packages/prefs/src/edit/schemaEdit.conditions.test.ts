@@ -94,3 +94,14 @@ describe('conditions follow the values they read', () => {
     expect(nodeAt(renameKey(root, 'a/size', 'extent'), 'fill')).toBe(fill);
   });
 });
+
+describe('a split value follows the selector it is split by', () => {
+  it('carries a leaf\'s scopes and its split default along with a renamed enum', () => {
+    const mode: PrefLeaf = { kind: 'enum', name: 'Mode', description: '', default: 'a', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] };
+    const split = { $by: 'mode', $in: { a: 1 }, $else: 2 };
+    const root: PrefGroup = { name: 'R', children: { mode, size: num('Size', { scopes: [{ selector: 'mode' }], defaultScope: split }) } };
+    const size = nodeAt(renameKey(root, 'mode', 'theme'), 'size') as PrefLeaf;
+    expect(size.scopes).toEqual([{ selector: 'theme' }]);
+    expect(size.defaultScope).toEqual({ ...split, $by: 'theme' });
+  });
+});
