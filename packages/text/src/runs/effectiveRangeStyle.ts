@@ -4,7 +4,7 @@ import type { StyledRun } from '../runs';
 import { isBoldWeight, numericWeight } from './resolveRuns';
 import { styleHasFlag } from './flagRange';
 import { snapToCodePoints } from './codePointCuts';
-import { inheritedValue } from './inheritedStyle';
+import { inheritedValue, scaledSizeFor } from './inheritedStyle';
 import { MIXED } from './rangeStyle';
 import type { Mixed, RangeStyle } from './rangeStyle';
 
@@ -62,6 +62,29 @@ export function rangeWeight(
   return { fontWeight: weight, bold: isBoldWeight(weight) };
 }
 
+/**
+ * The size text inheriting the node's renders at across a range, `MIXED`
+ * where its scale, or the face its script preset comes from, differs. `out`
+ * holds the node's size and the range's resolved weight and slant.
+ */
+function inheritedSize(range: RangeStyle | null, node: TextStyle, out: RangeStyle): RangeStyle['fontSize'] {
+  const fontScale = range?.fontScale;
+  const script = range?.script ?? node.script;
+  const fontFamily = range?.fontFamily ?? out.fontFamily;
+  const { fontWeight, italic } = out;
+  if (fontScale === MIXED || out.fontSize === undefined || out.fontSize === MIXED) return MIXED;
+  if (fontScale === undefined && script !== undefined) {
+    if (script === MIXED || fontFamily === MIXED || fontFamily === undefined) return MIXED;
+    if (fontWeight === MIXED || fontWeight === undefined || italic === MIXED) return MIXED;
+  }
+  const face = {
+    fontFamily: fontFamily as string,
+    fontWeight: numericWeight(fontWeight as number),
+    fontStyle: italic === true ? 'italic' as const : 'normal' as const,
+  };
+  return scaledSizeFor(out.fontSize, fontScale, script as 'super' | 'sub' | undefined, face);
+}
+
 /** Keys a run overrides outright. `baselineShift` and `fontScale` have no
  *  node-level counterpart, so they only ever come from the range. */
 const OVERRIDES = [
@@ -112,6 +135,7 @@ export function effectiveRangeStyle(
     out[key] = on || run === undefined ? on : run;
   }
   out.italic = range?.italic ?? styleHasFlag(node, 'italic');
+  if (range?.fontSize === undefined) out.fontSize = inheritedSize(range, node, out);
   if (range === null) return out;
   for (const key of OVERRIDES) {
     if (range[key] !== undefined) (out as Record<string, unknown>)[key] = range[key];

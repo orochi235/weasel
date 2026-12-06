@@ -22,6 +22,21 @@ describe('effectiveRangeStyle', () => {
     expect(effectiveRangeStyle({ fontSize: 30 }, { fontSize: 24 }).fontSize).toBe(30);
   });
 
+  it('reports the size a relative run renders at', () => {
+    expect(effectiveRangeStyle({ fontScale: 0.5 }, { fontSize: 24 }).fontSize).toBe(12);
+    expect(effectiveRangeStyle({ fontScale: 0.5 }, { fontSize: { px: 24 } }).fontSize).toEqual({ px: 12 });
+    expect(effectiveRangeStyle({ fontScale: 0.5, fontSize: 30 }, { fontSize: 24 }).fontSize).toBe(30);
+    expect(effectiveRangeStyle({ fontScale: MIXED }, { fontSize: 24 }).fontSize).toBe(MIXED);
+    const sup = effectiveRangeStyle({ script: 'super' }, { fontSize: 24, fontFamily: 'NoSuchFace' }).fontSize;
+    expect(sup).toBeCloseTo(24 * 0.583);
+  });
+
+  it('reads a scaled run and an unscaled one at the node size as mixed', () => {
+    const runs: StyledRun[] = [{ text: 'a', fontScale: 0.5 }, { text: 'b', fontSize: 24 }];
+    const range = styleAtRange(runs, 0, 2, { style: { fontSize: 24 } });
+    expect(effectiveRangeStyle(range, { fontSize: 24 }).fontSize).toBe(MIXED);
+  });
+
   it("keeps a node's screen-pixel lengths as authored, as a run's", () => {
     const node = { fontSize: { px: 20 }, letterSpacing: { px: 2 } };
     const inherited = effectiveRangeStyle({}, node);
