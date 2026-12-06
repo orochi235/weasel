@@ -211,6 +211,15 @@ describe('SMIL against the computed value', () => {
     expect(tracks.map(keys)).toEqual([[[0, 0.4], [1000, 1], [1000, 0.4]], [[0, 1], [1000, 0], [1000, 1]]]);
     expect(warnings).toEqual([]);
   });
+
+  it('starts a property that does not inherit from its parent\'s value where the target says inherit', () => {
+    const { tracks } = read('<g opacity="0.4"><rect id="r" width="10" height="10" opacity="inherit">'
+      + '<animate attributeName="opacity" to="0.8" dur="1s"/></rect></g>');
+    expect(tracks.map(keys)).toEqual([[[0, 0.4], [1000, 0.8], [1000, 0.4]]]);
+    const unset = read('<g opacity="0.4"><rect id="r" width="10" height="10" opacity="unset">'
+      + '<animate attributeName="opacity" to="0.8" dur="1s"/></rect></g>');
+    expect(unset.tracks.map(keys)).toEqual([[[0, 1], [1000, 0.8], [1000, 1]]]);
+  });
 });
 
 describe('SMIL number lists', () => {
