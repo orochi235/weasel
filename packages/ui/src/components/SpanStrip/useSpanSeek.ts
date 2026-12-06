@@ -46,7 +46,12 @@ export function useSpanSeek(win: Span, at: number, onSeek: ((ms: number, held: b
         return msAtFraction(latest.current.win, box.width > 0 ? x / box.width : 0);
       };
       const began = at;
-      const seek = (ms: number, held: boolean): void => latest.current.onSeek?.(ms, held);
+      // The release goes to the callback that last heard the hold, even once `onSeek` is gone.
+      let heard = onSeek;
+      const seek = (ms: number, held: boolean): void => {
+        heard = latest.current.onSeek ?? heard;
+        heard(ms, held);
+      };
       session.current = openPointerSession(el, e, {
         onMove: (ev) => { seek(msAt(ev), true); },
         onEnd: (ev) => {
@@ -58,7 +63,7 @@ export function useSpanSeek(win: Span, at: number, onSeek: ((ms: number, held: b
           seek(began, false);
         },
       });
-      onSeek(msAt(e), true);
+      seek(msAt(e), true);
     },
   };
 }
