@@ -13,6 +13,7 @@ import {
   type NodeShapeEntry,
   type NodeShapes,
   type Paint,
+  type Path,
   type PathDrawCommand,
   type Stroke,
 } from '@weasel-js/core';
@@ -42,11 +43,13 @@ export function painterLeafFromKit(
   return svgFromPainter(painter as NodeShapeEntry, node, node.pose, inherited, warn);
 }
 
-/** What `painter` draws for `node` at `pose`, as `SvgNode`s; `null` for nothing SVG can hold. */
+/** What `painter` draws for `node` at `pose`, as `SvgNode`s; `null` for nothing SVG can hold. A node that
+ *  derives its path is handed it as `derivedPath`, in the frame the painter's commands are drawn in. */
 export function svgFromPainter(
   painter: NodeShapeEntry, node: unknown, pose: SvgKitPose, inherited: SvgKitInherited, warn: PainterWarn,
+  derived?: { derivedPath: Path | null },
 ): SvgNode | null {
-  const cmds = painter.paint(node as never, pose, { inherited: inherited as InheritedPaint });
+  const cmds = painter.paint(node as never, pose, { inherited: inherited as InheritedPaint, ...derived });
   const frame = poseFrameOf(pose);
   const children = lowerCommands(cmds, { toDoc: frame ?? identity(), alpha: 1 }, pose, painter.id, warn);
   if (children.length === 0) return null;
@@ -76,10 +79,16 @@ function lowerCommands(
   return out;
 }
 
+/** Says, once, that `drawn`'s per-anchor vertex colors are not written, when it has any. */
+export function sayVertexColors(
+  warn: PainterWarn, drawn: { vertexColors?: unknown; stroke?: unknown } | null | undefined, from = '',
+): void {
+  if (!drawn?.vertexColors && !(drawn?.stroke as { vertexColors?: unknown } | null | undefined)?.vertexColors) return;
+  warn('vertexColors', `per-anchor vertex colors${from} are not written; the path takes its fill and stroke paint`);
+}
+
 function lowerPath(cmd: PathDrawCommand, { toDoc, alpha }: Frame, pose: SvgKitPose, painter: string, warn: PainterWarn): SvgPathNode {
-  if (cmd.vertexColors || cmd.stroke?.vertexColors) {
-    warn('vertexColors', `per-anchor vertex colors from painter ${painter} are not written; the path takes its fill and stroke paint`);
-  }
+  sayVertexColors(warn, cmd, ` from painter ${painter}`);
   const fill = cmd.fill?.paint && fadeFill(cmd.fill.paint as Paint, alpha);
   const node: SvgPathNode = { kind: 'path', path: cmd.path, fill: paintIn(fill, toDoc, pose, warn) };
   const raw = cmd.stroke && fadeStroke(cmd.stroke as Stroke, alpha);

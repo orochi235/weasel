@@ -148,3 +148,11 @@ describe('a dash in SVG export, decided as the canvas and pdf decide it', () => 
     expect(leaf).toContain('stroke-dasharray="none"');
   });
 });
+
+describe('a dash under seated heads', () => {
+  it('is kept or dropped by the length of the shaft the heads leave, as the canvas measures it', () => {
+    // An arrow seats 3 stroke widths back: the 100-unit line keeps a 50-unit shaft, which the pattern fits.
+    const svg = serializeSvg([line({ width: 50 / 3, markerEnd: 'arrow', dash: [0.0008, 0.0008] })]);
+    expect(pathTags(svg).find((p) => p.includes('wzl:d='))).toContain('stroke-dasharray=');
+  });
+});

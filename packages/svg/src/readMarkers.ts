@@ -248,16 +248,19 @@ function markerEntryFrom(
   }
 
   // With no viewBox the marker's viewport is its own coordinate system, so the keywords resolve against it.
-  const refY = markerRef(el.getAttribute('refY'), vb?.y ?? 0, vb?.height ?? num('markerHeight', 3));
+  const givenY = markerRef(el.getAttribute('refY'), vb?.y ?? 0, vb?.height ?? num('markerHeight', 3));
   // Marker units are stroke widths already, unless the marker is sized in
   // user space; then this reference's width converts it, its user unit `userScale` long.
   const k = el.getAttribute('markerUnits') === 'userSpaceOnUse' && strokeWidth > 0
     ? userScale / strokeWidth
     : 1;
-  // A seated def's reference point sits on the head's back, `inset` behind the
-  // tip the kit anchors at.
+  // A seated def's reference point sits on the head's back, `inset` behind the tip the kit anchors at, along
+  // the shaft: off the marker's +x for a fixed-angle head.
   const seatedBy = weaselAttr(el, 'seated') === 'true' ? markerInsetAttr(el) / (sx * k) : 0;
-  const refX = markerRef(el.getAttribute('refX'), vb?.x ?? 0, vb?.width ?? num('markerWidth', 3)) + seatedBy;
+  const givenX = markerRef(el.getAttribute('refX'), vb?.x ?? 0, vb?.width ?? num('markerWidth', 3));
+  const back = Math.hypot(givenX, givenY);
+  const [refX, refY] = seatedBy === 0 ? [givenX, givenY]
+    : back > 0 ? [givenX - (givenX / back) * seatedBy, givenY - (givenY / back) * seatedBy] : [seatedBy, givenY];
   const { orient, reverseAtStart } = markerOrient(el.getAttribute('orient'));
   const turn = role === 'start' && reverseAtStart ? -1 : 1;
   const base: Matrix = [turn * sx * k, 0, 0, turn * sy * k, -turn * sx * k * refX, -turn * sy * k * refY];

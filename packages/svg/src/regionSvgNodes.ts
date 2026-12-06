@@ -3,17 +3,20 @@
  * each written the way the canvas paints it.
  */
 import {
+  carriedBounds,
   contentRoots,
+  copiesWithin,
   documentOf,
   drawnAabbOf,
   drawnBoundsScene,
+  type DrawnBoundsScene,
   type NodeShapeEntry,
   type NodeId,
   type RectPose,
 } from '@weasel-js/core';
 import type { ExportRegion, ExportScene } from '@weasel-js/export';
 import type { Rect } from '@weasel-js/geom';
-import { sceneSvgNodes } from './sceneSvgWalk';
+import { sceneSvgNodes, type SceneNode } from './sceneSvgWalk';
 import type { SvgNode } from './types';
 
 /** Options for {@link regionSvgNodes}. */
@@ -33,7 +36,8 @@ const meets = (a: Rect, b: Rect): boolean =>
 
 /**
  * The `SvgNode`s of everything in `region`, in paint order: every node on a
- * visible content layer whose drawn box meets the region, with what is under it. A
+ * visible content layer whose drawn box, or a copy of it a container above
+ * draws, meets the region, with what is under it. A
  * node a consumer painter claims (one of `opts.painters`, else one registered
  * with `registerNodeShape`) is written from that painter's paths, a node that
  * derives its path (a connector) is drawn along that path, and anything else
@@ -43,14 +47,20 @@ export function regionSvgNodes(live: ExportScene, region: ExportRegion, opts: Re
   const scene = documentOf(live);
   // The page run and pages frame what is on them; an export writes that content, not the frames.
   const tops = contentRoots(scene);
-  // Measured as drawn — turned, stroked, a group reaching as far as its members — as the raster formats clip.
-  const drawn = drawnBoundsScene(scene as never);
+  // Measured as drawn — turned, stroked, a group reaching as far as its members — as the raster formats clip,
+  // by the painters the walk draws with.
+  let drawn: DrawnBoundsScene | undefined;
   return sceneSvgNodes(live, {
     ...opts,
     roots: scene.layers.flatMap((l) => tops.filter((id) => scene.get(id)?.layer === l.id)),
-    include(node, worldPoseOf) {
+    include(node, worldPoseOf, shapes) {
+      drawn ??= { ...drawnBoundsScene(scene as never), shapes };
       const worldPose = (id: NodeId) => { const n = scene.get(id as never); return n && worldPoseOf(n); };
-      return meets(drawnAabbOf(drawn, node.id as NodeId, worldPoseOf(node), { worldPoseOf: worldPose }), region);
+      const box = drawnAabbOf(drawn, node.id as NodeId, worldPoseOf(node), { worldPoseOf: worldPose });
+      if (meets(box, region)) return true;
+      // A copy a container above draws can land in the region though the node does not.
+      return copiesWithin(scene as never, node.id as NodeId, (n) => worldPoseOf(n as SceneNode) as never)
+        .some((m) => { const copy = carriedBounds(box, m); return copy !== null && meets(copy, region); });
     },
   });
 }

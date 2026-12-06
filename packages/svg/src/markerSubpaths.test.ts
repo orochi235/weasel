@@ -12,15 +12,20 @@ const node = (d: string, extra: Partial<SvgPathNode> = {}): SvgPathNode => ({
   fill: { kind: 'none' },
   ...extra,
 });
-const paths = (n: SvgNode) => serializeSvg([n]).replace(/<defs>[\s\S]*<\/defs>/, '').match(/<path [^>]*>/g)!;
+const elements = (n: SvgNode) => serializeSvg([n]).replace(/<defs>[\s\S]*<\/defs>/, '').match(/<path [^>]*>/g)!;
+/** The path elements, less the outlines that draw a stroke's heads where they eat its whole line. */
+const paths = (n: SvgNode) => elements(n).filter((p) => !p.includes('stroke-outline'));
 const dOf = (p: string) => /d="([^"]*)"/.exec(p)![1];
 const TWO_OPEN = 'M0 0L10 0 M20 0L30 0L30 10';
 
 describe('svg export: a marked stroke draws one pair of end markers per open subpath', () => {
   it('writes each open subpath of an unfilled path as its own path', () => {
     const out = paths(node(TWO_OPEN, { stroke: ENDS }));
-    // Each shaft is cut back for its heads, the first not at all: its heads' insets reach past its length.
+    // Each shaft is cut back for its heads. The first one's heads eat it whole, so it draws no line, and
+    // its heads are written as its stroke's outline.
     expect(out.map(dOf)).toEqual(['M0 0L10 0', 'M24 0L30 0L30 4']);
+    expect(out[0]).toContain('stroke-width="0"');
+    expect(elements(node(TWO_OPEN, { stroke: ENDS })).filter((p) => p.includes('stroke-outline'))).toHaveLength(1);
     expect(out.every((p) => p.includes('marker-start=') && p.includes('marker-end=') && p.includes('fill="none"'))).toBe(true);
   });
 

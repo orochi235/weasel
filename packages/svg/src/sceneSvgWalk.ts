@@ -27,6 +27,7 @@ import {
   type RectPose,
 } from '@weasel-js/core';
 import type { ExportScene } from '@weasel-js/export';
+import { multiply, poseFrameInverseOf, poseFrameOf, transformPath, type Affine } from '@weasel-js/geom';
 import {
   svgLeafFromKit,
   svgNodesFromKit,
@@ -37,7 +38,8 @@ import {
   type SvgKitTreeNode,
   type SvgNodesFromKitOptions,
 } from './fromKit';
-import { svgFromPainter, warnOncePerCall } from './painterLeaf';
+import { withGivenPainters } from './givenPainters';
+import { sayVertexColors, svgFromPainter, warnOncePerCall } from './painterLeaf';
 import type { SvgGroupNode, SvgNode } from './types';
 
 /** A node of an export's document. */
@@ -51,8 +53,9 @@ export interface SceneSvgWalk {
   onWarn?: (message: string) => void;
   /** The ids the walk starts from, in paint order. */
   roots: readonly string[];
-  /** Whether a node on a shown layer is written, with what is under it; `worldPoseOf` reads any node's world pose. */
-  include?(node: SceneNode, worldPoseOf: (node: SceneNode) => RectPose): boolean;
+  /** Whether a node on a shown layer is written, with what is under it; `worldPoseOf` reads any node's world pose,
+   *  and `shapes` are the painters the walk draws with, `painters` first. */
+  include?(node: SceneNode, worldPoseOf: (node: SceneNode) => RectPose, shapes: NodeShapes): boolean;
   /** Mark what the walk writes: see `SvgNodesFromKitOptions`. A derived node's parts reach `stamp` as one
    *  group, `effect` telling it which node's they are. */
   marks?: Pick<SvgNodesFromKitOptions, 'group' | 'mark' | 'stamp'> & {
@@ -67,15 +70,11 @@ const poseOf = (pose: RectPose): SvgKitPose => ({
   ...(pose.transform ? { transform: pose.transform } : {}),
 });
 
-/** The painter that draws `node`: the first of `painters` to claim it, else a registered one. The kit's
- *  own (`kit:*`) are left to `svgLeafFromKit`, which writes their text, images, and markers as SVG. */
-function painterOf(
-  painters: readonly NodeShapeEntry<unknown, RectPose>[], node: SceneNode, shapes: NodeShapes,
-): NodeShapeEntry<unknown, RectPose> | undefined {
-  const given = painters.find((p) => p.matches(node as never));
-  if (given) return given;
-  const registered = findNodeShape(node, shapes);
-  return registered && !registered.id.startsWith('kit:') ? registered : undefined;
+/** The painter of the app's own that draws `node`. The kit's (`kit:*`) are left to `svgLeafFromKit`, which
+ *  writes their text, images, and markers as SVG. */
+function painterOf(node: SceneNode, shapes: NodeShapes): NodeShapeEntry | undefined {
+  const painter = findNodeShape(node, shapes);
+  return painter && !painter.id.startsWith('kit:') ? painter as NodeShapeEntry : undefined;
 }
 
 const one = (nodes: SvgNode[]): SvgNode | null =>
@@ -91,7 +90,10 @@ const isPathEffect = (node: SceneNode): boolean =>
 export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] {
   // An export writes the document, not what an open gesture or edit is showing.
   const scene = documentOf(live);
-  const painters = walk.painters ?? [];
+  return withGivenPainters(nodeShapesOf(scene), walk.painters ?? [], (shapes) => walkWith(scene, walk, shapes));
+}
+
+function walkWith(scene: ReturnType<typeof documentOf<ExportScene>>, walk: SceneSvgWalk, shapes: NodeShapes): SvgNode[] {
   const warn = warnOncePerCall(walk.onWarn);
   const hiddenLayers = hiddenLayerIds(scene) ?? new Set<string>();
   const poseCache = new Map<string, RectPose>();
@@ -116,15 +118,38 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
     return { path: pathInPoseBox(path, at), pose: at };
   };
 
+  /** The frame the canvas draws `node`'s derived path through: its painted box turned by its own frame alone,
+   *  where the painted pose carries its containers' turns as well. */
+  const derivedFrameOf = (node: SceneNode): Affine | null => {
+    const world = pose(node);
+    if (poseFrameOf(world) === null) return null;
+    const own = effectivePose(scene, node) as RectPose;
+    return poseFrameOf({ ...world, rotation: own.rotation, transform: own.transform });
+  };
+
+  /** `path` as a painter is handed it: in its painted pose's frame, which its commands are drawn through. */
+  const painterPath = (node: SceneNode, path: Path): Path => {
+    const undo = poseFrameInverseOf(pose(node));
+    if (undo === null) return path;
+    const redo = derivedFrameOf(node);
+    return transformPath(path, redo === null ? undo : multiply(undo, redo));
+  };
+
   /** A derived path's parts, each painted as the derived-node painter paints it. */
   const derivedNodes = (node: SceneNode, path: Path, inherited: SvgKitInherited): SvgNode[] => {
-    const parts = derivedPartsOf(path) ?? [{ path, fill: INHERIT, stroke: INHERIT }];
+    const split = derivedPartsOf(path);
+    // The canvas colors a whole derived path's anchors by the node's vertex colors, which SVG cannot.
+    if (!split) sayVertexColors(warn, node.data as SvgKitLeafData | undefined);
+    const parts = split ?? [{ path, fill: INHERIT, stroke: INHERIT }];
     const effect = isPathEffect(node);
-    return parts.flatMap((part) => {
+    const drawn = parts.flatMap((part) => {
       const at = effect ? placed(node, part.path) : { path: part.path, pose: boundsOfPath(part.path) };
       const paint = resolvePartPaint(part, node.data as SvgKitLeafData, inherited as InheritedPaint);
+      sayVertexColors(warn, { stroke: paint.stroke });
       return svgLeafFromKit({ path: at.path, ...paint }, at.pose) ?? [];
     });
+    const frame = derivedFrameOf(node);
+    return frame && drawn.length > 0 ? [{ kind: 'group', transform: frame, children: drawn }] : drawn;
   };
 
   const tree: SvgKitTree = {
@@ -144,12 +169,12 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
         ...(node.consumesChildren ? { consumesChildren: true } : {}),
         ...(node.clip ? { clip: node.clip } : {}),
         ...(node.clipFromPose ? { clipFromPose: node.clipFromPose as SvgKitTreeNode['clipFromPose'] } : {}),
-        ...(node.copiesFromPose ? { copiesFromPose: node.copiesFromPose as SvgKitTreeNode['copiesFromPose'] } : {}),
+        // The canvas hands the callback the scene node, which a consumer's callback can read the id or layer of.
+        ...(node.copiesFromPose ? { copiesFromPose: (at: SvgKitPose) => node.copiesFromPose!(at as never, node as never) } : {}),
       };
     },
   };
 
-  const shapes = nodeShapesOf(scene);
   const marks = walk.marks ?? {};
   return svgNodesFromKit(tree, {
     shapes,
@@ -160,7 +185,7 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
     include(id) {
       const node = scene.get(id as never);
       if (!node || hiddenLayers.has(node.layer) || isAnnotationNode(scene as never, id)) return false;
-      return walk.include ? walk.include(node, pose) : true;
+      return walk.include ? walk.include(node, pose, shapes) : true;
     },
     leaf(id, kit, inherited) {
       const node = scene.get(id as never)!;
@@ -171,11 +196,15 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
       if (marks.effect && isPathEffect(node) && derives(node)) {
         return marks.effect(node, { kind: 'group', children: path ? derivedNodes(node, path, inherited) : [] });
       }
+      // A painter of the app's own claims a node ahead of the kit's derived painter, as on the canvas.
+      const painter = painterOf(node, shapes);
+      if (painter) {
+        const derived = derives(node) ? { derivedPath: path && painterPath(node, path) } : undefined;
+        return svgFromPainter(painter, node, kit.pose, inherited, warn, derived);
+      }
       if (path) return one(derivedNodes(node, path, inherited));
       // Deriving nothing, the canvas paints nothing; an export that marks keeps the node so it reopens.
-      if (derives(node) && !walk.marks) return null;
-      const painter = painterOf(painters, node, shapes);
-      return painter ? svgFromPainter(painter as NodeShapeEntry, node, kit.pose, inherited, warn) : undefined;
+      return derives(node) && !walk.marks ? null : undefined;
     },
   });
 }

@@ -5,6 +5,7 @@ import {
 import { pathLengthTable, pathToD } from '@weasel-js/geom';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
+import { withSeatedHeads, type SeatedPathNode } from './seatedHeads';
 import type { SvgPathNode } from './types';
 
 const INK = { kind: 'solid', color: '#000000' } as const;
@@ -34,19 +35,33 @@ describe('svg export seats an inset head on the cut shaft', () => {
     expect(attr(def, 'wzl:seated')).toBe('true');
   });
 
-  it('gives a mid reference, and an end it cannot cut, the unseated def', () => {
-    const svg = serializeSvg([
-      arc({ paint: INK, width: 4, markerMid: 'arrow', markerEnd: 'arrow' }),
-      { kind: 'path', path: pathFromD('M0 0L5 0') as PolygonPath, fill: { kind: 'none' }, stroke: { paint: INK, width: 4, markerEnd: 'arrow' } },
-    ]);
-    const [curve, short] = elements(svg);
-    expect(attr(curve, 'marker-mid')).toBe('url(#arrow--tip)');
-    expect(attr(curve, 'marker-end')).toBe('url(#arrow)');
-    expect(attr(short, 'marker-end')).toBe('url(#arrow--tip)');
-    expect(attr(short, 'd')).toBe('M0 0L5 0');
+  it('gives a mid reference the unseated def', () => {
+    const svg = serializeSvg([arc({ paint: INK, width: 4, markerMid: 'arrow', markerEnd: 'arrow' })]);
+    const [shaft, marks] = elements(svg);
+    expect(attr(marks, 'marker-mid')).toBe('url(#arrow--tip)');
+    expect(attr(shaft, 'marker-end')).toBe('url(#arrow)');
     const tip = marker(svg, 'arrow--tip')!;
     expect(attr(tip, 'refX')).toBe('0');
     expect(attr(tip, 'wzl:key')).toBe('arrow');
+  });
+
+  it('draws the head alone, as its outline, where its inset eats the whole line', () => {
+    const short: SvgPathNode = {
+      kind: 'path', path: pathFromD('M0 0L5 0') as PolygonPath, fill: { kind: 'none' }, stroke: { paint: INK, width: 4, markerEnd: 'arrow' },
+    };
+    const svg = serializeSvg([short]);
+    const [line, outline] = elements(svg);
+    expect(attr(line, 'd')).toBe('M0 0L5 0');
+    expect(attr(line, 'stroke-width')).toBe('0');
+    expect(attr(line, 'marker-end')).toBeUndefined();
+    expect(attr(outline, 'wzl:role')).toBe('stroke-outline');
+    // The head's tip on the line's end, and nothing of the line behind its back.
+    const b = boundsOfPath(pathFromD(attr(outline, 'd')!));
+    expect(b.x + b.width).toBeCloseTo(5, 3);
+    expect(b.x).toBeCloseTo(5 - 3 * 4, 3);
+    const [node] = parseSvg(svg).nodes as SvgPathNode[];
+    expect(node.stroke).toMatchObject({ width: 4, markerEnd: 'arrow' });
+    expect(pathToD(node.path)).toBe('M0 0L5 0');
   });
 
   it('writes a fill whole, under the cut shaft', () => {
@@ -59,7 +74,9 @@ describe('svg export seats an inset head on the cut shaft', () => {
 
   it('reads the authored path and the kit markers back', () => {
     const svg = serializeSvg([arc({ paint: INK, width: 4, markerMid: 'arrow', markerEnd: 'arrow' })]);
-    const [node] = parseSvg(svg).nodes as SvgPathNode[];
+    const { nodes } = parseSvg(svg);
+    expect(nodes).toHaveLength(1);
+    const node = nodes[0] as SvgPathNode;
     expect(pathToD(node.path)).toBe(pathToD(pathFromD(ARC)));
     expect(node.stroke?.markerEnd).toBe('arrow');
     expect(node.stroke?.markerMid).toBe('arrow');
@@ -88,5 +105,66 @@ describe('svg export seats an inset head on the cut shaft', () => {
     const b = boundsOfPath(entry!.path({ size: 1, stroke: { paint: INK } }));
     expect(b.x + b.width).toBeCloseTo(0, 6);
     expect(b.x).toBeCloseTo(-4, 6);
+  });
+
+  it('places a box-relative stroke paint on the path as authored, not the cut shaft', () => {
+    const paint = {
+      kind: 'linear-gradient' as const, units: 'bounds' as const, from: { x: 0, y: 0 }, to: { x: 1, y: 1 },
+      stops: [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff' }],
+    };
+    const line: SvgPathNode = {
+      kind: 'path', path: pathFromD('M0 0L100 100') as PolygonPath, fill: { kind: 'none' },
+      stroke: { paint: { kind: 'gradient', paint }, width: 4, markerEnd: 'arrow' },
+    };
+    const shaft = withSeatedHeads(line) as SeatedPathNode;
+    expect(shaft.seat).toBeDefined();
+    expect(shaft.stroke?.paint).toMatchObject({ kind: 'gradient', paint: { units: 'local', from: { x: 0, y: 0 }, to: { x: 100, y: 100 } } });
+  });
+
+  it('seats a fixed-angle head along the shaft, not along its own turned axis, and reads its tip back', () => {
+    const dispose = registerMarker({
+      id: 'fixed-probe',
+      path: ({ size }) => pathFromD(`M0 0L${-2 * size} ${-size}L${-2 * size} ${size}Z`) as PolygonPath,
+      inset: 2,
+      orient: Math.PI / 2,
+    });
+    const horizontal: SvgPathNode = {
+      kind: 'path', path: pathFromD('M0 0L50 0') as PolygonPath, fill: { kind: 'none' }, stroke: { paint: INK, width: 1, markerEnd: 'fixed-probe' },
+    };
+    const svg = serializeSvg([horizontal]);
+    dispose();
+    const [el] = elements(svg);
+    const id = /url\(#([^)]+)\)/.exec(attr(el, 'marker-end')!)![1]!;
+    expect(id).toBe('fixed-probe--a0');
+    const def = marker(svg, id)!;
+    // Turned a quarter, the marker's own -y runs back along the shaft, so the head's back sits 2 along it.
+    expect(Number(attr(def, 'refX'))).toBeCloseTo(0, 6);
+    expect(Number(attr(def, 'refY'))).toBeCloseTo(2, 6);
+    const { nodes, markers } = parseSvg(svg);
+    const ref = (nodes[0] as SvgPathNode).stroke?.markerEnd as string;
+    const entry = markers?.find((m) => m.id === ref) ?? getMarker(ref);
+    const b = boundsOfPath(entry!.path({ size: 1, stroke: { paint: INK } }));
+    expect(b.x + b.width).toBeCloseTo(0, 6);
+    expect(b.y + b.height / 2).toBeCloseTo(0, 6);
+  });
+
+  it('keeps a mid marker on a corner the cut for an end head takes, drawn along the line as authored', () => {
+    // The arrow seats 3 widths (15) back, past the corner at x = 90, 10 from the end.
+    const svg = serializeSvg([{
+      kind: 'path', path: pathFromD('M0 0L90 0L90 10') as PolygonPath, fill: { kind: 'none' },
+      stroke: { paint: INK, width: 5, markerMid: 'dot', markerEnd: 'arrow' },
+    }]);
+    const [shaft, marks] = elements(svg);
+    expect(attr(shaft, 'd')).not.toContain('90 10');
+    expect(attr(shaft, 'marker-mid')).toBeUndefined();
+    expect(attr(shaft, 'wzl:marker-mid')).toBe('url(#dot)');
+    expect(attr(marks, 'd')).toBe('M0 0L90 0L90 10');
+    expect(attr(marks, 'marker-mid')).toBe('url(#dot)');
+    expect(attr(marks, 'marker-end')).toBeUndefined();
+    expect(attr(marks, 'stroke-opacity')).toBe('0');
+    expect(attr(marks, 'stroke-width')).toBe('5');
+    const { nodes } = parseSvg(svg);
+    expect(nodes).toHaveLength(1);
+    expect((nodes[0] as SvgPathNode).stroke).toMatchObject({ markerMid: 'dot', markerEnd: 'arrow' });
   });
 });
