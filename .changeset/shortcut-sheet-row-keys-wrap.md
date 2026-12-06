@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-On a narrow screen, a `ShortcutSheet` row whose keys do not fit beside its name puts them on a line of their own and wraps them there, rather than clipping keys and squeezing out the name.
+On a narrow screen, a `ShortcutSheet` row wraps keys that do not fit beside its name onto a line of their own. No key is clipped and the name keeps its room.
 
 <!-- entry: fix visual -->
