@@ -157,7 +157,11 @@ describe('capturing through the store', () => {
         {
           id: 'grows',
           content: { width: 100, height: 60 },
-          base: (): CaptureSource => ({ kind: 'svg', markup: SVG_BASE, content: { width: 100, height: 300 } }),
+          base: (): CaptureSource => ({
+            kind: 'svg',
+            markup: SVG_BASE,
+            content: { width: 100, height: 300 },
+          }),
         },
       ],
     });
