@@ -59,3 +59,16 @@ describe('offsetCornerTraces on a shallow wedge', () => {
     expect(trace.anchor.y).toBeGreaterThan(0.2);
   });
 });
+
+describe('offsetCornerTraces on an open outline', () => {
+  it('reads its corners as the closed outline an offset grows, whatever its open-fill rule', () => {
+    const open = withCorner(
+      new PathBuilder().setOpenFill('none').moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).build(),
+      1, { shape: 'round', radius: 10 },
+    );
+    const [trace] = offsetCornerTraces(open, 2);
+    expect(trace.anchor.x).toBeCloseTo(102);
+    expect(trace.anchor.y).toBeCloseTo(-2);
+    expect(trace.spec.radius).toBeCloseTo(12);
+  });
+});

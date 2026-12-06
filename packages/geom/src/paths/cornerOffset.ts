@@ -3,7 +3,7 @@
  * moved to where its offset edges meet and resized so its cut keeps the
  * same center.
  */
-import type { Path } from '../path';
+import type { Path, PolygonPath } from '../path';
 import { pathContainsPoint } from '../pathHitTest';
 import { PathBuilder } from './builder';
 import type { CornerTrace } from './cornerRestore';
@@ -19,14 +19,15 @@ import { cornerCuts } from './corners';
  * grows its radius by exactly `distance`, and is then exactly what the offset
  * draws. A shape whose offset is no longer that shape, or a corner between
  * curved edges, draws differently from its trace, so `restoreCorners` leaves
- * it expanded. A corner shrunk to nothing has no trace.
+ * it expanded. A corner shrunk to nothing has no trace. An open subpath counts as
+ * closed, as an offset outline closes it.
  */
 export function offsetCornerTraces(path: Path, distance: number): CornerTrace[] {
   if (path.kind !== 'polygon' || distance === 0) return [];
   // The outline with every corner sharp: the wedge just inside a sharp
   // corner is filled exactly when the corner turns toward the fill, whatever
-  // shape its cut would draw there.
-  const sharp = withoutCorners(path);
+  // shape its cut would draw there. Every subpath counts as closed, as offsetting closes it.
+  const sharp: PolygonPath = { ...withoutCorners(path), openFill: 'close' };
   const out: CornerTrace[] = [];
   for (const cut of cornerCuts(path)) {
     const { anchor: v, spec } = cut;
