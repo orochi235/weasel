@@ -176,7 +176,6 @@ export function useSelectedRow(
   const pending = useRef(false);
   const reported = useRef<string | null>(null);
   const lead = selected.at(-1);
-  const selectedKey = selected.join('\n');
   // `null` until the first selection is seen, so one given at mount scrolls into view.
   const shownLead = useRef<string | undefined | null>(null);
   const before = useRef<readonly string[]>([]);
@@ -188,8 +187,7 @@ export function useSelectedRow(
     shownLead.current = lead;
     before.current = selected;
     reported.current = null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `selectedKey` stands for `selected`
-  }, [selectedKey, lead]);
+  }, [selected, lead]);
   // A press on one of several selected rows waits for the click: it may be the start of a drag of them all.
   const held = useRef<string | null>(null);
   // The focus that follows a press is the same pick, not a second one.

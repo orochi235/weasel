@@ -99,7 +99,7 @@ describe('PrefsForm list leaf', () => {
     const paths = new Set<string>();
     const tag = (ctx: LeafContext) => {
       paths.add(ctx.path);
-      return <button onClick={() => ctx.setValue('z')}>{`tag ${String(ctx.value)}`}</button>;
+      return <button type="button" onClick={() => ctx.setValue('z')}>{`tag ${String(ctx.value)}`}</button>;
     };
     const onChange = vi.fn();
     renderWithIcons(<PrefsForm schema={tags} values={{}} onChange={onChange} renderers={{ tag }} />);
