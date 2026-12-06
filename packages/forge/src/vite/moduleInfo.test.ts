@@ -64,6 +64,14 @@ describe('moduleInfo exports and imports', () => {
     expect(info.imports.get('Chip')).toEqual({ spec: './ui', imported: 'Chip' });
   });
 
+  it('records a const bound to a namespace import member as an import of that member', () => {
+    const code = "import * as forge from '@weasel-js/forge';\nexport const defineMeta = forge.meta;\nexport const other = forge['story'];\nlet later = forge.meta;\n";
+    const info = moduleInfo(code, '/r/a.ts');
+    expect(info.imports.get('defineMeta')).toEqual({ spec: '@weasel-js/forge', imported: 'meta' });
+    expect(info.imports.get('other')).toEqual({ spec: '@weasel-js/forge', imported: 'story' });
+    expect(info.imports.has('later')).toBe(false);
+  });
+
   it('records a computed literal key destructured off a namespace import, and no computed name', () => {
     const info = moduleInfo("import * as ns from './x';\nconst key = 'b';\nconst { ['a']: a, [`c`]: c, [key]: b } = ns;\n", '/r/a.ts');
     expect(info.imports.get('a')).toEqual({ spec: './x', imported: 'a' });

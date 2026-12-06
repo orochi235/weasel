@@ -27,6 +27,7 @@ describe('what a module declares', () => {
     '/icons.ts': 'export const Star = 1;\n',
     '/other.ts': 'export const Icons = 2;\n',
     '/asserted.ts': "import { meta } from './forge';\nexport default (meta as typeof meta);\n",
+    '/forwarded.ts': "import * as forge from './forge';\nexport const defineMeta = forge.meta;\n",
   };
   const trace = () => createTracer((file) => files[file]!)(async (spec) => `/${spec.slice(2)}.ts`);
 
@@ -37,6 +38,10 @@ describe('what a module declares', () => {
 
   it('follows a default export through a type assertion to the binding it names', async () => {
     expect(await trace().declaring('/asserted.ts', 'default')).toBe('/forge.ts#meta');
+  });
+
+  it('follows a const bound to a namespace import member to that member', async () => {
+    expect(await trace().declaring('/forwarded.ts', 'defineMeta')).toBe('/forge.ts#meta');
   });
 
   it('declares an exported enum and a namespace re-export, which no export * then answers for', async () => {

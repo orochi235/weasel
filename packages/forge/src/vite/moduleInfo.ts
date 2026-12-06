@@ -49,6 +49,8 @@ function declareVariables(decl: t.VariableDeclaration, to: Declarer): string[] {
       to.assign(d.init, d.id.name);
       const target = decl.kind === 'const' && d.init ? bareName(d.init) : null;
       if (target) to.aliases.set(d.id.name, target);
+      const read = decl.kind === 'const' && d.init ? memberRead(d.init) : null;
+      if (read) to.picked.push({ local: d.id.name, ...read });
       return [d.id.name];
     }
     const names = patternNames(d.id);
@@ -214,20 +216,29 @@ const isObjectAssign = (callee: t.Node): boolean =>
 
 const isExpression = (node: t.Node): node is t.Expression => !node.type.endsWith('Pattern') && node.type !== 'RestElement';
 
+/** Wrappers that leave the value they hold as it is: parentheses and type-only syntax. */
+const TRANSPARENT = new Set(['ParenthesizedExpression', 'TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TSTypeAssertion']);
+
+/** `expr` through parentheses and type-only wrappers. */
+function unwrapped(expr: t.Node): t.Node {
+  let node = expr;
+  while (TRANSPARENT.has(node.type)) node = (node as t.TSAsExpression).expression;
+  return node;
+}
+
 /** The name `expr` is, through parentheses and type-only wrappers, or null when it is anything else. */
 function bareName(expr: t.Node): string | null {
-  switch (expr.type) {
-    case 'Identifier':
-      return expr.name;
-    case 'ParenthesizedExpression':
-    case 'TSAsExpression':
-    case 'TSSatisfiesExpression':
-    case 'TSNonNullExpression':
-    case 'TSTypeAssertion':
-      return bareName(expr.expression);
-    default:
-      return null;
-  }
+  const node = unwrapped(expr);
+  return node.type === 'Identifier' ? node.name : null;
+}
+
+/** `ns.a` or `ns['a']`, through parentheses and type-only wrappers: the identifier read and the member; else null. */
+function memberRead(expr: t.Node): { from: string; imported: string } | null {
+  const node = unwrapped(expr);
+  if (node.type !== 'MemberExpression' || node.object.type !== 'Identifier') return null;
+  const key = node.property;
+  const imported = !node.computed && key.type === 'Identifier' ? key.name : key.type === 'StringLiteral' ? key.value : null;
+  return imported === null ? null : { from: node.object.name, imported };
 }
 
 /** The member a destructured property names: a plain or quoted key, or a computed one that is a literal; else null. */
