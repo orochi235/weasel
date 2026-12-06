@@ -76,3 +76,9 @@ describe('boundsOfPath', () => {
     expect(boundsOfPath(p)).toEqual({ kind: 'rect', x: 0, y: 0, width: 20, height: 10 });
   });
 });
+
+describe('boundsOfPath on a signed-size rect', () => {
+  it('normalizes negative width and height to the drawn extents', () => {
+    expect(boundsOfPath(rectPath(10, 20, -4, -5))).toEqual({ kind: 'rect', x: 6, y: 15, width: 4, height: 5 });
+  });
+});

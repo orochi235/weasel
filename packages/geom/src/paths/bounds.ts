@@ -14,7 +14,14 @@ export function boundsOfPath(path: Path): RectPath {
 
 /** `boundsOfPath`, or `null` for a path that draws no point. */
 export function drawnBoundsOf(path: Path): RectPath | null {
-  if (path.kind === 'rect') return path;
+  if (path.kind === 'rect') {
+    if (path.width >= 0 && path.height >= 0) return path;
+    return {
+      kind: 'rect',
+      x: Math.min(path.x, path.x + path.width), y: Math.min(path.y, path.y + path.height),
+      width: Math.abs(path.width), height: Math.abs(path.height),
+    };
+  }
 
   const { commands, coords } = resolveCorners(path);
   if (commands.length === 0) return null;
