@@ -6,7 +6,7 @@
 import { BakeLedger } from './bakeLedger';
 import { DEFAULT_MIN_TILE_COUNT, TileCache, tileMeets, type HeldTile, type TileCacheOptions } from './cache';
 import { levelUnderBytes, wantedOrNull } from './pyramidLevel';
-import { boxesMeet, type TileBox, type TileScheme, type WantedTile } from './scheme';
+import { boxesMeet, type TileBox, type TileScheme } from './scheme';
 
 /** One quad of a frame: draw `tile`'s payload over `at`'s bounds, sampling `source` of it, at `alpha`. */
 export interface TileDraw<K, P> {
@@ -106,8 +106,9 @@ export class TilePyramid<K, V, P> {
     }
     const floor = this.opts.floor();
     const per = this.opts.bytesPerTile;
-    let wanted: readonly WantedTile<K>[];
-    ({ level, wanted } = levelUnderBytes(scheme, view, level, floor.length, per, this.cache.maxBytes));
+    const chosen = levelUnderBytes(scheme, view, level, floor.length, per, this.cache.maxBytes);
+    const wanted = chosen.wanted;
+    level = chosen.level;
     this.level = level;
     const onScreen = wanted.filter((w) => !w.ring).map((w) => w.key);
     const n = onScreen.length;
