@@ -135,7 +135,7 @@ export function clipRibbon(
     } else {
       const run = trimPolyline(pl, si, ei);
       const from = out.verts.length / 2;
-      if (run) expandPieces(dash([measured(run, offset + (run === pl ? 0 : si))]), style, out, ribbon.pieces);
+      if (run) expandPieces(dash([measured(run, offset + (run === pl ? 0 : runStart(pl, run, si)))]), style, out, ribbon.pieces);
       tag(from, 0, 0, CLIP_OPEN);
     }
     offset += length + gap;
@@ -171,6 +171,21 @@ function expandPieces(pieces: MeasuredPolyline[], style: RibbonStyle, out: Ribbo
     const bevels = joinBevels(piece, style);
     into.push(bevels ? { ...piece, bevels } : piece);
   }
+}
+
+/** How far along `pl` the first point of `run`, `pl` cut `inset` from its start, lies: the inset, or
+ *  the length of the vertex a cut within float rounding of one snapped to. */
+function runStart(pl: Polyline, run: Polyline, inset: number): number {
+  const p = pl.points, [x, y] = run.points;
+  let length = 0, best = inset, off = Infinity;
+  for (let i = 1; i < p.length / 2; i++) {
+    length += Math.hypot(p[i * 2] - p[i * 2 - 2], p[i * 2 + 1] - p[i * 2 - 1]);
+    if (p[i * 2] === x && p[i * 2 + 1] === y && Math.abs(length - inset) < off) {
+      off = Math.abs(length - inset);
+      best = length;
+    }
+  }
+  return best;
 }
 
 /** `pl` with each point's length along it, starting from `start`. */

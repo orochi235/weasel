@@ -229,3 +229,16 @@ describe('clipRibbon on a long path', () => {
     expect(f(a.offset + a.length)).toBeLessThan(f(a.offset + a.length + ribbon.margin / 2));
   });
 });
+
+describe('clipRibbon with a start inset', () => {
+  it('measures a run from the vertex its inset snapped to, far from the origin', () => {
+    const path: Path = {
+      kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_L, PATH_L]),
+      coords: Float32Array.of(1000000, 0, 1000010, 0, 1000100, 0), fillRule: 'nonzero',
+    };
+    const [piece] = clipRibbon(path, { paint: { color: '#000' }, width: 2 }, { startInset: 9.75 }).pieces;
+    expect(piece.points[0]).toBe(1000010);
+    expect(piece.lengths![0]).toBe(10);
+    expect(piece.lengths!.at(-1)).toBe(100);
+  });
+});
