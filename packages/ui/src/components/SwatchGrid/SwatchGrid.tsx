@@ -98,9 +98,9 @@ function SwatchGridLine(props: SwatchGridProps): ReactElement {
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   const marks = swatchMarks(options, value);
-  const tab = useSwatchStop(marks.first, options.length);
-  const swatches = () => swatchesIn(rootRef.current);
   const keys = swatchKeys(options);
+  const tab = useSwatchStop(marks.first, keys, rootRef);
+  const swatches = () => swatchesIn(rootRef.current);
 
   return hold.wrap(
     <div

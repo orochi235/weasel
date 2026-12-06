@@ -125,9 +125,9 @@ function RingGroup({ group, rings, align, apply, hold, hover }: RingGroupProps):
   const { options, value, lead, empty } = group;
   const columns = wholeColumns(group.columns);
   const marks = swatchMarks(options, value);
-  const tab = useSwatchStop(marks.first, options.length);
-  const swatches = () => swatchesIn(root.current);
   const keys = swatchKeys(options);
+  const tab = useSwatchStop(marks.first, keys, root);
+  const swatches = () => swatchesIn(root.current);
 
   const swatch = (i: number): RingEntry => ({
     key: String(i),
