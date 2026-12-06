@@ -48,6 +48,17 @@ describe('createValuesSource', () => {
     expect(onReset.mock.calls).toEqual([['view.grid']]);
   });
 
+  it('pins a leaf that starts pinned when a reset finds it auto, then writes its default', () => {
+    const PINNED = { name: '', children: { size: { kind: 'number', name: 'Size', description: '', default: 10, auto: {} } } } as unknown as PrefGroup;
+    const calls: unknown[] = [];
+    const source = createValuesSource(PINNED, () => ({}), (path, value) => calls.push(['set', path, value]), {
+      auto: new Set(['size']),
+      onAutoChange: (path, next) => calls.push(['auto', path, next]),
+    });
+    source.reset(['size']);
+    expect(calls).toEqual([['auto', 'size', false], ['set', 'size', 10]]);
+  });
+
   it('ignores AUTO written at a leaf the owner says cannot be auto, as setAuto does', () => {
     const onAutoChange = vi.fn();
     const source = createValuesSource(SCHEMA, () => ({}), () => {}, { auto: new Set(), onAutoChange, canAuto: () => false });

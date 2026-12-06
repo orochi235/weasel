@@ -110,7 +110,8 @@ export interface PrefsFormProps extends MarkHiddenProps, PrefSplitProps, HoldPro
   /** Puts the leaf or the group at `path` back as its schema says (`prefResets`): a store's `reset`. Every row
    *  offers a reset while its leaf is not as a reset leaves it, and so does the heading of a group that says
    *  `resettable`. Unset, the form resets leaf by leaf: `onAutoChange(path, true)` for a leaf that starts auto
-   *  where the form keeps its auto state, else `onChange` with its default. */
+   *  where the form keeps its auto state, else `onChange` with its default, after `onAutoChange(path, false)` for
+   *  one that is auto now. */
   onReset?: (path: string) => void;
   /** Which of the leaves that declare `auto` get a label toggle. Default: all of them, once `onAutoChange`
    *  is given. */

@@ -74,7 +74,12 @@ export function createValuesSource(
     reset: (paths) => {
       const plan = sourceResetPlan(source, paths);
       if (onReset) for (const { path } of plan) onReset(path);
-      else writeResetPlan(plan, write);
+      else {
+        writeResetPlan(plan, (path, value) => {
+          if (value !== AUTO && autoAt(path) === true) onAutoChange?.(path, false);
+          write(path, value);
+        });
+      }
     },
   };
   return source;
