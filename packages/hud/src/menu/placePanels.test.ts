@@ -17,7 +17,7 @@ describe('createPlacer', () => {
     const place = createPlacer({ anchor: { x: 700, y: 500 }, canvasSize: () => canvas, measure });
     place(c, 'Inter', tokens);
     canvas = { width: 400, height: 300 };
-    const [{ rect }] = place(c, 'Inter', tokens) as [{ rect: { x: number; y: number; width: number; height: number } }];
+    const { rect } = place(c, 'Inter', tokens)[0]!;
     expect(rect.x + rect.width).toBeLessThanOrEqual(400);
     expect(rect.y + rect.height).toBeLessThanOrEqual(300);
   });
