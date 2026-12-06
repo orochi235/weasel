@@ -112,14 +112,23 @@ function taskMarks(data: GanttData, layout: GanttLayout, rowHeight: number, them
     } else {
       marks.push(spanMark({ key, x0, x1, y: cy - barHeight / 2, height: barHeight, ...fill, datum }));
     }
-    const width = measure(task.name, theme.font).width;
-    const inside = !task.tags?.includes('milestone') && width + 2 * LABEL_GAP <= x1 - x0;
-    const after = x1 + LABEL_GAP + width <= plot.x + plot.width;
-    const [x, anchor] = inside ? [(x0 + x1) / 2, 'middle' as const] : after ? [x1 + LABEL_GAP, 'start' as const] : [x0 - LABEL_GAP, 'end' as const];
+    const { x, anchor } = labelPlace(measure(task.name, theme.font).width, x0, x1, !task.tags?.includes('milestone'), plot);
     labels.push(textMark({
       key: `${key}:label`, text: task.name, x, y: cy, anchor, font: theme.font, color: theme.text, measure,
       datum: { edit: 'task', section: s, task: t },
     }));
   }));
   return [...marks, ...labels];
+}
+
+/** Where a task's name of `width` stands by its bar from `x0` to `x1`: inside it where it fits, else right of it, else
+ *  left of it, and failing all three as near right of it as keeps it inside the plot, over the bar. */
+function labelPlace(
+  width: number, x0: number, x1: number, bar: boolean, plot: Rect,
+): { x: number; anchor: 'start' | 'middle' | 'end' } {
+  const [from, to] = [plot.x, plot.x + plot.width];
+  if (bar && width + 2 * LABEL_GAP <= x1 - x0) return { x: (x0 + x1) / 2, anchor: 'middle' };
+  if (x1 + LABEL_GAP + width <= to) return { x: x1 + LABEL_GAP, anchor: 'start' };
+  if (x0 - LABEL_GAP - width >= from) return { x: x0 - LABEL_GAP, anchor: 'end' };
+  return { x: Math.max(from, to - width), anchor: 'start' };
 }

@@ -85,3 +85,24 @@ describe('the gantt layout', () => {
     }
   });
 });
+
+describe('a task label that fits neither in nor beside its bar', () => {
+  it('stays on the chart for a milestone at the start of the timeline', () => {
+    const data = chart([day('m'.repeat(35), '2026-01-05', 0, ['milestone']), day('Long', '2026-01-05', 20)]);
+    const { marks, layout } = compileGantt(data, { width: 300, height: 300 }, PLOT_THEME, measure);
+    const label = marks.find((m) => m.key === 'task:0:0:label')!;
+    expect(label.pose.x).toBeGreaterThanOrEqual(layout.plot.x);
+    expect(label.pose.x + label.pose.width).toBeLessThanOrEqual(300);
+  });
+
+  it('stays right of the section names', () => {
+    const data: GanttData = {
+      kind: 'gantt', dateFormat: 'YYYY-MM-DD',
+      sections: [{ name: 'Phase', tasks: [day('x'.repeat(53), '2026-01-05', 1)] }, { name: 'Rest', tasks: [day('B', '2026-01-06', 20)] }],
+    };
+    const { marks, layout } = compileGantt(data, { width: 500, height: 300 }, PLOT_THEME, measure);
+    const label = marks.find((m) => m.key === 'task:0:0:label')!;
+    expect(label.pose.x).toBeGreaterThanOrEqual(layout.plot.x);
+    expect(label.pose.x + label.pose.width).toBeLessThanOrEqual(layout.plot.x + layout.plot.width);
+  });
+});

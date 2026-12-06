@@ -4789,3 +4789,6 @@ Calls the lanes made without a ruling:
 - 2026-12-05 (the fixer's call): a gantt's section names take at most half the chart's width inside its padding, so the
   timeline always keeps the other half; a name wider than that runs over its section's rows rather than being cut,
   since editing a name in place starts from the text drawn.
+- 2026-12-05 (the fixer's call): a gantt task's name that fits neither inside its bar nor beside it on either side is
+  drawn right-aligned to the timeline's right edge, over its bar, where it used to hang left of the bar into the section
+  names or off the chart. A name wider than the whole timeline starts at its left edge and runs past its right.
