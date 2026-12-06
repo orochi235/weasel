@@ -1,6 +1,6 @@
 import { setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, type PrefAlias } from '../index';
-import { claimSectionKey, keysTakenAt, panelScopeAt, uniqueKey, uniqueLeafKey } from './schemaKeys';
+import { claimSectionKey, claimTopSectionKey, keysTakenAt, panelScopeAt, uniqueKey, uniqueLeafKey } from './schemaKeys';
 import {
   checkFits, childrenOf, editChildren, insertAt, joinPath, keyOf, keysOf, nodeAt, outermost, pathOf,
   type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
@@ -104,7 +104,7 @@ export function copyNodes<R extends SchemaRoot>(root: R, paths: readonly string[
         return [leafKey(shown === node ? keyOf(path) : aliasKey(root, keyOf(path)), shown), shown];
       }
       if (!isPrefSection(node)) return [top ? uniqueKey(taken, keyOf(path)) : keyOf(path), node];
-      const key = top ? uniqueKey(taken, keyOf(path)) : claimSectionKey(leafKeys, keyOf(path), node, panel);
+      const key = top ? claimTopSectionKey(taken, leafKeys, keyOf(path), node, panel) : claimSectionKey(leafKeys, keyOf(path), node, panel);
       const members = Object.fromEntries(Object.entries(node.members).map(([k, kid]) => copyOf(joinPath(path, k), kid, false)));
       return [key, { ...node, members } as SchemaNode];
     };

@@ -69,6 +69,15 @@ export function claimSectionKey(leafKeys: ChildMap, key: string, section: Schema
   return free;
 }
 
+/** The key a section set down at the top of a move or copy takes: one `taken` holds no node at, and where `panel`, no
+ *  leaf of `leafKeys` either, which holds the leaves set down before it; claimed in `leafKeys`. */
+export function claimTopSectionKey(taken: ChildMap, leafKeys: ChildMap, key: string, section: SchemaNode, panel: boolean): string {
+  const leaves = panel ? Object.fromEntries(Object.entries(leafKeys).filter(([, n]) => isPrefLeaf(n))) : {};
+  const free = uniqueKey({ ...taken, ...leaves }, key);
+  setOwn(leafKeys, free, section);
+  return free;
+}
+
 /** `node` with each leaf it holds as a section, at any depth, keyed as {@link uniqueLeafKey} gives against `leafKeys`
  *  and claimed there: a section's key is no part of a value path, so its leaves join the scope it is set down in. Where
  *  `panel`, each section inside it is keyed as {@link claimSectionKey} gives. */

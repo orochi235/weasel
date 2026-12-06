@@ -64,6 +64,30 @@ describe('a copy under a section root, where a leaf\'s key is the path its value
   });
 });
 
+describe('the key a section copied or moved under a section root takes', () => {
+  const root = (): PrefSection => ({ name: 'R', members: {
+    src: { name: 'Src', members: { holder: { name: 'Holder', members: { size: num('Size') } }, sizeAlias: { name: 'Other', members: {} } } },
+    dst: { name: 'Dst', members: { sizeAlias: { name: 'There', members: {} } } },
+  } });
+
+  it('is none a leaf copied ahead of it took', () => {
+    const { root: next, paths } = copyNodes(root(), ['src/holder', 'src/sizeAlias'], { parentPath: 'dst', index: 1 });
+    expect(members(next, 'dst/holder')).toEqual(['sizeAlias2']);
+    expect(paths).toEqual(['dst/holder', 'dst/sizeAlias3']);
+    expect(keyClashes(next).size).toBe(0);
+  });
+
+  it('is none a leaf moved ahead of it took', () => {
+    const start: PrefSection = { name: 'R', members: {
+      a: { name: 'A', members: { holder: { name: 'Holder', members: { size: num('Size') } }, size: { name: 'Heading', members: {} } } },
+      b: { name: 'B', members: { inner: { name: 'Inner', members: { sizeX: num('X') } } } },
+    } };
+    const { root: next, paths } = shiftNodes(start, ['a/holder', 'a/size'], { parentPath: 'b', index: 1 });
+    expect(paths).toEqual(['b/holder', 'b/size2']);
+    expect(keyClashes(next).size).toBe(0);
+  });
+});
+
 describe('the key a copied leaf takes', () => {
   const text = (name: string): PrefLeaf => ({ kind: 'string', name, description: '', default: '' });
   const box = (children: Record<string, PrefLeaf>): PrefLeaf => ({ kind: 'object', name: 'Box', description: '', default: {}, children } as PrefLeaf);
