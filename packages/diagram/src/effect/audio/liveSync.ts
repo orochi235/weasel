@@ -69,21 +69,36 @@ function prune(plan: LivePlan, drop: ReadonlySet<string>, cut: ReadonlySet<strin
   };
 }
 
+const HELD = 'the stage\'s factory returned a node already in the graph';
+
 /**
  * `planned` less what cannot go in the graph: a node whose `build` throws, and an edge into a port
  * its node lacks, by the defs built here or, for a node kept, by `ports`. Each is put in `errors`
- * under its stage, and the defs built are returned for the patches to use.
+ * under its stage, and the defs built are returned for the patches to use, with what `build` returned
+ * for each. A build that returns a def the graph was handed before is an error too, and the node
+ * stays as `from` has it.
  */
 function buildablePlan(
   from: LivePlan, planned: LivePlan, build: (node: PlanNode) => GraphNodeDef,
   book: GraphBook, errors: Record<string, string>,
-): { next: LivePlan; defs: Map<string, GraphNodeDef> } {
+): { next: LivePlan; defs: Map<string, GraphNodeDef>; raws: Map<string, GraphNodeDef> } {
   const { ports } = book;
   const defs = new Map<string, GraphNodeDef>();
+  const raws = new Map<string, GraphNodeDef>();
   const failed = new Set<string>();
+  const kept = new Map<string, PlanNode>();
   diffPlans(from, planned, (id, n) => {
     try {
-      defs.set(id, withStartSink(id, build(n), book.starts));
+      const raw = build(n);
+      const was = getOwn(from.nodes, id);
+      if (book.owned.has(raw)) {
+        setOwn(errors, id, HELD);
+        if (was?.type === n.type) kept.set(id, was);
+        else failed.add(id);
+      } else {
+        raws.set(id, raw);
+        defs.set(id, withStartSink(id, raw, book.starts));
+      }
     } catch (err) {
       failed.add(id);
       setOwn(errors, id, messageOf(err));
@@ -99,7 +114,8 @@ function buildablePlan(
     cut.add(edgeKey(e));
     setOwn(errors, e.to.node, `no input port "${e.to.port}"`);
   }
-  return { next: failed.size > 0 || cut.size > 0 ? prune(planned, failed, cut) : planned, defs };
+  const next = failed.size > 0 || cut.size > 0 ? prune(planned, failed, cut) : planned;
+  return { next: kept.size === 0 ? next : { ...next, nodes: { ...next.nodes, ...Object.fromEntries(kept) } }, defs, raws };
 }
 
 /**
@@ -152,6 +168,8 @@ export interface GraphBook {
   startFailed: Set<string>;
   /** What each source threw on its last start, filled by the defs a sync builds. */
   starts: StartSink;
+  /** Every def a stage's factory returned for a batch that landed: one returned again is refused, never disposed. */
+  owned: WeakSet<GraphNodeDef>;
 }
 
 /**
@@ -163,7 +181,7 @@ export function syncGraph(
 ): { plan: LivePlan; errors: Record<string, string>; removed: string[] } {
   const { graph, ports, broken } = book;
   const merged: Record<string, string> = { ...planned.errors };
-  const { next, defs } = buildablePlan(from, planned, build, book, merged);
+  const { next, defs, raws } = buildablePlan(from, planned, build, book, merged);
   const patches = diffPlans(from, next, (id) => defs.get(id)!);
   const structural = patches.filter((p) => p.kind !== 'set');
   const applied = applyStructure(graph, structural, merged, book.starts);
@@ -187,6 +205,7 @@ export function syncGraph(
   if (landed) {
     for (const id of ports.keys()) if (!Object.hasOwn(next.nodes, id)) ports.delete(id);
     for (const [id, def] of defs) ports.set(id, new Set(Object.keys(def.inputs)));
+    for (const raw of raws.values()) book.owned.add(raw);
   }
   const removed = landed ? structural.flatMap((p) => (p.kind === 'remove' ? [p.id] : [])) : [];
   return { plan, errors: merged, removed };

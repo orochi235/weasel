@@ -1,9 +1,9 @@
-import type { AudioEngine } from '@weasel-js/audio';
+import type { AudioEngine, GraphNodeDef } from '@weasel-js/audio';
 import { createFakeAudioContext } from '@weasel-js/audio/testing/fakeAudioContext';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fakeGraph, osc, stage, wire, type FakeGraph } from './liveRunner.fixture';
+import { fakeGraph, osc, realSetup, stage, wire, type FakeGraph } from './liveRunner.fixture';
 import { createLiveAudioRunner } from './liveRunner';
-import { audioStageNodes, type AudioStageNodes } from './nodes';
+import { audioStageNodes, type AudioStageNode, type AudioStageNodes } from './nodes';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -34,5 +34,19 @@ describe('live runner sync', () => {
     });
     expect(disposed.sort()).toEqual(['audio.delay', 'audio.gain']);
     expect(graph.applies.at(-1)).toEqual([{ kind: 'set', id: 'osc', param: 'frequency', value: 220 }]);
+  });
+
+  it('keeps the live node, and marks its stage, when a factory hands back the def the graph holds', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const shipped = audioStageNodes['audio.oscillator']!;
+    let held: GraphNodeDef | undefined;
+    const dispose = vi.fn();
+    const sticky: AudioStageNode = { ...shipped, build: (...args) => (held ??= { ...shipped.build(...args), dispose }) };
+    const tone = (wave: string) => ({ stages: [stage('osc', 'audio.oscillator', { wave }), stage('out', 'audio.output')], wires: [wire('osc', 'out')] });
+    const { runner, graphs } = realSetup(tone('sine'), { 'audio.oscillator': sticky });
+    runner.setPipeline(tone('square'));
+    expect(dispose).not.toHaveBeenCalled();
+    expect(graphs[0]!.has('osc')).toBe(true);
+    expect(runner.state.run?.stages.osc?.error).toBe('the stage\'s factory returned a node already in the graph');
   });
 });
