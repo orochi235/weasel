@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Disabled, ReadOnly } from '../Disabled';
-import { InlineRange } from './InlineRange';
+import { InlineRange, type InlineRangeProps } from './InlineRange';
 
 const fillOf = (el: HTMLElement): string | null =>
   el.style.getPropertyValue('--slider-fill') || null;
@@ -48,6 +48,12 @@ describe('InlineRange', () => {
   it('survives a zero-width range', () => {
     render(<InlineRange aria-label="Flat" min={5} max={5} value={5} onChange={() => {}} />);
     expect(fillOf(screen.getByLabelText('Flat'))).toBe('0%');
+  });
+
+  it('takes no `defaultValue`, since its `value` is always controlled', () => {
+    // @ts-expect-error a controlled range has no initial value of its own
+    const props: InlineRangeProps = { 'aria-label': 'Width', value: 20, defaultValue: 10 };
+    expect(props.value).toBe(20);
   });
 
   it('forwards input events to the caller', () => {

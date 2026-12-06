@@ -7,10 +7,10 @@ import type { HoldProps } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { useFieldControl } from '../Field/fieldSemantics';
 
-/** Props for {@link InlineRange} — a range input's, with `value` required. */
+/** Props for {@link InlineRange} — a range input's, with `value` required and so no `defaultValue`. */
 export type InlineRangeProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
-  'type' | 'value' | 'min' | 'max' | 'disabled' | 'readOnly'
+  'type' | 'value' | 'defaultValue' | 'min' | 'max' | 'disabled' | 'readOnly'
 > & HoldProps & RangeEditProps & {
   value: number;
   min?: number;
