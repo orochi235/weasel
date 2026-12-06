@@ -1,6 +1,6 @@
 import { DEFAULT_INSET } from 'windease';
 import { dragPlacement, floatingItem } from '../FloatingPanel/dragPlacement';
-import { DOCK_BAR, drawnBars, dropAt, locateBar, measureDocks, type DockBox, type DockDropMark, type DockPoint } from './dockDrop';
+import { barElement, drawnBars, dropAt, locateBar, measureDocks, ownElements, type DockBox, type DockDropMark, type DockPoint } from './dockDrop';
 import { canEnter, dockRows, floatOf, homeDock, isVerticalEdge, type BarTarget, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 
 /** How far across its dock row a docked bar is dragged before it lifts off to float, in pixels. */
@@ -39,9 +39,6 @@ export interface DockTearStep {
   drop: { target: BarTarget; mark: DockDropMark | null } | null;
   float: FloatPlace | null;
 }
-
-const barElement = (root: HTMLElement, id: string) =>
-  Array.from(root.querySelectorAll<HTMLElement>(`[${DOCK_BAR}]`)).find((el) => el.getAttribute(DOCK_BAR) === id);
 
 /** Where the bar `id` sits in `layer` now, as a free floating place keeping `orientation`. */
 export function floatHere(root: HTMLElement, layer: HTMLElement, id: string, orientation: FloatPlace['orientation']): FloatPlace {
@@ -85,7 +82,7 @@ export function grabBar(root: HTMLElement, layer: HTMLElement, docks: readonly D
 
 /** The strips under `root` that mark empty docks. */
 export function measureEmpties(root: HTMLElement): EmptyBox[] {
-  return Array.from(root.querySelectorAll<HTMLElement>(`[${DOCK_EMPTY}]`), (el) => {
+  return ownElements(root, `[${DOCK_EMPTY}]`).map((el) => {
     const { left, top, right, bottom } = el.getBoundingClientRect();
     return { id: el.getAttribute(DOCK_EMPTY)!, left, top, right, bottom };
   });

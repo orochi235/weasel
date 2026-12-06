@@ -4,7 +4,7 @@ import { getOwn, isDev } from '@weasel-js/registry';
 import type { BarOrientation } from '../Bar';
 import { useBarHosts } from './barHosts';
 import { DockBarContext } from './dockContext';
-import { DOCK_BAR, DOCK_END } from './dockDrop';
+import { DOCK_BAR, DOCK_END, DOCK_ROOT } from './dockDrop';
 import { FloatingLayer, floatPlaces } from './floatingLayer';
 import { dockRows, homeDock, isAtEnd, isVerticalEdge, resolveLayout, type DockBar, type DockEdge, type DockSpec, type ToolbarLayout } from './layout';
 import { useDockDrag, type DockDrag, type DockDragView } from './useDockDrag';
@@ -88,7 +88,7 @@ export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = fal
   const setLeast = useCallback((id: string, px: number | undefined) => setLeasts((prev) => (getOwn(prev, id) === px ? prev : withLeast(prev, id, px))), []);
 
   return (
-    <div ref={root} className={[s.root, className].filter(Boolean).join(' ')}>
+    <div ref={root} className={[s.root, className].filter(Boolean).join(' ')} {...{ [DOCK_ROOT]: '' }}>
       {movable && <span aria-live="polite" aria-atomic="true" data-dock-announce="" className={s.status}>{move.announcement}</span>}
       {EDGES.map((edge) => {
         const filled = docks.filter((d) => d.edge === edge && (dockRows(shown, d.id)?.length ?? 0) > 0);

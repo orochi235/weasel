@@ -11,6 +11,18 @@ export const DOCK_HOST = 'data-dock-host';
 /** Marks a dock's slot whose bar sits at the far end of its row. */
 export const DOCK_END = 'data-dock-end';
 
+/** Marks a ToolbarDock's own element, so one nested in another's workspace keeps its marks to itself. */
+export const DOCK_ROOT = 'data-toolbar-dock';
+
+/** The elements under `root` matching `selector` that belong to its own dock, not to one nested in its workspace. */
+export function ownElements<E extends Element = HTMLElement>(root: HTMLElement, selector: string): E[] {
+  return Array.from(root.querySelectorAll<E>(selector)).filter((el) => el.closest(`[${DOCK_ROOT}]`) === root);
+}
+
+/** The element the dock under `root` draws round bar `id`, docked or floating. */
+export const barElement = (root: HTMLElement, id: string): HTMLElement | undefined =>
+  ownElements(root, `[${DOCK_BAR}]`).find((el) => el.getAttribute(DOCK_BAR) === id);
+
 /**
  * Where a drag would drop a bar: beside a bar in a row, as a new row at `row` of `dock`, or against the start or the
  * far end of a row with no bars at that end.
@@ -57,7 +69,7 @@ const isDrawn = (slot: Element): boolean => {
 
 /** The ids of the bars under `root` that draw something. */
 export function drawnBars(root: HTMLElement): Set<string> {
-  return new Set(Array.from(root.querySelectorAll(`[${DOCK_BAR}]`)).filter(isDrawn).map((el) => el.getAttribute(DOCK_BAR)!));
+  return new Set(ownElements(root, `[${DOCK_BAR}]`).filter(isDrawn).map((el) => el.getAttribute(DOCK_BAR)!));
 }
 
 /** `layout` with only the bars in `drawn`, and `barId`, left in its rows; rows left empty stay, so row indices hold. */
@@ -88,7 +100,7 @@ export function spreadTarget(layout: ToolbarLayout, barId: string, to: BarTarget
 
 /** The boxes of every dock drawn under `root`, and of its rows and bars. */
 export function measureDocks(root: HTMLElement, docks: readonly DockSpec[]): DockBox[] {
-  return Array.from(root.querySelectorAll<HTMLElement>('[data-dock]'), (el) => {
+  return ownElements(root, '[data-dock]').map((el) => {
     const id = el.getAttribute('data-dock')!;
     const edge = docks.find((d) => d.id === id)?.edge ?? 'top';
     const vertical = isVerticalEdge(edge);

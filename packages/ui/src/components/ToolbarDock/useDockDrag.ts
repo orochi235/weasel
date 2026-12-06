@@ -3,7 +3,7 @@ import { startThresholdDrag, swallowNextClick, type ThresholdDragHandle } from '
 import { useKitSetting, useLatest } from '@weasel-js/react';
 import { deepEqual } from '@weasel-js/registry';
 import { BAR_LEAD } from '../Bar/useBarOverflow';
-import { DOCK_BAR, drawnBars, drawnLayout, keyTarget, movedLayout, placeWords, spreadTarget, type DockDropMark } from './dockDrop';
+import { barElement, drawnBars, drawnLayout, keyTarget, movedLayout, placeWords, spreadTarget, type DockDropMark } from './dockDrop';
 import { floatWhereDrawn, grabBar, homeTarget, measureEmpties, tearStep, type DockGrab } from './dockTear';
 import { canEnter, floatOf, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 import { isNudgeChord } from '@weasel-js/ui-input';
@@ -90,8 +90,7 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, onLayoutC
     const id = refocus.current;
     refocus.current = null;
     if (id === null || !root.current) return;
-    const wrap = Array.from(root.current.querySelectorAll(`[${DOCK_BAR}]`)).find((el) => el.getAttribute(DOCK_BAR) === id);
-    const handle = wrap?.querySelector<HTMLElement>(`[${BAR_LEAD}]`);
+    const handle = barElement(root.current, id)?.querySelector<HTMLElement>(`[${BAR_LEAD}]`);
     if (handle && handle !== document.activeElement) handle.focus();
   });
 
