@@ -89,6 +89,30 @@ describe('Scale slider', () => {
     expect(slider('s', '--s-1')).toHaveAttribute('aria-valuetext', '16px');
     expect(screen.queryByRole('button', { name: 'Reset --s-1' })).toBeNull();
   });
+
+  it('writes only the step it drags when the host changes another mid-drag', () => {
+    const onChange = vi.fn();
+    const { rerender } = renderWithIcons(<TokenPanel tokens={px('s', [8, 16, 32])} onChange={onChange} />);
+    const at = rail(slider('s', '--s-0'), 8 / 1.5, 32 * 1.5);
+    fireEvent.pointerDown(slider('s', '--s-0'), { ...at(8), button: 0 });
+    const [a, b, c] = px('s', [8, 16, 32]);
+    rerender(<TokenPanel tokens={[a!, b!, { ...c!, value: '40px' }]} onChange={onChange} />);
+    fireEvent.pointerMove(document, at(10));
+    expect(onChange.mock.calls).toEqual([['--s-0', '10px']]);
+    fireEvent.pointerUp(document, at(10));
+  });
+
+  it('writes only the step it drags when the host reorders the steps mid-drag', () => {
+    const onChange = vi.fn();
+    const { rerender } = renderWithIcons(<TokenPanel tokens={px('s', [8, 16, 32])} onChange={onChange} />);
+    const at = rail(slider('s', '--s-0'), 8 / 1.5, 32 * 1.5);
+    fireEvent.pointerDown(slider('s', '--s-0'), { ...at(8), button: 0 });
+    const [a, b, c] = px('s', [8, 16, 32]);
+    rerender(<TokenPanel tokens={[{ ...b!, value: '18px' }, a!, c!]} onChange={onChange} />);
+    fireEvent.pointerMove(document, at(10));
+    expect(onChange.mock.calls).toEqual([['--s-0', '10px']]);
+    fireEvent.pointerUp(document, at(10));
+  });
 });
 
 describe('Scale slider on a generated scale', () => {

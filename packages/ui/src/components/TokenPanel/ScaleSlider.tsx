@@ -16,6 +16,16 @@ interface StepThumb extends Thumb {
   token: string;
 }
 
+/** A gesture's start: each step as it stood, by name, and what the gesture has written since. */
+interface Gesture {
+  steps: Map<string, { entry: TokenEntry; thumb: number; amount: number }>;
+  generator?: TokenScale;
+  /** The steps it has moved, and of those the ones it wrote as token edits. */
+  moved: Set<string>;
+  touched: Set<string>;
+  refit: boolean;
+}
+
 /**
  * A scale's steps as thumbs on one track. The track is logarithmic: a scale grows by ratios, so equal ratios
  * sit an equal distance apart and the small end does not crowd together.
@@ -81,15 +91,26 @@ export function ScaleSlider({
   }));
 
   // What the gesture began from, so Escape can put back each step it wrote and the rule it refit.
-  const pressed = useRef<{ tokens: readonly TokenEntry[]; generator?: TokenScale; touched: Set<string>; refit: boolean } | null>(null);
+  const pressed = useRef<Gesture | null>(null);
+  const begin = (): Gesture => ({
+    steps: new Map(tokens.map((t, i) => [t.name, { entry: t, thumb: thumbs[i]!.value, amount: amounts[i]! }])),
+    generator,
+    moved: new Set(),
+    touched: new Set(),
+    refit: false,
+  });
   const commit = (next: StepThumb[]) => {
-    const was = (pressed.current ??= { tokens, generator, touched: new Set(), refit: false });
+    const was = (pressed.current ??= begin());
     let fitted = factors;
-    next.forEach((thumb, i) => {
-      // An untouched thumb comes back too, and its amount may not survive `round`.
-      if (thumb.value === thumbs[i]?.value) return;
+    for (const thumb of next) {
+      // A thumb the gesture has not moved comes back as it was at the press, though the host may have moved or
+      // reordered its step since; and its amount may not survive `round`.
+      const from = was.steps.get(thumb.token);
+      if (!from || (thumb.value === from.thumb && !was.moved.has(thumb.token))) continue;
+      was.moved.add(thumb.token);
+      const i = tokens.findIndex((t) => t.name === thumb.token);
       const amount = round(2 ** thumb.value);
-      if (amount === amounts[i] || amount <= 0) return;
+      if (i < 0 || amount === amounts[i] || amount <= 0) continue;
       const at = generator ? generator.tokens.indexOf(thumb.token) : -1;
       const factor = generator && generator.base > 0 ? roundFit(amount / generator.base) : 0;
       // A factor reaches the dragged amount only from a positive base, only for a step it has an entry for, and only
@@ -100,7 +121,7 @@ export function ScaleSlider({
         was.touched.add(thumb.token);
         onChange(thumb.token, `${amount}${unit}`);
       }
-    });
+    }
     if (fitted !== factors && fitted && generator) {
       was.refit = true;
       onScaleChange?.(group, { ...generator, rule: { kind: 'factors', factors: fitted } });
@@ -110,17 +131,18 @@ export function ScaleSlider({
     const was = pressed.current;
     pressed.current = null;
     if (!was) return;
-    for (const t of was.tokens) if (was.touched.has(t.name)) onChange(t.name, t.overridden ? t.value : null);
+    for (const [name, { entry }] of was.steps) if (was.touched.has(name)) onChange(name, entry.overridden ? entry.value : null);
     if (was.refit && was.generator) onScaleChange?.(group, was.generator);
   };
 
   return (
-    // A drag that ends where it began commits nothing, so a press, not a commit, is what starts a gesture afresh.
+    // A drag that ends where it began commits nothing, so a press, not a commit, starts a gesture afresh, from the
+    // steps the Slider's drag starts from.
     <div className={own.gesture} onPointerDownCapture={(e) => {
         // The Slider ignores a press that is not primary, and one while another pointer holds its drag.
         if (!isPrimaryPress(e) || (pointer.current !== null && pointer.current !== e.pointerId)) return;
         pointer.current = e.pointerId;
-        pressed.current = null;
+        pressed.current = begin();
         setHeld([min, max]);
       }}>
       <Slider<StepThumb>
