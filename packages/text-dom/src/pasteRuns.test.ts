@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { runsToDom } from './domRuns';
 import { clipboardRuns, htmlToRuns } from './pasteRuns';
 
 /** The styles Chromium writes onto every element it copies, as it wrote them for a page's `<p>`. */
@@ -140,4 +141,50 @@ describe('clipboardRuns', () => {
 
 it('reads a lone CR in plain text as the line break an HTML paste of it gives', () => {
   expect(clipboardRuns(transfer({ 'text/plain': 'a\rb\r\nc' }))).toEqual([{ text: 'a\nb\nc' }]);
+});
+
+describe('htmlToRuns, an element by its own styles', () => {
+  it('collapses white space an element resets to its initial value inside a pre', () => {
+    expect(htmlToRuns('<pre><span style="white-space: initial">a   b</span></pre>')).toEqual([{ text: 'a b' }]);
+  });
+
+  it('reads tabs as spaces where markup preserves spaces only', () => {
+    expect(htmlToRuns('<span style="white-space-collapse: preserve-spaces">a\tb\nc</span>')).toEqual([{ text: 'a b c' }]);
+  });
+
+  it('leaves out a line break that is hidden, by its own visibility or its parent\'s', () => {
+    expect(htmlToRuns('a<span style="visibility:hidden">x<br></span>b')).toEqual([{ text: 'ab' }]);
+    expect(htmlToRuns('a<br style="visibility:hidden">b')).toEqual([{ text: 'ab' }]);
+  });
+
+  it('starts lines where an element\'s own display makes it a block, and none where it makes a block inline', () => {
+    expect(htmlToRuns('<span style="display:block">a</span><span style="display:block">b</span>'))
+      .toEqual([{ text: 'a\nb' }]);
+    expect(htmlToRuns('<div style="display:inline">a</div><div style="display: inline-block">b</div>'))
+      .toEqual([{ text: 'ab' }]);
+  });
+
+  it('reads a closed disclosure as its summary alone, and an open one whole', () => {
+    expect(htmlToRuns('<details><summary>Heading</summary><p>Collapsed body</p></details>'))
+      .toEqual([{ text: 'Heading' }]);
+    expect(htmlToRuns('<details open><summary>Heading</summary><p>Body</p></details>'))
+      .toEqual([{ text: 'Heading\nBody' }]);
+  });
+
+  it('opens a row at its first displayed cell, with no tab for a hidden one before it', () => {
+    expect(htmlToRuns('<table><tr><td style="display:none">x</td><td>a</td><td>b</td></tr></table>'))
+      .toEqual([{ text: 'a\tb' }]);
+  });
+
+  it('keeps a nested table\'s rows apart from the row of the cell holding it', () => {
+    const inner = '<table><tr><td>B</td></tr><tr><td></td></tr></table>';
+    expect(htmlToRuns(`<table><tr><td>A</td></tr><tr><td>${inner}</td><td>C</td></tr></table>`))
+      .toEqual([{ text: 'A\nB\tC' }]);
+  });
+
+  it('reads the overlay\'s stand-in for a CRLF as the one break it is', () => {
+    const el = document.createElement('div');
+    runsToDom([{ text: 'a\r\nb' }], el);
+    expect(htmlToRuns(`<div style="white-space: pre">${el.innerHTML}</div>`)).toEqual([{ text: 'a\nb' }]);
+  });
 });
