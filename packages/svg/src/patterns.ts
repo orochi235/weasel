@@ -124,8 +124,8 @@ function readPattern(el: Element, onWarn?: (m: string) => void): Paint | null {
  * `image` paint; `null` for any other pattern. Only a tile sized in user
  * space qualifies: a pattern sized as fractions of the shape it fills, or
  * one whose picture is offset, scaled, or transformed within the tile, has
- * no `image` paint that draws the same. A `preserveAspectRatio` is taken as
- * `none`, as on a bare `<image>`, and one that says otherwise is warned about.
+ * no `image` paint that draws the same. Any `preserveAspectRatio` is taken as
+ * `none`, so one that is not, the default included, is warned about.
  */
 function readImagePattern(el: Element, onWarn?: (m: string) => void): ImagePatternPaint | null {
   const children = Array.from(el.children);
@@ -144,8 +144,8 @@ function readImagePattern(el: Element, onWarn?: (m: string) => void): ImagePatte
     return null;
   }
   if (!isIdentity(parseTransform(img.getAttribute('transform'), onWarn))) return null;
-  const fit = img.getAttribute('preserveAspectRatio')?.trim();
-  if (fit && fit !== 'none') {
+  // Absent, it is `xMidYMid meet`, which fits rather than stretches a picture of another shape.
+  if (img.getAttribute('preserveAspectRatio')?.trim() !== 'none') {
     onWarn?.(`<pattern id="${el.getAttribute('id')}"> <image> preserveAspectRatio is not modeled; the tile is filled stretched`);
   }
   return { kind: 'image', src, width, height, ...readPlacement(el, onWarn) };

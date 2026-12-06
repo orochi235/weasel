@@ -206,6 +206,12 @@ describe('pattern serialization', () => {
         .toMatchObject({ width: 96, height: 96 });
     });
 
+    it('warns that a picture with no preserveAspectRatio is fitted by the default and read stretched', () => {
+      const { nodes, warnings } = parseSvg(imagePattern('width="100" height="100"', 'width="100" height="100"'));
+      expect(firstFill(nodes)).toMatchObject({ kind: 'image', width: 100, height: 100 });
+      expect(warnings.join(' ')).toContain('preserveAspectRatio');
+    });
+
     it('warns and drops one with no tile extent, which SVG cannot size', () => {
       const warnings: string[] = [];
       const svg = serializeSvg(patternedRect({ kind: 'image', src: 'tile.png' }), { onWarn: (m) => warnings.push(m) });
