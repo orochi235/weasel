@@ -1,5 +1,5 @@
 import { createElement, useState, type ComponentType, type ReactNode } from 'react';
-import { isPlainObject } from '@weasel-js/registry';
+import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 
 // A story module's stories as components a test can render outside forge: a CSF story on its args, a native one on
 // its config's defaults. What only forge's frame provides (`useArgs`, a timeline's playhead) is not here.
@@ -41,7 +41,8 @@ function combine(...sources: (Ctx | undefined)[]): Ctx {
   for (const source of sources) {
     for (const [key, value] of Object.entries(source ?? {})) {
       if (value === undefined) continue;
-      out[key] = isPlainObject(value) && isPlainObject(out[key]) ? combine(out[key], value) : value;
+      const held = getOwn(out, key);
+      setOwn(out, key, isPlainObject(value) && isPlainObject(held) ? combine(held, value) : value);
     }
   }
   return out;

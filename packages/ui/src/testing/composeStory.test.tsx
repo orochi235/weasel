@@ -71,5 +71,11 @@ describe('storiesOf', () => {
     it('keeps an inherited value a story sets to undefined', () => {
       expect(parametersOf({ parameters: { panel: { label: 'Preview' } } }, { parameters: { panel: { label: undefined } } })).toEqual({ panel: { label: 'Preview' } });
     });
+
+    it('keeps a parameter named __proto__ as an own key', () => {
+      const merged = parametersOf({ parameters: JSON.parse('{"__proto__": {"a": 1}}') as Ctx }, { parameters: JSON.parse('{"__proto__": {"b": 2}}') as Ctx });
+      expect(Object.getPrototypeOf(merged)).toBe(Object.prototype);
+      expect(Object.getOwnPropertyDescriptor(merged, '__proto__')?.value).toEqual({ a: 1, b: 2 });
+    });
   });
 });
