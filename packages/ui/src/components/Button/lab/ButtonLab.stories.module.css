@@ -7,16 +7,17 @@
 
 .stage {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: safe center;
+  justify-content: safe center;
   min-height: 220px;
   padding: 24px;
-  overflow: hidden;
+  overflow: auto;
   border-radius: var(--wzl-radius-md);
 }
 
+/* `zoom`, not a scale transform, so the stage lays out the magnified size rather than cropping it. */
 .zoom {
-  transform: scale(var(--zoom));
+  zoom: var(--zoom);
 }
 
 .wrap {
