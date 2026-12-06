@@ -3,6 +3,7 @@
  * reach it in, and what it reports once an edit lands.
  */
 import { describe, expect, it, vi } from 'vitest';
+import { SceneArrivalRefused } from './arrivals';
 import { createScene } from './scene';
 import { asNodeId, type NodeId, type SceneArrivalHandler } from './types';
 
@@ -51,5 +52,21 @@ describe('arrival window', () => {
       scene.move(a, box);
     });
     expect(handler.mock.calls[0]![0].get(box)).toEqual([b, a]);
+  });
+
+  it('a refusal of an edit with no arrivals names the containers it changed', () => {
+    const scene = setup();
+    scene.move(asNodeId('a'), asNodeId('box'));
+    scene.setArrivalHandler(() => null);
+    let thrown: unknown;
+    try {
+      scene.remove(asNodeId('a'));
+    } catch (err) {
+      thrown = err;
+    }
+    expect(thrown).toBeInstanceOf(SceneArrivalRefused);
+    const refused = thrown as SceneArrivalRefused;
+    expect(refused.containers).toEqual([asNodeId('box')]);
+    expect(refused.message).toBe('Scene: "box" refused the edit\'s changes to it');
   });
 });
