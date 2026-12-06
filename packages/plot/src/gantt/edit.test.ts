@@ -25,6 +25,21 @@ describe('dragging a gantt task', () => {
   });
 });
 
+describe('a gantt drag that does not move a task', () => {
+  const after = chart('YYYY-MM-DD',
+    { name: 'a', id: 'a', start: { kind: 'date', date: '2026-01-05' }, end: { kind: 'duration', amount: 3, unit: 'd' } },
+    { name: 'b', start: { kind: 'after', ids: ['a'] }, end: { kind: 'duration', amount: 1.5, unit: 'h' } });
+  const jan8 = Date.UTC(2026, 0, 8);
+
+  it('keeps a start that follows another task when the drag ends where the task starts, or in its snap', () => {
+    const { drag, x } = dragOf(after, 1, 'move');
+    expect(drag({ x: x(jan8), y: 40 })).toBe(after);
+    expect(drag({ x: x(jan8 + 3_600_000), y: 0 })).toBe(after);
+    expect(drag({ x: x(jan8 + 86_400_000), y: 0 }).sections[0]!.tasks[1]!.start).toEqual({ kind: 'date', date: '2026-01-09' });
+  });
+
+});
+
 describe('gantt date edits', () => {
   const day = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d);
 
