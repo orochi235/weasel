@@ -4,14 +4,15 @@ const STALE_READ_MS = 60_000;
 // Longer than a healthy watcher takes to report a write: fsevents runs ~100 ms late, `settledWatch` holds one 50 ms.
 export const WATCH_LATENCY_MS = 500;
 
-/** A file's modification time, or `gone`. */
-export type FileTime = number | 'gone';
+/** A file's modification time; `gone` when it no longer exists, `unknown` when it exists but cannot be read. */
+export type FileTime = number | 'gone' | 'unknown';
 
 export const fileTimeOf = (file: string): FileTime => {
   try {
     return statSync(file).mtimeMs;
-  } catch {
-    return 'gone';
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    return code === 'ENOENT' || code === 'ENOTDIR' ? 'gone' : 'unknown';
   }
 };
 
@@ -58,6 +59,7 @@ export function servedFiles() {
     if (!modules) return undefined;
     const now = fileTimeOf(file);
     if (now === 'gone') return { event: 'unlink' };
+    if (now === 'unknown') return undefined;
     for (const stamp of modules.values()) if (stamp !== now) return { event: 'change', mtime: now };
     return undefined;
   };

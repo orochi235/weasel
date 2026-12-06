@@ -177,6 +177,18 @@ describe('watchRecovery', () => {
     expect((await server.ssrLoadModule('/data.ts')).data).toBe(1);
   });
 
+  it('keeps checking a served file it cannot read for now, rather than calling it deleted', async () => {
+    const { root, get, warnings } = await start([watchRecovery({ quietMs: QUIET_MS })], { 'lib/part.ts': 'export const part = 0;\n' });
+    expect(await get('/lib/part.ts')).toContain('part = 0');
+    chmodSync(join(root, 'lib'), 0o600);
+    cleanups.unshift(async () => chmodSync(join(root, 'lib'), 0o700));
+    await new Promise((done) => setTimeout(done, QUIET_MS * 3 + 600));
+    expect(warnings).toEqual([]);
+    chmodSync(join(root, 'lib'), 0o700);
+    edit(join(root, 'lib/part.ts'), 'export const part = 1;\n');
+    await expect.poll(() => warnings, PUSHED).toEqual([expect.stringContaining('changed with no file event')]);
+  });
+
   it('recovers once when a server is given it twice', async () => {
     const { root, get, warnings } = await start([watchRecovery({ quietMs: 60_000 }), watchRecovery({ quietMs: 60_000 })], {
       'part.ts': 'export const part = 0;\n',
