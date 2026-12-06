@@ -1,7 +1,7 @@
 import type { AnnotationsCapability, CaptureSource, ContentWindow } from '@weasel-js/labkit';
 import { cssRulesOf, sheetsOf } from '../frame/cssVarUse';
 import { scanCssVars } from '../frame/cssVars';
-import { keepCanvases, keepFormState, LIVE_STATE_CSS, liveCss } from './captureLive';
+import { keepCanvases, keepFormState, keepImages, LIVE_STATE_CSS, liveCss } from './captureLive';
 import type { StoryHosts } from './storyHosts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -67,6 +67,7 @@ export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: '
   copy.removeAttribute('data-pending');
   keepFormState(host, copy);
   keepCanvases(host, copy);
+  keepImages(host, copy);
   root.append(style, copy);
   // XML, not HTML: an `<svg>` base is parsed again as XML, where `<br>` and friends have to be closed.
   const inner = new XMLSerializer().serializeToString(root);

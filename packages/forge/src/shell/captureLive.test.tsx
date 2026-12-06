@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { captureHost } from './storyMarks';
 
 const parse = (markup: string) => new DOMParser().parseFromString(markup, 'image/svg+xml');
@@ -6,7 +6,15 @@ const parse = (markup: string) => new DOMParser().parseFromString(markup, 'image
 const hosts: HTMLElement[] = [];
 afterEach(() => {
   for (const host of hosts.splice(0)) host.remove();
+  vi.restoreAllMocks();
 });
+
+/** Marks `img` decoded at `width × height`, as jsdom never decodes one. */
+function decoded(img: HTMLImageElement, width: number, height: number) {
+  Object.defineProperty(img, 'complete', { configurable: true, value: true });
+  Object.defineProperty(img, 'naturalWidth', { configurable: true, value: width });
+  Object.defineProperty(img, 'naturalHeight', { configurable: true, value: height });
+}
 
 function hostOf(html: string): HTMLElement {
   const host = document.createElement('div');
@@ -48,5 +56,31 @@ describe('a story capture of live control state', () => {
     const css = doc.getElementsByTagName('style')[0]?.textContent ?? '';
     expect(css).toContain('input:is(:indeterminate, [data-fg-indeterminate])');
     expect(css).toContain(":where([data-fg-indeterminate='native'])");
+  });
+
+  it('embeds each decoded image by its pixels, since an SVG drawn as an image loads no URL', () => {
+    const host = hostOf(
+      '<picture><source srcset="/wide.png"><img class="photo" src="/photo.png" srcset="/photo@2x.png 2x" sizes="10vw"></picture>' +
+        '<img class="foreign" src="https://elsewhere.test/a.png"><img class="loading" src="/later.png">',
+    );
+    const [photo, foreign] = host.querySelectorAll('img');
+    decoded(photo!, 40, 20);
+    decoded(foreign!, 10, 10);
+    const drawn: unknown[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: (image: unknown) => drawn.push(image),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(() => {
+      if (drawn.at(-1) === foreign) throw new DOMException('tainted', 'SecurityError');
+      return 'data:image/png;base64,PHOTO';
+    });
+    const doc = parse(captureHost(host).markup);
+    const [copy, foreignCopy, loading] = Array.from(doc.getElementsByTagName('img'));
+    expect(copy?.getAttribute('src')).toBe('data:image/png;base64,PHOTO');
+    expect([copy?.hasAttribute('srcset'), copy?.hasAttribute('sizes')]).toEqual([false, false]);
+    expect(doc.getElementsByTagName('source')).toHaveLength(0);
+    expect(foreignCopy?.getAttribute('src')).toBe('https://elsewhere.test/a.png');
+    expect(loading?.getAttribute('src')).toBe('/later.png');
+    expect(photo!.getAttribute('src')).toBe('/photo.png');
   });
 });

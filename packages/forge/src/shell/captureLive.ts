@@ -67,3 +67,32 @@ export function keepCanvases(source: Element, copy: Element): void {
     out.style.setProperty('background-repeat', 'no-repeat');
   }
 }
+
+/**
+ * Swaps each `<img>` source in `copy` for a data URL of its decoded pixels, since an SVG drawn as an image loads no
+ * URL it names. An image not yet decoded, or one that taints a canvas (another origin's), is left as it was.
+ */
+export function keepImages(source: Element, copy: Element): void {
+  for (const [el, out] of counterparts<HTMLImageElement>(source, copy, 'img')) {
+    if (!el.complete || el.naturalWidth === 0 || (el.currentSrc || el.src).startsWith('data:')) continue;
+    const canvas = el.ownerDocument.createElement('canvas');
+    canvas.width = el.naturalWidth;
+    canvas.height = el.naturalHeight;
+    let src: string;
+    try {
+      const context = canvas.getContext('2d');
+      if (!context) continue;
+      context.drawImage(el, 0, 0);
+      src = canvas.toDataURL();
+    } catch {
+      continue;
+    }
+    out.setAttribute('src', src);
+    out.removeAttribute('srcset');
+    out.removeAttribute('sizes');
+    // A `<picture>`'s sources would choose again over the new source.
+    if (out.parentElement?.localName === 'picture') {
+      for (const choice of Array.from(out.parentElement.querySelectorAll(':scope > source'))) choice.remove();
+    }
+  }
+}
