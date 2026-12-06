@@ -73,7 +73,7 @@ function leavesIn(root: SchemaRoot): Array<{ path: string; bundle: string | unde
 
 /**
  * The rows of a bundle tree to mark, by tree path: a bundle that reaches itself through what it includes, and each
- * link that does it; and a leaf naming what another bundle or atom names, where some bundle loads both.
+ * link or atom that does it; and a leaf naming what another bundle or atom names, where some bundle loads both.
  */
 export function bundleProblems(root: SchemaRoot): Map<string, BundleProblem> {
   const holders = holdersOf(root);
@@ -84,7 +84,7 @@ export function bundleProblems(root: SchemaRoot): Map<string, BundleProblem> {
   for (const bundle of readBundles(root)) if (looped(bundle.id)) mark(bundle.path, { cycle: true });
   const leaves = leavesIn(root);
   for (const leaf of leaves) {
-    if (leaf.member.kind !== 'bundle' || leaf.bundle === undefined) continue;
+    if ((leaf.member.kind !== 'bundle' && leaf.member.kind !== 'atom') || leaf.bundle === undefined) continue;
     if (reached.get(leaf.member.id)?.includes(leaf.bundle)) mark(leaf.path, { cycle: true });
   }
   // For each thing named twice, each holder that names it alongside another, with the first sentence saying so.

@@ -31,6 +31,14 @@ describe('bundleProblems', () => {
     expect(problems.get('pkg/b/a')).toEqual({ cycle: true });
   });
 
+  it('marks an atom whose includes close a loop back to the bundle holding it', () => {
+    const tree = bundleTree([d('at', { atom: true, includes: ['draw'] }), d('draw')]);
+    const looped = copyNodes(tree, ['pkg/at'], { parentPath: 'pkg/draw', index: 0 }).root;
+    const problems = bundleProblems(looped);
+    expect(problems.get('pkg/draw')).toEqual({ cycle: true });
+    expect(problems.get('pkg/draw/at')).toEqual({ cycle: true });
+  });
+
   it('marks an id two bundles name where one bundle loads both, and not where none does', () => {
     const apart = bundleTree([d('a', { actions: ['x'] }), d('b', { actions: ['y'] })]);
     const both = copyNodes(apart, ['pkg/a/x'], { parentPath: 'pkg/b', index: 0 }).root;
