@@ -63,4 +63,22 @@ describe('prefDropTargetAt', () => {
     scroller.scrollTop = 200;
     expect(prefDropTargetAt(form, 150, 25)).toEqual({ path: 'o.i', where: 'into' });
   });
+
+  it('moves rows by the scroll as drawn under a scaled ancestor', () => {
+    const form = draw(`<div data-pref-form data-dropping data-r="0,0,150,100">
+      <div id="under" data-pref-scroll data-r="0,0,150,100">
+        <div data-pref-path="a" data-pref-leaf data-r="0,0,150,15"></div>
+        <div data-pref-path="b" data-pref-leaf data-r="0,15,150,30"></div>
+        <div data-pref-path="c" data-pref-leaf data-r="0,30,150,45"></div>
+      </div>
+    </div>`);
+    // Drawn at half size: 300 by 200 CSS pixels.
+    const scroller = form.firstElementChild as HTMLElement;
+    Object.defineProperty(scroller, 'offsetWidth', { value: 300 });
+    Object.defineProperty(scroller, 'offsetHeight', { value: 200 });
+    expect(prefDropTargetAt(form, 75, 5)).toEqual({ path: 'a', where: 'before' });
+    // 30 CSS pixels down moves the rows 15 client pixels up, so b is where a was.
+    scroller.scrollTop = 30;
+    expect(prefDropTargetAt(form, 75, 5)).toEqual({ path: 'b', where: 'before' });
+  });
 });

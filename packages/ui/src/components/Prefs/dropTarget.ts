@@ -21,7 +21,9 @@ const FRAGMENT_EDGE = 6;
 
 interface Rect { left: number; top: number; right: number; bottom: number }
 
-interface Scroller { el: Element; rect: Rect; left: number; top: number }
+/** A scroller as measured: its rect, its scroll offsets, and how many client pixels a CSS pixel of its scroll moves
+ *  what it holds, under any scale an ancestor draws it at. */
+interface Scroller { el: Element; rect: Rect; left: number; top: number; sx: number; sy: number }
 
 interface Box {
   kind: 'rail' | 'row' | 'group';
@@ -63,6 +65,13 @@ function ownerOf(row: Element): Element | null {
   return at;
 }
 
+/** How many client pixels a CSS pixel of an element `layout` CSS pixels across and `drawn` client pixels across takes.
+ *  `offsetWidth` is rounded to a whole pixel, so a ratio within that rounding of 1 is 1. */
+function scaleOf(drawn: number, layout: number): number {
+  const r = layout > 0 ? drawn / layout : 1;
+  return Math.abs(drawn - layout) <= 1 ? 1 : r;
+}
+
 /** The index of the innermost of `sections` holding `el`, whose title is the one stuck over it, or -1. */
 function innermostCover(sections: ReadonlyArray<{ el: Element }>, el: Element): number {
   for (let i = sections.length - 1; i >= 0; i--) {
@@ -87,7 +96,10 @@ function measure(form: Element): Frame {
     if (!s || !form.contains(s)) return -1;
     const at = scrollers.findIndex((x) => x.el === s);
     if (at >= 0) return at;
-    scrollers.push({ el: s, rect: rectOf(s), left: s.scrollLeft, top: s.scrollTop });
+    const rect = rectOf(s);
+    const { offsetWidth: w = 0, offsetHeight: h = 0 } = s as Partial<HTMLElement>;
+    const [sx, sy] = [scaleOf(rect.right - rect.left, w), scaleOf(rect.bottom - rect.top, h)];
+    scrollers.push({ el: s, rect, left: s.scrollLeft, top: s.scrollTop, sx, sy });
     return scrollers.length - 1;
   };
   const twoAcross = form.getAttribute('data-across') === '2';
@@ -167,11 +179,11 @@ function hit(frame: Frame, form: Element, clientX: number, clientY: number): Pre
     const s = frame.scrollers[box.scroller];
     if (!s) return { x, y };
     if (!inside(s.rect, x, y)) return null;
-    const p = { x: x + s.el.scrollLeft - s.left, y: y + s.el.scrollTop - s.top };
+    const p = { x: x + (s.el.scrollLeft - s.left) * s.sx, y: y + (s.el.scrollTop - s.top) * s.sy };
     const c = frame.covers[box.cover];
     if (c) {
       // The title holds to the scroller's top edge from when its section reaches it until the section's end.
-      const top = Math.min(s.rect.top + s.el.scrollTop - s.top, c.rect.bottom - c.height);
+      const top = Math.min(s.rect.top + (s.el.scrollTop - s.top) * s.sy, c.rect.bottom - c.height);
       if (top > c.rect.top && p.y >= top && p.y < top + c.height) return null;
     }
     return p;
