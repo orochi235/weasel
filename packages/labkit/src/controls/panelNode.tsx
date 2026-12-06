@@ -12,6 +12,7 @@ import { bareSpans, leafValueAt, siblingsAt } from './fields';
 import { headingActions, type liftedControl } from './panelHeadings';
 import type { PanelRowsSource } from './panelRows';
 import { ResetGroup } from './ResetGroup';
+import { resetCloses } from './labSource';
 import { PairedRow } from './rows';
 
 /** A panel's source with what its conditions say of each path, fixed for one draw of its rows. */
@@ -105,15 +106,16 @@ function groupRow<TC extends Record<string, unknown>>(
 ): ReactNode {
   const lifted = draw.lift(group.name, draw.loosePaths(group, path));
   const reset = group.resettable ? (
-    <ResetGroup group={group} path={path} source={s.prefs} />
+    <ResetGroup group={group} path={path} source={s.prefs} closes={resetCloses(s, [path])} />
   ) : undefined;
   // `as: 'section'` is a heading over the rows, unframed: the panel's motif doesn't reach it.
   if (group.as === 'section') {
-    const { pack: _pack, ...folds } = s.fold(path, undefined, rows.grid);
+    const folds = s.fold(path, undefined, rows.grid);
     return (
       <Subpanel
         key={path}
         title={group.name}
+        description={group.description}
         motif={s.resolved.motifs?.get(path)}
         disabled={!s.enabled(path)}
         actions={headingActions(lifted.control, reset)}

@@ -18,6 +18,7 @@ import {
 import { type LeafContext, sourceLeafContext } from '@weasel-js/ui/components/PrefsSource';
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
+import { applyConfigWrite, resolveAutoConfig } from '../config/autoConfig';
 import { configValueAt, withConfigValueAt } from '../config/path';
 import { isEncodedLeaf } from '../config/storedDefault';
 import type { ResolvedConfig } from '../config/types';
@@ -129,6 +130,23 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
     },
   };
   return source;
+}
+
+/** Whether resetting `paths` would leave auto leaves whose resolvers read each other in a cycle, so resolving
+ *  the config would throw out of the panel's render: the same check that withholds a row's auto toggle. */
+export function resetCloses(input: LabConfigInput, paths: readonly string[]): boolean {
+  let config = input.config;
+  let autoPaths: readonly string[] = [...(input.auto ?? [])];
+  const setConfig = (path: string, value: unknown): void => {
+    ({ config, autoPaths } = applyConfigWrite(config, autoPaths, path, value));
+  };
+  createLabConfigSource({ ...input, setConfig }).reset(paths);
+  try {
+    resolveAutoConfig(input.resolved, config, new Set(autoPaths));
+    return false;
+  } catch {
+    return true;
+  }
 }
 
 /** {@link createLabConfigSource}, rebuilt only when what it reads changes. */

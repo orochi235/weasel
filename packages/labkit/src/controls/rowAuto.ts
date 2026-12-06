@@ -12,7 +12,7 @@ import { configValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 import { fieldValue, leafValueAt } from './fields';
 import { autoReadout, summarizeAuto } from './inDialog';
-import { createLabConfigSource } from './labSource';
+import { createLabConfigSource, resetCloses } from './labSource';
 
 /** What the row of an auto `leaf` at `path` hands its control: the value in effect in `shown` (`prefAutoValue`:
  *  the report or the resolver's, else `auto.value`), as {@link fieldValue} hands a pinned one. */
@@ -101,7 +101,8 @@ export function useRowAuto(source: RowAutoSource) {
   };
 }
 
-/** The row's reset, where its leaf is not already as a reset leaves it (`readingIsAtReset`). */
+/** The row's reset, where its leaf is not already as a reset leaves it (`readingIsAtReset`), and resetting it
+ *  would close no resolver cycle, as its auto toggle is withheld for one. */
 function rowReset({
   path,
   leaf,
@@ -113,14 +114,8 @@ function rowReset({
   setConfig,
   over,
 }: RowAutoSource): (() => void) | undefined {
-  const source = createLabConfigSource({
-    resolved,
-    config,
-    shown,
-    setConfig,
-    auto,
-    setRowAuto,
-    over,
-  });
-  return sourceLeafIsAtReset(source, path, leaf) ? undefined : () => source.reset([path]);
+  const input = { resolved, config, shown, setConfig, auto, setRowAuto, over };
+  const source = createLabConfigSource(input);
+  if (sourceLeafIsAtReset(source, path, leaf) || resetCloses(input, [path])) return undefined;
+  return () => source.reset([path]);
 }

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { AUTO } from '../config/auto';
@@ -37,4 +37,21 @@ describe('<ControlPanel> withholding what would close a resolver cycle', () => {
     expect(screen.queryByRole('button', { name: 'Pin B' })).toBeNull();
   });
 
+  it("withholds a row's reset where resetting it would close a cycle", () => {
+    const schema = f.schema({
+      a: f
+        .number(1)
+        .label('A')
+        .auto((c) => (c.b as number) + 1)
+        .initial(AUTO),
+      b: f
+        .number(2)
+        .label('B')
+        .auto((c) => (c.a as number) + 1),
+    });
+    render(<Panel schema={schema} start={{ a: 1, b: 2 }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Pin A' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pin B' }));
+    expect(screen.queryByRole('button', { name: 'Reset A' })).toBeNull();
+  });
 });
