@@ -69,9 +69,14 @@ export function leafAcross(leaf: PrefLeaf, records: readonly PanelRecord[]): Pre
   const { minAt, maxAt } = leaf as PrefNumber;
   if ((minAt === undefined && maxAt === undefined) || records.length === 0) return leaf;
   const each = records.map((record) => leafAt(leaf, record) as PrefNumber);
-  const loosest = (pick: (n: PrefNumber) => number | undefined, by: (...xs: number[]) => number): number | undefined => {
-    const bounds = each.map(pick);
-    return bounds.some((b) => b === undefined) ? undefined : by(...(bounds as number[]));
+  const loosest = (pick: (n: PrefNumber) => number | undefined, by: (a: number, b: number) => number): number | undefined => {
+    let out: number | undefined;
+    for (const n of each) {
+      const bound = pick(n);
+      if (bound === undefined) return undefined;
+      out = out === undefined ? bound : by(out, bound);
+    }
+    return out;
   };
   const { minAt: _min, maxAt: _max, min: _lo, max: _hi, ...rest } = leaf as PrefNumber;
   const min = loosest((n) => n.min, Math.min);
