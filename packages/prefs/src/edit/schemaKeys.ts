@@ -204,6 +204,24 @@ export function keyClashes(root: SchemaRoot): Map<string, string> {
   return out;
 }
 
+/** Throws where a member of the section `node`, at any depth, would take a key the scope it joins holds: a leaf one of
+ *  `leafKeys` (what {@link keysTakenAt} gives for a leaf there) or another member's, and where `panel`, a section a
+ *  leaf's. `key` is the one `node` takes. */
+export function checkMemberKeys(node: SchemaNode, key: string, leafKeys: ChildMap, panel: boolean): void {
+  if (!isPrefSection(node)) return;
+  const scope: ChildMap = { ...leafKeys };
+  if (panel) setOwn(scope, key, node);
+  const walk = (section: SchemaNode): void => {
+    for (const [k, kid] of Object.entries(childrenOf(section) ?? {})) {
+      if (isPrefLeaf(kid)) checkKey(scope, k, true);
+      else if (panel && isPrefLeaf(getOwn(scope, k) ?? kid)) throw new Error(`schemaEdit: ${taken(k)}`);
+      if (isPrefLeaf(kid) || panel) setOwn(scope, k, kid);
+      if (isPrefSection(kid)) walk(kid);
+    }
+  };
+  walk(node);
+}
+
 export function checkKey(kids: ChildMap, key: string, dotted: boolean, self?: string | SchemaNode): void {
   const problem = keyProblem(kids, key, dotted, self);
   if (problem) throw new Error(`schemaEdit: ${problem}`);
