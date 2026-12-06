@@ -1,6 +1,7 @@
-import { poseFrameOf } from '@weasel-js/geom';
 import { minSizeOf, type MinSize } from '@weasel-js/core';
 import type { NodeId, Scene, Bounds } from '@weasel-js/core';
+import type { PoseDescriptor } from '@weasel-js/core/engine';
+import { isTurned } from './boxFrame';
 
 /**
  * The smallest the resized box may go, from each written node's
@@ -16,6 +17,7 @@ export function boxMinimum(
   startWorlds: ReadonlyMap<NodeId, unknown>,
   box: Bounds,
   sharedBox: boolean,
+  geometryOf: (id: NodeId) => PoseDescriptor<unknown>,
 ): MinSize | null {
   if (!sharedBox) return minSizeOf(scene.get(writeIds[0])?.data);
   let sx = 0;
@@ -27,7 +29,7 @@ export function boxMinimum(
     // A member stored flipped is held by its size, as a lone one is.
     const rx = leaf.width !== 0 ? min.width / Math.abs(leaf.width) : 0;
     const ry = leaf.height !== 0 ? min.height / Math.abs(leaf.height) : 0;
-    const turned = poseFrameOf(startWorlds.get(id)) !== null;
+    const turned = isTurned(geometryOf(id), startWorlds.get(id));
     sx = Math.max(sx, turned ? Math.max(rx, ry) : rx);
     sy = Math.max(sy, turned ? Math.max(rx, ry) : ry);
   });

@@ -3,7 +3,7 @@ import { holdInPlace } from './held';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, insetBox, outsetBox, quantizedPreview, framedBounds, type InkExtents } from '@weasel-js/core';
 import type { NodeId, Bounds, GestureReaders, BoundsConstraint, GestureContext, ResizeAnchor, RotatedPose } from '@weasel-js/core';
-import { boxFrame } from './boxFrame';
+import { boxFrame, isTurned } from './boxFrame';
 import { landedBox, pastShortfall } from './landed';
 import type { ResizeBox, ResizeFrame, ResizeSession } from './session';
 import { clampToMinSize, clampToMinSizeKeepingAspect } from './behaviors/clampMinSize';
@@ -77,6 +77,7 @@ function leafPose(
   if (sharedBox && poseFrameOf(start) !== null) {
     return remapRotatedLeaf(start as RotatedPose, src, dst);
   }
+  if (sharedBox && isTurned(g, start)) return remapTurnedLeaf(g, start, src, dst);
   // A lone target collapsed flat has no extent to scale on that axis: it is posed at `dst` afresh,
   // keeping its rotation, so a handle can reopen it.
   if (!sharedBox && ((src.width === 0 && dst.width !== 0) || (src.height === 0 && dst.height !== 0))) {
@@ -85,6 +86,18 @@ function leafPose(
     return rotation !== 0 && g.withRotation ? g.withRotation(opened, rotation) : opened;
   }
   return g.remapBounds(start, src, dst);
+}
+
+/** {@link remapRotatedLeaf} for a pose whose rotation only its descriptor
+ *  reads: its unturned box is remapped as a turned rect, and the result written
+ *  back through the descriptor. A skew the scale leaves, which such a pose
+ *  cannot carry, is dropped. */
+function remapTurnedLeaf(g: PoseDescriptor<unknown>, start: unknown, src: Bounds, dst: Bounds): unknown {
+  const rotation = g.getRotation?.(start) ?? 0;
+  const b = g.getBounds(g.withRotation ? g.withRotation(start, 0) : start);
+  const turned = remapRotatedLeaf({ x: b.x, y: b.y, width: b.width, height: b.height, rotation }, src, dst);
+  const next = g.remapBounds(start, b, { x: turned.x, y: turned.y, width: turned.width, height: turned.height });
+  return g.withRotation ? g.withRotation(next, turned.rotation ?? rotation) : next;
 }
 
 /** `pose` shifted so the corner opposite the dragged one stays where the

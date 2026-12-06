@@ -133,7 +133,7 @@ export function captureResize(
       scene,
       writeIds,
       sharedBox,
-      minimum: boxMinimum(scene, writeIds, starts.leafBounds, starts.startWorlds, box.bounds, sharedBox),
+      minimum: boxMinimum(scene, writeIds, starts.leafBounds, starts.startWorlds, box.bounds, sharedBox, geometryOf),
       box,
       startPoses: starts.startPoses,
       startWorlds: starts.startWorlds,
