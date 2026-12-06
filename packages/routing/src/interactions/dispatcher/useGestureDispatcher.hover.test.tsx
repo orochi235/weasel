@@ -356,7 +356,7 @@ describe('a held hover bound in one view alone', () => {
     };
     const seen: number[] = [];
     const trail = follow('trail', (p) => { seen.push(p.clientX as number); }, {
-      defaultBinding: { spec: { kind: 'hover', held: true }, opts: { views: ['panel'] } },
+      defaultBinding: [{ spec: { kind: 'hover', held: true }, opts: { views: ['panel'] } }],
     });
     function Views() {
       const registry = useActionsRegistry();

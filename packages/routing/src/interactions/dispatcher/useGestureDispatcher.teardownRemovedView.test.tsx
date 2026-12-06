@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { act } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { useRef, type ReactNode } from 'react';
+import { useRef, type ReactElement, type ReactNode } from 'react';
 import { useGestureDispatcher, type DispatcherViewTarget } from './useGestureDispatcher';
 import { createDispatcher } from './dispatcher';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
@@ -35,7 +35,7 @@ function mount(action: Action) {
     });
     return <canvas ref={canvasRef} data-testid="c" />;
   }
-  const tree = (enabled: boolean): ReactNode => (
+  const tree = (enabled: boolean): ReactElement => (
     <DepRegistryProvider>
       <ActiveToolContextProvider>
         <ActionsProvider><Mount enabled={enabled} /></ActionsProvider>
