@@ -5,6 +5,7 @@ import { f } from '../config/builder';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { unruledConfigSchema } from '../instrument/serializers';
 import { createLabStore } from '../state/store';
+import type { TrialConfigChangeHandler } from './trialConfigChange';
 import { addTrial } from './trialOps';
 import { type TrialWritesOptions, useTrialWrites } from './useTrialWrites';
 
@@ -61,5 +62,28 @@ describe('a settling config write', () => {
     later(40);
     draft(3);
     expect(history()?.undoDepth()).toBe(2);
+  });
+});
+
+describe('a gesture back where it started', () => {
+  it('leaves both steps when something recorded over its own', () => {
+    const changes: TrialConfigChangeHandler[] = [];
+    const t = open({
+      mounted: {
+        current: () => null,
+        history: null,
+        changes: { mount: () => () => {}, handlers: () => changes },
+      },
+    });
+    t.draft(1);
+    changes.push(() => t.writes().snapshot('state.change'));
+    later(40);
+    t.draft(0);
+    changes.length = 0;
+    t.set(0);
+    expect(t.history()?.undoDepth()).toBe(2);
+    act(() => void t.history()?.undo());
+    act(() => void t.history()?.undo());
+    expect(t.config()).toBe(0);
   });
 });

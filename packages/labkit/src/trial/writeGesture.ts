@@ -18,6 +18,9 @@ export interface WriteGesture {
   at: number;
   version: string;
   start: TrialEdit | null;
+  /** The trial history's version just after the gesture's first write recorded the step `start` belongs to,
+   *  which is that step's only while the history stays at it. */
+  entry: number | null;
   open: boolean;
   /** The key its writes' steps coalesce under on the instrument's own history. */
   key: string;
