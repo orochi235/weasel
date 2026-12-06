@@ -109,12 +109,15 @@ function blended(
 /**
  * For each anchor of a subpath after an edit, whether the subpath now runs the other way
  * through it: its neighbors in the new walk follow it in the old one more often backward than
- * forward. An anchor the edit made takes the answer of the nearest kept anchor before it.
+ * forward, or, where they say neither (each of a two-anchor loop's anchors both follows and
+ * leads the other), its handles swapped sides. An anchor the edit made takes the answer of the
+ * nearest kept anchor before it.
  */
 function runsBackward(
   sub: readonly (Held | undefined)[],
   closed: boolean,
   before: { lengths: readonly number[]; closed: readonly boolean[] },
+  swapped: readonly boolean[],
 ): boolean[] {
   const nextWas = (h: Held): number => {
     const n = before.lengths[h.sub!];
@@ -123,10 +126,14 @@ function runsBackward(
   // +1 when `y`, after `x` in the new walk, came after it in the old one too; -1 when before it.
   const step = (x: Held | undefined, y: Held | undefined): number => {
     if (x?.sub === undefined || y?.sub === undefined || x.sub !== y.sub) return 0;
-    return nextWas(x) === y.idx ? 1 : nextWas(y) === x.idx ? -1 : 0;
+    return (nextWas(x) === y.idx ? 1 : 0) - (nextWas(y) === x.idx ? 1 : 0);
   };
   const at = (i: number) => (closed ? sub[(i + sub.length) % sub.length] : sub[i]);
-  const own = sub.map((h, i) => (h ? step(at(i - 1), h) + step(h, at(i + 1)) < 0 : null));
+  const own = sub.map((h, i) => {
+    if (!h) return null;
+    const sum = step(at(i - 1), h) + step(h, at(i + 1));
+    return sum < 0 || (sum === 0 && swapped[i]);
+  });
   return own.map((flag, i) => {
     if (flag !== null) return flag;
     const p = neighbor(sub, closed, i, -1);
@@ -142,6 +149,20 @@ function copied(anchor: PenAnchor, byPlace: ReadonlyMap<string, Held>): Held | u
   if (!was) return undefined;
   const handle = (h: Point | undefined) => (h ? byPlace.get(`${keyOf(anchor)}:${keyOf(h)}`)?.point : undefined);
   return { ...was, in: handle(anchor.inHandle), out: handle(anchor.outHandle) };
+}
+
+/** Whether `anchor`, holding `h`, now has the handle it had out on its in side, or the reverse. */
+function handlesSwapped(
+  anchor: PenAnchor,
+  h: Held | undefined,
+  heldAt: ReadonlyMap<number, Held>,
+  byHandle: ReadonlyMap<Point, number>,
+): boolean {
+  const was = h && heldAt.get(h.point);
+  if (!h || !was || was.in === was.out) return false;
+  const inNow = (anchor.inHandle && byHandle.get(anchor.inHandle)) ?? h.in;
+  const outNow = (anchor.outHandle && byHandle.get(anchor.outHandle)) ?? h.out;
+  return (inNow !== undefined && inNow === was.out) || (outNow !== undefined && outNow === was.in);
 }
 
 /**
@@ -162,8 +183,10 @@ export function editAnchorSetTracked(
   const byPlace = new Map<string, Held>();
   // An edit that swaps or hands over handle objects (a subpath reversed in place) moves their points with them.
   const byHandle = new Map<Point, number>();
+  const heldAt = new Map<number, Held>();
   heldBy(path, set).forEach((sub, s) => sub.forEach((held, i) => {
     const anchor = set.anchors[s][i];
+    heldAt.set(held.point, held);
     byAnchor.set(anchor, held);
     if (anchor.inHandle && held.in !== undefined) byHandle.set(anchor.inHandle, held.in);
     if (anchor.outHandle && held.out !== undefined) byHandle.set(anchor.outHandle, held.out);
@@ -181,7 +204,8 @@ export function editAnchorSetTracked(
   const own: (PointOrigin | null)[] = [];
   set.anchors.forEach((sub, s) => {
     const subHeld = sub.map((a) => byAnchor.get(a) ?? copied(a, byPlace));
-    const flipped = runsBackward(subHeld, set.closed[s], before);
+    const swapped = sub.map((a, i) => handlesSwapped(a, subHeld[i], heldAt, byHandle));
+    const flipped = runsBackward(subHeld, set.closed[s], before, swapped);
     sub.forEach((_, i) => {
       const h = subHeld[i];
       held.push(h);

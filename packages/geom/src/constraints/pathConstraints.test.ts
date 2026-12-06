@@ -184,6 +184,16 @@ describe('onPath through an edit', () => {
     expect(r.constraints).toEqual([{ kind: 'onPath', anchor: 0, segment: [2, 3] }]);
     expect(pathAnchorPoints(r.path)).toEqual(pathAnchorPoints(edit.path));
   });
+
+  it('keeps the drawn arc of a two-anchor loop the edit reversed', () => {
+    // Anchor 2 sits on the upper arc, from anchor 0 to anchor 1.
+    const before = new PathBuilder().moveTo(0, 0).curveTo(30, -40, 70, -40, 100, 0)
+      .curveTo(70, 40, 30, 40, 0, 0).close().moveTo(50, -30).lineTo(60, -60).build() as PolygonPath;
+    const edit = editAnchorSetTracked(before, (set) => { reverseSubpaths(set, [0]); })!;
+    const r = constrainPathEdit(before, edit.path, [{ kind: 'onPath', anchor: 2, segment: [0, 1] }], { origins: edit.origins });
+    expect(r.converged).toBe(true);
+    expect(pathAnchorPoints(r.path)).toEqual(pathAnchorPoints(edit.path));
+  });
 });
 
 describe('segmentBetween', () => {
