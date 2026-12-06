@@ -72,7 +72,7 @@ describe('startCutDrag', () => {
 
   it('hears Escape in the window the list is in', () => {
     const frame = document.body.appendChild(document.createElement('iframe'));
-    const win = frame.contentWindow!;
+    const win = frame.contentWindow! as Window & typeof globalThis;
     const h = hostOf();
     const drag = startCutDrag(() => h, 0, win, 'ltr');
     drag.follow(gap(3));
