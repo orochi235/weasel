@@ -142,8 +142,7 @@ export interface PointerDownEvent extends EventModifiers, PointerSampleStylus, P
   affordance?: unknown;
   bodyTarget?: BodyTarget;
   bodyKind?: BodyKind;
-  /** What a double click this press completes would land on, where not the body hit: what an open keymap
-   *  probes its double-click bindings against while the press is still a press. */
+  /** Where a double click this press completes lands, if not the body hit: what a keymap's probe of it reads. */
   doubleClickBody?: DoubleClickBody;
 }
 
@@ -207,8 +206,6 @@ export interface ClickEvent extends EventModifiers {
   affordance?: unknown;
   bodyTarget?: BodyTarget;
   bodyKind?: BodyKind;
-  /** What the double click this click may be the first of would land on, where not the body hit. See
-   *  {@link PointerDownEvent.doubleClickBody}. */
   doubleClickBody?: DoubleClickBody;
 }
 

@@ -59,6 +59,16 @@ function firstRefusal(r: Ranking, walked: Walked): Refusal | null {
   return null;
 }
 
+/** Say why a routed input went unhandled: a key's refusal to the host, a dead claim to the developer. */
+function tellUnhandled(r: Ranking, walked: Walked, event: InputEvent, ctx: DispatcherContext): void {
+  if (walked.stop === 'fired') return;
+  // A keymap's own pass is followed by the rest when it takes nothing, so only the last pass can find a claim dead.
+  if (r.deadClaim && ctx.keymapPass !== 'only') reportDeadClaim(event);
+  if (!ctx.refused || event.kind !== 'key' || event.repeat) return;
+  const refusal = firstRefusal(r, walked);
+  if (refusal) ctx.refused(refusal);
+}
+
 /** Build a dispatcher. Input is matched against the `DispatcherContext`'s registry; `getAction`
  *  resolves the ids `beginUiOngoing` starts, and without it that warns and returns `null`. */
 export function createDispatcher(opts?: {
@@ -116,14 +126,9 @@ export function createDispatcher(opts?: {
     const trace = ctx.trace?.recording() ? ctx.trace : null;
     const r = rank(event, ctx, inFlight.engagedOwners(), trace !== null);
     const walked = walk(r, event, ctx, invoking(event, ctx.keymapPass), false);
-    // A keymap's own pass is followed by the rest when it takes nothing, so only the last pass can find a claim dead.
-    if (r.deadClaim && ctx.keymapPass !== 'only') reportDeadClaim(event);
     const outcome: 'handled' | 'unhandled' = walked.stop === 'fired' ? 'handled' : 'unhandled';
     trace?.push(buildDispatchRecord(r, walked, event, ctx, false, outcome));
-    if (outcome === 'unhandled' && ctx.refused && event.kind === 'key' && !event.repeat) {
-      const refusal = firstRefusal(r, walked);
-      if (refusal) ctx.refused(refusal);
-    }
+    tellUnhandled(r, walked, event, ctx);
     return outcome;
   }
 
