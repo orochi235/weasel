@@ -1,0 +1,255 @@
+{
+ "run": 250,
+ "area": "svg.smil",
+ "commit": "c39a831a89f10fb6a2ce7ea8df16bb5e3918aa79",
+ "on": "main",
+ "ledgerCommit": "5b3525567b6e4139329653e2fd28697547e90a88",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T08:09:37.276Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c39a831a89f10fb6a2ce7ea8df16bb5e3918aa79",
+   "defects": [
+    {
+     "id": "D68",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smil.ts"
+     ]
+    },
+    {
+     "id": "D65",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilBinder.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilValues.ts",
+      "packages/svg/src/underlyingValue.ts",
+      "packages/svg/src/smil.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilGeometry.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": true,
+     "files": [
+      "packages/svg/src/smilGeometry.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilGeometry.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilGeometry.ts"
+     ]
+    },
+    {
+     "id": "D64",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilGeometry.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilValues.ts",
+      "packages/svg/src/smilGeometry.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": true,
+     "files": [
+      "packages/svg/src/smilPaints.ts"
+     ]
+    },
+    {
+     "id": "D75",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilBinder.ts"
+     ]
+    },
+    {
+     "id": "D56",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilShapes.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilShapes.ts",
+      "packages/svg/src/types.ts",
+      "packages/svg/src/animationTypes.ts",
+      "packages/svg/src/parse.ts"
+     ]
+    },
+    {
+     "id": "D76",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/parse.ts",
+      "packages/svg/src/smilShapes.ts"
+     ]
+    },
+    {
+     "id": "D52",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/parse.ts"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/sceneMetaPages.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D68",
+     "verdict": "not fixed",
+     "line": "[D68] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D65",
+     "verdict": "fixed",
+     "line": "[D65] (scour): fixed 75cc0969ac (guided)",
+     "sha": "75cc0969ac"
+    },
+    {
+     "id": "D7",
+     "verdict": "not fixed",
+     "line": "[D7] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed d4a2877cad (guided)",
+     "sha": "d4a2877cad"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed d4a2877cad (guided)",
+     "sha": "d4a2877cad"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed bdc1b60fb7 (guided)",
+     "sha": "bdc1b60fb7"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 087cb6e419 (guided)",
+     "sha": "087cb6e419"
+    },
+    {
+     "id": "D64",
+     "verdict": "fixed",
+     "line": "[D64] (scour): fixed bdc1b60fb7 (guided)",
+     "sha": "bdc1b60fb7"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed ef70cd7c5f (guided)",
+     "sha": "ef70cd7c5f"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 772ed50140 (guided)",
+     "sha": "772ed50140"
+    },
+    {
+     "id": "D75",
+     "verdict": "fixed",
+     "line": "[D75] (scour): fixed 9e7d0bd71f (guided)",
+     "sha": "9e7d0bd71f"
+    },
+    {
+     "id": "D56",
+     "verdict": "fixed",
+     "line": "[D56] (scour): fixed cb9d444d67 (guided)",
+     "sha": "cb9d444d67"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 1224d11591 (guided)",
+     "sha": "1224d11591"
+    },
+    {
+     "id": "D76",
+     "verdict": "fixed",
+     "line": "[D76] (scour): fixed 21f416eebc (guided)",
+     "sha": "21f416eebc"
+    },
+    {
+     "id": "D52",
+     "verdict": "fixed",
+     "line": "[D52] (scour): fixed bc00d7df42 (guided)",
+     "sha": "bc00d7df42"
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] (scour): fixed 4bbe6c58e6 (guided)",
+     "sha": "4bbe6c58e6"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour250-svg.smil-b1",
+   "verify": {
+    "ok": true,
+    "files": 33,
+    "testFiles": {
+     "failed": 0,
+     "passed": 695,
+     "total": 695
+    },
+    "gui": true,
+    "tip": "10cd177423b0726127a3300356fd8657e3e8a45c"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 25.50255,
+   "guided": true
+  }
+ ]
+}
