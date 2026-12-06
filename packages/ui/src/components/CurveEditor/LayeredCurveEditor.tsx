@@ -93,18 +93,21 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
 
   const { snapshot, record, undo, redo } = useLayerHistory(layers);
 
+  // A held editor's consumer declines what a layer reports, so its edits are no undo steps: one would drop the redo branch.
+  const records = historyEnabled && !hold.refuses;
+
   /** Report a finished one-shot edit, as one undo step back to `before`; one that changed nothing settles unchanged. */
   const settleEdit = useCallback((before: LayerSnapshot, edit: LayerEdit) => {
     if (deepEqual(edit.next, edit.prev)) { settleLayer(edit.entry, 'unchanged'); return; }
-    if (historyEnabled) record(before);
+    if (records) record(before);
     settleLayer(edit.entry, { commit: edit.next, prev: edit.prev });
-  }, [historyEnabled, record]);
+  }, [records, record]);
 
   const { start, busy, cancel, activeEntry } = useLayerGesture({
     toModel: (e) => plotRef.current?.clientToModel(e) ?? null,
     ctxFor: makeCtx,
     layers,
-    onEdit: (before) => { if (historyEnabled) record(before); },
+    onEdit: (before) => { if (records) record(before); },
   });
 
   // A hold that starts mid-drag ends the drag, as it would refuse the press that began it.
