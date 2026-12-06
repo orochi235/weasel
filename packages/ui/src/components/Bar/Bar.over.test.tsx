@@ -92,4 +92,18 @@ describe('a condition of a Bar\'s own node that reads a pref of `over`', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View' }));
     expect(screen.getByRole('menuitemcheckbox', { name: /Grid again/ })).toHaveAttribute('aria-checked', 'true');
   });
+
+  it('keeps the control a renderer gives an alias of a paired flag at the alias\'s own path, rather than fusing it', () => {
+    const faces: PrefGroup = {
+      name: 'Dialog',
+      children: { face: { name: 'Face', children: { b: flag('Bold'), i: flag('Italic') } } },
+    };
+    const tools: PrefGroup = {
+      name: 'Tools', as: 'bar',
+      children: { b: { ...pointer('face.b'), pair: { with: 'i', label: 'Face' } } as PrefLeaf, i: pointer('face.i') },
+    };
+    render(<PrefsBar schema={tools} over={faces} values={{}} renderers={{ b: () => <span>Own bold</span> }} />);
+    expect(screen.getByText('Own bold')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Italic' })).toBeInTheDocument();
+  });
 });
