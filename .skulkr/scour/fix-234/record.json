@@ -1,0 +1,253 @@
+{
+ "run": 234,
+ "area": "ui.components.Timeline_2",
+ "commit": "98f3ea37c2063b1462dacc0a69bb576a91837c16",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T03:32:37.986Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "98f3ea37c2063b1462dacc0a69bb576a91837c16",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/timelineState.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/timelineState.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/timelineState.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/useKeyDrag.ts",
+      "packages/ui/src/components/Timeline/timelineState.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/Lane.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/LaneGraph.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/Lane.tsx",
+      "packages/ui/src/components/Timeline/LaneGraph.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/Timeline.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/Timeline.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/Timeline.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/TimeRuler.tsx",
+      "packages/ui/src/components/Timeline/timeScale.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/TimeRuler.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/TimeRuler.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Timeline/Timeline.module.css"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/Timeline.module.css"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/Timeline.stories.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed cf4d9f1482 (guided)",
+     "sha": "cf4d9f1482"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed cf4d9f1482 (guided)",
+     "sha": "cf4d9f1482"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed cf4d9f1482 (guided)",
+     "sha": "cf4d9f1482"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 1051448aec (guided)",
+     "sha": "1051448aec"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 0fe4417a9d (guided)",
+     "sha": "0fe4417a9d"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 7f17047ced (guided)",
+     "sha": "7f17047ced"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed b98b21ab75 (guided)",
+     "sha": "b98b21ab75"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 5e3514954b (guided)",
+     "sha": "5e3514954b"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 01394e098f (guided)",
+     "sha": "01394e098f"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 226abf8d1f (guided)",
+     "sha": "226abf8d1f"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 819bc60ce7 (guided)",
+     "sha": "819bc60ce7"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed e6d30d7536 (guided)",
+     "sha": "e6d30d7536"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed e6d30d7536 (guided)",
+     "sha": "e6d30d7536"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed d5b5b0cb9b (guided)",
+     "sha": "d5b5b0cb9b"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed bd78313731 (guided)",
+     "sha": "bd78313731"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed a5a25992a6 (guided)",
+     "sha": "a5a25992a6"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour234-ui.components.Timeline_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 37,
+    "testFiles": {
+     "failed": 0,
+     "passed": 524,
+     "total": 524
+    },
+    "gui": true,
+    "tip": "f01ad2cb88616d1686d3e411fecf1612ac7f9dbe"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 100.93483333333333,
+   "guided": true
+  }
+ ],
+ "stopped": true,
+ "relanded": "2026-12-06T05:13:40.670Z"
+}
