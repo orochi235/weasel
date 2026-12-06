@@ -4861,4 +4861,4 @@ Calls the lanes made without a ruling:
 
 - 2026-12-06 (the fixer's call): `portCurvePoints` throws a `RangeError` for `samples` that is not a non-negative safe
   integer, through its 2D and 3D wrappers too. An infinite count looped forever, and a fractional one stopped short of
-  the far end. Rounding the count, as `circlePath` does not, was the alternative.
+  the far end. Rounding the count was the alternative.
