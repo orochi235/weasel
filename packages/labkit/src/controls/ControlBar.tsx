@@ -1,4 +1,4 @@
-import type { PrefBoundReader, PrefGroup, PrefLeaf } from '@weasel-js/prefs';
+import { isPrefLeaf, type PrefBoundReader, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { Bar, renderBarLeaf } from '@weasel-js/ui/components/Bar';
 import {
   type BarLeafNode,
@@ -92,6 +92,10 @@ export function ControlBar(props: ControlBarProps) {
         ),
     };
   };
+  // The panel's conditions decide what the bar holds, `showHidden` included: a group only while a leaf in it shows.
+  const drawn = (at: string, node: PrefLeaf | PrefGroup): boolean =>
+    visible(at) &&
+    (isPrefLeaf(node) || Object.entries(node.children).some(([k, c]) => drawn(`${at}.${k}`, c)));
   // A leaf the lab draws itself keeps its own control, so it never fuses into a run of paired flags.
   const own = (leaves: readonly BarLeafNode[]) =>
     Object.fromEntries(
@@ -109,11 +113,8 @@ export function ControlBar(props: ControlBarProps) {
         off={!enabled(path)}
         label={group.name === '' ? undefined : group.name}
       >
-        {barNodeChildren(groupBarNodes(group, path, open), {
-          cells: (leaves) => {
-            const shown = leaves.filter((node) => visible(node.path));
-            return barCells(shown, cell, own(shown));
-          },
+        {barNodeChildren(groupBarNodes(group, path, open, undefined, drawn), {
+          cells: (leaves) => barCells(leaves, cell, own(leaves)),
         })}
       </Bar>
     </PropertySpan>
