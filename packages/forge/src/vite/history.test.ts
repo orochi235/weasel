@@ -66,6 +66,17 @@ describe('fileDates', () => {
 });
 
 describe('fileDates of a file deleted or renamed away since (found by history.pbt)', () => {
+  it('follows two files back across one commit that moves one into the name the other leaves', () => {
+    const log = [
+      commit('c2', '2026-03-01T00:00:00Z', 'R100\ta.ts\tb.ts', 'R100\tc.ts\ta.ts'),
+      commit('c1', '2026-02-01T00:00:00Z', 'A\ta.ts'),
+      commit('c0', '2026-01-01T00:00:00Z', 'A\tc.ts'),
+    ].join('\n');
+    const dates = fileDates(log, ['b.ts', 'a.ts']);
+    expect(dates.get('b.ts')?.createdBy).toBe('c1');
+    expect(dates.get('a.ts')?.createdBy).toBe('c0');
+  });
+
   it('gives nothing to a path whose committed file was deleted, as the file there now is uncommitted', () => {
     const log = [commit('c1', '2026-02-01T00:00:00Z', 'D\ta.ts'), commit('c0', '2026-01-01T00:00:00Z', 'A\ta.ts')].join('\n');
     expect(fileDates(log, ['a.ts']).has('a.ts')).toBe(false);

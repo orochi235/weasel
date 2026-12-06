@@ -67,9 +67,18 @@ export function fileDates(log: string, paths: readonly string[]): Map<string, Fi
   const names = new Map(paths.map((path) => [path, path]));
   let commit = '';
   let date = '';
+  // A commit's changes to `names` wait for its last line, so a name one of its renames vacates and another takes still
+  // means, for every line of it, the file that holds it after the commit.
+  const gone: string[] = [];
+  const moved: [string, string][] = [];
+  const settle = () => {
+    for (const name of gone.splice(0)) names.delete(name);
+    for (const [name, path] of moved.splice(0)) names.set(name, path);
+  };
   for (const line of log.split('\n')) {
-    if (names.size === 0) break;
     if (line.startsWith('\0')) {
+      settle();
+      if (names.size === 0) break;
       [commit = '', date = ''] = line.slice(1).split('\t');
       continue;
     }
@@ -78,8 +87,8 @@ export function fileDates(log: string, paths: readonly string[]): Map<string, Fi
     const path = name === undefined ? undefined : names.get(name);
     const renamed = status?.startsWith('R') ? files[0] : undefined;
     // Deleted or renamed away since: the file at that name now is uncommitted, not one this history wrote.
-    if (status === 'D' && name !== undefined) names.delete(name);
-    if (renamed !== undefined) names.delete(renamed);
+    if (status === 'D' && name !== undefined) gone.push(name);
+    if (renamed !== undefined) gone.push(renamed);
     if (!status || status === 'D' || name === undefined || path === undefined) continue;
     const newer = out.get(path);
     out.set(path, {
@@ -88,8 +97,8 @@ export function fileDates(log: string, paths: readonly string[]): Map<string, Fi
       createdBy: commit,
       modifiedBy: newer?.modifiedBy ?? commit,
     });
-    if (status === 'A' || renamed !== undefined) names.delete(name);
-    if (renamed !== undefined) names.set(renamed, path);
+    if (status === 'A' || renamed !== undefined) gone.push(name);
+    if (renamed !== undefined) moved.push([renamed, path]);
   }
   return out;
 }
