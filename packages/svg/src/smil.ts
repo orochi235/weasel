@@ -131,9 +131,10 @@ function passKeys(el: Element, values: SmilValue[], pass: number, steps: boolean
   const n = values.length;
   let mode = tagOf(el) === 'set' ? 'discrete' : (el.getAttribute('calcMode') ?? 'linear');
   if (steps || n === 1) mode = 'discrete';
-  const given = el.getAttribute('keyTimes')?.split(';').map((s) => Number(s.trim()));
+  // A paced animation is timed by its values' distances; SMIL ignores its keyTimes.
+  const given = mode === 'paced' ? undefined : el.getAttribute('keyTimes')?.split(';').map((s) => Number(s.trim()));
   let times = given ?? values.map((_, i) => (mode === 'discrete' ? i / n : i / Math.max(1, n - 1)));
-  if (mode === 'paced' && !given) {
+  if (mode === 'paced') {
     const gaps = values.slice(1).map((v, i) => distance(values[i], v));
     const total = gaps.reduce<number>((s, g) => s + (g ?? NaN), 0);
     if (Number.isFinite(total) && total > 0) {
