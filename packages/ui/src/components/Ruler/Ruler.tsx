@@ -151,7 +151,7 @@ export const Ruler = forwardRef<HTMLDivElement, RulerProps>(function Ruler(props
     <div {...rest} ref={setRoot} data-ruler="" className={[s.ruler, s[look], className].filter(Boolean).join(' ')}>
       {shown.map((tick, i) => (
         <span key={i} className={s.tick} data-tick-at={tick.at} data-tick-level={tick.level} style={{ left: place(scale, tick.at) }}>
-          {tick.label !== undefined && <span className={s.label}>{tick.label}</span>}
+          <span className={s.label}>{tick.label}</span>
         </span>
       ))}
       <ScaleContext.Provider value={scale}>{children}</ScaleContext.Provider>
@@ -183,7 +183,7 @@ export function RulerMark({ at, label, side, cursor, className, style, ...rest }
       data-side={side}
       style={{ ...style, left: place(scale, at) }}
     >
-      {label !== undefined && <span className={s.label} data-ruler-label="">{label}</span>}
+      <span className={s.label} data-ruler-label="">{label}</span>
     </span>
   );
 }

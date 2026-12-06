@@ -67,6 +67,8 @@
 
 .line .label {
   display: block;
+  /* An empty label keeps a line's height, so its tick still draws its line. */
+  min-height: 1lh;
   padding-inline-start: 1px;
 }
 
