@@ -96,9 +96,10 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   // A held editor's consumer declines what a layer reports, so its edits are no undo steps: one would drop the redo branch.
   const records = historyEnabled && !hold.refuses;
 
-  /** Report a finished one-shot edit, as one undo step back to `before`; one that changed nothing settles unchanged. */
+  /** Report a finished one-shot edit, as one undo step back to `before`. One that changed nothing was still published
+   *  as it was made, so it closes that preview with a cancel. */
   const settleEdit = useCallback((before: LayerSnapshot, edit: LayerEdit) => {
-    if (deepEqual(edit.next, edit.prev)) { settleLayer(edit.entry, 'unchanged'); return; }
+    if (deepEqual(edit.next, edit.prev)) { settleLayer(edit.entry, 'cancel'); return; }
     if (records) record(before);
     settleLayer(edit.entry, { commit: edit.next, prev: edit.prev });
   }, [records, record]);
