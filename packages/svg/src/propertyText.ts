@@ -20,11 +20,13 @@ export function readFontWeight(v: string): 'normal' | 'bold' | 'bolder' | 'light
   return d && d.unit === '' && d.n >= 1 && d.n <= 1000 ? d.n : undefined;
 }
 
+const OBLIQUE_ANGLE = /^oblique\s+[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?(?:deg|grad|rad|turn)$/i;
+
 export function readFontStyle(v: string, warn: Warn): 'normal' | 'italic' | undefined {
   const word = keyword('normal', 'italic', 'oblique')(v);
   if (word === 'normal' || word === 'italic') return word;
-  if (word === 'oblique') {
-    warn('font-style "oblique" is read as italic');
+  if (word === 'oblique' || OBLIQUE_ANGLE.test(v)) {
+    warn(`font-style "${v}" is read as italic`);
     return 'italic';
   }
   return undefined;

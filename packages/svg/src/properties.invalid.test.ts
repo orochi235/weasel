@@ -67,3 +67,19 @@ describe('a math function in a numeric property', () => {
     expect((leafOf(nodes[0]) as SvgPathNode).fill).not.toMatchObject({ opacity: 0.2 });
   });
 });
+
+describe('font-style', () => {
+  it('drops a misspelled style, so a lower-ranked italic stands', () => {
+    expect(isDeclarationInvalid('font-style', 'itallic')).toBe(true);
+    const { nodes } = parse('<text font-style="italic" style="font-style: itallic">a</text>');
+    expect((leafOf(nodes[0]) as SvgNode & { style?: Record<string, unknown> }).style).toMatchObject({ fontStyle: 'italic' });
+  });
+
+  it('reads an oblique with an angle as italic, and keeps it valid', () => {
+    expect(isDeclarationInvalid('font-style', 'oblique 10deg')).toBe(false);
+    expect(isDeclarationInvalid('font-style', 'oblique bogus')).toBe(true);
+    const warnings: string[] = [];
+    expect(readProperty('font-style', 'Oblique 10deg', (w) => warnings.push(w))).toBe('italic');
+    expect(warnings).toHaveLength(1);
+  });
+});

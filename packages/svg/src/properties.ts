@@ -92,7 +92,7 @@ export const PROPERTIES = {
   'font-size': inherited(readFontSize, 'plain'),
   'font-family': inherited((v) => (v.length > 0 ? v : undefined)),
   'font-weight': inherited(readFontWeight, 'plain'),
-  'font-style': inherited(readFontStyle),
+  'font-style': inherited(readFontStyle, 'plain'),
   'text-anchor': inherited(keyword('start', 'middle', 'end'), 'unread'),
   'dominant-baseline': inherited(keyword(
     'auto', 'alphabetic', 'ideographic', 'middle', 'central', 'mathematical', 'hanging', 'text-top', 'text-bottom',
