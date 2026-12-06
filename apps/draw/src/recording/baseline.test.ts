@@ -58,4 +58,15 @@ describe('a recording baseline', () => {
     expect(replayed.get(asNodeId('m'))!.parent).toBe('p2');
     expect(replayed.roots.filter((id) => !isPageStructure(replayed.get(id)!))).toEqual([]);
   });
+
+  it('refuses a view draw cannot show, leaving the scene as it was', () => {
+    const replayed = newScene();
+    replayed.add({ kind: 'mark', layer: 'default', id: asNodeId('kept'), pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} });
+    const setView = vi.fn();
+    const scene = { version: 2, systemLayers: [{ id: 'default' }], nodes: [] };
+    const restore = baselineOf({ scene: replayed, view: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), setView }).restore;
+    expect(() => restore({ version: 2, scene, view: { x: 0, y: 0, zoom: 2 } } as never)).toThrow("The recording's view is not one draw can show");
+    expect(replayed.get(asNodeId('kept'))).toBeDefined();
+    expect(setView).not.toHaveBeenCalled();
+  });
 });

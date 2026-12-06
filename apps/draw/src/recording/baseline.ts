@@ -10,6 +10,16 @@ export interface RecordingTarget {
   setView(view: View): void;
 }
 
+const finite = (v: unknown): boolean => Number.isFinite(v);
+
+/** `view` as a camera draw can show, or an error saying it is not one: a finite `x`, `y`, and `scale`. */
+function requireView(view: unknown): View {
+  const v = view as Partial<View> | null;
+  if (typeof v === 'object' && v !== null && finite(v.x) && finite(v.y)
+    && typeof v.scale === 'object' && v.scale !== null && finite(v.scale.x) && finite(v.scale.y)) return v as View;
+  throw new Error("The recording's view is not one draw can show: it needs a finite x, y, and scale.");
+}
+
 /** The baseline half of a {@link RecordingHost}: the scene and the camera. */
 export function baselineOf(target: RecordingTarget): Pick<RecordingHost<View>, 'snapshot' | 'restore'> {
   return {
@@ -20,8 +30,9 @@ export function baselineOf(target: RecordingTarget): Pick<RecordingHost<View>, '
       view: target.view(),
     }),
     restore: (snapshot) => {
+      const view = requireView(snapshot.view);
       target.scene.loadState(pagedDrawing(reviveSnapshot(snapshot.scene)) as never, DRAW_LOAD_OPTIONS);
-      target.setView(snapshot.view);
+      target.setView(view);
     },
   };
 }
