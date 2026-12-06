@@ -70,7 +70,8 @@ describe('a HUD menu text row in a browser', () => {
     input().dispatchEvent(new CompositionEvent('compositionupdate', { data: 'に' }));
     input().dispatchEvent(new CompositionEvent('compositionend', { data: '日' }));
     const word = isApplePlatform() ? 'Alt' : 'Control';
-    await userEvent.keyboard(`{${word}>}{Backspace}{/${word}}`);
+    // 'Layerab日' is two words, the Latin run and the Han character, so two word deletes empty it.
+    await userEvent.keyboard(`{${word}>}{Backspace}{Backspace}{/${word}}`);
     await userEvent.keyboard('c{Enter}');
     expect(row.set).toHaveBeenCalledExactlyOnceWith('c');
     expect(document.activeElement).toBe(el);
