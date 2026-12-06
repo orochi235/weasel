@@ -171,12 +171,24 @@ function readTag(tag: string, next: StyleState): void {
   if (tag === 'SUB') next.script = 'sub';
 }
 
+/** The weight `bolder` or `lighter` gives under `base`, as CSS Fonts sets it. */
+function relativeWeight(keyword: 'bolder' | 'lighter', base: number): number {
+  if (keyword === 'bolder') return base < 350 ? 400 : base < 550 ? 700 : Math.max(base, 900);
+  return base < 100 ? base : base < 550 ? 100 : base < 750 ? 400 : 700;
+}
+
 /** `el`'s own weight, over `next`. */
 function readWeight(el: HTMLElement, next: StyleState): void {
   // 700 and 400 are the bold flag on and off, which is what pasted markup
   // means by them. A run's own weight is written with an attribute beside
   // the CSS, so a stored 400 or 700 comes back as the weight it was.
   const fw = el.style.fontWeight;
+  if ((fw === 'bolder' || fw === 'lighter') && !el.hasAttribute('data-font-weight')) {
+    const weight = relativeWeight(fw, next.fontWeight ?? (next.bold ? 700 : 400));
+    next.bold = weight === 700;
+    next.fontWeight = weight === 700 || weight === 400 ? undefined : weight;
+    return;
+  }
   const ownWeight = Number(el.getAttribute('data-font-weight') ?? fw);
   if (el.hasAttribute('data-font-weight') || !['', '700', 'bold', '400', 'normal'].includes(fw)) {
     if (Number.isFinite(ownWeight) && ownWeight > 0) {

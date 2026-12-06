@@ -13,4 +13,11 @@ describe('styleStateFromElement, through a paste', () => {
     expect(htmlToRuns('a<span style="font-style: oblique">b</span><span style="font-style: oblique 10deg">c</span>'))
       .toEqual([{ text: 'a' }, { text: 'bc', italic: true }]);
   });
+
+  it('reads a relative weight against the weight it is inside', () => {
+    expect(htmlToRuns('<span style="font-weight:400"><span style="font-weight:bolder">Important</span></span>'))
+      .toEqual([{ text: 'Important', bold: true }]);
+    expect(htmlToRuns('<span style="font-weight:700">a<span style="font-weight:lighter">b</span></span>'))
+      .toEqual([{ text: 'a', bold: true }, { text: 'b' }]);
+  });
 });
