@@ -98,7 +98,7 @@ describe('a slider on a scaled track', () => {
     const onInput = vi.fn();
     render(<Count stops={[100]} onInput={onInput} />);
     const el = track();
-    expect(el.style.getPropertyValue('--wzl-range-stop-at')).toMatch(/^calc\(66\.66666666666\d*% /);
+    expect(el.style.getPropertyValue('--wzl-range-stop-at')).toMatch(/^var\(--wzl-range-start, left\) calc\(66\.66666666666\d*% /);
     fireEvent.pointerDown(el);
     fireEvent.input(el, { target: { value: '0.67' } });
     expect(onInput).toHaveBeenLastCalledWith(100);
