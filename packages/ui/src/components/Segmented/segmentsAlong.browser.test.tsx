@@ -4,6 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { Along, type RunAlign } from '@weasel-js/ui/components/Along';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
+import { layoutWidth } from '../Along/layoutWidth';
 
 afterEach(cleanup);
 
@@ -72,7 +73,7 @@ test.each(cases)('a lit end segment fills the well round its cap: %o', async (c)
     expect(lit.isPointInStroke(p), `${k} of the cap`).toBe(true);
   }
   const pad = Number.parseFloat(getComputedStyle(group).paddingInlineStart);
-  const lengths = WORDS.map((w) => screen.getByRole('radio', { name: w }).offsetWidth);
+  const lengths = WORDS.map((w) => layoutWidth(screen.getByRole('radio', { name: w })));
   expect(well.getTotalLength()).toBeCloseTo(lengths.reduce((a, b) => a + b, 0) + 2 * pad, 0);
 });
 
