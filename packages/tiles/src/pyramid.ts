@@ -167,12 +167,12 @@ export class TilePyramid<K, V, P> {
 
   /** Free every tile. */
   clear(): void {
-    this.cache.clear();
     // A bake asked before now may still arrive, holding content from before the clear.
     this.editedAt = this.frameNo;
     for (const b of this.inFlight.values()) b.dirtiedAt = this.frameNo;
     this.presumed.clear();
     this.level = undefined;
+    this.cache.clear();
   }
 
   private defer(key: K, frame: number): void {

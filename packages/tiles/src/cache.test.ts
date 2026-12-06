@@ -50,4 +50,19 @@ describe('TileCache throwing callbacks', () => {
     expect(cache.bytes).toBe(1);
   });
 
+  it('frees every tile and the floor when one release throws on clear', () => {
+    const freed: string[] = [];
+    const cache = new TileCache<typeof key, { name: string }>(createPlaneScheme(256), {
+      bytesOf: () => 1,
+      release: (p) => { freed.push(p.name); if (p.name === 'a') throw new Error('release'); },
+    });
+    cache.put(key, { name: 'a' }, 1, 0);
+    cache.put({ z: 0, x: 1, y: 0 }, { name: 'b' }, 1, 0);
+    cache.pinFloor(['0/0/0']);
+    expect(() => cache.clear()).toThrow('release');
+    expect(freed).toEqual(['a', 'b']);
+    expect(cache.count).toBe(0);
+    expect(cache.bytes).toBe(0);
+    expect(cache.isFloor('0/0/0')).toBe(false);
+  });
 });

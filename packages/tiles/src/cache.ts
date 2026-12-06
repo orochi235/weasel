@@ -145,10 +145,15 @@ export class TileCache<K, P> {
     }
   }
 
-  /** Free every tile. */
+  /** Free every tile, every one even when a release throws; the first error is rethrown once all are freed. */
   clear(): void {
-    for (const tile of [...this.held.values()]) this.drop(tile);
     this.floor.clear();
+    let failed: { error: unknown } | undefined;
+    for (const tile of [...this.held.values()]) {
+      try { this.drop(tile); }
+      catch (error) { failed ??= { error }; }
+    }
+    if (failed) throw failed.error;
   }
 
   private drop(tile: HeldTile<K, P>, release = true): void {
