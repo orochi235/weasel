@@ -3,13 +3,13 @@ import {
   openRecords,
   type RecordCache,
   type StorageAdapter,
-  sameStored,
 } from '@weasel-js/storage';
 import { type BindOptions, bindLabStore } from './bindLabStore';
 import {
   CURRENT_DOCUMENT_VERSION,
   deleteConfirmed,
   emptyDocument,
+  holdsWritten,
   labDocumentKey,
   legacyKeys,
   MIGRATIONS,
@@ -273,7 +273,10 @@ async function writeConfirmed(
   try {
     for (const [name, value] of entries) await storage.set(prefix + name, value);
     const back = new Map(await storage.list(prefix));
-    return entries.every(([name, value]) => sameStored(back.get(prefix + name), value));
+    for (const [name, value] of entries) {
+      if (!(await holdsWritten(storage, value, back.get(prefix + name)))) return false;
+    }
+    return true;
   } catch {
     return false;
   }

@@ -1,5 +1,5 @@
 import { isPlainObject } from '@weasel-js/registry';
-import { type StorageAdapter, sameStored } from '@weasel-js/storage';
+import { cloneEqual, type StorageAdapter } from '@weasel-js/storage';
 import { isColorModePreference } from '@weasel-js/theme';
 import { labStorageKey } from './helpers';
 import type { LabDocument, LabMode, Migration, SavedSnapshot, SerializedTrial } from './types';
@@ -139,6 +139,18 @@ export async function deleteConfirmed(storage: StorageAdapter, keys: string[]): 
   }
 }
 
+/** Whether `read`, read back from `storage`, is what writing `written` stored: by the adapter's own
+ *  `sameStored`, or as a structured clone of it for one that keeps clones. */
+export function holdsWritten(
+  storage: StorageAdapter,
+  written: unknown,
+  read: unknown,
+): Promise<boolean> {
+  return storage.sameStored
+    ? Promise.resolve(storage.sameStored(written, read))
+    : cloneEqual(written, read);
+}
+
 /** Set `value` aside under the quarantine key, reading it back to confirm it
  *  landed. Returns `false` when it did not — a full disk is exactly when a
  *  document goes unreadable — so the caller can leave the original alone
@@ -150,7 +162,7 @@ export async function quarantineDocument(
 ): Promise<boolean> {
   try {
     await storage.set(quarantineKey(storageKey), value);
-    return sameStored(await storage.get(quarantineKey(storageKey)), value);
+    return await holdsWritten(storage, value, await storage.get(quarantineKey(storageKey)));
   } catch {
     return false;
   }
