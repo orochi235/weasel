@@ -265,7 +265,7 @@ function runsOn(c: Contour, traces: readonly CornerTrace[], skip: ReadonlySet<Co
     const meets = (k: number) => (k === run.from && ends.has(k) && !starts.has(k)) || (k === run.to && starts.has(k) && !ends.has(k));
     // An anchor holding a spec draws its own cut, not the bare point the run matched, and keeps it.
     if (span.some((k) => (used.has(k) && !meets(k)) || specs[k])) continue;
-    span.forEach((k) => used.add(k));
+    for (const k of span) used.add(k);
     starts.add(run.from);
     ends.add(run.to);
     runs.push(run);
@@ -295,7 +295,7 @@ export function restoreCorners(result: PolygonPath, traces: readonly CornerTrace
       if (runs.length === 0) return plain;
       const fold = foldContour(c, runs, specs[ci]!, tolerance);
       if (!('failed' in fold)) return fold;
-      fold.failed.forEach((r) => rejected[ci]!.add(r.trace));
+      for (const r of fold.failed) rejected[ci]!.add(r.trace);
       retry = true;
       return plain;
     });
@@ -304,7 +304,7 @@ export function restoreCorners(result: PolygonPath, traces: readonly CornerTrace
     if (placed.length === 0) return result;
     const bad = failedPlacements(path, placed, tolerance);
     if (bad.length === 0) return path;
-    bad.forEach((p) => rejected[p.contour]!.add(p.trace));
+    for (const p of bad) rejected[p.contour]!.add(p.trace);
   }
   return result;
 }
