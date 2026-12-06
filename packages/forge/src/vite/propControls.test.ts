@@ -24,10 +24,11 @@ const readerOf = (over: Partial<PropReader> = {}): PropReader => ({
   ...over,
 });
 
-/** The value of `export const <name> = …;` in `code`; undefined when it has no such export. */
+/** The value of `export const <name> = …;` in `code`, evaluated as the module would; undefined without that export. */
 const exported = (code: string, name: string): unknown => {
   const line = code.split('\n').find((l) => l.startsWith(`export const ${name} = `));
-  return line === undefined ? undefined : JSON.parse(line.slice(`export const ${name} = `.length, -1));
+  // eslint-disable-next-line no-new-func -- the test evaluates the generated expression as the story module would.
+  return line === undefined ? undefined : new Function(`return ${line.slice(`export const ${name} = `.length, -1)}`)();
 };
 
 describe('storyExports', () => {
@@ -59,6 +60,14 @@ describe('storyExports', () => {
     const typedoc = { file: '/repo/dist/typedoc.json', docs: () => null };
     const out = storyExports(readerOf({ api: () => read }), '/repo/chip.stories.ts', 'Chip', { controls: false, api: true }, vi.fn(), typedoc);
     expect(out.sources).toEqual(['/repo/Chip.ts']);
+  });
+
+  it('keeps a prop named __proto__ as an own key of what the story module exports', () => {
+    const argTypes = JSON.parse('{"__proto__":{"control":{"type":"text"}}}');
+    const out = storyExports(readerOf({ read: () => ({ argTypes, sources: [] }) }), '/repo/chip.stories.ts', 'Chip', { controls: true, api: false }, vi.fn());
+    const read = exported(out.code, '__forgeArgTypes') as object;
+    expect(Object.getPrototypeOf(read)).toBe(Object.prototype);
+    expect(Object.getOwnPropertyDescriptor(read, '__proto__')?.value).toEqual({ control: { type: 'text' } });
   });
 
   it('passes the fallback name to the reader', () => {

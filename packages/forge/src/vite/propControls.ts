@@ -28,6 +28,10 @@ export interface TypedocOptions {
 }
 
 
+/** `value` as a JavaScript expression. Parsed rather than written as an object literal, where a `__proto__` key would
+ *  set the prototype instead of making a prop or a field of that name. */
+const jsonValue = (value: unknown): string => `JSON.parse(${JSON.stringify(JSON.stringify(value))})`;
+
 /**
  * What to append to story module `file`: the argTypes read from its component's props, and its component's API, each
  * as a named export, the API enriched from TypeDoc's output where `typedoc` has some. `sources` are the files those
@@ -47,7 +51,7 @@ export function storyExports(
     try {
       const table = reader.read(file);
       if (table && Object.keys(table.argTypes).length > 0) {
-        code += `\nexport const ${PROP_ARG_TYPES_EXPORT} = ${JSON.stringify(table.argTypes)};\n`;
+        code += `\nexport const ${PROP_ARG_TYPES_EXPORT} = ${jsonValue(table.argTypes)};\n`;
         sources.push(...table.sources);
       }
     } catch (err) {
@@ -66,7 +70,7 @@ export function storyExports(
         ...(read.types ? { types: read.types } : {}),
         ...(read.href ? { href: read.href } : {}),
       };
-      code += `\nexport const ${API_EXPORT} = ${JSON.stringify(table)};\n`;
+      code += `\nexport const ${API_EXPORT} = ${jsonValue(table)};\n`;
       if (read) sources.push(...read.sources);
       // Watched only once it exists: vite resolves a watched file as an import, and a missing one fails the story.
       if (read && typedoc && docs && read.component) sources.push(typedoc.file);
