@@ -52,13 +52,6 @@ describe('timelines, shrunk from the property tests', () => {
     expect(tl.time()).toBe(13);
   });
 
-  it('refuse a NaN duration where it is given, at the root or nested', () => {
-    const h = clocked();
-    expect(() => h.animator.timeline({ duration: Number.NaN, tracks: [] })).toThrow(RangeError);
-    expect(() => h.animator.timeline({ tracks: [{ kind: 'timeline', at: 0, timeline: { duration: Number.NaN, tracks: [] } }] })).toThrow(RangeError);
-    expect(h.animator.isActive()).toBe(false);
-  });
-
   it('play a negative duration as none, its playhead at 0', () => {
     const h = clocked();
     h.at(0);

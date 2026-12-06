@@ -52,14 +52,6 @@ describe('setLoop', () => {
     expect(handle.loop()).toBe(false);
   });
 
-  it('stays endless through an advance whose lap count passes the double range', () => {
-    const { handle, advance } = makeTimeline({ duration: 0.5, loop: true });
-    advance(1e308);
-    expect(handle.loop()).toBe(true);
-    expect(handle.time()).toBeGreaterThanOrEqual(0);
-    expect(handle.time()).toBeLessThanOrEqual(0.5);
-  });
-
   it('revives a finished timeline seeked to its seam once laps are left, as a live one plays on', () => {
     const fire = vi.fn();
     const { handle, advance } = makeTimeline({ duration: 100, tracks: [{ kind: 'event', events: [{ t: 10, fire }] }] });

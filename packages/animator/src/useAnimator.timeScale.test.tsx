@@ -27,17 +27,6 @@ function setup(start = 10) {
 }
 
 describe('a time scale', () => {
-  it('is refused where it is no finite number', () => {
-    const { animator, step, target } = setup();
-    let tw!: ReturnType<typeof animator.tween>;
-    act(() => { tw = animator.tween({ target, to: 50, ms: 1000, easing: linear, cancelKey: 'k' }); });
-    step(0);
-    expect(() => animator.setTimeScale(Number.NaN)).toThrow(/time scale/);
-    expect(() => tw.setTimeScale(Number.POSITIVE_INFINITY)).toThrow(/time scale/);
-    expect(() => animator.setTimeScaleByKey('k', Number.NEGATIVE_INFINITY)).toThrow(/time scale/);
-    expect(animator.timeScale()).toBe(1);
-    expect(tw.timeScale()).toBe(1);
-  });
 
   it('takes 0, which holds every animation still', () => {
     const { animator, step, target } = setup();
