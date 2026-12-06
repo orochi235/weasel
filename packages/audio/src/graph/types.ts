@@ -50,7 +50,8 @@ export interface AudioGraph {
    *  passing `check` has landed every patch. */
   check(patches: readonly GraphPatch[]): void;
   /** Start every source now, and every source added later, until `stop`. A source whose start
-   *  throws is left stopped while the rest start, and the first error is rethrown. */
+   *  throws is left stopped while the rest start, and the first error is rethrown. While playing, it
+   *  starts again only each source whose last start threw. */
   start(): void;
   /** Fade the graph's output to silence over `fadeMs`, then stop every source. */
   stop(): void;

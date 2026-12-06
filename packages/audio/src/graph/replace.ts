@@ -46,6 +46,7 @@ export function replaceDef(
   w.outFader = openFader(ctx, timers, next.output, w.out, ms);
   w.def = next;
   w.running = false;
+  w.failed = false;
 
   let open = old.faders.length;
   for (const f of old.faders) {

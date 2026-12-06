@@ -87,4 +87,22 @@ describe('live runner start failures', () => {
     runner.setPipeline({ ...p, stages: [...p.stages, stage('gain', 'audio.gain')], wires: [...p.wires, wire('mic', 'gain'), wire('gain', 'out')] });
     expect(runner.state.run?.stages.mic?.error).toBe('device unavailable');
   });
+
+  it('tries a failed source again on a second play while playing, and keeps its error until it starts', async () => {
+    let refuse = true;
+    let starts = 0;
+    const { node } = customSource(() => {
+      starts += 1;
+      if (refuse) throw new Error('device unavailable');
+    });
+    const { runner } = realSetup(played('mic'), { 'custom.src': node });
+    await runner.play().catch(() => {});
+    await expect(runner.play()).rejects.toThrow('device unavailable');
+    expect(starts).toBe(2);
+    expect(runner.state.run?.stages.mic?.error).toBe('device unavailable');
+    refuse = false;
+    await runner.play();
+    expect(starts).toBe(3);
+    expect(runner.state.run?.stages.mic?.error).toBeUndefined();
+  });
 });

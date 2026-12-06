@@ -48,7 +48,10 @@ export function createTransport(deps: TransportDeps) {
     /** An output fade is in flight. */
     busy: () => cancel !== null,
     start(): void {
-      if (playing) return;
+      if (playing) {
+        startAll(deps.live().filter((w) => w.failed), ctx.currentTime);
+        return;
+      }
       playing = true;
       fadeOutput(1, () => {});
       startAll(deps.live(), ctx.currentTime);

@@ -20,6 +20,8 @@ export interface NodeWrapper {
   readonly taps: Set<AnalyserTap>;
   /** Whether `def.start` has run since the last `def.stop`. */
   running: boolean;
+  /** Whether the last `def.start` threw, so a start while the graph plays tries it again. */
+  failed: boolean;
   /** Defs a `replace` is fading out, each until its own faders close. */
   readonly outgoing: Set<Outgoing>;
 }
@@ -49,7 +51,7 @@ export function createWrapper(
   const out = ctx.createGain();
   const outFader = createFader(ctx, timers, def.output, out);
   outFader.open(0);
-  return { id, def, ins, inFaders, out, outFader, taps: new Set(), running: false, outgoing: new Set() };
+  return { id, def, ins, inFaders, out, outFader, taps: new Set(), running: false, failed: false, outgoing: new Set() };
 }
 
 export function tapWrapper(ctx: BaseAudioContext, w: NodeWrapper, opts?: AnalyserTapOptions): AnalyserTap {
@@ -70,10 +72,12 @@ export function startWrapper(w: NodeWrapper, when: number): void {
   const { def } = w;
   if (w.running || !def.start) return;
   let ended = false;
+  w.failed = true;
   def.start(when, () => {
     ended = true;
     if (w.def === def) w.running = false;
   });
+  w.failed = false;
   if (!ended) w.running = true;
 }
 
