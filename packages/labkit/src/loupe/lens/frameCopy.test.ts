@@ -93,4 +93,20 @@ describe('copyFrameDocument', () => {
       expect(script.getAttribute('type')).not.toMatch(/javascript|module/);
     expect(copy.ownerDocument.baseURI).toBe('http://localhost:3000/stories/example/');
   });
+
+  it('lays the copy out in the story’s mode, standards or quirks', () => {
+    const box = document.body.appendChild(document.createElement('div'));
+    const standards = story('<body><p>s</p></body>');
+    standards.open();
+    standards.write('<!DOCTYPE html><html><body><p>s</p></body></html>');
+    standards.close();
+    expect(copyFrameDocument(box, standards.documentElement)?.ownerDocument.compatMode).toBe(
+      'CSS1Compat',
+    );
+    const quirks = story('<body><p>q</p></body>');
+    expect(quirks.compatMode).toBe('BackCompat');
+    const copy = copyFrameDocument(box, quirks.documentElement);
+    expect(copy?.ownerDocument.compatMode).toBe('BackCompat');
+    expect(copy?.querySelector('p')?.textContent).toBe('q');
+  });
 });

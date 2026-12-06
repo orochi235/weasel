@@ -59,6 +59,13 @@ export function copyFrameDocument(box: HTMLElement, root: HTMLElement): HTMLElem
   }
   const doc = (view as HTMLIFrameElement).contentDocument;
   if (!doc) return null;
+  // A document's mode comes from its doctype as it is parsed, so the copy's is reparsed to the source's.
+  const standards = root.ownerDocument.compatMode === 'CSS1Compat';
+  if ((doc.compatMode === 'CSS1Compat') !== standards) {
+    doc.open();
+    doc.write(standards ? '<!DOCTYPE html>' : '');
+    doc.close();
+  }
   const copy = doc.importNode(root, true);
   stillLoads(copy);
   // The copy keeps the source's elements in the source's order, which the lens's scroll and control state mirroring
