@@ -30,6 +30,14 @@ export function shownAt(config: Record<string, unknown>, path: string, leaf: Pre
   return prefDecodedValue(leaf, configValueAt(config, path), siblingsAt(config, path));
 }
 
+/** What the row at `path` shows of `shown` while auto: the value in effect, an encoded leaf's read through its
+ *  encoding, absent included. */
+function autoShownAt(shown: Record<string, unknown>, path: string, leaf: PrefLeaf): unknown {
+  const held = prefAutoValue(leaf, configValueAt(shown, path));
+  if (!isEncodedLeaf(leaf)) return prefValueOrDefault(leaf, held);
+  return prefDecodedValue(leaf, held, siblingsAt(shown, path));
+}
+
 /** What a lab's config source reads and writes. */
 export interface LabConfigInput {
   resolved: ResolvedConfig;
@@ -75,9 +83,7 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
       const value = configValueAt(config, path);
       return { value, mixed: false, each: [value], ...at };
     }
-    const value = unpinned
-      ? prefValueOrDefault(leaf, prefAutoValue(leaf, configValueAt(shown, path)))
-      : shownAt(config, path, leaf);
+    const value = unpinned ? autoShownAt(shown, path, leaf) : shownAt(config, path, leaf);
     return { value, mixed: false, each: [value], ...at };
   };
   const write = (path: string, value: unknown, options?: { draft?: boolean }): void =>

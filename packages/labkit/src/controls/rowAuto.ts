@@ -4,21 +4,20 @@ import {
   type PrefSection,
   prefAutoValue,
   prefCanAuto,
-  prefValueOrDefault,
   sourceLeafIsAtReset,
 } from '@weasel-js/prefs';
 import { useMemo } from 'react';
 import { autoQuotes, autoResolverOf, resolveAutoConfig } from '../config/autoConfig';
 import { configValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
-import { leafValueAt } from './fields';
+import { fieldValue, leafValueAt } from './fields';
 import { autoReadout, summarizeAuto } from './inDialog';
 import { createLabConfigSource } from './labSource';
 
-/** What the row of an auto `leaf` at `path` draws: the value in effect in `shown` (`prefAutoValue`: the report or
- *  the resolver's, else `auto.value`), else what a field holding nothing draws. */
+/** What the row of an auto `leaf` at `path` hands its control: the value in effect in `shown` (`prefAutoValue`:
+ *  the report or the resolver's, else `auto.value`), as {@link fieldValue} hands a pinned one. */
 export function autoRowValue(leaf: PrefLeaf, shown: unknown, path: string): unknown {
-  return prefValueOrDefault(leaf, prefAutoValue(leaf, configValueAt(shown, path)));
+  return fieldValue(leaf, prefAutoValue(leaf, configValueAt(shown, path)));
 }
 
 /** What a row reads its auto state from. */

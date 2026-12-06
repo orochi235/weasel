@@ -48,4 +48,10 @@ describe('<ControlPanel> an encoded leaf', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Linked' }));
     expect(setConfig).toHaveBeenCalledWith('pose.linked', 'false:on');
   });
+
+  it('passes an auto value nothing computes through its encoding as absent', () => {
+    const autoSkew = { ...skew, auto: { on: true } } as PrefLeaf;
+    mount({ 'pose.skew': autoSkew }, { pose: { skew: [1, 0] } });
+    expect(checked('Skew')).toBe(false);
+  });
 });
