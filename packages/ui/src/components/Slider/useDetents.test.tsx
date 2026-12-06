@@ -204,6 +204,20 @@ describe('useDetents pointer', () => {
   });
 });
 
+describe('useDetents fast drags', () => {
+  it('reports every detent a single move skips over, in order', () => {
+    const { thumb, onInput } = renderRate({ value: 0.25 });
+    fireEvent.pointerDown(thumb, { clientX: 0, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 200, clientY: 12 });
+    expect(onInput.mock.calls).toEqual([
+      [0.5, 1],
+      [1, 2],
+      [2, 3],
+      [4, 4],
+    ]);
+  });
+});
+
 describe('useDetents value resolution', () => {
   it('shows the nearest detent for a number that is not one of them', () => {
     const { thumb } = renderRate({ value: 1.6 });

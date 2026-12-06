@@ -18,8 +18,9 @@ export type DetentItem<V extends DetentValue = number> = {
  * Options for {@link useDetents}. `items` takes bare values or `DetentItem`s
  * interchangeably — a bare value is a detent with no label of its own.
  *
- * The callbacks are `Slider`'s, by value: `onInput` hears each detent a drag passes through, once, and `onChange`
- * the detent an edit lands on (`docs/conventions.md`, "Edit callbacks").
+ * The callbacks are `Slider`'s, by value: `onInput` hears each detent the thumb passes through, once and in order,
+ * however far one pointer move or keystroke takes it, and `onChange` the detent an edit lands on
+ * (`docs/conventions.md`, "Edit callbacks").
  */
 export type DetentsOptions<V extends DetentValue = number> = {
   items: readonly (V | DetentItem<V>)[];
@@ -132,10 +133,15 @@ export function useDetents<V extends DetentValue = number>(options: DetentsOptio
     onInput: (next: Thumb[]) => {
       const i = detentOf(next);
       if (i === undefined || i === liveRef.current) return;
+      const was = Math.min(liveRef.current, items.length - 1);
       liveRef.current = i;
       if (onInput) {
         fromRef.current ??= { value, index };
-        onInput(items[i].value, i);
+        // A pointer can skip detents between two moves; the caller still hears each one the thumb passes.
+        for (let j = was === i ? i : was + Math.sign(i - was); ; j += Math.sign(i - j)) {
+          onInput(items[j].value, j);
+          if (j === i) break;
+        }
       } else setDraft({ index: i, from: value });
     },
     onChange: (next: Thumb[]) => {
