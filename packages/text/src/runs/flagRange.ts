@@ -48,6 +48,31 @@ export function unboldPatch(style: TextStyle): RunStylePatch {
   return styleHasFlag(style, 'bold') ? { bold: false, fontWeight: 400 } : { bold: false };
 }
 
+/**
+ * Take bold off `[start, end)` run by run: a run with a regular weight of its
+ * own keeps it and loses only the flag; the rest take {@link unboldPatch}.
+ */
+export function unboldOverRange(
+  runs: readonly StyledRun[],
+  style: TextStyle,
+  start: number,
+  end: number,
+): StyledRun[] {
+  const lowered = unboldPatch(style);
+  let next = applyStyleToRange(runs, 0, 0, {});
+  let pos = 0;
+  for (const run of runs) {
+    const a = Math.max(pos, start);
+    const b = Math.min(pos + run.text.length, end);
+    pos += run.text.length;
+    if (!(a < b)) continue;
+    const own = run.fontWeight;
+    const patch = own !== undefined && !isBoldWeight(own) ? { bold: false, fontWeight: own } : lowered;
+    next = applyStyleToRange(next, a, b, patch);
+  }
+  return next;
+}
+
 /** The node style with `key` cleared. */
 function clearNodeFlag(style: TextStyle, key: Exclude<FlagKey, 'bold' | 'italic'>): TextStyle {
   const next = { ...style };
@@ -66,7 +91,7 @@ function clearNodeFlag(style: TextStyle, key: Exclude<FlagKey, 'bold' | 'italic'
  * additive write and leaves `style` alone. Turning it off in a node that *does*
  * set it takes the rewrite: the node flag is cleared and the flag is written
  * onto the complement of the range. Bold and italic are the exceptions,
- * written over the range alone: a regular weight (see {@link unboldPatch}),
+ * written over the range alone: bold off as {@link unboldOverRange} takes it,
  * and `italic: false`.
  *
  * `runs` is normalized on every path, so the complement collapses back to one
@@ -80,12 +105,9 @@ export function setFlagOverRange(
   key: FlagKey,
   value: boolean,
 ): SetFlagResult {
-  if (value || !styleHasFlag(style, key)) {
+  if (key === 'bold' && !value) return { runs: unboldOverRange(runs, style, start, end), style };
+  if (value || key === 'bold' || !styleHasFlag(style, key)) {
     return { runs: applyStyleToRange(runs, start, end, { [key]: value }), style };
-  }
-
-  if (key === 'bold') {
-    return { runs: applyStyleToRange(runs, start, end, unboldPatch(style)), style };
   }
   if (key === 'italic') return { runs: applyStyleToRange(runs, start, end, { italic: false }), style };
 

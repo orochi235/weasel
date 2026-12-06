@@ -13,8 +13,10 @@ import type { ScreenLength, Stroke, Fill } from '@weasel-js/paint';
 import type { TextTransform } from './runs/textTransform';
 import type { FontVariantCaps } from './runs/smallCaps';
 import {
-  difference, fittedMarkdown, flagsKey, longestMarker, markersByDelimiter, readDelimiters, toggle,
+  difference, fittedMarkdown, flagsKey, markersByDelimiter, readDelimiters,
 } from './runs/delimiterRuns';
+import { markdownPieces, piecesToRuns, unclosedMarkers } from './runs/markdownReader';
+import { rejoinSplitPairs } from './runs/codePointCuts';
 
 /** A span of text with its own styling, as authored. Fields left absent
  *  inherit from the node's text style — this is the difference between a run
@@ -238,9 +240,10 @@ export function runsToMarkdown(
     open = close && reopen ? [...kept, ...opening] : [...want];
     return true;
   };
-  // An empty run would write its markers back to back, which read as a toggle.
-  const shown = runs.filter((r) => r.text.length > 0);
-  const wants = shown.map((r) => spelled(flagsOf(r, grammar), grammar));
+  // An empty run would write its markers back to back, which read as a toggle; markers between a surrogate pair's
+  // halves would leave each a lone surrogate.
+  const shown = rejoinSplitPairs(runs).filter((r) => r.text.length > 0);
+  const wants = shown.map((r) => flagsOf(r, grammar));
   for (let i = 0; i < shown.length; i++) {
     // Markers on one delimiter written in a row fuse, and the run they make can read as another marker.
     if (!moveTo(wants[i]!)) return fittedMarkdown(shown.map((r) => escapeFor(r.text, chars)), wants, byDelimiter);
@@ -251,93 +254,19 @@ export function runsToMarkdown(
   return out;
 }
 
-/** `flags` less any the grammar can only spell in combination with others it
- *  does not hold: those are dropped, as no marker says them alone. */
-function spelled(flags: Set<RunFlag>, grammar: RunGrammar): Set<RunFlag> {
-  if (grammar.markers.some((m) => sameFlags(flags, m.flags))) return flags;
-  return new Set([...flags].filter((f) => grammar.markers.some((m) => m.flags.length === 1 && m.flags[0] === f)));
-}
-
 /**
  * Parse `input` in `grammar`, defaulting to the markdown subset, into styled
  * runs. Newlines are preserved as literal characters inside a run — they are
  * not run-boundary markers in this format. A marker that turns a flag on which
- * nothing turns off again is read as literal text, as `5 * 3` or `2**10` is.
+ * nothing turns off again is read as literal text, as `5 * 3` or `2**10` is:
+ * where flags are left on at the end, the fewest markers that turn them off
+ * when read as text are, the last of each kind.
  */
 export function markdownToRuns(
   input: string,
   grammar: RunGrammar = MARKDOWN_RUN_GRAMMAR,
 ): StyledRun[] {
   const chars = escapees(grammar);
-  // Longest-first per delimiter, so `***` is tried before `**` before `*`.
-  const byDelimiter = markersByDelimiter(grammar);
-  const literal = new Set<number>();
-  for (;;) {
-    const read = readRuns(input, chars, byDelimiter, literal);
-    if (read.open === null) return read.runs;
-    literal.add(read.open);
-  }
-}
-
-/** `input` read as runs, with the markers at offsets in `literal` read as text. `open` is the offset of the last
- *  marker that turned on a flag still on at the end, or null when every flag was turned off again. */
-function readRuns(
-  input: string, chars: ReadonlySet<string>, byDelimiter: ReadonlyMap<string, readonly RunMarker[]>,
-  literal: ReadonlySet<number>,
-): { runs: StyledRun[]; open: number | null } {
-  const runs: StyledRun[] = [];
-  const active = new Set<RunFlag>();
-  /** Per flag, the offset of the marker that last toggled it. */
-  const lastToggle = new Map<RunFlag, number>();
-  let buf = '';
-  let i = 0;
-
-  function flush(): void {
-    if (buf.length === 0) return;
-    const run: StyledRun = { text: buf };
-    for (const f of active) run[f] = true;
-    runs.push(run);
-    buf = '';
-  }
-
-  while (i < input.length) {
-    const ch = input[i];
-
-    if (ch === '\\' && i + 1 < input.length && chars.has(input[i + 1])) {
-      buf += input[i + 1];
-      i += 2;
-      continue;
-    }
-
-    const markers = byDelimiter.get(ch);
-    if (markers) {
-      let count = 0;
-      while (i + count < input.length && input[i + count] === ch) count++;
-      // The longest marker the delimiter run can pay for; a run shorter than
-      // every marker is text.
-      const marker = longestMarker(markers, count);
-      if (!marker) {
-        buf += ch.repeat(count);
-        i += count;
-        continue;
-      }
-      if (literal.has(i)) {
-        buf += ch.repeat(marker.repeat);
-      } else {
-        flush();
-        toggle(active, marker.flags);
-        for (const f of marker.flags) lastToggle.set(f, i);
-      }
-      i += marker.repeat;
-      continue;
-    }
-
-    buf += ch;
-    i++;
-  }
-
-  flush();
-  let open: number | null = null;
-  for (const f of active) open = Math.max(open ?? -1, lastToggle.get(f)!);
-  return { runs, open };
+  const pieces = markdownPieces(input, chars, markersByDelimiter(grammar));
+  return piecesToRuns(pieces, unclosedMarkers(pieces));
 }

@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { historyKey } from '@weasel-js/gestures';
+import { undoKeyStep } from '@weasel-js/routing';
 import { deepEqual } from '@weasel-js/registry';
 import {
   Plot2D,
@@ -17,6 +17,7 @@ import {
   type TickSettings,
 } from '../Plot2D';
 import { dlog } from '../../dlog';
+import { fromKeyboard } from '../Menu/useContextMenu';
 import s from './CurveEditor.module.css';
 import { dispatchContextMenu, dispatchKey, dispatchPress, type LayerEdit, type LayerPoint } from './layerDispatch';
 import { LayerHostContext, settleLayer, useLayerRegistry, type LayerHost } from './layerHost';
@@ -66,6 +67,19 @@ export interface LayeredCurveEditorProps extends HoldProps {
 }
 
 /**
+ * Where a context menu points: the pointer's place, or, for one raised from the keyboard, whose point the browser
+ * puts at a corner of the focused element or at zero, the middle of the mark focused in the plot. Null for a keyboard
+ * menu on the plot itself, which points at no mark.
+ */
+function menuPoint(e: ReactMouseEvent<SVGSVGElement>, pointer: LayerPoint, plot: Plot2DHandle | null): LayerPoint | null {
+  if (!fromKeyboard(e.nativeEvent)) return pointer;
+  if (!plot || !(e.target instanceof Element) || e.target === e.currentTarget) return null;
+  const r = e.target.getBoundingClientRect();
+  const at = plot.clientToPlot({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
+  return { plot: at, model: plot.plotToModel(at) };
+}
+
+/**
  * A `Plot2D` that hosts a stack of composable curve layers, given as its
  * children. It owns the pointer gestures and the coordinate mapping; each
  * layer supplies its own drawing, hit testing and gesture behavior.
@@ -93,18 +107,22 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
 
   const { snapshot, record, undo, redo } = useLayerHistory(layers);
 
-  /** Report a finished one-shot edit, as one undo step back to `before`; one that changed nothing settles unchanged. */
+  // A held editor's consumer declines what a layer reports, so its edits are no undo steps: one would drop the redo branch.
+  const records = historyEnabled && !hold.refuses;
+
+  /** Report a finished one-shot edit, as one undo step back to `before`. One that changed nothing was still published
+   *  as it was made, so it closes that preview with a cancel. */
   const settleEdit = useCallback((before: LayerSnapshot, edit: LayerEdit) => {
-    if (deepEqual(edit.next, edit.prev)) { settleLayer(edit.entry, 'unchanged'); return; }
-    if (historyEnabled) record(before);
+    if (deepEqual(edit.next, edit.prev)) { settleLayer(edit.entry, 'cancel'); return; }
+    if (records) record(before);
     settleLayer(edit.entry, { commit: edit.next, prev: edit.prev });
-  }, [historyEnabled, record]);
+  }, [records, record]);
 
   const { start, busy, cancel, activeEntry } = useLayerGesture({
     toModel: (e) => plotRef.current?.clientToModel(e) ?? null,
     ctxFor: makeCtx,
     layers,
-    onEdit: (before) => { if (historyEnabled) record(before); },
+    onEdit: (before) => { if (records) record(before); },
   });
 
   // A hold that starts mid-drag ends the drag, as it would refuse the press that began it.
@@ -120,20 +138,21 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     const before = snapshot();
     const press = dispatchPress(ls, coords, e.nativeEvent, makeCtx(readModifiers(e)));
     if (!press) return;
-    if (press.claimed) e.stopPropagation();
+    e.stopPropagation();
     if (press.gesture) {
-      // A press in empty space may publish an insert and then drag it: that
-      // gesture starts from before the insert, so one undo removes both.
-      start(press.entry, e, press.gesture, !press.claimed && press.edit ? before : snapshot(), press.edit ? { state: press.edit.next } : undefined);
+      // A press may publish an edit and then drag it, as an insert does: the gesture starts from before the press,
+      // so a cancel takes the edit back and one undo removes both, even where the consumer applied it at once.
+      start(press.entry, e, press.gesture, before, press.edit ? { state: press.edit.next } : undefined);
       return;
     }
     if (press.edit) settleEdit(before, press.edit);
   }, [busy, start, makeCtx, snapshot, settleEdit, layers]);
 
   const onSvgKeyDown = useCallback((e: ReactKeyboardEvent<SVGSVGElement>) => {
-    // A drag in flight owns the edit until it ends; Escape reaches its session, which cancels it.
-    if (busy()) return;
-    const step = historyEnabled ? historyKey(e) : null;
+    // A drag in flight owns the edit until it ends; Escape reaches its session, which cancels it. A key a mark inside
+    // the plot already handled is spent.
+    if (busy() || e.nativeEvent.defaultPrevented) return;
+    const step = historyEnabled ? undoKeyStep(e.nativeEvent) : null;
     if (step && hold.refuses) return;
     if (step) {
       if (step === 'redo') redo();
@@ -156,8 +175,10 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   ) => {
     // A long press opens a menu after its pointerdown has started a drag; the menu wins, as from where the drag began.
     if (busy()) flushSync(cancel);
+    const at = menuPoint(e, coords, plotRef.current);
+    if (!at) return;
     const before = snapshot();
-    const edit = dispatchContextMenu(layers(), coords, e.nativeEvent, makeCtx(readModifiers(e)));
+    const edit = dispatchContextMenu(layers(), at, e.nativeEvent, makeCtx(readModifiers(e)));
     if (edit) settleEdit(before, edit);
   }, [busy, cancel, makeCtx, snapshot, settleEdit, layers]);
 
@@ -190,7 +211,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
       onContextMenu={hold.gate(onSvgContextMenu)}
       onKeyDown={presses ? onSvgKeyDown : hold.gate(onSvgKeyDown)}
     >
-      <LayerHostContext.Provider value={host}>{children}</LayerHostContext.Provider>
+      <LayerHostContext.Provider value={host}>{hold.scope(children)}</LayerHostContext.Provider>
     </Plot2D>
   );
 }

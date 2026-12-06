@@ -33,3 +33,17 @@ describe('CurveEditor colors', () => {
     expect(getComputedStyle(container.querySelectorAll('[data-anchor-index]')[1]).stroke).toBe('rgb(255, 99, 71)');
   });
 });
+
+describe('CurveEditor cursors while held', () => {
+  const cursorOf = (i: number): string => getComputedStyle(document.querySelectorAll('[data-anchor-index]')[i]).cursor;
+
+  test('a disabled editor shows not-allowed on a pinned endpoint', () => {
+    render(<CurveEditor value={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} endpoints="pinned-both" disabled disabledReason="Locked" width={200} height={100} />);
+    expect(cursorOf(0)).toBe('not-allowed');
+  });
+
+  test('a read-only editor shows the default cursor on a locked anchor', () => {
+    render(<CurveEditor value={[{ x: 0, y: 0 }, { x: 0.5, y: 0.5, locked: true }, { x: 1, y: 1 }]} readOnly width={200} height={100} />);
+    expect(cursorOf(1)).toBe('default');
+  });
+});

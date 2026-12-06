@@ -60,9 +60,15 @@ export interface PressOutcome {
   edit: LayerEdit | null;
 }
 
+/** Whether `p` lies on the drawn plot: a plot sized unlike its CSS box leaves margins around it. */
+function onPlot(p: PlotPoint, ctx: LayerCtx): boolean {
+  return p.x >= 0 && p.y >= 0 && p.x <= ctx.plotSize.width && p.y <= ctx.plotSize.height;
+}
+
 /**
  * Offer a press to the topmost layer claiming the point, which takes it whatever it does with it. With no claim,
- * each layer is offered it as a press in empty space, top to bottom, until one starts a gesture or commits an edit.
+ * each layer is offered it as a press in empty space, top to bottom, until one starts a gesture or commits an edit;
+ * a press off the drawn plot is in no space a layer owns.
  */
 export function dispatchPress(
   layers: readonly LayerEntry[],
@@ -78,6 +84,7 @@ export function dispatchPress(
     const gesture = entry.layer.onPointerDown?.(entry.state, hit, e, ctx, { ...at, commit: c.commit });
     return { entry, claimed: true, gesture: gesture || null, edit: c.edit() };
   }
+  if (!onPlot(at.plot, ctx)) return null;
   for (let i = layers.length - 1; i >= 0; i--) {
     const entry = layers[i];
     if (!entry.layer.onEmptyPointerDown) continue;

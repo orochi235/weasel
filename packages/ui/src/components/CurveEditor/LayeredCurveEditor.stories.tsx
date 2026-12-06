@@ -61,8 +61,8 @@ function TwoLayersDemo() {
 // width). The bevel layer (goldenrod, filled below) covers x ∈ [0, b];
 // the contour spline (purple) covers [b, halfWidth]. The seam at x=b
 // is held C0 — the two layers' seam anchors share y, kept in sync by
-// the consumer inside each layer's `onInput`. A third draggable handle layer
-// lets the user adjust b live; a control slider provides the initial
+// the consumer inside each layer's `onInput`. A draggable handle layer under
+// both lets the user adjust b live; a control slider provides the initial
 // value.
 
 const HALF_WIDTH = 1.0;
@@ -108,11 +108,12 @@ function createPartitionLayer(lo: number, hi: number): CurveLayer<PartitionState
       const onGrip = Math.abs(plot.x - x) < 10 && Math.abs(plot.y - ctx.plotSize.height / 2) <= 14 + 4;
       return onGrip ? { kind: 'handle' } : null;
     },
-    onPointerDown(_state, hit, e) {
+    onPointerDown(state, hit, e, _ctx, { model: pressed }) {
       if (hit.kind !== 'handle' || !isPrimaryPress(e)) return;
+      const offset = state.x - pressed.x;
       return {
         onMove(_state, model) {
-          return { x: Math.max(lo, Math.min(hi, model.x)) };
+          return { x: Math.max(lo, Math.min(hi, model.x + offset)) };
         },
       };
     },
@@ -130,13 +131,15 @@ const SPLINE: readonly ControlPoint[] = [{ x: 0.25, y: 0.78 }, { x: 0.5, y: 0.55
 
 /**
  * Where the seam may sit: inside the plot's margin, and a sliver past each curve's nearest interior anchor, so moving
- * it never stacks an anchor on the seam's.
+ * it never stacks an anchor on the seam's. Anchors already nearer the seam than the sliver hold it where it is on
+ * their side, so it never passes them.
  */
 function seamBounds(bevel: readonly ControlPoint[], spline: readonly ControlPoint[]): readonly [number, number] {
   const sliver = HALF_WIDTH / 100;
+  const seam = bevel[bevel.length - 1].x;
   return [
-    Math.max(HALF_WIDTH * 0.05, bevel[bevel.length - 2].x + sliver),
-    Math.min(HALF_WIDTH * 0.95, spline[1].x - sliver),
+    Math.min(seam, Math.max(HALF_WIDTH * 0.05, bevel[bevel.length - 2].x + sliver)),
+    Math.max(seam, Math.min(HALF_WIDTH * 0.95, spline[1].x - sliver)),
   ];
 }
 
@@ -208,6 +211,8 @@ function RimContourDemo(args: RimContourArgs) {
       grid={{ divisions: 4 }}
       axes={{}}
     >
+      {/* Under the curves, so their seam anchors take a press where the grip crosses them. */}
+      <CustomLayer layer={partitionLayer} state={partitionState} onInput={onPartitionChange} />
       <FunctionLayer
         id="bevel" domain="1d" endpoints="pinned-x" constrain="function" addPointMode="click-curve"
         fill={BEVEL_FILL} xClamp={bevelClamp} minPoints={2} state={bevelState} onInput={onBevelChange}
@@ -216,7 +221,6 @@ function RimContourDemo(args: RimContourArgs) {
         id="spline" domain="1d" endpoints="pinned-x" constrain="function" addPointMode="click-curve"
         xClamp={splineClamp} minPoints={2} state={splineState} onInput={onSplineChange}
       />
-      <CustomLayer layer={partitionLayer} state={partitionState} onInput={onPartitionChange} />
     </LayeredCurveEditor>
   );
 }

@@ -54,4 +54,35 @@ describe('rejoinSplitPairs', () => {
       { text: 'B', sizeMap: [20], srcMap: { length: 1, starts: [0], ends: [1] } },
     ]);
   });
+  it('gives the moved character the source of an empty run it passes', () => {
+    const runs = [
+      { text: '\ud83d' },
+      { text: '', srcMap: { length: 1, starts: [], ends: [] } },
+      { text: '\ude00x' },
+    ];
+    expect(rejoinSplitPairs(runs)).toEqual([
+      { text: '\u{1f600}', srcMap: { length: 3, starts: [0, 0], ends: [3, 3] } },
+      { text: '', srcMap: { length: 0, starts: [], ends: [] } },
+      { text: 'x' },
+    ]);
+  });
+
+  it('joins a low half drawn from more than one source unit', () => {
+    const runs = [
+      { text: '\ud83d' },
+      { text: '\ude00', srcMap: { length: 2, starts: [0], ends: [2] } },
+    ];
+    expect(rejoinSplitPairs(runs)).toEqual([
+      { text: '\u{1f600}', srcMap: { length: 3, starts: [0, 0], ends: [3, 3] } },
+      { text: '', srcMap: { length: 0, starts: [], ends: [] } },
+    ]);
+  });
+
+  it('leaves a low half split when its source span is shared with the unit after it', () => {
+    const runs = [
+      { text: '\ud83d' },
+      { text: '\ude00S', srcMap: { length: 1, starts: [0, 0], ends: [1, 1] } },
+    ];
+    expect(rejoinSplitPairs(runs)).toBe(runs);
+  });
 });

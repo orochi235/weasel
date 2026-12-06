@@ -208,4 +208,34 @@ describe('LayeredCurveEditor — built-in undo', () => {
     undo();
     expect(anchorOf('edited').getAttribute('cy')).toBe('50');
   });
+
+  it('records nothing for an edit made while read-only, so what was left to redo survives it', () => {
+    function Host({ readOnly }: { readOnly: boolean }): ReactElement {
+      const [s, setS] = useState(functionLayerState(POINTS));
+      // A consumer that declines every edit while read-only, as `readOnlyPresses` asks.
+      const take = (n: FunctionLayerState): void => { if (!readOnly) setS(n); };
+      return (
+        <LayeredCurveEditor width={200} height={100} readOnly={readOnly} readOnlyReason="Locked" readOnlyPresses>
+          <FunctionLayer id="edited" state={s} onInput={take} onChange={take} />
+        </LayeredCurveEditor>
+      );
+    }
+    const cy = (): string | null => anchorOf('edited').getAttribute('cy');
+    const { rerender } = render(<Host readOnly={false} />);
+    fireEvent.keyDown(anchorOf('edited'), { key: 'ArrowUp' });
+    const nudged = cy();
+    undo();
+    expect(cy()).toBe('50');
+
+    rerender(<Host readOnly />);
+    fireEvent.keyDown(anchorOf('edited'), { key: 'ArrowUp' });
+    fireEvent.pointerDown(anchorOf('edited'), { clientX: 100, clientY: 50, pointerId: 1, buttons: 1 });
+    fireEvent.pointerMove(document, { clientX: 100, clientY: 20, pointerId: 1, buttons: 1 });
+    fireEvent.pointerUp(document, { clientX: 100, clientY: 20, pointerId: 1 });
+    expect(cy()).toBe('50');
+
+    rerender(<Host readOnly={false} />);
+    fireEvent.keyDown(document.querySelector('svg')!, { key: 'z', ctrlKey: true, shiftKey: true });
+    expect(cy()).toBe(nudged);
+  });
 });

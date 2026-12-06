@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useState, type ReactElement } from 'react';
+import { flushSync } from 'react-dom';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { keyframeLayerState, type KeyframeLayerState } from './createKeyframeLayer';
 import { LayeredCurveEditor } from './LayeredCurveEditor';
@@ -238,5 +239,92 @@ describe('two layers editing on one key', () => {
     expect([count('top'), count('bottom')]).toEqual(['1', '0']);
     fireEvent.keyDown(svg, { key: 'z', ctrlKey: true });
     expect([count('top'), count('bottom')]).toEqual(['0', '0']);
+  });
+});
+
+describe('an edit its consumer applies at once', () => {
+  // A controlled layer whose `onInput` commits synchronously, so the editor's own read of its state moves mid-press.
+  const ENDS = functionLayerState([{ x: 0, y: 0 }, { x: 1, y: 1 }]);
+  const onChange = vi.fn();
+  function Synced(): ReactElement {
+    const [s, setS] = useState(ENDS);
+    const apply = (n: typeof ENDS): void => { flushSync(() => setS(n)); };
+    return (
+      <LayeredCurveEditor width={200} height={100}>
+        <FunctionLayer state={s} onInput={apply} onChange={(n, p) => { apply(n); onChange(n, p); }} />
+      </LayeredCurveEditor>
+    );
+  }
+  const anchors = (): number => document.querySelectorAll('[data-anchor-index]').length;
+
+  it('commits and undoes a curve press from before the point it inserted', () => {
+    onChange.mockClear();
+    render(<Synced />);
+    // The diagonal passes through plot (50, 75).
+    fireEvent.pointerDown(svg(), { clientX: 50, clientY: 75, button: 0, pointerId: 1 });
+    expect(anchors()).toBe(3);
+    fireEvent.pointerUp(document, { clientX: 50, clientY: 75, pointerId: 1 });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][1]).toEqual(ENDS);
+    fireEvent.keyDown(svg(), { key: 'z', ctrlKey: true });
+    expect(anchors()).toBe(2);
+  });
+
+  it('takes the point a curve press inserted away again on Escape', () => {
+    render(<Synced />);
+    fireEvent.pointerDown(svg(), { clientX: 50, clientY: 75, button: 0, pointerId: 1 });
+    expect(anchors()).toBe(3);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(anchors()).toBe(2);
+  });
+});
+
+describe('a one-shot edit that changes nothing', () => {
+  it('closes the preview it opened with a cancel', () => {
+    // A step clamped at its limit: a fresh state equal to the one it began from.
+    const clamped: CurveLayer<{ n: number }> = {
+      id: 'clamped',
+      render: (st) => <text>{st.n}</text>,
+      onKeyDown: (st, e, _ctx, { commit }) => { if (e.key === 'ArrowUp') { e.preventDefault(); commit({ ...st }); } },
+    };
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <LayeredCurveEditor width={200} height={100}>
+        <CustomLayer layer={clamped} state={{ n: 1 }} onInput={onInput} onChange={onChange} onCancel={onCancel} />
+      </LayeredCurveEditor>,
+    );
+    fireEvent.keyDown(svg(), { key: 'ArrowUp' });
+    expect(onInput).toHaveBeenCalledTimes(1);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a press released without a change', () => {
+  it('closes the preview the press opened with a cancel', () => {
+    // Grabbing the anchor at t 500, value 10 previews it as active.
+    const state = functionLayerState([{ x: 0, y: 0 }, { x: 500, y: 10 }, { x: 1000, y: 5 }]);
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(editor(<FunctionLayer state={state} onInput={onInput} onChange={onChange} onCancel={onCancel} />));
+    down(100, 0);
+    up(100, 0);
+    expect(onInput).toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a CurveEditor caller nothing, having previewed nothing', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const value = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }, { x: 1, y: 1 }];
+    render(<CurveEditor value={value} onInput={onInput} onChange={onChange} onCancel={onCancel} width={200} height={100} />);
+    down(100, 50);
+    up(100, 50);
+    expect([onInput, onChange, onCancel].map((f) => f.mock.calls.length)).toEqual([0, 0, 0]);
   });
 });
