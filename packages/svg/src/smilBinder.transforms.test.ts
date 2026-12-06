@@ -39,4 +39,10 @@ describe('svgClipBinder on SMIL transforms against the element\'s own', () => {
     expect(xAt(1500)).toBeCloseTo(20, 5);
   });
 
+  it('lets go at its end without freeze, back to the element\'s own transform', () => {
+    const { xAt, parsed } = play('<rect id="r" width="10" height="10" transform="translate(10 0)"><animateTransform attributeName="transform" type="translate" from="10" to="50" dur="1s"/></rect>');
+    expect(xAt(500)).toBeCloseTo(20, 5);
+    expect(xAt(1500)).toBeCloseTo(0, 5);
+    expect(parsed.warnings.filter((w) => w.includes('holds its last value'))).toEqual([]);
+  });
 });

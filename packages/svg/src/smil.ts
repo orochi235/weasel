@@ -232,8 +232,9 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, war
   const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;
   const keys = laidOut(pass, at, !steps && kind !== 'path', el, warn, step);
   if (el.getAttribute('fill') !== 'freeze' && Number.isFinite(at.end)) {
-    const rest = transform ? null : base;
-    if (rest === null) warn(`${nameOf(el)} lets go at its end, and its target has no ${attribute || 'transform'} of its own to go back to; it holds its last value`);
+    // A transform lets go to the element's own: an added one adds nothing, and an empty list unsets a replacing one.
+    const rest = !transform ? base : sums ? [...getOwn(NEUTRAL, type)!] : [];
+    if (rest === null) warn(`${nameOf(el)} lets go at its end, and its target has no ${attribute} of its own to go back to; it holds its last value`);
     else keys.push({ t: at.end, value: rest, easing: STEP });
   }
   const track: ClipSampledTrack = { kind: 'sampled', label: nameOf(el), target: `${target.id}.${transform ? `transform.${type}` : attribute}`, keys };

@@ -6,7 +6,7 @@
  * leaf, their changes compose, the outer applied last, as the document nests them.
  */
 import { getOwn } from '@weasel-js/registry';
-import { createTarget, type Target } from '@weasel-js/animator';
+import { createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
 import type { NodeId, PoseOverride } from '@weasel-js/core';
 import { invert, multiply, rotate, transformPoint, type Affine, type PoseLinear } from '@weasel-js/geom';
 import { parseTransform } from './transform';
@@ -40,6 +40,16 @@ const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
 
 const quiet = (): void => {};
 
+/** A SMIL type's values as axes, with one more that is 0 where the animation has let go, the empty list. */
+function letGoAxes(neutral: readonly number[]): TargetAxes<number[]> {
+  const n = neutral.length;
+  return {
+    count: n + 1,
+    to: (v) => (v.length > 0 ? [...v, 1] : [...neutral, 0]),
+    from: (a) => (a[n] >= 0.5 ? Array.from({ length: n }, (_, i) => a[i]) : []),
+  };
+}
+
 /** `rest` moved by `by`, a map in its own frame's coordinates: its center carried and its linear part turned into its `transform`. */
 function poseMovedBy(rest: SvgDraftPose, by: Affine): SvgDraftPose {
   const cx = rest.x + rest.width / 2;
@@ -60,11 +70,12 @@ const matrixOf = (type: string, v: number[]): Affine =>
 
 /** `record`'s transform under `values`: each type in its stack added onto what comes before it or replacing it. */
 function transformUnder(record: AnimatedTransform, values: ReadonlyMap<string, number[]>): Affine {
-  if (!record.stack) return [...values].reduce<Affine>((m, [type, v]) => multiply(m, matrixOf(type, v)), IDENTITY);
+  if (!record.stack) return [...values].reduce<Affine>((m, [type, v]) => (v.length > 0 ? multiply(m, matrixOf(type, v)) : m), IDENTITY);
   let m = record.own;
   for (const { type, sum } of record.stack) {
+    // An empty list is the animation let go: the type stands as the element's own transform has it.
     const v = values.get(type);
-    if (v) m = sum ? multiply(m, matrixOf(type, v)) : matrixOf(type, v);
+    if (v && v.length > 0) m = sum ? multiply(m, matrixOf(type, v)) : matrixOf(type, v);
   }
   return m;
 }
@@ -147,9 +158,11 @@ export function createTransformTargets(scene: SvgClipScene): (element: string, t
     const el = e;
     if (el.leaves.length === 0) return undefined;
     const target: Target<number[]> = createTarget<number[]>({
+      ...(css ? {} : { axes: letGoAxes(neutral) }),
       get: () => el.committed.get(type) ?? neutral,
       set(value) {
-        el.committed.set(type, value);
+        if (value.length > 0) el.committed.set(type, value);
+        else el.committed.delete(type);
         scene.untracked(() => {
           for (const leaf of el.leaves) scene.setPose(leaf.node, poseOf(leaf, committedOf) ?? leaf.rest);
         });
