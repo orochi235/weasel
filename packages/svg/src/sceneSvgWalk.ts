@@ -138,11 +138,13 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
   const derivedNodes = (node: SceneNode, path: Path, inherited: SvgKitInherited): SvgNode[] => {
     const parts = derivedPartsOf(path) ?? [{ path, fill: INHERIT, stroke: INHERIT }];
     const effect = isPathEffect(node);
-    return parts.flatMap((part) => {
+    const drawn = parts.flatMap((part) => {
       const at = effect ? placed(node, part.path) : { path: part.path, pose: boundsOfPath(part.path) };
       const paint = resolvePartPaint(part, node.data as SvgKitLeafData, inherited as InheritedPaint);
       return svgLeafFromKit({ path: at.path, ...paint }, at.pose) ?? [];
     });
+    const frame = derivedFrameOf(node);
+    return frame && drawn.length > 0 ? [{ kind: 'group', transform: frame, children: drawn }] : drawn;
   };
 
   const tree: SvgKitTree = {
