@@ -128,3 +128,17 @@ it('holds against what shows now when a reading arrives late', () => {
   rerender(<LiveQuantity reading={{ value: 1, at: t0 + 1000, rate: seconds / 4 }} {...props} />);
   expect(text(container)).toBe('0:02');
 });
+
+it('keeps its width in layout terms under a scaled ancestor', () => {
+  // Under scale(2) the box measures twice its layout width on screen.
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ x: 0, y: 0, top: 0, left: 0, right: 80, bottom: 20, width: 80, height: 20, toJSON: () => ({}) });
+  const real = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+    const style = real(el, pseudo);
+    return new Proxy(style, { get: (t, k) => (k === 'width' ? '40px' : typeof t[k as keyof CSSStyleDeclaration] === 'function' ? (t[k as keyof CSSStyleDeclaration] as () => unknown).bind(t) : t[k as keyof CSSStyleDeclaration]) });
+  });
+  const { container } = render(<LiveQuantity reading={{ value: 0, at: performance.now(), rate: seconds }} display={duration()} locale="en-US" />);
+  advance(3000);
+  const box = container.firstElementChild as HTMLElement;
+  expect(box.style.getPropertyValue('--live-quantity-widest')).toBe('40px');
+});

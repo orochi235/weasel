@@ -78,8 +78,9 @@ export function LiveQuantity({ reading, display, unit, locale: localeProp, mute,
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    const width = el.getBoundingClientRect().width;
-    if (width <= widest.current) return;
+    // Its layout width: a bounding box carries an ancestor's transform, which a scale would feed back.
+    const width = parseFloat(getComputedStyle(el).width);
+    if (!(width > widest.current)) return;
     widest.current = width;
     // The one value no stylesheet can know: how wide the readout has been.
     el.style.setProperty('--live-quantity-widest', `${width}px`);
