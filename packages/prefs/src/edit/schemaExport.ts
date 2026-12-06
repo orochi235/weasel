@@ -296,7 +296,7 @@ export function formatChanges(changes: readonly SchemaChange[]): string {
       case 'remove': return `− ${c.path}  (${c.kind})`;
       case 'move': return `↕ ${c.from} → ${c.to}`;
       case 'reorder': return `⇅ ${c.path || '(root)'}  children reordered`;
-      case 'attr': return `~ ${c.path ? `${c.path}.` : ''}${c.key}  ${brief(c.from)} → ${brief(c.to)}`;
+      default: return `~ ${c.path ? `${c.path}.` : ''}${c.key}  ${brief(c.from)} → ${brief(c.to)}`;
     }
   }).join('\n');
 }
