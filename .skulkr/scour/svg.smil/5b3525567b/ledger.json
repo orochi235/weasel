@@ -1,0 +1,1940 @@
+{
+ "area": "svg.smil",
+ "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+ "files": [
+  "packages/svg/src/sceneMetaEffect.ts",
+  "packages/svg/src/sceneMetaNode.ts",
+  "packages/svg/src/sceneMetaPages.ts",
+  "packages/svg/src/sceneSvgWalk.ts",
+  "packages/svg/src/seatedHeads.ts",
+  "packages/svg/src/serialize.ts",
+  "packages/svg/src/serializeBounds.ts",
+  "packages/svg/src/serializeOptions.ts",
+  "packages/svg/src/serializeText.ts",
+  "packages/svg/src/shapes.ts",
+  "packages/svg/src/smil.ts",
+  "packages/svg/src/smilBinder.ts",
+  "packages/svg/src/smilDisplay.ts",
+  "packages/svg/src/smilFades.ts",
+  "packages/svg/src/smilGeometry.ts",
+  "packages/svg/src/smilPaints.ts",
+  "packages/svg/src/smilReach.ts",
+  "packages/svg/src/smilShapes.ts",
+  "packages/svg/src/smilTime.ts",
+  "packages/svg/src/smilTransforms.ts",
+  "packages/svg/src/smilValues.ts",
+  "packages/svg/src/specificity.ts",
+  "packages/svg/src/strokeAttrs.ts",
+  "packages/svg/src/strokeOutlineSvg.ts",
+  "packages/svg/src/styleAt.ts",
+  "packages/svg/src/stylesheet.ts",
+  "packages/svg/src/supports.ts",
+  "packages/svg/src/testing/documentScene.ts",
+  "packages/svg/src/testing/roundTrip.ts",
+  "packages/svg/src/textAnchor.ts",
+  "packages/svg/src/textLang.ts",
+  "packages/svg/src/textModes.ts",
+  "packages/svg/src/textOutlines.ts",
+  "packages/svg/src/textWhitespace.ts",
+  "packages/svg/src/transform.ts",
+  "packages/svg/src/trimmedStroke.ts",
+  "packages/svg/src/tspanLines.ts",
+  "packages/svg/src/types.ts",
+  "packages/svg/src/underlyingValue.ts",
+  "packages/svg/src/unpack.ts",
+  "packages/svg/src/unpackFiles.ts",
+  "packages/svg/src/use.ts",
+  "packages/svg/src/userScale.ts",
+  "packages/svg/src/viewBox.ts",
+  "packages/svg/src/viewportUnits.ts",
+  "packages/svg/src/warm.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.008716799999999999,
+   "minutes": 0.14726666666666666,
+   "at": "2026-12-06T01:42:33.718Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.6600152,
+   "minutes": 4.743033333333334,
+   "at": "2026-12-06T01:47:19.539Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 34
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5376943999999999,
+   "minutes": 3.1711666666666662,
+   "at": "2026-12-06T01:50:30.162Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 25
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.7962764,
+   "minutes": 4.9737,
+   "at": "2026-12-06T01:55:28.955Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 38
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.7666316,
+   "minutes": 4.433216666666667,
+   "at": "2026-12-06T01:59:55.290Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 38
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5667384,
+   "minutes": 2.98625,
+   "at": "2026-12-06T02:02:56.267Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 33
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Referenced symbols bypass conditional rendering checks, so their artwork can appear even when the symbol’s language condition fails.",
+   "where": "packages/svg/src/use.ts:55,73; packages/svg/src/parse.ts:215",
+   "severity": "",
+   "scenario": "A use element references a symbol whose language condition does not match. The symbol’s children are still rendered.",
+   "cause": "The use handler walks the symbol’s children directly, bypassing the conditional checks on the symbol itself.",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The automatic viewBox crops live text that overflows its box.",
+   "where": "packages/svg/src/serializeBounds.ts:24 (svgBoundsOf)",
+   "severity": "medium",
+   "scenario": "Export an unwrapped text node with a 20-unit-wide box and a 100-unit-wide line without specifying viewBox. The SVG draws the whole line, but the fallback viewBox ends at the box edge and crops it.",
+   "fix": [
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "bounds use the text layout box",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A text run inherits the dash offset of the stroke it replaces.",
+   "where": "packages/svg/src/serializeText.ts:224 (strokeResets)",
+   "severity": "medium",
+   "scenario": "A node has a dashed stroke with dashoffset 5 and a run replaces it with its own dash pattern and no offset. The run should start at offset 0, but the tspan inherits 5 because no reset is emitted.",
+   "size": "line",
+   "cause": "dash attributes omit the default offset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An animation whose end equals its begin plays for its full duration.",
+   "where": "packages/svg/src/smil.ts:84 (createTimes)",
+   "severity": "medium",
+   "scenario": "An animation with begin=\"1s\", end=\"1s\", and dur=\"3s\" has no active span. The importer ignores the equal end time and runs it from 1s to 4s.",
+   "size": "function",
+   "cause": "end duration clamp excludes equality",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A finite SMIL animation can be silently retargeted to its parent.",
+   "where": "packages/svg/src/smil.ts:263 (readSmil)",
+   "severity": "medium",
+   "scenario": "An animate child of a rectangle has href=\"other.svg#shape\". The importer animates the rectangle even though the explicit reference names a different document.",
+   "fix": [
+    "packages/svg/src/smilShapes.ts"
+   ],
+   "size": "function",
+   "cause": "nonlocal href treated as absent",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Mixed SMIL animation tags are evaluated out of document order.",
+   "where": "packages/svg/src/smil.ts:251 (readSmil)",
+   "severity": "medium",
+   "scenario": "Put a set on opacity before an animate on opacity at the same begin time. The set is emitted after the animate and is treated as the later animation, reversing their document order and which one should win.",
+   "size": "line",
+   "cause": "tags collected in separate passes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "SMIL display values fail to hide a visible node.",
+   "where": "packages/svg/src/smilDisplay.ts:22 (createDisplayTarget)",
+   "severity": "medium",
+   "scenario": "Import a visible rect with a set of display to none. The SMIL reader emits the string \"none\" and the display target compares it to 0.5, which is false. The rectangle stays visible during playback and after a commit.",
+   "fix": [
+    "packages/svg/src/smilValues.ts",
+    "packages/svg/src/underlyingValue.ts",
+    "packages/svg/src/smil.ts"
+   ],
+   "size": "function",
+   "cause": "display track and target use different value types",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A display animation that temporarily shows an initially hidden element leaves it hidden.",
+   "where": "packages/svg/src/smilDisplay.ts:22 (createDisplayTarget)",
+   "severity": "medium",
+   "scenario": "Draft a node with hidden=true and drive its display target with a numeric shown track that becomes 1. Sampling 1 clears only the alpha override. The node's hidden flag stays set and the layer remains invisible.",
+   "size": "design",
+   "cause": "preview can hide but cannot override committed hidden state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/smilValues.ts",
+    "packages/svg/src/underlyingValue.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "A color animation cannot paint an initially unfilled shape.",
+   "where": "packages/svg/src/smilPaints.ts:32 (colorLens)",
+   "severity": "medium",
+   "scenario": "A rectangle with fill=\"none\" uses a set to change fill to red. Its draft has fill=null, so the target returns the input data unchanged and the rectangle remains unfilled.",
+   "size": "function",
+   "cause": "lens requires a preexisting paint holder",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Path interpolation corrupts compact coordinates.",
+   "where": "packages/svg/src/smilGeometry.ts:54 (lerpPathData)",
+   "severity": "medium",
+   "scenario": "Interpolate d from \"M1.0.2L3.0.4\" to \"M3.0.4L5.0.6\". Both inputs use valid adjacent decimals. At halfway, the writer emits \"M20.3L40.5\" instead of \"M2 .3L4 .5\", leaving each command short a coordinate. The path axes writer uses the same reconstruction.",
+   "size": "function",
+   "cause": "numeric interpolation reuses empty separators",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Path interpolation steps between equivalent command lists with different spacing.",
+   "where": "packages/svg/src/smilGeometry.ts:53 (lerpPathData)",
+   "severity": "medium",
+   "scenario": "Animate d from \"M0,0 L10,10\" to \"M0 0 L20 20\". The command lists match and should interpolate, but the comma versus space causes a step at halfway.",
+   "size": "function",
+   "cause": "syntax separators compared as commands",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Sampling an empty path leaves the preceding geometry visible.",
+   "where": "packages/svg/src/smilGeometry.ts:85 (createGeometryTargets)",
+   "severity": "medium",
+   "scenario": "A set switches a nonempty d to an empty string. shapePath returns null and the target leaves the existing override or authored geometry in place instead of drawing nothing.",
+   "size": "function",
+   "cause": "empty path treated as no update",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "CSS specificity counts part of a hex-escaped class as a type selector.",
+   "where": "packages/svg/src/specificity.ts:10 (identEnd)",
+   "severity": "low",
+   "scenario": "A rectangle has class=\"1foo item\". The selector .\\31 foo incorrectly beats a later .item rule because the parser counts foo as a type after the whitespace terminating the hexadecimal escape.",
+   "size": "function",
+   "cause": "hexadecimal CSS escape scanned as one escaped character",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Committing a transform after its node is deleted throws.",
+   "where": "packages/svg/src/smilTransforms.ts:156 (createTransformTargets)",
+   "severity": "medium",
+   "scenario": "Resolve a transform target, delete its leaf, then commit a sampled value. The target holds the deleted leaf and calls scene.setPose on it, which requires the node to exist. A deleted descendant also stops the commit before subsequent live descendants are updated.",
+   "size": "line",
+   "cause": "cached leaves are written without an existence check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An indefinite set animation drops its value at the start.",
+   "where": "packages/svg/src/smil.ts:148 (passKeys)",
+   "severity": "medium",
+   "scenario": "A rect contains a set to opacity 0.5 beginning at 1s with no dur. SMIL holds that value from 1s onward. The importer gives the pass infinite length, computes its first key at 0 × Infinity, then drops that NaN key in laidOut. The remaining key is at Infinity.",
+   "size": "function",
+   "cause": "indefinite hold processed as an infinite repeat pass",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A translation animation specified only with by is dropped.",
+   "where": "packages/svg/src/smil.ts:204 (trackOf)",
+   "severity": "medium",
+   "scenario": "A rectangle uses animateTransform with type=\"translate\", by=\"20 0\" and dur=\"1s\". This should translate by 20 units relative to the authored transform. The reader gives passValues a null base and rejects the animation before creating a track.",
+   "fix": [
+    "packages/svg/src/smilShapes.ts",
+    "packages/svg/src/smilTransforms.ts"
+   ],
+   "size": "function",
+   "cause": "missing neutral transform and implicit additive behavior",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An animation with the default remove behavior fails to restore the authored transform.",
+   "where": "packages/svg/src/smil.ts:226 (trackOf)",
+   "severity": "medium",
+   "scenario": "A rect with transform=\"translate(10 0)\" animates translate from 10 to 50 for one second with the default fill mode. After the second the rect should be at 10. The importer always gives transform animations a null base, so the clip holds 50.",
+   "fix": [
+    "packages/svg/src/smilTransforms.ts"
+   ],
+   "size": "design",
+   "cause": "no transform rest value on the track",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A path morph truncated mid-pass freezes at the previous key.",
+   "where": "packages/svg/src/smil.ts:224 (trackOf)",
+   "severity": "medium",
+   "scenario": "Animate d from \"M0 0L10 0\" to \"M0 0L30 0\" over 2s with repeatCount=\"0.5\" and fill=\"freeze\". The active interval ends at 1s, where the endpoint should be at x=20. laidOut receives lerps=false for paths and inserts the first shape at 1s, so the morph stays at x=10.",
+   "size": "function",
+   "cause": "cutoff sampling bypasses svg-path interpolation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/svg/src/smilGeometry.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "An invalid from value is silently replaced by the underlying value.",
+   "where": "packages/svg/src/smil.ts:108 (passValues)",
+   "severity": "low",
+   "scenario": "A rect animates width with from=\"oops\", to=\"50\", and dur=\"1s\". The importer silently turns it into an animation from the authored width, although the supplied from value cannot be read.",
+   "size": "line",
+   "cause": "invalid and absent values coalesced together",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Geometry interpolation discards an animated path's even-odd fill rule.",
+   "where": "packages/svg/src/smilGeometry.ts:75 (createGeometryTargets)",
+   "severity": "medium",
+   "scenario": "A donut path uses fill-rule=\"evenodd\", two contours with the same winding, and a d animation moving the inner contour. The static import keeps the hole. The binder rebuilds the path from geometry alone, giving it the default nonzero rule, so the hole fills as soon as it animates.",
+   "fix": [
+    "packages/svg/src/smilShapes.ts",
+    "packages/svg/src/types.ts",
+    "packages/svg/src/animationTypes.ts",
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "geometry snapshot omits the fill rule",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The committed points target misreads compact SVG point lists.",
+   "where": "packages/svg/src/smilGeometry.ts:102 (createGeometryTargets)",
+   "severity": "low",
+   "scenario": "A polygon starts with points=\"0,0 10-5 20,0\" and animates points. The static polygon's parser reads 10 and -5 as separate numbers, but the target's getter converts \"10-5\" with Number and returns NaN in the wrong-length list.",
+   "fix": [
+    "packages/svg/src/smilValues.ts",
+    "packages/svg/src/smilGeometry.ts"
+   ],
+   "size": "function",
+   "cause": "geometry and target tokenize point lists differently",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An opacity fade can overwrite edits to a text node's runs.",
+   "where": "packages/svg/src/smilFades.ts:47 (faded)",
+   "severity": "medium",
+   "scenario": "Draft a styled text with an opacity animation, edit a run's text or color, then apply an opacity sample. faded copies all runs from the unfaded import snapshot, replacing the edited run content during playback and on commit.",
+   "size": "function",
+   "cause": "stale run snapshot replaces live runs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Outlining text removes its exported ID and animation decoration.",
+   "where": "packages/svg/src/textOutlines.ts:29 (svgTextOutlines)",
+   "severity": "medium",
+   "scenario": "Serialize a text node with id=\"caption\", text=\"outline\", and a decorate.attrsOf or childrenOf entry for caption. The outline group's id is unset, so the resulting SVG loses both the identifier and the decorations that name it. The same happens when embed falls back to outlines.",
+   "size": "line",
+   "cause": "id omitted from replacement group",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A trimmed stroke loses its ID when split from the fill.",
+   "where": "packages/svg/src/trimmedStroke.ts:39 (withTrimDrawn)",
+   "severity": "medium",
+   "scenario": "Serialize an identified filled path with a trimmed stroke and a decoration for its id. Lowering emits separate fill and stroke paths in a group. The group copies the metadata and opacity but omits the id, so it cannot be addressed or decorated.",
+   "fix": [
+    "packages/svg/src/openSubpathFill.ts",
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "id omitted when replacing a path with a group",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Exporting a selection drops the selected node's inherited paint.",
+   "where": "packages/svg/src/sceneSvgWalk.ts:137 (sceneSvgNodes)",
+   "severity": "medium",
+   "scenario": "Select a child whose fill inherits red from its containing group and export only the child. Its world pose is correct, but tree.get omits parent, so svgNodesFromKit cannot walk ancestor paint and writes the leaf without the red it takes on the canvas.",
+   "size": "line",
+   "cause": "export tree adapter drops parent links",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A semicolon inside a selector escape causes the parser to discard the start of the rule.",
+   "where": "packages/svg/src/stylesheet.ts:127 (parseRuleList)",
+   "severity": "low",
+   "scenario": "An SVG uses CSS .a\\;b { fill: red } to style a class named a;b. The lexer treats the escaped semicolon as a statement terminator, leaving only b as the selector and the intended shape unstyled.",
+   "size": "function",
+   "cause": "rule prelude scan ignores escapes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Dropping an SVG silently removes saved node locks.",
+   "where": "packages/svg/src/unpackFiles.ts:111 (unpackSvgFiles)",
+   "severity": "medium",
+   "scenario": "Drop a scene SVG containing a locked mark. The draft holds locked=true, but unpackSvgFiles uses svgDraftSpecs and only inserts its specs. The imported node is editable because svgDraftSpecs leaves locking for the caller to apply.",
+   "fix": [
+    "packages/svg/src/draftSpecs.ts"
+   ],
+   "size": "function",
+   "cause": "ingest drops draft fields applied by the document-open path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Fitting a dropped SVG scales text padding while leaving its other frame metrics at full size.",
+   "where": "packages/svg/src/unpackFiles.ts:45 (scaleDraftData)",
+   "severity": "medium",
+   "scenario": "Drop a saved text frame with a thick edge and shadow so the viewport fit scales it to one quarter. The pose, font and padding shrink, but the edge width, shadow offset and blur keep their original sizes. The frame looks different from the original scaled uniformly.",
+   "size": "function",
+   "cause": "fit-clamp skips text frame metadata",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Adding a display decoration to a hidden node produces invalid XML.",
+   "where": "packages/svg/src/serialize.ts:176 (nodeXml)",
+   "severity": "medium",
+   "scenario": "Serialize an identified hidden node with decorate.attrsOf returning { display: \"none\" }. The markup gets display from the decoration and then gets a second display attribute from the hidden flag, so the generated SVG fails to parse.",
+   "size": "function",
+   "cause": "hidden attribute injected after attribute deduplication",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Unsupported path-effect metadata can erase valid fallback artwork.",
+   "where": "packages/svg/src/sceneMetaEffect.ts:32 (effectOf)",
+   "severity": "low",
+   "scenario": "Open a group containing a visible path and effect metadata for roughen with depends-on=\"[]\". The reader accepts the effect despite its missing source. Reopen treats the empty dependency list as fully resolved, drops the visible path, and inserts an effect that cannot derive any geometry.",
+   "fix": [
+    "packages/svg/src/draftSpecs.ts"
+   ],
+   "size": "function",
+   "cause": "source arity never checked before replacing fallback paths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An effect that uses another live effect as its source reopens flattened.",
+   "where": "packages/svg/src/unpack.ts:138 (svgNodesToKitDrafts)",
+   "severity": "medium",
+   "scenario": "Save a roughen effect over a shape and a zigzag over the roughened result. Both live effects are saved as identified groups. During reopen only mark drafts are indexed as possible sources, so the zigzag cannot link to the roughen result and becomes static paths.",
+   "fix": [
+    "packages/svg/src/draftSceneMeta.ts",
+    "packages/svg/src/draftSpecs.ts"
+   ],
+   "size": "design",
+   "cause": "effect groups are excluded from dependency resolution",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Animation base lengths are read in different units from the static shape.",
+   "where": "packages/svg/src/underlyingValue.ts:24 (underlyingValueOf)",
+   "severity": "medium",
+   "scenario": "In a 200-unit viewport, a rectangle has width=\"50%\" and animates width to 150 with no from value. The shape lowers its initial width to 100, but the animation reader gets the raw \"50%\" and rejects it as a numeric base, dropping the animation.",
+   "fix": [
+    "packages/svg/src/smil.ts",
+    "packages/svg/src/smilValues.ts"
+   ],
+   "size": "function",
+   "cause": "animation reads cascaded syntax before length resolution",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Finite animation repeats expand without a key budget.",
+   "where": "packages/svg/src/smil.ts:162 (laidOut)",
+   "severity": "high",
+   "scenario": "Import an SVG with frequent short animation cycles meant to run for many hours, such as a 100ms cycle repeated over a full day. The importer allocates keys for every pass synchronously before returning, which can make the UI stall or run out of memory. The timeline already supports repeating tracks.",
+   "size": "design",
+   "cause": "finite repeats are eagerly unrolled",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Same-type transform animations share the last animation's additive mode.",
+   "where": "packages/svg/src/smilShapes.ts:55 (stackOf)",
+   "severity": "medium",
+   "scenario": "A translated rect first runs a replacing translate animation, then an additive translate animation. The stack retains only the latter entry for translate, so even the first animation adds to the authored translation instead of replacing it.",
+   "fix": [
+    "packages/svg/src/smil.ts",
+    "packages/svg/src/smilBinder.ts",
+    "packages/svg/src/smilTransforms.ts"
+   ],
+   "size": "design",
+   "cause": "transform stack keyed by function type instead of animation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "An invalid selector in an ordinary comma-separated selector list fails to invalidate the entire rule.",
+   "where": "packages/svg/src/stylesheet.ts:169 (parseRuleList)",
+   "severity": "low",
+   "scenario": "A style rule uses rect, :unknown-pseudo { fill: red }. A browser discards the whole ordinary selector list. The importer makes rect an independent rule, so the rectangle turns red.",
+   "fix": [
+    "packages/svg/src/cascade.ts"
+   ],
+   "size": "function",
+   "cause": "ordinary selector lists are split before validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A stroke-only trim exports with the original untrimmed framing.",
+   "where": "packages/svg/src/serialize.ts:61 (serializeSvg)",
+   "severity": "medium",
+   "scenario": "A 1000-unit unfilled line trimmed to its final 10 units is written as that short segment, but the automatic viewBox still spans the full 1000 units because it measures the supplied tree. The trimmed ink should fill the same framing as an equivalent short line exported directly.",
+   "size": "function",
+   "cause": "bounds measured before trim lowering",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "SMIL samples can draw shapes with a negative radius.",
+   "where": "packages/svg/src/smilGeometry.ts:75 (createGeometryTargets)",
+   "severity": "medium",
+   "scenario": "A circle animates from r=\"10\" to r=\"-10\". The binder passes -10 to the ellipse builder, making a visible radius-10 shape again. A nonpositive radius should disable the shape, as on static import.",
+   "size": "function",
+   "cause": "animated lowering skips the static size guard",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "SVG opacity animations use the initial value when opacity explicitly specifies inherit.",
+   "where": "packages/svg/src/underlyingValue.ts:21 (underlyingValueOf)",
+   "severity": "medium",
+   "scenario": "A rect with opacity=\"inherit\" under a group with opacity=\"0.4\" animates only to=\"0.8\". Explicit inherit should start the rect's own opacity at 0.4. The lookup stops after the rect because opacity does not inherit by default, so its track starts at 1.",
+   "size": "function",
+   "cause": "explicit inheritance treated as default inheritance",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Stylesheet parsing rewrites delimiter-like text inside strings.",
+   "where": "packages/svg/src/stylesheet.ts:92 (parseStylesheet)",
+   "severity": "low",
+   "scenario": "A rule uses [id=\"a<!--b\"] to select an element whose XML ID attribute contains the escaped less-than character. The global cleanup rewrites the selector string before parsing, and the rule no longer selects that element.",
+   "size": "function",
+   "cause": "global delimiter stripping ignores token boundaries",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Live SVG warming misses the font face used to place text on its first baseline.",
+   "where": "packages/svg/src/warm.ts:31 (svgNeeds)",
+   "severity": "medium",
+   "scenario": "A live text node names a lazily loaded font and has no runs, shrink-to-fit, or textLayout callback. warmSvg omits the font. serializeSvg then asks halfLeadingFor for its metrics and omits the baseline adjustment when the face is cold, so the same text moves after an unrelated operation loads the font.",
+   "size": "function",
+   "cause": "dependency collection omits live baseline metrics",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Reading the page background ignores opacity on the marked path.",
+   "where": "packages/svg/src/sceneMetaPages.ts:64 (svgDocumentBackground)",
+   "severity": "low",
+   "scenario": "A document's background path has opaque red fill and opacity=\"0.25\", such as after editing its layer opacity in an SVG editor. Reopen reads opaque red, because only fill opacity is folded into the document color.",
+   "size": "function",
+   "cause": "element opacity omitted",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The automatic viewBox can crop a non-scaling stroke when a group scales its geometry down.",
+   "where": "packages/svg/src/serializeBounds.ts:30 (svgBoundsOf)",
+   "severity": "medium",
+   "scenario": "A path with a 10-pixel non-scaling stroke is inside a group with scale(0.1), and output width equals the resulting viewBox width. The bounds walk scales the stroke expansion by 0.1 along with the path. The emitted stroke still extends five pixels on each side, leaving ink outside the document.",
+   "size": "function",
+   "cause": "screen stroke expansion computed before group transform",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A truncated discrete animation can throw when its first key falls after its end.",
+   "where": "packages/svg/src/smil.ts:169 (laidOut)",
+   "severity": "medium",
+   "scenario": "A discrete display animation specifies dur=\"1s\", end=\"0.1s\", values=\"inline;none\" and keyTimes=\"0.2;0.5\". The time validation lets these keys through, then the partial-pass lookup finds no key and dereferences undefined. Import should reject the invalid keyTimes with a warning.",
+   "size": "function",
+   "cause": "first key not validated before partial sampling",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A SMIL opacity animation of an inherited fill derives its static factor from the wrong node.",
+   "where": "packages/svg/src/smilShapes.ts:86 (animatedFromOf)",
+   "severity": "medium",
+   "scenario": "A group sets fill-opacity=\"0.5\" and a child animates its inherited fill-opacity from 0.5 to 1. The animation uses 0.5 as its base, but animatedFromOf records 1 from the child's undeclared opacity. The fade lens therefore retains the inherited 0.5 in the supposedly unfaded paint, and the terminal value paints only at half strength.",
+   "fix": [
+    "packages/svg/src/underlyingValue.ts"
+   ],
+   "size": "function",
+   "cause": "own value used where computed value is required",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Additive by-only SMIL animations apply the base value twice.",
+   "where": "packages/svg/src/smil.ts:218 (trackOf)",
+   "severity": "medium",
+   "scenario": "A rectangle at x=\"20\" has an animate of x with by=\"10\" and additive=\"sum\". The pass starts as [20,30] and the importer adds 20 again, moving it from 40 to 50. The intended endpoints are 20 and 30.",
+   "size": "function",
+   "cause": "by-only values mixed with their underlying value twice",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "SMIL accepts non-finite numbers as animation samples.",
+   "where": "packages/svg/src/smilValues.ts:32 (number)",
+   "severity": "low",
+   "scenario": "A values list for circle radius contains \"10;1e999\". The regex accepts the second item and Number returns Infinity, which flows through to path generation. The animation should be rejected as containing an unreadable radius.",
+   "size": "line",
+   "cause": "numeric syntax checked without testing finiteness",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A decorated stylesheet containing a CDATA terminator makes the serialized SVG malformed.",
+   "where": "packages/svg/src/serialize.ts:95 (serializeSvg)",
+   "severity": "low",
+   "scenario": "The supplied style includes a quoted selector attribute value containing \"]]>\". The serializer escapes ampersands and less-than signs, but writes the forbidden sequence directly in XML character data, making the whole SVG fail to parse.",
+   "size": "line",
+   "cause": "incomplete XML text escaping",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The automatic viewBox ignores clipping imposed by ancestors.",
+   "where": "packages/svg/src/serializeBounds.ts:20 (svgBoundsOf)",
+   "severity": "medium",
+   "scenario": "A 1,000-unit-wide path clipped by its group to a 100-unit-wide rectangle gives the exported document a 1,000-unit-wide viewBox. The visible 100-unit region should determine the automatic framing.",
+   "size": "function",
+   "cause": "group clips ignored by bounds walk",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The automatic viewBox can crop text converted to outlines.",
+   "where": "packages/svg/src/serialize.ts:61 (serializeSvg)",
+   "severity": "medium",
+   "scenario": "Export an outlined text node whose unwrapped line extends past its declared box. The exported path follows the entire line, but auto framing reads only the original text box width and crops the overflow.",
+   "size": "line",
+   "cause": "bounds calculated before text-to-path conversion",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Imported marker registrations survive disposal of their scenes.",
+   "where": "packages/svg/src/unpack.ts:132 (svgNodesToKitDrafts)",
+   "severity": "medium",
+   "scenario": "A long-lived editor imports and closes many SVGs with distinct custom arrowhead paths. Each path stays in the global marker registry after the corresponding scene is closed. The draft converter drops the disposer, so even imports that draft no retained nodes can keep new marker entries forever.",
+   "fix": [
+    "packages/svg/src/unpackFiles.ts"
+   ],
+   "size": "design",
+   "cause": "global marker registrations have no import or scene lifetime owner",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Paced SMIL animations incorrectly honor keyTimes.",
+   "where": "packages/svg/src/smil.ts:130 (passKeys)",
+   "severity": "medium",
+   "scenario": "An animation moving x through 0, 10 and 100 with calcMode=\"paced\" and keyTimes=\"0;0.5;1\" hits 10 halfway through. At constant speed it should hit 10 one tenth of the way through.",
+   "size": "function",
+   "cause": "explicit keyTimes bypass distance-based timing",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A hidden symbol instance is discarded even when hidden content is kept.",
+   "where": "packages/svg/src/use.ts:56 (parseUse)",
+   "severity": "low",
+   "scenario": "Open an SVG with keepHidden enabled and a visible use instance whose referenced symbol has display=\"none\". The symbol's instance is dropped completely. Keeping hidden content should preserve the instance with its hidden flag, as it does for a use instance referencing a hidden group.",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "symbol special case bypasses the keepHidden path",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Decoration can rename the element ID that associates SVG content with its animations.",
+   "where": "packages/svg/src/serialize.ts:166 (nodeXml)",
+   "severity": "medium",
+   "scenario": "A caller decorates a node of id=\"shape\" with an attrsOf result containing id=\"other\". The serializer silently writes id=\"other\", leaving existing references to shape unresolved and potentially duplicating another node's id.",
+   "size": "function",
+   "cause": "decoration can replace the reserved id",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Seating arrowheads shifts the coordinates of the shaft's bounds-relative paint.",
+   "where": "packages/svg/src/seatedHeads.ts:57 (withSeatedHeads)",
+   "severity": "medium",
+   "scenario": "Serialize a path with a seated end marker and a stroke gradient with units=\"bounds\". The stroke is emitted on a shortened path with the same objectBoundingBox gradient, so the gradient ends at the shaft's cut instead of at its authored end. Trimmed strokes already resolve bounds-relative gradients against the uncut path for the same reason.",
+   "size": "function",
+   "cause": "shortened shaft reuses the original bounding-box paint",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Animating a group's fill opacity incorrectly fades descendant images.",
+   "where": "packages/svg/src/smilFades.ts:53 (faded)",
+   "severity": "medium",
+   "scenario": "Animate fill-opacity on a group containing both a path and an image. The binder gives both leaves the animated fill factor, and faded writes that factor into image.opacity. SVG fill-opacity changes the path's fill and leaves the image's pixels alone.",
+   "size": "function",
+   "cause": "image opacity takes the fill-channel multiplier",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Animating a group's stroke width skips translucent children that inherit it.",
+   "where": "packages/svg/src/smilBinder.ts:142 (own)",
+   "severity": "medium",
+   "scenario": "A group sets stroke=\"black\" and stroke-width=\"2\" and animates stroke-width to 10. Its child path has opacity=\"0.5\" and inherits the stroke in SVG. The import copies the stroke into the child to bake in its extra opacity. The binder updates the group alone, leaving the child's stroke width fixed at 2.",
+   "fix": [
+    "packages/svg/src/smilShapes.ts"
+   ],
+   "size": "design",
+   "cause": "stroke length targets skip inherited reach",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "SMIL rejects compact transform values that static SVG accepts.",
+   "where": "packages/svg/src/smilValues.ts:83 (transformValue)",
+   "severity": "low",
+   "scenario": "An animateTransform translate value of \"10-5\" specifies x=10 and y=-5 in the same SVG number syntax accepted by the static transform parser. The SMIL reader splits only on commas and whitespace and refuses the value. Animated points use the same split and reject compact signed coordinate pairs.",
+   "fix": [
+    "packages/svg/src/smilGeometry.ts",
+    "packages/svg/src/transform.ts"
+   ],
+   "size": "function",
+   "cause": "animation number lists use a different tokenizer from static SVG",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Region export renders a derived mark's stored path when its derivation is missing.",
+   "where": "packages/svg/src/sceneSvgWalk.ts:170 (sceneSvgNodes)",
+   "severity": "medium",
+   "scenario": "A derived mark keeps an authored path in data but currently derives no output, for example after losing a source. The canvas's derived painter returns no draw commands. In an export without marks.effect, the null derivation falls through to ordinary leaf painting and can emit the stored path.",
+   "size": "line",
+   "cause": "absent derivation output and ordinary authored geometry share the fallback",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "The automatic viewBox crops visible text stroke extending beyond the text box.",
+   "where": "packages/svg/src/serializeBounds.ts:31 (svgBoundsOf)",
+   "severity": "medium",
+   "scenario": "Serialize live text with a thick outline and a box fitted to the glyphs. The viewBox uses the text box alone, so the portion of the outline outside the box is clipped despite serializeSvg promising to include strokes.",
+   "size": "function",
+   "cause": "ink expansion runs only for path nodes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/svg/src/serialize.ts"
+   ]
+  },
+  {
+   "id": "D60",
+   "claim": "Initial blank lines lose the font's half-leading in live SVG text.",
+   "where": "packages/svg/src/tspanLines.ts:47 (linesXml)",
+   "severity": "low",
+   "scenario": "Export live text starting with a newline and with known font metrics yielding nonzero half-leading. The first painted character belongs to a tspan with its own dy. That child dy supersedes the root text's dy, so the line moves by the blank-line pitch alone and starts above where the font metrics place it.",
+   "fix": [
+    "packages/svg/src/serializeText.ts"
+   ],
+   "size": "function",
+   "cause": "the first emitted tspan replaces the root dy when it opens after blank lines",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Sampling a non-numeric SMIL track between discrete keys can throw.",
+   "where": "packages/svg/src/smil.ts:228 (trackOf)",
+   "severity": "medium",
+   "scenario": "Parse a timed animation of visibility with a positive span, bind the resulting string-valued track through the provided custom target hook, and sample between two keys. SMIL sets step easing but no value interpolator. The sampled-track code cannot derive numeric axes for a string and throws between keys.",
+   "fix": [
+    "packages/svg/src/smilBinder.ts"
+   ],
+   "size": "function",
+   "cause": "step easing supplied without a discrete value interpolator",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A malformed points list draws coordinates beyond the first error.",
+   "where": "packages/svg/src/shapes.ts:103 (parsePoints)",
+   "severity": "low",
+   "scenario": "A polygon declares points=\"0,0 10,0 bad 10,10 0,10\". The importer draws the full rectangle because it extracts every numeric match and skips the invalid word. Parsing should stop at the malformed part rather than constructing valid segments across it.",
+   "size": "function",
+   "cause": "number extraction skips malformed separators and content",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Converting a stroke to an outline shifts its bounds-relative gradient stops.",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:116 (strokeOutlineXml)",
+   "severity": "medium",
+   "scenario": "Serialize a rect with a wide outer stroke and a gradient in bounds units. The generated outline has a larger bounding box than the rect, and the same gradient reference now resolves against that larger box. Painting the stroke should keep the gradient aligned to the authored path bounds.",
+   "fix": [
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "the replacement geometry changes the gradient's reference box",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Animated zero-width rectangles can remain visible as stroked lines.",
+   "where": "packages/svg/src/smilGeometry.ts:85 (createGeometryTargets)",
+   "severity": "medium",
+   "scenario": "Animate a stroked rectangle's width from 10 to 0. The animation lowers the zero-width rectangle as a degenerate path and keeps its stroke, whereas the static SVG lowering treats a rectangle with that width as having no visible geometry.",
+   "size": "function",
+   "cause": "animated geometry bypasses the static size check",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Dotted element IDs can be mistaken for transform track names.",
+   "where": "packages/svg/src/smilBinder.ts:129 (svgClipBinder)",
+   "severity": "medium",
+   "scenario": "Animate opacity on a shape id=\"logo.transform.highlight\". The target name logo.transform.highlight.opacity is parsed as a transform of logo and never reaches the fade target for the actual id.",
+   "size": "function",
+   "cause": "substring dispatch before validating transform suffix",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A solid stroke stays dashed after its dash animation ends.",
+   "where": "packages/svg/src/smilValues.ts:40 (smilValue)",
+   "severity": "medium",
+   "scenario": "Animate stroke-dasharray from \"4 4\" to \"8 8\" on a solid stroke with default fill=\"remove\". The initial dasharray is \"none\", which the list reader rejects, so no return key is emitted and the stroke remains dashed.",
+   "fix": [
+    "packages/svg/src/smil.ts",
+    "packages/svg/src/smilPaints.ts"
+   ],
+   "size": "function",
+   "cause": "valid none value absent from list representation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A restarted text line with inherited x is read as a baseline shift.",
+   "where": "packages/svg/src/tspanLines.ts:124 (LineTracker.startsLine)",
+   "severity": "medium",
+   "scenario": "Use <text x=\"10 10\" y=\"20\">A<tspan y=\"40\">B</tspan></text>. B inherits its x position from the parent list and starts at the next baseline, but the tracker rejects the line break because the tspan itself has no x attribute.",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "line detection checks attribute ownership instead of glyph position",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Delayed finite SMIL tracks show their first key before begin.",
+   "where": "packages/svg/src/smil.ts:286 (readSmil)",
+   "severity": "medium",
+   "scenario": "A circle starts at r=\"5\" and has an animate from=\"10\" to=\"20\" begin=\"2s\" dur=\"1s\". The finite track has no window or earlier base key, so the sampler holds its first value of 10 from clip start instead of leaving the radius at 5 until 2 seconds.",
+   "size": "function",
+   "cause": "finite tracks omit the inactive interval",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A to-only transform animation is discarded even when its static transform has the same type.",
+   "where": "packages/svg/src/smil.ts:204 (trackOf)",
+   "severity": "medium",
+   "scenario": "Use a rectangle with transform=\"translate(20 0)\" and animateTransform type=\"translate\" to=\"40 0\" dur=\"1s\". The parser supplies null as the underlying value and passValues rejects the animation instead of interpolating the translation.",
+   "size": "function",
+   "cause": "transform animations never read an underlying value",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A zero starting fill opacity discards the color's separate alpha.",
+   "where": "packages/svg/src/smilFades.ts:87 (createFadeTargets)",
+   "severity": "medium",
+   "scenario": "Animate fill-opacity from 0 to 1 on a rectangle whose fill is rgba(255,0,0,.25). Import has already multiplied the two channels, and the binder assumes opaque color whenever the starting fill-opacity is zero. At the end the rectangle is fully opaque instead of staying at .25.",
+   "fix": [
+    "packages/svg/src/readPaint.ts",
+    "packages/svg/src/draftFades.ts"
+   ],
+   "size": "design",
+   "cause": "independent color alpha is lost before fade reconstruction",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Trailing hard line breaks disappear when text is reopened.",
+   "where": "packages/svg/src/tspanLines.ts:189 (joinLines)",
+   "severity": "medium",
+   "scenario": "Serialize a text node containing \"Notes\\n\\n\". The writer encodes its trailing breaks on an empty tspan, but when the reader joins lines it only emits pending breaks before another run. The reopened text loses its two trailing newlines.",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "pending break count discarded at end of runs",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "SMIL keys reject percentage opacity values.",
+   "where": "packages/svg/src/smilValues.ts:33 (number)",
+   "severity": "medium",
+   "scenario": "Animate opacity with values=\"0%;100%\" on a shape. SVG accepts percentage opacity, but the numeric SMIL reader treats both endpoints as unreadable and drops the animation.",
+   "fix": [
+    "packages/svg/src/smil.ts"
+   ],
+   "size": "function",
+   "cause": "generic numeric parser ignores opacity percentage syntax",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Transform stacks include animations that never entered the clip.",
+   "where": "packages/svg/src/smilShapes.ts:49 (stackOf)",
+   "severity": "medium",
+   "scenario": "Give one rect a valid additive animateTransform translate and a later non-additive translate with only begin=\"click\". The second is omitted from the clip because the event clock is unsupported, but its stack entry replaces the accepted entry for translate. Playback incorrectly replaces the rect’s static transform.",
+   "fix": [
+    "packages/svg/src/smil.ts"
+   ],
+   "size": "function",
+   "cause": "binder stack built from raw DOM rather than accepted tracks",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A painted text fallback can select a different font family from the canvas default.",
+   "where": "packages/svg/src/serializeText.ts:55 (textXml)",
+   "severity": "medium",
+   "scenario": "Export live text with no fontFamily, as for a newly constructed text node with the kit’s sans-serif default. SVG receives no font-family and can render in its default serif face, even when the intended sans-serif is available. The effective default family should be stated.",
+   "size": "line",
+   "cause": "serializer uses only explicit font family",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Animating stroke width drops non-scaling stroke behavior.",
+   "where": "packages/svg/src/smilPaints.ts:47 (strokeNumberLens)",
+   "severity": "medium",
+   "scenario": "Animate stroke-width on a path with vector-effect=\"non-scaling-stroke\". Import stores the static width as { px }, but the lens divides the object by scale when reading and writes a plain world-unit number. The sampled stroke can change size with viewport zoom.",
+   "fix": [
+    "packages/svg/src/smilBinder.ts"
+   ],
+   "size": "function",
+   "cause": "stroke lens assumes width is always a world-unit number",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A zero-scale transform cannot animate to a visible transform.",
+   "where": "packages/svg/src/smilTransforms.ts:79 (changeOf)",
+   "severity": "medium",
+   "scenario": "Animate scale from 0 to 1 on a rect with transform=\"scale(0)\". Parsing bakes the singular static matrix into the path, and the transform binder needs its inverse to move the leaf. No sample can produce a visible rectangle, although the replacing transform is nonsingular over most of the animation.",
+   "fix": [
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/smilShapes.ts"
+   ],
+   "size": "design",
+   "cause": "transform animation requires inversion of baked static transform",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Escaped brackets in attribute selectors corrupt specificity.",
+   "where": "packages/svg/src/specificity.ts:53 (specificity)",
+   "severity": "low",
+   "scenario": "Use [data-name=a\\]b] → scanning stops at the escaped bracket and counts b as a type selector, giving an attribute-only selector excess precedence.",
+   "size": "line",
+   "cause": "attribute scan ignores escapes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Transform animation commits overwrite edits made after binding.",
+   "where": "packages/svg/src/smilTransforms.ts:156 (createTransformTargets)",
+   "severity": "medium",
+   "scenario": "Resolve a translate target, resize its node, then commit a translation → the new pose restores the width and height captured when the target was resolved.",
+   "fix": [
+    "packages/svg/src/smilReach.ts"
+   ],
+   "size": "design",
+   "cause": "binding-time pose used for every commit",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Explicit blank lines vanish when serialized pitch rounds to zero.",
+   "where": "packages/svg/src/tspanLines.ts:124 (startsLine)",
+   "severity": "low",
+   "scenario": "Round-trip text with two leading blank lines and a pitch small enough to serialize as dy=\"0\" → data-weasel-lines=\"2\" is ignored and the breaks disappear.",
+   "size": "line",
+   "cause": "position check precedes explicit line count",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Transform parsing accepts a trailing comma.",
+   "where": "packages/svg/src/transform.ts:37 (parseTransform)",
+   "severity": "low",
+   "scenario": "Parse transform=\"scale(2),\" → the function absorbs the final comma and scales the geometry even though the transform list ends with a separator and should be ignored.",
+   "size": "function",
+   "cause": "optional separator consumed by last function",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "lines": 5052,
+ "firstArea": "svg.part3"
+}
