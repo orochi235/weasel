@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A recent-colors store picks up what another tab saved while nothing on this page was showing its list, as soon as something subscribes again.
+A recent-colors store shows what another tab saved while nothing on this page watched it, once something subscribes again.
 
 <!-- entry: fix -->

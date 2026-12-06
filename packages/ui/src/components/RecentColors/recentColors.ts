@@ -1,4 +1,4 @@
-import { createEmitter, sameList } from '@weasel-js/registry';
+import { createEmitter, createPart, sameList } from '@weasel-js/registry';
 import { toHex8 } from '@weasel-js/paint';
 import { pageLocalStorage } from '@weasel-js/react';
 
@@ -79,14 +79,10 @@ function read(storage: RecentColorsStorage, key: string, limit: number): string[
 
 /** The page's stores on one storage and key: a write bumps `version`, and every subscribed store re-reads. */
 interface Peers { version: number; live: Set<() => void> }
-const peersByStorage = new WeakMap<RecentColorsStorage, Map<string, Peers>>();
+const peersByKeyOf = createPart((_storage: RecentColorsStorage) => new Map<string, Peers>());
 
 function peersFor(storage: RecentColorsStorage, key: string): Peers {
-  let byKey = peersByStorage.get(storage);
-  if (!byKey) {
-    byKey = new Map();
-    peersByStorage.set(storage, byKey);
-  }
+  const byKey = peersByKeyOf(storage);
   let peers = byKey.get(key);
   if (!peers) {
     peers = { version: 0, live: new Set() };

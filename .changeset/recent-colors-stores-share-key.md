@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-Two recent-colors stores on one storage and key, such as two default `RecentColorsProvider`s on a page, keep each other's colors: each records onto what is stored, and the other follows its writes.
+Recent-colors stores sharing one storage and key, such as two default `RecentColorsProvider`s, no longer drop each other's colors. Each records onto what is stored, and the others follow its writes.
 
 <!-- entry: fix -->

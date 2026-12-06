@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-An arrow, Home, or End key pressed during a `ResizeHandle` drag moves the pane without committing; the drag goes on from that size, and the release commits the size the pane shows.
+A key pressed during a `ResizeHandle` drag moves the pane without committing, and the release commits the size shown. The drag goes on from the size the key set.
 
 <!-- entry: fix -->
