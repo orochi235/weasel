@@ -159,13 +159,19 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
       let widths: VertexWidth[] | null = null;
       let preview: { pose: unknown; data: unknown } | null = null;
       let last: { p: Point; alt: boolean } | null = null;
-      env.setFocus(focusOf(grip.target, grip.path, grip.widths, { edge: edgeOf(grip, grip.start[grip.side]), at: grip.at }));
+      // The focus this drag last showed: one replaced or cleared meanwhile, as deactivation clears it, stays so.
+      let shown: GirthFocus | null = null;
+      const show = (next: GirthFocus) => {
+        shown = next;
+        env.setFocus(next);
+      };
+      show(focusOf(grip.target, grip.path, grip.widths, { edge: edgeOf(grip, grip.start[grip.side]), at: grip.at }));
       const follow = (p: Point, alt: boolean) => {
         last = { p, alt };
         const next = widthsAt(grip, press, p, alt, read());
         widths = next.widths;
         preview = storedWith(grip, widths);
-        env.setFocus(focusOf(grip.target, grip.path, widths, { edge: edgeOf(grip, next.moved), at: grip.at }));
+        show(focusOf(grip.target, grip.path, widths, { edge: edgeOf(grip, next.moved), at: grip.at }));
       };
       return {
         kind: GIRTH_DRAG_ID,
@@ -180,7 +186,7 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
           widths = null;
           preview = null;
           if (reason === 'cancel' || done === null) {
-            env.setFocus(restingFocus(grip.target));
+            if (env.focus() === shown) env.setFocus(restingFocus(grip.target));
             return;
           }
           commit(deps, grip, done);

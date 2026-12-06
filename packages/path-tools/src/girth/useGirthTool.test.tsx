@@ -135,6 +135,13 @@ describe('useGirthTool', () => {
     expect(countPathAnchors(t.data().path!)).toBe(2);
   });
 
+  it('leaves the marks a tool switch cleared when the drag it interrupts cancels', () => {
+    const t = setup();
+    // The tool deactivates before the dispatcher cancels its drags.
+    t.drag([[100, 2], [100, 10]], { reason: 'cancel', peek: () => t.tool.current.onDeactivate?.() });
+    expect(t.marks()).toEqual([]);
+  });
+
   it('passes over a press away from any edge', () => {
     const t = setup();
     t.drag([[50, 40], [50, 60]]);
