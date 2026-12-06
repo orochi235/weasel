@@ -21,8 +21,13 @@
   display: flex;
   align-items: center;
   gap: var(--wzl-space-2);
-  padding-inline: var(--wzl-space-3);
-  padding-inline-start: calc(var(--wzl-space-3) + var(--depth, 0) * var(--wzl-space-6));
+  --timeline-label-end: var(--wzl-space-3);
+  padding-inline-end: var(--timeline-label-end);
+  /* Capped so padding never outgrows the column, which would widen it past `.gutter` at depth. */
+  padding-inline-start: min(
+    calc(var(--wzl-space-3) + var(--depth, 0) * var(--wzl-space-6)),
+    calc(var(--wzl-timeline-label-w, 120px) - var(--timeline-label-end))
+  );
   font-size: var(--wzl-font-size);
   color: var(--wzl-fg);
   overflow: hidden;
@@ -121,7 +126,7 @@
 /* A graph lane's value labels hang off the track's start edge into the label
    column, so the lane's own label ellipsizes before it reaches them. */
 .lane[data-graph='true'] .laneLabel {
-  padding-inline-end: calc(var(--wzl-space-3) + var(--wzl-timeline-value-axis-w, 32px));
+  --timeline-label-end: calc(var(--wzl-space-3) + var(--wzl-timeline-value-axis-w, 32px));
 }
 
 .lane[data-graph='true'] .laneTrack {
