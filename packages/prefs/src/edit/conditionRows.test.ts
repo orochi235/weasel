@@ -114,6 +114,12 @@ describe('a number\'s range', () => {
     expect(clauseChoices(count, ['atLeast'], 0)).toEqual(comparisonsFor(count));
   });
 
+  it('keeps each clause\'s own comparison among its choices when both say the same end', () => {
+    const both: readonly Comparison[] = ['above', 'atLeast'];
+    expect(clauseChoices(count, both, 0)).toEqual(['above', 'below', 'atMost', 'isNot']);
+    expect(clauseChoices(count, both, 1)).toEqual(['atLeast', 'below', 'atMost', 'isNot']);
+  });
+
   it('says a test with no leaf to draw it by in words', () => {
     expect(printOperators(range)).toBe('is at least 1 and is below 10');
     expect(printOperators({ path: 'mode', in: ['a', 'b'] })).toBe("is one of 'a', 'b'");

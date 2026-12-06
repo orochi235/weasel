@@ -86,7 +86,8 @@ const sideOf = (comparison: Comparison): readonly Comparison[] =>
 export function clauseChoices(leaf: PrefLeaf, clauses: readonly Comparison[], at: number): readonly Comparison[] {
   if (clauses.length === 1) return comparisonsFor(leaf);
   const taken = clauses.filter((_, i) => i !== at).flatMap(sideOf);
-  return comparisonsFor(leaf).filter((c) => c !== 'notIn' && !(leaf.kind === 'number' && c === 'is') && !taken.includes(c));
+  const own = clauses[at];
+  return comparisonsFor(leaf).filter((c) => c === own || (c !== 'notIn' && !(leaf.kind === 'number' && c === 'is') && !taken.includes(c)));
 }
 
 const optionsOf = (leaf: PrefLeaf): readonly string[] => (leaf.kind === 'enum' ? (leaf as PrefEnum).options.map((o) => o.value) : []);
