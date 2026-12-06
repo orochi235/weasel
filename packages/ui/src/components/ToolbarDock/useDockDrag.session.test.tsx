@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { ToolbarDock } from './ToolbarDock';
 import type { ToolbarLayout } from './layout';
-import { bar, bars, docks, handle, installDockGeometry, press, pt, release, setup, start } from './testing/dockHarness';
+import { bar, bars, docks, handle, installDockGeometry, press, pt, release, scroll, setup, start } from './testing/dockHarness';
 
 installDockGeometry();
 
@@ -69,5 +69,16 @@ describe('a drag when the dock stops being movable', () => {
     fireEvent.pointerMove(document, pt(250, 15));
     release([250, 15]);
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('a drag while the docks scroll', () => {
+  it('drops by where the rows are drawn now', () => {
+    const onChange = setup(start([['file', 'view'], ['shape']]));
+    press(handle('File'), [50, 15], [[60, 15]]);
+    scroll.y = 100;
+    fireEvent.pointerMove(document, pt(150, -55));
+    release([150, -55]);
+    expect(onChange.mock.calls[0]![0].docks.top).toEqual([['view'], ['shape', 'file']]);
   });
 });

@@ -2,7 +2,7 @@ import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 import { startThresholdDrag, swallowNextClick, type ThresholdDragHandle } from '@weasel-js/routing';
 import { deepEqual } from '@weasel-js/registry';
 import { movedLayout, spreadTarget, type DockDropMark, type DockPoint } from './dockDrop';
-import { grabBar, measureEmpties, tearStep, type DockGrab } from './dockTear';
+import { grabBar, measureEmpties, scrolledBy, tearStep, type DockGrab } from './dockTear';
 import { canEnter, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 import type { DockDragView } from './useDockDrag';
 
@@ -38,12 +38,14 @@ export function startBarDrag(session: BarDragSession, e: ReactPointerEvent<HTMLE
   const torn = { now: false };
   let grab: DockGrab | null = null;
 
+  // The boxes are measured once, at the press, so a pointer is moved back by however far the docks have scrolled since.
   const stepAt = (g: DockGrab, p: DockPoint) => {
     if (g.empties === null) {
-      const drawn = measureEmpties(root);
+      const drawn = measureEmpties(root, g);
       if (drawn.length) g.empties = drawn;
     }
-    const step = tearStep(g, bar, press, p, torn, now.current.docks);
+    const by = scrolledBy(root, g);
+    const step = tearStep(g, bar, press, { clientX: p.clientX - by.x, clientY: p.clientY - by.y }, torn, now.current.docks);
     const was = now.current.layout;
     const next = step.drop ? movedLayout(was, bar.id, spreadTarget(was, bar.id, step.drop.target, g.drawn)) : step.float && movedLayout(was, bar.id, { float: step.float });
     return { next, mark: next && step.drop ? step.drop.mark : null, float: step.float };

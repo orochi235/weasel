@@ -32,6 +32,8 @@ export interface DockGrab {
   from: FloatPlace;
   size: { w: number; h: number };
   container: { w: number; h: number };
+  /** Where the dock's root was on screen at the press; every box above is measured as it stood then. */
+  origin: { x: number; y: number };
 }
 
 /** Where a drag would put a bar now: a slot in a dock, a floating place, both for a floating bar over a dock, or neither. */
@@ -66,6 +68,7 @@ export function grabBar(root: HTMLElement, layer: HTMLElement, docks: readonly D
   const orientation = floating?.orientation ?? (row?.vertical ? 'vertical' : 'horizontal');
   const r = barElement(root, bar.id)?.getBoundingClientRect();
   const l = layer.getBoundingClientRect();
+  const o = root.getBoundingClientRect();
   const drawn = drawnBars(root);
   const emptyDocks = docks.filter((d) => canEnter(bar, d) && !dockRows(layout, d.id)?.some((row) => row.some((id) => drawn.has(id)))).map((d) => d.id);
   return {
@@ -77,14 +80,22 @@ export function grabBar(root: HTMLElement, layer: HTMLElement, docks: readonly D
     from: floatHere(root, layer, bar.id, orientation),
     size: { w: r?.width ?? 0, h: r?.height ?? 0 },
     container: { w: l.width, h: l.height },
+    origin: { x: o.left, y: o.top },
   };
 }
 
-/** The strips under `root` that mark empty docks. */
-export function measureEmpties(root: HTMLElement): EmptyBox[] {
+/** How far the dock's root has moved on screen since `grab` measured it, as when a pane round the dock scrolls. */
+export function scrolledBy(root: HTMLElement, grab: DockGrab): { x: number; y: number } {
+  const r = root.getBoundingClientRect();
+  return { x: r.left - grab.origin.x, y: r.top - grab.origin.y };
+}
+
+/** The strips under `root` that mark empty docks, as they would have stood at `grab`'s press. */
+export function measureEmpties(root: HTMLElement, grab: DockGrab): EmptyBox[] {
+  const by = scrolledBy(root, grab);
   return ownElements(root, `[${DOCK_EMPTY}]`).map((el) => {
     const { left, top, right, bottom } = el.getBoundingClientRect();
-    return { id: el.getAttribute(DOCK_EMPTY)!, left, top, right, bottom };
+    return { id: el.getAttribute(DOCK_EMPTY)!, left: left - by.x, top: top - by.y, right: right - by.x, bottom: bottom - by.y };
   });
 }
 
