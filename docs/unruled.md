@@ -4896,3 +4896,8 @@ Calls the lanes made without a ruling:
   open, as before. A confirmation before Play was the alternative. `RecordingHost.restore` may return the put-back.
 - 2026-12-06 (the fixer's call): a recording that began under a tool this build lacks plays under the tool now
   active, with a console warning, rather than being refused.
+## Audit scour fix 284 (2026-12-06): Button
+
+- 2026-12-06 (the fixer's call): a pressed `link` Button stays inline text in its accent and shows its held state as
+  a 2px underline, the thickness a hovered link already takes, rather than the boxed pressed surface and bevel.
+  A different color or weight for a held link was the alternative.
