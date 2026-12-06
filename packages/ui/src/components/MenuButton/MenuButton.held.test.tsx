@@ -70,3 +70,12 @@ describe("a framed MenuButton's padding", () => {
     expect(css).not.toMatch(/padding: 0 var\(--wzl-space-3\) 0 var\(--wzl-space-5\)/);
   });
 });
+
+describe('a bare current MenuButton', () => {
+  it('lets its label follow the trigger, hover color included, rather than the current label color', () => {
+    render(<MenuButton bare current label="Sine wave" items={ITEMS} />);
+    expect(screen.getByRole('button', { name: /Sine wave/ })).toHaveClass(s.bare!);
+    expect(css).toContain('.trigger[data-current]:not(.bare) .label {');
+    expect(css).not.toContain('.trigger[data-current] .label {');
+  });
+});
