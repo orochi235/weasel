@@ -3,7 +3,7 @@
  * Several curves on one plot take `LayeredCurveEditor` and `FunctionLayer`.
  */
 import {
-  useCallback, useMemo, useState,
+  useCallback, useMemo, useRef, useState,
   type CSSProperties,
   type ReactNode,
 } from 'react';
@@ -99,11 +99,17 @@ export function CurveEditor(props: CurveEditorProps) {
   const idle = useMemo<FunctionLayerState>(() => ({ points: value, activeIndex: null }), [value]);
   const layerState = held ?? idle;
   const layerStateRef = useLatest(layerState);
+  // The points last offered to `onInput`, and those drawn when they were: until the editor draws again, the
+  // offered points are what the consumer holds, though its update may not have rendered yet.
+  const offered = useRef<{ points: readonly ControlPoint[]; drawn: readonly ControlPoint[] } | null>(null);
 
   const handleLayerChange = useCallback((next: FunctionLayerState) => {
-    const prevPoints = layerStateRef.current.points;
+    const drawn = layerStateRef.current.points;
+    const holds = offered.current?.drawn === drawn ? offered.current.points : drawn;
     setHeld(next.activeIndex === null ? null : next);
-    if (next.points !== prevPoints) onInput?.(next.points as ControlPoint[]);
+    if (next.points === holds) return;
+    offered.current = { points: next.points, drawn };
+    onInput?.(next.points as ControlPoint[]);
   }, [onInput, layerStateRef]);
 
   const handleLayerCommit = useCallback((next: FunctionLayerState, prev: FunctionLayerState) => {
