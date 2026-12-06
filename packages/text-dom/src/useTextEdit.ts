@@ -8,7 +8,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
 import {
-  effectiveRangeStyle, resolveTextStyle, type RangeStyle, type ResolvedTextStyle, type RunStylePatch, type TextStyle,
+  effectiveRangeStyle, resolveTextStyle,
+  type RangeRuns, type RangeStyle, type ResolvedTextStyle, type RunStylePatch, type TextStyle,
 } from '@weasel-js/text';
 import { armedOver, usePendingStyle } from './armedStyle';
 import { openEditOverlay, type EditedFrame } from './editOverlay';
@@ -46,7 +47,7 @@ export function useTextEdit(
   const draftRef = useRef<EditDraft | null>(null);
   const { pendingStyle, pendingRef, pendingAtRef, armPending, dropPending, pendingAt } = usePendingStyle();
   const historyRef = useRef<OverlayHistory | null>(null);
-  const { selection, rangeStyle, selectionRef, publishRange, syncSelection, clearSelection } =
+  const { selection, rangeStyle, rangeRuns, selectionRef, publishRange, syncSelection, clearSelection } =
     usePublishedRange(overlayRef, pendingAtRef, dropPending, editingIdRef, inheritedOf);
 
   const { takeCarry, stashCarry } = useEditCarry({
@@ -139,7 +140,7 @@ export function useTextEdit(
   return {
     editingId, startEdit, cancelEdit, commitEdit: commit, isEditing, nodeStyle,
     selection, rangeStyle, pendingStyle, applyStyleToSelection, toggleStyle,
-    effectiveStyle: shownStyle(opts, editingId, nodeStyle, rangeStyle, pendingStyle),
+    effectiveStyle: shownStyle(opts, editingId, nodeStyle, rangeStyle, pendingStyle, rangeRuns),
   };
 }
 
@@ -164,12 +165,14 @@ function shownStyle(
   nodeStyle: TextStyle | null,
   rangeStyle: RangeStyle | null,
   pendingStyle: RunStylePatch,
+  rangeRuns: RangeRuns | undefined,
 ): RangeStyle | null {
   if (editingId === null) return null;
   return effectiveRangeStyle(
     armedOver(rangeStyle ?? {}, pendingStyle),
     nodeStyle ?? opts.getStyle(editingId),
     opts.getPaint?.(editingId),
+    rangeRuns,
   );
 }
 

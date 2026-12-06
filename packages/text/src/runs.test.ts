@@ -254,3 +254,38 @@ describe('markdownToRuns with a marker nothing closes', () => {
     expect(markdownToRuns('***x*** y *')).toEqual([{ text: 'x', bold: true, italic: true }, { text: ' y *' }]);
   });
 });
+
+describe('markdownToRuns on a long delimiter run', () => {
+  it('scans the run once, so a pasted divider of asterisks reads at once', () => {
+    const t = performance.now();
+    // Every `***` pair closes; the `**` left over turns bold on with nothing to close it.
+    expect(markdownToRuns('*'.repeat(200_000))).toEqual([{ text: '**' }]);
+    expect(performance.now() - t).toBeLessThan(2000);
+  });
+});
+
+describe('markdownToRuns with an unmatched marker before balanced ones', () => {
+  it('reads the unmatched opener as text, keeping the later pair', () => {
+    expect(markdownToRuns('*intro ***bold italic***')).toEqual([
+      { text: '*intro ' },
+      { text: 'bold italic', bold: true, italic: true },
+    ]);
+  });
+
+  it('reads many later pairs in one pass', () => {
+    const input = `*start ${'***word '.repeat(20_000)}`;
+    const t = performance.now();
+    const runs = markdownToRuns(input);
+    expect(performance.now() - t).toBeLessThan(2000);
+    expect(runs[0]).toEqual({ text: '*start ' });
+    expect(runs[1]).toEqual({ text: 'word ', bold: true, italic: true });
+  });
+});
+
+describe('runsToMarkdown over a surrogate pair runs split', () => {
+  it('writes the pair whole, styled by the run holding its high surrogate', () => {
+    expect(runsToMarkdown([{ text: '\uD83D', bold: true }, { text: '\uDE00' }])).toBe('**\u{1F600}**');
+    expect(runsToMarkdown([{ text: 'a\uD83D' }, { text: '', italic: true }, { text: '\uDE00b', bold: true }]))
+      .toBe('a\u{1F600}**b**');
+  });
+});

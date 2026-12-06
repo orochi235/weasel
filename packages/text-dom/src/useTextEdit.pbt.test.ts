@@ -72,12 +72,19 @@ function toggleSees(m: Model): RangeStyle {
   return { ...Object.fromEntries(FLAGS.map((f) => [f, false])), ...style } as RangeStyle;
 }
 
+/** Whether every selected character renders bold on a node of weight 400. */
+function selectionRendersBold(m: Model): boolean {
+  const slice = m.units.slice(m.sel.start, m.sel.end);
+  return slice.length > 0 && slice.every(({ style }) =>
+    style.fontWeight !== undefined ? isBoldWeight(style.fontWeight) : style.bold === true);
+}
+
 /** The patch a shortcut writes, read off a node of weight 400 with no flags of its own. */
-function patchFor(seen: RangeStyle, toggle: StyleToggle): RunStylePatch {
+function patchFor(m: Model, seen: RangeStyle, toggle: StyleToggle): RunStylePatch {
   if (toggle === 'super' || toggle === 'sub') return { script: seen.script === toggle ? undefined : toggle };
   if (toggle === 'bold') {
     const w = seen.fontWeight;
-    const on = w === MIXED ? false : w !== undefined ? isBoldWeight(w) : seen.bold === true;
+    const on = w === MIXED ? selectionRendersBold(m) : w !== undefined ? isBoldWeight(w) : seen.bold === true;
     return { bold: !on };
   }
   if (toggle === 'italic') return { italic: seen.italic === true ? undefined : true };
@@ -95,7 +102,12 @@ function applyPatch(m: Model, patch: RunStylePatch): void {
     m.armed = sameStyle(armed, caret) ? null : armed;
     return;
   }
-  m.units = m.units.map((u, i) => (i >= start && i < end ? { ch: u.ch, style: patched(u.style, patch) } : u));
+  // Bold off keeps a regular weight a character already has.
+  const unbolding = patch.bold === false && !('fontWeight' in patch);
+  const patchOf = (style: RunStylePatch): RunStylePatch =>
+    unbolding && style.fontWeight !== undefined && !isBoldWeight(style.fontWeight)
+      ? { ...patch, fontWeight: style.fontWeight } : patch;
+  m.units = m.units.map((u, i) => (i >= start && i < end ? { ch: u.ch, style: patched(u.style, patchOf(u.style)) } : u));
 }
 
 function check(m: Model, r: Real): void {
@@ -154,7 +166,7 @@ class Toggle implements fc.AsyncCommand<Model, Real> {
   constructor(readonly toggle: Exclude<StyleToggle, 'overline'>) {}
   check(): boolean { return true; }
   async run(m: Model, r: Real): Promise<void> {
-    const patch = patchFor(toggleSees(m), this.toggle);
+    const patch = patchFor(m, toggleSees(m), this.toggle);
     const { key, shift } = KEYS[this.toggle];
     act(() => { pressKey(r.overlay, key, { meta: true, shift }); });
     applyPatch(m, patch);

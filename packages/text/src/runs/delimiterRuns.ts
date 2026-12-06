@@ -40,6 +40,18 @@ export function toggle(on: Set<RunFlag>, flags: Iterable<RunFlag>): void {
   }
 }
 
+const FLAG_ORDER: readonly RunFlag[] = ['bold', 'italic', 'underline', 'strikethrough', 'overline'];
+
+/** `flags` as a bit mask, a flag listed twice toggling twice as `toggle` does. */
+export function maskOf(flags: Iterable<RunFlag>): number {
+  let m = 0;
+  for (const f of flags) m ^= 1 << FLAG_ORDER.indexOf(f);
+  return m;
+}
+
+/** The flags in bit mask `m`. */
+export const flagsOfMask = (m: number): Set<RunFlag> => new Set(FLAG_ORDER.filter((_, i) => (m >> i) & 1));
+
 /** The flags a run of `count` of one delimiter toggles, read as the reader reads it; `null` when some of it
  *  is left over as text. */
 function readRun(markers: readonly RunMarker[], count: number): Set<RunFlag> | null {
@@ -51,6 +63,27 @@ function readRun(markers: readonly RunMarker[], count: number): Set<RunFlag> | n
     count -= m.repeat;
   }
   return on;
+}
+
+/**
+ * Each reading a run of one delimiter can have, as a flag mask, with the fewest delimiters that read so. A run
+ * longer than twice the longest marker reads as one shorter by twice that, so those lengths cover every reading;
+ * each is read from the shorter one its longest marker leaves, once.
+ */
+function runReadings(markers: readonly RunMarker[]): Map<number, number> {
+  const masks = markers.map((m) => maskOf(m.flags));
+  const longest = markers[0]?.repeat ?? 0;
+  const reading: (number | null)[] = [0];
+  const out = new Map<number, number>();
+  let m = markers.length;
+  for (let count = 1; count <= longest * 2; count++) {
+    while (m > 0 && markers[m - 1]!.repeat <= count) m--;
+    const rest = m < markers.length ? reading[count - markers[m]!.repeat]! : null;
+    const read = rest === null ? null : rest ^ masks[m]!;
+    reading.push(read);
+    if (read !== null && !out.has(read)) out.set(read, count);
+  }
+  return out;
 }
 
 const key = (flags: ReadonlySet<RunFlag>): string => [...flags].sort().join('+');
@@ -71,45 +104,37 @@ export function readDelimiters(text: string, byDelimiter: ReadonlyMap<string, re
   return on;
 }
 
-/** Most delimiter runs one change is spelled with, when the obvious spelling misreads. */
-const MAX_RUNS = 6;
-
 /**
  * Every set of flags a change written in delimiters alone can toggle, each with
  * its shortest spelling: runs of one delimiter after another, no two in a row
- * on the same one, since those fuse into one.
+ * on the same one, since those fuse into one. A shortest-first search over what
+ * a spelling has toggled and the delimiter it ends on, of which there are few.
  */
 export function toggleSpellings(byDelimiter: ReadonlyMap<string, readonly RunMarker[]>): Map<string, { flags: Set<RunFlag>; text: string }> {
-  const words: { delimiter: string; text: string; flags: Set<RunFlag> }[] = [];
+  const words: { delimiter: string; text: string; mask: number }[] = [];
   for (const [delimiter, markers] of byDelimiter) {
-    const longest = markers[0]?.repeat ?? 0;
-    for (let count = 1; count <= longest * 2; count++) {
-      const flags = readRun(markers, count);
-      if (flags && flags.size > 0) words.push({ delimiter, text: delimiter.repeat(count), flags });
+    for (const [mask, count] of runReadings(markers)) words.push({ delimiter, text: delimiter.repeat(count), mask });
+  }
+  type State = { mask: number; last: string; text: string };
+  const best = new Map<string, State>([['0|', { mask: 0, last: '', text: '' }]]);
+  const done = new Set<string>();
+  const found = new Map<string, { flags: Set<RunFlag>; text: string }>();
+  for (;;) {
+    let at: [string, State] | undefined;
+    for (const e of best) if (!done.has(e[0]) && (!at || e[1].text.length < at[1].text.length)) at = e;
+    if (!at) return found;
+    const [id, state] = at;
+    done.add(id);
+    const flags = flagsOfMask(state.mask);
+    if (!found.has(key(flags))) found.set(key(flags), { flags, text: state.text });
+    for (const w of words) {
+      if (w.delimiter === state.last) continue;
+      const next = { mask: state.mask ^ w.mask, last: w.delimiter, text: state.text + w.text };
+      const nextId = `${next.mask}|${next.last}`;
+      const had = best.get(nextId);
+      if (!had || next.text.length < had.text.length) best.set(nextId, next);
     }
   }
-  const found = new Map<string, { flags: Set<RunFlag>; text: string }>([['', { flags: new Set(), text: '' }]]);
-  const seen = new Set<string>(['|']);
-  let layer = [{ flags: new Set<RunFlag>(), text: '', last: '' }];
-  for (let depth = 0; depth < MAX_RUNS && layer.length > 0; depth++) {
-    const next: typeof layer = [];
-    for (const state of layer) {
-      for (const w of words) {
-        if (w.delimiter === state.last) continue;
-        const flags = new Set(state.flags);
-        toggle(flags, w.flags);
-        const k = key(flags);
-        const text = state.text + w.text;
-        const had = found.get(k);
-        if (!had || text.length < had.text.length) found.set(k, { flags, text });
-        if (seen.has(`${k}|${w.delimiter}`)) continue;
-        seen.add(`${k}|${w.delimiter}`);
-        next.push({ flags, text, last: w.delimiter });
-      }
-    }
-    layer = next;
-  }
-  return found;
 }
 
 /** The flags `from` and `to` differ by. */
@@ -146,8 +171,6 @@ export function fittedMarkdown(
         const missing = [...want].filter((f) => !flags.has(f)).length;
         const cost = at.cost + (extra * 64 + missing) * texts[i]!.length;
         const k = key(flags);
-        // Only flags some spelling toggles at once can be closed after the last run.
-        if (!spelled.has(k)) continue;
         const had = next.get(k);
         if (!had || cost < had.cost || (cost === had.cost && s.text.length < had.text.length)) {
           next.set(k, { cost, flags, from, text: s.text });
@@ -159,7 +182,8 @@ export function fittedMarkdown(
   });
   let k = '';
   let least = Infinity;
-  for (const [at, step] of layer) if (step.cost < least) { least = step.cost; k = at; }
+  // Only flags some spelling toggles at once can be closed after the last run; none worn always can be.
+  for (const [at, step] of layer) if (spelled.has(at) && step.cost < least) { least = step.cost; k = at; }
   let out = spelled.get(k)!.text;
   for (let i = steps.length - 1; i >= 0; i--) {
     const step = steps[i]!.get(k)!;
