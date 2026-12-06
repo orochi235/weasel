@@ -23,12 +23,12 @@ const COLLAPSIBLE = /^\s|\s$|\s\s|[\n\t\r]/;
 export const collapses = (el: Element, text = el.textContent ?? ''): boolean =>
   COLLAPSIBLE.test(text) && !preservesSpace(el);
 
-/** A glyph positioning list: `x`, `dx`, `y` or `dy`. */
-export function readList(el: Element, name: 'x' | 'dx' | 'y' | 'dy', onWarn: (m: string) => void): number[] {
+/** A glyph positioning list: `x`, `dx`, `y` or `dy`, an `em` in it of `fontSize` where given, else of `el`'s ancestors'. */
+export function readList(el: Element, name: 'x' | 'dx' | 'y' | 'dy', onWarn: (m: string) => void, fontSize?: number): number[] {
   const raw = el.getAttribute(name)?.trim();
   if (!raw) return [];
   const axis = name.endsWith('x') ? 'x' : 'y';
-  return raw.split(/[\s,]+/).map((v) => resolveLength(v, el, name, axis, 0, onWarn));
+  return raw.split(/[\s,]+/).map((v) => resolveLength(v, el, name, axis, 0, onWarn, fontSize));
 }
 
 /** The lists one run is placed by, and where they were written. */
@@ -179,6 +179,7 @@ function placeRun(
  * before the tspan. With no glyph before it, `dx[0]` moves where the line
  * starts: returned for the first line, whose start is the text's own `x`, and
  * reported for a later one, which the model starts at the box edge.
+ * `fontSize` is what an `em` in its lists is of, where not its ancestors' size.
  */
 export function placeTspanRun(
   tspan: Element,
@@ -187,9 +188,10 @@ export function placeTspanRun(
   style: TextStyle,
   onWarn: (m: string) => void,
   inherited: Inherited = { dx: [], raw: null },
+  fontSize?: number,
 ): number {
   // A list the text's `x` list was merged with is already in `inherited`.
-  const own = inherited.merged ? [] : readList(tspan, 'dx', onWarn);
+  const own = inherited.merged ? [] : readList(tspan, 'dx', onWarn, fontSize);
   const borrows = own.length < inherited.dx.length;
   // Name the text in a message about a list that is all the text's.
   const theirs = borrows && own.length === 0;
@@ -197,7 +199,7 @@ export function placeTspanRun(
     el: tspan,
     tag: theirs ? 'text' : tagOf(tspan),
     dx: borrows ? [...own, ...inherited.dx.slice(own.length)] : own,
-    x: inherited.merged ? [] : readList(tspan, 'x', onWarn),
+    x: inherited.merged ? [] : readList(tspan, 'x', onWarn, fontSize),
     raw: { dx: theirs ? inherited.raw : tspan.getAttribute('dx'), x: tspan.getAttribute('x') },
   }, run, lines, style, onWarn);
 }
@@ -313,8 +315,10 @@ export class TextShifts {
     pieces: readonly Piece[] = [], style: TextStyle = {}, opens: readonly boolean[] = [],
   ) {
     this.raw = text.getAttribute('dx');
-    const dx = readList(text, 'dx', onWarn);
-    const x = readList(text, 'x', onWarn);
+    // The text's own size, which a `<use>` may set where its ancestors do not.
+    const fontSize = style.fontSize === undefined ? undefined : resolveScreenLength(style.fontSize, 1);
+    const dx = readList(text, 'dx', onWarn, fontSize);
+    const x = readList(text, 'x', onWarn, fontSize);
     const collapsible = collapses(text);
     if (collapsible && dx.slice(1).some((v) => v !== 0)) {
       onWarn(`<text dx="${this.raw}"> is read only to its first value: its text has white space SVG collapses, which moves the glyphs the list names`);

@@ -81,8 +81,9 @@ export class LineTracker {
   /** Whether the text opens with blank lines it states, below the text's `y`. */
   private keepsTop = false;
 
-  constructor(text: Element, private readonly onWarn: (message: string) => void) {
-    this.at = this.lineY = readFirstLength(text, 'y', 0, onWarn);
+  /** `fontSize` is the text's, which an `em` in its `y` is of. */
+  constructor(text: Element, private readonly onWarn: (message: string) => void, fontSize?: number) {
+    this.at = this.lineY = readFirstLength(text, 'y', 0, onWarn, fontSize);
   }
 
   /** The current line's baseline, in user units. */

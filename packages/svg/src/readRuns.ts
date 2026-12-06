@@ -49,7 +49,7 @@ export function readRuns(
 ): { runs: StyledRun[]; lead: number } {
   const runLines: StyledRun[][] = [[]];
   const fontSize = resolveScreenLength(textStyle.fontSize ?? 16, 1);
-  const moves = new TextMoves(el, onWarn);
+  const moves = new TextMoves(el, onWarn, fontSize);
   const turns = new TextTurns(el, onWarn);
   const turn = (text: string, own?: readonly number[]): void =>
     turnRuns(runLines[runLines.length - 1], turns.take(glyphCount(text), own));
@@ -60,7 +60,7 @@ export function readRuns(
   if (holdsOnlyText(el) && (el.hasAttribute('dx') || el.hasAttribute('x'))) {
     const t = el.textContent ?? '';
     if (t) {
-      lead = placeTspanRun(el, { text: t, ...inheritedShift }, runLines, textStyle, onWarn);
+      lead = placeTspanRun(el, { text: t, ...inheritedShift }, runLines, textStyle, onWarn, undefined, fontSize);
       raise(t, NO_MOVES, moves.take(glyphCount(t)), false);
       turn(t);
     }
@@ -83,7 +83,7 @@ export function readRuns(
       const flat = child.nodeType === 1 ? (child as Element) : undefined;
       return t ? [{ tspan: null, run: { text: t, ...inheritedShift }, hidden: hiddenFlat(leafStyle, flat) }] : [];
     }).map(({ tspan, run, hidden }) => ({ tspan, run: hidden ? unpainted(run) : run }));
-    const shifts = new TextShifts(el, onWarn, pieces, textStyle, lineOpenings(el, pieces));
+    const shifts = new TextShifts(el, onWarn, pieces, textStyle, lineOpenings(el, pieces, fontSize));
     for (const { tspan: sp, run } of pieces) {
       if (!sp) {
         lead += shifts.place(run, runLines, textStyle);
@@ -114,10 +114,10 @@ function unpainted(run: StyledRun): StyledRun {
 
 /** For each of `pieces`, whether it opens a line, as `readRuns` walking them
  *  in order will find: its `x` list has to be read before that walk. */
-function lineOpenings(el: Element, pieces: readonly Piece[]): boolean[] {
+function lineOpenings(el: Element, pieces: readonly Piece[], fontSize: number): boolean[] {
   const quiet = (): void => {};
-  const tracker = new LineTracker(el, quiet);
-  const moves = new TextMoves(el, quiet);
+  const tracker = new LineTracker(el, quiet, fontSize);
+  const moves = new TextMoves(el, quiet, fontSize);
   let afterText = false;
   return pieces.map(({ tspan, run }) => {
     const glyphs = Array.from(run.text);
