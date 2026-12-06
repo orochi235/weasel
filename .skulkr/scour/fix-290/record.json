@@ -1,0 +1,251 @@
+{
+ "run": 290,
+ "area": "ui.components.ToolbarDock",
+ "commit": "69438d0ccf3eb2bce204c3307d741900e6cf2496",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T19:47:11.338Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "69438d0ccf3eb2bce204c3307d741900e6cf2496",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/ToolbarDock.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/useDockDrag.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/dockTear.ts",
+      "packages/ui/src/components/ToolbarDock/useDockDrag.ts",
+      "packages/ui/src/components/ToolbarDock/ToolbarDock.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/ToolbarDock.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/useDockDrag.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/ToolbarDock.tsx",
+      "packages/ui/src/components/ToolbarDock/useDockDrag.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/dockTear.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/useDockDrag.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/useDockDrag.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/useDockDrag.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/useDockDrag.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/useDockDrag.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/dockDrop.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/dockDrop.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/layout.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolbarDock/layout.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 7211b8d198 (guided)",
+     "sha": "7211b8d198"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 5c2ab057be (guided)",
+     "sha": "5c2ab057be"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 8140834d76 (guided)",
+     "sha": "8140834d76"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 804f6124b3 (guided)",
+     "sha": "804f6124b3"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed f05ab1e39a (guided)",
+     "sha": "f05ab1e39a"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 43f1af7f9d (guided)",
+     "sha": "43f1af7f9d"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed bb0a573bd0 (guided)",
+     "sha": "bb0a573bd0"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 5b7aef1807 (guided)",
+     "sha": "5b7aef1807"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed cddd6de4a0 (guided)",
+     "sha": "cddd6de4a0"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 5b7aef1807 (guided)",
+     "sha": "5b7aef1807"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 8d99228b02 (guided)",
+     "sha": "8d99228b02"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 4807c423d4 (guided)",
+     "sha": "4807c423d4"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed b6ae4d4cb3 (guided)",
+     "sha": "b6ae4d4cb3"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 50fe9d98d5 (guided)",
+     "sha": "50fe9d98d5"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 879613bd40 (guided)",
+     "sha": "879613bd40"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 73b129d644 (guided)",
+     "sha": "73b129d644"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour290-ui.components.ToolbarDock-b1",
+   "verify": {
+    "ok": true,
+    "files": 34,
+    "testFiles": {
+     "failed": 0,
+     "passed": 151,
+     "total": 151
+    },
+    "gui": true,
+    "tip": "e9b586e7b8529b9584e1bb1bec582efb9c6d8747"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 30.468283333333332,
+   "guided": true
+  }
+ ]
+}
