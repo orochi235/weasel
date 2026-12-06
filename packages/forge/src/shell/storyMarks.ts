@@ -1,7 +1,7 @@
 import type { AnnotationsCapability, CaptureSource, ContentWindow } from '@weasel-js/labkit';
 import { cssRulesOf, sheetsOf } from '../frame/cssVarUse';
 import { scanCssVars } from '../frame/cssVars';
-import { keepCanvases, keepFormState } from './captureLive';
+import { keepCanvases, keepFormState, LIVE_STATE_CSS, liveCss } from './captureLive';
 import type { StoryHosts } from './storyHosts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -53,7 +53,8 @@ export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: '
     .join('');
   const style = doc.createElement('style');
   style.textContent = [
-    documentCss(doc),
+    liveCss(documentCss(doc)),
+    LIVE_STATE_CSS,
     `[data-fg-capture]{${tokens}}`,
     `[data-fg-capture] > .fg-story{width:${w}px;height:${h}px}`,
   ].join('\n');

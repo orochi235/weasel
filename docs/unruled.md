@@ -4838,3 +4838,9 @@ Calls the lanes made without a ruling:
   along its left edge, since the plot only hangs outside labels off its physical left and that edge meets the lanes'
   scrollport there, not the label column. Teaching the plot to hang them off its right edge, into the column the lane
   reserves, was the alternative; it needs a new placement on `Plot2D`'s ticks.
+## Audit scour fix 248 (2026-12-06): forge's story shell
+
+- 2026-12-06 (the fixer's call): a story capture draws a mixed checkbox the story leaves to the platform's look as a
+  stand-in, a box in the checkbox's accent color (the platform's accent where it sets none) with a short bar across
+  it, since no markup asks for the platform's own mixed checkbox. The story's own `:indeterminate` rules apply over it.
+  Leaving it as the plain checked or unchecked box markup would draw was the alternative.
