@@ -105,3 +105,18 @@ describe('constraintApplies', () => {
     expect(r.unsatisfied).toEqual([0, 1, 2]);
   });
 });
+
+describe('a point array with a missing slot', () => {
+  const sparse = (): ConstraintPoint[] => {
+    const points: ConstraintPoint[] = [];
+    points[1] = P(10, 0);
+    return points;
+  };
+  const coincident: PathConstraint = { kind: 'coincident', anchors: [0, 1] };
+
+  it('reports a constraint naming the missing anchor as one that cannot apply', () => {
+    expect(constraintApplies(coincident, sparse())).toBe(false);
+    expect(unsatisfiedConstraints(sparse(), [coincident])).toEqual([0]);
+    expect(solveConstraints(sparse(), [coincident]).unsatisfied).toEqual([0]);
+  });
+});

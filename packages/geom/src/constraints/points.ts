@@ -33,9 +33,8 @@ const finite = (h: { x: number; y: number } | undefined) => !h || (Number.isFini
 export function constraintApplies(c: PathConstraint, points: readonly ConstraintPoint[]): boolean {
   if (!constraintFits(c, points.length)) return false;
   if (c.kind === 'length' && !(Number.isFinite(c.length) && c.length >= 0)) return false;
-  if (!constraintAnchors(c).every((i) => finite(points[i]) && finite(points[i].inHandle) && finite(points[i].outHandle))) {
-    return false;
-  }
+  const placed = (p: ConstraintPoint | undefined) => !!p && finite(p) && finite(p.inHandle) && finite(p.outHandle);
+  if (!constraintAnchors(c).every((i) => placed(points[i]))) return false;
   if (c.kind !== 'tangent') return true;
   const a = points[c.anchor];
   return !!a.inHandle && !!a.outHandle;
