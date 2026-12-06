@@ -64,4 +64,15 @@ describe('createBindings.componentOf', () => {
     });
     expect(await bindings.componentOf(entry('/demo.stories.ts', 'Controls/Buttons', 'DemoButton'))).toBe('/button.ts#Button');
   });
+  it("resolves a compound component's member through the owner's own assignment, not a same-named import", async () => {
+    const bindings = bindingsOver({
+      '/panel.ts': 'export function Panel() { return null; }\n',
+      '/tabs.ts':
+        "import { Panel } from './panel';\nfunction Root() { return null; }\nfunction Body() { return null; }\nexport const Tabs = Object.assign(Root, { Panel: Body });\n",
+      '/menu.ts': "import { Item } from './panel';\nexport function Menu() { return null; }\nfunction Entry() { return null; }\nMenu.Item = Entry;\n",
+      '/tabs.stories.ts': "import { Tabs } from './tabs';\nimport { Menu } from './menu';\n",
+    });
+    expect(await bindings.componentOf(entry('/tabs.stories.ts', 'Layout/Tabs', 'Tabs.Panel'))).toBe('/tabs.ts#Body');
+    expect(await bindings.componentOf(entry('/tabs.stories.ts', 'Layout/Menu', 'Menu.Item'))).toBe('/menu.ts#Entry');
+  });
 });

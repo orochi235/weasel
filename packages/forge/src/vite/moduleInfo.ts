@@ -20,6 +20,8 @@ export interface ModuleInfo {
   refs: Map<string, Set<string>>;
   /** `const a = b`: each top-level const bound to nothing but another name, to that name. */
   aliases: Map<string, string>;
+  /** Per top-level binding, the members `Object.assign(x, { a: b })` or `x.a = b` give it, to the names they are. */
+  members: Map<string, Map<string, string>>;
 }
 
 /** What `code`, the source of `file`, imports, exports and declares at its top level. */
@@ -33,6 +35,18 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
   /** `const { a: b } = ns`: each name destructured off a top-level identifier, which may be a namespace import. */
   const picked: { local: string; from: string; imported: string }[] = [];
   const declare = (name: string, node: t.Node | null | undefined) => refs.set(name, node ? freeNames(node) : new Set());
+  const members = new Map<string, Map<string, string>>();
+  /** Records the members `expr` assigns, to its target and to `owner`, the binding `expr` is the value of. */
+  const assign = (expr: t.Node | null | undefined, owner?: string) => {
+    const found = expr ? assignedMembers(expr) : null;
+    if (!found) return;
+    for (const name of new Set([found.target, owner])) {
+      if (!name) continue;
+      const held = members.get(name) ?? new Map<string, string>();
+      for (const [member, local] of found.members) held.set(member, local);
+      members.set(name, held);
+    }
+  };
 
   const declareStatement = (decl: t.Node | null | undefined): string[] => {
     if (!decl) return [];
@@ -47,6 +61,7 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
         return decl.declarations.flatMap((d) => {
           if (d.id.type === 'Identifier') {
             declare(d.id.name, d.init);
+            assign(d.init, d.id.name);
             const target = decl.kind === 'const' && d.init ? bareName(d.init) : null;
             if (target) aliases.set(d.id.name, target);
             return [d.id.name];
@@ -107,10 +122,16 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
         else if (decl.type === 'Identifier') {
           exports.set('default', { kind: 'local', local: decl.name });
           break;
-        } else declare(DEFAULT_LOCAL, decl);
+        } else {
+          declare(DEFAULT_LOCAL, decl);
+          assign(decl, DEFAULT_LOCAL);
+        }
         exports.set('default', { kind: 'local', local: named ?? DEFAULT_LOCAL });
         break;
       }
+      case 'ExpressionStatement':
+        assign(stmt.expression);
+        break;
       default:
         declareStatement(stmt);
     }
@@ -120,8 +141,47 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
     const ns = imports.get(from);
     if (ns?.imported === '*' && !imports.has(local)) imports.set(local, { spec: ns.spec, imported });
   }
-  return { imports, exports, stars, refs, aliases };
+  return { imports, exports, stars, refs, aliases, members };
 }
+
+/**
+ * The binding `expr` gives members, and each member to the name it is: `Object.assign(x, { a: b, c })` or `x.a = b`.
+ * Null for anything else; a member whose value is not a bare name is left out.
+ */
+function assignedMembers(expr: t.Node): { target: string | null; members: [string, string][] } | null {
+  if (expr.type === 'AssignmentExpression') {
+    const { left, right, operator } = expr;
+    if (operator !== '=' || left.type !== 'MemberExpression' || left.object.type !== 'Identifier') return null;
+    const key = left.property;
+    const member = key.type === 'Identifier' && !left.computed ? key.name : key.type === 'StringLiteral' ? key.value : null;
+    const local = bareName(right);
+    return member !== null && local ? { target: left.object.name, members: [[member, local]] } : null;
+  }
+  if (expr.type !== 'CallExpression' || !isObjectAssign(expr.callee)) return null;
+  const [target, ...sources] = expr.arguments;
+  if (!target || target.type === 'SpreadElement' || target.type === 'ArgumentPlaceholder') return null;
+  const found: [string, string][] = [];
+  for (const source of sources) {
+    if (source.type !== 'ObjectExpression') continue;
+    for (const p of source.properties) {
+      if (p.type !== 'ObjectProperty' || !isExpression(p.value)) continue;
+      const member = keyName(p);
+      const local = bareName(p.value);
+      if (member !== null && local) found.push([member, local]);
+    }
+  }
+  return { target: bareName(target), members: found };
+}
+
+const isObjectAssign = (callee: t.Node): boolean =>
+  callee.type === 'MemberExpression' &&
+  !callee.computed &&
+  callee.object.type === 'Identifier' &&
+  callee.object.name === 'Object' &&
+  callee.property.type === 'Identifier' &&
+  callee.property.name === 'assign';
+
+const isExpression = (node: t.Node): node is t.Expression => !node.type.endsWith('Pattern') && node.type !== 'RestElement';
 
 /** The name `expr` is, through parentheses and type-only wrappers, or null when it is anything else. */
 function bareName(expr: t.Expression): string | null {

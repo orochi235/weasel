@@ -99,17 +99,25 @@ export function createBindings(
     return target ? declaring(target, imp.imported, depth, seen) : null;
   };
 
+  /** The binding `local`, a top-level name in `file`, stands for: through its const aliases and imports. */
+  const localKey = async (file: string, mod: ModuleInfo, local: string): Promise<Key | null> => {
+    const name = unaliased(mod, local);
+    const imp = mod.imports.get(name);
+    if (imp) return importKey(file, imp);
+    return mod.refs.has(name) ? keyOf(file, name) : null;
+  };
+
   /**
-   * `member` of the object `owner` declares, as the top-level binding of that name in `owner`'s file, which is how
-   * `Object.assign(Root, { Panel })` and `Tabs.Panel = Panel` are written; null when the file declares none.
+   * `member` of the object `owner` declares: the binding its file assigns it, by `Object.assign(Root, { Panel: Body })`
+   * or `Tabs.Panel = Body`; else, where the file records no such member, the top-level binding of that name in
+   * `owner`'s file. Null when the file declares none.
    */
   const memberKey = async (owner: Key | null, member: string): Promise<Key | null> => {
     const file = owner && fileOfKey(owner);
     const mod = file ? info(file) : null;
-    if (!file || !mod) return null;
-    if (mod.refs.has(member)) return keyOf(file, member);
-    const imp = mod.imports.get(member);
-    return imp ? importKey(file, imp) : null;
+    if (!owner || !file || !mod) return null;
+    const assigned = mod.members.get(owner.slice(file.length + 1))?.get(member);
+    return localKey(file, mod, assigned ?? member);
   };
 
   const componentOf = async (entry: IndexEntry): Promise<Key | null> => {
