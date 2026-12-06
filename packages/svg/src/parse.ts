@@ -278,7 +278,9 @@ function parseElement(
     if (el.hasAttribute('viewBox')) {
       onWarn('nested <svg> viewBox is not modeled; its children are not rescaled');
     }
-    const own = multiply(ctm, parseTransform(el.getAttribute('transform'), onWarn));
+    const transform = parseTransform(el.getAttribute('transform'), onWarn);
+    noteTransform(el, ctm, transform);
+    const own = multiply(ctm, transform);
     const children = parseChildren(el.children, multiply(own, offset), childStyle, viewportPaintFrom(el, from, childStyle), gradients, clips, onWarn, uriToPrefix, keepHidden);
     const opacity = ownValue(el, 'opacity');
     const meta = collectElementMeta(el, uriToPrefix, onWarn);

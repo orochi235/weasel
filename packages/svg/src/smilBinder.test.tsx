@@ -204,6 +204,17 @@ describe('svgClipBinder', () => {
     expect(scene.get(idOf('b'))!.pose.x).toBeCloseTo(rest.b + 5, 5);
   });
 
+  it('moves the shapes of a nested <svg> whose transform is animated', () => {
+    const { at, scene, idOf } = play(doc(`
+      <svg id="panel" x="5">
+        <rect id="a" width="10" height="10"/>
+        <animateTransform attributeName="transform" type="translate" from="0 0" to="10 0" dur="1s"/>
+      </svg>`));
+    const rest = scene.get(idOf('a'))!.pose.x;
+    at(500);
+    expect((scene.overrides.read(idOf('a'))!.pose as RectPose).x).toBeCloseTo(rest + 5, 5);
+  });
+
   it('adds a transform onto the element\'s own, and lets a later replacing one stand alone', () => {
     const { at, scene, idOf } = play(doc(`
       <g id="g" transform="translate(5 0)">
