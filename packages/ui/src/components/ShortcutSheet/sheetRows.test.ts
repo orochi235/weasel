@@ -29,6 +29,13 @@ describe('rowMatches', () => {
     expect(rowMatches(LOUPE_2, 'Shift+L Ctrl+2', 'linux')).toBe(false);
   });
 
+  it('reads a chord as keys pressed together, never one key from each of two strokes', () => {
+    expect(rowMatches(LOUPE_2, 'Ctrl+L', 'linux')).toBe(false);
+    expect(rowMatches(LOUPE_2, '⌘L', 'macos')).toBe(false);
+    expect(rowMatches(LOUPE_2, 'Ctrl L', 'linux')).toBe(true);
+    expect(rowMatches(UNDO, 'Ctrl Z', 'linux')).toBe(true);
+  });
+
   it('finds a key by any of its spellings, not only the one drawn', () => {
     expect(rowMatches(SHEET, '?', 'linux')).toBe(true);
     expect(rowMatches(SHEET, 'Shift+?', 'linux')).toBe(true);
