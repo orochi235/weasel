@@ -1,7 +1,7 @@
 import { setOwn, isPlainObject } from '@weasel-js/registry';
 import {
-  isPrefLeaf, prefClampNumber, prefBoundedNumber, prefObjectField, prefObjectWithField, prefSectionLeaves,
-  type PrefLeaf, type PrefNumber, type PrefObject, type PrefSection,
+  isPrefLeaf, prefClampNumber, prefBoundedNumber, prefObjectField, prefObjectWithField, prefSectionLeaves, prefVariantOf,
+  type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject, type PrefSection, type PrefUnion,
 } from '@weasel-js/prefs';
 import type { PanelRecord } from './model';
 
@@ -13,12 +13,59 @@ export function leafAt(leaf: PrefLeaf, record: PanelRecord): PrefLeaf {
 /**
  * What a write of `value` stores into `record` at `leaf`: a number held to that
  * record's bounds, and an object with each field the write changed from `held`
- * held to its own. Bounds read `record`, so it reads as the record will once the
+ * held to its own, a union's as its variant's, and a list's or a map's entries the
+ * write changed each as its item. Bounds read `record`, so it reads as the record will once the
  * write is made: a field bounded by a neighbor the same write changes reads the new one.
  */
 export function boundAt(leaf: PrefLeaf, record: PanelRecord, value: unknown, held?: unknown): unknown {
-  if (leaf.kind === 'object') return objectAt(leaf as PrefObject, record, value, held);
-  return typeof value === 'number' && leaf.kind === 'number' ? prefClampNumber(leafAt(leaf, record) as PrefNumber, value) : value;
+  switch (leaf.kind) {
+    case 'object':
+      return objectAt(leaf as PrefObject, record, value, held);
+    case 'union': {
+      const variant = prefVariantOf(leaf as PrefUnion, value);
+      if (variant === undefined) return value;
+      const same = prefVariantOf(leaf as PrefUnion, held)?.[0] === variant[0];
+      return objectAt(variant[1], record, value, same ? held : undefined);
+    }
+    case 'list':
+      return listAt(leaf as PrefList, record, value, held);
+    case 'map':
+      return mapAt(leaf as PrefMap, record, value, held);
+    case 'number':
+      return typeof value === 'number' ? prefClampNumber(leafAt(leaf, record) as PrefNumber, value) : value;
+    default:
+      return value;
+  }
+}
+
+function listAt(leaf: PrefList, record: PanelRecord, value: unknown, held: unknown): unknown {
+  if (!Array.isArray(value) || leaf.item === undefined) return value;
+  const before = Array.isArray(held) ? held : undefined;
+  let out: unknown[] = value;
+  value.forEach((given: unknown, i) => {
+    const was = before?.[i];
+    if (before !== undefined && i < before.length && given === was) return;
+    const bound = boundAt(leaf.item, record, given, was);
+    if (bound === given) return;
+    if (out === value) out = [...value];
+    out[i] = bound;
+  });
+  return out;
+}
+
+function mapAt(leaf: PrefMap, record: PanelRecord, value: unknown, held: unknown): unknown {
+  if (!isPlainObject(value) || leaf.item === undefined) return value;
+  const before = isPlainObject(held) ? held : undefined;
+  let out: Record<string, unknown> = value;
+  for (const [key, given] of Object.entries(value)) {
+    const was = before === undefined ? undefined : prefObjectField(before, key);
+    if (before !== undefined && Object.hasOwn(before, key) && given === was) continue;
+    const bound = boundAt(leaf.item, record, given, was);
+    if (bound === given) continue;
+    if (out === value) out = { ...value };
+    setOwn(out, key, bound);
+  }
+  return out;
 }
 
 function objectAt(leaf: PrefObject, record: PanelRecord, value: unknown, held: unknown): unknown {
@@ -59,13 +106,40 @@ function mapSection(section: PrefSection, fn: (leaf: PrefLeaf) => PrefLeaf): Pre
  * object leaf has its fields drawn so.
  */
 export function leafAcross(leaf: PrefLeaf, records: readonly PanelRecord[]): PrefLeaf {
-  if (leaf.kind === 'object') {
-    const object = leaf as PrefObject;
-    const children = mapFields(object.children, (field) => leafAcross(field, records));
-    return children === object.children ? leaf : ({ ...object, children } as PrefLeaf);
+  switch (leaf.kind) {
+    case 'object': {
+      const object = leaf as PrefObject;
+      const children = mapFields(object.children, (field) => leafAcross(field, records));
+      return children === object.children ? leaf : ({ ...object, children } as PrefLeaf);
+    }
+    case 'union':
+      return unionAcross(leaf as PrefUnion, records);
+    case 'list':
+    case 'map': {
+      const { item } = leaf as PrefList | PrefMap;
+      const drawn = item === undefined ? item : leafAcross(item, records);
+      return drawn === item ? leaf : ({ ...leaf, item: drawn } as PrefLeaf);
+    }
+    case 'number':
+      return numberAcross(leaf as PrefNumber, records);
+    default:
+      return leaf;
   }
-  if (leaf.kind !== 'number') return leaf;
-  const { minAt, maxAt } = leaf as PrefNumber;
+}
+
+function unionAcross(leaf: PrefUnion, records: readonly PanelRecord[]): PrefLeaf {
+  let variants: PrefUnion['variants'] | undefined;
+  for (const [key, variant] of Object.entries(leaf.variants)) {
+    const drawn = leafAcross(variant, records);
+    if (drawn === variant) continue;
+    variants ??= { ...leaf.variants };
+    setOwn(variants, key, drawn);
+  }
+  return variants === undefined ? leaf : ({ ...leaf, variants } as PrefLeaf);
+}
+
+function numberAcross(leaf: PrefNumber, records: readonly PanelRecord[]): PrefLeaf {
+  const { minAt, maxAt } = leaf;
   if ((minAt === undefined && maxAt === undefined) || records.length === 0) return leaf;
   const each = records.map((record) => leafAt(leaf, record) as PrefNumber);
   const loosest = (pick: (n: PrefNumber) => number | undefined, by: (a: number, b: number) => number): number | undefined => {
@@ -77,7 +151,7 @@ export function leafAcross(leaf: PrefLeaf, records: readonly PanelRecord[]): Pre
     }
     return out;
   };
-  const { minAt: _min, maxAt: _max, min: _lo, max: _hi, ...rest } = leaf as PrefNumber;
+  const { minAt: _min, maxAt: _max, min: _lo, max: _hi, ...rest } = leaf;
   const min = loosest((n) => n.min, Math.min);
   const max = loosest((n) => n.max, Math.max);
   return { ...rest, ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }) } as PrefLeaf;

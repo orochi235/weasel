@@ -22,3 +22,35 @@ describe('boundAt', () => {
     expect(boundAt(leaf, record({ 'data.cap': 30 }), { nib: { angle: 60 } }, { nib: { angle: 10 } })).toEqual({ nib: { angle: 30 } });
   });
 });
+
+describe('boundAt and leafAcross inside unions, lists, and maps', () => {
+  const capped = num(capAt('data.capacity'));
+  const union = {
+    kind: 'union', name: 'U', description: '', default: { type: 'a', load: 0 }, tag: 'type',
+    variants: { a: object({ load: capped }), b: object({ other: num({}) }) },
+  } as unknown as PrefLeaf;
+  const at30 = record({ 'data.capacity': 30 });
+
+  it("holds a union variant's field to its record's bound", () => {
+    expect(boundAt(union, at30, { type: 'a', load: 80 }, { type: 'a', load: 10 })).toEqual({ type: 'a', load: 30 });
+    expect(boundAt(union, at30, { type: 'a', load: 80 }, { type: 'b', other: 1 })).toEqual({ type: 'a', load: 30 });
+  });
+
+  it('holds each number of a list or a map to its record, leaving the entries the write kept', () => {
+    const list = { kind: 'list', name: 'L', description: '', default: [], item: capped } as unknown as PrefLeaf;
+    expect(boundAt(list, at30, [80, 10, 50], [80, 10])).toEqual([80, 10, 30]);
+    expect(boundAt(list, at30, [80, 10])).toEqual([30, 10]);
+    const map = { kind: 'map', name: 'M', description: '', default: {}, item: capped } as unknown as PrefLeaf;
+    expect(boundAt(map, at30, { x: 80, y: 10 })).toEqual({ x: 30, y: 10 });
+  });
+
+  it("draws a union variant's field, and a list's or map's item, with the loosest bound across records", () => {
+    const records = [at30, record({ 'data.capacity': 60 })];
+    const drawn = leafAcross(union, records) as unknown as { variants: { a: { children: { load: { max: number } } } } };
+    expect(drawn.variants.a.children.load.max).toBe(60);
+    const list = { kind: 'list', name: 'L', description: '', default: [], item: capped } as unknown as PrefLeaf;
+    expect((leafAcross(list, records) as unknown as { item: { max: number } }).item.max).toBe(60);
+    const plain = { kind: 'list', name: 'L', description: '', default: [], item: num({}) } as unknown as PrefLeaf;
+    expect(leafAcross(plain, records)).toBe(plain);
+  });
+});
