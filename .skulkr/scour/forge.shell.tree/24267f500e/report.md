@@ -5,7 +5,7 @@ Repeated blind reviews of the area `forge.shell.tree` (15 files, 1345 lines) at 
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D16 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.10. `skulkr scour report forge.shell.tree` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.10. `skulkr scour report forge.shell.tree` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -36,7 +36,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       37 |       49.8 |   12.8 |    16.0% |       – |
 | all sources    | Chao2     |        14 |       50 |       13.0 |  151.7 |    75.2% |       – |
 | claude × codex | Chapman   |         – |       50 |      201.7 |  151.7 |        – |       2 |
 
