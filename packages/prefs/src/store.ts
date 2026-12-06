@@ -1,4 +1,4 @@
-import { createEmitter, getOwn } from '@weasel-js/registry';
+import { createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
@@ -6,7 +6,7 @@ import { autoRecord, isAutoRecord, recordValue } from './stamp';
 import { prefCanAuto, prefStartsAuto } from './autoReset';
 import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup } from '@weasel-js/prefs-schema';
 import { assignPrefValueAt, setOwnPrefValue, selectionWeights } from '@weasel-js/prefs-schema/internal';
-import { createSnapshots, resolveHeld, selectionAt, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
+import { createSnapshots, resolveHeld, selectionAt, unsetHeldOf, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
 import { checkPrefScopes, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
 import { prefWrites } from './storeWrites';
@@ -45,6 +45,10 @@ export interface PrefsStore<S extends PrefGroup> {
   /** Put every leaf at or under `path` back as its schema says (`prefResetOf`), storing nothing for it: auto
    *  where it says `auto.on`, else at its default. With no path, all. */
   reset(path?: string): void;
+  /** Whether every leaf at or under `path` already is as `reset` leaves it, whatever selection it is read under:
+   *  auto or pinned as its schema starts it, and pinned at exactly what holding nothing reads, every scope member
+   *  included. With no path, all. */
+  isAtReset(path?: string): boolean;
   /** Whether anything is stored for the leaf: a value it is pinned at, or a mark that it is auto where its
    *  schema starts it pinned. A mark for a leaf that does not opt into auto is read as nothing stored. */
   isSet(path: PrefPath<S>): boolean;
@@ -210,6 +214,14 @@ export function createPrefsStore<S extends PrefGroup>(
       const under = leavesUnder(leaves.keys(), path);
       if (path !== undefined && under.length === 0) console.warn(`[prefs] no leaf at or under "${path}"; ignoring the reset`);
       for (const p of under) cache.delete(p);
+    },
+    isAtReset: (path) => {
+      const now = current();
+      return leavesUnder(leaves.keys(), path).every((p) => {
+        const leaf = leaves.get(p)!;
+        const auto = now.auto.has(p);
+        return auto === prefStartsAuto(leaf) && (auto || deepEqual(now.held.get(p), unsetHeldOf(source, leaf)));
+      });
     },
     isSet: (path) => (leaves.has(path) ? !current().unset.has(path) : cache.has(path)),
     values: (read) => (read?.at ? valuesAt(source, current(), read.at) : current().tree),

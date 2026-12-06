@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AUTO } from '../autoReset';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs-schema';
+import { sourceLeafIsAtReset } from './policy';
 import { createSelectionSource } from './selectionSource';
 import { createRecordSource, createValuesSource } from './valuesSource';
 
@@ -57,6 +58,17 @@ describe('createValuesSource', () => {
     });
     source.reset(['size']);
     expect(calls).toEqual([['auto', 'size', false], ['set', 'size', 10]]);
+  });
+
+  it("judges reset by the owner's isAtReset where given, not by the value shown", () => {
+    const onReset = vi.fn();
+    const grid = (SCHEMA as unknown as { children: { view: { children: { grid: PrefLeaf } } } }).children.view.children.grid;
+    const off = createValuesSource(SCHEMA, () => ({}), () => {}, { onReset, isAtReset: (path) => path !== 'view.grid' });
+    expect(sourceLeafIsAtReset(off, 'view.grid', grid)).toBe(false);
+    off.reset(['view']);
+    expect(onReset.mock.calls).toEqual([['view.grid']]);
+    const at = createValuesSource(SCHEMA, () => ({ view: { grid: false } }), () => {}, { isAtReset: () => true });
+    expect(sourceLeafIsAtReset(at, 'view.grid', grid)).toBe(true);
   });
 
   it('ignores AUTO written at a leaf the owner says cannot be auto, as setAuto does', () => {

@@ -20,6 +20,10 @@ export interface ValuesSourceOptions {
   stateAt?: (path: string) => PrefLeafStatus;
   /** The schema the form's aliases point into, where an alias row's leaf is found. */
   over?: PrefGroup | PrefSection;
+  /** Whether the leaf at a path already is as a reset leaves it, where the owner holds more than the values show (a
+   *  store's value under a selection not shown). Default: the value shown is its default, or it is auto as it
+   *  starts. */
+  isAtReset?: (path: string) => boolean;
 }
 
 const parentOf = (values: unknown, path: string): Record<string, unknown> | undefined => {
@@ -38,7 +42,7 @@ export function createValuesSource(
   set: (path: string, value: unknown) => void,
   options: ValuesSourceOptions = {},
 ): PrefsSource {
-  const { auto, onAutoChange, canAuto, mixed, onReset, stateAt = () => FREE_LEAF_STATUS, over } = options;
+  const { auto, onAutoChange, canAuto, mixed, onReset, stateAt = () => FREE_LEAF_STATUS, over, isAtReset } = options;
   const leafAt = (path: string) => prefLeafAt(sourceRootAt(schema, over, path), path);
   const autoAt = (path: string): boolean | undefined => {
     const leaf = leafAt(path);
@@ -52,6 +56,7 @@ export function createValuesSource(
   const source: PrefsSource = {
     schema,
     ...(over ? { over } : {}),
+    ...(isAtReset ? { isAtReset } : {}),
     valueAt: (path): LeafReading => {
       const leaf = leafAt(path);
       const stored = prefValueAt(get(), path);

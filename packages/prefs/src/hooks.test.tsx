@@ -52,6 +52,21 @@ describe('usePref', () => {
 });
 
 describe('usePrefsState', () => {
+  it("hands a form the store's isAtReset, which reads a value the selection does not show", () => {
+    const schema = {
+      name: 'T',
+      children: {
+        mode: { kind: 'enum', name: 'Mode', description: '', default: 'dark', options: [{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }] },
+        size: { kind: 'number', name: 'Size', description: '', default: 4, scopes: [{ selector: 'mode' }], defaultScope: { $by: 'mode', $in: { dark: 8, light: 4 } } },
+      },
+    } satisfies PrefGroup;
+    const store = openPrefsSync(schema, { storage: createMemoryAdapter(), prefix: 'p.' });
+    const { result } = renderHook(() => usePrefsState(store));
+    expect(result.current.form.isAtReset('size')).toBe(true);
+    act(() => store.set('size', 9, { at: { mode: 'light' } }));
+    expect(result.current.form.isAtReset('size')).toBe(false);
+  });
+
   it('returns the tree, the unset paths, a setter and a reset, for PrefsForm', () => {
     const store = open();
     const { result } = renderHook(() => usePrefsState(store));

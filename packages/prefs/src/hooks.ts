@@ -84,6 +84,7 @@ export interface PrefsFormBinding<S extends PrefGroup = PrefGroup> {
   auto: ReadonlySet<string>;
   onAutoChange: (path: string, next: boolean) => void;
   onReset: (path: string) => void;
+  isAtReset: (path: string) => boolean;
   scopes: ReadonlyMap<string, PrefScope>;
   onChangeAt: (path: string, value: unknown, at: PrefSelection) => void;
 }
@@ -120,9 +121,10 @@ export function usePrefsState<S extends PrefGroup>(store: PrefsStore<S>): {
     (path: string, value: unknown, at: PrefSelection) => store.set(path as PrefPath<S>, value as never, { at }),
     [store],
   );
+  const isAtReset = useCallback((path: string) => store.isAtReset(path), [store]);
   const form = useMemo<PrefsFormBinding<S>>(
-    () => ({ schema: store.schema, values, onChange: set, auto, onAutoChange: setAuto, onReset: reset, scopes, onChangeAt: setAt }),
-    [store, values, set, auto, setAuto, reset, scopes, setAt],
+    () => ({ schema: store.schema, values, onChange: set, auto, onAutoChange: setAuto, onReset: reset, isAtReset, scopes, onChangeAt: setAt }),
+    [store, values, set, auto, setAuto, reset, isAtReset, scopes, setAt],
   );
   return { values, set, unset, auto, stored, reset, setAuto, scopes, setAt, form };
 }
