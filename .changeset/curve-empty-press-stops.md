@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A press in a curve editor's empty space that adds a point no longer reaches a `pointerdown` handler around the editor, as a press on a point already did not.
+A curve editor's empty-space press that adds a point no longer reaches a `pointerdown` handler around the editor.
 
 <!-- entry: fix -->
