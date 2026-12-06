@@ -117,5 +117,9 @@ describe('PropReader.api, past the common cases', () => {
     expect(api('gauge')?.ref?.members.map((m) => m.name)).toEqual(['width', 'height', 'focus']);
   });
 
+  it('names every target a ref accepts', () => {
+    expect(api('either')?.ref).toEqual({ type: 'HTMLInputElement | HTMLTextAreaElement', members: [] });
+  });
+
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 });

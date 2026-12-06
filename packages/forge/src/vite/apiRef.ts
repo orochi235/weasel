@@ -2,7 +2,7 @@ import type ts from 'typescript';
 import type { ApiMember, ApiRef } from '../story/api.ts';
 import { type ApiReading, docOf, filesOf } from './apiReading.ts';
 
-/** What `ref` holds: the type of `current` on the ref object it accepts, and its members but the platform's own. */
+/** What `ref` holds: the type of `current` on each ref object it accepts, and their members but the platform's own. */
 export function refOf(
   reading: ApiReading,
   prop: ts.Symbol,
@@ -10,32 +10,44 @@ export function refOf(
   define: (symbol: ts.Symbol, text: string) => void,
   defineType: (symbol: ts.Symbol) => void,
 ): ApiRef | null {
-  const { tsm, checker, at } = reading;
+  const { checker, at } = reading;
   const type = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(prop, at));
+  const targets: ApiRef[] = [];
   for (const part of type.isUnion() ? type.types : [type]) {
     const current = part.getProperty('current');
-    if (!current) continue;
-    const held = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(current, at));
-    const name = checker.typeToString(held, undefined, tsm.TypeFormatFlags.NoTruncation);
-    const named = held.aliasSymbol ?? held.getSymbol();
-    if (named) defineType(named);
-    const declared = (held.getSymbol() ?? held.aliasSymbol)?.getDeclarations() ?? [];
-    if (declared.length > 0 && declared.every((d) => reading.platform(d.getSourceFile().fileName))) {
-      return { type: name, members: [] };
-    }
-    const own = (member: ts.Symbol) => {
-      const files = filesOf(member);
-      return files.length === 0 || !files.every(reading.platform);
-    };
-    const members = checker.getPropertiesOfType(held).filter((member) => own(member) && reachable(tsm, member)).map((member) => {
-      record(member);
-      const entry = memberEntry(reading, member);
-      define(member, entry.signature);
-      return entry;
-    });
-    return { type: name, members };
+    if (current) targets.push(targetOf(reading, checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(current, at)), record, define, defineType));
   }
-  return null;
+  if (targets.length === 0) return null;
+  const members = new Map<string, ApiMember>();
+  for (const target of targets) for (const member of target.members) if (!members.has(member.name)) members.set(member.name, member);
+  return { type: [...new Set(targets.map((target) => target.type))].join(' | '), members: [...members.values()] };
+}
+
+/** One type a ref can hold, and its members but the platform's own. */
+function targetOf(
+  reading: ApiReading,
+  held: ts.Type,
+  record: (symbol: ts.Symbol) => void,
+  define: (symbol: ts.Symbol, text: string) => void,
+  defineType: (symbol: ts.Symbol) => void,
+): ApiRef {
+  const { tsm, checker } = reading;
+  const name = checker.typeToString(held, undefined, tsm.TypeFormatFlags.NoTruncation);
+  const named = held.aliasSymbol ?? held.getSymbol();
+  if (named) defineType(named);
+  const declared = (held.getSymbol() ?? held.aliasSymbol)?.getDeclarations() ?? [];
+  if (declared.length > 0 && declared.every((d) => reading.platform(d.getSourceFile().fileName))) return { type: name, members: [] };
+  const own = (member: ts.Symbol) => {
+    const files = filesOf(member);
+    return files.length === 0 || !files.every(reading.platform);
+  };
+  const members = checker.getPropertiesOfType(held).filter((member) => own(member) && reachable(tsm, member)).map((member) => {
+    record(member);
+    const entry = memberEntry(reading, member);
+    define(member, entry.signature);
+    return entry;
+  });
+  return { type: name, members };
 }
 
 function memberEntry(reading: ApiReading, member: ts.Symbol): ApiMember {
