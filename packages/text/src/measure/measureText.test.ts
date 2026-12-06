@@ -172,3 +172,14 @@ describe('measureText — a context that tracks itself', () => {
     expect(ctx.letterSpacing).toBe('2px');
   });
 });
+
+describe('measureText — textTransform', () => {
+  it('wraps and paints the transformed text, its line starts in the source', () => {
+    const style = { ...DEFAULT_TEXT_STYLE, textTransform: 'uppercase' as const };
+    // 'STRASSE HEUTE' is 130 wide where the source is 120.
+    const r = measureText(makeCtx(), 'straße heute', 125, style);
+    expect(r.lines).toEqual(['STRASSE', 'HEUTE']);
+    expect(r.spans).toEqual([[{ text: 'STRASSE', x: 0 }], [{ text: 'HEUTE', x: 0 }]]);
+    expect(r.lineStarts).toEqual([0, 7]);
+  });
+});

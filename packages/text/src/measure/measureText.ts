@@ -3,6 +3,7 @@
  * ends them, with widths from `ctx.measureText` plus tracking. A word wider
  * than `maxWidth` is emitted on its own line unbroken.
  *
+ * `lines` and `spans` hold the text as drawn, after `style.textTransform`;
  * `lineStarts` is the UTF-16 offset of each line's first character in `text`.
  * Trailing spaces and tabs hang and are not included in `lines[i]`; neither is
  * the hard break that closed it.
@@ -21,6 +22,7 @@ import type { ResolvedTextStyle } from '../textStyle';
 import { trackedClusterCount } from './graphemes';
 import { endsHyphenated, hangs, wrapLines, type HyphenWidth } from '../layout/lineBreak/wrapLines';
 import { widthWithTabs, type TabStop } from '../layout/tabStops';
+import { transformRunTexts } from '../runs/textTransform';
 
 /**
  * Advance width of `text` in world units, tracking included.
@@ -72,10 +74,13 @@ const HYPHEN = '\u2010';
 /** Wrap `text` against `maxWidth` at the break opportunities `layoutRuns` wraps at, measuring with `ctx`. */
 export function measureText(
   ctx: CanvasRenderingContext2D,
-  text: string,
+  source: string,
   maxWidth: number,
   style: ResolvedTextStyle,
 ): MeasuredText {
+  const { text, srcMap } = style.textTransform === 'none'
+    ? { text: source, srcMap: undefined }
+    : transformRunTexts([source], [style.textTransform], [style.lang])[0];
   const cps: number[] = [];
   /** UTF-16 offset of each code point, then `text.length`. */
   const at: number[] = [];
@@ -114,7 +119,10 @@ export function measureText(
     widthOf(l.start, end, (from, to, x) => row.push({ text: drawn(from, to), x }));
     spans.push(row);
   }
-  const lineStarts = wrapped.map((l) => at[l.start]);
+  const lineStarts = wrapped.map((l) => {
+    const u = at[l.start];
+    return srcMap === undefined ? u : u < text.length ? srcMap.starts[u] : srcMap.length;
+  });
   const height = lines.length * style.fontSize * style.lineHeight;
   return { lines, spans, lineStarts, height };
 }
