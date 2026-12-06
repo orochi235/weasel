@@ -13,7 +13,7 @@ import type {
   SvgGroupNode, SvgInherits,
   SvgNode, SvgImageNode, SvgPathNode, SvgTextNode,
 } from './types';
-import { pathAsSvgDraws } from './openSubpathFill';
+import { pathAsSvgDraws, withoutEndMarkers } from './openSubpathFill';
 import { formatMatrix, trimNumber } from './transform';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import { PaintServerRegistry } from './paintServers';
@@ -29,7 +29,7 @@ import { withDashesResolved, withoutInherited } from './resolvedDashes';
 import { headsEatShaft } from './seatCut';
 import { type SeatedPathNode, withSeatedHeads } from './seatedHeads';
 import {
-  writesOutline, strokeGroupXml, strokeOutlineXml, outlinedStrokeAttrs, writesOutlines,
+  writesOutline, strokeGroupXml, strokeOutlineXml, outlinedStrokeAttrs, writesOutlines, privateMidMarker, strokeMarksXml,
 } from './strokeOutlineSvg';
 import { textXml } from './serializeText';
 import { fontFacesXml, withTextMode } from './textModes';
@@ -173,9 +173,9 @@ function nodeXml(
     xml = withDecoration(named, attrs, children);
   }
   if (!node.hidden) return xml;
-  // An outlined stroke's outline follows its path, and hides with it.
+  // An outlined stroke's outline, or a cut shaft's mid markers, follow its path, and hide with it.
   return xml.replace(/^<[\w:]+/, (open) => `${open} display="none"`)
-    .replace(/<path (?=[^>]*:role="stroke-outline")/, '<path display="none" ');
+    .replace(/<path (?=[^>]*:role="stroke-(?:outline|marks)")/, '<path display="none" ');
 }
 
 /** What a leaf takes from its group. A stroke drawn otherwise than the group's
@@ -308,17 +308,20 @@ function pathXml(
     attrs.push(`fill-rule="evenodd"`);
   }
   const outlined = drawsOutline(node);
-  if (outlined) registry.usePrivateNamespace();
+  // A cut shaft's mid markers are drawn by a path of the line as authored after it (`withSeatedHeads`).
+  const midApart = !outlined && node.seat?.midApart === true && node.stroke !== undefined;
+  if (outlined || midApart) registry.usePrivateNamespace();
   if (node.stroke) {
     // An outline is exact on either side of the edge, so SVG's
     // missing alignment loses nothing.
     const strokeAttrs = strokeAttrsFor(node.stroke, registry, outlined ? () => {} : warn, node.seat);
-    for (const a of outlined ? outlinedStrokeAttrs(node.stroke, strokeAttrs) : strokeAttrs) attrs.push(a);
+    const written = outlined ? outlinedStrokeAttrs(node.stroke, strokeAttrs) : midApart ? privateMidMarker(strokeAttrs) : strokeAttrs;
+    for (const a of written) attrs.push(a);
   } else {
     attrs.push('stroke="none"');
   }
   const opacity = node.opacity != null && node.opacity !== 1 ? `opacity="${trimNumber(node.opacity)}"` : null;
-  if (opacity && !outlined) attrs.push(opacity);
+  if (opacity && !outlined && !midApart) attrs.push(opacity);
   const transform = rotationAttr(node.rotation, node.seat?.authored ?? node.path);
   if (transform) attrs.push(transform);
   const metaAttrs = metaAttrsXml(node.meta, namespaces);
@@ -326,9 +329,11 @@ function pathXml(
   const xml = metaEls
     ? `<path ${attrs.join(' ')}${metaAttrs}>${metaEls}</path>`
     : `<path ${attrs.join(' ')}${metaAttrs}/>`;
-  if (!outlined) return xml;
-  const both = xml + strokeOutlineXml(node.path, node.stroke!, strokePaintAsFillAttrs(node.stroke!, registry), transform);
-  return opacity ? strokeGroupXml(opacity, both) : both;
+  const after = outlined ? strokeOutlineXml(node.path, node.stroke!, strokePaintAsFillAttrs(node.stroke!, registry), transform)
+    : midApart ? strokeMarksXml(node.seat!.authored, strokeAttrsFor(withoutEndMarkers(node.stroke!), registry, () => {}), transform)
+    : '';
+  if (!after) return xml;
+  return opacity ? strokeGroupXml(opacity, xml + after) : xml + after;
 }
 
 /** Whether `node`'s stroke is written as its outline: one SVG cannot draw, or heads that eat the whole line. */

@@ -26,6 +26,7 @@ const ALIGN = 'stroke-align';
 const WIDTH = 'stroke-width';
 const ROLE = 'role';
 const OUTLINE = 'stroke-outline';
+const MARKS = 'stroke-marks';
 const GROUP = 'stroke-group';
 const MARKER_ATTR = /^(marker-(?:start|mid|end))=/;
 /** An entry, or one side of a pair, that falls back to the stroke's `width`. */
@@ -134,17 +135,37 @@ export function unwrapStrokeGroup(el: Element, node: SvgNode | SvgNode[] | null)
   return node.opacity != null ? { ...only, opacity: node.opacity * (only.opacity ?? 1) } : only;
 }
 
-/** Whether `el` is an outline written for an outlined stroke, which the
- *  path before it already carries. */
+/** Whether `el` is an outline written for an outlined stroke, or a carrier of a cut shaft's mid markers
+ *  (`stroke-marks`), which the path before it already carries. */
 export function isStrokeOutline(el: Element): boolean {
-  return attrOf(el, ROLE) === OUTLINE;
+  const role = attrOf(el, ROLE);
+  return role === OUTLINE || role === MARKS;
+}
+
+/** `strokeAttrs` with their `marker-mid` kept in the private namespace, where no viewer draws it: the
+ *  attributes of a shaft whose mid markers a {@link strokeMarksXml} path draws. */
+export function privateMidMarker(strokeAttrs: readonly string[]): string[] {
+  return strokeAttrs.map((a) => (a.startsWith('marker-mid=') ? `${WEASEL_NS_PREFIX}:${a}` : a));
+}
+
+/** A path along `path` that draws a stroke's mid markers alone, after the shaft {@link privateMidMarker} cut:
+ *  `strokeAttrs`' paint and width, which the markers are drawn in, an invisible line, and the role the parser
+ *  drops it by. */
+export function strokeMarksXml(path: Path, strokeAttrs: readonly string[], transform: string | null): string {
+  const attrs = [
+    `d="${pathToD(path)}"`, 'fill="none"', ...strokeAttrs.filter((a) => !a.startsWith('stroke-opacity=')), 'stroke-opacity="0"',
+  ];
+  if (transform) attrs.push(transform);
+  attrs.push(`${WEASEL_NS_PREFIX}:${ROLE}="${MARKS}"`);
+  return `<path ${attrs.join(' ')}/>`;
 }
 
 /** `stroke` as read off `el`, with the width, per-vertex widths, join threshold, nib,
- *  alignment, and markers an outlined stroke keeps in the private namespace restored. */
+ *  alignment, and markers an outlined stroke or a cut shaft keeps in the private namespace restored. */
 export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): SvgStroke | undefined {
   const width = parseFloat(attrOf(el, WIDTH) ?? '');
-  if (!stroke || !Number.isFinite(width)) return stroke;
+  if (!stroke) return stroke;
+  if (!Number.isFinite(width)) return withPrivateMarkers(el, stroke);
   const out: SvgStroke = { ...stroke, width: typeof stroke.width === 'number' ? width : { px: width } };
   const list = attrOf(el, VERTEX_WIDTHS);
   if (list) out.vertexWidths = list.trim().split(/\s+/).map(widthOfToken);
@@ -154,9 +175,15 @@ export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): 
   if (Number.isFinite(threshold)) out.varyingWidthJoinThreshold = threshold;
   const align = attrOf(el, ALIGN);
   if (align === 'inner' || align === 'outer') out.align = align;
+  return withPrivateMarkers(el, out);
+}
+
+/** `stroke` with the markers `el` keeps in the private namespace restored. */
+function withPrivateMarkers(el: Element, stroke: SvgStroke): SvgStroke {
+  let out = stroke;
   for (const [attr, field] of [['marker-start', 'markerStart'], ['marker-mid', 'markerMid'], ['marker-end', 'markerEnd']] as const) {
     const id = /^url\(\s*#([^)\s]+)\s*\)$/.exec(attrOf(el, attr)?.trim() ?? '')?.[1];
-    if (id) out[field] = id;
+    if (id) out = { ...out, [field]: id };
   }
   return out;
 }
