@@ -2,6 +2,6 @@
 '@weasel-js/tiles': patch
 ---
 
-`TileCache.clear` and `TilePyramid.clear` free every tile and unpin the floor even when a `release` callback throws, rethrowing the first error once they are done.
+Clearing a tile cache or pyramid frees every tile even when a `release` callback throws. Both unpin the floor and rethrow the first error once done.
 
 <!-- entry: fix -->

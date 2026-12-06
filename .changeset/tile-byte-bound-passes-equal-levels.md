@@ -2,6 +2,6 @@
 '@weasel-js/tiles': patch
 ---
 
-A tile pyramid over its byte bound keeps looking for a coarser level that fits when the next level up shows as many tiles on screen, as where a tile edge crosses the view at both.
+A tile pyramid over its byte bound passes coarser levels showing as many tiles to reach one that fits.
 
 <!-- entry: fix -->
