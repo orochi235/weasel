@@ -31,7 +31,8 @@ export class TileStream<K, V, P> {
   private readonly loading = new Map<string, Loading<K>>();
   private queue: K[] = [];
   private wanted: readonly K[] = [];
-  private wantedIds = new Set<string>();
+  /** Each wanted key's place in `wanted`. */
+  private wantedIds = new Map<string, number>();
   private update_ = 0;
   private disposed = false;
 
@@ -67,11 +68,11 @@ export class TileStream<K, V, P> {
     const { scheme } = this.opts;
     const n = ++this.update_;
     const wanted: K[] = [];
-    const seen = new Set<string>();
+    const seen = new Map<string, number>();
     const want = (k: K) => {
       const id = scheme.idOf(k);
       if (seen.has(id)) return;
-      seen.add(id);
+      seen.set(id, wanted.length);
       wanted.push(k);
     };
     const shown = this.wantedAt(view);
@@ -127,7 +128,7 @@ export class TileStream<K, V, P> {
     this.loading.clear();
     this.queue = [];
     this.wanted = [];
-    this.wantedIds = new Set();
+    this.wantedIds = new Map();
     const held = [...this.held.values()];
     this.held.clear();
     let failed: { error: unknown } | undefined;
@@ -148,7 +149,7 @@ export class TileStream<K, V, P> {
       const done = () => {
         if (this.loading.get(id)?.abort === abort) this.loading.delete(id);
         // Wanted again while its aborted load was settling: the update that wanted it skipped it.
-        if (abort.signal.aborted && !this.disposed && this.wantedIds.has(id) && !this.held.has(id)) this.queue.unshift(key);
+        if (abort.signal.aborted && !this.disposed && this.wantedIds.has(id) && !this.held.has(id)) this.requeue(key, id);
         this.pump();
       };
       let loaded: Promise<P>;
@@ -176,6 +177,14 @@ export class TileStream<K, V, P> {
         }
       });
     }
+  }
+
+  /** Queue `key` again in its place in the current view's order, behind anything wanted ahead of it. */
+  private requeue(key: K, id: string): void {
+    const { scheme } = this.opts;
+    const at = this.wantedIds.get(id)!;
+    const i = this.queue.findIndex((k) => this.wantedIds.get(scheme.idOf(k))! > at);
+    this.queue.splice(i < 0 ? this.queue.length : i, 0, key);
   }
 
   private trim(): void {

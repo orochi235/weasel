@@ -36,3 +36,22 @@ describe('TileStream disposed', () => {
     expect(kept.wantedIds.size).toBe(0);
   });
 });
+
+describe('TileStream retries', () => {
+  it('queues an aborted load the view wants again in its place, behind nearer tiles', async () => {
+    const started: string[] = [];
+    const stream = new TileStream<PlaneTileKey, PlaneTileView, string>({
+      scheme, level: 0, maxConcurrent: 1,
+      load: (k, signal) => new Promise<string>((_, reject) => {
+        started.push(scheme.idOf(k));
+        signal.addEventListener('abort', () => queueMicrotask(() => reject(new Error('aborted'))));
+      }),
+      release: () => {},
+    });
+    stream.update({ box: [0, 0, 50, 50], pxPerUnit: 1, ring: 0 });
+    stream.update({ box: [5000, 5000, 5050, 5050], pxPerUnit: 1, ring: 0 });
+    stream.update({ box: [100, 0, 150, 50], pxPerUnit: 1, ring: 1 });
+    await new Promise<void>((r) => setTimeout(r, 0));
+    expect(started.slice(0, 2)).toEqual(['0/0/0', '0/1/0']);
+  });
+});
