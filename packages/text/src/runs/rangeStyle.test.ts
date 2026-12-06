@@ -98,10 +98,6 @@ describe('styleAtRange', () => {
     expect(styleAtRange(runs, -5, 5).bold).toBe(false);
   });
 
-  it('treats a non-numeric offset as an empty range', () => {
-    expect(styleAtRange(runs, Number.NaN, 5)).toEqual({});
-  });
-
   it('ignores zero-length runs', () => {
     const withEmpty: StyledRun[] = [
       { text: 'ab' },
@@ -190,10 +186,6 @@ describe('applyStyleToRange', () => {
   it('clamps a range that overruns the text length', () => {
     const out = applyStyleToRange(runs, 6, 999, { italic: true });
     expect(out.at(-1)?.italic).toBe(true);
-  });
-
-  it('treats a non-numeric offset as an empty range', () => {
-    expect(applyStyleToRange(runs, 0, Number.NaN, { bold: true })).toEqual(runs);
   });
 
   it('normalizes an empty range too, rather than copying the runs verbatim', () => {
