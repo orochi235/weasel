@@ -20,9 +20,15 @@ export interface UnionPickerProps {
   children: (variant: PrefObject, key: string) => ReactNode;
 }
 
-/** A `union` leaf: a select of its variants, over the fields of the one its value is. */
+/** What a union holding `value` reads as: `value`, or where it is held and its tag names no variant, the union's default. */
+export function unionReads(pref: PrefUnion, value: unknown): unknown {
+  return value === undefined || prefVariantOf(pref, value) !== undefined ? value : pref.default;
+}
+
+/** A `union` leaf: a select of its variants, over the fields of the one its value is. A value whose tag names no
+ *  variant is drawn as the union's default. */
 export function UnionPicker({ pref, value, mixed = false, disabled, readOnly, onChange, children }: UnionPickerProps) {
-  const current = mixed ? undefined : prefVariantOf(pref, value);
+  const current = mixed ? undefined : prefVariantOf(pref, unionReads(pref, value));
   const choice: PrefEnum = {
     kind: 'enum',
     name: pref.name,

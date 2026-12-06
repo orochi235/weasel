@@ -237,9 +237,12 @@ describe('PrefsForm union leaf', () => {
     expect(options.filter((o) => o?.trim())).toEqual(['Circle', 'Box']);
   });
 
-  it('draws no fields for a value whose tag names no variant', () => {
-    renderWithIcons(<PrefsForm schema={schema} values={{ shape: { type: 'star' } }} onChange={() => {}} />);
-    expect(screen.queryByRole('checkbox')).toBeNull();
+  it('draws a value whose tag names no variant as the union\'s default, and an edit writes over that default', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<PrefsForm schema={schema} values={{ shape: { type: 'star', points: 5 } }} onChange={onChange} />);
+    expect(screen.getByRole('checkbox', { name: 'Filled' })).toBeChecked();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Filled' }));
+    expect(onChange).toHaveBeenLastCalledWith('shape', { type: 'circle', filled: false });
   });
 });
 

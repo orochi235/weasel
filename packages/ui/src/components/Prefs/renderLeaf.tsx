@@ -19,7 +19,7 @@ import { PrefMixed } from './PrefMixed';
 import { rendererOf } from '../PrefsSource/rendererOf';
 import { aliasOfNothing, prefDrawsNoControl, PrefWords } from './PrefWords';
 import type { LeafContext, LeafRenderer } from './renderContext';
-import { UnionPicker } from './UnionPicker';
+import { UnionPicker, unionReads } from './UnionPicker';
 import { isReadout, readoutUnder } from './readout';
 import s from './Prefs.module.css';
 
@@ -138,17 +138,21 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
     // Targets of different variants share no fields to draw.
     const split = mixed && (ctx.each.length < 2 || new Set(ctx.each.map((v) => prefVariantOf(union, v)?.[0])).size > 1);
     // A target holding no object yet is built from the variant's default, which carries no tag.
+    // Fields under a tag that names no variant edit the default it reads as.
+    const read = (held: unknown): unknown => (mixed ? held : unionReads(union, held));
     const tagged = (key: string, parent: LeafContext['update']): LeafContext['update'] => (fn) =>
       parent((prev, siblings) => {
-        const next = fn(prev, siblings);
+        const next = fn(read(prev), siblings);
         return next !== null && typeof next === 'object' ? { ...next, [union.tag]: key } : next;
       });
+    const shown = read(mixed ? ctx.each[0] : value);
     return (
-      <UnionPicker pref={union} value={mixed ? ctx.each[0] : value} mixed={split} disabled={ctx.disabled} readOnly={isReadout(union)} onChange={setValue}>
+      <UnionPicker pref={union} value={shown} mixed={split} disabled={ctx.disabled} readOnly={isReadout(union)} onChange={setValue}>
         {(variant, key) => {
           const draft = ctx.drafts && tagged(key, ctx.drafts.update);
           return parts.object({
             ...ctx,
+            ...(mixed || shown === value ? {} : { value: shown, each: [shown] }),
             pref: readoutUnder(union, variant),
             update: tagged(key, ctx.update),
             ...(draft ? { drafts: { ...ctx.drafts, update: draft, setValue: (v: unknown) => draft(() => v) } } : {}),
