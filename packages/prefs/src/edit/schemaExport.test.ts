@@ -78,6 +78,12 @@ describe('printValue', () => {
       expect(Object.getPrototypeOf(held)).toBe(Object.prototype);
     }
   });
+  it('prints a bigint and a negative zero that read back as themselves, and tells them apart in a diff', () => {
+    for (const v of [42n, -0, { at: 7n, dir: -0 }]) expect(new Function(`return (${printValue(v)});`)()).toEqual(v);
+    const leaf = (d: unknown): PrefGroup => ({ name: 'R', children: { n: { kind: 'number', name: 'N', description: '', default: d as number } } });
+    expect(diffSchemas(leaf(0), leaf(-0))).toEqual([{ op: 'attr', path: 'n', key: 'default', from: 0, to: -0 }]);
+    expect(diffSchemas(leaf(42n), leaf(43n))).toHaveLength(1);
+  });
 });
 
 describe('diffSchemas', () => {

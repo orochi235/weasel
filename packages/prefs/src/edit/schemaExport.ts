@@ -15,7 +15,7 @@ export const STUB = (): void => {};
 const STUB_TEXT = '() => {}';
 
 const pad = (depth: number) => '  '.repeat(depth);
-const isScalar = (v: unknown) => v === null || ['string', 'number', 'boolean', 'undefined'].includes(typeof v);
+const isScalar = (v: unknown) => v === null || ['string', 'number', 'bigint', 'boolean', 'undefined'].includes(typeof v);
 const isPlain = isPlainObject;
 
 /** Whether `v` is or holds something a literal cannot carry: a function, or a non-plain object. */
@@ -41,25 +41,39 @@ function printInline(v: Record<string, unknown>): string {
   return parts.length ? `{ ${parts.join(', ')} }` : '{}';
 }
 
+/** `v` as an array literal; a hole prints as an empty slot, so the literal keeps its length. */
+function printArray(v: readonly unknown[], depth: number): string {
+  if (v.length === 0) return '[]';
+  const slots = Array.from({ length: v.length }, (_, i) => i in v);
+  if (v.every(isScalar)) {
+    const items = slots.map((held, i) => (held ? printValue(v[i]) : ''));
+    // A trailing hole needs its own comma: the last comma of a literal ends it rather than adding a slot.
+    return `[${items.join(', ')}${slots[v.length - 1] ? '' : ','}]`;
+  }
+  const rows = slots.map((held, i) => {
+    const x = v[i];
+    if (!held) return `${pad(depth + 1)},`;
+    return `${pad(depth + 1)}${isPlain(x) && Object.values(x).every(isScalar) ? printInline(x) : printValue(x, depth + 1)},`;
+  });
+  return `[\n${rows.join('\n')}\n${pad(depth)}]`;
+}
+
 /** `v` as TypeScript source, indented from `depth`. */
 export function printValue(v: unknown, depth = 0): string {
   if (v === STUB) return STUB_TEXT;
   if (containsCode(v)) return KEEP;
   if (typeof v === 'string') return quote(v);
+  if (typeof v === 'bigint') return `${v}n`;
+  if (Object.is(v, -0)) return '-0';
   if (isScalar(v)) return String(v);
-  if (Array.isArray(v)) {
-    if (v.length === 0) return '[]';
-    if (v.every(isScalar)) return `[${v.map((x) => printValue(x)).join(', ')}]`;
-    const rows = v.map((x) => `${pad(depth + 1)}${isPlain(x) && Object.values(x).every(isScalar) ? printInline(x) : printValue(x, depth + 1)},`);
-    return `[\n${rows.join('\n')}\n${pad(depth)}]`;
-  }
+  if (Array.isArray(v)) return printArray(v, depth);
   const entries = Object.entries(v as Record<string, unknown>).filter(([, x]) => x !== undefined);
   if (entries.length === 0) return '{}';
   const rows = entries.map(([k, x]) => `${pad(depth + 1)}${printKey(k)}: ${printValue(x, depth + 1)},`);
   return `{\n${rows.join('\n')}\n${pad(depth)}}`;
 }
 
-const same = (a: unknown, b: unknown) => a === b || (!containsCode(a) && !containsCode(b) && printValue(a) === printValue(b));
+const same = (a: unknown, b: unknown) => Object.is(a, b) || (!containsCode(a) && !containsCode(b) && printValue(a) === printValue(b));
 
 /** What `leaf` sets over the `type` it was made from, by attribute; `undefined` for one the type has and it does not. */
 export function overridesOf(leaf: PrefLeaf, type: PrefLeaf): Record<string, unknown> {
