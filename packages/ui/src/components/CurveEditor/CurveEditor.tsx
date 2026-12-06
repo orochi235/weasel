@@ -27,7 +27,7 @@ import { LayeredCurveEditor } from './LayeredCurveEditor';
 import { FunctionLayer } from './FunctionLayer';
 import { useLatest } from '@weasel-js/react';
 import { deepEqual } from '@weasel-js/registry';
-import type { HoldProps } from '../Disabled';
+import { useControlAccess, type HoldProps } from '../Disabled';
 import { ownHold } from '../Disabled/controlHold';
 
 export type { GridSettings, AxesSettings, TickSettings };
@@ -110,6 +110,7 @@ export function CurveEditor(props: CurveEditorProps) {
   // The points last offered to `onInput`, and those drawn and the `value` given when they were: until the editor
   // draws again, the offered points are what the consumer holds, though its update may not have rendered yet.
   const offered = useRef<Offer | null>(null);
+  const heldRef = useLatest(useControlAccess(ownHold(props)).state !== 'enabled');
 
   const handleLayerChange = useCallback((next: FunctionLayerState) => {
     const drawn = layerStateRef.current.points;
@@ -130,13 +131,14 @@ export function CurveEditor(props: CurveEditorProps) {
     else if (offer) onCancel?.();
   }, [onChange, onCancel, valueRef]);
 
-  // A press that previewed only which anchor is active sent `onInput` nothing, so has nothing to cancel.
+  // A press released having previewed only which anchor is active sent `onInput` nothing, so has nothing to
+  // cancel; a hold that cuts the press short still tells the caller its drag ended.
   const handleLayerCancel = useCallback(() => {
     const offer = offered.current;
     offered.current = null;
     setHeld(null);
-    if (offer) onCancel?.();
-  }, [onCancel]);
+    if (offer || heldRef.current) onCancel?.();
+  }, [onCancel, heldRef]);
 
   return (
     <LayeredCurveEditor
