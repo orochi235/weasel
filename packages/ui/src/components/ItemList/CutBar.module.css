@@ -11,11 +11,12 @@
   border-radius: var(--wzl-radius-sm);
   font-size: var(--wzl-font-size-xs);
   line-height: 1;
-  touch-action: none;
 }
 
+/* Only a cut that drags keeps a touch from scrolling the list. */
 .cut[data-movable] {
   cursor: row-resize;
+  touch-action: none;
 }
 
 .cut[data-axis='x'] {
@@ -61,6 +62,18 @@
 
 .cut[data-dragging] .line {
   background: var(--wzl-accent);
+}
+
+/* Forced colors repaint the line's fill as Canvas, which would leave an unlabeled cut a blank gap. */
+@media (forced-colors: active) {
+  .line {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .cut[data-dragging] .line {
+    background: Highlight;
+  }
 }
 
 .label {

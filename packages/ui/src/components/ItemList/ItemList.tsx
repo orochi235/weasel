@@ -21,7 +21,7 @@ import { useRowInput } from './useRowInput';
 import { useListCuts, type ItemListCutProps } from './listCuts';
 import s from './ItemList.module.css';
 
-/** One row. `id` is the React key. */
+/** One row. `id` keys it, for React and for cuts. */
 export interface ItemListRow {
   id: string;
   label: ReactNode;
@@ -109,9 +109,10 @@ export interface ItemListProps extends HoldProps, ItemListCutProps {
  * **Semantics.** The role follows what the list can do:
  * - nothing to select or activate → `list` / `listitem`, and no row is focusable;
  * - `selectionMode` with no row controls → `listbox` / `option`, `aria-selected`;
- * - any row with `trailing` controls, or `onAction` without `selectionMode` →
- *   `grid` / `row`, with the leading content and label in one `gridcell` and
- *   the controls in a second. An option may not contain interactive content,
+ * - any row with `trailing` controls, or `onAction` or `onCutsChange` without
+ *   `selectionMode` → `grid` / `row`, with the leading content and label in one
+ *   `gridcell` and the controls in a second. Editable cuts count because
+ *   Mod+Enter on a row cuts above it, so a row needs a keyboard target. An option may not contain interactive content,
  *   so a list whose rows host toggles cannot be a listbox.
  *
  * **Keyboard.** One row is in the tab order: the one last focused, else the
@@ -130,7 +131,8 @@ export const ItemList = forwardRef(function ItemList(
   ref: Ref<HTMLDivElement>,
 ) {
   const hasTrailing = rows.some((r) => r.trailing != null);
-  const mode = listMode({ selectionMode, activatable: onAction !== undefined, controls: hasTrailing });
+  const activatable = onAction !== undefined || onCutsChange !== undefined;
+  const mode = listMode({ selectionMode, activatable, controls: hasTrailing });
   const interactive = mode !== 'list';
   const hold = useControlHold(own, { readonlyRole: mode === 'grid' });
   const looks = !hold.disabled;
@@ -202,7 +204,7 @@ export const ItemList = forwardRef(function ItemList(
         const tabIndex = interactive ? (row.id === input.tabStop && hold.access.reachable ? 0 : -1) : undefined;
         return [...listCuts.before(i), (
           <div
-            key={row.id}
+            key={`row:${row.id}`}
             className={[
               s.row,
               row.selected && s.selected,

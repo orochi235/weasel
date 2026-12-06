@@ -94,7 +94,29 @@
    the row's own `overflow: hidden`. */
 .row[data-drop='before'] { box-shadow: 0 -2px 0 0 var(--wzl-accent); }
 .row[data-drop='after']  { box-shadow: 0 2px 0 0 var(--wzl-accent); }
+.list[data-axis='x'] > .row[data-drop='before'] { box-shadow: -2px 0 0 0 var(--wzl-accent); }
+.list[data-axis='x'] > .row[data-drop='after']  { box-shadow: 2px 0 0 0 var(--wzl-accent); }
+.list[data-axis='x'] > .row[data-drop='before']:dir(rtl) { box-shadow: 2px 0 0 0 var(--wzl-accent); }
+.list[data-axis='x'] > .row[data-drop='after']:dir(rtl)  { box-shadow: -2px 0 0 0 var(--wzl-accent); }
 .row[data-dragging] { opacity: 0.4; }
+
+/* Forced colors drop every box-shadow, so the seam is drawn inside the row's edge instead. */
+@media (forced-colors: active) {
+  .row[data-drop] { position: relative; }
+  .row[data-drop]::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    height: 2px;
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .row[data-drop='before']::before { top: 0; }
+  .row[data-drop='after']::before { bottom: 0; }
+  .list[data-axis='x'] > .row[data-drop]::before { inset-block: 0; inset-inline: auto; width: 2px; height: auto; }
+  .list[data-axis='x'] > .row[data-drop='before']::before { inset-inline-start: 0; }
+  .list[data-axis='x'] > .row[data-drop='after']::before { inset-inline-end: 0; }
+}
 
 /* Present but not in effect. */
 .muted {

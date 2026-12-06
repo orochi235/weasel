@@ -167,3 +167,34 @@ test('a read-only list\'s cuts do not drag', () => {
   expect(seen).not.toHaveBeenCalled();
   expect(order()).toBe('draft outline | sketch ink color | letter proof ship');
 });
+
+test('Delete on a cut mid-drag removes it, and the release then moves nothing', () => {
+  const seen = vi.fn();
+  render(<Cuts seen={seen} />);
+  dragFrom(bars()[0]!, below('ink'));
+  act(() => { bars()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })); });
+  expect(seen).toHaveBeenLastCalledWith(['letter']);
+  release(below('ink'));
+  expect(seen).toHaveBeenCalledTimes(1);
+  expect(order()).toBe('draft outline sketch ink color | letter proof ship');
+});
+
+test('a list made read-only mid-drag puts the cut back and reports nothing at the release', () => {
+  const seen = vi.fn();
+  const { rerender } = render(<Cuts seen={seen} />);
+  dragFrom(bars()[0]!, below('ink'));
+  rerender(<Cuts seen={seen} readOnly />);
+  expect(order()).toBe('draft outline | sketch ink color | letter proof ship');
+  release(below('ink'));
+  expect(seen).not.toHaveBeenCalled();
+});
+
+test('a right-to-left horizontal list drags its cuts the way its rows run', () => {
+  const seen = vi.fn();
+  render(<div dir="rtl"><Cuts axis="x" initial={['ink']} seen={seen} /></div>);
+  expect(option('ship').getBoundingClientRect().right).toBeLessThan(option('draft').getBoundingClientRect().left);
+  const to = { x: mid(option('color')).x - 2, y: mid(option('color')).y };
+  dragFrom(bars()[0]!, to);
+  release(to);
+  expect(seen).toHaveBeenLastCalledWith(['letter']);
+});

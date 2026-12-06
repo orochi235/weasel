@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { ItemList, type ItemListProps } from './ItemList';
 
@@ -22,6 +24,13 @@ function Cut(props: Partial<ItemListProps> & { initial?: string[]; onChange?(cut
     />
   );
 }
+
+const cutCss = readFileSync(resolve(__dirname, 'CutBar.module.css'), 'utf8');
+/** The declarations of the stylesheet's first rule for `selector`, written at the top level. */
+const cutRule = (selector: string) => {
+  const escaped = selector.replace(/[.[\]]/g, '\\$&');
+  return cutCss.match(new RegExp(`(?:^|\\n)${escaped} \\{([^}]*)\\}`))?.[1] ?? '';
+};
 
 const order = (list: HTMLElement) => Array.from(list.children).map((el) => (
   el.getAttribute('role') === 'separator' ? '|' : el.textContent
@@ -154,5 +163,79 @@ describe('ItemList cuts', () => {
     a.focus();
     fireEvent.keyDown(a, { key: 'ArrowRight' });
     expect(document.activeElement).toBe(screen.getByRole('option', { name: 'B' }));
+  });
+
+  it('does not take focus back for a key edit the owner rejected', () => {
+    const { rerender } = render(<ItemList rows={ROWS} selectionMode="single" cuts={['c']} onCutsChange={() => {}} />);
+    fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowDown' });
+    const a = screen.getByRole('option', { name: 'A' });
+    act(() => { a.focus(); });
+    rerender(<ItemList rows={ROWS} selectionMode="single" cuts={['c']} onCutsChange={() => {}} containerProps={{ 'aria-label': 'Later' }} />);
+    expect(document.activeElement).toBe(a);
+  });
+
+  it('keeps a group head with its group when a cut is added above it', () => {
+    function Head({ first }: { first: string }) {
+      const [open, setOpen] = useState(false);
+      return <button type="button" onClick={() => setOpen(true)}>{`${first}${open ? ' open' : ''}`}</button>;
+    }
+    const props = { rows: ROWS, renderGroup: (g: { ids: readonly string[] }) => <Head first={g.ids[0]!} /> };
+    const { rerender } = render(<ItemList {...props} cuts={['e']} />);
+    fireEvent.click(screen.getByRole('button', { name: 'e' }));
+    rerender(<ItemList {...props} cuts={['e', 'c']} />);
+    expect(screen.getByRole('button', { name: 'e open' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'c' })).toBeInTheDocument();
+  });
+
+  it('makes rows reachable for Mod+Enter when editable cuts are all the list does', () => {
+    for (const given of [['e'], []]) {
+      const onCutsChange = vi.fn();
+      render(<ItemList rows={ROWS} cuts={given} onCutsChange={onCutsChange} containerProps={{ 'aria-label': 'Q' }} />);
+      const cells = within(screen.getByRole('grid')).getAllByRole('gridcell');
+      expect(cells.filter((c) => c.tabIndex === 0)).toEqual([cells[0]]);
+      const cell = cells[2]!;
+      fireEvent.keyDown(cell, { key: 'Enter', ctrlKey: true, metaKey: true });
+      expect(onCutsChange).toHaveBeenLastCalledWith([...given, 'c']);
+      fireEvent.keyDown(cell, { key: 'Enter' });
+      expect(onCutsChange).toHaveBeenCalledTimes(1);
+      cleanup();
+    }
+  });
+
+  it('marks an editable cut disabled while the list is read-only, as no key moves it', () => {
+    const { rerender } = render(<Cut readOnly />);
+    expect(screen.getAllByRole('separator')[0]).toHaveAttribute('aria-disabled', 'true');
+    rerender(<Cut />);
+    expect(screen.getAllByRole('separator')[0]).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('keys rows apart from cuts and heads, whatever their ids', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const rows = ['a', 'cut:0', 'head:0', 'd'].map((id) => ({ id, label: id }));
+    render(<ItemList rows={rows} cuts={['head:0']} renderGroup={(g) => g.ids[0]} />);
+    expect(error.mock.calls.filter(([m]) => String(m).includes('same key'))).toEqual([]);
+    error.mockRestore();
+  });
+
+  it('keeps a group head with its group when a cut above an earlier group is removed', () => {
+    function Head({ first }: { first: string }) {
+      const [open, setOpen] = useState(false);
+      return <button type="button" onClick={() => setOpen(true)}>{`${first}${open ? ' open' : ''}`}</button>;
+    }
+    const props = { rows: ROWS, renderGroup: (g: { ids: readonly string[] }) => <Head first={g.ids[0]!} /> };
+    const { rerender } = render(<ItemList {...props} cuts={['c', 'e']} />);
+    fireEvent.click(screen.getByRole('button', { name: 'e' }));
+    rerender(<ItemList {...props} cuts={['e']} />);
+    expect(screen.getByRole('button', { name: 'e open' })).toBeInTheDocument();
+  });
+
+  it('keeps touches from scrolling only on a cut that drags', () => {
+    expect(cutRule('.cut')).not.toMatch(/touch-action/);
+    expect(cutRule('.cut[data-movable]')).toMatch(/touch-action:\s*none/);
+  });
+
+  it('strokes a cut in a system color under forced colors', () => {
+    const forced = cutCss.match(/@media \(forced-colors: active\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
+    expect(forced).toMatch(/\.line \{[^}]*forced-color-adjust:\s*none;[^}]*background:\s*CanvasText/);
   });
 });

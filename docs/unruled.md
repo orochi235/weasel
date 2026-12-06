@@ -4805,3 +4805,8 @@ Calls the lanes made without a ruling:
   whose flags together are the ones left on, taking the last marker of each kind, so `*intro ***bold italic***` keeps
   its bold-italic pair and reads the lone `*` as text. This replaces the 2026-11-21 rule of making the last marker to
   open a flag text and reading again, which broke the later pair and read the input once per marker it made text.
+## Audit scour fix 236 (2026-12-05): ItemList cuts
+
+- 2026-12-05 (the fixer's call): in a read-only `ItemList` with `onCutsChange`, each cut stays focusable and keeps its
+  `aria-valuenow` range but reads `aria-disabled="true"`, since a separator takes no `aria-readonly`. Dropping it to a
+  fixed cut (no tab stop, no value) was the alternative.

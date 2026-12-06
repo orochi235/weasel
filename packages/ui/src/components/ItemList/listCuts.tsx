@@ -5,6 +5,8 @@ import {
 import { REORDER_SKIP } from '../../useReorderDragList';
 import { CutBar, type CutKey } from './CutBar';
 import { CutDragger, type CutPreview } from './cutDrag';
+import { sameCuts } from './cutDragSession';
+import { useCutKeys } from './cutKeys';
 import s from './CutBar.module.css';
 
 /** The props that split an {@link ItemList} into groups with cuts. */
@@ -62,18 +64,22 @@ export function useListCuts(o: ListCutsInput): ListCuts {
   const { ids, axis, onCutsChange, renderGroup, cutLabel } = o;
   const [preview, setPreview] = useState<CutPreview | null>(null);
   const bars = useRef(new Map<number, HTMLDivElement>());
-  const refocus = useRef<number | null>(null);
+  const refocus = useRef<{ slot: number; cuts: readonly string[] } | null>(null);
   const cuts = preview?.cuts ?? o.cuts ?? [];
   const rules = { minGroup: o.minGroup ?? 1 };
   const editable = onCutsChange !== undefined;
+  const keys = useCutKeys(cuts);
 
-  // Moving a bar among its siblings moves its node, which drops focus.
+  // Moving a bar among its siblings moves its node, which drops focus. Only the render showing the key's edit puts it
+  // back, and only while focus is still lost.
   useLayoutEffect(() => {
-    const slot = refocus.current;
-    if (slot === null) return;
+    const pending = refocus.current;
+    if (pending === null) return;
     refocus.current = null;
-    const el = bars.current.get(slot);
-    if (el && el.ownerDocument.activeElement !== el) el.focus();
+    if (!sameCuts(o.cuts ?? [], pending.cuts)) return;
+    const el = bars.current.get(pending.slot);
+    const active = el?.ownerDocument.activeElement;
+    if (el && (!active || active === el.ownerDocument.body)) el.focus();
   });
 
   if (!editable && !o.cuts?.length && !renderGroup) return { before: () => [], dragger: null, cutAbove: undefined };
@@ -89,23 +95,28 @@ export function useListCuts(o: ListCutsInput): ListCuts {
 
   const onKey = (place: CutPlace) => (key: CutKey) => {
     const given = o.cuts ?? [];
+    // Mid-drag the bars show the drag's cuts; a key edits the owner's cut in the same slot, which ends the drag.
+    const cut = given[place.slot];
+    if (cut === undefined) return;
     if (key.kind === 'remove') {
-      onCutsChange?.([...withoutCut(given, place.cut)]);
-      o.focusRow(place.cut);
+      onCutsChange?.([...withoutCut(given, cut)]);
+      o.focusRow(cut);
       return;
     }
-    const next = withCutMoved(ids, given, place.cut, key.gap, rules);
+    const next = withCutMoved(ids, given, cut, key.gap, rules);
     if (next === given) return;
-    refocus.current = place.slot;
+    refocus.current = { slot: place.slot, cuts: next };
     onCutsChange?.([...next]);
   };
 
+  // A separator takes no `aria-readonly`, so a read-only list marks its editable cuts disabled.
+  const barHeld = editable && !o.movable ? { ...o.held, 'aria-disabled': true } : o.held;
   const before = (i: number): ReactElement[] => (at.get(i) ?? []).flatMap(({ place, group }) => {
     const range = place && cutRangeIn(ids, cuts, place.cut, rules);
     return [
       place && range ? (
         <CutBar
-          key={`cut:${place.slot}`}
+          key={`cut:${keys[place.slot]}`}
           slot={place.slot}
           range={range}
           axis={axis}
@@ -115,7 +126,7 @@ export function useListCuts(o: ListCutsInput): ListCuts {
           reachable={editable && o.reachable}
           movable={editable && o.movable}
           dragging={preview?.slot === place.slot}
-          held={o.held}
+          held={barHeld}
           onKey={onKey(place)}
           barRef={(el) => {
             if (el) bars.current.set(place.slot, el);
@@ -124,7 +135,7 @@ export function useListCuts(o: ListCutsInput): ListCuts {
         />
       ) : null,
       renderGroup ? (
-        <div key={`head:${group.index}`} className={s.head} role="presentation" {...{ [REORDER_SKIP]: '' }}>
+        <div key={`head:${place ? keys[place.slot] : 'first'}`} className={s.head} role="presentation" {...{ [REORDER_SKIP]: '' }}>
           {renderGroup(group)}
         </div>
       ) : null,

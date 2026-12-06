@@ -8,8 +8,11 @@ import { ActionDisabledReason, type Action } from '@weasel-js/routing';
 import { ActionsProvider, ActiveToolContextProvider, DepRegistryProvider, useAction, useActionsRegistry, useGestureDispatcher } from '@weasel-js/routing/react';
 import { ANY_MODS } from '@weasel-js/gestures';
 import { useLatest } from '@weasel-js/react';
-import { gapAt, withCutMoved, type CutRules, type RowSpan } from '@weasel-js/ui-logic';
-import { useMemo, type ReactElement, type RefObject } from 'react';
+import { useLayoutEffect, useMemo, useRef, type ReactElement, type RefObject } from 'react';
+import { inlineDirection } from '../../useRovingTabIndex';
+import { startCutDrag, type CutDrag, type CutDragHost } from './cutDragSession';
+
+export type { CutPreview } from './cutDragSession';
 
 /** The attribute naming a cut bar's slot in the list's `cuts`. */
 export const CUT_SLOT_ATTR = 'data-cut-slot';
@@ -17,35 +20,20 @@ export const CUT_SLOT_ATTR = 'data-cut-slot';
 /** The id of the drag action that moves a cut. */
 export const CUT_MOVE_ACTION = 'list.cut.move';
 
-/** A cut drag in progress: the cuts as it would leave them, and the slot of the one it moves. */
-export interface CutPreview {
-  cuts: readonly string[];
-  slot: number;
-}
-
-export interface CutDraggerProps {
+export interface CutDraggerProps extends CutDragHost {
   rootRef: RefObject<HTMLElement | null>;
-  ids: readonly string[];
-  cuts: readonly string[];
-  rules: CutRules;
-  axis: 'x' | 'y';
-  /** Whether a cut may move now: the list is not held. */
-  movable: boolean;
-  /** Each row's extent along the axis, in client pixels, in list order. */
-  spans(): RowSpan[];
-  /** The cuts as a drag would leave them, and the slot it moves, each move; `null` when it ends. */
-  onPreview(preview: CutPreview | null): void;
-  onCutsChange(cuts: string[]): void;
 }
 
 const CHANNELS = { pointer: true, wheel: false, pinch: false, contextMenu: false, ingest: false, carry: false } as const;
 const NO_ENTRIES = new Map();
 
-function slotAt(surface: Element, at: { x: number; y: number } | undefined): number | null {
+/** The slot of the cut bar in `surface` at client point `at`, or `null`. A list in a shadow root is hit-tested there,
+ *  since its document sees only the shadow host. */
+export function slotAt(surface: Element, at: { x: number; y: number } | undefined): number | null {
   if (!at || !Number.isFinite(at.x) || !Number.isFinite(at.y)) return null;
-  const doc = surface.ownerDocument;
+  const root = surface.getRootNode() as Partial<DocumentOrShadowRoot>;
   // jsdom has no elementFromPoint; `enabled` must not throw where it is missing.
-  const hit = typeof doc.elementFromPoint === 'function' ? doc.elementFromPoint(at.x, at.y)?.closest(`[${CUT_SLOT_ATTR}]`) : null;
+  const hit = typeof root.elementFromPoint === 'function' ? root.elementFromPoint(at.x, at.y)?.closest(`[${CUT_SLOT_ATTR}]`) : null;
   if (!hit || !surface.contains(hit)) return null;
   const slot = Number(hit.getAttribute(CUT_SLOT_ATTR));
   return Number.isInteger(slot) ? slot : null;
@@ -54,6 +42,7 @@ function slotAt(surface: Element, at: { x: number; y: number } | undefined): num
 function Dispatch(props: CutDraggerProps): null {
   const latest = useLatest(props);
   const registry = useActionsRegistry();
+  const active = useRef<CutDrag | null>(null);
   const action = useMemo((): Action => {
     const pressed = (at: { x: number; y: number } | undefined): number | null => {
       const p = latest.current;
@@ -71,47 +60,29 @@ function Dispatch(props: CutDraggerProps): null {
         timing: 'ongoing',
         start(ctx) {
           const slot = pressed(ctx.drag?.start ?? ctx.world);
-          if (slot === null) return {};
-          const { ids, cuts, rules } = latest.current;
-          const cut = cuts[slot]!;
-          let now: readonly string[] = cuts;
-          const along = (pt: { x: number; y: number }): number => (latest.current.axis === 'x' ? pt.x : pt.y);
-          const follow = (pt: { x: number; y: number }): void => {
-            if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return;
-            const next = withCutMoved(ids, cuts, cut, gapAt(latest.current.spans(), along(pt)), rules);
-            if (next === now) return;
-            now = next;
-            latest.current.onPreview({ cuts: next, slot });
-          };
-          let over = false;
-          const finish = (how: 'commit' | 'cancel'): void => {
-            if (over) return;
-            over = true;
-            window.removeEventListener('keydown', onKey, true);
-            latest.current.onPreview(null);
-            if (how === 'commit' && now !== cuts) latest.current.onCutsChange([...now]);
-          };
-          // The dispatcher hears no keys here, so the drag takes its own Escape.
-          const onKey = (event: KeyboardEvent): void => {
-            if (event.key !== 'Escape' || event.isComposing) return;
-            event.preventDefault();
-            event.stopPropagation();
-            finish('cancel');
-          };
-          window.addEventListener('keydown', onKey, true);
-          latest.current.onPreview({ cuts, slot });
+          const surface = latest.current.rootRef.current;
+          if (slot === null || !surface) return {};
+          const drag = startCutDrag(() => latest.current, slot, surface.ownerDocument.defaultView ?? window, inlineDirection(surface));
+          active.current = drag;
           return {
             kind: CUT_MOVE_ACTION,
-            onMove: (move) => { if (!over) follow(move.world); },
+            onMove: (move) => { drag.follow(move.world); },
             onEnd: (end, how) => {
-              if (!over && how === 'commit') follow(end.world);
-              finish(how);
+              if (how === 'commit') drag.follow(end.world);
+              drag.end(how);
             },
           };
         },
       },
     };
   }, [latest]);
+  // The owner's cuts or the list's hold may change mid-drag; the drag reads them again after each render.
+  useLayoutEffect(() => {
+    const drag = active.current;
+    if (!drag) return;
+    if (drag.over) active.current = null;
+    else drag.sync();
+  });
   useAction(action);
   useGestureDispatcher({
     canvasRef: props.rootRef,
