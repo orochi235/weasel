@@ -116,6 +116,16 @@ describe('a section copied or moved into an `object` leaf, whose leaves join the
     expect(keyClashes(next).size).toBe(0);
   });
 
+  it('keeps every member when a renamed leaf would take a sibling\'s key', () => {
+    const sec = (): PrefSection => ({ name: 'Sec', members: { size: num('Size'), size2: { name: 'Sub', members: { other: num('Other') } } } });
+    const root: PrefGroup = { name: 'R', children: { a: box({ sec: sec() }), b: box({ size: num('B') }) } };
+    for (const edit of [shiftNodes, copyNodes]) {
+      const { root: next } = edit(root, ['a/sec'], { parentPath: 'b', index: 1 });
+      expect(members(next as never, 'b/sec')).toEqual(['size3', 'size2']);
+      expect(keyClashes(next).size).toBe(0);
+    }
+  });
+
   it('numbers a moved one the same way', () => {
     const root: PrefGroup = { name: 'R', children: { a: box({ width: num('Width') }), b: box({ edge: edge() }) } };
     const { root: next, paths } = shiftNodes(root, ['b/edge'], { parentPath: 'a', index: 1 });
