@@ -9,7 +9,7 @@
  * `texture` paint has no vector form and exports as nothing, with a warning.
  */
 
-import { escapeAttr } from '@weasel-js/registry';
+import { escapeAttr, getOwn, setOwn } from '@weasel-js/registry';
 import { tileGeometry } from '@weasel-js/core/patterns-builtin';
 import { tileShapeXml } from '@weasel-js/paint-kinds';
 import {
@@ -22,6 +22,8 @@ import { readLength } from './lengths';
 import { imageHref } from './readImage';
 import { exportedHref } from './bitmapHref';
 import { applyMatrix, formatMatrix, isIdentity, parseTransform, trimNumber } from './transform';
+import { tagOf } from './svgTag';
+import { deriveStyle, ownValue, visibilityHides } from './cascade';
 
 /** Collected pattern definitions, keyed by element id. */
 export type PatternTable = Map<string, Paint>;
@@ -104,18 +106,43 @@ function readPattern(el: Element, onWarn?: (m: string) => void): Paint | null {
     onWarn?.(`<pattern id="${el.getAttribute('id')}"> has no data-weasel-tile — unsupported pattern, dropped`);
     return null;
   }
-  let spec: TilePatternSpec;
+  let parsed: unknown;
   try {
-    spec = JSON.parse(raw) as TilePatternSpec;
+    parsed = JSON.parse(raw);
   } catch {
     onWarn?.(`<pattern id="${el.getAttribute('id')}"> has malformed data-weasel-tile — dropped`);
     return null;
   }
-  if (!isTileKind(spec?.kind) || typeof spec?.color !== 'string') {
+  const spec = tileSpecIn(parsed);
+  if (!spec) {
     onWarn?.(`<pattern id="${el.getAttribute('id')}"> data-weasel-tile is not a tile spec — dropped`);
     return null;
   }
   return { ...spec, ...readPlacement(el, onWarn) } satisfies TilePaint;
+}
+
+/** Each tile kind's optional fields and the type each holds. */
+const TILE_FIELDS: Record<TilePatternSpec['kind'], Record<string, 'number' | 'string'>> = {
+  hatch: { size: 'number', lineWidth: 'number' },
+  crosshatch: { size: 'number', lineWidth: 'number' },
+  dots: { size: 'number', radius: 'number' },
+  chunks: { bg: 'string', size: 'number', density: 'number', chunkSize: 'number', seed: 'number' },
+};
+
+/** `value` as a tile spec holding only its kind's own fields; `null` when a field it holds is not of its type. */
+function tileSpecIn(value: unknown): TilePatternSpec | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const source = value as Record<string, unknown>;
+  const kind = source.kind;
+  if (typeof kind !== 'string' || !isTileKind(kind) || typeof source.color !== 'string') return null;
+  const spec: Record<string, unknown> = { kind, color: source.color };
+  for (const [field, type] of Object.entries(TILE_FIELDS[kind])) {
+    const v = getOwn(source, field);
+    if (v === undefined) continue;
+    if (typeof v !== type || (type === 'number' && !Number.isFinite(v))) return null;
+    setOwn(spec, field, v);
+  }
+  return spec as TilePatternSpec;
 }
 
 /**
@@ -123,30 +150,43 @@ function readPattern(el: Element, onWarn?: (m: string) => void): Paint | null {
  * `image` paint; `null` for any other pattern. Only a tile sized in user
  * space qualifies: a pattern sized as fractions of the shape it fills, or
  * one whose picture is offset, scaled, or transformed within the tile, has
- * no `image` paint that draws the same. A `preserveAspectRatio` is taken as
- * `none`, as on a bare `<image>`, and one that says otherwise is warned about.
+ * no `image` paint that draws the same. Any `preserveAspectRatio` is taken as
+ * `none`, so one that is not, the default included, is warned about.
  */
 function readImagePattern(el: Element, onWarn?: (m: string) => void): ImagePatternPaint | null {
   const children = Array.from(el.children);
   const img = children[0];
-  if (children.length !== 1 || img.localName !== 'image') return null;
+  if (children.length !== 1 || tagOf(img) !== 'image') return null;
   if (el.getAttribute('patternUnits') !== 'userSpaceOnUse') return null;
   if (el.hasAttribute('viewBox') || el.hasAttribute('patternContentUnits')) return null;
   const src = imageHref(img);
-  const width = parseFloat(el.getAttribute('width') ?? '');
-  const height = parseFloat(el.getAttribute('height') ?? '');
+  const warn = onWarn ?? (() => {});
+  const width = readLength(el, 'width', 'x', NaN, warn);
+  const height = readLength(el, 'height', 'y', NaN, warn);
   if (!src || !(width > 0) || !(height > 0)) return null;
-  const at = (name: string, fallback: number) => parseFloat(img.getAttribute(name) ?? String(fallback));
-  if (at('x', 0) !== 0 || at('y', 0) !== 0 || at('width', width) !== width || at('height', height) !== height) {
+  const at = (name: 'x' | 'y' | 'width' | 'height', fallback: number) =>
+    readLength(img, name, name === 'x' || name === 'width' ? 'x' : 'y', fallback, warn);
+  if (!near(at('x', 0), 0) || !near(at('y', 0), 0) || !near(at('width', width), width) || !near(at('height', height), height)) {
     return null;
   }
   if (!isIdentity(parseTransform(img.getAttribute('transform'), onWarn))) return null;
-  const fit = img.getAttribute('preserveAspectRatio')?.trim();
-  if (fit && fit !== 'none') {
+  // Absent, it is `xMidYMid meet`, which fits rather than stretches a picture of another shape.
+  if (img.getAttribute('preserveAspectRatio')?.trim() !== 'none') {
     onWarn?.(`<pattern id="${el.getAttribute('id')}"> <image> preserveAspectRatio is not modeled; the tile is filled stretched`);
   }
-  return { kind: 'image', src, width, height, ...readPlacement(el, onWarn) };
+  const opacity = pictureOpacity(el, img);
+  return { kind: 'image', src, width, height, ...readPlacement(el, onWarn), ...(opacity !== 1 ? { opacity } : {}) };
 }
+
+/** How opaque a pattern's one picture draws: its `opacity`, or 0 where it is not displayed or is hidden. */
+function pictureOpacity(pattern: Element, img: Element): number {
+  if (ownValue(img, 'display') === 'none') return 0;
+  if (visibilityHides(deriveStyle(deriveStyle({}, pattern), img))) return 0;
+  return ownValue(img, 'opacity') ?? 1;
+}
+
+/** Whether two lengths read from different units name the same extent. */
+const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
 
 /** A pattern element's `x` / `y` and `patternTransform`, as a paint's
  *  `origin` and `transform`, each present only when it moves the tile, in the

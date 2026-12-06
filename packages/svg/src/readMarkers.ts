@@ -27,6 +27,7 @@ import { shortHash } from './markerDefs';
 import { readPaint } from './readPaint';
 import { isHiddenElement } from './hiddenElement';
 import { userScaleOf } from './userScale';
+import { tagOf, taggedIn } from './svgTag';
 
 type MarkerRole = 'start' | 'mid' | 'end';
 const MARKER_FIELDS = [
@@ -53,7 +54,7 @@ export function ingestMarkers(
   onWarn: (m: string) => void,
 ): MarkerEntry[] {
   const defs = new Map<string, Element>();
-  const all = root.getElementsByTagName('marker');
+  const all = taggedIn(root, 'marker');
   for (let i = 0; i < all.length; i++) {
     const id = all[i].getAttribute('id');
     if (id && !defs.has(id)) defs.set(id, all[i]);
@@ -265,7 +266,7 @@ function markerEntryFrom(
   const collect = (parent: Element, m: Matrix, style: StyleContext): void => {
     for (let i = 0; i < parent.children.length; i++) {
       const child = parent.children[i];
-      const tag = child.tagName.toLowerCase();
+      const tag = tagOf(child);
       if (isHiddenElement(child, style)) continue;
       const cm = multiply(m, parseTransform(child.getAttribute('transform'), onWarn));
       const cs = deriveStyle(style, child);

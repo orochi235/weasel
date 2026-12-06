@@ -918,6 +918,14 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-05 (the fixer's call, scour fix 224): a lone copy wider than its open path sits at the path's middle too,
   where it was laid from the start and hung off the end; and a run cut at `MAX_COPIES` keeps its first copies where
   the uncut run puts them under any `align`, as its warning says, rather than aligning the cut run afresh.
+- 2026-12-05 (the fixer's call, scour fix 229): `parseSvg` keeps declared namespace metadata only to `NESTING_LIMIT`
+  (512) levels deep, warning once per cut, as it draws elements, rather than reading it without limit.
+- 2026-12-05 (the fixer's call, scour fix 229): `parseSvg` reads an element as SVG only in the SVG namespace or in
+  none, so a root `<svg>` in another default namespace is refused as not `<svg>`, and an unprefixed element in a
+  foreign default namespace matches no SVG tag in any reader, where some (gradients, clips, markers) took it as SVG.
+- 2026-12-05 (the fixer's call, scour fix 229): `parseSvg` drops a `data-weasel-tile` pattern, with its "not a tile
+  spec" warning, when a field its kind defines holds the wrong type (a numeric `bg`, a string `radius`, a `null` or
+  non-finite number), and leaves out fields its kind does not define, rather than carrying them to export.
 - 2026-12-05 (my call, scour fix 220): `fitCubicWithTangents` throws a `RangeError` for no samples, which left its
   control points undefined, and for a `passes` that is not a whole number of at least 0, where `Infinity` refined
   forever.

@@ -25,7 +25,7 @@ import { exportedHref } from './bitmapHref';
 import { svgBoundsOf, pathBounds } from './serializeBounds';
 import { paintAttrs, strokeAttrsFor, strokePaintAsFillAttrs, type Warn } from './strokeAttrs';
 import { withTrimsDrawn } from './trimmedStroke';
-import { withDashesResolved } from './resolvedDashes';
+import { withDashesResolved, withoutInherited } from './resolvedDashes';
 import { type SeatedPathNode, withSeatedHeads } from './seatedHeads';
 import {
   writesOutline, strokeGroupXml, strokeOutlineXml, outlinedStrokeAttrs, writesOutlines,
@@ -184,9 +184,9 @@ function leafInherits(node: SvgPathNode | SvgTextNode, drawn: SvgPathNode | SvgG
   const redrawn = node.kind === 'path'
     ? writesOutline(node.stroke) || drawn?.kind === 'group' || drawn?.stroke !== node.stroke
     : hasAlignedTextStroke(node);
-  if (!node.inherits?.stroke || !redrawn) return node.inherits;
-  const { stroke: _, ...rest } = node.inherits;
-  return rest;
+  // A drawn path that restates a paint inherits it no longer (`pathAsSvgDraws`).
+  const inherits = drawn?.kind === 'path' ? drawn.inherits : node.inherits;
+  return redrawn ? withoutInherited(inherits, 'stroke') : inherits;
 }
 
 function kindXml(

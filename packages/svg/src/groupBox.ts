@@ -5,13 +5,14 @@
  * as that one group.
  */
 import type { SvgGroupNode, SvgPathNode } from './types';
+import { tagOf } from './svgTag';
 
 /** The attribute marking the `<g>` a group that paints its box is written as. */
 export const GROUP_BOX_ATTR = 'data-weasel-group-box';
 
 /** `{ groupBox: true }` where `el` is such a `<g>`, else `{}`. */
 export function groupBoxAttrOf(el: Element): { groupBox?: true } {
-  return el.tagName.toLowerCase() === 'g' && el.getAttribute(GROUP_BOX_ATTR) === 'true' ? { groupBox: true } : {};
+  return tagOf(el) === 'g' && el.getAttribute(GROUP_BOX_ATTR) === 'true' ? { groupBox: true } : {};
 }
 
 const CONTENT_KEYS = new Set(['kind', 'children', 'clip', 'fill', 'stroke', 'inherits']);

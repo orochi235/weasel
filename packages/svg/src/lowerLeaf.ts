@@ -2,20 +2,20 @@
 
 import { getOwn, setOwn } from '@weasel-js/registry';
 import {
-  type Path, type PolygonPath, PATH_L, PATH_M, PATH_Z, pathFromD, transformPath,
+  boundsOfPath, type Path, type PolygonPath, PATH_L, PATH_M, PATH_Z, pathFromD, transformPath,
 } from '@weasel-js/core';
 import {
   autoRadii, rectElementToPath, circleToPath, ellipseToPath, lineToPath, parsePoints, polylineToPath,
   polygonToPath,
 } from './shapes';
-import { hasOpenSubpath, worldCoords } from '@weasel-js/geom';
-import type { Matrix } from './types';
+import { hasOpenSubpath, worldCoords, type Rect } from '@weasel-js/geom';
+import { IDENTITY_MATRIX, type Matrix } from './types';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import { readLength } from './lengths';
 import { cutStamp } from './cutStamp';
 import { isAnimated } from './smilShapes';
 
-// Every tag set here is compared against a lowercased `tagName`.
+// Every tag set here is compared against `tagOf` (svgTag.ts), lowercased.
 /** Element tags we accept and lower; anything else triggers a warning. */
 export const SUPPORTED_LEAF_TAGS = new Set([
   'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'path',
@@ -37,6 +37,12 @@ export function lowerLeaf(
   fontSize?: number,
 ): Path | null {
   return storable(lowerLeafPath(el, tag, m, onWarn, fontSize), tag, onWarn);
+}
+
+/** The box of `el`'s geometry as written, before any transform: what a box-relative paint on it fills. */
+export function writtenBoxOf(el: Element, tag: string, fontSize?: number): Rect | null {
+  const own = lowerLeafPath(el, tag, IDENTITY_MATRIX, () => {}, fontSize);
+  return own && boundsOfPath(own);
 }
 
 /** `path`, or null with a warning when a number it stores is not finite: a `<tag>` whose geometry reaches

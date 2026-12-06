@@ -8,6 +8,7 @@
 import type { StyledRun } from '@weasel-js/text';
 import { collapses } from './glyphShifts';
 import { readNumbers } from './transform';
+import { tagOf } from './svgTag';
 
 /** `el`'s own `rotate` list, empty where it has none or white space SVG
  *  collapses would move the glyphs its values name, which is reported. */
@@ -16,11 +17,11 @@ export function turnsOf(el: Element, onWarn: (m: string) => void): number[] {
   if (!raw) return [];
   const list = readNumbers(raw);
   if (!list) {
-    onWarn(`<${el.tagName.toLowerCase()} rotate="${raw}"> is not read: it is not a list of numbers`);
+    onWarn(`<${tagOf(el)} rotate="${raw}"> is not read: it is not a list of numbers`);
     return [];
   }
   if (list.some((v) => v !== list[0]) && collapses(el)) {
-    onWarn(`<${el.tagName.toLowerCase()} rotate="${raw}"> is not read: its text has white space SVG collapses,`
+    onWarn(`<${tagOf(el)} rotate="${raw}"> is not read: its text has white space SVG collapses,`
       + ' which moves the glyphs the list names');
     return [];
   }

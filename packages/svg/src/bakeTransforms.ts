@@ -34,8 +34,8 @@ function bake(n: SvgNode, m: Matrix): SvgNode {
     return {
       ...rest,
       path: transformPath(n.path, whole),
-      fill: paintThroughMatrix(n.fill, whole),
-      ...(n.stroke ? { stroke: strokeThroughMatrix(n.stroke, whole) } : {}),
+      fill: paintThroughMatrix(n.fill, whole, undefined, () => box),
+      ...(n.stroke ? { stroke: strokeThroughMatrix(n.stroke, whole, undefined, () => box) } : {}),
     };
   }
   const frame = poseFrameOf(n);

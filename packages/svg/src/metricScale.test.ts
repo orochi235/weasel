@@ -10,4 +10,8 @@ describe('scaleStroke', () => {
     const stroke = { dash: [4, 2] };
     expect(scaleStroke(stroke, 1)).toBe(stroke);
   });
+
+  it('scales a trim edge stated as a length, and leaves a fraction alone', () => {
+    expect(scaleStroke({ width: 1, trim: { start: 0.25, end: { length: 50 } } }, 2).trim).toEqual({ start: 0.25, end: { length: 100 } });
+  });
 });

@@ -91,6 +91,30 @@ describe('svgClipBinder', () => {
     expect(scene.overrides.read(id)?.path).toBeUndefined();
   });
 
+  it('relowers a clipped shape, whose id the shape keeps inside its clip group', () => {
+    const { at, scene, idOf } = play(doc(`
+      <clipPath id="c"><rect width="100" height="100"/></clipPath>
+      <rect id="r" width="10" height="10" clip-path="url(#c)">
+        <animate attributeName="width" from="10" to="20" dur="1s"/>
+      </rect>`));
+    // Not the clip's 100-unit outline, which the group holding the clip draws with.
+    expect(boundsOfPath((scene.get(idOf('r'))!.data as { path: Path }).path).width).toBe(10);
+    at(500);
+    expect(boundsOfPath(scene.overrides.read(idOf('r'))!.path!).width).toBeCloseTo(15, 3);
+  });
+
+  it("relowers the shape a <use> copies in the shape's own frame, not the copy's", () => {
+    const { at, scene, idOf } = play(doc(`
+      <rect id="r" width="10" height="10">
+        <animate attributeName="width" from="10" to="20" dur="1s"/>
+      </rect>
+      <use href="#r" x="100"/>`));
+    at(500);
+    const drawn = boundsOfPath(scene.overrides.read(idOf('r'))!.path!);
+    expect(drawn.x).toBeCloseTo(0, 3);
+    expect(drawn.width).toBeCloseTo(15, 3);
+  });
+
   it('interpolates a d whose values share their commands', () => {
     const { at, scene, idOf } = play(doc(`
       <path id="p" d="M0 0 L10 0 L10 10 Z" fill="#000">
@@ -190,6 +214,17 @@ describe('svgClipBinder', () => {
     expect((scene.overrides.read(idOf('b'))!.pose as RectPose).x).toBeCloseTo(rest.b - 4, 5);
     end(1000);
     expect(scene.get(idOf('b'))!.pose.x).toBeCloseTo(rest.b + 5, 5);
+  });
+
+  it('moves the shapes of a nested <svg> whose transform is animated', () => {
+    const { at, scene, idOf } = play(doc(`
+      <svg id="panel" x="5">
+        <rect id="a" width="10" height="10"/>
+        <animateTransform attributeName="transform" type="translate" from="0 0" to="10 0" dur="1s"/>
+      </svg>`));
+    const rest = scene.get(idOf('a'))!.pose.x;
+    at(500);
+    expect((scene.overrides.read(idOf('a'))!.pose as RectPose).x).toBeCloseTo(rest + 5, 5);
   });
 
   it('adds a transform onto the element\'s own, and lets a later replacing one stand alone', () => {

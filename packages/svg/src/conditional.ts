@@ -1,8 +1,8 @@
 /** SVG conditional processing: `<switch>`, `systemLanguage` and `requiredExtensions`. */
 
 import { SUPPORTED_LEAF_TAGS } from './lowerLeaf';
+import { SVG_NS, tagOf } from './svgTag';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /** What this parser draws; `<switch>` passes over any other child for the next one. */
 const DRAWN_TAGS = new Set([...SUPPORTED_LEAF_TAGS, 'text', 'image', 'g', 'a', 'svg', 'switch', 'use']);
@@ -33,14 +33,14 @@ export function conditionsHold(el: Element): boolean {
  * renderers without `<foreignObject>` is the one taken.
  */
 export function drawnChildren(el: Element, onWarn: (m: string) => void): ArrayLike<Element> {
-  const tag = el.tagName.toLowerCase();
+  const tag = tagOf(el);
   if (tag === 'a' && (el.hasAttribute('href') || el.hasAttribute('xlink:href'))) {
     onWarn('<a> is read as a group; its link is not kept');
   }
   if (tag !== 'switch') return el.children;
   for (const child of Array.from(el.children)) {
     if (child.namespaceURI !== SVG_NS || !conditionsHold(child)) continue;
-    if (DRAWN_TAGS.has(child.tagName.toLowerCase())) return [child];
+    if (DRAWN_TAGS.has(tagOf(child))) return [child];
   }
   return [];
 }

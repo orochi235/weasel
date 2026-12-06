@@ -10,13 +10,13 @@
 
 import {
   type Matrix, type ParseOptions, type ParseResult,
-  type SvgNode, type SvgPathNode, IDENTITY_MATRIX,
+  type SvgNode, type SvgPathNode,
 } from './types';
 import {
   multiply, parseTransform, decomposeRotation, rebaseTransform, rotationComponent, isIdentity,
 } from './transform';
 import { boundsOfPath, transformPath } from '@weasel-js/core';
-import { readLength, resolveLength } from './lengths';
+import { readLength } from './lengths';
 import { fontSizeOf } from './fontSize';
 import { isNonUniform, paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
 import { collectGradients, type GradientTable } from './readGradients';
@@ -26,16 +26,15 @@ import {
 } from './cascade';
 import { mediaEnvironmentFor } from './media';
 import { readProperty } from './properties';
-import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf, shapeGeometry, storable } from './lowerLeaf';
-import { parseViewBoxAttr } from './viewBox';
-import { type ClipTable, collectClipPaths, clipFor } from './readClips';
+import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf, shapeGeometry, storable, writtenBoxOf } from './lowerLeaf';
+import { type ClipTable, collectClipPaths, clipFor, clipWrapperOf, shapeOf } from './readClips';
 import { readPaint, readStroke, isNonScalingStroke } from './readPaint';
 import { isStrokeOutline, unwrapStrokeGroup, withOutlinedStroke } from './strokeOutlineSvg';
 import { parseImageElement, parseCroppedImage } from './readImage';
 import { parseTextElement } from './readText';
 import { ingestMarkers } from './readMarkers';
 import { isHiddenElement, SUPPORTED_GROUP_TAGS } from './hiddenElement';
-import { groupPaint, inheritsFrom, NO_GROUP_PAINT, viewportPaintFrom, type GroupPaintFrom } from './groupPaint';
+import { groupPaint, inheritsFrom, leafBakeOf, NO_GROUP_PAINT, viewportPaintFrom, type GroupPaintFrom } from './groupPaint';
 import { booleanAttrOf } from './booleanGroup';
 import { textFrameAttrOf } from './framedText';
 import { groupBoxAttrOf } from './groupBox';
@@ -45,11 +44,14 @@ import { readAnimations } from './animations';
 import { animatedFromOf, isTransformAnimated, noteShape, noteTransform, takeShapes, watchShapes } from './smilShapes';
 import { collectDocumentMeta, collectElementMeta } from './readMeta';
 import { SCENE_META_NAMESPACES } from './sceneMeta';
+import { rootFactsOf, wrapRoot } from './rootElement';
+import { appendAll } from './appendAll';
+import { NESTING_LIMIT } from './nestingLimit';
+import { SVG_NS, tagOf } from './svgTag';
 
 const quiet = (): void => {};
 
-/** How deep elements may nest, `<use>` references included, before what is deeper is left undrawn. */
-export const NESTING_LIMIT = 512;
+export { NESTING_LIMIT } from './nestingLimit';
 
 /** How deep the walk is now. */
 let nesting = 0;
@@ -76,14 +78,19 @@ export function parseSvg(svg: string, opts: ParseOptions = {}): ParseResult {
   }
 }
 
+/** Where a `DOMParser` puts the `<parsererror>` it reports with: Gecko and jsdom in their own
+ *  namespace, Blink and WebKit in XHTML's. One in any other namespace is the document's own. */
+const PARSE_ERROR_NAMESPACES = ['http://www.mozilla.org/newlayout/xml/parsererror.xml', 'http://www.w3.org/1999/xhtml'];
+
 function readDocument(
   doc: Document, opts: ParseOptions, warnings: string[], unreadable: (error: string) => ParseResult,
 ): ParseResult {
   const onWarn = (m: string): void => { warnings.push(m); };
-  const errEl = doc.getElementsByTagName('parsererror')[0];
+  const keepHidden = opts.keepHidden === true;
+  const errEl = PARSE_ERROR_NAMESPACES.map((ns) => doc.getElementsByTagNameNS(ns, 'parsererror')[0]).find(Boolean);
   if (errEl) return unreadable(`SVG parse error: ${errEl.textContent ?? 'unknown'}`);
   const root = doc.documentElement;
-  if (!root || root.tagName.toLowerCase() !== 'svg') return unreadable('root element is not <svg>');
+  if (!root || tagOf(root) !== 'svg') return unreadable('root element is not <svg>');
 
   bindStylesheets(doc, mediaEnvironmentFor(root, opts.media), onWarn);
 
@@ -92,7 +99,7 @@ function readDocument(
   // Build a URI → prefix index for fast lookup during traversal.
   const uriToPrefix = new Map(Object.entries(namespaces).map(([prefix, uri]) => [uri, prefix]));
 
-  const documentMeta = collectDocumentMeta(root, uriToPrefix);
+  const documentMeta = collectDocumentMeta(root, uriToPrefix, onWarn);
 
   // Both paint-server kinds resolve through one `url(#id)` table, so a
   // patterned fill needs no separate lookup path at every use site.
@@ -105,8 +112,11 @@ function readDocument(
   watchShapes(doc, animated);
   let nodes: SvgNode[];
   let markers: ReturnType<typeof ingestMarkers>;
+  // The root is no child of anything, so readChild's display check is made here.
+  const hidden = isHiddenElement(root, EMPTY_STYLE);
+  const rootCtm = parseTransform(root.getAttribute('transform'), onWarn);
   try {
-    nodes = parseChildren(root.children, IDENTITY_MATRIX, rootStyle, NO_GROUP_PAINT, gradients, clips, onWarn, uriToPrefix, opts.keepHidden === true);
+    nodes = hidden && !keepHidden ? [] : parseChildren(root.children, rootCtm, rootStyle, NO_GROUP_PAINT, gradients, clips, onWarn, uriToPrefix, keepHidden);
     markers = ingestMarkers(root, nodes, gradients, onWarn);
   } catch (e) {
     // Past the nesting limit nothing recurses, so this is a stack some other walk ran out of.
@@ -114,38 +124,14 @@ function readDocument(
     throw e;
   }
 
-  // The root's opacity applies to its content as one, as a nested <svg>'s does.
-  const rootOpacity = ownValue(root, 'opacity');
-  if (rootOpacity != null && nodes.length > 0) nodes = [{ kind: 'group', children: nodes, opacity: rootOpacity }];
-  const result: ParseResult = { nodes, warnings };
+  const result: ParseResult = { nodes: wrapRoot(root, nodes, hidden, rootCtm, clips, onWarn), warnings };
   if (markers.length > 0) result.markers = markers;
   if (clip) result.clip = clip;
   const { shapes, transforms } = takeShapes(doc);
   if (shapes) result.animatedShapes = shapes;
   if (transforms) result.animatedTransforms = transforms;
   if (documentMeta) result.documentMeta = documentMeta;
-  const viewBox = parseViewBoxAttr(root.getAttribute('viewBox'));
-  if (viewBox) result.viewBox = viewBox;
-  const width = rootLength(root, 'width', onWarn);
-  if (width != null) result.width = width;
-  const height = rootLength(root, 'height', onWarn);
-  if (height != null) result.height = height;
-  // First direct-child <title> wins. Per SVG spec only one is meaningful.
-  for (let i = 0; i < root.children.length; i++) {
-    const c = root.children[i];
-    if (c.tagName.toLowerCase() === 'title') {
-      result.title = c.textContent ?? '';
-      break;
-    }
-  }
-  return result;
-}
-
-/** Root `width` / `height` in user units, read as every other length is. A
- *  percentage has no viewport to resolve against, so its number is taken. */
-function rootLength(root: Element, name: string, onWarn: (m: string) => void): number | undefined {
-  const n = resolveLength(root.getAttribute(name), root, name, name === 'width' ? 'x' : 'y', NaN, onWarn);
-  return Number.isFinite(n) ? n : undefined;
+  return Object.assign(result, rootFactsOf(root, onWarn));
 }
 
 function parseChildren(
@@ -192,7 +178,7 @@ function readChildren(
   out: SvgNode[],
 ): void {
   for (let i = 0; i < children.length; i++) {
-    out.push(...readChild(children[i], ctm, style, from, gradients, clips, onWarn, uriToPrefix, keepHidden));
+    appendAll(out, readChild(children[i], ctm, style, from, gradients, clips, onWarn, uriToPrefix, keepHidden));
   }
 }
 
@@ -212,18 +198,22 @@ function readChild(
   // Skip namespaced children — they belong to `meta.elements`, not nodes.
   // (DOM gives SVG-native elements `http://www.w3.org/2000/svg`.)
   const ns = el.namespaceURI;
-  if ((ns && ns !== 'http://www.w3.org/2000/svg') || isStrokeOutline(el) || !conditionsHold(el)) return [];
+  if ((ns && ns !== SVG_NS) || isStrokeOutline(el) || !conditionsHold(el)) return [];
   const hidden = isHiddenElement(el, style);
   if (hidden && !keepHidden && booleanAttrOf(el).boolean === undefined) return [];
   const node = unwrapStrokeGroup(el, parseElement(el, ctm, style, from, gradients, clips, onWarn, uriToPrefix, keepHidden));
   if (!node) return [];
   const parsed = Array.isArray(node) ? node : [node];
   if (hidden) for (const n of parsed) n.hidden = true;
-  if (el.id && parsed.length === 1 && !insideUse()) parsed[0].id = el.id;
-  const animatedFrom = insideUse() ? undefined : animatedFromOf(el);
-  if (animatedFrom) for (const n of parsed) n.animatedFrom = animatedFrom;
+  if (insideUse()) return parsed;
+  // What animates the element (its geometry, its paint) reaches the shape, not the group its clip makes.
+  const own = parsed.length === 1 ? shapeOf(parsed[0]) : undefined;
+  if (el.id && own) own.id = el.id;
+  const animatedFrom = animatedFromOf(el);
+  if (animatedFrom) for (const n of own ? [own] : parsed) n.animatedFrom = animatedFrom;
   return parsed;
 }
+
 
 function parseElement(
   el: Element,
@@ -236,12 +226,12 @@ function parseElement(
   uriToPrefix: Map<string, string>,
   keepHidden: boolean,
 ): SvgNode | SvgNode[] | null {
-  const tag = el.tagName.toLowerCase();
+  const tag = tagOf(el);
   if (IGNORED_TAGS.has(tag)) return null;
   if (tag === 'g' && el.hasAttribute('data-weasel-image')) {
     const image = parseCroppedImage(el, ctm, onWarn);
     if (image) {
-      const meta = collectElementMeta(el, uriToPrefix);
+      const meta = collectElementMeta(el, uriToPrefix, onWarn);
       if (meta) image.meta = meta;
       return image;
     }
@@ -253,8 +243,9 @@ function parseElement(
     if (!drawn) return null;
     const opacity = ownValue(el, 'opacity');
     const clip = ownProp(el, 'clip-path') == null ? undefined : clipFor(el, spaceOfUse(el, ctm, style, onWarn), clips, onWarn);
-    if (opacity == null && !clip) return drawn;
-    return { kind: 'group', children: Array.isArray(drawn) ? drawn : [drawn], ...(clip ? { clip } : {}), ...(opacity != null ? { opacity } : {}) };
+    const meta = collectElementMeta(el, uriToPrefix, onWarn);
+    if (opacity == null && !clip && !meta) return drawn;
+    return { kind: 'group', children: Array.isArray(drawn) ? drawn : [drawn], ...(clip ? { clip } : {}), ...(opacity != null ? { opacity } : {}), ...(meta ? { meta } : {}) };
   }
   if (tag === 'g' || tag === 'a' || tag === 'switch') return parseGroup(el, ctm, style, from, gradients, clips, onWarn, uriToPrefix, keepHidden);
   const clipRaw = ownProp(el, 'clip-path');
@@ -266,7 +257,7 @@ function parseElement(
       const clip = clipFor(el, multiply(ctm, parseTransform(el.getAttribute('transform'))), clips, onWarn);
       const leaf = parseLeaf(el, tag, ctm, style, from, gradients, onWarn, uriToPrefix);
       if (!clip || !leaf) return leaf;
-      return { kind: 'group', clip, children: Array.isArray(leaf) ? leaf : [leaf] };
+      return clipWrapperOf(clip, leaf);
     }
   }
   if (SUPPORTED_GROUP_TAGS.has(tag)) {
@@ -278,10 +269,15 @@ function parseElement(
     if (el.hasAttribute('viewBox')) {
       onWarn('nested <svg> viewBox is not modeled; its children are not rescaled');
     }
-    const own = multiply(ctm, parseTransform(el.getAttribute('transform'), onWarn));
+    const transform = parseTransform(el.getAttribute('transform'), onWarn);
+    noteTransform(el, ctm, transform);
+    const own = multiply(ctm, transform);
     const children = parseChildren(el.children, multiply(own, offset), childStyle, viewportPaintFrom(el, from, childStyle), gradients, clips, onWarn, uriToPrefix, keepHidden);
     const opacity = ownValue(el, 'opacity');
-    return opacity == null ? children : { kind: 'group', children, opacity };
+    const meta = collectElementMeta(el, uriToPrefix, onWarn);
+    // An id is the viewport's own, so it takes a group rather than naming its content.
+    if (opacity == null && !meta && (!el.id || insideUse())) return children;
+    return { kind: 'group', children, ...(opacity != null ? { opacity } : {}), ...(meta ? { meta } : {}) };
   }
   return parseLeaf(el, tag, ctm, style, from, gradients, onWarn, uriToPrefix);
 }
@@ -293,16 +289,17 @@ function parseLeaf(
   if (tag === 'text') {
     const textNode = parseTextElement(el, ctm, style, gradients, onWarn);
     if (textNode && !Array.isArray(textNode) && textNode.kind === 'text') {
-      const meta = collectElementMeta(el, uriToPrefix);
+      const meta = collectElementMeta(el, uriToPrefix, onWarn);
       if (meta) textNode.meta = meta;
-      Object.assign(textNode, inheritsFrom(el, from, deriveStyle(style, el)));
+      // A text's own transform scales its stroke; its paints stay in its own box.
+      Object.assign(textNode, inheritsFrom(el, from, deriveStyle(style, el), { own: parseTransform(el.getAttribute('transform')) }));
     }
     return textNode;
   }
   if (tag === 'image') {
     const imageNode = parseImageElement(el, ctm, onWarn, fontSizeOf(deriveStyle(style, el)));
     if (imageNode) {
-      const meta = collectElementMeta(el, uriToPrefix);
+      const meta = collectElementMeta(el, uriToPrefix, onWarn);
       if (meta) imageNode.meta = meta;
     }
     return imageNode;
@@ -348,9 +345,10 @@ function parseLeaf(
       }
     }
   }
-  const fill = paintThroughMatrix(readPaint(leafStyle, 'fill', gradients, onWarn), baked, onWarn);
+  const box = () => writtenBoxOf(el, tag, fontSizeOf(leafStyle));
+  const fill = paintThroughMatrix(readPaint(leafStyle, 'fill', gradients, onWarn), baked, onWarn, box);
   const ownStroke = withOutlinedStroke(el, readStroke(leafStyle, gradients, onWarn, isNonScalingStroke(el)));
-  const stroke = ownStroke && strokeThroughMatrix(ownStroke, baked, onWarn);
+  const stroke = ownStroke && strokeThroughMatrix(ownStroke, baked, onWarn, box);
   if (stroke && typeof stroke.width === 'number' && isNonUniform(baked)) {
     onWarn(`<${tag}> stroke sits under a skew or non-uniform scale; its width takes the uniform part only`);
   }
@@ -365,13 +363,13 @@ function parseLeaf(
   if (stroke) node.stroke = stroke;
   if (opacity != null) node.opacity = opacity;
   if (rotation != null) node.rotation = rotation;
-  Object.assign(node, inheritsFrom(el, from, leafStyle));
+  Object.assign(node, inheritsFrom(el, from, leafStyle, baked === ctm ? undefined : leafBakeOf(localTransform, fill, stroke)));
   // Lines are stroke-only by SVG convention; force fill=none if neither the
   // line nor an ancestor group specifies a fill.
   if (tag === 'line' && (leafStyle['fill'] ?? null) == null) {
     node.fill = { kind: 'none' };
   }
-  const meta = collectElementMeta(el, uriToPrefix);
+  const meta = collectElementMeta(el, uriToPrefix, onWarn);
   if (meta) node.meta = meta;
   return node;
 }
@@ -391,7 +389,7 @@ function parseGroup(
   const clip = clipFor(el, childCtm, clips, onWarn);
   if (clip) group.clip = clip;
   if (opacity != null) group.opacity = opacity;
-  const meta = collectElementMeta(el, uriToPrefix);
+  const meta = collectElementMeta(el, uriToPrefix, onWarn);
   if (meta) group.meta = meta;
   return group;
 }

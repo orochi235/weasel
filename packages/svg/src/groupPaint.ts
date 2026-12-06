@@ -6,10 +6,12 @@
  */
 import { namesCurrentColor, setsOwn, type StyleContext } from './cascade';
 import { INHERITED_PROPERTIES } from './properties';
-import { paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
-import { readPaint, readStroke } from './readPaint';
+import { isPlacedInCoordinates, needsBox, paintThroughMatrix, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
+import { isNonScalingStroke, readPaint, readStroke } from './readPaint';
+import { isIdentity } from './transform';
 import type { GradientTable } from './readGradients';
-import type { Matrix, SvgGroupNode, SvgInherits } from './types';
+import type { Paint } from '@weasel-js/core';
+import type { Matrix, SvgGroupNode, SvgInherits, SvgPaint, SvgStroke } from './types';
 
 /** Whether the fill and the stroke in effect were set by an enclosing `<g>`. */
 export interface GroupPaintFrom {
@@ -35,11 +37,33 @@ export function viewportPaintFrom(el: Element, from: GroupPaintFrom, style: Styl
   return { fill: from.fill && !setsFill(el, style), stroke: from.stroke && !setsStroke(el, style) };
 }
 
+/** A leaf's own transform, baked into what it stores where its group's paint was not, and the
+ *  gradient or pattern of its fill and stroke, where it holds one it mapped through that transform. */
+export interface LeafBake {
+  own: Matrix;
+  fill?: Paint;
+  stroke?: Paint;
+}
+
+/** The bake of a path leaf whose `own` transform went into its geometry, `fill`, and `stroke`. */
+export function leafBakeOf(own: Matrix, fill: SvgPaint, stroke: SvgStroke | undefined): LeafBake {
+  return {
+    own,
+    ...(fill.kind === 'gradient' ? { fill: fill.paint } : {}),
+    ...(stroke?.paint.kind === 'gradient' ? { stroke: stroke.paint.paint } : {}),
+  };
+}
+
 /** What an element takes from the group around it, as the node's
- *  `inherits` — an empty object when it takes nothing. `style` is `el`'s own. */
-export function inheritsFrom(el: Element, from: GroupPaintFrom, style: StyleContext): { inherits?: SvgInherits } {
-  const fill = from.fill && !setsFill(el, style);
-  const stroke = from.stroke && !setsStroke(el, style);
+ *  `inherits` — an empty object when it takes nothing. `style` is `el`'s own.
+ *  A paint the leaf resolved differently from its group's stays the leaf's own:
+ *  a stroke that does not scale, and, through `bake`, a stroke whose width the
+ *  leaf's transform scaled or a paint placed in coordinates it moved. */
+export function inheritsFrom(el: Element, from: GroupPaintFrom, style: StyleContext, bake?: LeafBake): { inherits?: SvgInherits } {
+  const moved = (paint: Paint | undefined): boolean => bake != null && paint != null && isPlacedInCoordinates(paint) && !isIdentity(bake.own);
+  const fill = from.fill && !setsFill(el, style) && !moved(bake?.fill);
+  const stroke = from.stroke && !setsStroke(el, style) && !isNonScalingStroke(el)
+    && !(bake && Math.abs(uniformScaleOf(bake.own) - 1) > 1e-9) && !moved(bake?.stroke);
   return fill || stroke ? { inherits: { ...(fill ? { fill: true } : {}), ...(stroke ? { stroke: true } : {}) } } : {};
 }
 
@@ -57,8 +81,12 @@ export function groupPaint(
 ): { paint: Pick<SvgGroupNode, 'fill' | 'stroke' | 'inherits'>; children: GroupPaintFrom } {
   const children = { fill: from.fill || setsFill(el, style), stroke: from.stroke || setsStroke(el, style) };
   const paint: Pick<SvgGroupNode, 'fill' | 'stroke' | 'inherits'> = {};
-  if (children.fill) paint.fill = paintThroughMatrix(readPaint(style, 'fill', gradients, onWarn), ctm, onWarn);
+  // A box-relative paint `ctm` turns or skews lands differently in each child's box, so each keeps its own.
+  const fill = children.fill ? readPaint(style, 'fill', gradients, onWarn) : undefined;
+  if (fill?.kind === 'gradient' && needsBox(fill.paint, ctm)) children.fill = false;
+  else if (fill) paint.fill = paintThroughMatrix(fill, ctm, onWarn);
   const stroke = children.stroke ? readStroke(style, gradients, onWarn) : undefined;
-  if (stroke) paint.stroke = strokeThroughMatrix(stroke, ctm, onWarn);
+  if (stroke?.paint.kind === 'gradient' && needsBox(stroke.paint.paint, ctm)) children.stroke = false;
+  else if (stroke) paint.stroke = strokeThroughMatrix(stroke, ctm, onWarn);
   return { paint: { ...paint, ...inheritsFrom(el, from, style) }, children };
 }

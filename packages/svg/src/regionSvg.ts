@@ -12,6 +12,7 @@ import { serializeSvg } from './serialize';
 import type { SerializeOptions } from './serializeOptions';
 import type { SvgNode } from './types';
 import { warmSvg } from './warm';
+import { appendAll } from './appendAll';
 
 /** Options for {@link exportRegionSvg}. */
 export interface ExportRegionSvgOptions
@@ -51,7 +52,7 @@ export async function exportRegionSvg(
     if (color !== null) {
       nodes.push({ kind: 'path', path: { kind: 'rect', x, y, width, height }, fill: { kind: 'solid', color } });
     }
-    nodes.push(...regionSvgNodes(doc, r, { ...(painters ? { painters } : {}), onWarn: said(report) }));
+    appendAll(nodes, regionSvgNodes(doc, r, { ...(painters ? { painters } : {}), onWarn: said(report) }));
     return nodes;
   };
   const serializeOf = (r: ExportRegion, report: RenderDiagnosticSink): SerializeOptions => {

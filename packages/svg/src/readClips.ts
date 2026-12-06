@@ -1,7 +1,7 @@
 /** `<clipPath>` definitions, and the clip an element's `clip-path` names. */
 
 import { type Path, transformPath } from '@weasel-js/core';
-import type { Matrix } from './types';
+import type { Matrix, SvgNode } from './types';
 import { multiply, parseTransform } from './transform';
 import { collectElementsByTag } from './elements';
 import { ownProp, styleValue } from './cascade';
@@ -9,6 +9,7 @@ import { styleAt } from './styleAt';
 import { readProperty } from './properties';
 import { SUPPORTED_LEAF_TAGS, lowerLeaf } from './lowerLeaf';
 import { isStrokeOutline } from './strokeOutlineSvg';
+import { tagOf } from './svgTag';
 
 /** Element-id → the outline of a `<clipPath>` def, in the document's own
  *  user space. */
@@ -32,7 +33,7 @@ export function collectClipPaths(root: Element, onWarn: (m: string) => void): Cl
     }
     const shapes: Element[] = [];
     for (let i = 0; i < el.children.length; i++) {
-      if (SUPPORTED_LEAF_TAGS.has(el.children[i].tagName.toLowerCase())) shapes.push(el.children[i]);
+      if (SUPPORTED_LEAF_TAGS.has(tagOf(el.children[i]))) shapes.push(el.children[i]);
     }
     if (shapes.length !== 1) {
       onWarn(
@@ -46,7 +47,7 @@ export function collectClipPaths(root: Element, onWarn: (m: string) => void): Cl
       parseTransform(el.getAttribute('transform'), onWarn),
       parseTransform(shape.getAttribute('transform'), onWarn),
     );
-    const path = lowerLeaf(shape, shape.tagName.toLowerCase(), local, onWarn);
+    const path = lowerLeaf(shape, tagOf(shape), local, onWarn);
     if (!path) continue;
     const evenodd = styleValue(styleAt(shape), 'clip-rule') === 'evenodd' && path.kind === 'polygon';
     out.set(id, evenodd ? { ...path, fillRule: 'evenodd' } : path);
@@ -77,4 +78,19 @@ export function clipFor(
     return undefined;
   }
   return transformPath(path, ctm);
+}
+
+/** Groups made to clip a leaf, which stand for no element of their own. */
+const clipWrappers = new WeakSet<SvgNode>();
+
+/** A group clipping `leaf` by `clip`, standing for no element of its own: see {@link shapeOf}. */
+export function clipWrapperOf(clip: Path, leaf: SvgNode | SvgNode[]): SvgNode {
+  const wrapper: SvgNode = { kind: 'group', clip, children: Array.isArray(leaf) ? leaf : [leaf] };
+  clipWrappers.add(wrapper);
+  return wrapper;
+}
+
+/** The node standing for the element `node` was parsed from: the leaf inside a clip wrapper, else `node`. */
+export function shapeOf(node: SvgNode): SvgNode {
+  return clipWrappers.has(node) && node.kind === 'group' && node.children.length === 1 ? node.children[0] : node;
 }

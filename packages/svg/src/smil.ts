@@ -7,8 +7,9 @@ import { sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type ClipT
 import { clockValue, timeList, type TimeRef } from './smilTime';
 import { addScaled, addValues, distance, sameShape, smilKind, smilValue, transformValue, type SmilKind, type SmilValue } from './smilValues';
 import { underlyingValueOf } from './underlyingValue';
+import { tagOf, taggedIn } from './svgTag';
 
-const TAGS = ['animate', 'set', 'animateTransform', 'animateColor', 'animateMotion'];
+const TAGS = ['animate', 'set', 'animatetransform', 'animatecolor', 'animatemotion'];
 
 /** Where an animation is active on the document's clock, and how long one pass of it is. */
 interface Interval { begin: number; end: number; pass: number }
@@ -18,9 +19,9 @@ type Warn = (message: string) => void;
 /** Named once, for the track that moves it and every warning about it: its id, or with none, what it moves. */
 function nameOf(el: Element): string {
   if (el.id) return `#${el.id}`;
-  const what = el.tagName === 'animateTransform' ? `type="${el.getAttribute('type') ?? 'translate'}"` : `attributeName="${el.getAttribute('attributeName') ?? ''}"`;
+  const what = tagOf(el) === 'animatetransform' ? `type="${el.getAttribute('type') ?? 'translate'}"` : `attributeName="${el.getAttribute('attributeName') ?? ''}"`;
   const on = el.getAttribute('href') ?? el.getAttributeNS('http://www.w3.org/1999/xlink', 'href') ?? (el.parentElement?.id ? `#${el.parentElement.id}` : null);
-  return el.tagName === 'animateMotion' ? `<animateMotion>${on ? ` on ${on}` : ''}` : `<${el.tagName} ${what}>${on ? ` on ${on}` : ''}`;
+  return tagOf(el) === 'animatemotion' ? `<animateMotion>${on ? ` on ${on}` : ''}` : `<${el.tagName} ${what}>${on ? ` on ${on}` : ''}`;
 }
 
 /** The interval of each animation element, resolved through the others' begins and ends. */
@@ -36,7 +37,7 @@ function createTimes(doc: Document, warn: Warn): (el: Element) => Interval | nul
       return null;
     }
     const other = doc.getElementById(ref.id);
-    if (!other || !TAGS.includes(other.tagName)) {
+    if (!other || !TAGS.includes(tagOf(other))) {
       warn(`${nameOf(of)} times itself by #${ref.id}, which is no animation`);
       return null;
     }
@@ -93,9 +94,9 @@ function createTimes(doc: Document, warn: Warn): (el: Element) => Interval | nul
 
 /** The values one pass moves through, from `values`, or `from` / `to` / `by` against `base`. */
 function passValues(el: Element, read: (raw: string) => SmilValue | null, base: SmilValue | null, warn: Warn): SmilValue[] | null {
-  const raw = el.tagName === 'set' ? el.getAttribute('to') : el.getAttribute('values');
+  const raw = tagOf(el) === 'set' ? el.getAttribute('to') : el.getAttribute('values');
   if (raw !== null) {
-    const list = el.tagName === 'set' ? [raw] : raw.split(';').map((v) => v.trim()).filter(Boolean);
+    const list = tagOf(el) === 'set' ? [raw] : raw.split(';').map((v) => v.trim()).filter(Boolean);
     const values = list.map(read);
     if (values.length && values.every((v) => v !== null)) return values as SmilValue[];
     warn(`${nameOf(el)} has a value it cannot read: "${raw}"`);
@@ -123,7 +124,7 @@ const STEP: ClipKey['easing'] = { steps: 1 };
 /** One pass's keys, from 0 to `pass` ms, by `calcMode`, `keyTimes` and `keySplines`. */
 function passKeys(el: Element, values: SmilValue[], pass: number, steps: boolean, warn: Warn): ClipKey[] | null {
   const n = values.length;
-  let mode = el.tagName === 'set' ? 'discrete' : (el.getAttribute('calcMode') ?? 'linear');
+  let mode = tagOf(el) === 'set' ? 'discrete' : (el.getAttribute('calcMode') ?? 'linear');
   if (steps || n === 1) mode = 'discrete';
   const given = el.getAttribute('keyTimes')?.split(';').map((s) => Number(s.trim()));
   let times = given ?? values.map((_, i) => (mode === 'discrete' ? i / n : i / Math.max(1, n - 1)));
@@ -182,7 +183,7 @@ function baseOf(target: Element, attribute: string, read: (raw: string) => SmilV
  *  last's end, both ignored for a `set` and a `to` animation, as SMIL ignores them. */
 function addsOf(el: Element): { sum: boolean; accumulate: boolean; byOnly: boolean } {
   const has = (name: string) => el.hasAttribute(name);
-  const free = el.tagName !== 'set' && !(has('to') && !has('values') && !has('from'));
+  const free = tagOf(el) !== 'set' && !(has('to') && !has('values') && !has('from'));
   const byOnly = has('by') && !has('values') && !has('from') && !has('to');
   return { sum: free && el.getAttribute('additive') === 'sum', accumulate: free && el.getAttribute('accumulate') === 'sum', byOnly };
 }
@@ -192,7 +193,7 @@ function addsOf(el: Element): { sum: boolean; accumulate: boolean; byOnly: boole
  * whether another animation of the same attribute of the target comes before it.
  */
 function trackOf(el: Element, target: Element, at: Interval, under: boolean, warn: Warn): ClipSampledTrack | null {
-  const transform = el.tagName === 'animateTransform';
+  const transform = tagOf(el) === 'animatetransform';
   const attribute = el.getAttribute('attributeName') ?? '';
   const type = el.getAttribute('type') ?? 'translate';
   const kind: SmilKind = transform ? 'list' : smilKind(attribute);
@@ -248,14 +249,14 @@ function looped(track: ClipSampledTrack, at: Interval): ClipTimelineTrack {
  */
 export function readSmil(root: Element, warn: Warn, targets?: Map<Element, Set<string>>): Clip | undefined {
   const doc = root.ownerDocument;
-  const elements = TAGS.flatMap((tag) => Array.from(root.getElementsByTagName(tag)));
+  const elements = TAGS.flatMap((tag) => taggedIn(root, tag));
   if (elements.length === 0) return undefined;
   const times = createTimes(doc, warn);
   let minted = 0;
   const made: { track: ClipSampledTrack; at: Interval }[] = [];
   const animated = new Set<string>();
   for (const el of elements) {
-    if (el.tagName === 'animateMotion') {
+    if (tagOf(el) === 'animatemotion') {
       warn(`${nameOf(el)} moves along a path, which the import does not carry yet`);
       continue;
     }
@@ -271,12 +272,12 @@ export function readSmil(root: Element, warn: Warn, targets?: Map<Element, Set<s
     const at = times(el);
     if (!at) continue;
     const forever = !Number.isFinite(at.end);
-    const moves = `${target.id}\u0000${el.tagName === 'animateTransform' ? 'transform' : el.getAttribute('attributeName')}`;
+    const moves = `${target.id}\u0000${tagOf(el) === 'animatetransform' ? 'transform' : el.getAttribute('attributeName')}`;
     const track = trackOf(el, target, forever ? { begin: 0, end: Infinity, pass: at.pass } : at, animated.has(moves), warn);
     animated.add(moves);
     if (!track) continue;
     made.push({ track, at });
-    if (targets) targets.set(target, (targets.get(target) ?? new Set<string>()).add(el.tagName === 'animateTransform' ? 'transform' : el.getAttribute('attributeName') ?? ''));
+    if (targets) targets.set(target, (targets.get(target) ?? new Set<string>()).add(tagOf(el) === 'animatetransform' ? 'transform' : el.getAttribute('attributeName') ?? ''));
   }
   if (made.length === 0) return undefined;
   const [first] = made;

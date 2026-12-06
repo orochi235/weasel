@@ -24,6 +24,8 @@ import {
 import { computeFontRelative, fontSizeOf } from './fontSize';
 import { parseUrlRef } from './color';
 import { animationLonghands, isAnimationLonghandInvalid } from './cssTiming';
+import { appendAll } from './appendAll';
+import { tagOf } from './svgTag';
 
 export { parseDeclarations, specificity, type Declaration, type Specificity };
 export { CascadeLayers, parseStylesheet, type StyleRule, type StylesheetContext };
@@ -112,7 +114,7 @@ function collectRules(
   const styles = doc.getElementsByTagNameNS('*', 'style');
   for (let i = 0; i < styles.length; i++) {
     if (!appliesAsCss(styles[i], ctx)) continue;
-    rules.push(...parseStylesheet(styles[i].textContent ?? '', rules.length, ctx, layers));
+    appendAll(rules, parseStylesheet(styles[i].textContent ?? '', rules.length, ctx, layers));
   }
   const ranks = layers.ranks();
   return {
@@ -147,7 +149,7 @@ function matches(el: Element, selector: string): boolean {
 const PROPERTY_NAMES = Object.keys(PROPERTIES) as PropertyName[];
 
 /** Elements whose `fill` attribute is SMIL's `freeze` / `remove`, not the paint. */
-const ANIMATION_TAGS = new Set(['animate', 'set', 'animateTransform', 'animateColor', 'animateMotion']);
+const ANIMATION_TAGS = new Set(['animate', 'set', 'animatetransform', 'animatecolor', 'animatemotion']);
 
 /**
  * The cascaded value of every property `el` sets. Lowest to highest:
@@ -188,7 +190,7 @@ const cascaded = createPart((el: Element): ReadonlyMap<string, string> => {
     else out.set(prop, rolledBack);
   };
   enterLayer();
-  const timed = ANIMATION_TAGS.has(el.tagName);
+  const timed = ANIMATION_TAGS.has(tagOf(el));
   for (const prop of PROPERTY_NAMES) {
     if (timed && prop === 'fill') continue;
     const attr = el.getAttribute(prop);

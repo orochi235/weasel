@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { pathFromD, type PolygonPath } from '@weasel-js/core';
 import { setDefaultOpenFill } from '@weasel-js/geom';
+import { pathAsSvgDraws } from './openSubpathFill';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
-import type { SvgNode, SvgPathNode } from './types';
+import type { SvgGroupNode, SvgNode, SvgPathNode } from './types';
 
 const parse = (body: string) => parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`);
 const pathOf = (body: string) => (parse(body).nodes[0] as SvgPathNode).path as PolygonPath;
@@ -127,5 +128,48 @@ describe('svg export: a split path draws the markers the renderer draws', () => 
 
   it('writes each subpath of a mid-marked stroke as its own path, since SVG marks a join', () => {
     expect(paths(node(`${MIXED} M40 0L50 0`, { stroke: { ...STROKE, markerMid: 'square' } }, 'none'))).toHaveLength(3);
+  });
+});
+
+describe('svg export: a path written as parts', () => {
+  const BAR = { ...STROKE, markerEnd: 'bar' } as const;
+  const childrenOf = (n: SvgNode) => (n as SvgGroupNode).children as SvgPathNode[];
+
+  it('gives each part the vertex widths of its own anchors', () => {
+    const out = pathAsSvgDraws(node('M0 0L10 0 M20 0L30 0', { fill: { kind: 'none' }, stroke: { ...BAR, vertexWidths: [1, 2, 10, 20] } }, 'none'));
+    expect(childrenOf(out).map((p) => p.stroke?.vertexWidths)).toEqual([[1, 2], [10, 20]]);
+  });
+
+  it('places a box-relative fill on the whole path, not the part it fills', () => {
+    const paint = {
+      kind: 'linear-gradient' as const, units: 'bounds' as const, from: { x: 0, y: 0.5 }, to: { x: 1, y: 0.5 },
+      stops: [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff' }],
+    };
+    const out = pathAsSvgDraws(node('M0 0L20 0L20 20Z M80 0L100 0', { fill: { kind: 'gradient', paint } }, 'none')) as SvgPathNode;
+    expect(out.fill).toMatchObject({ kind: 'gradient', paint: { units: 'local', from: { x: 0 }, to: { x: 100 } } });
+  });
+
+  it('keeps the strokes in the path\'s order, the fill under them all', () => {
+    const d = 'M0 5L30 5 M10 0L20 0L20 10Z';
+    for (const stroke of [BAR, STROKE]) {
+      const parts = childrenOf(pathAsSvgDraws(node(d, { stroke }, 'none')));
+      expect(parts[0]).toMatchObject({ fill: RED });
+      expect(parts[0]!.stroke).toBeUndefined();
+      expect(parts.slice(1).every((p) => p.fill.kind === 'none' && p.stroke)).toBe(true);
+      const firstStroked = parts[1]!.path as PolygonPath;
+      expect(Array.from(firstStroked.coords.slice(0, 4))).toEqual([0, 5, 30, 5]);
+    }
+  });
+
+  it('writes a trimmed path\'s id on the group it becomes', () => {
+    const out = serializeSvg([node('M0 0L10 0L10 10Z', { id: 'named', stroke: { ...STROKE, trim: { end: 0.5 } } })]);
+    expect(out).toMatch(/<g id="named"/);
+  });
+
+  it('writes an inherited fill the path drops as none', () => {
+    const out = pathAsSvgDraws(node(OPEN, { stroke: STROKE, inherits: { fill: true } }, 'none'));
+    expect(out).toMatchObject({ fill: { kind: 'none' } });
+    expect((out as SvgPathNode).inherits?.fill).toBeUndefined();
+    expect(serializeSvg([node(OPEN, { stroke: STROKE, inherits: { fill: true } }, 'none')])).toContain('fill="none"');
   });
 });

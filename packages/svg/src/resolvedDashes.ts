@@ -3,11 +3,12 @@ import { dashPattern, type Stroke } from '@weasel-js/core';
 import { dashRunLength } from '@weasel-js/stroke';
 import type { SvgInherits, SvgNode, SvgPathNode, SvgStroke, SvgTextNode } from './types';
 
-/** `inherits` without the stroke: a leaf whose dash reads differently from its group's states its own. */
-function ownStroke(inherits: SvgInherits | undefined): SvgInherits | undefined {
-  if (!inherits?.stroke) return inherits;
-  const { stroke: _, ...rest } = inherits;
-  return rest.fill ? rest : undefined;
+/** `inherits` without `paint`: a leaf whose paint reads differently from its group's states its own. */
+export function withoutInherited(inherits: SvgInherits | undefined, paint: keyof SvgInherits): SvgInherits | undefined {
+  if (!inherits?.[paint]) return inherits;
+  const rest: SvgInherits = { ...inherits };
+  delete rest[paint];
+  return rest.fill || rest.stroke ? rest : undefined;
 }
 
 const hasHeads = (s: object): boolean => {
@@ -34,7 +35,7 @@ function pathDashes(node: SvgPathNode): SvgPathNode {
   const stroke: SvgStroke | null = resolvedDash(node.stroke, dashRunLength(node.path), true);
   if (stroke === node.stroke) return node;
   const { stroke: _, inherits, ...rest } = node;
-  const kept = ownStroke(inherits);
+  const kept = withoutInherited(inherits, 'stroke');
   return { ...rest, ...(stroke ? { stroke } : {}), ...(kept ? { inherits: kept } : {}) };
 }
 
@@ -44,7 +45,7 @@ function textStroke<T extends { stroke?: Stroke; inherits?: SvgInherits }>(owner
   const stroke = resolvedDash(owner.stroke, undefined, false) ?? none;
   if (stroke === owner.stroke) return owner;
   const { stroke: _, inherits, ...rest } = owner;
-  const kept = ownStroke(inherits);
+  const kept = withoutInherited(inherits, 'stroke');
   return { ...rest, ...(stroke ? { stroke } : {}), ...(kept ? { inherits: kept } : {}) } as T;
 }
 

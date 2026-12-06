@@ -13,6 +13,7 @@ import { resolveScreenLength } from '@weasel-js/core';
 import { layoutRuns, resolveRuns, resolveTextStyle, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { resolveLength } from './lengths';
 import { preservesSpace } from './textWhitespace';
+import { tagOf } from './svgTag';
 
 const COLLAPSIBLE = /^\s|\s$|\s\s|[\n\t\r]/;
 
@@ -194,7 +195,7 @@ export function placeTspanRun(
   const theirs = borrows && own.length === 0;
   return placeRun({
     el: tspan,
-    tag: theirs ? 'text' : tspan.tagName.toLowerCase(),
+    tag: theirs ? 'text' : tagOf(tspan),
     dx: borrows ? [...own, ...inherited.dx.slice(own.length)] : own,
     x: inherited.merged ? [] : readList(tspan, 'x', onWarn),
     raw: { dx: theirs ? inherited.raw : tspan.getAttribute('dx'), x: tspan.getAttribute('x') },

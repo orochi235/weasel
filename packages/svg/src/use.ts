@@ -6,6 +6,7 @@ import { readLength } from './lengths';
 import { imageHref } from './readImage';
 import { deriveStyle, ownValue, type StyleContext } from './cascade';
 import { fontSizeOf } from './fontSize';
+import { tagOf } from './svgTag';
 
 type Draw = (target: Element, ctm: Matrix, style: StyleContext) => SvgNode | SvgNode[] | null;
 
@@ -52,7 +53,7 @@ export function parseUse(
   const m = spaceOfUse(el, ctm, style, onWarn);
   const inner = deriveStyle(style, el);
   // `draw` drops or keeps a hidden target as it would any element; a symbol's children are drawn without it.
-  const symbol = target.tagName.toLowerCase() === 'symbol';
+  const symbol = tagOf(target) === 'symbol';
   if (symbol && ownValue(target, 'display') === 'none') return null;
   const doc = el.ownerDocument;
   const left = budgets.get(doc) ?? USE_ELEMENT_BUDGET;

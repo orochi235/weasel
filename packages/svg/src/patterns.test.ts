@@ -195,6 +195,38 @@ describe('pattern serialization', () => {
       expect(warnings.join(' ')).toContain('preserveAspectRatio');
     });
 
+    const imagePattern = (pattern: string, image: string) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+      + `<defs><pattern id="p" patternUnits="userSpaceOnUse" ${pattern}><image href="tile.png" ${image}/></pattern></defs>`
+      + '<rect x="0" y="0" width="100" height="100" fill="url(#p)"/></svg>';
+
+    it('reads its tile and picture sizes as lengths, units and all', () => {
+      const { nodes } = parseSvg(imagePattern('width="1in" height="1in"', 'width="96px" height="96px"'));
+      expect(firstFill(nodes)).toEqual({ kind: 'image', src: 'tile.png', width: 96, height: 96, units: 'world' });
+      expect(firstFill(parseSvg(imagePattern('width="1in" height="1in"', 'width="1in" height="1in"')).nodes))
+        .toMatchObject({ width: 96, height: 96 });
+    });
+
+    it('warns that a picture with no preserveAspectRatio is fitted by the default and read stretched', () => {
+      const { nodes, warnings } = parseSvg(imagePattern('width="100" height="100"', 'width="100" height="100"'));
+      expect(firstFill(nodes)).toMatchObject({ kind: 'image', width: 100, height: 100 });
+      expect(warnings.join(' ')).toContain('preserveAspectRatio');
+    });
+
+    it("carries the picture's opacity onto the paint, under the fill-opacity", () => {
+      expect(firstFill(parseSvg(imagePattern('width="10" height="10"', 'width="10" height="10" opacity="0.25"')).nodes))
+        .toMatchObject({ kind: 'image', opacity: 0.25 });
+      const faded = imagePattern('width="10" height="10"', 'width="10" height="10" style="opacity:0.25"')
+        .replace('fill="url(#p)"', 'fill="url(#p)" fill-opacity="0.5"');
+      expect(firstFill(parseSvg(faded).nodes)).toMatchObject({ opacity: 0.125 });
+    });
+
+    it('reads a picture that is not displayed, or hidden, as a tile that paints nothing', () => {
+      for (const hide of ['display="none"', 'style="display:none"', 'visibility="hidden"']) {
+        const { nodes } = parseSvg(imagePattern('width="10" height="10"', `width="10" height="10" ${hide}`));
+        expect(firstFill(nodes)).toMatchObject({ kind: 'image', opacity: 0 });
+      }
+    });
+
     it('warns and drops one with no tile extent, which SVG cannot size', () => {
       const warnings: string[] = [];
       const svg = serializeSvg(patternedRect({ kind: 'image', src: 'tile.png' }), { onWarn: (m) => warnings.push(m) });
@@ -210,6 +242,31 @@ describe('pattern serialization', () => {
       + '</svg>';
     const { warnings } = parseSvg(foreign);
     expect(warnings.join(' ')).toContain('data-weasel-tile');
+  });
+
+  it('drops a tile whose optional fields are not of their kinds, rather than failing on export', () => {
+    for (const spec of [
+      { kind: 'chunks', color: '#e2574c', bg: 7 },
+      { kind: 'dots', color: '#f4c43c', radius: '2' },
+      { kind: 'hatch', color: '#0fb5a8', size: null },
+    ]) {
+      const attr = JSON.stringify(spec).replace(/"/g, '&quot;');
+      const doc = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
+        + `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" data-weasel-tile="${attr}"/></defs>`
+        + '<rect width="10" height="10" fill="url(#p)"/></svg>';
+      const { nodes, warnings } = parseSvg(doc);
+      expect(firstFill(nodes)).toBeUndefined();
+      expect(warnings.join(' ')).toContain('not a tile spec');
+      expect(() => serializeSvg(nodes)).not.toThrow();
+    }
+  });
+
+  it("keeps only a tile kind's own fields", () => {
+    const attr = JSON.stringify({ kind: 'hatch', color: '#0fb5a8', size: 8, bg: '#000', extra: 1 }).replace(/"/g, '&quot;');
+    const doc = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
+      + `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="8" height="8" data-weasel-tile="${attr}"/></defs>`
+      + '<rect width="10" height="10" fill="url(#p)"/></svg>';
+    expect(firstFill(parseSvg(doc).nodes)).toEqual({ kind: 'hatch', color: '#0fb5a8', size: 8, units: 'world' });
   });
 
   it('does not warn about <pattern> as an unsupported defs child', () => {
