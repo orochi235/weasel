@@ -53,6 +53,8 @@ export function useDropMotion(form: RefObject<Element | null>, on: boolean, drop
   // Every render: a row can move for reasons the form is not told of, and the next slide starts from where it lay.
   useLayoutEffect(() => {
     const el = form.current;
+    // Motion off forgets where things lay, so turning it back on slides nothing from a layout it never followed.
+    if (!on) seen.current = null;
     if (!on || !el || typeof el.animate !== 'function') return;
     const running = slidesOf(el);
     const slide = slidesIn(el);
