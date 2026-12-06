@@ -50,10 +50,13 @@ export function shiftInEms(
  *  `'plain'` says so of every value but a function, such as `calc()`, which the reader may not know. */
 type Invalid = 'unread' | 'plain' | ((v: string) => boolean);
 
+const unreadBy = <T>(read: PropertyDef<T>['read']) => (v: string): boolean =>
+  read(v.toLowerCase(), () => {}, '', DEFAULT_FONT_SIZE) === undefined;
+const plainUnread = <T>(read: PropertyDef<T>['read']) => (v: string): boolean => !v.includes('(') && unreadBy(read)(v);
+
 const invalidOf = <T>(read: PropertyDef<T>['read'], invalid?: Invalid): { invalid?: (v: string) => boolean } => {
-  const unread = (v: string): boolean => read(v.toLowerCase(), () => {}, '', DEFAULT_FONT_SIZE) === undefined;
-  if (invalid === 'unread') return { invalid: unread };
-  if (invalid === 'plain') return { invalid: (v) => !v.includes('(') && unread(v) };
+  if (invalid === 'unread') return { invalid: unreadBy(read) };
+  if (invalid === 'plain') return { invalid: plainUnread(read) };
   return invalid ? { invalid } : {};
 };
 
@@ -103,7 +106,7 @@ export const PROPERTIES = {
   'opacity': own(readRatio, 'unread'),
   'stop-color': own(readSolidColor, unreadColor((v) => readSolidColor(v, () => {}, ''))),
   'stop-opacity': own(readRatio, 'unread'),
-  'baseline-shift': own(readBaselineShift),
+  'baseline-shift': own(readBaselineShift, (v) => !/^(?:top|center|bottom)$/i.test(v) && plainUnread(readBaselineShift)(v)),
   'vector-effect': own(keyword('none', 'non-scaling-stroke'), 'unread'),
   'clip-path': own(readClipRef, (v) => !v.includes('(') && !GEOMETRY_BOXES.has(v.toLowerCase()) && readClipRef(v) === undefined),
   'clip-rule': inherited(keyword('nonzero', 'evenodd'), 'unread'),

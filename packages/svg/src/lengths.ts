@@ -7,6 +7,7 @@
  * `vh`, `vmin`, or `vmax` of the viewport the document's media queries read.
  */
 
+import { isLengthUnit } from './lengthUnits';
 import { emsPer, fixedPx, fontSizeOf } from './fontSize';
 import { mediaOf } from './cascade';
 import { styleAt } from './styleAt';
@@ -146,12 +147,12 @@ function lengthOf(
 ): number {
   const m = LENGTH.exec(raw);
   const tag = tagOf(el);
-  if (!m) {
+  const unit = m?.[2].toLowerCase() ?? '';
+  if (!m || (unit !== '' && unit !== '%' && !isLengthUnit(unit))) {
     if (!/^\s*(?:auto)?\s*$/i.test(raw)) onWarn(`<${tag} ${name}="${raw}"> is not a length; it is ignored`);
     return NaN;
   }
   const n = Number(m[1]);
-  const unit = m[2].toLowerCase();
   if (unit === '') return n;
   const scale = fixedPx(unit);
   if (scale != null) return n * scale;

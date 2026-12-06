@@ -2,6 +2,7 @@
 
 import { clamp01 } from '@weasel-js/geom';
 import { emsPer, fixedPx, fontSizeKeyword } from './fontSize';
+import { isLengthUnit } from './lengthUnits';
 
 export type Warn = (message: string) => void;
 
@@ -22,8 +23,8 @@ function pxPer(unit: string, fontSize: number): number | undefined {
 
 /**
  * A bare number, or a length in the `native` unit. An absolute or font-relative
- * CSS unit converts to px, and `ex` converts to em; any other unit is read as
- * its number and flagged.
+ * CSS unit converts to px, and `ex` converts to em; any other CSS unit, or a
+ * percentage, is read as its number and flagged. A unit CSS does not have is no length.
  */
 const length = (native: 'px' | 'em', coercedAs: string) =>
   (v: string, warn: Warn, prop: string, fontSize: number): number | undefined => {
@@ -32,6 +33,7 @@ const length = (native: 'px' | 'em', coercedAs: string) =>
     const scale = native === 'px' ? pxPer(d.unit, fontSize) : emsPer(d.unit);
     if (scale != null) return Number.isFinite(d.n * scale) ? d.n * scale : undefined;
     if (d.unit) {
+      if (d.unit !== '%' && !isLengthUnit(d.unit)) return undefined;
       warn(`${prop} "${v}" uses unit "${d.unit}", which is not converted; treated as ${d.n} ${coercedAs}`);
     }
     return d.n;
