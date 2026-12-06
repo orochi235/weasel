@@ -239,7 +239,7 @@ function parseElement(
   if (tag === 'use') {
     // A paint the `<use>` sets belongs to no group, as a nested `<svg>`'s does.
     const inner = viewportPaintFrom(el, from, deriveStyle(style, el));
-    const drawn = nested(onWarn, () => parseUse(el, ctm, style, (t, m, s) => readChild(t, m, s, inner, gradients, clips, onWarn, uriToPrefix, keepHidden), onWarn));
+    const drawn = nested(onWarn, () => parseUse(el, ctm, style, (t, m, s) => readChild(t, m, s, inner, gradients, clips, onWarn, uriToPrefix, keepHidden), onWarn, keepHidden));
     if (!drawn) return null;
     const opacity = ownValue(el, 'opacity');
     const clip = ownProp(el, 'clip-path') == null ? undefined : clipFor(el, spaceOfUse(el, ctm, style, onWarn), clips, onWarn);

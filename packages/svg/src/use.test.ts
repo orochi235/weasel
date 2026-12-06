@@ -42,6 +42,12 @@ describe('<use>', () => {
     expect(kept.nodes.map((n) => n.hidden)).toEqual([true, true]);
   });
 
+  it('leaves out a display="none" symbol, and keeps its instance hidden under keepHidden', () => {
+    const body = '<svg xmlns="http://www.w3.org/2000/svg"><symbol id="s" display="none"><rect width="1" height="1"/></symbol><use href="#s"/></svg>';
+    expect(parseSvg(body).nodes).toEqual([]);
+    expect(parseSvg(body, { keepHidden: true }).nodes.map((n) => n.hidden)).toEqual([true]);
+  });
+
   it('draws a group it references, with what that group holds', () => {
     const out = parse('<g id="g"><rect width="1" height="1"/></g><use href="#g" x="4"/>');
     expect(out.nodes).toHaveLength(2);

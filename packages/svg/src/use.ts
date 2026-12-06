@@ -35,10 +35,10 @@ export const insideUse = (): boolean => drawing.length > 0;
 /**
  * What `el` draws: its target under `el`'s transform, moved by its `x` and `y`,
  * inheriting from `el` rather than from where the target sits. A `<symbol>`
- * draws its children. `draw` lowers one element.
+ * draws its children, hidden ones only under `keepHidden`. `draw` lowers one element.
  */
 export function parseUse(
-  el: Element, ctm: Matrix, style: StyleContext, draw: Draw, onWarn: (m: string) => void,
+  el: Element, ctm: Matrix, style: StyleContext, draw: Draw, onWarn: (m: string) => void, keepHidden = false,
 ): SvgNode | SvgNode[] | null {
   const href = imageHref(el);
   const target = href?.startsWith('#') ? el.ownerDocument.getElementById(href.slice(1)) : null;
@@ -52,9 +52,10 @@ export function parseUse(
   }
   const m = spaceOfUse(el, ctm, style, onWarn);
   const inner = deriveStyle(style, el);
-  // `draw` drops or keeps a hidden target as it would any element; a symbol's children are drawn without it.
+  // `draw` drops or keeps a hidden target as it would any element; a symbol's children are drawn without it, so here.
   const symbol = tagOf(target) === 'symbol';
-  if (symbol && ownValue(target, 'display') === 'none') return null;
+  const hiddenSymbol = symbol && ownValue(target, 'display') === 'none';
+  if (hiddenSymbol && !keepHidden) return null;
   const doc = el.ownerDocument;
   const left = budgets.get(doc) ?? USE_ELEMENT_BUDGET;
   const cost = 1 + target.getElementsByTagName('*').length;
@@ -71,7 +72,9 @@ export function parseUse(
     if (!symbol) return draw(target, m, inner);
     if (target.hasAttribute('viewBox')) onWarn('<symbol> viewBox is not modeled; its children are not rescaled');
     const symbolStyle = deriveStyle(inner, target);
-    return Array.from(target.children).flatMap((c) => draw(c, m, symbolStyle) ?? []);
+    const drawn = Array.from(target.children).flatMap((c) => draw(c, m, symbolStyle) ?? []);
+    if (hiddenSymbol) for (const n of drawn) n.hidden = true;
+    return drawn;
   } finally {
     drawing.pop();
   }
