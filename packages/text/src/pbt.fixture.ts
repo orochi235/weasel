@@ -127,9 +127,18 @@ export function cutInto(text: string, cuts: readonly number[]): string[] {
   return out;
 }
 
+/** The registration under way, which the next waits for: overlapping calls would each save the other's stubs. */
+let registering: Promise<void> = Promise.resolve();
+
 /** Register {@link propertyAtlas} as the `inter` family, with fetch and image decoding stubbed while it loads
- *  and restored after. */
-export async function registerPropertyFont(): Promise<void> {
+ *  and restored after. Overlapping calls run one after another. */
+export function registerPropertyFont(): Promise<void> {
+  const next = registering.then(registerOnce);
+  registering = next.catch(() => {});
+  return next;
+}
+
+async function registerOnce(): Promise<void> {
   _resetFontRegistryForTests();
   const font = propertyAtlas(FIXTURE_FONT);
   const restoreFetch = stubGlobal('fetch', vi.fn().mockImplementation((url: string) => (url.endsWith('.json')

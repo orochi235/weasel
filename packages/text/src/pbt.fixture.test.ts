@@ -18,3 +18,10 @@ it('registerPropertyFont leaves a global it found absent absent', async () => {
     if (held) Object.defineProperty(globalThis, 'createImageBitmap', held);
   }
 });
+
+it('overlapping registerPropertyFont calls leave fetch and createImageBitmap as they found them', async () => {
+  const held = { fetch: globalThis.fetch, createImageBitmap: globalThis.createImageBitmap };
+  await Promise.all([registerPropertyFont(), registerPropertyFont()]);
+  expect(globalThis.fetch).toBe(held.fetch);
+  expect(globalThis.createImageBitmap).toBe(held.createImageBitmap);
+});
