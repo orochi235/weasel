@@ -134,3 +134,18 @@ test('reads the gap again when a theme on an ancestor changes it without resizin
     theme.remove();
   }
 });
+
+test('reads a percentage gap as a share of the root\'s content width', () => {
+  const root = document.createElement('div');
+  document.body.append(root);
+  Object.defineProperty(root, 'clientWidth', { value: 420 });
+  const real = window.getComputedStyle.bind(window);
+  const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => (el === root ? ({ columnGap: '10%', paddingLeft: '10px', paddingRight: '10px' } as CSSStyleDeclaration) : real(el)));
+  try {
+    const hook = renderHook(() => useRunGap({ current: root }));
+    expect(hook.result.current).toBe(40);
+  } finally {
+    spy.mockRestore();
+    root.remove();
+  }
+});

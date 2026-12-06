@@ -96,7 +96,7 @@ export function useRunGap(root: RefObject<HTMLElement | null>): number {
   const [gap, setGap] = useState(0);
   const measure = (): void => {
     const el = root.current;
-    if (el !== null) setGap(cssPx(getComputedStyle(el).columnGap));
+    if (el !== null) setGap(gapPx(el));
   };
   const latest = useLatest(measure);
   useLayoutEffect(() => latest.current());
@@ -114,4 +114,13 @@ export function useRunGap(root: RefObject<HTMLElement | null>): number {
     };
   }, [root, latest]);
   return gap;
+}
+
+/** The px `el`'s `column-gap` comes to: a percentage is of its content box's width, as a straight row resolves it. */
+function gapPx(el: HTMLElement): number {
+  const style = getComputedStyle(el);
+  const gap = style.columnGap;
+  if (!gap.trim().endsWith('%')) return cssPx(gap);
+  const content = el.clientWidth - cssPx(style.paddingLeft) - cssPx(style.paddingRight);
+  return (cssPx(gap) / 100) * Math.max(0, content);
 }
