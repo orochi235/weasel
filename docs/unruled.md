@@ -3918,7 +3918,8 @@ Calls the lanes made without a ruling:
 - 2026-11-22 (the fixer's call): `scaleBar` (and so `ScaleBar`) throws a `RangeError` for an empty `lengths`, which
   had measured a NaN length; falling back to the 1-2-5 default, as for no `lengths`, was the alternative.
 - 2026-11-22 (the fixer's call): a `Sequence` grid's `cap` bounds its cells, not each axis: an axis shorter than
-  √`cap` keeps every step and the other takes what that leaves, else both keep ⌊√`cap`⌋. Two open sweeps had drawn
+  √`cap` keeps every step and the other takes what that leaves, else the rows keep ⌊√`cap`⌋ and the columns
+  ⌊`cap` / rows⌋ (scour fix 301: four by four under a cap of 12 is 3 × 4, not 3 × 3). Two open sweeps had drawn
   `cap`² live cells. Capping rows alone, at ⌊`cap` / columns⌋, was the alternative.
 
 ## Audit round sixty-nine (2026-11-22): chart app, part two

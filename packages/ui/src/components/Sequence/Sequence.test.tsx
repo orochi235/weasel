@@ -80,6 +80,17 @@ describe('Sequence', () => {
     expect(document.querySelectorAll('tbody td')).toHaveLength(16);
   });
 
+  it('keeps a whole column more where its cells fit the cap', () => {
+    render(
+      <Sequence aria-label="Fours" sweep={valuesSweep([1, 2, 3, 4])} across={valuesSweep(['a', 'b', 'c', 'd'])} cap={12}>
+        {(r, c) => `${r}${c}`}
+      </Sequence>,
+    );
+    expect(screen.getAllByRole('rowheader')).toHaveLength(3);
+    expect(screen.getAllByRole('columnheader')).toHaveLength(4);
+    expect(screen.getByText('Showing the first 3 × 4 steps.')).toBeInTheDocument();
+  });
+
   it('keeps a step\'s state with that step when the sweep around it changes', () => {
     function Cell({ d }: { d: number }) {
       const [on, setOn] = useState(false);

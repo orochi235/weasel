@@ -30,7 +30,8 @@ function Capped({ shown }: { shown: string | number }): ReactElement {
 }
 
 /** A grid's rows and columns, as many of each as make at most `cap` cells: an axis shorter than the square root of
- *  `cap` keeps all its steps and the other takes what that leaves. */
+ *  `cap` keeps all its steps and the other takes what that leaves, else the rows keep that root and the columns what
+ *  it leaves. */
 function gridSteps<A, B>(sweep: Sweep<A>, across: Sweep<B>, cap: number): {
   rows: { steps: A[]; capped: boolean }; cols: { steps: B[]; capped: boolean };
 } {
@@ -41,7 +42,7 @@ function gridSteps<A, B>(sweep: Sweep<A>, across: Sweep<B>, cap: number): {
   if (r * c <= cap) return { rows, cols };
   const side = Math.floor(Math.sqrt(cap));
   const keepR = r <= side ? r : c <= side ? Math.floor(cap / c) : side;
-  const keepC = r <= side ? Math.floor(cap / r) : c <= side ? c : side;
+  const keepC = c <= side ? c : keepR === 0 ? 0 : Math.min(c, Math.floor(cap / keepR));
   return {
     rows: { steps: rows.steps.slice(0, keepR), capped: rows.capped || keepR < r },
     cols: { steps: cols.steps.slice(0, keepC), capped: cols.capped || keepC < c },
