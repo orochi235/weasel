@@ -48,4 +48,11 @@ describe('Scale slider', () => {
 
 describe('Scale slider on a generated scale', () => {
   const stock: TokenScale = { tokens: ['--f-0', '--f-1', '--f-2'], base: 10, rule: { kind: 'factors', factors: [1, 1.2, 1.8] } };
+
+  it('refits its rule from what a step left out of the list would be, not the base', () => {
+    const onScaleChange = vi.fn();
+    renderWithIcons(<TokenPanel tokens={px('f', [12]).map((t) => ({ ...t, name: '--f-1' }))} onChange={() => {}} scales={{ f: stock }} onScaleChange={onScaleChange} />);
+    fireEvent.click(within(screen.getByRole('group', { name: 'f' })).getByRole('radio', { name: 'step' }));
+    expect(onScaleChange).toHaveBeenLastCalledWith('f', { ...stock, base: 10, rule: { kind: 'step', step: 4 } });
+  });
 });

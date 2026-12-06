@@ -44,6 +44,23 @@ export interface TokenScale {
   rule: TokenScaleRule;
 }
 
+/** The amount `scale`'s rule gives each of its tokens, or undefined for a step a `factors` rule has no factor for. */
+export function generatedAmounts(scale: TokenScale): (number | undefined)[] {
+  const { base, rule } = scale;
+  return scale.tokens.map((_, i) => {
+    switch (rule.kind) {
+      case 'factors': {
+        const factor = rule.factors[i];
+        return factor === undefined ? undefined : base * factor;
+      }
+      case 'ratio':
+        return base * rule.ratio ** i;
+      case 'step':
+        return base + rule.step * i;
+    }
+  });
+}
+
 /** A fitted multiplier, ratio or step, kept to the places a number field shows, so a refit regenerates the steps it
  *  was fitted to. */
 export const roundFit = (n: number) => (Number.isFinite(n) ? Number(SHOWN.format(n)) : n);

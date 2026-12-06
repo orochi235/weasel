@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inferTokenType, refitScale, shownAlike, tokenCategory, type TokenScale } from './tokenTypes';
+import { generatedAmounts, inferTokenType, refitScale, shownAlike, tokenCategory, type TokenScale } from './tokenTypes';
 
 describe('tokenCategory', () => {
   it('files each DTCG type under its section', () => {
@@ -88,5 +88,14 @@ describe('shownAlike and refitScale', () => {
     expect(shownAlike(0.00015, 0.0002)).toBe(true);
     const scale: TokenScale = { tokens: ['--a'], base: 1, rule: { kind: 'step', step: 1 } };
     expect(refitScale(scale, 'factors', [0.00015]).rule).toEqual({ kind: 'factors', factors: [0.0002] });
+  });
+});
+
+describe('generatedAmounts', () => {
+  it('gives each step what its rule makes of the base, and nothing for a step with no factor', () => {
+    const tokens = ['--a', '--b', '--c'];
+    expect(generatedAmounts({ tokens, base: 10, rule: { kind: 'factors', factors: [1, 1.5] } })).toEqual([10, 15, undefined]);
+    expect(generatedAmounts({ tokens, base: 10, rule: { kind: 'ratio', ratio: 2 } })).toEqual([10, 20, 40]);
+    expect(generatedAmounts({ tokens, base: 10, rule: { kind: 'step', step: 4 } })).toEqual([10, 14, 18]);
   });
 });

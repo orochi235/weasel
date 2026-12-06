@@ -8,6 +8,7 @@ import { Reset, shortName, stepLabels, tipOf } from './parts';
 import own from './Scale.module.css';
 import s from './TokenPanel.module.css';
 import {
+  generatedAmounts,
   NUMBER_FORMAT,
   type OnTokenChange,
   refitScale,
@@ -232,6 +233,8 @@ export function Scale({
   const units = new Set(tokens.map((t) => (splitUnit(t.value)?.unit ?? '').toLowerCase()));
   const unit = units.size === 1 ? [...units][0]! : null;
   const overridden = tokens.filter((t) => t.overridden);
+  // A step the list leaves out, as a filter does, refits from what the rule gives it.
+  const generated = generator ? generatedAmounts(generator) : [];
   return (
     <div className={s.scale} role="group" aria-label={group}>
       <span className={s.name} title={group}>
@@ -252,7 +255,7 @@ export function Scale({
             group={group}
             scale={generator}
             amounts={generator.tokens.map(
-              (name) => splitUnit(tokens.find((t) => t.name === name)?.value ?? '')?.amount ?? generator.base,
+              (name, i) => splitUnit(tokens.find((t) => t.name === name)?.value ?? '')?.amount ?? generated[i] ?? generator.base,
             )}
             onScaleChange={(next) => onScaleChange(group, next)}
           />
