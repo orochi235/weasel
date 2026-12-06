@@ -73,6 +73,13 @@ describe('a <tspan> inside a <tspan>', () => {
     expect(text).toBe('AB');
     expect(runWith(runs, 'B')?.rotate).toBe(20);
   });
+
+  it('gives white space SVG collapses no place in its parent\'s lists', () => {
+    const { runs, text } = runsOf('<text><tspan rotate="10 20">  A<tspan fill="red">B</tspan></tspan></text>');
+    expect(text).toBe('AB');
+    expect(runWith(runs, 'A')?.rotate).toBe(10);
+    expect(runWith(runs, 'B')?.rotate).toBe(20);
+  });
 });
 
 describe('the children of a <text>', () => {

@@ -21,6 +21,34 @@ export function preservesSpace(el: Element): boolean {
 }
 
 /**
+ * The characters of a text's content SVG's default whitespace handling keeps,
+ * counted in document order as `collapseRunWhitespace` keeps them: white space
+ * folds to one space, and none opens the text. Space at the end is counted, as
+ * only the end of the whole text drops it. Under `preserve`, every character is.
+ */
+export class KeptChars {
+  constructor(private readonly preserve: boolean, private afterSpace = true) {}
+
+  /** How many of `text`'s characters are kept, following the text counted before it. */
+  take(text: string): number {
+    if (this.preserve) return Array.from(text).length;
+    let kept = 0;
+    for (const ch of text) {
+      const space = ch === ' ' || ch === '\n' || ch === '\t' || ch === '\r';
+      if (space && this.afterSpace) continue;
+      kept++;
+      this.afterSpace = space;
+    }
+    return kept;
+  }
+
+  /** A counter that goes on from here without moving this one. */
+  copy(): KeptChars {
+    return new KeptChars(this.preserve, this.afterSpace);
+  }
+}
+
+/**
  * Apply SVG's default whitespace handling to a `<text>` element's runs, in
  * place, as browsers draw it: newlines and tabs folded to spaces, runs of
  * spaces collapsed to one, and leading / trailing space stripped across the
