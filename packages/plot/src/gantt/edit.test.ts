@@ -38,6 +38,11 @@ describe('a gantt drag that does not move a task', () => {
     expect(drag({ x: x(jan8 + 86_400_000), y: 0 }).sections[0]!.tasks[1]!.start).toEqual({ kind: 'date', date: '2026-01-09' });
   });
 
+  it('keeps a fractional duration when the end is dragged only up or down', () => {
+    const { drag, x } = dragOf(after, 1, 'end');
+    expect(drag({ x: x(jan8 + 5_400_000), y: 40 })).toBe(after);
+    expect(drag({ x: x(jan8 + 3 * 3_600_000), y: 0 }).sections[0]!.tasks[1]!.end).toEqual({ kind: 'duration', amount: 3, unit: 'h' });
+  });
 });
 
 describe('gantt date edits', () => {

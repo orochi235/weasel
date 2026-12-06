@@ -47,9 +47,12 @@ export const ganttEditor: PlotEditor<GanttData> = {
       const was = snapGantt(span.start, layout.snap);
       return (p) => { const t = instant(p.x); return t === was ? data : setGanttStartDay(data, at.section, at.task, t); };
     }
-    // A duration rounds to its own unit, which may be finer than the snap.
+    // A duration rounds to its own unit, which may be finer than the snap; a drag that stays on the end's own pixel
+    // keeps it, fraction and all.
     const snaps = data.sections[at.section]!.tasks[at.task]!.end.kind === 'date';
-    return (p) => setGanttEndDay(data, at.section, at.task, snaps ? instant(p.x) : layout.time.invert(p.x));
+    const endX = layout.time.position(span.end);
+    return (p) => (Math.abs(p.x - endX) < 0.5 ? data
+      : setGanttEndDay(data, at.section, at.task, snaps ? instant(p.x) : layout.time.invert(p.x)));
   },
   text: setText,
 };
