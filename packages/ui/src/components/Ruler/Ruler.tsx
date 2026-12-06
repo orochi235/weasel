@@ -3,13 +3,15 @@ import {
   forwardRef,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { assignRef } from '@weasel-js/react';
+import { assignRef, watchResize } from '@weasel-js/react';
+import { sameList } from '@weasel-js/registry';
 import { useElementSize } from '@weasel-js/routing/react';
 import { formatNumber, linearScale, type ContinuousScale, type TickSet } from '@weasel-js/scale';
 import s from './Ruler.module.css';
@@ -127,10 +129,21 @@ export const Ruler = forwardRef<HTMLDivElement, RulerProps>(function Ruler(props
     };
   }, [ref]);
   const { width } = useElementSize(rootRef);
-  // Collision is a matter of rendered text width, so it is read from layout after every render rather than computed.
+  // Collision is a matter of rendered text width, so it is read from layout after every render rather than computed,
+  // and again whenever a label resizes with the ruler unchanged, as when a web font loads.
+  const watched = useRef<{ els: readonly HTMLElement[]; unwatch: () => void } | null>(null);
   useLayoutEffect(() => {
-    if (rootRef.current) thinTickLabels(rulerLabels(rootRef.current));
+    const root = rootRef.current;
+    if (!root) return;
+    const labels = rulerLabels(root);
+    thinTickLabels(labels);
+    const els = labels.map((l) => l.el);
+    if (watched.current && sameList(watched.current.els, els)) return;
+    watched.current?.unwatch();
+    const rethin = (): void => { if (rootRef.current) thinTickLabels(rulerLabels(rootRef.current)); };
+    watched.current = { els, unwatch: watchResize(els, rethin) };
   });
+  useEffect(() => () => { watched.current?.unwatch(); watched.current = null; }, []);
 
   const shown = ticks === undefined ? [] : isList(ticks) ? ticks : spacedTicks(scale, width, ticks);
 

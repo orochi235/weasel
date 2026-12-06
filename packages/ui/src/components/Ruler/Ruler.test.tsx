@@ -6,6 +6,7 @@ import { Ruler, RulerMark } from './Ruler';
 
 const WIDTH = 500;
 const LABEL_W = 30;
+let labelW = LABEL_W;
 const original = Element.prototype.getBoundingClientRect;
 
 // A label sits LABEL_W wide at its tick's place; the ruler is WIDTH wide.
@@ -13,7 +14,7 @@ beforeAll(() => {
   Element.prototype.getBoundingClientRect = function getBoundingClientRect(this: Element) {
     const at = (this.parentElement as HTMLElement | null)?.style.left;
     const left = at?.endsWith('%') ? (parseFloat(at) / 100) * WIDTH : 0;
-    const width = at?.endsWith('%') ? LABEL_W : WIDTH;
+    const width = at?.endsWith('%') ? labelW : WIDTH;
     return { x: left, y: 0, top: 0, left, right: left + width, bottom: 20, width, height: 20, toJSON: () => {} } as DOMRect;
   };
 });
@@ -115,6 +116,27 @@ describe('Ruler', () => {
     expect(objectRef.current).toBeNull();
     render(<Ruler ref={callback} scale={scale} />).unmount();
     expect(callback).toHaveBeenLastCalledWith(null);
+  });
+
+  it('thins again when a label resizes with the ruler unchanged, as when a web font loads', () => {
+    const resized: (() => void)[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) { resized.push(cb); }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    });
+    try {
+      const { container } = render(<Ruler scale={scale} ticks={[{ at: 40, label: '40' }, { at: 50, label: '50' }]} />);
+      const crowded = () => ticksOf(container).map((t) => t.firstElementChild!.hasAttribute('data-crowded'));
+      expect(crowded()).toEqual([false, false]);
+      labelW = 60;
+      for (const cb of resized) cb();
+      expect(crowded()).toEqual([true, false]);
+    } finally {
+      labelW = LABEL_W;
+      vi.unstubAllGlobals();
+    }
   });
 
   it('passes a mark’s own attributes through', () => {
