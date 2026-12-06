@@ -1,6 +1,4 @@
-import {
-  useLayoutEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactElement, type RefObject,
-} from 'react';
+import { useState, type ButtonHTMLAttributes, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactElement } from 'react';
 import { tileKey, type LastRow } from '@weasel-js/ui-input';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { useRecordRecentColor } from '../RecentColors/RecentColorsProvider';
@@ -95,21 +93,18 @@ export function swatchKeyDown(i: number, options: readonly SwatchGridOption[], c
 }
 
 /** Which of a palette's swatches, keyed by `keys` ({@link swatchKeys}), holds its one tab stop: the focused one while
- *  focus is inside `root`, so Tab leaves the palette from wherever the arrows took it, else `current`, else the first.
- *  Each swatch reports its focus through `focused`, and the palette's root takes `onBlur`. The focused swatch is held
- *  by its key, and let go once it is gone or focus has left `root`, a removal that sends no blur included. */
-export function useSwatchStop(current: number, keys: readonly string[], root: RefObject<HTMLElement | null>): {
+ *  focus is inside, so Tab leaves the palette from wherever the arrows took it, else `current`, else the first. Each
+ *  swatch reports its focus through `focused`, and the palette's root takes `onBlur`. The focused swatch is held by its
+ *  key, and let go once focus leaves or the swatch is gone, a removal that sends no blur included. */
+export function useSwatchStop(current: number, keys: readonly string[]): {
   stop: number;
   focused: (i: number) => void;
   onBlur: (e: FocusEvent<HTMLElement>) => void;
 } {
   const [inside, setInside] = useState<string | null>(null);
   const at = inside === null ? -1 : keys.indexOf(inside);
-  useLayoutEffect(() => {
-    if (inside === null) return;
-    const el = root.current;
-    if (at < 0 || !el?.contains(el.ownerDocument.activeElement)) setInside(null);
-  });
+  // Let go during render, so a swatch with its key added back later does not take the stop with focus elsewhere.
+  if (inside !== null && at < 0) setInside(null);
   return {
     stop: at >= 0 ? at : current >= 0 ? current : 0,
     focused: (i) => setInside(keys[i] ?? null),
