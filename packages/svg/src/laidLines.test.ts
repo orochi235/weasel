@@ -158,3 +158,14 @@ describe('serializeSvg with a text layout', () => {
     expect(body(laidSvg(n))).toContain('A'.repeat(1_000_000));
   });
 });
+
+describe('serializeSvg frames laid-out text', () => {
+  it('takes in an unwrapped line that runs past its box', () => {
+    const n = node('AB AB AB', { width: 20 });
+    const layout = layoutTextPose(n);
+    const right = layout.x + Math.max(...layout.laid.lines.map((l) => l.x1));
+    expect(right).toBeGreaterThan(n.x + n.width);
+    const [x, , w] = /viewBox="([^"]+)"/.exec(serializeSvg([n], { textLayout: layoutTextPose }))![1].split(' ').map(Number);
+    expect(x + w).toBeGreaterThanOrEqual(right - 1e-6);
+  });
+});

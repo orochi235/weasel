@@ -59,7 +59,7 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
   registerPaintServers(nodes, registry);
 
   // Measured on what is written: a trim cuts a stroke short, and outlined text is its glyphs.
-  const bounds = opts.viewBox ?? svgBoundsOf(nodes);
+  const bounds = opts.viewBox ?? svgBoundsOf(nodes, opts.textLayout);
   const vb = `${trimNumber(bounds.x)} ${trimNumber(bounds.y)} ${trimNumber(bounds.width)} ${trimNumber(bounds.height)}`;
   const namespaces = opts.namespaces ?? {};
   if (holdsNonXmlChar(stringsIn([given, opts.title, opts.documentMeta]))) {

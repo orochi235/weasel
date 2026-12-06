@@ -2,7 +2,7 @@ import { boundsOfPath, poseFrameOf, strokedBounds, type Path } from '@weasel-js/
 import { kitStroke } from './strokeOutlineSvg';
 import { corePaint } from './readPaint';
 import { type Matrix, type SvgNode, type SvgStroke, IDENTITY_MATRIX } from './types';
-import { textInkBox } from './textBounds';
+import { textInkBox, type TextLayoutOf } from './textBounds';
 import { multiply } from './transform';
 import type { Rect } from '@weasel-js/geom';
 
@@ -12,9 +12,10 @@ import type { Rect } from '@weasel-js/geom';
  * node's `rotation` and a group's `transform` both move ink, so both are
  * applied here; a box taken from unrotated geometry crops the document. A
  * `hidden` node draws nothing and is left out. Live text is its box, grown
- * by its stroke.
+ * by its stroke, and given `layoutOf` (core's `layoutTextPose`), by the lines
+ * it lays out into, which an unwrapped line can run past the box.
  */
-export function svgBoundsOf(nodes: SvgNode[]): Rect {
+export function svgBoundsOf(nodes: SvgNode[], layoutOf?: TextLayoutOf): Rect {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   const visit = (n: SvgNode, ctm: Matrix): void => {
     if (n.hidden) return;
@@ -23,7 +24,7 @@ export function svgBoundsOf(nodes: SvgNode[]): Rect {
       n.children.forEach((c) => visit(c, childCtm));
       return;
     }
-    const b = n.kind === 'text' ? textInkBox(n)
+    const b = n.kind === 'text' ? textInkBox(n, layoutOf)
       : n.kind === 'image' ? { minX: n.x, minY: n.y, maxX: n.x + n.width, maxY: n.y + n.height }
       : pathBounds(n.path);
     const frame = n.kind === 'path' ? null : poseFrameOf(n);
