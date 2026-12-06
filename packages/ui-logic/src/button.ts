@@ -31,14 +31,16 @@ export interface ButtonFace<I = unknown> {
 /** One piece of a button, in the order it is laid out. */
 export type ButtonPart = 'spinner' | 'icon' | 'leading' | 'label' | 'trailing';
 
+const hasDecoration = (value: unknown): boolean => value != null && typeof value !== 'boolean' && value !== '';
+
 /** Which parts `face` shows, left to right. Both targets draw exactly these. */
 export function buttonParts(face: ButtonFace): ButtonPart[] {
   if (face.iconOnly) return [face.loading ? 'spinner' : 'icon'];
   const out: ButtonPart[] = [];
   if (face.loading) out.push('spinner');
-  else if (face.leadingIcon) out.push('leading');
+  else if (hasDecoration(face.leadingIcon)) out.push('leading');
   if (face.label !== undefined) out.push('label');
-  if (face.trailingIcon) out.push('trailing');
+  if (hasDecoration(face.trailingIcon)) out.push('trailing');
   return out;
 }
 

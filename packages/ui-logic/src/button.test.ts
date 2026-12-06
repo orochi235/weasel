@@ -14,6 +14,11 @@ const env = (extra: Record<string, string> = {}): MeasureEnv => ({
 });
 
 describe('buttonParts', () => {
+  it('includes numeric zero and omits boolean decorations', () => {
+    expect(buttonParts({ leadingIcon: 0, label: 'Go', trailingIcon: true })).toEqual(['leading', 'label']);
+    expect(buttonParts({ leadingIcon: false, label: 'Go', trailingIcon: 0 })).toEqual(['label', 'trailing']);
+  });
+
   it('orders a spinner over the leading icon, then the label and trailing icon', () => {
     expect(buttonParts({ label: 'Go', leadingIcon: 'a', trailingIcon: 'b' })).toEqual(['leading', 'label', 'trailing']);
     expect(buttonParts({ label: 'Go', leadingIcon: 'a', loading: true })).toEqual(['spinner', 'label']);
