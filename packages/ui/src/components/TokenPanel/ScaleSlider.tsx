@@ -42,7 +42,9 @@ export function ScaleSlider({
   const round = (n: number) => Number(n.toFixed(places));
   // A key press moves a step by this much: a log track's own step is smaller than the scale can write.
   const finest = 10 ** -places;
-  const fit = [Math.log2(minOf(amounts) / MARGIN), Math.log2(maxOf(amounts) * MARGIN)] as const;
+  // The track starts no lower than the least amount the slider can write, unless a step already sits below it.
+  const lowest = minOf(amounts);
+  const fit = [Math.log2(Math.min(lowest, Math.max(finest, lowest / MARGIN))), Math.log2(maxOf(amounts) * MARGIN)] as const;
   // Held from a press to its release: a range that followed the thumbs would move the track under the pointer.
   const [held, setHeld] = useState<readonly [number, number] | null>(null);
   // A drag cannot take its thumb off the held range, so it grows only to keep a step the host moved on the track.

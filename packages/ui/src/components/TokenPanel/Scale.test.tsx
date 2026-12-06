@@ -45,6 +45,11 @@ describe('Scale slider', () => {
     expect(within(screen.getByRole('group', { name: 's' })).getAllByRole('slider')).toHaveLength(3);
   });
 
+  it('starts its track no lower than the smallest amount it can write', () => {
+    renderWithIcons(<TokenPanel tokens={px('s', [0.0001, 0.0002, 0.0004], 'rem')} onChange={() => {}} />);
+    expect(bound(slider('s', '--s-0'), 'min')).toBe(Math.log2(0.0001));
+  });
+
   it('holds its track still while the largest step is dragged toward its end', () => {
     renderWithIcons(<Live start={px('s', [8, 16, 32])} />);
     const at = rail(slider('s', '--s-2'), 8 / 1.5, 32 * 1.5);
