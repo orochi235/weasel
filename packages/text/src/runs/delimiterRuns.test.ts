@@ -29,4 +29,18 @@ describe('runsToMarkdown in a grammar whose markers fuse', () => {
     const runs = [{ text: 'a', italic: true }, { text: 'b', bold: true }];
     expect(roundTrip(runs, g)).toEqual(runs);
   });
+
+  it('spells a change that takes more than six delimiter runs', () => {
+    // Each run of stars toggles at most one of the first four flags, so all four take four runs kept apart by `~`.
+    const g: RunGrammar = { markers: [
+      { delimiter: '*', repeat: 5, flags: ['overline'] },
+      { delimiter: '*', repeat: 4, flags: ['strikethrough'] },
+      { delimiter: '*', repeat: 3, flags: ['underline'] },
+      { delimiter: '*', repeat: 2, flags: ['italic'] },
+      { delimiter: '*', repeat: 1, flags: ['bold'] },
+      { delimiter: '~', repeat: 1, flags: ['overline'] },
+    ] };
+    const runs = [{ text: 'x', bold: true, italic: true, underline: true, strikethrough: true }];
+    expect(roundTrip(runs, g)).toEqual(runs);
+  });
 });

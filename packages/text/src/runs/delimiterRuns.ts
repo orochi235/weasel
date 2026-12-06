@@ -104,43 +104,37 @@ export function readDelimiters(text: string, byDelimiter: ReadonlyMap<string, re
   return on;
 }
 
-/** Most delimiter runs one change is spelled with, when the obvious spelling misreads. */
-const MAX_RUNS = 6;
-
 /**
  * Every set of flags a change written in delimiters alone can toggle, each with
  * its shortest spelling: runs of one delimiter after another, no two in a row
- * on the same one, since those fuse into one.
+ * on the same one, since those fuse into one. A shortest-first search over what
+ * a spelling has toggled and the delimiter it ends on, of which there are few.
  */
 export function toggleSpellings(byDelimiter: ReadonlyMap<string, readonly RunMarker[]>): Map<string, { flags: Set<RunFlag>; text: string }> {
-  const words: { delimiter: string; text: string; flags: Set<RunFlag> }[] = [];
+  const words: { delimiter: string; text: string; mask: number }[] = [];
   for (const [delimiter, markers] of byDelimiter) {
-    for (const [mask, count] of runReadings(markers)) {
-      words.push({ delimiter, text: delimiter.repeat(count), flags: flagsOfMask(mask) });
+    for (const [mask, count] of runReadings(markers)) words.push({ delimiter, text: delimiter.repeat(count), mask });
+  }
+  type State = { mask: number; last: string; text: string };
+  const best = new Map<string, State>([['0|', { mask: 0, last: '', text: '' }]]);
+  const done = new Set<string>();
+  const found = new Map<string, { flags: Set<RunFlag>; text: string }>();
+  for (;;) {
+    let at: [string, State] | undefined;
+    for (const e of best) if (!done.has(e[0]) && (!at || e[1].text.length < at[1].text.length)) at = e;
+    if (!at) return found;
+    const [id, state] = at;
+    done.add(id);
+    const flags = flagsOfMask(state.mask);
+    if (!found.has(key(flags))) found.set(key(flags), { flags, text: state.text });
+    for (const w of words) {
+      if (w.delimiter === state.last) continue;
+      const next = { mask: state.mask ^ w.mask, last: w.delimiter, text: state.text + w.text };
+      const nextId = `${next.mask}|${next.last}`;
+      const had = best.get(nextId);
+      if (!had || next.text.length < had.text.length) best.set(nextId, next);
     }
   }
-  const found = new Map<string, { flags: Set<RunFlag>; text: string }>([['', { flags: new Set(), text: '' }]]);
-  const seen = new Set<string>(['|']);
-  let layer = [{ flags: new Set<RunFlag>(), text: '', last: '' }];
-  for (let depth = 0; depth < MAX_RUNS && layer.length > 0; depth++) {
-    const next: typeof layer = [];
-    for (const state of layer) {
-      for (const w of words) {
-        if (w.delimiter === state.last) continue;
-        const flags = new Set(state.flags);
-        toggle(flags, w.flags);
-        const k = key(flags);
-        const text = state.text + w.text;
-        const had = found.get(k);
-        if (!had || text.length < had.text.length) found.set(k, { flags, text });
-        if (seen.has(`${k}|${w.delimiter}`)) continue;
-        seen.add(`${k}|${w.delimiter}`);
-        next.push({ flags, text, last: w.delimiter });
-      }
-    }
-    layer = next;
-  }
-  return found;
 }
 
 /** The flags `from` and `to` differ by. */
