@@ -76,4 +76,15 @@ describe('live runner start failures', () => {
     await runner.play();
     expect(runner.state.run?.stages.mic?.error).toBeUndefined();
   });
+
+  it('keeps a stopped source\'s error through an edit that only wires it somewhere new', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { node } = customSource(() => { throw new Error('device unavailable'); });
+    const { runner } = realSetup({ stages: [stage('out', 'audio.output')], wires: [] }, { 'custom.src': node });
+    await runner.play();
+    runner.setPipeline(played('mic'));
+    const p = played('mic');
+    runner.setPipeline({ ...p, stages: [...p.stages, stage('gain', 'audio.gain')], wires: [...p.wires, wire('mic', 'gain'), wire('gain', 'out')] });
+    expect(runner.state.run?.stages.mic?.error).toBe('device unavailable');
+  });
 });

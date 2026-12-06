@@ -8,6 +8,10 @@ import { drainStarts, messageOf, withStartSink, type StartSink } from './startSi
 const idsOf = (p: GraphPatch): string[] =>
   'id' in p ? [p.id] : [p.from, ...('node' in p.to ? [p.to.node] : [])];
 
+/** The nodes `patches` add, remove or replace: an edge's ends are left as they were. */
+const nodesOf = (patches: readonly GraphPatch[]): string[] =>
+  patches.flatMap((p) => (p.kind === 'add' || p.kind === 'remove' || p.kind === 'replace' ? [p.id] : []));
+
 /** The stage a failed structural patch names: the one whose id the error message quotes. */
 const failingStage = (patches: readonly GraphPatch[], message: string): string | undefined =>
   patches.flatMap(idsOf).find((id) => message.includes(`"${id}"`));
@@ -155,7 +159,7 @@ export function syncGraph(
   const { landed } = applied;
   if (!landed) for (const def of defs.values()) def.dispose?.();
   if (landed) {
-    for (const id of structural.flatMap(idsOf)) broken.delete(id);
+    for (const id of nodesOf(structural)) broken.delete(id);
     for (const id of broken.keys()) if (!Object.hasOwn(next.nodes, id)) broken.delete(id);
     for (const id of book.startFailed) if (!broken.has(id)) book.startFailed.delete(id);
     // A source that failed to start here is started again by the next play, as one that failed on play is.
@@ -166,7 +170,7 @@ export function syncGraph(
   }
   for (const [id, message] of broken) if (!Object.hasOwn(merged, id)) setOwn(merged, id, message);
   // A refused batch changed nothing, so the writes to nodes it would not have added, removed or replaced still go.
-  const rebuilt = new Set(landed ? [] : structural.flatMap((p) => (p.kind === 'add' || p.kind === 'remove' || p.kind === 'replace' ? [p.id] : [])));
+  const rebuilt = new Set(landed ? [] : nodesOf(structural));
   const sets = patches.filter((p): p is SetPatch => p.kind === 'set' && !rebuilt.has(p.id));
   const plan = unset(from, landed ? next : withLevels(from, next, sets), applySets(graph, sets, merged));
   if (landed) {
