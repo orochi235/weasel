@@ -36,12 +36,13 @@ export function objectFieldContext(
   const { setValueAt } = ctx;
   type Update = LeafContext['update'];
   // A target holding no object is told its field holds nothing, so an edit relative to it (`+=`) leaves it alone.
-  const through = (parent: Update): Update => (fn) =>
+  // A value set outright is written whatever the target holds: None replaces an `inherit` fill.
+  const through = (parent: Update, outright = false): Update => (fn) =>
     parent((prev) => {
       const own = prefObjectOf(pref, prev);
       const base = own ?? prefObjectBase(pref, prev);
       const next = fn(fieldOf(own), base);
-      return own === undefined && next === undefined ? prev : prefObjectWithField(pref, base, key, next);
+      return !outright && own === undefined && next === undefined ? prev : prefObjectWithField(pref, base, key, next);
     });
   const atOwnPath = split ? setValueAt : undefined;
   // A mixed field holds no one value to move from, so an edit that leaves the value it is given is no edit.
@@ -52,6 +53,7 @@ export function objectFieldContext(
       }
     : through(ctx.update);
   const draft = !atOwnPath && ctx.drafts ? through(ctx.drafts.update) : undefined;
+  const set = (parent: Update) => (v: unknown) => through(parent, true)(() => v);
   return {
     path,
     pref: readoutUnder(pref, ctx.values === undefined ? child : leafAtValues(child, ctx.values)),
@@ -63,8 +65,8 @@ export function objectFieldContext(
     siblings: held,
     eachSiblings: marked ? undefined : eachObject,
     update,
-    setValue: atOwnPath ? (v) => atOwnPath(path, v) : (v) => update(() => v),
-    ...(draft ? { drafts: { update: draft, setValue: (v: unknown) => draft(() => v), cancel: ctx.drafts?.cancel } } : {}),
+    setValue: atOwnPath ? (v) => atOwnPath(path, v) : set(ctx.update),
+    ...(draft && ctx.drafts ? { drafts: { update: draft, setValue: set(ctx.drafts.update), cancel: ctx.drafts?.cancel } } : {}),
     mixedAt: ctx.mixedAt,
     setValueAt,
     // A field is not pinned on its own: it shares the state of the object leaf it hangs off.
