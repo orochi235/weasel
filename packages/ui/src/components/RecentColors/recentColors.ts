@@ -150,6 +150,8 @@ export function createRecentColorsStore(options: RecentColorsStoreOptions = {}):
     clear: () => set([], true),
     subscribe: (listener) => {
       if (changed.size === 0) {
+        // Unwatched until now, so another tab may have written meanwhile.
+        resyncSelf();
         peers?.live.add(resyncSelf);
         if (watchesOtherTabs) window.addEventListener('storage', onStorage);
       }
