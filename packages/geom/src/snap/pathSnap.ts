@@ -10,13 +10,14 @@ import { pathCrossings } from '../intersect/pathCrossings';
 import { pathSegments, type PathSegment } from '../intersect/pathSegments';
 import { perpendicularTsFrom, segmentExtremaT, segmentMidT, tangentTsFrom } from './segmentFeatures';
 import { quadrantPoints } from './quadrants';
+import { pathToAnchors } from '../paths/anchors';
 import { createBvh, type Bvh } from '../bvh/bvh';
 import { createPart } from '@weasel-js/registry';
 
 /**
  * What a snap target is.
  *
- * - `anchor` — an end of a segment: a path's anchors, a box's corners.
+ * - `anchor` — a path's anchors as authored, a rounded corner's included, and a box's corners.
  * - `center` — a point a caller names as the middle of something: a text or
  *   image box's center, given to {@link createPathSnapIndex} as a target.
  * - `intersection` — where two strokes cross, or one crosses itself.
@@ -101,16 +102,8 @@ export function createPathSnapIndex(paths: readonly Path[], extra: readonly Path
     const out: PathSnapTarget[] = extra.filter((t) => t.kind === kind);
     if (kind === 'center') return out;
     if (kind === 'anchor') {
-      segments.forEach((segs, path) => {
-        const seen = new Set<string>();
-        for (const s of segs) {
-          for (const p of [s.pts[0], s.pts[s.pts.length - 1]]) {
-            const key = `${p.x},${p.y}`;
-            if (seen.has(key)) continue;
-            seen.add(key);
-            out.push({ kind: 'anchor', x: p.x, y: p.y, paths: [path] });
-          }
-        }
+      paths.forEach((p, path) => {
+        for (const a of authoredAnchors(p)) out.push({ kind: 'anchor', ...a, paths: [path] });
       });
       return out;
     }
@@ -141,6 +134,24 @@ export function createPathSnapIndex(paths: readonly Path[], extra: readonly Path
       return hit;
     },
   };
+}
+
+/** `path`'s anchors as drawn, once each: a rounded corner's own anchor rather than its fillet's ends, and the
+ *  point a lone `M` moves to. */
+function authoredAnchors(path: Path): Point[] {
+  const all = path.kind === 'rect'
+    ? [{ x: path.x, y: path.y }, { x: path.x + path.width, y: path.y },
+      { x: path.x + path.width, y: path.y + path.height }, { x: path.x, y: path.y + path.height }]
+    : pathToAnchors(path).anchors.flat();
+  const seen = new Set<string>();
+  const out: Point[] = [];
+  for (const { x, y } of all) {
+    const key = `${x},${y}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ x, y });
+  }
+  return out;
 }
 
 /** An index's targets and segments in BVHs, built the first time a probe asks and kept while the lists stand. */
