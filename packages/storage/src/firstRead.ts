@@ -34,6 +34,8 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
   const { storage, prefix, retryMs, retryMaxMs } = opts;
   let unread = opts.startUnread;
   let cancelRetry: (() => void) | null = null;
+  // The pending attempt's listener, which buffers what is heard while listing.
+  let stopEarly: (() => void) | null = null;
   let retryWait = retryMs === false ? 0 : retryMs;
   let reading: Promise<boolean> | null = null;
   let warned = false;
@@ -43,9 +45,17 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
     else resolve();
   });
 
-  const stopRetrying = (): void => {
+  const cancelTimer = (): void => {
     cancelRetry?.();
     cancelRetry = null;
+  };
+  const stopListening = (): void => {
+    stopEarly?.();
+    stopEarly = null;
+  };
+  const stopRetrying = (): void => {
+    cancelTimer();
+    stopListening();
   };
 
   const failed = (error: unknown): void => {
@@ -65,26 +75,25 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
   };
 
   async function attempt(): Promise<boolean> {
-    stopRetrying();
+    cancelTimer();
     // Listen before listing, so a change landing between the two is not lost.
     const early: StorageChange[] = [];
-    let stopEarly: (() => void) | undefined;
     let listed: StorageChange[];
     try {
-      stopEarly = storage.subscribe?.(prefix, (c) => early.push(...c));
+      stopEarly = storage.subscribe?.(prefix, (c) => early.push(...c)) ?? null;
       listed = await storage.list(prefix);
     } catch (error) {
-      stopEarly?.();
+      stopListening();
       failed(error);
       return false;
     }
     if (!opts.live()) {
-      stopEarly?.();
+      stopListening();
       return false;
     }
     unread = false;
     opts.listen();
-    stopEarly?.();
+    stopListening();
     opts.take([...listed, ...early]);
     landed();
     return true;

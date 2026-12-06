@@ -111,3 +111,53 @@ describe('a first read over a memory adapter', () => {
     await cache.close();
   });
 });
+
+/** A memory adapter whose `listSync` throws and whose `list` never answers, counting its live subscriptions. */
+function stalledList(backing: Map<string, unknown>) {
+  const inner = createMemoryAdapter(backing);
+  let live = 0;
+  const storage: SyncStorageAdapter = {
+    ...inner,
+    listSync: () => {
+      throw new DOMException('blocked', 'SecurityError');
+    },
+    list: () => new Promise(() => {}),
+    subscribe: (prefix, on) => {
+      live++;
+      const stop = inner.subscribe!(prefix, on);
+      return () => {
+        live--;
+        stop();
+      };
+    },
+  };
+  return { storage, live: () => live };
+}
+
+describe('a first read stalled in its list', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('stops hearing other writers when the cache closes', async () => {
+    const { storage, live } = stalledList(new Map());
+    const cache = openRecordsSync({ storage, prefix: 'p:' });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(live()).toBe(1);
+    await cache.close();
+    expect(live()).toBe(0);
+  });
+
+  it('stops hearing other writers when the cache stops writing', async () => {
+    const { storage, live } = stalledList(new Map());
+    const cache = openRecordsSync({ storage, prefix: 'p:' });
+    await vi.advanceTimersByTimeAsync(1000);
+    cache.stopWriting();
+    expect(live()).toBe(0);
+  });
+});
