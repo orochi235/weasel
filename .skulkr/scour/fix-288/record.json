@@ -1,0 +1,252 @@
+{
+ "run": 288,
+ "area": "labkit.trial.hooks",
+ "commit": "8b143b9a0cfc8a40e557757ba9d8a0e6225732f0",
+ "on": "main",
+ "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T19:04:01.753Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8b143b9a0cfc8a40e557757ba9d8a0e6225732f0",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/watch3d.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/watch3d.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/watch3d.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/watch3d.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/watch3d.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useTrialWrites.ts",
+      "packages/labkit/src/trial/useWriteGestures.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useWriteGestures.ts",
+      "packages/labkit/src/trial/writeGesture.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useTrialWrites.ts",
+      "packages/labkit/src/trial/writeGesture.ts",
+      "packages/labkit/src/trial/useTrialSnapshot.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useKeptMarks.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useKeptMarks.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useTrialMarks.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useTrialMarks.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/over.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/over.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/labkit/src/trial/useViewPlacement.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/trial/useViewPlacement.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 4234b20035 (guided)",
+     "sha": "4234b20035"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed b879debd57 (guided)",
+     "sha": "b879debd57"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 8645002452 (guided)",
+     "sha": "8645002452"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 8645002452 (guided)",
+     "sha": "8645002452"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 8645002452 (guided)",
+     "sha": "8645002452"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 0f866212bb (guided)",
+     "sha": "0f866212bb"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 9eef600d72 (guided)",
+     "sha": "9eef600d72"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 0729463497 (guided)",
+     "sha": "0729463497"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 67fab22239 (guided)",
+     "sha": "67fab22239"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 75ee797994 (guided)",
+     "sha": "75ee797994"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 9a909bdfa8 (guided)",
+     "sha": "9a909bdfa8"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed f410d2a649 (guided)",
+     "sha": "f410d2a649"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 316230a77d (guided)",
+     "sha": "316230a77d"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 27e968ee30 (guided)",
+     "sha": "27e968ee30"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed c7e81e65a7 (guided)",
+     "sha": "c7e81e65a7"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 7f6fc788df (guided)",
+     "sha": "7f6fc788df"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour288-labkit.trial.hooks-b1",
+   "verify": {
+    "ok": true,
+    "files": 36,
+    "testFiles": {
+     "failed": 0,
+     "passed": 505,
+     "total": 505
+    },
+    "gui": true,
+    "tip": "fbe80b10f2b5d24dbd21881ca425d573ab3988a6"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 42.8761,
+   "guided": true
+  }
+ ]
+}
