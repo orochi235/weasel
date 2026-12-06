@@ -1,7 +1,5 @@
 import type { Bounds, ResizeAnchor } from '@weasel-js/core';
 
-const EPS = 1e-9;
-
 /** `b` with the axis an edge handle leaves free scaled to keep `origin`'s
  *  aspect, centered on `origin`. A corner comes back unchanged: `onDiagonal`
  *  already put its pointer on the diagonal. */
@@ -22,7 +20,7 @@ export function edgeAspect(b: Bounds, origin: Bounds, anchor: ResizeAnchor): Bou
  *  corner keeps up with the cursor on that axis. Null for an edge handle or
  *  a box with no area. */
 export function onDiagonal(local: { x: number; y: number }, drawn: Bounds, anchor: ResizeAnchor): { x: number; y: number } | null {
-  if (anchor.x === 'free' || anchor.y === 'free' || Math.abs(drawn.width) < EPS || Math.abs(drawn.height) < EPS) return null;
+  if (anchor.x === 'free' || anchor.y === 'free' || drawn.width === 0 || drawn.height === 0) return null;
   const dx = anchor.x === 'min' ? drawn.width : -drawn.width;
   const dy = anchor.y === 'min' ? drawn.height : -drawn.height;
   const sx = local.x / dx;

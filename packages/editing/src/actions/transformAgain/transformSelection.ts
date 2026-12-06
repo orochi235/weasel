@@ -22,7 +22,7 @@ export function selectionTransformOps(
     case 'rotate':
       return rotateSelectionOps(scene, selected, deps, t.angle, t.pivot, label);
     case 'scale':
-      return resizeSelectionOps(scene, selected, t.anchor, t.to, deps, label);
+      return resizeSelectionOps(scene, selected, t.anchor, t.to, deps, label, { aspect: t.aspect === true });
   }
 }
 

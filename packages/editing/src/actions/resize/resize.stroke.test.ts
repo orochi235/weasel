@@ -94,3 +94,24 @@ describe('resizing a stroked rect', () => {
     expect(seen.at(-1)).toMatchObject({ x: 0, y: 0, width: 200, height: 100 });
   });
 });
+
+describe('a Shift resize of a stroked rect at its minimum', () => {
+  it('stops at the minimum holding the aspect of the box as drawn', () => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    scene.add({ id: ID, kind: 'mark', layer: 'main', data: { shape: 'rect', stroke: STROKE, minSize: { width: 60 } }, pose: { x: 0, y: 0, width: 100, height: 50 } });
+    const s = scene as unknown as Scene<unknown, string, unknown>;
+    const shifted = (at: { x: number; y: number }) => {
+      const c = ctx(s, { x: 105, y: 55 }, at);
+      return { ...c, modifiers: { ...c.modifiers, shift: true } } as InvocationCtx;
+    };
+    const invoker = resizeAction.invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('expected ongoing');
+    const handle = invoker.start(shifted({ x: 105, y: 55 }), undefined);
+    handle.onMove!(shifted({ x: 20, y: 10 }));
+    handle.onEnd!(shifted({ x: 20, y: 10 }), 'commit');
+    const pose = s.get(ID)!.pose as RectPose;
+    // Drawn 110 × 60 at the start; the 60-wide minimum is drawn 70 wide, so 70 × 60 / 110 tall.
+    expect(pose.width).toBeCloseTo(60);
+    expect(pose.height + 10).toBeCloseTo((70 * 60) / 110);
+  });
+});

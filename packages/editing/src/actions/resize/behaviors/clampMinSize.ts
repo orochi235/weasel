@@ -50,7 +50,8 @@ export function clampToMinSizeKeepingAspect<TPose extends Bounds>(
   if (next === scale && !under) return null;
   const [x, y] = axes.map((a) => {
     if (a.side === 'free') {
-      const extent = Math.abs(next * a.from) * signOf(a.extent);
+      // A free axis collapsed to -0 or 0 has no sign of its own left; its start's says which way it faces.
+      const extent = Math.abs(next * a.from) * (Math.sign(a.extent) || signOf(a.from));
       return { at: a.at + a.extent / 2 - extent / 2, extent };
     }
     const extent = next * a.from;

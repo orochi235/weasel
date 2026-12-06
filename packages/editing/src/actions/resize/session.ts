@@ -77,6 +77,8 @@ export interface ResizeFrame {
   /** The box the move resized `ResizeBox.bounds` to, as its poses landed on the
    *  output grid; absent before the first move. */
   readonly proposed?: Bounds;
+  /** Whether the move held the box's aspect. */
+  readonly aspect?: boolean;
 }
 
 /** The part of a resize that a box alone decides: what it writes, the box
@@ -204,7 +206,15 @@ export function beginResize(
   const startWorld = { x: ctx.drag?.start.x ?? 0, y: ctx.drag?.start.y ?? 0 };
   const readers = gestureReaders(ctx.deps);
   const gestureCtx = buildGestureContext(ctx, scene, ids, ruleOrigin, startWorld, readers);
-  runBehaviorStart(constraints, gestureCtx);
+  const snap = beginSnap(ctx, ids, place.writeIds, startWorld, place.box);
+  try {
+    runBehaviorStart(constraints, gestureCtx);
+  } catch (err) {
+    try {
+      snap.end();
+    } catch { /* the start's own error is the one reported */ }
+    throw err;
+  }
 
   const session: ResizeSession = {
     ...place,
@@ -216,7 +226,7 @@ export function beginResize(
     geometryProjection: ctx.deps.geometryProjection,
     selectionMethods: operandMethods(selection),
     lifecycle: readRunLifecycle(policy, 'Resize', constraints),
-    snap: beginSnap(ctx, ids, place.writeIds, startWorld, place.box),
+    snap,
   };
   return { session, readers };
 }

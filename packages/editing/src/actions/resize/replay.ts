@@ -24,7 +24,8 @@ export function unitsOfBox(from: Bounds, to: Bounds): Bounds {
 }
 
 /** The ops that resize `selected` the way a handle drag would, taking the box
- *  it would resize to `units` of itself. The resize policy's expansion
+ *  it would resize to `units` of itself, holding the aspect against a minimum
+ *  when `opts.aspect` says the drag did. The resize policy's expansion
  *  applies, and so do the scene's output grid and a written frame's contents
  *  held where they draw; its constraints and the `snap` dep's targets, which
  *  shape a pointer, do not. A locked node is resized too, for the caller's lock check to refuse. */
@@ -35,11 +36,12 @@ export function resizeSelectionOps(
   units: Bounds,
   deps: Pick<ActionDeps, 'poseDescriptor' | 'resizePolicy' | 'view' | 'geometryProjection'>,
   label: string,
+  opts: { aspect?: boolean } = {},
 ): Op[] {
   if (selected.length === 0) return [];
   const captured = captureResize(scene, selected as NodeId[], anchor, deps, 'keep');
   if (!captured) return [];
   const { place } = captured;
-  const { previews } = posesInBox(place, boxInUnits(place.box.bounds, units));
+  const { previews } = posesInBox(place, boxInUnits(place.box.bounds, units), opts);
   return resizeOps({ ...place, geometryProjection: deps.geometryProjection }, previews, label);
 }

@@ -105,6 +105,26 @@ describe('transformAgain', () => {
     expect(rig.pose(rig.ids[0])).toMatchObject({ x: 10, y: 10, width: 40, height: 22.5 });
   });
 
+  it('repeats a Shift resize holding the aspect against a minimum the repeat meets', () => {
+    const rig = setup([box(0, 0, 100, 50)]);
+    const target = rig.scene.add({ kind: 'mark', layer: 'main', data: { minSize: { width: 80 } }, pose: box(200, 0, 100, 50) } as never) as string;
+    rig.selection.set([asNodeId(rig.ids[0])]);
+    const affordance = { kind: 'handle:bottom-right', targetIds: [rig.ids[0]], anchor: { x: 'min', y: 'min' } };
+    const shift = { alt: false, ctrl: false, meta: false, shift: true };
+    const at = (p: { x: number; y: number }) => rig.ctx(p, {
+      modifiers: shift,
+      drag: { start: { x: 100, y: 50 }, current: p, delta: { x: p.x - 100, y: p.y - 50 }, affordance },
+    });
+    const handle = (resizeAction.invoker as OngoingInvoker).start(at({ x: 100, y: 50 }), undefined);
+    handle.onMove!(at({ x: 50, y: 25 }));
+    handle.onEnd!(at({ x: 50, y: 25 }), 'commit');
+    expect(rig.pose(rig.ids[0])).toMatchObject({ width: 50, height: 25 });
+    expect(lastTransform(rig.scene)).toMatchObject({ kind: 'scale', aspect: true });
+    rig.selection.set([asNodeId(target)]);
+    rig.again();
+    expect(rig.pose(target)).toMatchObject({ x: 200, y: 0, width: 80, height: 40 });
+  });
+
   it('repeats a resize held at the far corner on another selection', () => {
     const rig = setup([box(10, 10), box(100, 100, 20, 20)]);
     rig.selection.set([asNodeId(rig.ids[0])]);

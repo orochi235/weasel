@@ -2,7 +2,7 @@ import { poseFrameOf } from '@weasel-js/geom';
 import { holdInPlace, inWrittenFrames } from './held';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, insetBox, outsetBox, quantizedPreview, framedBounds, type InkExtents } from '@weasel-js/core';
-import type { NodeId, Bounds, GestureReaders, BoundsConstraint, GestureContext, ResizeAnchor, RotatedPose } from '@weasel-js/core';
+import type { NodeId, Bounds, GestureReaders, BoundsConstraint, GestureContext, ResizeAnchor, RotatedPose, MinSize } from '@weasel-js/core';
 import { boxFrame, isTurned } from './boxFrame';
 import { landedBox, pastShortfall } from './landed';
 import type { ResizeBox, ResizeFrame, ResizeSession } from './session';
@@ -174,6 +174,19 @@ function quantizedInBox(
 /** `proposed` is the box the poses landed in, after the minimum and the output grid. */
 export type BoxedPoses = { previews: Map<NodeId, unknown>; proposed: Bounds; lone?: { id: NodeId; g: PoseDescriptor<unknown>; world: unknown } };
 
+/** `asked` grown to `min`, or `null` when it meets it. Held to an aspect, it keeps the aspect of the box as drawn,
+ *  which is the one the drag holds: the ink, which does not scale, rides on the minimum as on the box. */
+function clampedToMinimum(asked: Bounds, box: ResizeBox, min: MinSize, aspect: boolean): Bounds | null {
+  if (!aspect) return clampToMinSize(asked, box.anchor, min, box.bounds);
+  const e = box.extents;
+  const drawnMin = {
+    width: min.width > 0 ? min.width + e.left + e.right : 0,
+    height: min.height > 0 ? min.height + e.top + e.bottom : 0,
+  };
+  const drawn = clampToMinSizeKeepingAspect(outsetBox(asked, e), box.anchor, drawnMin, outsetBox(box.bounds, e));
+  return drawn && insetBox(drawn, e);
+}
+
 /** {@link posesInBox} before the output grid and the held contents. */
 function rawPosesInBox(
   place: Pick<ResizeSession, 'scene' | 'poseFrame' | 'view' | 'geometryOf' | 'writeIds' | 'startWorlds' | 'box' | 'sharedBox' | 'minimum'>,
@@ -181,8 +194,7 @@ function rawPosesInBox(
   opts: { aspect?: boolean },
 ): BoxedPoses {
   const { box } = place;
-  const clamp = opts.aspect ? clampToMinSizeKeepingAspect : clampToMinSize;
-  const proposed = (place.minimum && clamp(asked, box.anchor, place.minimum, box.bounds)) ?? asked;
+  const proposed = (place.minimum && clampedToMinimum(asked, box, place.minimum, opts.aspect === true)) ?? asked;
   const previews = new Map<NodeId, unknown>();
   const worldOf = (id: NodeId): unknown => {
     const start = place.startWorlds.get(id);
@@ -259,5 +271,5 @@ export function nextFrame(session: ResizeSession, readers: GestureReaders, moveC
   const key = gctx.draggedIds[0]!;
   const ruled = lone ? framedBounds(lone.world, lone.g) : proposed;
   gctx.current = new Map<string, Bounds>([[key, outsetBox(ruled, box.extents)]]);
-  return { previews, proposed };
+  return { previews, proposed, aspect: mods.constrain };
 }
