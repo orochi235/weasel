@@ -13,7 +13,7 @@ const lengths = [20, 20, 20, 20, 20];
 const keyOf = (el: Element): string | null => el.getAttribute('data-run-item');
 
 function mount(total: number, opts: { modReorders?: boolean; dragPx?: number; along?: TrackRun } = {}) {
-  const on = opts.along ?? run;
+  const path = { run: opts.along ?? run };
   const root = document.createElement('div');
   for (let i = 0; i < lengths.length; i++) {
     const item = document.createElement('button');
@@ -21,11 +21,11 @@ function mount(total: number, opts: { modReorders?: boolean; dragPx?: number; al
     root.append(item);
   }
   document.body.append(root);
-  const ref = { current: root };
+  const ref: { current: HTMLElement } = { current: root };
   const drawn = { offset: 0 };
   const size = { total };
   const hook = renderHook(() => {
-    const scroll = useRunScroll({ root: ref, keyOf, run: on, total: size.total, lengths, modReorders: opts.modReorders, spots: (): RunSpot[] => runPlaces(lengths, GAP, on.length, 'start', drawn.offset) });
+    const scroll = useRunScroll({ root: ref, keyOf, run: path.run, total: size.total, lengths, modReorders: opts.modReorders, spots: (): RunSpot[] => runPlaces(lengths, GAP, path.run.length, 'start', drawn.offset) });
     drawn.offset = scroll.offset;
     return scroll;
   }, opts.dragPx === undefined ? undefined : {
@@ -36,7 +36,11 @@ function mount(total: number, opts: { modReorders?: boolean; dragPx?: number; al
     size.total = next;
     hook.rerender();
   };
-  return { root, items, hook, resize };
+  const reroute = (next: TrackRun) => {
+    path.run = next;
+    hook.rerender();
+  };
+  return { root, ref, items, hook, resize, reroute };
 }
 
 const wheel = (root: HTMLElement, deltaY: number, deltaMode = 0): WheelEvent => {
@@ -108,6 +112,49 @@ describe('useRunScroll', () => {
     expect(back.hook.result.current.offset).toBe(30);
   });
 
+  test('a sideways swipe with a little vertical drift moves the way it swipes', () => {
+    const { root, hook } = mount(160);
+    const e = new WheelEvent('wheel', { deltaX: 30, deltaY: -1, bubbles: true, cancelable: true });
+    act(() => {
+      root.dispatchEvent(e);
+    });
+    settle();
+    expect(hook.result.current.offset).toBe(30);
+  });
+
+  test('a pinch, a Ctrl+wheel, is left to the browser', () => {
+    const { root, hook } = mount(160);
+    const e = new WheelEvent('wheel', { deltaY: 30, ctrlKey: true, bubbles: true, cancelable: true });
+    act(() => {
+      root.dispatchEvent(e);
+    });
+    settle();
+    expect(hook.result.current.offset).toBe(0);
+    expect(e.defaultPrevented).toBe(false);
+  });
+
+  test('a wheel a nested row already claimed leaves this one where it is', () => {
+    const { items, hook } = mount(160);
+    items[1]!.addEventListener('wheel', (e) => e.preventDefault());
+    act(() => {
+      items[1]!.dispatchEvent(new WheelEvent('wheel', { deltaY: 30, bubbles: true, cancelable: true }));
+    });
+    settle();
+    expect(hook.result.current.offset).toBe(0);
+  });
+
+  test('a root replaced under the same ref takes the wheel in its place', () => {
+    const { ref, hook } = mount(160);
+    const next = document.createElement('footer');
+    document.body.append(next);
+    ref.current = next;
+    hook.rerender();
+    const e = wheel(next, 30);
+    settle();
+    expect(hook.result.current.offset).toBe(30);
+    expect(e.defaultPrevented).toBe(true);
+  });
+
   test('a line-mode wheel moves 16 px a line, and a page-mode one a run length a page', () => {
     const { root, hook } = mount(400);
     wheel(root, 1, WheelEvent.DOM_DELTA_LINE);
@@ -161,6 +208,41 @@ describe('useRunScroll', () => {
       document.dispatchEvent(pointer('pointerup', 30));
     });
     expect(clickReaches(items[1]!)).toBe(false);
+  });
+
+  test('a drag that is canceled lets go of the pointer it took', () => {
+    const { root, items, hook } = mount(160);
+    const held = new Set<number>();
+    root.setPointerCapture = (id: number) => void held.add(id);
+    root.releasePointerCapture = (id: number) => void held.delete(id);
+    act(() => {
+      hook.result.current.onPointerDownCapture(press(items[1]!, 50));
+      document.dispatchEvent(pointer('pointermove', 30));
+    });
+    expect(held.has(1)).toBe(true);
+    act(() => {
+      window.dispatchEvent(new Event('blur'));
+    });
+    expect(held.has(1)).toBe(false);
+  });
+
+  test('a run reversed under a press measures the press from where it is on the new run', () => {
+    const { items, hook, reroute } = mount(160);
+    act(() => {
+      hook.result.current.onFocusCapture({ target: items[4]! } as unknown as ReactFocusEvent);
+    });
+    settle();
+    expect(hook.result.current.offset).toBe(60);
+    act(() => {
+      hook.result.current.onPointerDownCapture(press(items[1]!, 20));
+    });
+    reroute(trackRun(lineShape({ x: 0, y: 0 }, { x: 100, y: 0 }), 0, 1, { direction: 'rtl' }));
+    act(() => {
+      document.dispatchEvent(pointer('pointermove', 21));
+      document.dispatchEvent(pointer('pointerup', 21));
+    });
+    expect(hook.result.current.offset).toBe(60);
+    expect(clickReaches(items[1]!)).toBe(true);
   });
 
   test('a drag that starts mid-glide moves the run from where it is drawn, not from where the glide is going', () => {
@@ -260,6 +342,17 @@ describe('useRunScroll', () => {
     expect(hook.result.current.offset).toBe(0);
   });
 
+  test('focus right after a move that has not rendered yet measures the item from where the move sends it', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} }));
+    const { root, items, hook } = mount(160);
+    // The fourth item lies 105..125; the wheel's 20 brings it to 85..105, 5 short of whole.
+    act(() => {
+      root.dispatchEvent(new WheelEvent('wheel', { deltaY: 20, bubbles: true, cancelable: true }));
+      hook.result.current.onFocusCapture({ target: items[3]! } as unknown as ReactFocusEvent);
+    });
+    expect(hook.result.current.offset).toBe(25);
+  });
+
   test('a run whose range shrinks under its offset scrolls from the end it is drawn at, and keeps it when the range grows back', () => {
     const { items, hook, resize } = mount(160);
     act(() => {
@@ -293,6 +386,13 @@ describe('useRunScroll', () => {
     expect(clickReaches(items[1]!)).toBe(true);
   });
 
+  test('a run of no length never scrolls, however long its items', () => {
+    const { root, hook } = mount(160, { along: trackRun(lineShape({ x: 50, y: 0 }, { x: 50, y: 0 })) });
+    const e = wheel(root, 30);
+    expect(hook.result.current.offset).toBe(0);
+    expect(e.defaultPrevented).toBe(false);
+  });
+
   test('a drag across the seam of a closed run reads on past it rather than jumping a whole length', () => {
     const circle = trackRun(arcShape({ center: { x: 50, y: 50 }, radius: 50, start: 0, end: 0 }));
     const frame = document.createElement('div');
@@ -303,5 +403,20 @@ describe('useRunScroll', () => {
     const before = positionAt(frame, circle, onCircle(-2));
     const after = positionAt(frame, circle, onCircle(2), before);
     expect(Math.abs(after - before)).toBeCloseTo(circle.length * 4 / 360, 6);
+  });
+
+  test('a drag through the gap of a nearly closed run reads on past the end it left by, rather than jumping a length', () => {
+    const open = trackRun(arcShape({ center: { x: 50, y: 50 }, radius: 50, start: 185, end: 175 }));
+    const frame = document.createElement('div');
+    const onCircle = (deg: number) => {
+      const a = (deg * Math.PI) / 180;
+      return { clientX: 50 + 50 * Math.sin(a), clientY: 50 - 50 * Math.cos(a) };
+    };
+    let at = positionAt(frame, open, onCircle(170));
+    for (let deg = 171; deg <= 184; deg++) {
+      const next = positionAt(frame, open, onCircle(deg), at);
+      expect(Math.abs(next - at)).toBeLessThan(5);
+      at = next;
+    }
   });
 });

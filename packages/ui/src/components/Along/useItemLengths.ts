@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cssPx } from '../../cssPx';
+import { layoutWidth } from './layoutWidth';
 import { compositeKey } from '@weasel-js/registry';
 import { useLatest, watchResize } from '@weasel-js/react';
 
@@ -20,11 +21,12 @@ export interface Watch {
   watched: Set<Element>;
 }
 
-/** Points `watch` at `items`: each one newly there observed, each one gone since unobserved. */
+/** Points `watch` at `items`: each one newly there observed, each one gone since unobserved. Each is watched by its
+ *  border box, the box its measured width spans, so padding or a border changing alone still reads again. */
 export function rewatch(watch: Watch, items: Iterable<Element>): void {
   const seen = new Set(items);
   for (const child of watch.watched) if (!seen.has(child)) watch.observer.unobserve(child);
-  for (const child of seen) if (!watch.watched.has(child)) watch.observer.observe(child);
+  for (const child of seen) if (!watch.watched.has(child)) watch.observer.observe(child, { box: 'border-box' });
   watch.watched = seen;
 }
 
@@ -38,7 +40,7 @@ function read(el: HTMLElement | null, keyOf: RunKeyOf, itemsOf: RunItemsOf, keys
   for (const child of el === null ? [] : itemsOf(el)) {
     const key = keyOf(child);
     if (key === null || !('offsetWidth' in child)) continue;
-    known.set(key, (child as HTMLElement).offsetWidth);
+    known.set(key, layoutWidth(child as HTMLElement));
     keep.add(key);
     seen.add(child);
   }
@@ -94,7 +96,7 @@ export function useRunGap(root: RefObject<HTMLElement | null>): number {
   const [gap, setGap] = useState(0);
   const measure = (): void => {
     const el = root.current;
-    if (el !== null) setGap(cssPx(getComputedStyle(el).columnGap));
+    if (el !== null) setGap(gapPx(el));
   };
   const latest = useLatest(measure);
   useLayoutEffect(() => latest.current());
@@ -112,4 +114,13 @@ export function useRunGap(root: RefObject<HTMLElement | null>): number {
     };
   }, [root, latest]);
   return gap;
+}
+
+/** The px `el`'s `column-gap` comes to: a percentage is of its content box's width, as a straight row resolves it. */
+function gapPx(el: HTMLElement): number {
+  const style = getComputedStyle(el);
+  const gap = style.columnGap;
+  if (!gap.trim().endsWith('%')) return cssPx(gap);
+  const content = el.clientWidth - cssPx(style.paddingLeft) - cssPx(style.paddingRight);
+  return (cssPx(gap) / 100) * Math.max(0, content);
 }

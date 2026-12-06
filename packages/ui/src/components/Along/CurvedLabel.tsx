@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'r
 import { placeAlongRun, trackRun } from '@weasel-js/geom';
 import { graphemeEnds, joiningRuns, visualGraphemes } from '@weasel-js/text';
 import { useRun } from '../Run';
+import { layoutWidth } from './layoutWidth';
 import { placeStyle } from './placeOnRun';
 import { useInlineDirection } from './useRowRun';
 import on from './onRun.module.css';
@@ -44,7 +45,7 @@ export function CurvedLabel({ text, offset = 0, shift = 0, className }: CurvedLa
   useLayoutEffect(() => {
     const spans = [...(root.current?.children ?? [])] as HTMLElement[];
     const measure = (): void => {
-      const widths = spans.map((el) => el.offsetWidth);
+      const widths = spans.map(layoutWidth);
       setLengths((prev) => (prev.length === widths.length && prev.every((w, i) => w === widths[i]) ? prev : widths));
     };
     measure();

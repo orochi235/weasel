@@ -59,6 +59,42 @@ test('stops watching an item that leaves while the keys stay the same', () => {
   }
 });
 
+test('watches each item by the border box its width is measured across', () => {
+  const boxes: (string | undefined)[] = [];
+  vi.stubGlobal('ResizeObserver', class {
+    observe(_el: Element, options?: ResizeObserverOptions) { boxes.push(options?.box); }
+    unobserve() {}
+    disconnect() {}
+  });
+  try {
+    const root = document.createElement('div');
+    const a = document.createElement('span');
+    a.setAttribute('data-key', 'a');
+    root.append(a);
+    renderHook(() => useItemLengths({ current: root }, ['a'], keyOf));
+    expect(new Set(boxes)).toEqual(new Set(['border-box']));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test('keeps the fraction of a px of an item\'s width', () => {
+  const root = document.createElement('div');
+  const a = document.createElement('span');
+  a.setAttribute('data-key', 'a');
+  a.style.width = '20px';
+  a.style.padding = '0 0.25px';
+  Object.defineProperty(a, 'offsetWidth', { value: 21 });
+  root.append(a);
+  document.body.append(root);
+  try {
+    const hook = renderHook(() => useItemLengths({ current: root }, ['a'], keyOf));
+    expect(hook.result.current.get('a')).toBe(20.5);
+  } finally {
+    root.remove();
+  }
+});
+
 test('measures the items of a run in another document', () => {
   const frame = document.createElement('iframe');
   document.body.append(frame);
@@ -96,5 +132,20 @@ test('reads the gap again when a theme on an ancestor changes it without resizin
   } finally {
     spy.mockRestore();
     theme.remove();
+  }
+});
+
+test('reads a percentage gap as a share of the root\'s content width', () => {
+  const root = document.createElement('div');
+  document.body.append(root);
+  Object.defineProperty(root, 'clientWidth', { value: 420 });
+  const real = window.getComputedStyle.bind(window);
+  const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => (el === root ? ({ columnGap: '10%', paddingLeft: '10px', paddingRight: '10px' } as CSSStyleDeclaration) : real(el)));
+  try {
+    const hook = renderHook(() => useRunGap({ current: root }));
+    expect(hook.result.current).toBe(40);
+  } finally {
+    spy.mockRestore();
+    root.remove();
   }
 });

@@ -3,6 +3,7 @@ import '@weasel-js/theme/fonts.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { SEGMENTS_ARC_DEFAULTS, SegmentsArcView } from './SegmentsArcView';
+import { layoutWidth } from '../../Along/layoutWidth';
 
 afterEach(cleanup);
 
@@ -45,7 +46,7 @@ test('segments sit on the arc, edge to edge, and the well runs one rim past the 
   await settle();
   const c = circle();
   const radios = screen.getAllByRole('radio').filter((el) => el.closest('[aria-label="Tool"]'));
-  const lengths = radios.map((el) => (el as HTMLElement).offsetWidth);
+  const lengths = radios.map((el) => layoutWidth(el as HTMLElement));
   const angles = radios.map((el) => {
     const p = center(el);
     expect(Math.hypot(p.x - c.x, p.y - c.y)).toBeCloseTo(c.r, 0);

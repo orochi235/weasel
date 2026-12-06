@@ -6,6 +6,7 @@ import { wheelPixels } from '@weasel-js/ui-input';
 import { useKitSetting, useLatest, usePrefersReducedMotion, useVisibleRaf } from '@weasel-js/react';
 import { boxPoint } from './boxPoint';
 import { screenDirection } from './rowRun';
+import { useListenOn } from './useListenOn';
 import type { RunItemsOf, RunKeyOf } from './useItemLengths';
 
 /** Ms over which a glide closes all but 1/e of the way to its target. */
@@ -51,11 +52,11 @@ export interface RunScroll {
  * prefers reduced motion gets every move at once.
  */
 export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, lengths, modReorders = false }: RunScrollArgs): RunScroll {
-  const max = Math.max(0, total - run.length);
+  const max = run.length > 0 ? Math.max(0, total - run.length) : 0;
   const [shown, setShown] = useState(0);
   const offset = clamp(shown, 0, max);
   const dragPx = useKitSetting('gestures.dragPx');
-  const latest = useLatest({ max, run, spots, lengths, keyOf, itemsOf, modReorders, dragPx });
+  const latest = useLatest({ max, offset, run, spots, lengths, keyOf, itemsOf, modReorders, dragPx });
   const still = usePrefersReducedMotion();
   // Where the handlers last sent the run, ahead of the render it asks for, so two wheel events in one frame both count.
   const moved = useRef(0);
@@ -101,21 +102,22 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
     return true;
   };
   const wheel = useLatest((e: WheelEvent): void => {
+    // A trackpad pinch arrives as a Ctrl+wheel, and is the browser's zoom; a claimed wheel was taken by a row nested in
+    // this one.
+    if (e.ctrlKey || e.defaultPrevented) return;
     const page = latest.current.run.length;
     const px = wheelPixels(e, { x: page, y: page });
     // A sideways swipe follows the screen, as the arrow keys do, so it runs a run that reads right to left backward.
-    const delta = px.y || (screenDirection(latest.current.run) === 'rtl' ? -px.x : px.x);
+    const sideways = screenDirection(latest.current.run) === 'rtl' ? -px.x : px.x;
+    const delta = Math.abs(px.y) >= Math.abs(px.x) ? px.y : sideways;
     if (scrollTo(now() + delta)) e.preventDefault();
   });
 
-  const active = max > 0;
-  useEffect(() => {
-    const el = root.current;
-    if (!active || el === null) return;
+  useListenOn(root, max > 0 ? (el) => {
     const onWheel = (e: WheelEvent): void => wheel.current(e);
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [root, active, wheel]);
+  } : null);
 
   useEffect(() => () => session.current?.cancel(), []);
 
@@ -124,19 +126,17 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
     if (latest.current.max <= 0 || el === null || !isPrimaryPress(e) || (latest.current.modReorders && modHeld(e)) || !el.contains(e.target as Node)) return;
     session.current?.cancel();
     const across = frame?.current ?? el;
-    const s0 = positionAt(across, latest.current.run, e);
+    const travelOf = createTravelReader(across, latest.current.run, e);
     // A press stops a glide where it is drawn, so a drag carries the items from there rather than from its target.
     scrollTo(drawn.current, 'jump');
     const from = now();
     let scrolling = false;
-    let at = s0;
     const onMove = (ev: PointerEvent): void => {
-      at = positionAt(across, latest.current.run, ev, at);
-      const travel = at - s0;
+      const travel = travelOf(ev, latest.current.run);
       if (!scrolling && Math.abs(travel) >= (latest.current.dragPx ?? DRAG_THRESHOLD_PX)) {
         scrolling = true;
         // Once it is a drag the root takes the pointer, so the release lands off the item and its press cancels.
-        takePointer(el, ev.pointerId);
+        session.current?.capture();
       }
       if (scrolling) scrollTo(from - travel, 'jump');
     };
@@ -153,14 +153,14 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
 
   const onFocusCapture = (e: ReactFocusEvent): void => {
     const el = root.current;
-    const { max: most, run: along, spots: where, lengths: sizes, keyOf: keyed, itemsOf: found } = latest.current;
+    const { max: most, offset: placed, run: along, spots: where, lengths: sizes, keyOf: keyed, itemsOf: found } = latest.current;
     if (most <= 0 || el === null) return;
     const index = runIndex(el, keyed, e.target as Node, found);
     const spot = index < 0 ? undefined : where()[index];
     if (spot === undefined) return;
     const half = (sizes[index] ?? 0) / 2;
-    // The spots are where the run is drawn, which mid-glide lags where it is going.
-    const center = spot.center + drawn.current - now();
+    // The spots are where the last commit placed the run, which lags where it is going mid-glide or before a move renders.
+    const center = spot.center + placed - now();
     const lo = center - half;
     const hi = center + half;
     if (lo < 0) scrollTo(now() + lo);
@@ -170,18 +170,33 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
   return { offset, onPointerDownCapture, onFocusCapture };
 }
 
-function takePointer(el: Element, pointerId: number): void {
-  try {
-    el.setPointerCapture?.(pointerId);
-  } catch {
-    /* a pointer already gone: nothing to retarget */
-  }
+/**
+ * How far a drag pressed at `press` has traveled along the run, read move by move. A run that changes under the drag
+ * carries the travel so far over, measured on from where the pointer last was on the new run.
+ */
+function createTravelReader(across: Element, run: TrackRun, press: { clientX: number; clientY: number }): (ev: PointerEvent, along: TrackRun) => number {
+  let base = run;
+  let s0 = positionAt(across, base, press);
+  let at = s0;
+  let last = { clientX: press.clientX, clientY: press.clientY };
+  return (ev, along) => {
+    if (along !== base) {
+      const prior = positionAt(across, along, last);
+      s0 = prior - (at - s0);
+      at = prior;
+      base = along;
+    }
+    last = { clientX: ev.clientX, clientY: ev.clientY };
+    at = positionAt(across, along, ev, at);
+    return at - s0;
+  };
 }
 
 /**
  * How far along `run` the pointer is, in px, `run`'s coordinates being the box `frame` fills: past either end, carried
  * on along the end's tangent, so a drag that leaves the run keeps scrolling it. On a closed run it is unwrapped about
- * `about`, the last position a drag read, so a drag across the seam carries on past it.
+ * `about`, the last position a drag read, so a drag across the seam carries on past it; on an open one, a point past
+ * both ends is read past the end nearer `about`.
  */
 export function positionAt(frame: Element, run: TrackRun, e: { clientX: number; clientY: number }, about?: number): number {
   const p = boxPoint(frame, e.clientX, e.clientY);
@@ -190,13 +205,19 @@ export function positionAt(frame: Element, run: TrackRun, e: { clientX: number; 
     return run.nearest(p, { open: true, about: anchor }).f * run.length;
   }
   const { f } = run.nearest(p);
+  if (f > 0 && f < 1) return f * run.length;
   const beyond = (g: 0 | 1): number => {
     const { point, tangent } = run.at(g);
     return (p.x - point.x) * tangent.x + (p.y - point.y) * tangent.y;
   };
-  if (f <= 0) return Math.min(0, beyond(0));
-  if (f >= 1) return run.length + Math.max(0, beyond(1));
-  return f * run.length;
+  const before = beyond(0);
+  const after = beyond(1);
+  // In the gap of a nearly closed run the point lies past both ends, and the end it is read past is the one nearer the
+  // last position, so a drag through the gap does not jump the whole run.
+  if (about !== undefined && before < 0 && after > 0) {
+    return Math.abs(before - about) <= Math.abs(run.length + after - about) ? before : run.length + after;
+  }
+  return f <= 0 ? Math.min(0, before) : run.length + Math.max(0, after);
 }
 
 /** Where along the run the item holding `target` falls: its index among `root`'s items `keyOf` reads a key off, or -1. */

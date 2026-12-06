@@ -6,6 +6,7 @@ import { page } from 'vitest/browser';
 import { arcShape, lineShape, placeAlongRun, trackRun, type PlaceAlongRunOptions, type TrackShape } from '@weasel-js/geom';
 import { Along, arcInBox, CurvedLabel, type AlongProps, type CurvedLabelProps } from '@weasel-js/ui/components/Along';
 import type { AlongArc } from './alongContext';
+import { layoutWidth } from './layoutWidth';
 
 afterEach(cleanup);
 
@@ -40,7 +41,7 @@ async function mount({ arc, shape, align, ...props }: CurvedLabelProps & Omit<Al
 function compare(label: HTMLElement, shape: TrackShape, options: PlaceAlongRunOptions) {
   const origin = label.getBoundingClientRect();
   const spans = [...label.querySelectorAll<HTMLElement>('span')];
-  const places = placeAlongRun(trackRun(shape), spans.map((el) => el.offsetWidth), options);
+  const places = placeAlongRun(trackRun(shape), spans.map(layoutWidth), options);
   const centers = spans.map((el) => {
     const r = el.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };

@@ -8,6 +8,7 @@ import { arcInBox } from '@weasel-js/ui/components/Along';
 import { rowRun } from '@weasel-js/ui/testing/geometry';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { BAR_ARC_DEFAULTS, BAR_ARC_PRESETS, barArcOf as arcOf, BarArcView, type BarArcConfig } from '@weasel-js/ui/testing/labViews';
+import { layoutWidth } from '../../Along/layoutWidth';
 
 afterEach(cleanup);
 
@@ -70,7 +71,7 @@ test('a scrolled run: the wheel lays it back by its delta, and every item sits a
   first.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 40, deltaMode: 0 }));
   await settle();
   expect(Number.parseFloat(cell('offset'))).toBeCloseTo(40, 0);
-  const lengths = placed().map((el) => el.offsetWidth);
+  const lengths = placed().map(layoutWidth);
   const gap = Number.parseFloat(getComputedStyle(bar()).columnGap);
   const spots = runPlaces(lengths, gap, run.length, 'center', 40);
   placed().forEach((el, i) => {
@@ -118,12 +119,12 @@ test("a field's popover on the bottom rim opens downward, and one on the right s
 test('align start sets the run against its start, align end against its end', async () => {
   const start = await mount('Right side, start');
   const first = placed()[0]!;
-  expect(start.along(first) - first.offsetWidth / 2).toBeCloseTo(0, 0);
+  expect(start.along(first) - layoutWidth(first) / 2).toBeCloseTo(0, 0);
   cleanup();
 
   const end = await mount('Short, align end');
   const last = placed().at(-1)!;
-  expect(end.along(last) + last.offsetWidth / 2).toBeCloseTo(end.run.length, 0);
+  expect(end.along(last) + layoutWidth(last) / 2).toBeCloseTo(end.run.length, 0);
 });
 
 test('a press on an action fires it', async () => {
