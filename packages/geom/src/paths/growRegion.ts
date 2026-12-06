@@ -66,10 +66,12 @@ export function growRegion(path: Path, distance: number, opts: GrowRegionOptions
   }
   // Each contour grows toward the side the whole region leaves unfilled: a
   // hole into itself, a separate shape outward whichever way it is wound.
-  // One inside the fill, or with no area, follows the path's winding.
+  // One inside the fill, or with no area, follows the path's winding. Every
+  // contour is then wound by that side, so grown shapes that meet add up.
   contours.forEach((segs, i) => {
     const side = contours.length > 1 ? outsideSide(contours, i) : null;
-    emitContour(b, growContour(segs, side === null ? ctx : { ...ctx, sigma: side }));
+    const grown = growContour(segs, side === null ? ctx : { ...ctx, sigma: side });
+    emitContour(b, side !== null && side !== sigma ? reversedPieces(grown) : grown.flatMap((g) => [...g.pieces, ...g.join]));
   });
   return b.build();
 }
@@ -357,14 +359,22 @@ function degenerate(s: Seg): boolean {
 const startOf = (s: Seg): Pt => [s.c[0], s.c[1]];
 const endOf = (s: Seg): Pt => [s.c[6], s.c[7]];
 
-function emitContour(b: PathBuilder, grown: readonly Grown[]): void {
-  const first = grown[0]!.pieces[0]!;
+/** `grown`'s pieces and joins in order, traveled the other way. */
+function reversedPieces(grown: readonly Grown[]): Seg[] {
+  const out: Seg[] = [];
+  for (const g of grown) for (const s of [...g.pieces, ...g.join]) {
+    const c = s.c;
+    out.push({ c: [c[6], c[7], c[4], c[5], c[2], c[3], c[0], c[1]], line: s.line });
+  }
+  return out.reverse();
+}
+
+function emitContour(b: PathBuilder, segs: readonly Seg[]): void {
+  const first = segs[0]!;
   b.moveTo(first.c[0], first.c[1]);
-  for (const g of grown) {
-    for (const s of [...g.pieces, ...g.join]) {
-      if (s.line) b.lineTo(s.c[6], s.c[7]);
-      else b.curveTo(s.c[2], s.c[3], s.c[4], s.c[5], s.c[6], s.c[7]);
-    }
+  for (const s of segs) {
+    if (s.line) b.lineTo(s.c[6], s.c[7]);
+    else b.curveTo(s.c[2], s.c[3], s.c[4], s.c[5], s.c[6], s.c[7]);
   }
   b.close();
 }

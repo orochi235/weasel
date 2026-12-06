@@ -81,6 +81,12 @@ describe('growRegion', () => {
     expect(inPath(g, -1, 50)).toBe(true);
   });
 
+  it('fills where two oppositely wound shapes grow into each other', () => {
+    const g = growRegion(pathFromD('M0 0 H10 V10 H0 Z M12 0 V10 H22 V0 Z'), 2);
+    expect(inPath(g, 11, 5)).toBe(true);
+    expect(inPath(g, 11, 11.5)).toBe(true);
+  });
+
   it('shrinks a hole, and fills one grown shut', () => {
     const ring = 'M0 0 L10 0 L10 10 L0 10 Z M3 3 L3 7 L7 7 L7 3 Z';
     expect(inPath(growRegion(pathFromD(ring), 1), 5, 5)).toBe(false);
