@@ -34,6 +34,11 @@ describe('an unfilled range', () => {
     expect(hasStyledRun([{ text: 'a', fill: null }])).toBe(true);
   });
 
+  it('reads as one with text inheriting an unfilled node', () => {
+    expect(styleAtRange([{ text: 'a' }, { text: 'b', fill: null }], 0, 2, { paint: {} }).fill).toBeNull();
+    expect(styleAtRange([{ text: 'a' }, { text: 'b', fill: null }], 0, 2, { paint: { fill: red } }).fill).toBe(MIXED);
+  });
+
   it('survives an armed patch laid over a range style', () => {
     expect(patchRangeStyle({ fill: red }, { fill: null }).fill).toBeNull();
   });
