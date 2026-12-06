@@ -38,7 +38,10 @@ describe('createBindings', () => {
 /** Bindings over `files`, resolving `./x` to `/x.ts` and anything else to a dependency. */
 const bindingsOver = (files: Record<string, string>) =>
   createBindings(
-    (file) => (files[file] === undefined ? null : moduleInfo(files[file]!, file)),
+    (file) => {
+      const code = files[file];
+      return code === undefined ? null : moduleInfo(code, file);
+    },
     new Map(),
     async (spec) => (spec.startsWith('./') ? `/${spec.slice(2)}.ts` : `/node_modules/${spec}/index.js`),
   );
@@ -53,8 +56,7 @@ describe('createBindings.componentOf', () => {
       '/toolbar.ts': "import { Button } from './button';\nexport function Toolbar() { return Button; }\n",
     });
     expect(await bindings.componentOf(entry('/button.stories.ts', 'Controls/Button', 'Primary'))).toBe('/button.ts#Button');
-    const imports = moduleInfo("import { Button } from './button';\n", '/toolbar.ts').imports;
-    expect(await bindings.importKey('/toolbar.ts', imports.get('Button')!)).toBe('/button.ts#Button');
+    expect(await bindings.importKey('/toolbar.ts', { spec: './button', imported: 'Button' })).toBe('/button.ts#Button');
   });
 
   it("follows a story file's local alias of an imported component", async () => {

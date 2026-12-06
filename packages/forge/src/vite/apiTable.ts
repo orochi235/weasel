@@ -40,9 +40,10 @@ export function apiTable(reading: ApiReading, declaration: ts.Declaration | unde
     if (files.length > 0 && files.every(reading.skipped)) {
       record(prop);
       const container = containerOf(reading, prop);
-      const pkg = packageOf(files[0]!);
+      const [first = ''] = files;
+      const pkg = packageOf(first);
       const key = container?.symbol ?? pkg;
-      const held = inherited.get(key) ?? { container: container?.name, file: container?.file ?? files[0]!, pkg, count: 0 };
+      const held = inherited.get(key) ?? { container: container?.name, file: container?.file ?? first, pkg, count: 0 };
       inherited.set(key, { ...held, count: held.count + 1 });
       continue;
     }
@@ -226,8 +227,8 @@ function destructuredDefaults(reading: ApiReading, declaration: ts.Declaration):
   const pattern = node.parameters[0]?.name;
   if (!pattern || !tsm.isObjectBindingPattern(pattern)) return { defaults, files: [...files] };
   for (const element of pattern.elements) {
-    const name = element.initializer && propKeyOf(tsm, element.propertyName ?? element.name);
-    if (name !== undefined) defaults.set(name, element.initializer!.getText());
+    const name = propKeyOf(tsm, element.propertyName ?? element.name);
+    if (element.initializer && name !== undefined) defaults.set(name, element.initializer.getText());
   }
   return { defaults, files: [...files] };
 }
