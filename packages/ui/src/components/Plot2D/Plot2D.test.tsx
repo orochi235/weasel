@@ -124,6 +124,32 @@ describe('Plot2D — ref handle', () => {
     expect(p.y).toBeCloseTo(50, 6);
   });
 
+  it('clientToPlot inverts the svg\'s screen transform, so a CSS scale on one axis maps back', () => {
+    const ref = createRef<Plot2DHandle>();
+    render(<Plot2D ref={ref} width={400} height={200} />);
+    const svg = ref.current!.svg!;
+    // scaleX(2) about the center: the box spans -200..600, and plot x maps to 2x - 200.
+    svg.getBoundingClientRect = () => ({
+      left: -200, top: 0, right: 600, bottom: 200,
+      width: 800, height: 200, x: -200, y: 0, toJSON: () => ({}),
+    });
+    // jsdom has no DOMMatrix: the stub's inverse is that matrix's, x' = (x + 200) / 2.
+    svg.getScreenCTM = () => ({ inverse: () => ({ a: 0.5, e: 100 }) }) as unknown as DOMMatrix;
+    vi.stubGlobal('DOMPoint', class {
+      constructor(private x: number, private y: number) {}
+      matrixTransform(m: { a: number; e: number }) {
+        return { x: m.a * this.x + m.e, y: this.y };
+      }
+    });
+    try {
+      const p = ref.current!.clientToPlot({ clientX: 0, clientY: 50 });
+      expect(p.x).toBeCloseTo(100, 6);
+      expect(p.y).toBeCloseTo(50, 6);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('honors xRange / yRange in the transforms', () => {
     const ref = createRef<Plot2DHandle>();
     render(
