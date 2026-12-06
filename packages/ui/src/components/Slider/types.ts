@@ -140,7 +140,9 @@ export type SliderStop = Stop<ReactNode>;
  * straight track. `regionDrag` makes a drag on a region between two thumbs
  * move both of them, keeping the span between them; a press that does not
  * travel past the drag threshold is left as a click on what the region drew,
- * and a press on a region is never a track press.
+ * and a press on a region is never a track press. Without `regionDrag`, a
+ * press on a control a region drew (a button, a link) is left to it, and a
+ * press elsewhere on a region is a track press.
  *
  * `scale` maps values onto the track some other way than linearly: it is
  * called with `{ domain: [min, max], range: [0, 1] }`, so `logScale` from

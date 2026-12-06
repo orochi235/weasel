@@ -129,6 +129,20 @@ describe('Slider regions', () => {
     expect(onAddThumb).not.toHaveBeenCalled();
   });
 
+  it('leaves a press on a control a region drew to it without regionDrag, and takes a press on bare region', () => {
+    const { region, onInput, container } = setup({
+      thumbs: [{ value: 20 }],
+      regionDrag: undefined,
+      renderRegion: ({ index }) => (index === 1 ? <button type="button">go</button> : null),
+    });
+    fireEvent.pointerDown(container.querySelector('button')!, { clientX: 300, clientY: 12, button: 0 });
+    fireEvent.pointerUp(document, { clientX: 300, clientY: 12 });
+    expect(onInput).not.toHaveBeenCalled();
+    fireEvent.pointerDown(region(1), { clientX: 300, clientY: 12, button: 0 });
+    fireEvent.pointerUp(document, { clientX: 300, clientY: 12 });
+    expect(values(onInput)).toEqual([75]);
+  });
+
   it('takes no second finger: a region press during a thumb drag, nor a thumb press during a region drag', () => {
     const { container, region, onInput, onChange } = setup();
     const thumb = container.querySelectorAll<HTMLElement>('[role="slider"]')[0]!;

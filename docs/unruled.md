@@ -4901,3 +4901,9 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): a pressed `link` Button stays inline text in its accent and shows its held state as
   a 2px underline, the thickness a hovered link already takes, rather than the boxed pressed surface and bevel.
   A different color or weight for a held link was the alternative.
+## Audit scour fix 285 (2026-12-06): Slider's hooks
+
+- 2026-12-06 (the fixer's call): without `regionDrag`, a press on a control a `Slider` region drew (a button, a link,
+  any `CONTROL_SELECTOR` match) is left to that control, and a press elsewhere on the region is still a track press.
+  Refusing every region press as a track press was the alternative, and would leave a one-thumb slider whose regions
+  only paint a fill with no track click at all.

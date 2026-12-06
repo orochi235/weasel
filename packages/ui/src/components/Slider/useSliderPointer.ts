@@ -5,7 +5,7 @@ import { clampOrdered } from '@weasel-js/ui-input';
 import { resolveBounds } from './stops';
 import type { SliderProps, Thumb } from './types';
 import type { useThumbDrags } from './useThumbDrags';
-import { isPrimaryPress } from '@weasel-js/gestures';
+import { isInControlWithin, isPrimaryPress } from '@weasel-js/gestures';
 
 /** A thumb, picked by its role: its class composes another, so `.${s.thumb}` names two classes and matches nothing. */
 const THUMB = '[role="slider"]';
@@ -62,6 +62,8 @@ export function useSliderPointer<T extends Thumb>(a: SliderPointerArgs<T>) {
     if (!props.onAddThumb && !wantsMove) return;
     // If the event originated on a thumb, the thumb's own handler ran first; this is a track click.
     if ((e.target as Element).closest(THUMB)) return;
+    // A control a region (or the painted track) drew takes its own press; under `regionDrag` the whole region does.
+    if (isInControlWithin(e.target, e.currentTarget)) return;
     if (props.regionDrag && (e.target as Element).closest('[data-slider-region]')) return;
     e.preventDefault();
     const track = trackRef.current;
