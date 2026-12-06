@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A drag over preferences set side by side in a right-to-left layout drops before a row from its right half, and beside a fragment from its right edge, as the reading order runs.
+Drops among preferences set side by side in a right-to-left layout land before a row from its leading, right side.
 
 <!-- entry: fix -->

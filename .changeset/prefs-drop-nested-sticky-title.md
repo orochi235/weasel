@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A drag over a preferences form finds no row under the stuck title of a section nested in another, and drops beside a row the outer section's title would cover.
+A drag over a preferences form tests a row against the stuck title of the innermost section holding it.
 
 <!-- entry: fix -->
