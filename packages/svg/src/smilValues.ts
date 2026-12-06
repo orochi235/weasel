@@ -7,8 +7,9 @@ import { tryParseColor } from '@weasel-js/paint';
 /** A value a SMIL animation takes, as a clip key holds it. */
 export type SmilValue = number | number[] | string;
 
-/** How an attribute's values are read and whether they interpolate. */
-export type SmilKind = 'number' | 'list' | 'color' | 'path' | 'string';
+/** How an attribute's values are read and whether they interpolate: `display` as 1 where it shows and 0 at `none`,
+ *  as its clip target takes it, stepping. */
+export type SmilKind = 'number' | 'list' | 'color' | 'path' | 'display' | 'string';
 
 const NUMBERS = new Set([
   'opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity', 'flood-opacity', 'stroke-width', 'stroke-dashoffset',
@@ -22,7 +23,7 @@ export function smilKind(attribute: string): SmilKind {
   if (NUMBERS.has(attribute)) return 'number';
   if (COLORS.has(attribute)) return 'color';
   if (LISTS.has(attribute)) return 'list';
-  return attribute === 'd' ? 'path' : 'string';
+  return attribute === 'd' ? 'path' : attribute === 'display' ? 'display' : 'string';
 }
 
 const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
@@ -46,6 +47,7 @@ export function smilValue(kind: SmilKind, raw: string): SmilValue | null {
       const rgba = tryParseColor(raw.trim());
       return rgba ? [...rgba] : null;
     }
+    case 'display': return raw.trim() === 'none' ? 0 : 1;
     default: return raw.trim();
   }
 }

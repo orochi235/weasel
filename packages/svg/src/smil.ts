@@ -216,7 +216,7 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, war
   const base = transform ? null : baseOf(target, attribute, read);
   let values = passValues(el, read, base, warn);
   if (!values) return null;
-  const steps = kind === 'string' || !sameShape(values);
+  const steps = kind === 'string' || kind === 'display' || !sameShape(values);
   const adds = addsOf(el);
   const sums = adds.sum && !steps && kind !== 'path';
   if (adds.sum && !sums) warn(`${nameOf(el)} adds to the value under it, which ${attribute} cannot be added to; it is imported replacing it`);
