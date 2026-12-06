@@ -25,6 +25,7 @@ import { trackPlace } from './sliderScale';
 import { keyLanding, useTrackStops } from './sliderStops';
 import { attachesUnit, UnitSuffix } from './unitSuffix';
 import { maxOf } from '@weasel-js/geom';
+import { drawn } from '../MotifFrame/root';
 
 /** A slider's props with a commit-only caller's drag drawn locally, so the controlled track follows the pointer. */
 function useSliderDraft(p: PropertyNumberFieldProps): PropertyNumberFieldProps {
@@ -42,7 +43,7 @@ export function SliderRow({ row, readout, control }: {
   control: PropertyNumberFieldProps;
 }) {
   const p = useSliderDraft(control);
-  const replaced = boxedReadout(readout);
+  const replaced = drawn(readout) ? boxedReadout(readout) : undefined;
   return (
     <PropertyRow {...row} pairReadout readout={replaced ?? <SliderReadout {...p} />}>
       <SliderTrack {...p} keyed={replaced != null} />
