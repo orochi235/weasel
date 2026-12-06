@@ -29,15 +29,17 @@ export interface Conflict {
  * predicate target prints as one token), so `findScopedConflicts` dedupes on the bindings.
  */
 export function findConflictsKeyed(entries: readonly Contribution<unknown>[], opts: TieOptions): Keyed[] {
-  const { rules, modes } = opts;
+  const { rules, modes, reorderable } = opts;
   // Only actions carry a rule, so a tool's or contribution's bindings count as eligible always.
   const rows: RegistryEntry[] = [];
   const rowRules = new Map<RegistryEntry, Rule>();
   // A binding's id is the same in every pass `findScopedConflicts` makes over its owner.
   const rowIds = new Map<RegistryEntry, string>();
+  const rowOwners = new Map<RegistryEntry, Contribution<unknown>>();
   for (const owner of entries) {
     buildRouteRegistry([owner]).forEach((row, i) => {
       rows.push(row);
+      rowOwners.set(row, owner);
       rowRules.set(row, rules?.get(owner) ?? ALWAYS);
       rowIds.set(row, `${identityKeyOf(owner)}.${i}`);
     });
@@ -67,10 +69,18 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
   const ruleOf = (entry: RegistryEntry): Rule => rowRules.get(entry)!;
   const tie = (e: RegistryEntry, f: RegistryEntry): boolean =>
     viewsTie(e.views, f.views) && phasesTie(e, f) && typesMeet(e, f) && rulesCanHoldTogether(ruleOf(e), ruleOf(f), modes);
+  // Members are in declaration order, and a pair led by a binding that yields is ordered on purpose, unless the
+  // dispatcher can walk the two owners either way round: then only a pair that both yield is.
+  const swappable = (e: RegistryEntry, f: RegistryEntry): boolean => {
+    const a = rowOwners.get(e)!;
+    const b = rowOwners.get(f)!;
+    return a !== b && reorderable?.has(a) === true && reorderable.has(b);
+  };
+  const excused = (e: RegistryEntry, f: RegistryEntry): boolean => e.yields === true && (f.yields === true || !swappable(e, f));
   const conflicts: Conflicts = new Map();
   for (const { platform, arg, members } of groups.values()) {
-    // Members are in declaration order, and a pair led by a binding that yields is ordered on purpose.
-    const ties = (i: number, j: number): boolean => i !== j && !members[Math.min(i, j)]!.yields && tie(members[i]!, members[j]!);
+    const ties = (i: number, j: number): boolean =>
+      i !== j && !excused(members[Math.min(i, j)]!, members[Math.max(i, j)]!) && tie(members[i]!, members[j]!);
     for (const component of tieCliques(members.length, ties)) {
       addConflict(conflicts, foldPlatformCopies(component.map((i) => members[i]!), platform), platform, arg, (e) => rowIds.get(e)!);
     }
@@ -88,6 +98,9 @@ export interface TieOptions {
   modes: readonly ActiveMode[];
   /** Each entry's eligibility rule; absent, it is always eligible. */
   rules?: ReadonlyMap<Contribution<unknown>, Rule>;
+  /** Entries the dispatcher walks in no fixed order among themselves (held tools, newest hold first), so a
+   *  binding of one that yields excuses a tie with another only when that one yields too. */
+  reorderable?: ReadonlySet<Contribution<unknown>>;
 }
 
 /** A conflict and the ids of the bindings in it, the same in every pass `findScopedConflicts` makes. */

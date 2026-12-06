@@ -93,7 +93,8 @@ function eligibleRule(action: Action): Rule | undefined {
  *  - a single tool colliding with **itself**;
  *  - two **ambient** tools, which are all live at once and ordered only by
  *    registration;
- *  - two **hotkey-capable** tools, which can stack;
+ *  - two **hotkey-capable** tools, which can stack in either order, so a binding
+ *    of one that yields excuses the pair only when the other's yields too;
  *  - a **hotkey-tier action** over a registry tool or an ambient entry, flagged
  *    `shadows`: the lower binding fires only when the action declines.
  *
@@ -156,12 +157,11 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
   // Hotkey-capable tools can stack on each other. An entry declares the
   // trigger as `eligibility.offhand`; a tool handed to `useTools` without
   // going through `defineTool` carries it only on its authored `def`.
-  const hotkey = [
-    ...registry.filter((t) => t.eligibility?.offhand !== undefined
-      || (t as { def?: { hotkey?: unknown } }).def?.hotkey !== undefined),
-    ...hotkeyActions,
-  ];
-  if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, modes }));
+  const held = registry.filter((t) => t.eligibility?.offhand !== undefined
+    || (t as { def?: { hotkey?: unknown } }).def?.hotkey !== undefined);
+  const hotkey = [...held, ...hotkeyActions];
+  // Held tools are walked newest hold first, so neither of two comes first for certain; hotkey actions follow them.
+  if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, modes, reorderable: new Set(held) }));
   // A hotkey-tier action outranks whichever tool holds the active slot and every ambient entry. A
   // pair already reported as a tie, a held tool's, is not reported again.
   const tied = (a: string, b: string): boolean => reported.some(({ conflict: c }) => c.ownerIds.includes(a) && c.ownerIds.includes(b));
