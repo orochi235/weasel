@@ -73,7 +73,8 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
   let shown: IntersectionObserver | null = null;
   let unwatchSize: (() => void) | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
-  // An observer still delivers entries queued before it disconnected, and `onMove` may stop the watch itself.
+  // An observer still delivers entries queued before it disconnected, so each answers only while it is the one
+  // installed; and `onMove` may stop the watch itself.
   let stopped = false;
   const report = (): boolean => {
     if (stopped) return false;
@@ -110,9 +111,9 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
     if (stopped) return;
     const slack = 0.5 / Math.max(box.width, box.height);
     let first = true;
-    shown = new IntersectionObserver(
+    const io: IntersectionObserver = new IntersectionObserver(
       (entries) => {
-        if (stopped) return;
+        if (stopped || shown !== io) return;
         const entry = entries[0];
         if (!first || entries.length > 1 || movedTo(box, entry.boundingClientRect)) {
           if (report()) frame(1);
@@ -128,7 +129,8 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
         threshold: [Math.max(0, ratio - slack), Math.min(1, ratio + slack)],
       },
     );
-    shown.observe(element);
+    shown = io;
+    io.observe(element);
   };
 
   // Around `at`, a box a report already checked, so a move made since it was measured shows in the next first report.
@@ -141,9 +143,9 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
       return;
     }
     let first = true;
-    observer = new IntersectionObserver(
+    const io: IntersectionObserver = new IntersectionObserver(
       (entries) => {
-        if (stopped) return;
+        if (stopped || observer !== io) return;
         const ratio = entries[0].intersectionRatio;
         const moved = first
           ? entries.length > 1 || movedTo(box, entries[0].boundingClientRect)
@@ -174,7 +176,8 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
         threshold: Math.max(0, Math.min(1, threshold)) || 1,
       },
     );
-    observer.observe(element);
+    observer = io;
+    io.observe(element);
   };
 
   const unwatchClip = clipRoot ? watchElementMove(clipRoot, () => void report()) : undefined;

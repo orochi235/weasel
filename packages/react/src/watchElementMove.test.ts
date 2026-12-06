@@ -106,3 +106,24 @@ describe('watchElementMove and a move landing while a frame is rebuilt', () => {
     stop();
   });
 });
+
+describe('watchElementMove and a retired observer', () => {
+  it('ignores a report queued on an observer a reframe has retired', () => {
+    const { element, move, deliver, deliverInPlace, built, live } = observers();
+    const onMove = vi.fn();
+    const stop = watchElementMove(element, onMove);
+    // Partly shown: the frame is rebuilt at that ratio (observer 1) beside the shown-ratio watch (observer 2).
+    deliverInPlace(0.5);
+    expect(built).toHaveLength(3);
+    move(3);
+    deliver(1, 0.4);
+    expect(onMove).toHaveBeenCalledTimes(1);
+    const rearmed = built.length;
+    // Queued on the shown-ratio watch before the reframe disconnected it.
+    deliver(2, 0.4);
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(built).toHaveLength(rearmed);
+    expect(live.has(built[rearmed - 1]!)).toBe(true);
+    stop();
+  });
+});
