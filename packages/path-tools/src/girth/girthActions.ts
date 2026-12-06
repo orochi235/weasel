@@ -3,10 +3,10 @@ import { ActionDisabledReason, defineAction, resolveParams } from '@weasel-js/ro
 import { pref, PX_UNIT } from '@weasel-js/prefs-schema';
 import { isFiniteNumber } from '@weasel-js/registry';
 import { meanScale, pathToAnchors, type PolygonPath, type Point } from '@weasel-js/geom';
-import type { VertexWidth } from '@weasel-js/paint';
+import type { HalfWidths, VertexWidth } from '@weasel-js/paint';
 import { commitOps, reshapeTo, type AnyScene } from '@weasel-js/core';
 import {
-  anchorNormals, draggedWidth, gripAt, movedSide, setWidthPointAt, storedWith, widthEdgeAt, widthsOf,
+  anchorNormals, drawnWidthsOf, draggedWidth, gripAt, movedSide, setWidthPointAt, storedWith, widthEdgeAt, widthsOf,
   type GirthGrip, type GirthTarget,
 } from './widthEdit';
 
@@ -20,6 +20,9 @@ export interface GirthFocus {
   widths: readonly VertexWidth[];
   /** The stroke's own width, which an unset entry takes. */
   fallback: number;
+  /** Each set width point's edges' distances from the path as drawn, the nib and alignment applied; null where
+   *  none is set. Absent, the overlay draws `widths` about the path. */
+  drawn?: readonly (HalfWidths | null)[];
   grab?: { edge: Point; at: Point };
 }
 
@@ -75,16 +78,18 @@ const found = (deps: ActionDeps, env: GirthEnv, reachPx = env.reachPx(), s = vie
   return { scene, scale: meanScale(s), reach: { px: reachPx, scale: s } };
 };
 
-const focusOf = (path: PolygonPath, widths: readonly VertexWidth[], fallback: number, grab?: GirthFocus['grab']): GirthFocus => ({
+/** The focus on `target` drawn along `path` with `widths`. */
+const focusOf = (target: GirthTarget, path: PolygonPath, widths: readonly VertexWidth[], grab?: GirthFocus['grab']): GirthFocus => ({
   anchors: pathToAnchors(path).anchors.flat().map((a) => ({ x: a.x, y: a.y })),
   normals: anchorNormals(path),
   widths,
-  fallback,
+  fallback: target.fallback,
+  drawn: drawnWidthsOf(target, path, widths),
   ...(grab ? { grab } : {}),
 });
 
 const restingFocus = (target: GirthTarget): GirthFocus =>
-  focusOf(target.path, widthsOf(target, pathToAnchors(target.path).anchors.flat().length), target.fallback);
+  focusOf(target, target.path, widthsOf(target, pathToAnchors(target.path).anchors.flat().length));
 
 /** The focus as it was, less its grab point. */
 function dropGrab(env: GirthEnv): void {
@@ -151,11 +156,10 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
       const scale = viewScaleOf(deps);
       const grip = gripFor(deps, env, press, scale, read());
       if (!grip) return {};
-      const { fallback } = grip.target;
       let widths: VertexWidth[] | null = null;
       let preview: { pose: unknown; data: unknown } | null = null;
       let last: { p: Point; alt: boolean } | null = null;
-      env.setFocus(focusOf(grip.path, grip.widths, fallback, { edge: edgeOf(grip, grip.start[grip.side]), at: grip.at }));
+      env.setFocus(focusOf(grip.target, grip.path, grip.widths, { edge: edgeOf(grip, grip.start[grip.side]), at: grip.at }));
       return {
         kind: GIRTH_DRAG_ID,
         onMove: (move) => {
@@ -164,7 +168,7 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
           const next = widthsAt(grip, press, p, move.modifiers.alt, read());
           widths = next.widths;
           preview = storedWith(grip, widths);
-          env.setFocus(focusOf(grip.path, widths, fallback, { edge: edgeOf(grip, next.moved), at: grip.at }));
+          env.setFocus(focusOf(grip.target, grip.path, widths, { edge: edgeOf(grip, next.moved), at: grip.at }));
         },
         // The dispatcher hands `onEnd` a context with empty deps.
         onEnd: (_end, reason) => {
@@ -176,14 +180,14 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
             return;
           }
           commit(deps, grip, done);
-          env.setFocus(focusOf(grip.path, done, fallback));
+          env.setFocus(focusOf(grip.target, grip.path, done));
         },
         replay: (params) => {
           const again = last && gripFor(deps, env, press, scale, params);
           if (!last || !again) return;
           const { widths: done } = widthsAt(again, press, last.p, last.alt, params);
           commit(deps, again, done);
-          env.setFocus(focusOf(again.path, done, again.target.fallback));
+          env.setFocus(focusOf(again.target, again.path, done));
         },
         previewIds: () => (preview ? [grip.target.id] : null),
         previewPose: (id: string) => (preview && id === grip.target.id ? preview.pose : null),
@@ -231,7 +235,7 @@ export function createGirthActions(env: GirthEnv): Action[] {
             side: 'right', normal: { x: 0, y: 1 }, start: { left: 0, right: 0 }, factor: 1,
           };
           commit(deps, grip, widths);
-          env.setFocus(focusOf(target.path, widths, target.fallback));
+          env.setFocus(focusOf(target, target.path, widths));
         },
       },
     }),

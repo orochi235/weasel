@@ -165,20 +165,31 @@ export function anchorNormals(path: PolygonPath): Point[] {
   }));
 }
 
-/** The index of the set width point whose line across the stroke passes
+/** Each set width point's edges' distances from `path` as `target`'s stroke draws them with `widths`, the nib
+ *  and alignment applied; null where none is set. */
+export function drawnWidthsOf(target: GirthTarget, path: PolygonPath, widths: readonly VertexWidth[]): (HalfWidths | null)[] {
+  const stroke: Stroke = { ...target.stroke, width: target.fallback, vertexWidths: [...widths] };
+  return anchorPoints(path).map((a, i) => {
+    if (!isWidthSet(widths[i])) return null;
+    const hit = nearestStrokeEdge(path, stroke, a.x, a.y);
+    return hit ? { left: hit.left, right: hit.right } : vertexHalfWidths(widths[i], target.fallback);
+  });
+}
+
+/** The index of the set width point whose line across the stroke, as drawn, passes
  *  within `reach` of `(x, y)` on screen, nearest first, or -1. */
 export function widthPointNear(target: GirthTarget, x: number, y: number, reach: GirthReach): number {
   const anchors = anchorPoints(target.path);
   const normals = anchorNormals(target.path);
-  const widths = widthsOf(target, anchors.length);
+  const drawn = drawnWidthsOf(target, target.path, widthsOf(target, anchors.length));
   let best = -1;
   let bestD = reach.px;
   anchors.forEach((a, i) => {
-    if (!isWidthSet(widths[i])) return;
-    const { left, right } = vertexHalfWidths(widths[i], target.fallback);
+    const sides = drawn[i];
+    if (!sides) return;
     const n = normals[i];
     // Along the normal, clamped to the line from the left edge to the right.
-    const along = Math.min(right, Math.max(-left, (x - a.x) * n.x + (y - a.y) * n.y));
+    const along = Math.min(sides.right, Math.max(-sides.left, (x - a.x) * n.x + (y - a.y) * n.y));
     const d = screenLength(x - (a.x + n.x * along), y - (a.y + n.y * along), reach);
     if (d <= bestD) { bestD = d; best = i; }
   });

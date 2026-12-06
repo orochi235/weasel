@@ -21,7 +21,7 @@ const line = (a: [number, number], b: [number, number]): DrawCommand => ({
 /**
  * A screen-space layer marking the width points of the stroke the Girth tool
  * last touched: a dot on each anchor, white where it has a width of its own,
- * with a line across the stroke from its left edge to its right. Over an
+ * with a line across the stroke from its left edge to its right as drawn. Over an
  * edge it adds the grab point on that edge, ringing the width point a press
  * there moves.
  */
@@ -44,7 +44,7 @@ export function createGirthOverlay(source: {
       focus.anchors.forEach((a, i) => {
         const set = isWidthSet(focus.widths[i]);
         if (set) {
-          const { left, right } = vertexHalfWidths(focus.widths[i], focus.fallback);
+          const { left, right } = focus.drawn?.[i] ?? vertexHalfWidths(focus.widths[i], focus.fallback);
           const n = focus.normals[i];
           lines.push(line(at(a.x - n.x * left, a.y - n.y * left), at(a.x + n.x * right, a.y + n.y * right)));
         }

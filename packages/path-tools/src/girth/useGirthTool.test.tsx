@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { extractPolylines } from '@weasel-js/geom/tessellate';
-import { countPathAnchors, PathBuilder, pathDistanceToPoint, polylineFromPoints, type Path } from '@weasel-js/geom';
+import { boundsOfPath, countPathAnchors, PathBuilder, pathDistanceToPoint, polylineFromPoints, type Path } from '@weasel-js/geom';
 import type { OngoingHandle } from '@weasel-js/routing';
 import { defaultPaintBounds, resolveEditablePathOf } from '@weasel-js/core';
 import { useGirthTool } from './useGirthTool';
@@ -230,6 +230,16 @@ describe('useGirthTool', () => {
       // Drawn 4 inside the top side; pulled 4 farther in, it is 8 wide.
       t.drag([[50, 4], [50, 8]]);
       expect(setWidths(t)).toEqual([8]);
+    });
+
+    it('draws an inner stroke\'s width line across the ink inside the rectangle', () => {
+      const t = rectSetup('inner');
+      t.drag([[50, 4], [50, 8]]);
+      t.run('girth.unhover', {});
+      // The line comes first, ahead of the dots, and runs from the path 8 inward.
+      const b = boundsOfPath((t.marks()[0] as { path: Path }).path);
+      expect(b.y).toBeCloseTo(0);
+      expect(b.y + b.height).toBeCloseTo(8);
     });
 
     it('grabs an outer stroke by the edge it draws outside the rectangle', () => {
