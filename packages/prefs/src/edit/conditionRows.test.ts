@@ -65,6 +65,11 @@ describe('the comparisons a leaf\'s kind offers', () => {
     expect(compared({ path: 'on' }, flag, 'off')).toEqual({ path: 'on', is: false });
   });
 
+  it('starts an option comparison at the enum\'s first option when the one before it held none', () => {
+    expect(compared({ path: 'mode', in: [] }, mode, 'is')).toEqual({ path: 'mode', is: 'a' });
+    expect(compared({ path: 'mode', in: [] }, mode, 'notIn')).toEqual({ not: { path: 'mode', in: ['a'] } });
+  });
+
   it('writes none of and not set as the not of a test, and drops the not for any other comparison', () => {
     expect(compared({ path: 'mode', in: ['b'] }, mode, 'notIn')).toEqual({ not: { path: 'mode', in: ['b'] } });
     expect(compared({ path: 'title' }, title, 'unset')).toEqual({ not: { path: 'title' } });

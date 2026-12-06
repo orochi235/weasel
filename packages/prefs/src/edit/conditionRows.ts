@@ -111,7 +111,8 @@ export function withComparison(row: TestRow, leaf: PrefLeaf, next: Comparison, a
   const rest = wasOp === undefined ? read : without(row.test, wasOp);
   const op = operatorOf(next)!;
   if (leaf.kind === 'number') return { test: { ...rest, [op]: typeof held === 'number' ? held : 0 }, negated: false };
-  const picked = (Array.isArray(held) ? held : held === undefined ? optionsOf(leaf).slice(0, 1) : [held]) as string[];
+  const kept = (Array.isArray(held) ? held : held === undefined ? [] : [held]) as string[];
+  const picked = kept.length > 0 ? kept : optionsOf(leaf).slice(0, 1);
   return { test: { ...rest, [op]: op === 'in' ? picked : picked[0] ?? '' }, negated: next === 'notIn' };
 }
 
