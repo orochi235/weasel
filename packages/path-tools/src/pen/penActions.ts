@@ -172,11 +172,12 @@ function createDragHandleAction(env: PenActionEnv): Action {
           }
         }
         scratch.draggingHandleAt = closing ? 0 : scratch.current!.anchors.length - 1;
+        // Before the handle snaps: this ends the rubber band's snap session, which clears the shared marks.
+        trail.update(ctx.deps);
         // A picked-up endpoint's in-handle belongs to the existing
         // segment into it, which the pen does not reshape.
         const handle = pullHandle(scratch, ctx, !pickedUp);
         handle.to(ctx);
-        trail.update(ctx.deps);
 
         return {
           onMove: (moveCtx: InvocationCtx) => {
