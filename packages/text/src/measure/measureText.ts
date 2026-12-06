@@ -102,8 +102,12 @@ export function measureText(
     start: number, end: number, piece?: (start: number, end: number, x: number) => void,
   ): number => widthWithTabs(start, end, tabs, () => tab, flatWidth, piece);
 
-  const hyphenOf: HyphenWidth = (start, k) =>
-    measuredWidth(ctx, text.slice(at[start], at[k]) + HYPHEN, style) - flatWidth(start, k + 1);
+  // Measured from the last tab before it, where the stretch it is painted in opens.
+  const hyphenOf: HyphenWidth = (start, k) => {
+    let from = start;
+    for (const t of tabs) if (t >= start && t < k) from = t + 1;
+    return measuredWidth(ctx, text.slice(at[from], at[k]) + HYPHEN, style) - flatWidth(from, k + 1);
+  };
   const wrapped = wrapLines(cps, maxWidth, (start, end) => widthOf(start, end), hyphenOf);
   const lines: string[] = [];
   const spans: MeasuredSpan[][] = [];

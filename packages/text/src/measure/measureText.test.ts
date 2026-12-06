@@ -183,3 +183,15 @@ describe('measureText — textTransform', () => {
     expect(r.lineStarts).toEqual([0, 7]);
   });
 });
+
+describe('measureText — a soft hyphen after a tab', () => {
+  it('measures the hyphen in the stretch after the tab, as it is painted', () => {
+    // Letters 10 wide, a soft hyphen 0, a hyphen 5; measured beside a tab, a
+    // hyphen kerns 5 closer, which the stretch `b‐` painted alone never does.
+    const width = (s: string) => [...s].reduce((w, c) => w + (c === '\u00ad' ? 0 : c === '‐' ? 5 : 10), 0)
+      - (s.includes('\t') && s.includes('‐') ? 5 : 0);
+    const ctx = { measureText: (s: string) => ({ width: width(s) }) } as unknown as CanvasRenderingContext2D;
+    // The tab runs `b` out to 80, so `b‐` ends at 95, past 92: the line ends at the tab.
+    expect(measureText(ctx, 'x \tb\u00adcd', 92, DEFAULT_TEXT_STYLE).lines).toEqual(['x', 'b\u00adcd']);
+  });
+});
