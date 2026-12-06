@@ -32,6 +32,15 @@ describe('KeyDiagram', () => {
     expect([...container.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['⎋', 'Undo']);
   });
 
+  it('draws a row that repeats a code, and drops both when it is redrawn without them', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { container, rerender } = render(<KeyDiagram keys={[{ code: 'KeyA', label: 'one' }, { code: 'KeyA', label: 'two' }, 'KeyB']} />);
+    expect([...container.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['one', 'two', 'B']);
+    rerender(<KeyDiagram keys={['KeyB']} />);
+    expect([...container.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['B']);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
   it('draws a key at the width it is given in a row', () => {
     const { container } = render(<KeyDiagram keys={[{ code: 'Space', width: 6 }, 'KeyA']} />);
     expect(slot(container, 'Space')!.style.getPropertyValue('--w')).toBe('6');

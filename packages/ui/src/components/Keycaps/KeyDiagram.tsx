@@ -87,7 +87,7 @@ export function KeyDiagram({
   const up = useLinger(drawn.some((k) => held.has(k.code)), linger);
   const captioned = marks !== undefined && drawn.some((k) => underOf(getOwn(marks, k.code)) !== undefined);
 
-  const slot = (key: Pick<PlacedKey, 'code' | 'label'> & { width?: number }, place?: PlacedKey) => {
+  const slot = (key: Pick<PlacedKey, 'code' | 'label'> & { width?: number }, id: string, place?: PlacedKey) => {
     const width = place?.width ?? key.width;
     const mark = marks && getOwn(marks, key.code);
     const tint = css(tintSource(mark?.tint));
@@ -99,7 +99,7 @@ export function KeyDiagram({
     const under = underOf(mark);
     return (
       <span
-        key={key.code}
+        key={id}
         className={s.slot}
         // Places and tints are the caller's data, with no static home in the stylesheet.
         style={vars}
@@ -127,7 +127,7 @@ export function KeyDiagram({
   if (!placement) {
     return (
       <span className={[root, s.row].join(' ')} {...state}>
-        {drawn.map((k) => slot(k))}
+        {reactKeysOf(drawn).map((id, i) => slot(drawn[i]!, id))}
       </span>
     );
   }
@@ -139,11 +139,21 @@ export function KeyDiagram({
     >
       {placement.banks.map((bank) => (
         <KeyBank key={bank.id} wrap={wrap}>
-          {bank.keys.map((k) => slot(k, k))}
+          {reactKeysOf(bank.keys).map((id, i) => slot(bank.keys[i]!, id, bank.keys[i]))}
         </KeyBank>
       ))}
     </div>
   );
+}
+
+/** A React key for each of `keys`: its code, numbered past its first appearance, since a row may draw a code twice. */
+function reactKeysOf(keys: readonly { code: string }[]): string[] {
+  const seen = new Map<string, number>();
+  return keys.map(({ code }) => {
+    const n = (seen.get(code) ?? 0) + 1;
+    seen.set(code, n);
+    return n === 1 ? code : `${code}#${n}`;
+  });
 }
 
 /** Up while `busy`, and for `linger` seconds after; always up without a `linger`. */
