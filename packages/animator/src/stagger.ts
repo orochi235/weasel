@@ -301,7 +301,7 @@ function resolvePerItem<T, TItem>(
 ): T {
   return typeof v === 'function'
     ? (v as (item: TItem, index: number) => T)(item, i)
-    : v;
+    : v as T;
 }
 
 /** What `.tween` and `.spring` read of their options, whichever form those take. */
