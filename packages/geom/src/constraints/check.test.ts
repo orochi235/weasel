@@ -80,3 +80,14 @@ describe('collapsedBy over long chains', () => {
     expect(r.converged).toBe(true);
   });
 });
+
+describe('collapsedBy on short segments', () => {
+  it('reports a segment longer than the tolerance that horizontal and vertical collapsed', () => {
+    const constraints: PathConstraint[] = [
+      { kind: 'horizontal', segment: [0, 1] },
+      { kind: 'vertical', segment: [0, 1] },
+    ];
+    const r = solveConstraints([P(0, 0), P(0.005, 0)], constraints);
+    expect(r.converged).toBe(false);
+  });
+});

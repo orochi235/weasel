@@ -68,7 +68,7 @@ export function collapsedBy(
   }));
   const joined = ([a, b]: AnchorPair) => root(a) === root(b);
   const len = (p: readonly ConstraintPoint[], [a, b]: AnchorPair) => Math.hypot(p[b].x - p[a].x, p[b].y - p[a].y);
-  const shrank = (was: number, now: number) => was > 10 * CONSTRAINT_TOLERANCE && now <= CONSTRAINT_TOLERANCE;
+  const shrank = (was: number, now: number) => was > CONSTRAINT_TOLERANCE && now <= CONSTRAINT_TOLERANCE;
   const out: number[] = [];
   constraints.forEach((c, i) => {
     if (!takes(c, i)) return;
