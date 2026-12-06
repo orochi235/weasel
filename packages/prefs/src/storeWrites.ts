@@ -3,7 +3,7 @@
 
 import { setOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
-import { prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefSelection, type PrefMap, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion } from '@weasel-js/prefs-schema';
+import { prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefSelection, type PrefMap, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
 import { dropUnlisted, mapScopeValues, repairScope, writeDeclared, prefOverridesLookup, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
 import { optionsOf, selectionAt } from './snapshot';
 import { isAutoRecord, recordValue, stampRecord } from './stamp';
@@ -23,13 +23,14 @@ const encodeInfinity = (leaf: PrefLeaf, value: unknown): unknown => {
   }
   const fields = leaf.kind === 'union' ? prefVariantOf(leaf as PrefUnion, held)?.[1] : leaf;
   if (fields?.kind !== 'object') return value;
-  let out: Record<string, unknown> | undefined;
+  let out: Record<string, unknown> = held;
   for (const [key, field] of prefSectionLeaves((fields as PrefObject).children)) {
-    if (!Object.hasOwn(held, key)) continue;
-    const encoded = encodeInfinity(field, held[key]);
-    if (encoded !== held[key]) setOwn((out ??= { ...held }), key, encoded);
+    const at = prefObjectField(held, key);
+    if (at === undefined) continue;
+    const encoded = encodeInfinity(field, at);
+    if (encoded !== at) out = prefObjectWithField(fields as PrefObject, out, key, encoded);
   }
-  return out ?? value;
+  return out;
 };
 
 /** `held` with every member that holds `undefined` left out: an option written clear reads as one never written.

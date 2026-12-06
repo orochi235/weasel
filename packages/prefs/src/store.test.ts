@@ -275,6 +275,25 @@ describe('createPrefsStore', () => {
     expect(store.get('caps')).toEqual([1, Infinity]);
   });
 
+  it('writes an infinity in a dotted object field as a string and reads it back', async () => {
+    const schema = {
+      name: 'T',
+      children: {
+        pen: {
+          kind: 'object', name: 'Pen', description: '', default: {},
+          children: { 'nib.limit': { kind: 'number', name: 'Limit', description: '', default: 1, endless: 'max' } },
+        },
+      },
+    } satisfies PrefGroup;
+    const backing = new Map<string, unknown>();
+    const cache = createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p.' });
+    const store = createPrefsStore(schema, cache);
+    store.set('pen', { nib: { limit: Infinity } });
+    await cache.flush();
+    expect(recordValue(backing.get('p.pen'))).toEqual({ nib: { limit: 'Infinity' } });
+    expect(store.get('pen')).toEqual({ nib: { limit: Infinity } });
+  });
+
   it('holds nothing for an action leaf', () => {
     const schema = {
       name: 'T',
