@@ -131,7 +131,8 @@ export function ListEditor<T>({
       {value.length === 0 ? (
         <div className={s.empty}>{empty}</div>
       ) : (
-        <ul className={s.list} ref={drag.containerProps.ref}>
+        // Safari drops the implicit role of a list drawn without markers.
+        <ul className={s.list} role="list" ref={drag.containerProps.ref}>
           {value.map((entry, i) => (
             // Entries have no identity beyond their position, and two may be equal.
             <li

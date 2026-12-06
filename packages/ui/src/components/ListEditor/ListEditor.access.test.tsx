@@ -44,4 +44,10 @@ describe('ListEditor access', () => {
       unmount();
     }
   });
+
+  it('marks its entries as a list outright', () => {
+    renderWithIcons(<ListEditor aria-label="Glob" value={['a']} onChange={() => {}} />);
+    // A proxy: Safari drops the implicit role of a list drawn without markers, which jsdom never does.
+    expect(screen.getByRole('list')).toHaveAttribute('role', 'list');
+  });
 });
