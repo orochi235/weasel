@@ -192,4 +192,11 @@ describe('ItemList cuts', () => {
       cleanup();
     }
   });
+
+  it('marks an editable cut disabled while the list is read-only, as no key moves it', () => {
+    const { rerender } = render(<Cut readOnly />);
+    expect(screen.getAllByRole('separator')[0]).toHaveAttribute('aria-disabled', 'true');
+    rerender(<Cut />);
+    expect(screen.getAllByRole('separator')[0]).not.toHaveAttribute('aria-disabled');
+  });
 });

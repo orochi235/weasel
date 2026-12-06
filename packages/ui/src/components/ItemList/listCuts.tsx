@@ -107,6 +107,8 @@ export function useListCuts(o: ListCutsInput): ListCuts {
     onCutsChange?.([...next]);
   };
 
+  // A separator takes no `aria-readonly`, so a read-only list marks its editable cuts disabled.
+  const barHeld = editable && !o.movable ? { ...o.held, 'aria-disabled': true } : o.held;
   const before = (i: number): ReactElement[] => (at.get(i) ?? []).flatMap(({ place, group }) => {
     const range = place && cutRangeIn(ids, cuts, place.cut, rules);
     return [
@@ -122,7 +124,7 @@ export function useListCuts(o: ListCutsInput): ListCuts {
           reachable={editable && o.reachable}
           movable={editable && o.movable}
           dragging={preview?.slot === place.slot}
-          held={o.held}
+          held={barHeld}
           onKey={onKey(place)}
           barRef={(el) => {
             if (el) bars.current.set(place.slot, el);

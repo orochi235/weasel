@@ -4798,3 +4798,9 @@ Calls the lanes made without a ruling:
 - 2026-12-05 (the fixer's call): a gantt task's name that fits neither inside its bar nor beside it on either side is
   drawn right-aligned to the timeline's right edge, over its bar, where it used to hang left of the bar into the section
   names or off the chart. A name wider than the whole timeline starts at its left edge and runs past its right.
+
+## Audit scour fix 236 (2026-12-05): ItemList cuts
+
+- 2026-12-05 (the fixer's call): in a read-only `ItemList` with `onCutsChange`, each cut stays focusable and keeps its
+  `aria-valuenow` range but reads `aria-disabled="true"`, since a separator takes no `aria-readonly`. Dropping it to a
+  fixed cut (no tab stop, no value) was the alternative.
