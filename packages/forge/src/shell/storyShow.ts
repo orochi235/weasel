@@ -9,7 +9,8 @@ export function afterPaint(host: HTMLElement, done: () => void): () => void {
   const { fonts } = host.ownerDocument;
   if (!fonts) finish();
   else {
-    const frame = () => requestAnimationFrame(finish);
+    // A frame callback runs before that frame paints; a task it posts runs after.
+    const frame = () => requestAnimationFrame(() => setTimeout(finish, 0));
     void fonts.ready.then(frame, frame);
   }
   return () => {
