@@ -254,3 +254,12 @@ describe('markdownToRuns with a marker nothing closes', () => {
     expect(markdownToRuns('***x*** y *')).toEqual([{ text: 'x', bold: true, italic: true }, { text: ' y *' }]);
   });
 });
+
+describe('markdownToRuns on a long delimiter run', () => {
+  it('scans the run once, so a pasted divider of asterisks reads at once', () => {
+    const t = performance.now();
+    // Every `***` pair closes; the `**` left over turns bold on with nothing to close it.
+    expect(markdownToRuns('*'.repeat(200_000))).toEqual([{ text: '**' }]);
+    expect(performance.now() - t).toBeLessThan(2000);
+  });
+});

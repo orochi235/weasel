@@ -13,8 +13,9 @@ import type { ScreenLength, Stroke, Fill } from '@weasel-js/paint';
 import type { TextTransform } from './runs/textTransform';
 import type { FontVariantCaps } from './runs/smallCaps';
 import {
-  difference, fittedMarkdown, flagsKey, longestMarker, markersByDelimiter, readDelimiters, toggle,
+  difference, fittedMarkdown, flagsKey, markersByDelimiter, readDelimiters,
 } from './runs/delimiterRuns';
+import { markdownPieces, piecesToRuns } from './runs/markdownReader';
 
 /** A span of text with its own styling, as authored. Fields left absent
  *  inherit from the node's text style — this is the difference between a run
@@ -269,75 +270,11 @@ export function markdownToRuns(
   grammar: RunGrammar = MARKDOWN_RUN_GRAMMAR,
 ): StyledRun[] {
   const chars = escapees(grammar);
-  // Longest-first per delimiter, so `***` is tried before `**` before `*`.
-  const byDelimiter = markersByDelimiter(grammar);
+  const pieces = markdownPieces(input, chars, markersByDelimiter(grammar));
   const literal = new Set<number>();
   for (;;) {
-    const read = readRuns(input, chars, byDelimiter, literal);
+    const read = piecesToRuns(pieces, literal);
     if (read.open === null) return read.runs;
     literal.add(read.open);
   }
-}
-
-/** `input` read as runs, with the markers at offsets in `literal` read as text. `open` is the offset of the last
- *  marker that turned on a flag still on at the end, or null when every flag was turned off again. */
-function readRuns(
-  input: string, chars: ReadonlySet<string>, byDelimiter: ReadonlyMap<string, readonly RunMarker[]>,
-  literal: ReadonlySet<number>,
-): { runs: StyledRun[]; open: number | null } {
-  const runs: StyledRun[] = [];
-  const active = new Set<RunFlag>();
-  /** Per flag, the offset of the marker that last toggled it. */
-  const lastToggle = new Map<RunFlag, number>();
-  let buf = '';
-  let i = 0;
-
-  function flush(): void {
-    if (buf.length === 0) return;
-    const run: StyledRun = { text: buf };
-    for (const f of active) run[f] = true;
-    runs.push(run);
-    buf = '';
-  }
-
-  while (i < input.length) {
-    const ch = input[i];
-
-    if (ch === '\\' && i + 1 < input.length && chars.has(input[i + 1])) {
-      buf += input[i + 1];
-      i += 2;
-      continue;
-    }
-
-    const markers = byDelimiter.get(ch);
-    if (markers) {
-      let count = 0;
-      while (i + count < input.length && input[i + count] === ch) count++;
-      // The longest marker the delimiter run can pay for; a run shorter than
-      // every marker is text.
-      const marker = longestMarker(markers, count);
-      if (!marker) {
-        buf += ch.repeat(count);
-        i += count;
-        continue;
-      }
-      if (literal.has(i)) {
-        buf += ch.repeat(marker.repeat);
-      } else {
-        flush();
-        toggle(active, marker.flags);
-        for (const f of marker.flags) lastToggle.set(f, i);
-      }
-      i += marker.repeat;
-      continue;
-    }
-
-    buf += ch;
-    i++;
-  }
-
-  flush();
-  let open: number | null = null;
-  for (const f of active) open = Math.max(open ?? -1, lastToggle.get(f)!);
-  return { runs, open };
 }
