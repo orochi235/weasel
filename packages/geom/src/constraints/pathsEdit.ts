@@ -8,7 +8,7 @@ import type { PolygonPath } from '../path';
 import { anchorPointIndices, type PointOrigin } from '../paths/anchorOrigins';
 import { unsatisfiedConstraints } from './check';
 import {
-  anchorsBefore, pathAnchorPoints, remapConstraints, segmentBetween, withAnchorPoints,
+  anchorsBefore, pathAnchorPoints, remapConstraintsJoining, segmentBetween, withAnchorPoints,
 } from './pathConstraints';
 import { FLOAT32_EPSILON, type ConstraintPoint, type HandleRef } from './points';
 import { solveConstraints } from './solve';
@@ -72,22 +72,35 @@ export interface ConstrainedPathsEdit {
   converged: boolean;
 }
 
-/** The handles of `now` turned or stretched from where their anchors' `reference` had them. */
-function handlesMoved(now: readonly ConstraintPoint[], reference: readonly (ConstraintPoint | undefined)[]): HandleRef[] {
+type Origin = PolygonPath['origin'];
+
+/**
+ * The handles of `now` turned or stretched from where their anchors' `reference` had them, each
+ * point stored from the origin `nowFrom` or `referenceFrom` gives its anchor.
+ */
+function handlesMoved(
+  now: readonly ConstraintPoint[],
+  reference: readonly (ConstraintPoint | undefined)[],
+  nowFrom: readonly Origin[],
+  referenceFrom: readonly Origin[],
+): HandleRef[] {
   // Translating an anchor moves its handles by the same amount, but a path stores each coordinate as a
-  // float32, which rounds the anchor and the handle apart by up to an ulp of either.
-  const near = (p: ConstraintPoint, h: ConstraintPoint['inHandle'], r: ConstraintPoint, g: ConstraintPoint['inHandle']) => {
+  // float32 offset from its origin, which rounds the anchor and the handle apart by up to an ulp of either.
+  const near = (i: number, r: ConstraintPoint, h: ConstraintPoint['inHandle'], g: ConstraintPoint['inHandle']) => {
     if (!h || !g) return h === g;
-    const close = (a: number, b: number, c: number, d: number) =>
-      Math.abs((b - a) - (d - c)) <= FLOAT32_EPSILON * (Math.abs(a) + Math.abs(b) + Math.abs(c) + Math.abs(d)) + 1e-12;
-    return close(p.x, h.x, r.x, g.x) && close(p.y, h.y, r.y, g.y);
+    const p = now[i];
+    const [o, q] = [nowFrom[i] ?? { x: 0, y: 0 }, referenceFrom[i] ?? { x: 0, y: 0 }];
+    const close = (a: number, b: number, c: number, d: number, oa: number, oc: number) =>
+      Math.abs((b - a) - (d - c))
+        <= FLOAT32_EPSILON * (Math.abs(a - oa) + Math.abs(b - oa) + Math.abs(c - oc) + Math.abs(d - oc)) + 1e-12;
+    return close(p.x, h.x, r.x, g.x, o.x, q.x) && close(p.y, h.y, r.y, g.y, o.y, q.y);
   };
   return now.flatMap((p, anchor) => {
     const r = reference[anchor];
     if (!r) return [];
     const sides: HandleRef[] = [];
-    if (!near(p, p.inHandle, r, r.inHandle)) sides.push({ anchor, side: 'in' });
-    if (!near(p, p.outHandle, r, r.outHandle)) sides.push({ anchor, side: 'out' });
+    if (!near(anchor, r, p.inHandle, r.inHandle)) sides.push({ anchor, side: 'in' });
+    if (!near(anchor, r, p.outHandle, r.outHandle)) sides.push({ anchor, side: 'out' });
     return sides;
   });
 }
@@ -139,12 +152,14 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   const angles: (number | undefined)[] = [];
   // One naming an anchor its own path lacks stays out of the solve, and comes back as it was, failing.
   const misfit = new Map<number, { item: number; c: PathConstraint }>();
-  items.forEach((it, i) => it.constraints.forEach((c) => {
-    const mapped = constraintFits(c, was[i].length) && mapConstraintAnchors(c, (a) => wasStart[i] + a);
-    if (!mapped) misfit.set(all.length, { item: i, c });
-    all.push(mapped || { kind: 'fixed', anchor: -1 });
-    angles.push(it.axisAngle);
-  }));
+  items.forEach((it, i) => {
+    for (const c of it.constraints) {
+      const mapped = constraintFits(c, was[i].length) && mapConstraintAnchors(c, (a) => wasStart[i] + a);
+      if (!mapped) misfit.set(all.length, { item: i, c });
+      all.push(mapped || { kind: 'fixed', anchor: -1 });
+      angles.push(it.axisAngle);
+    }
+  });
   const ownCount = all.length;
   for (const link of links) {
     all.push(mapConstraintAnchors(link.constraint, linkToGlobal(link, was.map((p) => p.length), wasStart))
@@ -154,17 +169,22 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
 
   const wasAll = was.flat();
   const nowAll = now.flat();
-  const broken = new Set(unsatisfiedConstraints(wasAll, all, { axisAngles: angles, float32: true }));
+  const wasFrom = items.flatMap((it, i) => was[i].map(() => it.before.origin));
+  const broken = new Set(unsatisfiedConstraints(wasAll, all, { axisAngles: angles, float32: true, storedFrom: wasFrom }));
   // An `onPath` whose segment the edit split or broke has no segment left to hold its anchor on;
   // one whose subpath the edit turned round reads its segment the way the path now runs it.
-  const remapped = remapConstraints(all, wasAnchor);
+  const segmentAt = (ga: number, gb: number) => {
+    const [a, b] = [itemOf(ga, nowStart), itemOf(gb, nowStart)];
+    return a.item === b.item ? segmentBetween(items[a.item].after, a.anchor, b.anchor) : null;
+  };
+  const remapped = remapConstraintsJoining(all, wasAnchor, (a, b) => segmentAt(a, b) !== null);
   const turned = items.flatMap((it, i) => anchorsTurned(it, now[i].length));
   const oriented = remapped.constraints.map((c): PathConstraint | null => {
     if (c.kind !== 'onPath') return c;
-    const [a, b] = (turned[c.segment[0]] && turned[c.segment[1]] ? [c.segment[1], c.segment[0]] : c.segment)
-      .map((g) => itemOf(g, nowStart));
-    const run = a.item === b.item ? segmentBetween(items[a.item].after, a.anchor, b.anchor) : null;
-    return run && { ...c, segment: [run[0] + nowStart[a.item], run[1] + nowStart[a.item]] };
+    const [a, b] = turned[c.segment[0]] && turned[c.segment[1]] ? [c.segment[1], c.segment[0]] : c.segment;
+    const run = segmentAt(a, b);
+    const base = nowStart[itemOf(a, nowStart).item];
+    return run && { ...c, segment: [run[0] + base, run[1] + base] };
   });
   const kept = oriented.filter((c): c is PathConstraint => c !== null);
   const from = remapped.from.filter((_, i) => oriented[i] !== null);
@@ -173,17 +193,28 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   // A path the edit left alone gives way only when the edited ones cannot, but an anchor held
   // on a segment still follows the segment.
   const sliding = new Set(kept.flatMap((c, i) => (c.kind === 'onPath' && !skip.includes(i) ? [c.anchor] : [])));
-  const still = (i: number) => {
+  const isStill = (i: number) => {
     const { item } = itemOf(i, nowStart);
     const it = items[item];
     return items.length > 1 && it.before === it.after && !it.yields && !sliding.has(i);
   };
+  const nowFrom = items.flatMap((it, i) => now[i].map(() => it.after.origin));
+  const referenceFrom = wasAnchor.map((old) => (old === undefined ? undefined : wasFrom[old]));
+  // An anchor the edit kept still carries the rounding its path stored into it before.
+  const keptFrom = nowFrom.map((o, i) => (wasAnchor[i] === undefined ? o : referenceFrom[i]));
   const held = nowAll.flatMap((p, i) => {
     const r = reference[i];
-    return !r || r.x !== p.x || r.y !== p.y || still(i) ? [i] : [];
+    return !r || r.x !== p.x || r.y !== p.y ? [i] : [];
   });
   const solved = solveConstraints(nowAll, kept, {
-    held, heldHandles: handlesMoved(nowAll, reference), reference, skip, axisAngles: from.map((old) => angles[old]),
+    held,
+    still: nowAll.flatMap((_, i) => (isStill(i) ? [i] : [])),
+    heldHandles: handlesMoved(nowAll, reference, nowFrom, referenceFrom),
+    reference,
+    skip,
+    axisAngles: from.map((old) => angles[old]),
+    float32: true,
+    storedFrom: keptFrom,
   });
   const failing = new Set(solved.unsatisfied);
 

@@ -11,7 +11,9 @@
  * other rides with its anchor, as an offset nothing changes.
  */
 
-import { CONSTRAINT_TOLERANCE, collapsedBy, unsatisfiedConstraints } from './check';
+import {
+  CONSTRAINT_TOLERANCE, collapsedBy, residualSize, unsatisfiedConstraints, type UnsatisfiedConstraintsOptions,
+} from './check';
 import { constraintApplies, pack, unpack, type ConstraintPoint, type HandleRef } from './points';
 import {
   frameAt, handleAt, nearestParam, residualRows, spaceSize, writeResiduals, type ResidualSpace,
@@ -23,6 +25,9 @@ import { constraintAnchors, type PathConstraint } from './types';
 /** How freely a held anchor moves, against 1 for any other: it gives way only when nothing else can. */
 const HELD_MOBILITY = 1e-3;
 
+/** How freely a `still` anchor moves: less again than a held one, so it gives way only when held ones cannot. */
+const STILL_MOBILITY = HELD_MOBILITY ** 2;
+
 /** How freely an `onPath` parameter moves, over the square of its segment's chord: freely enough that the anchor slides along before anything bends. */
 const PARAM_MOBILITY = 1e6;
 
@@ -32,6 +37,11 @@ export interface SolveConstraintsOptions {
   held?: Iterable<number>;
   /** Handles the edit put where they are, held the way `held` holds anchors. */
   heldHandles?: Iterable<HandleRef>;
+  /**
+   * Anchors the edit left where they were, on a path it did not touch. They are held more firmly than
+   * `held` ones: they give way only when no other anchor, held ones included, can satisfy the constraints.
+   */
+  still?: Iterable<number>;
   /** Where each anchor was before the edit, which is where a `fixed` constraint keeps it. Default: where it is now. */
   reference?: readonly (ConstraintPoint | undefined)[];
   /** Radians the frame `horizontal` and `vertical` read is turned from the world's axes. Default 0. */
@@ -47,6 +57,13 @@ export interface SolveConstraintsOptions {
    * no tighter than {@link CONSTRAINT_TOLERANCE}, so a solve stopped short of this can still report converged.
    */
   tolerance?: number;
+  /**
+   * Whether the points are stored as float32, as a path's are: each residual is then judged with the
+   * rounding storing its coordinates can put into it, as `unsatisfiedConstraints` judges it.
+   */
+  float32?: boolean;
+  /** See {@link UnsatisfiedConstraintsOptions.storedFrom}. */
+  storedFrom?: readonly ({ x: number; y: number } | undefined)[];
 }
 
 /** What {@link solveConstraints} answers. */
@@ -62,6 +79,9 @@ export interface SolveConstraintsResult {
   /** Indices of the constraints that do not hold in `points`, skipped ones included. */
   unsatisfied: number[];
 }
+
+/** How freely held and still anchors move, in that order. */
+type Tiers = readonly [held: number, still: number];
 
 interface Row {
   c: PathConstraint;
@@ -121,7 +141,9 @@ function stepOf(sys: System, x: Float64Array, r: Float64Array, lambda: number): 
 }
 
 const sumSq = (r: Float64Array) => r.reduce((s, v) => s + v * v, 0);
-const maxAbs = (r: Float64Array) => r.reduce((s, v) => Math.max(s, Math.abs(v)), 0);
+/** The largest miss among `sys`'s constraints, each measured by {@link residualSize}. */
+const worstOf = (sys: System, r: Float64Array) =>
+  sys.rows.reduce((s, row) => Math.max(s, residualSize(r, row.at, residualRows(row.c))), 0);
 
 /** The coordinates `c` reads, its parameter at `param`. */
 function coordinatesOf(c: PathConstraint, count: number, param: number): number[] {
@@ -136,22 +158,28 @@ function coordinatesOf(c: PathConstraint, count: number, param: number): number[
   return [...anchors, out, out + 1, inn, inn + 1, param];
 }
 
-/** How freely each coordinate moves: anchors and the handles a tangent reads, the held ones at `heldMobility`, pinned ones not at all. */
+/**
+ * How freely each coordinate moves: anchors and the handles a tangent reads, the held ones at
+ * `heldMobility`, still ones at `stillMobility`, pinned ones not at all.
+ */
 function mobilityOf(
   points: readonly ConstraintPoint[],
   active: readonly PathConstraint[],
   opts: SolveConstraintsOptions,
-  heldMobility: number,
+  [heldMobility, stillMobility]: Tiers,
   pinned: ReadonlySet<number>,
 ): Float64Array {
   const count = points.length;
   const params = active.filter((c): c is PathConstraint & { kind: 'onPath' } => c.kind === 'onPath');
   const mobility = new Float64Array(spaceSize(count) + params.length);
   mobility.fill(1, 0, 2 * count);
-  const held = new Set(opts.held ?? []);
-  for (const i of held) {
-    if (i >= 0 && i < count) mobility.fill(heldMobility, 2 * i, 2 * i + 2);
-  }
+  const hold = (anchors: Iterable<number> | undefined, by: number) => {
+    for (const i of anchors ?? []) {
+      if (i >= 0 && i < count) mobility.fill(by, 2 * i, 2 * i + 2);
+    }
+  };
+  hold(opts.still, stillMobility);
+  hold(opts.held, heldMobility);
   params.forEach((c, k) => {
     const [a, b] = c.segment.map((i) => points[i]);
     mobility[spaceSize(count) + k] = PARAM_MOBILITY / ((b.x - a.x) ** 2 + (b.y - a.y) ** 2 + 1e-6);
@@ -175,18 +203,21 @@ function buildSystem(
   activeIndices: readonly number[],
   pinned: ReadonlySet<number>,
   opts: SolveConstraintsOptions,
-  heldMobility: number,
+  tiers: Tiers,
 ): System {
   const count = points.length;
   const active = activeIndices.map((i) => constraints[i]);
-  const mobility = mobilityOf(points, active, opts, heldMobility, pinned);
+  const mobility = mobilityOf(points, active, opts, tiers, pinned);
   const rows: Row[] = [];
   const rowCols: Int32Array[] = [];
   let size = spaceSize(count);
   const frames = new Map<number, ResidualSpace>();
   const spaceAt = (angle: number) => {
     let space = frames.get(angle);
-    if (!space) frames.set(angle, (space = { frame: frameAt(angle), count }));
+    if (!space) {
+      space = { frame: frameAt(angle), count };
+      frames.set(angle, space);
+    }
     return space;
   };
   for (const i of activeIndices) {
@@ -206,7 +237,8 @@ function buildSystem(
  * Move `points` the least that makes `constraints` hold. Anchors named by a
  * `fixed` constraint go back to `reference` and stay there; `held` anchors
  * and `heldHandles` stay where they are when the rest can satisfy the
- * constraints, and give way as little as they must when not. When the
+ * constraints, and give way as little as they must when not, and `still`
+ * anchors less again. When the
  * constraints cannot all hold, `converged` is false and `unsatisfied` names
  * the ones that do not.
  */
@@ -217,22 +249,23 @@ export function solveConstraints(
 ): SolveConstraintsResult {
   const held = [...(opts.held ?? [])];
   const heldHandles = [...(opts.heldHandles ?? [])];
+  const still = [...(opts.still ?? [])];
   const skip = [...(opts.skip ?? [])];
-  const withHeld = { ...opts, held, heldHandles, skip };
-  if (held.length > 0 || heldHandles.length > 0) {
-    const still = solveWith(points, constraints, withHeld, 0);
+  const withHeld = { ...opts, held, heldHandles, still, skip };
+  if (held.length > 0 || heldHandles.length > 0 || still.length > 0) {
+    const firm = solveWith(points, constraints, withHeld, [0, 0]);
     // One that cannot apply fails either way, so it is no reason to move what the edit held.
-    if (still.result.unsatisfied.every((i) => skip.includes(i) || !constraintApplies(constraints[i], points))
-      && still.settled) return still.result;
+    if (firm.result.unsatisfied.every((i) => skip.includes(i) || !constraintApplies(constraints[i], points))
+      && firm.settled) return firm.result;
   }
-  return solveWith(points, constraints, withHeld, HELD_MOBILITY).result;
+  return solveWith(points, constraints, withHeld, [HELD_MOBILITY, STILL_MOBILITY]).result;
 }
 
 function solveWith(
   points: readonly ConstraintPoint[],
   constraints: readonly PathConstraint[],
   opts: SolveConstraintsOptions,
-  heldMobility: number,
+  tiers: Tiers,
 ): { result: SolveConstraintsResult; settled: boolean } {
   const { tolerance = 1e-7 } = opts;
   const judgedAt = Math.max(tolerance, CONSTRAINT_TOLERANCE);
@@ -245,11 +278,11 @@ function solveWith(
   const start = pack(points, (i) => (pinned.has(i) ? opts.reference?.[i] ?? points[i] : points[i]));
   const worst = new Map<number, number>();
   const run = (indices: readonly number[], x: Float64Array) => {
-    const sys = buildSystem(points, constraints, indices, pinned, opts, heldMobility);
+    const sys = buildSystem(points, constraints, indices, pinned, opts, tiers);
     const y = new Float64Array(sys.size);
     y.set(x.subarray(0, start.length));
     const done = settle(sys, y, points, opts);
-    for (const row of sys.rows) worst.set(row.index, maxAbs(done.residuals.subarray(row.at, row.at + residualRows(row.c))));
+    for (const row of sys.rows) worst.set(row.index, residualSize(done.residuals, row.at, residualRows(row.c)));
     return { sys, y, iterations: done.iterations };
   };
   const whole = run(activeIndices, start);
@@ -274,7 +307,8 @@ function solveWith(
     out = unpack(x, points);
     unsatisfied = judge(points, out, constraints, opts, judgedAt);
   }
-  const settled = [...worst.values()].every((v) => v <= judgedAt);
+  // A residual float32 storage explains, which no move of the coordinates can remove, still settles.
+  const settled = [...worst].every(([i, v]) => v <= judgedAt || (!!opts.float32 && !unsatisfied.includes(i)));
   return {
     result: { points: out, converged: settled && unsatisfied.every((i) => skip.has(i)), iterations, unsatisfied },
     settled,
@@ -289,9 +323,10 @@ function judge(
   opts: SolveConstraintsOptions,
   tolerance: number,
 ): number[] {
-  const { axisAngle, axisAngles, reference } = opts;
+  const { axisAngle, axisAngles, reference, float32, storedFrom } = opts;
+  const judging: UnsatisfiedConstraintsOptions = { axisAngle, axisAngles, reference, tolerance, float32, storedFrom };
   return [...new Set([
-    ...unsatisfiedConstraints(out, constraints, { axisAngle, axisAngles, reference, tolerance }),
+    ...unsatisfiedConstraints(out, constraints, judging),
     ...collapsedBy(points, out, constraints, new Set(opts.skip ?? [])),
   ])].sort((a, b) => a - b);
 }
@@ -320,7 +355,7 @@ function settle(
   let r = residualsOf(sys, y);
   let lambda = 1e-6;
   let iterations = 0;
-  while (!(maxAbs(r) <= tolerance) && iterations < maxIterations && lambda < 1e12) {
+  while (!(worstOf(sys, r) <= tolerance) && iterations < maxIterations && lambda < 1e12) {
     iterations++;
     loadJacobian(sys, y);
     const before = sumSq(r);

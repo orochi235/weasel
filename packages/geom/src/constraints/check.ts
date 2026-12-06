@@ -5,23 +5,14 @@
 
 import { constraintApplies, FLOAT32_EPSILON, pack, type ConstraintPoint } from './points';
 import { frameAt, nearestParam, residualRows, writeResiduals } from './residuals';
-import type { AnchorPair, PathConstraint } from './types';
+import { constraintSegments, type AnchorPair, type PathConstraint } from './types';
 
 /** The residual, in the path's units, under which a constraint counts as holding. */
 export const CONSTRAINT_TOLERANCE = 1e-3;
 
-/** The anchor pairs `c` measures as segments. */
-function segmentsOf(c: PathConstraint): AnchorPair[] {
-  switch (c.kind) {
-    case 'fixed':
-    case 'tangent':
-    case 'coincident': return [];
-    case 'horizontal':
-    case 'vertical':
-    case 'onPath':
-    case 'length': return [c.segment];
-    default: return [...c.segments];
-  }
+/** The length of the residual `r` holds in `rows` rows from `at`: one constraint's miss as a distance, however many rows it takes. */
+export function residualSize(r: ArrayLike<number>, at: number, rows: number): number {
+  return rows === 1 ? Math.abs(r[at]) : Math.hypot(r[at], r[at + 1]);
 }
 
 const handleLength = (p: ConstraintPoint, h: { x: number; y: number } | undefined) =>
@@ -31,10 +22,13 @@ const handleLength = (p: ConstraintPoint, h: { x: number; y: number } | undefine
 function joinedBy(pairs: readonly AnchorPair[]): (a: number) => number {
   const parent = new Map<number, number>();
   const find = (a: number): number => {
-    const p = parent.get(a);
-    if (p === undefined || p === a) return a;
-    const r = find(p);
-    parent.set(a, r);
+    let r = a;
+    for (let p = parent.get(r); p !== undefined && p !== r; p = parent.get(r)) r = p;
+    for (let at = a; at !== r;) {
+      const next = parent.get(at) ?? r;
+      parent.set(at, r);
+      at = next;
+    }
     return r;
   };
   for (const [a, b] of pairs) {
@@ -47,9 +41,10 @@ function joinedBy(pairs: readonly AnchorPair[]): (a: number) => number {
 /**
  * Constraints the solve satisfied only by shrinking what they measure to a
  * point — horizontal and vertical on one segment both hold once its ends
- * meet, and a tangent holds once a handle has no length. That is a conflict,
- * not a solution. A pair the solve means to join, through any chain of
- * `coincident` or zero-`length` constraints it took, is exempt.
+ * meet, an `onPath` once its segment's ends and handles all meet, and a
+ * tangent once a handle has no length. That is a conflict, not a solution.
+ * A pair the solve means to join, through any chain of `coincident` or
+ * zero-`length` constraints it took, is exempt.
  */
 export function collapsedBy(
   from: readonly ConstraintPoint[],
@@ -65,7 +60,12 @@ export function collapsedBy(
   }));
   const joined = ([a, b]: AnchorPair) => root(a) === root(b);
   const len = (p: readonly ConstraintPoint[], [a, b]: AnchorPair) => Math.hypot(p[b].x - p[a].x, p[b].y - p[a].y);
-  const shrank = (was: number, now: number) => was > 10 * CONSTRAINT_TOLERANCE && now <= CONSTRAINT_TOLERANCE;
+  // An `onPath` measures the drawn segment, which keeps extent while a handle does, even once its ends meet.
+  const curveExtent = (p: readonly ConstraintPoint[], [a, b]: AnchorPair) => {
+    const start = p[a];
+    return Math.max(...[start.outHandle, p[b].inHandle, p[b]].map((q) => (q ? Math.hypot(q.x - start.x, q.y - start.y) : 0)));
+  };
+  const shrank = (was: number, now: number) => was > CONSTRAINT_TOLERANCE && now <= CONSTRAINT_TOLERANCE;
   const out: number[] = [];
   constraints.forEach((c, i) => {
     if (!takes(c, i)) return;
@@ -75,7 +75,8 @@ export function collapsedBy(
         || shrank(handleLength(a, a.outHandle), handleLength(b, b.outHandle))) out.push(i);
       return;
     }
-    if (segmentsOf(c).some((s) => !joined(s) && shrank(len(from, s), len(to, s)))) out.push(i);
+    const extent = c.kind === 'onPath' ? curveExtent : len;
+    if (constraintSegments(c).some((s) => !joined(s) && shrank(extent(from, s), extent(to, s)))) out.push(i);
   });
   return out;
 }
@@ -94,6 +95,11 @@ export interface UnsatisfiedConstraintsOptions {
    * rounding that storing its coordinates can put into it, which passes the tolerance far from the origin.
    */
   float32?: boolean;
+  /**
+   * Where each anchor's stored coordinates are measured from: its path's `origin`. With `float32`, the
+   * rounding is sized from the offset stored rather than the coordinate it decodes to. Absent, `(0, 0)`.
+   */
+  storedFrom?: readonly ({ x: number; y: number } | undefined)[];
 }
 
 /**
@@ -117,10 +123,14 @@ export function unsatisfiedConstraints(
   const slack = new Float64Array(2);
   const n = points.length;
   // How far storing coordinate `v` as a float32 can move it: a handle's offset rounds with its anchor.
+  const from = (anchor: number) => {
+    const o = opts.storedFrom?.[anchor >> 1];
+    return o ? (anchor % 2 === 0 ? o.x : o.y) : 0;
+  };
   const magnitude = (v: number) => {
-    if (v < 2 * n) return Math.abs(x[v]);
+    if (v < 2 * n) return Math.abs(x[v] - from(v));
     const anchor = 2 * Math.floor((v - 2 * n) / 4) + (v % 2);
-    return Math.abs(x[anchor]) + Math.abs(x[anchor] + x[v]);
+    return Math.abs(x[anchor] - from(anchor)) + Math.abs(x[anchor] + x[v] - from(anchor));
   };
   const rounding = opts.float32 && param > 0
     ? (k: number, v: number, d: number) => { if (v < param) slack[k] += Math.abs(d) * magnitude(v) * FLOAT32_EPSILON / 2; }
@@ -140,12 +150,8 @@ export function unsatisfiedConstraints(
     if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length);
     slack.fill(0);
     writeResiduals(c, x, spaceOf(i), r, 0, rounding, param);
-    for (let k = 0; k < residualRows(c); k++) {
-      if (!(Math.abs(r[k]) <= tolerance + slack[k])) {
-        out.push(i);
-        return;
-      }
-    }
+    const rows = residualRows(c);
+    if (!(residualSize(r, 0, rows) <= tolerance + residualSize(slack, 0, rows))) out.push(i);
   });
   return out;
 }

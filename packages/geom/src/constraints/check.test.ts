@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { unsatisfiedConstraints } from './check';
+import { constraintApplies } from './points';
 import type { ConstraintPoint } from './points';
 import { solveConstraints } from './solve';
 import type { PathConstraint } from './types';
@@ -67,5 +68,83 @@ describe('unsatisfiedConstraints with float32', () => {
 
   it('still reports a constraint off by more than storage can explain', () => {
     expect(unsatisfiedConstraints(pts, off(0.1), { float32: true })).toEqual([0]);
+  });
+});
+
+describe('collapsedBy over long chains', () => {
+  it('checks a satisfied drawing joined by a very long coincident chain without overflowing', () => {
+    const n = 50000;
+    const points = Array.from({ length: n }, () => P(0, 0));
+    const constraints: PathConstraint[] = Array.from({ length: n - 1 }, (_, i) => ({ kind: 'coincident', anchors: [i, i + 1] }));
+    constraints.push({ kind: 'horizontal', segment: [0, 1] });
+    const r = solveConstraints(points, constraints);
+    expect(r.converged).toBe(true);
+  });
+});
+
+describe('collapsedBy on short segments', () => {
+  it('reports a segment longer than the tolerance that horizontal and vertical collapsed', () => {
+    const constraints: PathConstraint[] = [
+      { kind: 'horizontal', segment: [0, 1] },
+      { kind: 'vertical', segment: [0, 1] },
+    ];
+    const r = solveConstraints([P(0, 0), P(0.005, 0)], constraints);
+    expect(r.converged).toBe(false);
+  });
+});
+
+describe('constraintApplies', () => {
+  it('refuses a negative length, and does not count it as joining its anchors', () => {
+    const negative: PathConstraint = { kind: 'length', segment: [0, 1], length: -5 };
+    expect(constraintApplies(negative, [P(0, 0), P(10, 7)])).toBe(false);
+    const r = solveConstraints([P(0, 0), P(10, 7)], [
+      negative,
+      { kind: 'horizontal', segment: [0, 1] },
+      { kind: 'vertical', segment: [0, 1] },
+    ]);
+    expect(r.unsatisfied).toEqual([0, 1, 2]);
+  });
+});
+
+describe('a point array with a missing slot', () => {
+  const sparse = (): ConstraintPoint[] => {
+    const points: ConstraintPoint[] = [];
+    points[1] = P(10, 0);
+    return points;
+  };
+  const coincident: PathConstraint = { kind: 'coincident', anchors: [0, 1] };
+
+  it('reports a constraint naming the missing anchor as one that cannot apply', () => {
+    expect(constraintApplies(coincident, sparse())).toBe(false);
+    expect(unsatisfiedConstraints(sparse(), [coincident])).toEqual([0]);
+    expect(solveConstraints(sparse(), [coincident]).unsatisfied).toEqual([0]);
+  });
+});
+
+describe('a two-row residual', () => {
+  it('is judged by its length, as a fixed anchor is', () => {
+    const points = [P(0, 0), P(0.0009, 0.0009)];
+    expect(unsatisfiedConstraints(points, [{ kind: 'coincident', anchors: [0, 1] }])).toEqual([0]);
+    expect(unsatisfiedConstraints(points, [{ kind: 'fixed', anchor: 1 }], { reference: [undefined, P(0, 0)] })).toEqual([0]);
+    expect(unsatisfiedConstraints([P(-0.0009, 0.0009), P(-10, -10), P(10, 10)], [
+      { kind: 'onPath', anchor: 0, segment: [1, 2] },
+    ])).toEqual([0]);
+  });
+});
+
+describe('collapsedBy on a curved segment', () => {
+  it('lets an onPath hold on a cubic whose ends met but whose handles still give it extent', () => {
+    const points: ConstraintPoint[] = [
+      { x: 0, y: 0, outHandle: { x: 0, y: 10 } },
+      { x: 10, y: 0, inHandle: { x: 10, y: 10 } },
+      P(5, 7.5),
+    ];
+    const r = solveConstraints(points, [
+      { kind: 'fixed', anchor: 0 },
+      { kind: 'fixed', anchor: 1 },
+      { kind: 'onPath', anchor: 2, segment: [0, 1] },
+    ], { reference: [P(0, 0), P(0, 0)] });
+    expect(r.unsatisfied).toEqual([]);
+    expect(r.converged).toBe(true);
   });
 });

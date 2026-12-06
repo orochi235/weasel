@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { polygonFromPoints } from '../paths/builder';
-import { deleteAnchorsAt, translateAnchorBy } from '../paths/anchorEdits';
+import { PathBuilder, polygonFromPoints } from '../paths/builder';
+import { deleteAnchorsAt, moveHandleTo, translateAnchorBy } from '../paths/anchorEdits';
 import { editAnchorSetTracked } from '../paths/anchorOrigins';
 import type { PolygonPath } from '../path';
 import { pathAnchorPoints } from './pathConstraints';
 import { constrainPathsEdit, type PathLink } from './pathsEdit';
+import type { PathConstraint } from './types';
 
 const poly = (...pts: [number, number][]) => polygonFromPoints(pts.map(([x, y]) => ({ x, y }))) as PolygonPath;
 
@@ -124,9 +125,10 @@ describe('constrainPathsEdit', () => {
     expect(r.items[1].unsatisfied).toEqual([0]);
   });
   it('takes a constraint that held to the precision a path stores, far from the origin', () => {
-    const path = poly([100000.1, 100000.2], [100030.3, 100040.9], [100060, 100000]);
+    const path = new PathBuilder().moveTo(100000.1, 100000.2).lineTo(100030.3, 100040.9).lineTo(100060, 100000)
+      .build() as PolygonPath;
     const [a, b] = pathAnchorPoints(path);
-    // Off by less than a float32 step at 1e5, as a length solved exactly and then stored would be.
+    // Off by less than a float32 step at 1e5, as a length solved exactly and then stored with no origin would be.
     const length = Math.hypot(b.x - a.x, b.y - a.y) + 0.003;
     const edit = drag(path, 2, 5, 5);
     const r = constrainPathsEdit([
@@ -134,5 +136,62 @@ describe('constrainPathsEdit', () => {
     ]);
     expect(r.items[0].unsatisfied).toEqual([]);
     expect(r.converged).toBe(true);
+  });
+
+  it('judges a constraint between pinned anchors far from the origin the same way after the solve as before', () => {
+    // Stored as float32, the segment is 3.1 long to within the 1.6e-3 a float32 step at 4e4 allows.
+    const path = new PathBuilder().moveTo(40000, 0).lineTo(40003.1, 0).lineTo(40003.1, 50).build() as PolygonPath;
+    const constraints: PathConstraint[] = [
+      { kind: 'fixed', anchor: 0 },
+      { kind: 'fixed', anchor: 1 },
+      { kind: 'length', segment: [0, 1], length: 3.1 },
+    ];
+    const edit = drag(path, 2, 5, 5);
+    const r = constrainPathsEdit([{ before: path, after: edit.path, constraints, origins: edit.origins }]);
+    expect(r.items[0].unsatisfied).toEqual([]);
+    expect(r.converged).toBe(true);
+  });
+
+  it('leaves a constraint that was broken in a path stored far from the origin out of the solve', () => {
+    const path = new PathBuilder().setOrigin(100000000, 100000000)
+      .moveTo(100000000, 100000000).lineTo(100000010, 100000001).build() as PolygonPath;
+    const constraints: PathConstraint[] = [
+      { kind: 'fixed', anchor: 0 },
+      { kind: 'horizontal', segment: [0, 1] },
+    ];
+    const edit = drag(path, 1, 5, 0);
+    const r = constrainPathsEdit([{ before: path, after: edit.path, constraints, origins: edit.origins }]);
+    expect(r.items[0].unsatisfied).toEqual([1]);
+    expect(pathAnchorPoints(r.items[0].path)[1].y).toBe(100000001);
+  });
+
+  it('holds a dragged handle on a path stored far from the origin, turning the other one', () => {
+    const o = 100000000;
+    const path = new PathBuilder().setOrigin(o, o).moveTo(o - 50, o).curveTo(o - 40, o, o - 10, o, o, o)
+      .curveTo(o + 10, o, o + 40, o, o + 50, o).build() as PolygonPath;
+    const edit = editAnchorSetTracked(path, (set) => moveHandleTo(set, 1, 'out', o + 10, o + 1, true))!;
+    const r = constrainPathsEdit([
+      { before: path, after: edit.path, constraints: [{ kind: 'tangent', anchor: 1 }], origins: edit.origins },
+    ]);
+    expect(r.converged).toBe(true);
+    const anchor = pathAnchorPoints(r.items[0].path)[1];
+    expect(anchor.outHandle).toEqual({ x: o + 10, y: o + 1 });
+    expect(anchor.inHandle!.y).toBeLessThan(o);
+  });
+
+  it('keeps a path the edit left alone nearly in place when a link pulls a dragged one to it', () => {
+    const sq = square();
+    const moved = poly([10, 20], [110, 20], [110, 120], [10, 120]);
+    const other = poly([0, 0], [-50, 0], [-50, -50]);
+    const link: PathLink = { constraint: { kind: 'coincident', anchors: [0, 4] }, paths: [0, 1] };
+    const r = constrainPathsEdit([
+      { before: sq, after: moved, constraints: [] },
+      { before: other, after: other, constraints: [] },
+    ], [link]);
+    expect(r.converged).toBe(true);
+    const [b] = pathAnchorPoints(r.items[1].path);
+    expect(Math.hypot(b.x, b.y)).toBeLessThan(0.1);
+    const [a] = pathAnchorPoints(r.items[0].path);
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(1e-3);
   });
 });

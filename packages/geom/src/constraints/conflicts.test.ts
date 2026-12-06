@@ -84,4 +84,14 @@ describe('conflictingConstraints', () => {
     expect(solveConstraints(points, constraints).converged).toBe(true);
     expect(conflictingConstraints(points, constraints)).toEqual([]);
   });
+
+  it('drops a member that removing a later one made unneeded', () => {
+    const constraints: PathConstraint[] = [
+      { kind: 'length', segment: [0, 1], length: 10 },
+      { kind: 'coincident', anchors: [0, 1] },
+      { kind: 'horizontal', segment: [0, 1] },
+      { kind: 'vertical', segment: [0, 1] },
+    ];
+    expect(conflictingConstraints([P(0, 0), P(10, 10)], constraints)).toEqual([2, 3]);
+  });
 });

@@ -44,6 +44,20 @@ export function constraintAnchors(c: PathConstraint): number[] {
   }
 }
 
+/** The anchor pairs `c` measures as segments. */
+export function constraintSegments(c: PathConstraint): AnchorPair[] {
+  switch (c.kind) {
+    case 'fixed':
+    case 'tangent':
+    case 'coincident': return [];
+    case 'horizontal':
+    case 'vertical':
+    case 'onPath':
+    case 'length': return [c.segment];
+    default: return [...c.segments];
+  }
+}
+
 /**
  * `c` with every anchor index passed through `to`, or null when `to` answers
  * `undefined` for any of them — the anchor is gone, and so is the constraint.

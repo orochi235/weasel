@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder, polygonFromPoints } from '../paths/builder';
-import { deleteAnchorsAt, insertAnchorOnSegment, moveHandleTo, translateAnchorBy } from '../paths/anchorEdits';
+import { deleteAnchorsAt, insertAnchorOnSegment, moveHandleTo, openSubpathAt, translateAnchorBy } from '../paths/anchorEdits';
 import { editAnchorSetTracked } from '../paths/anchorOrigins';
 import { pathToAnchors } from '../paths/anchors';
 import { reverseSubpaths } from '../paths/pathStructure';
 import type { PolygonPath } from '../path';
-import { pathAnchorPoints, remapConstraints, anchorsBefore, segmentBetween, solvePathConstraints } from './pathConstraints';
+import {
+  pathAnchorPoints, remapConstraints, anchorsBefore, segmentBetween, solvePathConstraints, withAnchorPoints,
+} from './pathConstraints';
 import { constrainPathEdit } from './pathsEdit';
 import type { PathConstraint } from './types';
 
@@ -182,6 +184,16 @@ describe('onPath through an edit', () => {
     expect(r.constraints).toEqual([{ kind: 'onPath', anchor: 0, segment: [2, 3] }]);
     expect(pathAnchorPoints(r.path)).toEqual(pathAnchorPoints(edit.path));
   });
+
+  it('keeps the drawn arc of a two-anchor loop the edit reversed', () => {
+    // Anchor 2 sits on the upper arc, from anchor 0 to anchor 1.
+    const before = new PathBuilder().moveTo(0, 0).curveTo(30, -40, 70, -40, 100, 0)
+      .curveTo(70, 40, 30, 40, 0, 0).close().moveTo(50, -30).lineTo(60, -60).build() as PolygonPath;
+    const edit = editAnchorSetTracked(before, (set) => { reverseSubpaths(set, [0]); })!;
+    const r = constrainPathEdit(before, edit.path, [{ kind: 'onPath', anchor: 2, segment: [0, 1] }], { origins: edit.origins });
+    expect(r.converged).toBe(true);
+    expect(pathAnchorPoints(r.path)).toEqual(pathAnchorPoints(edit.path));
+  });
 });
 
 describe('segmentBetween', () => {
@@ -202,6 +214,11 @@ describe('segmentBetween', () => {
   it('answers no closing segment for a closed subpath of one anchor', () => {
     const dot = new PathBuilder().moveTo(0, 0).close().moveTo(10, 0).lineTo(20, 0).build() as PolygonPath;
     expect(segmentBetween(dot, 0, 0)).toBeNull();
+  });
+
+  it('answers the closing curve of a one-anchor loop', () => {
+    const loop = new PathBuilder().moveTo(0, 0).curveTo(0, 10, 10, 10, 0, 0).close().build() as PolygonPath;
+    expect(segmentBetween(loop, 0, 0)).toEqual([0, 0]);
   });
 });
 
@@ -233,6 +250,43 @@ describe('remapConstraints', () => {
     expect(remapConstraints(PARALLELOGRAM, [undefined, 0, 1, 2, 3]).constraints).toEqual([
       { kind: 'parallel', segments: [[1, 2], [4, 3]] },
       { kind: 'parallel', segments: [[2, 3], [1, 4]] },
+    ]);
+  });
+});
+
+describe('withAnchorPoints', () => {
+  it('removes handles the new points leave out, and adds ones they bring', () => {
+    const curved = new PathBuilder().moveTo(0, 0).curveTo(20, -20, 80, 30, 100, 10).build() as PolygonPath;
+    const from = pathAnchorPoints(curved);
+    const straight = withAnchorPoints(curved, from, from.map(({ x, y }) => ({ x, y })));
+    expect(pathAnchorPoints(straight)).toEqual([{ x: 0, y: 0 }, { x: 100, y: 10 }]);
+
+    const line = new PathBuilder().moveTo(0, 0).lineTo(100, 10).build() as PolygonPath;
+    const bent = withAnchorPoints(line, pathAnchorPoints(line), [
+      { x: 0, y: 0, outHandle: { x: 20, y: -20 } },
+      { x: 100, y: 10, inHandle: { x: 80, y: 30 } },
+    ]);
+    expect(pathAnchorPoints(bent)).toEqual(pathAnchorPoints(curved));
+  });
+});
+
+describe('remapConstraints through an edit that copies an anchor', () => {
+  it('keeps a constraint on the copy that still forms its segment', () => {
+    const before = square();
+    const edit = editAnchorSetTracked(before, (set) => { openSubpathAt(set, 1); })!;
+    const wasAnchor = anchorsBefore(before, edit.path, edit.origins);
+    expect(wasAnchor).toEqual([1, 2, 3, 0, 1]);
+    const constraints: PathConstraint[] = [
+      { kind: 'horizontal', segment: [0, 1] },
+      { kind: 'vertical', segment: [1, 2] },
+    ];
+    expect(remapConstraints(constraints, wasAnchor, edit.path).constraints).toEqual([
+      { kind: 'horizontal', segment: [3, 4] },
+      { kind: 'vertical', segment: [0, 1] },
+    ]);
+    expect(constrainPathEdit(before, edit.path, constraints, { origins: edit.origins }).constraints).toEqual([
+      { kind: 'horizontal', segment: [3, 4] },
+      { kind: 'vertical', segment: [0, 1] },
     ]);
   });
 });
