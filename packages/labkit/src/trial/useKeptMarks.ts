@@ -26,7 +26,8 @@ export function useKeptMarks(
   useEffect(() => {
     if (!storage || current) return;
     let live = true;
-    storage.load().then(
+    // A load that throws before returning its promise fails as one that rejects.
+    new Promise<unknown>((resolve) => resolve(storage.load())).then(
       (value) => {
         if (live) setLoaded({ storage, trialId, value });
       },

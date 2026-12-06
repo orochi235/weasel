@@ -35,4 +35,18 @@ describe('useKeptMarks', () => {
     rerender({ storage: a });
     await waitFor(() => expect(result.current).toEqual({ ready: true, value: 'after' }));
   });
+
+  it('opens with no marks when the load throws before returning its promise, as when it rejects', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const broken: AnnotationStorage = {
+      load: () => {
+        throw new Error('no storage');
+      },
+      save: vi.fn(),
+    };
+    const { result } = renderHook(() => useKeptMarks(broken, 't'));
+    await waitFor(() => expect(result.current).toEqual({ ready: true, value: null }));
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  });
 });
