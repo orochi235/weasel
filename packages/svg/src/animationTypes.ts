@@ -1,5 +1,5 @@
 /** What a parse records about the elements its clip animates, for a binder to lower sampled values against. */
-import type { Affine } from '@weasel-js/geom';
+import type { Affine, Path } from '@weasel-js/geom';
 
 /** A shape element a clip animates, as the document wrote it. */
 export interface AnimatedShape {
@@ -26,6 +26,11 @@ export interface AnimatedTransform {
   above: Affine;
   /** Its own `transform`, as the document wrote it. */
   own: Affine;
+  /**
+   * For a shape whose own transform is singular, such as `scale(0)`, its geometry lowered through `above` alone:
+   * its draft holds the collapsed shape, and a sample moves this one instead, since `own` has no inverse.
+   */
+  unbaked?: Path;
   /**
    * Its `<animateTransform>` types in document order, each once at its last: an `additive="sum"`
    * one composes onto what comes before it, the element's own transform first, and any other

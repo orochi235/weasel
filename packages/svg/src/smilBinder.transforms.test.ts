@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bindClip, createHostedAnimator } from '@weasel-js/animator';
-import { createScene, type NodeId, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { boundsOfPath, createScene, type NodeId, type Path, type PoseComposition, type RectPose } from '@weasel-js/core';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from './index';
 
 const doc = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
@@ -57,3 +57,29 @@ describe('svgClipBinder on SMIL transforms against the element\'s own', () => {
   });
 });
 
+
+describe('svgClipBinder on a singular transform of its own', () => {
+  it('draws nothing at rest under scale(0), and the whole shape at a sample of scale(1)', () => {
+    let clock = 0;
+    const hosted = createHostedAnimator({ now: () => clock, requestFrame: () => {} });
+    const parsed = parseSvg(doc('<rect id="r" x="10" y="10" width="10" height="10" transform="scale(0)">'
+      + '<animateTransform attributeName="transform" type="scale" from="0" to="1" dur="1s" fill="freeze"/></rect>'
+      + '<rect width="1" height="1"><animate attributeName="x" from="0" to="1" dur="2s"/></rect>'));
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    let n = 0;
+    const drafts = svgNodesToKitDrafts(parsed, () => `n${++n}`);
+    for (const spec of svgDraftSpecs(drafts, { layer: 'main', composition: scene.composition as PoseComposition<SvgDraftPose> })) scene.add(spec as never);
+    const timeline = hosted.animator.timeline({ ...bindClip(parsed.clip!, svgClipBinder(scene, parsed, drafts)), autoplay: false });
+    const id = drafts.find((d) => d.source === 'r')!.id as NodeId;
+    const boundsAt = (ms: number) => {
+      timeline.seek(ms);
+      clock += 16;
+      hosted.tick(clock);
+      const path = scene.overrides.read(id)?.path ?? (scene.get(id)!.data as { path: Path }).path;
+      return boundsOfPath(path);
+    };
+    expect(boundsOfPath((scene.get(id)!.data as { path: Path }).path)).toMatchObject({ width: 0, height: 0 });
+    expect(boundsAt(500)).toMatchObject({ x: 5, y: 5, width: 5, height: 5 });
+    expect(boundsAt(1500)).toMatchObject({ x: 10, y: 10, width: 10, height: 10 });
+  });
+});

@@ -320,7 +320,7 @@ function parseLeaf(
   if (!path) return null;
   let rotation: number | undefined;
   let baked = ctm;
-  noteTransform(el, ctm, localTransform);
+  noteTransform(el, ctm, localTransform, path);
   if (!isIdentity(localTransform)) {
     // `path` is already through `ctm`, so the element's own transform has to
     // be too before it is compared against these bounds.

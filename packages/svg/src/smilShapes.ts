@@ -4,6 +4,7 @@
  * a sampled value is lowered against are only to be had then.
  */
 import { setOwn } from '@weasel-js/registry';
+import { invert, type Path } from '@weasel-js/geom';
 import type { ShapeGeometry } from './lowerLeaf';
 import { ownValue, setsOwn } from './cascade';
 import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint } from './types';
@@ -41,13 +42,16 @@ export function noteShape(el: Element, tag: string, geometry: () => ShapeGeometr
   setOwn(watch.shapes, el.id, { tag, geometry: geometry(), matrix, ...(evenodd ? { evenodd: true } : {}) });
 }
 
-/** Records `el`'s transform if it is animated: the matrix above it, its own, and how its `<animateTransform>`s stack.
+/** Records `el`'s transform if it is animated: the matrix above it, its own, and how its `<animateTransform>`s stack;
+ *  for a shape, `shape` is its geometry through `above` alone, kept where `own` is singular.
  *  As {@link noteShape}, not for a copy a `<use>` draws. */
-export function noteTransform(el: Element, above: Matrix, own: Matrix): void {
+export function noteTransform(el: Element, above: Matrix, own: Matrix, shape?: Path): void {
   const watch = watches.get(el.ownerDocument);
   if (!el.id || !watch?.elements.get(el)?.has('transform') || insideUse()) return;
   const stack = stackOf(el);
-  setOwn(watch.transforms, el.id, stack.length > 0 ? { above, own, stack } : { above, own });
+  const record: AnimatedTransform = stack.length > 0 ? { above, own, stack } : { above, own };
+  if (shape && !invert(own)) record.unbaked = shape;
+  setOwn(watch.transforms, el.id, record);
 }
 
 /** `el`'s `<animateTransform>` types in document order, each once at its last, with whether it adds. */
