@@ -5,7 +5,7 @@ import { decodeUrlHash, encodeUrlHash } from './urlHash';
 const URL_HASH_GUARD = typeof window !== 'undefined';
 
 /** The fragment's records, each still the JSON text it is stored as; empty with no fragment, and null for one that
- *  is not a map of strings, since anyone can write a fragment (an anchor, say). */
+ *  is not a map whose every value is a string, since anyone can write a fragment (an anchor, another feature's JSON). */
 function parseHashMap(): Map<string, string> | null {
   const map = new Map<string, string>();
   if (!URL_HASH_GUARD) return map;
@@ -21,7 +21,8 @@ function parseHashMap(): Map<string, string> | null {
   }
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
   for (const [key, value] of Object.entries(parsed)) {
-    if (typeof value === 'string') map.set(key, value);
+    if (typeof value !== 'string') return null;
+    map.set(key, value);
   }
   return map;
 }

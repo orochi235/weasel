@@ -160,9 +160,22 @@ describe('urlHashAdapter', () => {
     }
   });
 
-  it('skips an entry that is not a stored string', async () => {
+  it('reads an object with an entry that is not stored text as a foreign fragment, leaving its records alone', async () => {
+    window.history.replaceState(null, '', '#');
+    await urlHashAdapter.set('p:a', 1);
+    const heard: unknown[] = [];
+    const stop = urlHashAdapter.subscribe!('p:', (changes) => heard.push(...changes));
+    setHash('{"page":2}');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(heard).toEqual([]);
     setHash('{"a":"1","b":{"nested":true}}');
-    expect(await urlHashAdapter.list('')).toEqual([['a', 1]]);
+    expect(await urlHashAdapter.list('')).toEqual([]);
+    await urlHashAdapter.set('p:b', 2);
+    expect(await urlHashAdapter.list('p:')).toEqual([
+      ['p:a', 1],
+      ['p:b', 2],
+    ]);
+    stop();
   });
 
   it('warns once per key when JSON would change the value, as localStorage does', async () => {
