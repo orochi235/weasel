@@ -527,6 +527,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   same fault (fixed in be3a4df632). Closes when a checked, focused Checkbox shows a system-color outline under
   forced colors, with a browser test.
 
+- **(P3) [agent] `ui-input`'s typecheck fails in `selection.pbt.test.ts`** (2026-12-06, found fixing scour 285
+  `ui.components.Slider.hooks`). `npx tsc --noEmit -p packages/ui-input` exits 2 with TS2322 at
+  `packages/ui-input/src/selection.pbt.test.ts:44:95` and `:44:127`; nothing else in the package errors. Closes when
+  that project typechecks clean.
+
 - **(P3) [agent] Timeline draws and edits nested tracks as if every nested `rate` were 1** (2026-12-05). Scour
   ui.components.Timeline_2 D9, ruled filed. `buildLanes` (`packages/ui/src/components/Timeline/lanes.ts`) gives each row
   only an accumulated `offset`, so a nested `TimelineTrack` with `rate: 2` or a negative rate plays its keys elsewhere
