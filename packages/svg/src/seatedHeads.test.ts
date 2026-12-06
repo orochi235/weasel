@@ -34,19 +34,33 @@ describe('svg export seats an inset head on the cut shaft', () => {
     expect(attr(def, 'wzl:seated')).toBe('true');
   });
 
-  it('gives a mid reference, and an end it cannot cut, the unseated def', () => {
-    const svg = serializeSvg([
-      arc({ paint: INK, width: 4, markerMid: 'arrow', markerEnd: 'arrow' }),
-      { kind: 'path', path: pathFromD('M0 0L5 0') as PolygonPath, fill: { kind: 'none' }, stroke: { paint: INK, width: 4, markerEnd: 'arrow' } },
-    ]);
-    const [curve, short] = elements(svg);
+  it('gives a mid reference the unseated def', () => {
+    const svg = serializeSvg([arc({ paint: INK, width: 4, markerMid: 'arrow', markerEnd: 'arrow' })]);
+    const [curve] = elements(svg);
     expect(attr(curve, 'marker-mid')).toBe('url(#arrow--tip)');
     expect(attr(curve, 'marker-end')).toBe('url(#arrow)');
-    expect(attr(short, 'marker-end')).toBe('url(#arrow--tip)');
-    expect(attr(short, 'd')).toBe('M0 0L5 0');
     const tip = marker(svg, 'arrow--tip')!;
     expect(attr(tip, 'refX')).toBe('0');
     expect(attr(tip, 'wzl:key')).toBe('arrow');
+  });
+
+  it('draws the head alone, as its outline, where its inset eats the whole line', () => {
+    const short: SvgPathNode = {
+      kind: 'path', path: pathFromD('M0 0L5 0') as PolygonPath, fill: { kind: 'none' }, stroke: { paint: INK, width: 4, markerEnd: 'arrow' },
+    };
+    const svg = serializeSvg([short]);
+    const [line, outline] = elements(svg);
+    expect(attr(line, 'd')).toBe('M0 0L5 0');
+    expect(attr(line, 'stroke-width')).toBe('0');
+    expect(attr(line, 'marker-end')).toBeUndefined();
+    expect(attr(outline, 'wzl:role')).toBe('stroke-outline');
+    // The head's tip on the line's end, and nothing of the line behind its back.
+    const b = boundsOfPath(pathFromD(attr(outline, 'd')!));
+    expect(b.x + b.width).toBeCloseTo(5, 3);
+    expect(b.x).toBeCloseTo(5 - 3 * 4, 3);
+    const [node] = parseSvg(svg).nodes as SvgPathNode[];
+    expect(node.stroke).toMatchObject({ width: 4, markerEnd: 'arrow' });
+    expect(pathToD(node.path)).toBe('M0 0L5 0');
   });
 
   it('writes a fill whole, under the cut shaft', () => {

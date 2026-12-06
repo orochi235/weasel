@@ -26,6 +26,7 @@ import { svgBoundsOf, pathBounds } from './serializeBounds';
 import { paintAttrs, strokeAttrsFor, strokePaintAsFillAttrs, type Warn } from './strokeAttrs';
 import { withTrimsDrawn } from './trimmedStroke';
 import { withDashesResolved, withoutInherited } from './resolvedDashes';
+import { headsEatShaft } from './seatCut';
 import { type SeatedPathNode, withSeatedHeads } from './seatedHeads';
 import {
   writesOutline, strokeGroupXml, strokeOutlineXml, outlinedStrokeAttrs, writesOutlines,
@@ -182,7 +183,7 @@ function nodeXml(
  *  without its end markers would pick up what it left out. */
 function leafInherits(node: SvgPathNode | SvgTextNode, drawn: SvgPathNode | SvgGroupNode | null): SvgInherits | undefined {
   const redrawn = node.kind === 'path'
-    ? writesOutline(node.stroke) || drawn?.kind === 'group' || drawn?.stroke !== node.stroke
+    ? drawsOutline(node) || drawn?.kind === 'group' || drawn?.stroke !== node.stroke
     : hasAlignedTextStroke(node);
   // A drawn path that restates a paint inherits it no longer (`pathAsSvgDraws`).
   const inherits = drawn?.kind === 'path' ? drawn.inherits : node.inherits;
@@ -306,7 +307,8 @@ function pathXml(
   if (node.path.kind === 'polygon' && node.path.fillRule === 'evenodd') {
     attrs.push(`fill-rule="evenodd"`);
   }
-  const outlined = writesOutline(node.stroke);
+  const outlined = drawsOutline(node);
+  if (outlined) registry.usePrivateNamespace();
   if (node.stroke) {
     // An outline is exact on either side of the edge, so SVG's
     // missing alignment loses nothing.
@@ -328,6 +330,10 @@ function pathXml(
   const both = xml + strokeOutlineXml(node.path, node.stroke!, strokePaintAsFillAttrs(node.stroke!, registry), transform);
   return opacity ? strokeGroupXml(opacity, both) : both;
 }
+
+/** Whether `node`'s stroke is written as its outline: one SVG cannot draw, or heads that eat the whole line. */
+const drawsOutline = (node: SeatedPathNode): boolean =>
+  writesOutline(node.stroke) || (!node.seat && headsEatShaft(node.path, node.stroke));
 
 /** `transform="rotate(...)"` about the center of `path`, or null. */
 function rotationAttr(rotation: number | undefined, path: Path): string | null {
