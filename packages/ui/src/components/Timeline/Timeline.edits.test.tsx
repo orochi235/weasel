@@ -27,7 +27,7 @@ const keysOf = (out: readonly Track[]): { t: number; value: number }[] =>
   (out[0] as SampledTrack<number>).keys.map(({ t, value }) => ({ t, value }));
 
 describe('Timeline key drags echoed through onInput', () => {
-  let setOutside: (next: Track[]) => void = () => {};
+  let setOutside: (next: (now: Track[]) => Track[]) => void = () => {};
   function Echo({ onChange, onCancel, mode, renderKeyEditor }: {
     onChange?: (next: Track[]) => void;
     onCancel?: () => void;
@@ -82,7 +82,7 @@ describe('Timeline key drags echoed through onInput', () => {
     const onChange = vi.fn();
     renderWithIcons(<Echo onChange={onChange} />);
     drag(1, 250, 300);
-    act(() => setOutside([tracks()[0], { kind: 'event', label: 'step', events: [{ t: 400, fire: () => {} }] } as Track]));
+    act(() => setOutside((now) => [now[0]!, { kind: 'event', label: 'step', events: [{ t: 400, fire: () => {} }] } as Track]));
     fireEvent.pointerMove(document, { clientX: 320, clientY: 10, altKey: true });
     fireEvent.pointerUp(document, { clientX: 320, clientY: 10, altKey: true });
     const out = onChange.mock.calls[0][0] as Track[];
