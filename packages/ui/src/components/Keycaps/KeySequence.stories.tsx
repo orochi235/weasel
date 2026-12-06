@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { KeySequence, type KeyLegend, type KeySequenceProps, type KeyCapVariant, KEYCAP_VARIANT_ICONS } from '@weasel-js/ui/components/Keycaps';
 import { keyLegendsFromShortcut, type LegendStyle, type Platform } from '@weasel-js/gestures';
 import { FONT_OPTIONS, resolveFont } from './keycapFonts.story';
-import { relabelKeys } from './keycapLegends.story';
+import { relabel, relabelKeys } from './keycapLegends.story';
 import s from './Keycaps.stories.module.css';
 
 const VARIANTS: KeyCapVariant[] = ['default', 'inverse'];
@@ -56,7 +56,7 @@ const meta: Meta<StoryArgs> = {
     platform: {
       control: 'inline-radio',
       options: PLATFORMS,
-      description: 'Rewrites every key\'s modifier glyph for the platform (e.g. ⌘ → Win on Windows).',
+      description: `Rewrites every key's modifier glyph for the platform (e.g. ⌘ → ${relabel('⌘', 'windows', 'auto')} on Windows).`,
     },
     legend: {
       control: 'inline-radio',
