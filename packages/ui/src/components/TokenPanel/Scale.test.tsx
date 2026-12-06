@@ -1,0 +1,202 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { renderWithIcons } from '../../testing/withIcons';
+import { TokenPanel } from './TokenPanel';
+import type { OnTokenChange, TokenEntry, TokenScale } from './tokenTypes';
+
+const px = (group: string, amounts: readonly number[], unit = 'px'): TokenEntry[] =>
+  amounts.map((n, i) => ({ name: `--${group}-${i}`, type: 'dimension', group, value: `${n}${unit}` }));
+
+const slider = (group: string, name: string) => within(screen.getByRole('group', { name: group })).getByRole('slider', { name });
+const bound = (el: HTMLElement, side: 'min' | 'max') => Number(el.getAttribute(`aria-value${side}`));
+
+/** Lay the slider's rail 1000 px wide, and answer where on it an amount sits on a log track from `lo` to `hi`. */
+function rail(thumb: HTMLElement, lo: number, hi: number) {
+  thumb.parentElement!.getBoundingClientRect = () =>
+    ({ x: 0, y: 0, left: 0, top: 0, width: 1000, height: 24, right: 1000, bottom: 24, toJSON: () => ({}) }) as DOMRect;
+  return (amount: number, extra: object = {}) => ({
+    clientX: ((Math.log2(amount) - Math.log2(lo)) / (Math.log2(hi) - Math.log2(lo))) * 1000,
+    clientY: 12,
+    pointerId: 1,
+    ...extra,
+  });
+}
+
+/** A consumer holding its tokens: a value overrides a step, and null puts back the one it started with. */
+function Live({ start, onChange }: { start: readonly TokenEntry[]; onChange?: OnTokenChange }) {
+  const [held, setHeld] = useState(start);
+  return (
+    <TokenPanel
+      tokens={held}
+      onChange={(name, value) => {
+        onChange?.(name, value);
+        setHeld((was) =>
+          was.map((t, i) => (t.name !== name ? t : value === null ? start[i]! : { ...t, value, overridden: true })),
+        );
+      }}
+    />
+  );
+}
+
+describe('Scale slider', () => {
+  it('matches its common unit however the steps spell it', () => {
+    renderWithIcons(<TokenPanel tokens={[...px('s', [4], 'PX'), ...px('s', [8, 16]).map((t, i) => ({ ...t, name: `--t-${i}` }))]} onChange={() => {}} />);
+    expect(within(screen.getByRole('group', { name: 's' })).getAllByRole('slider')).toHaveLength(3);
+  });
+
+  it('starts its track no lower than the smallest amount it can write', () => {
+    renderWithIcons(<TokenPanel tokens={px('s', [0.0001, 0.0002, 0.0004], 'rem')} onChange={() => {}} />);
+    expect(bound(slider('s', '--s-0'), 'min')).toBe(Math.log2(0.0001));
+  });
+
+  it('holds its track still while the largest step is dragged toward its end', () => {
+    renderWithIcons(<Live start={px('s', [8, 16, 32])} />);
+    const at = rail(slider('s', '--s-2'), 8 / 1.5, 32 * 1.5);
+    fireEvent.pointerDown(slider('s', '--s-2'), { ...at(32), button: 0 });
+    fireEvent.pointerMove(document, at(45));
+    expect(bound(slider('s', '--s-2'), 'max')).toBe(Math.log2(48));
+    fireEvent.pointerUp(document, at(45));
+  });
+
+  it('lets go of its track when the window loses the drag', () => {
+    const { rerender } = renderWithIcons(<TokenPanel tokens={px('s', [8, 16, 32])} onChange={() => {}} />);
+    const at = rail(slider('s', '--s-2'), 8 / 1.5, 32 * 1.5);
+    fireEvent.pointerDown(slider('s', '--s-2'), { ...at(32), button: 0 });
+    fireEvent.pointerMove(document, at(24));
+    fireEvent.blur(window);
+    rerender(<TokenPanel tokens={px('s', [1, 2, 4])} onChange={() => {}} />);
+    expect(bound(slider('s', '--s-2'), 'max')).toBe(Math.log2(4 * 1.5));
+  });
+
+  it('refits its track when a move with no button held ends the drag', () => {
+    renderWithIcons(<Live start={px('s', [8, 16, 32])} />);
+    const at = rail(slider('s', '--s-2'), 8 / 1.5, 32 * 1.5);
+    fireEvent.pointerDown(slider('s', '--s-2'), { ...at(32), button: 0, buttons: 1 });
+    fireEvent.pointerMove(document, at(24, { buttons: 1 }));
+    fireEvent.pointerMove(document, at(24, { buttons: 0 }));
+    expect(bound(slider('s', '--s-2'), 'max')).toBe(Math.log2(24 * 1.5));
+  });
+
+  it('keeps the first finger’s drag to put back when a second finger presses', () => {
+    renderWithIcons(<Live start={px('s', [8, 16, 32])} />);
+    const at = rail(slider('s', '--s-1'), 8 / 1.5, 32 * 1.5);
+    fireEvent.pointerDown(slider('s', '--s-1'), { ...at(16), button: 0, pointerType: 'touch' });
+    fireEvent.pointerMove(document, at(20, { pointerType: 'touch' }));
+    expect(slider('s', '--s-1')).toHaveAttribute('aria-valuetext', '20px');
+    fireEvent.pointerDown(slider('s', '--s-2'), { ...at(32), pointerId: 2, button: 0, pointerType: 'touch' });
+    fireEvent.pointerCancel(document, { pointerId: 1, pointerType: 'touch' });
+    expect(slider('s', '--s-1')).toHaveAttribute('aria-valuetext', '16px');
+    expect(screen.queryByRole('button', { name: 'Reset --s-1' })).toBeNull();
+  });
+
+  it('writes only the step it drags when the host changes another mid-drag', () => {
+    const onChange = vi.fn();
+    const { rerender } = renderWithIcons(<TokenPanel tokens={px('s', [8, 16, 32])} onChange={onChange} />);
+    const at = rail(slider('s', '--s-0'), 8 / 1.5, 32 * 1.5);
+    fireEvent.pointerDown(slider('s', '--s-0'), { ...at(8), button: 0 });
+    const [a, b, c] = px('s', [8, 16, 32]);
+    rerender(<TokenPanel tokens={[a!, b!, { ...c!, value: '40px' }]} onChange={onChange} />);
+    fireEvent.pointerMove(document, at(10));
+    expect(onChange.mock.calls).toEqual([['--s-0', '10px']]);
+    fireEvent.pointerUp(document, at(10));
+  });
+
+  it('writes only the step it drags when the host reorders the steps mid-drag', () => {
+    const onChange = vi.fn();
+    const { rerender } = renderWithIcons(<TokenPanel tokens={px('s', [8, 16, 32])} onChange={onChange} />);
+    const at = rail(slider('s', '--s-0'), 8 / 1.5, 32 * 1.5);
+    fireEvent.pointerDown(slider('s', '--s-0'), { ...at(8), button: 0 });
+    const [a, b, c] = px('s', [8, 16, 32]);
+    rerender(<TokenPanel tokens={[{ ...b!, value: '18px' }, a!, c!]} onChange={onChange} />);
+    fireEvent.pointerMove(document, at(10));
+    expect(onChange.mock.calls).toEqual([['--s-0', '10px']]);
+    fireEvent.pointerUp(document, at(10));
+  });
+
+  it('drops the override a drag wrote when it ends where it began', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<Live start={px('s', [8, 16, 32])} onChange={onChange} />);
+    const at = rail(slider('s', '--s-1'), 8 / 1.5, 32 * 1.5);
+    fireEvent.pointerDown(slider('s', '--s-1'), { ...at(16), button: 0 });
+    fireEvent.pointerMove(document, at(20));
+    fireEvent.pointerMove(document, at(16));
+    fireEvent.pointerUp(document, at(16));
+    expect(onChange.mock.calls.at(-1)).toEqual(['--s-1', null]);
+    expect(screen.queryByRole('button', { name: 'Reset --s-1' })).toBeNull();
+  });
+
+  it('never raises a step on ArrowDown, though it is finer than the slider writes', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<TokenPanel tokens={px('s', [0.00005, 0.001, 0.002], 'em')} onChange={onChange} />);
+    fireEvent.keyDown(slider('s', '--s-0'), { key: 'ArrowDown' });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('Scale slider on a generated scale', () => {
+  const stock: TokenScale = { tokens: ['--f-0', '--f-1', '--f-2'], base: 10, rule: { kind: 'factors', factors: [1, 1.2, 1.8] } };
+
+  it('moves a step by a factor the field can hold, however fine its amounts', () => {
+    const onScaleChange = vi.fn();
+    const scale: TokenScale = { tokens: ['--f-0', '--f-1', '--f-2'], base: 100, rule: { kind: 'factors', factors: [0.01, 0.02, 0.031234] } };
+    renderWithIcons(<TokenPanel tokens={px('f', [1, 2, 3.1234])} onChange={() => {}} scales={{ f: scale }} onScaleChange={onScaleChange} />);
+    fireEvent.keyDown(slider('f', '--f-0'), { key: 'ArrowRight' });
+    expect(onScaleChange.mock.calls).toEqual([['f', { ...scale, rule: { kind: 'factors', factors: [0.0101, 0.02, 0.031234] } }]]);
+  });
+
+  it('edits a dragged step alone while another holds a value of its own', () => {
+    const onChange = vi.fn();
+    const onScaleChange = vi.fn();
+    const tokens = px('f', [10, 13, 18]).map((t, i) => (i === 1 ? { ...t, overridden: true } : t));
+    renderWithIcons(<TokenPanel tokens={tokens} onChange={onChange} scales={{ f: stock }} onScaleChange={onScaleChange} />);
+    fireEvent.keyDown(slider('f', '--f-2'), { key: 'ArrowRight' });
+    expect(onScaleChange).not.toHaveBeenCalled();
+    expect(onChange.mock.calls).toEqual([['--f-2', '19px']]);
+  });
+
+  it('leaves no step overridden when Escape cancels a factor drag of a stock scale', () => {
+    const names = stock.tokens;
+    function Forge() {
+      const [over, setOver] = useState<Record<string, string>>({});
+      const factors = stock.rule.kind === 'factors' ? stock.rule.factors : [];
+      const tokens = names.map((name, i) => ({
+        name,
+        type: 'dimension',
+        group: 'f',
+        value: over[name] ?? `${stock.base * factors[i]!}px`,
+        overridden: name in over,
+      }));
+      return (
+        <TokenPanel
+          tokens={tokens}
+          scales={{ f: stock }}
+          onChange={(name, value) =>
+            setOver(({ [name]: _, ...rest }) => (value === null ? rest : { ...rest, [name]: value }))
+          }
+          onScaleChange={(_, next) => {
+            if (next.rule.kind !== 'factors') return;
+            const { base, rule } = next;
+            setOver((was) => ({ ...was, ...Object.fromEntries(names.map((n, i) => [n, `${base * rule.factors[i]!}px`])) }));
+          }}
+        />
+      );
+    }
+    renderWithIcons(<Forge />);
+    const at = rail(slider('f', '--f-1'), 10 / 1.5, 18 * 1.5);
+    fireEvent.pointerDown(slider('f', '--f-1'), { ...at(12), button: 0 });
+    fireEvent.pointerMove(document, at(14));
+    expect(screen.getAllByRole('button', { name: /^Reset --f-/ })).toHaveLength(3);
+    fireEvent.keyDown(slider('f', '--f-1'), { key: 'Escape' });
+    fireEvent.pointerUp(document, at(14));
+    expect(screen.queryAllByRole('button', { name: /^Reset --f-/ })).toHaveLength(0);
+    expect(slider('f', '--f-1')).toHaveAttribute('aria-valuetext', '12px');
+  });
+
+  it('refits its rule from what a step left out of the list would be, not the base', () => {
+    const onScaleChange = vi.fn();
+    renderWithIcons(<TokenPanel tokens={px('f', [12]).map((t) => ({ ...t, name: '--f-1' }))} onChange={() => {}} scales={{ f: stock }} onScaleChange={onScaleChange} />);
+    fireEvent.click(within(screen.getByRole('group', { name: 'f' })).getByRole('radio', { name: 'step' }));
+    expect(onScaleChange).toHaveBeenLastCalledWith('f', { ...stock, base: 10, rule: { kind: 'step', step: 4 } });
+  });
+});

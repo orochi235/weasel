@@ -113,7 +113,7 @@ describe('TokenPanel', () => {
       return (
         <TokenPanel
           tokens={held}
-          onChange={(name, value) => setHeld((was) => was.map((t) => (t.name === name && value !== null ? { ...t, value } : t)))}
+          onChange={(name, value) => setHeld((was) => was.map((t, j) => (t.name !== name ? t : value === null ? start[j]! : { ...t, value })))}
         />
       );
     }
@@ -184,8 +184,8 @@ describe('TokenPanel', () => {
     ];
     const byFactors: TokenScale = {
       tokens: ['--f-sm', '--f-md', '--f-lg'],
-      base: 12,
-      rule: { kind: 'factors', factors: [0.8, 1, 1.5] },
+      base: 10,
+      rule: { kind: 'factors', factors: [1, 1.2, 1.8] },
     };
     const edit = (field: HTMLElement, value: string) =>
       act(() => {
@@ -203,7 +203,7 @@ describe('TokenPanel', () => {
       fireEvent.keyDown(family.getByRole('slider', { name: '--f-lg' }), { key: 'ArrowRight' });
       expect(onScaleChange).toHaveBeenLastCalledWith('f', {
         ...byFactors,
-        rule: { kind: 'factors', factors: [0.8, 1, 1.5833] },
+        rule: { kind: 'factors', factors: [1, 1.2, 1.9] },
       });
       expect(onChange).not.toHaveBeenCalled();
     });
@@ -272,7 +272,7 @@ describe('TokenPanel', () => {
     });
 
     it('overrides a dragged step that no factor can reach', () => {
-      for (const generator of [{ ...byFactors, base: 0 }, { ...byFactors, base: -12 }, { ...byFactors, rule: { kind: 'factors' as const, factors: [0.8, 1] } }]) {
+      for (const generator of [{ ...byFactors, base: 0 }, { ...byFactors, base: -12 }, { ...byFactors, rule: { kind: 'factors' as const, factors: [1, 1.2] } }]) {
         const onScaleChange = vi.fn();
         const onChange = vi.fn();
         const { unmount } = renderWithIcons(

@@ -20,11 +20,14 @@ export type OnTokenChange = (name: string, value: string | null) => void;
 /** How the panel's number fields show an amount. */
 export const NUMBER_FORMAT = { maximumFractionDigits: 4, useGrouping: false } as const;
 
+// Rounds as a number field does, from the shortest decimal that reads back as the number: `toFixed` rounds the
+// binary value, so it writes 0.00015 as 0.0001 where a field shows 0.0002.
+const SHOWN = new Intl.NumberFormat('en-US', NUMBER_FORMAT);
+
 /** Whether a number field shows `a` and `b` as the same text. A field commits
  *  what it shows on blur, so an untouched one reports its value rounded. */
 export function shownAlike(a: number, b: number): boolean {
-  const places = NUMBER_FORMAT.maximumFractionDigits;
-  return a.toFixed(places) === b.toFixed(places);
+  return SHOWN.format(a) === SHOWN.format(b);
 }
 
 /** How a scale's steps follow from its base: one multiplier per step, a constant ratio, or a constant step. */
@@ -41,9 +44,26 @@ export interface TokenScale {
   rule: TokenScaleRule;
 }
 
+/** The amount `scale`'s rule gives each of its tokens, or undefined for a step a `factors` rule has no factor for. */
+export function generatedAmounts(scale: TokenScale): (number | undefined)[] {
+  const { base, rule } = scale;
+  return scale.tokens.map((_, i) => {
+    switch (rule.kind) {
+      case 'factors': {
+        const factor = rule.factors[i];
+        return factor === undefined ? undefined : base * factor;
+      }
+      case 'ratio':
+        return base * rule.ratio ** i;
+      case 'step':
+        return base + rule.step * i;
+    }
+  });
+}
+
 /** A fitted multiplier, ratio or step, kept to the places a number field shows, so a refit regenerates the steps it
  *  was fitted to. */
-export const roundFit = (n: number) => Number(n.toFixed(NUMBER_FORMAT.maximumFractionDigits));
+export const roundFit = (n: number) => (Number.isFinite(n) ? Number(SHOWN.format(n)) : n);
 
 /**
  * The same scale under another rule, fitted to the amounts its steps have now.
@@ -163,10 +183,11 @@ export function inferTokenType(value: string): string {
   return 'string';
 }
 
-/** A number and its unit, or null for a value that is not one. */
+/** A number and its unit, or null for a value that is not one, or whose number is too large to hold. */
 export function splitUnit(value: string): { amount: number; unit: string } | null {
   const match = new RegExp(`^(${AMOUNT})([a-z%]*)$`, 'i').exec(value.trim());
-  return match ? { amount: Number(match[1]), unit: match[2] ?? '' } : null;
+  const amount = Number(match?.[1]);
+  return match && Number.isFinite(amount) ? { amount, unit: match[2] ?? '' } : null;
 }
 
 /** The four control points of a `cubic-bezier()`, or null for any other easing. */

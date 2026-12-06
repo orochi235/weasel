@@ -3805,6 +3805,17 @@ Calls the lanes made without a ruling:
   has, or to as many as move its smallest step by a third of itself, whichever is finer, capped at four; so
   `1rem 2rem 4rem` steps by 0.1rem and `3px 5px 14px` by 1px. Taking the resolution from the unit was the
   alternative.
+
+## Scour fix 239 (2026-12-05): TokenPanel
+
+- 2026-12-05 (the fixer's call, scour fix 239): canceling a factor drag on a `TokenPanel` scale puts back the steps
+  the drag wrote and the generator's own steps, not every step it saw: an ordinary step the drag never wrote keeps any
+  change the host made to it mid-drag. A factor drag that lands back on the factors it began from puts them back the
+  same way. Putting back every step, as the ruling's direction read, was the alternative.
+- 2026-12-05 (the fixer's call, scour fix 239): a `TokenPanel` scale starts a gesture on a press only while no other
+  pointer holds one, told apart by pointer id, since `isPrimaryPress` counts any finger as primary. Its held track lets
+  go on that pointer's release alone.
+
 ## Audit round forty-nine (2026-11-20): geom, part one
 
 - 2026-11-20 (the fixer's call): in a length table, a subpath a drawing command opens after `Z` with no `M` has no
