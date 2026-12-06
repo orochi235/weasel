@@ -34,8 +34,23 @@ function strokeTo(stroke: unknown, base: unknown, k: number): unknown {
   return { ...(stroke as Stroke), paint: opacityTo(stroke.paint, (base as Stroke | undefined)?.paint, k) };
 }
 
-/** `data` with its paints at `fill` and `stroke` times what they are unfaded. */
-function faded(data: Data, unfaded: Data, fill: number, stroke: number): Data {
+/** A fade's strengths: on fill, on stroke, and on the whole element, which a paint opacity does not reach. */
+type Strength = [fill: number, stroke: number, whole: number];
+
+/** `runs` with each run's paints at `fill` and `stroke` times the opacity its counterpart in `unfaded` has. */
+function fadedRuns(runs: readonly StyledRun[], unfaded: readonly StyledRun[] | undefined, fill: number, stroke: number): StyledRun[] {
+  return runs.map((r, i) => {
+    const base = unfaded?.[i];
+    return {
+      ...r,
+      ...(r.fill?.paint ? { fill: { ...r.fill, paint: opacityTo(r.fill.paint, base?.fill?.paint, fill) } } : {}),
+      ...(r.stroke ? { stroke: strokeTo(r.stroke, base?.stroke, stroke) as Stroke } : {}),
+    };
+  });
+}
+
+/** `data` with its paints at `fill` and `stroke` times what they are unfaded, and an image at `whole`. */
+function faded(data: Data, unfaded: Data, [fill, stroke, whole]: Strength): Data {
   const out: Data = { ...data };
   if (isPaintHolder(data.fill) && 'paint' in data.fill) {
     out.fill = { ...data.fill, paint: opacityTo(data.fill.paint, (unfaded.fill as { paint?: Paint } | undefined)?.paint, fill) } as Data['fill'];
@@ -43,14 +58,8 @@ function faded(data: Data, unfaded: Data, fill: number, stroke: number): Data {
     out.fill = mapFillPaint(unfaded.fill as never, (p: Paint) => ({ ...p, opacity: (p.opacity ?? 1) * fill })) as Data['fill'];
   }
   if (data.stroke !== undefined) out.stroke = strokeTo(data.stroke, unfaded.stroke, stroke) as Data['stroke'];
-  if (Array.isArray(unfaded.runs)) {
-    out.runs = (unfaded.runs as StyledRun[]).map((r) => ({
-      ...r,
-      ...(r.fill ? { fill: mapFillPaint(r.fill, (p) => ({ ...p, opacity: (p.opacity ?? 1) * fill })) } : {}),
-      ...(r.stroke ? { stroke: strokeTo(r.stroke, r.stroke, stroke) as Stroke } : {}),
-    }));
-  }
-  if (isPaintHolder(data.image)) out.image = { ...(data.image as object), opacity: fill } as Data['image'];
+  if (Array.isArray(data.runs)) out.runs = fadedRuns(data.runs as StyledRun[], unfaded.runs as StyledRun[] | undefined, fill, stroke);
+  if (isPaintHolder(data.image)) out.image = { ...(data.image as object), opacity: whole } as Data['image'];
   return out;
 }
 
@@ -77,7 +86,7 @@ export function createFadeTargets(
     ...(leaf.own.stroke ? [[`${leaf.own.stroke.id}.stroke-opacity`, 'stroke'] as [string, 'stroke']] : []),
   ];
 
-  const lensOf = (leaf: FadedLeaf): DataLens<Data, [number, number]> => {
+  const lensOf = (leaf: FadedLeaf): DataLens<Data, Strength> => {
     const unfaded = leaf.fade.unfaded as Data;
     // A paint opacity a clip moves is taken back out of the unfaded paint, which carries it. Where
     // it is 0, nothing of the color's own alpha survived, and the color is taken as opaque.
@@ -87,20 +96,22 @@ export function createFadeTargets(
         : { ...holder, paint: { ...holder.paint, opacity: own > 0 ? (holder.paint.opacity ?? 1) / own : 1 } };
     base.fill = without(unfaded.fill, leaf.own.fill?.value) as Data['fill'];
     base.stroke = without(unfaded.stroke, leaf.own.stroke?.value) as Data['stroke'];
-    return { key: 'svg:fade', get: () => [1, 1], with: (data, [f, s]) => faded(data, base, f, s) };
+    return { key: 'svg:fade', get: () => [1, 1, 1], with: (data, strength) => faded(data, base, strength) };
   };
   const lenses = new Map(leaves.map((l) => [l, lensOf(l)]));
 
-  /** `leaf`'s fill and stroke strength with each factor read by `factor`: committed data never takes a shown one. */
-  const strengthOf = (leaf: FadedLeaf, factor: (key: string) => number): [number, number] => {
+  /** `leaf`'s strengths with each factor read by `factor`: committed data never takes a shown one. */
+  const strengthOf = (leaf: FadedLeaf, factor: (key: string) => number): Strength => {
     let fill = leaf.fade.rest;
     let stroke = leaf.fade.rest;
+    let whole = leaf.fade.rest;
     for (const [key, reach] of keysOf(leaf)) {
       const k = factor(key);
       if (reach !== 'stroke') fill *= k;
       if (reach !== 'fill') stroke *= k;
+      if (reach === 'both') whole *= k;
     }
-    return [fill, stroke];
+    return [fill, stroke, whole];
   };
 
   return (key) => {
