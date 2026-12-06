@@ -20,4 +20,16 @@ describe("one pass of a SMIL animation's values", () => {
     const { tracks } = read('<rect id="r" width="1" height="1"/><animate href="#r" attributeName="x" values="0;10;100" calcMode="paced" keyTimes="0;0.5;1" dur="1s" fill="freeze"/>');
     expect(keys(tracks[0])).toEqual([[0, 0], [100, 10], [1000, 100]]);
   });
+
+  it('leaves out, warned, keyTimes that do not start at 0, rise, and end at 1 where the values interpolate', () => {
+    const { tracks, warnings } = read(
+      '<rect id="r" width="1" height="1"/>'
+      + '<set id="a" href="#r" attributeName="display" to="none" dur="1s"/>'
+      + '<animate id="b" href="#r" attributeName="display" values="inline;none" keyTimes="0.2;0.5" calcMode="discrete" dur="1s" end="0.1s"/>'
+      + '<animate id="c" href="#r" attributeName="x" values="0;5;10" keyTimes="0;0.6;0.4" dur="1s"/>'
+      + '<animate id="d" href="#r" attributeName="x" values="0;10" keyTimes="0;0.5" dur="1s"/>',
+    );
+    expect(tracks.map((t) => t.label)).toEqual(['#a']);
+    expect(warnings.filter((w) => w.includes('keyTimes'))).toEqual(['#b', '#c', '#d'].map((id) => `${id} has keyTimes that do not run from 0 in order, to 1 where its values interpolate; it is not imported`));
+  });
 });
