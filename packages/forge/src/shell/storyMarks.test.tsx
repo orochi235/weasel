@@ -98,16 +98,17 @@ describe('captureHost', () => {
     expect(doc.getElementsByTagName('foreignObject')).toHaveLength(1);
   });
 
-  it('pictures the whole scrolled content, sizing the copy of the host to it', () => {
+  it("pictures the whole scrolled content, spilling from a copy of the host at the host's own size", () => {
     const host = scrolled(320, 200, { width: 320, height: 900, top: 150 });
     document.body.append(host);
     cleanups.push(() => host.remove());
     const doc = parse(captureHost(host).markup);
     expect(doc.documentElement.getAttribute('height')).toBe('900');
     expect(doc.documentElement.getAttribute('viewBox')).toBe('0 0 320 900');
-    expect(doc.getElementsByTagName('style')[0]?.textContent).toContain(
-      '[data-fg-capture] > .fg-story{width:320px;height:900px}',
-    );
+    // The host is the size container a story's `100cqb` reads, so its copy keeps the host's size for cells to lay out as live.
+    const css = doc.getElementsByTagName('style')[0]?.textContent ?? '';
+    expect(css).toContain('[data-fg-capture] > .fg-story{width:320px;height:200px;contain:none;overflow:visible}');
+    expect(css).toContain('[data-fg-capture] > .fg-story > .fg-story__scroll{overflow:visible}');
   });
 
   it('pictures a host still pending its first paint, which would otherwise draw at opacity 0', () => {

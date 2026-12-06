@@ -37,14 +37,15 @@ export function storyBox(host: HTMLElement | null): StoryBox {
 
 /**
  * A story host's whole content as an SVG picture, however far it scrolls: its DOM inside a `<foreignObject>`, with
- * the document's stylesheets beside it, and the host's copy sized to the content so its scroller shows all of it.
+ * the document's stylesheets beside it, and the host's copy at the host's size with its content spilling out unscrolled.
  *
  * The capture root is a `<div>`, so nothing a rule hangs off `:root`, `html` or `body` reaches the story — hence the
  * custom properties, as they resolve on the host, restated on the root: theme tokens travel by them.
  */
 export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: 'svg' }> {
   const doc = host.ownerDocument;
-  const { width: w, height: h } = storyBox(host).content;
+  const { content, shown } = storyBox(host);
+  const { width: w, height: h } = content;
   const root = doc.createElement('div');
   root.setAttribute('data-fg-capture', '');
   const tokens = scanCssVars(doc, undefined, host)
@@ -56,7 +57,10 @@ export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: '
     liveCss(documentCss(doc)),
     LIVE_STATE_CSS,
     `[data-fg-capture]{${tokens}}`,
-    `[data-fg-capture] > .fg-story{width:${w}px;height:${h}px}`,
+    // The host is the size container cells sized in `cqb` read: its copy keeps the host's size and lets the content
+    // spill, so the cells lay out as they do live, at the offsets the marks were placed at.
+    `[data-fg-capture] > .fg-story{width:${shown.width}px;height:${shown.height}px;contain:none;overflow:visible}`,
+    '[data-fg-capture] > .fg-story > .fg-story__scroll{overflow:visible}',
   ].join('\n');
   const copy = host.cloneNode(true) as HTMLElement;
   // Pending only hides the host from view until its fonts have painted; a still picture has no jump to hide.
