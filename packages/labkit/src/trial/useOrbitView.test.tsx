@@ -8,7 +8,7 @@ import { act, waitFor } from '@testing-library/react';
 import { createCamera } from '@weasel-js/kernel3d';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
-import { useContext, useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import {
   afterEach,
   beforeAll,
@@ -38,12 +38,26 @@ class FakeGl {
   disable(_cap: number): void {}
 }
 
-/** jsdom has no WebGPU either: a device and a canvas context with only the calls the watch reads. */
+/** jsdom has no WebGPU either: a device, a canvas context, and a render pass with only the calls the
+ *  watch reads. */
 type DepthStencil = {
   format: string;
   depthCompare?: string;
   depthWriteEnabled?: boolean;
 };
+class FakeGpuTexture {
+  createView(): object {
+    return {};
+  }
+}
+class FakeGpuPass {
+  setPipeline(_pipeline: object): void {}
+}
+class FakeGpuEncoder {
+  beginRenderPass(_descriptor: object): FakeGpuPass {
+    return new FakeGpuPass();
+  }
+}
 class FakeGpuDevice {
   createRenderPipeline(_descriptor: { depthStencil?: DepthStencil }): object {
     return {};
@@ -51,10 +65,16 @@ class FakeGpuDevice {
   createRenderPipelineAsync(_descriptor: { depthStencil?: DepthStencil }): Promise<object> {
     return Promise.resolve({});
   }
+  createCommandEncoder(): FakeGpuEncoder {
+    return new FakeGpuEncoder();
+  }
 }
 class FakeGpuContext {
   constructor(readonly canvas: HTMLCanvasElement) {}
   configure(_config: { device: FakeGpuDevice }): void {}
+  getCurrentTexture(): FakeGpuTexture {
+    return new FakeGpuTexture();
+  }
 }
 
 beforeAll(() => {
@@ -62,6 +82,9 @@ beforeAll(() => {
     WebGL2RenderingContext: FakeGl,
     GPUDevice: FakeGpuDevice,
     GPUCanvasContext: FakeGpuContext,
+    GPUTexture: FakeGpuTexture,
+    GPUCommandEncoder: FakeGpuEncoder,
+    GPURenderPassEncoder: FakeGpuPass,
   });
   const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
   proto.setPointerCapture = vi.fn();
@@ -183,6 +206,22 @@ describe('useOrbitView', () => {
     expect(badge()).not.toBeNull();
   });
 
+  it('takes the title bar mark down once the only 3D view unmounts', async () => {
+    let show3d = (_on: boolean): void => {};
+    function Switching() {
+      const [on, setOn] = useState(true);
+      show3d = setOn;
+      return on ? <Scene3d /> : null;
+    }
+    await mount(solid('Switching', undefined, <Switching />));
+    expect(badge()).not.toBeNull();
+    await act(async () => show3d(false));
+    expect(badge()).toBeNull();
+    await act(async () => show3d(true));
+    expect(badge()).not.toBeNull();
+    expect(cameraWarnings()).toHaveLength(1);
+  });
+
   it('is inert outside a trial', async () => {
     await renderSettled(<Scene3d />);
     expect(seen.view?.camera).toBeNull();
@@ -273,8 +312,8 @@ describe('raw WebGL in a trial', () => {
   });
 });
 
-/** A hand-written WebGPU view. `pipelineFirst` builds the pipeline before configuring the canvas, so the
- *  watch has to tie them together in either order. */
+/** A hand-written WebGPU view drawing one frame. `pipelineFirst` builds the pipeline before configuring
+ *  the canvas, so the watch has to tie them together in either order. */
 function RawGpu({
   depthStencil,
   pipelineFirst = false,
@@ -290,11 +329,18 @@ function RawGpu({
     const ctx = new FakeGpuContext(ref.current as HTMLCanvasElement);
     const build = () =>
       async
-        ? void device.createRenderPipelineAsync({ depthStencil })
-        : device.createRenderPipeline({ depthStencil });
-    if (pipelineFirst) build();
+        ? device.createRenderPipelineAsync({ depthStencil })
+        : Promise.resolve(device.createRenderPipeline({ depthStencil }));
+    const draw = (pipeline: object) => {
+      const pass = device.createCommandEncoder().beginRenderPass({
+        colorAttachments: [{ view: ctx.getCurrentTexture().createView() }],
+        ...(depthStencil ? { depthStencilAttachment: { view: {} } } : {}),
+      });
+      pass.setPipeline(pipeline);
+    };
+    const built = pipelineFirst ? build() : null;
     ctx.configure({ device });
-    if (!pipelineFirst) build();
+    void (built ?? build()).then(draw);
   }, [depthStencil, pipelineFirst, async]);
   return <canvas ref={ref} />;
 }

@@ -32,8 +32,8 @@ export interface TrialSnapshotOptions {
   /** That history as the trial last rendered it, which the trial saves and restores. Absent
    *  where this trial does not hold it. */
   mounted?: TrialHistorySource | null;
-  /** Called when an entry this records is undone. */
-  onUndone: () => void;
+  /** Called when an entry this records is undone, and when the trial starts its undo afresh. */
+  onEnd: () => void;
 }
 
 /** Records the trial for undo on an event its instrument snapshots on: its
@@ -50,7 +50,7 @@ export function useTrialSnapshot({
   instrument,
   ownHistory,
   mounted = null,
-  onUndone,
+  onEnd,
 }: TrialSnapshotOptions): {
   snapshot: TrialSnapshot;
   stored: () => TrialRecord | undefined;
@@ -60,7 +60,7 @@ export function useTrialSnapshot({
   const undoCap = undoCapability(instrument);
   const undoEvents = useMemo(() => new Set(undoCap?.snapshotOn ?? DEFAULT_SNAPSHOT_ON), [undoCap]);
   const maxDepth = undoCap?.maxDepth ?? 50;
-  const undone = useLatest(onUndone);
+  const ended = useLatest(onEnd);
   // Bumped when the trial starts its undo afresh: an entry recorded before then writes nothing.
   const restarts = useRef(0);
   useEffect(
@@ -68,8 +68,9 @@ export function useTrialSnapshot({
       onTrialRestart(store, trialId, () => {
         restarts.current += 1;
         ownHistory()?.clear?.();
+        ended.current();
       }),
-    [store, trialId, ownHistory],
+    [store, trialId, ownHistory, ended],
   );
 
   // Read from the store, not the render: a caller may write several times
@@ -88,14 +89,14 @@ export function useTrialSnapshot({
         {
           ...entry,
           invert: () => {
-            undone.current();
+            ended.current();
             return entry.invert();
           },
         },
         () => restarts.current === at,
       );
     },
-    [undone],
+    [ended],
   );
 
   const rebuild = useCallback<RebuildTrialOp>(

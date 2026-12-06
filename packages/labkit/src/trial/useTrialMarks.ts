@@ -75,21 +75,27 @@ export function useTrialMarks({
       selection: () => capRef.current?.selection,
     });
 
-  const ownsStorage = annotationsCap?.storage !== undefined;
+  const owner = annotationsCap?.storage;
+  const ownsStorage = owner !== undefined;
   // Seeded from wherever the marks were kept: the instrument's own store if it
-  // declared one, else this trial's slot, which `from` remembers.
+  // declared one, else this trial's slot, which `from` remembers. `owner` is that store.
   const [held, setHeld] = useState(() => ({
     store: build(ownsStorage ? keptMarks : record.annotations),
     from: record.annotations,
+    owner,
   }));
   const saved = useRef<unknown>(undefined);
   let annotations = held.store;
-  if (!ownsStorage && record.annotations !== held.from) {
+  if (owner !== held.owner) {
+    // The instrument moved its marks to other storage under the live trial: open that storage's.
+    annotations = build(ownsStorage ? keptMarks : record.annotations);
+    setHeld({ store: annotations, from: record.annotations, owner });
+  } else if (!ownsStorage && record.annotations !== held.from) {
     // A write that changed no mark keeps the store, and its undo history with it.
     const own =
       record.annotations === saved.current || sameMarks(record.annotations, annotations.toJSON());
     if (!own) annotations = build(record.annotations);
-    setHeld({ store: annotations, from: record.annotations });
+    setHeld({ store: annotations, from: record.annotations, owner });
   }
 
   // Chrome reads the store while it renders — a mark list, the export menu,
@@ -131,7 +137,7 @@ export function useTrialMarks({
     const doc = withoutMarkHistory(annotations.toJSON());
     if (annotationsCap?.storage) annotationsCap.storage.save(doc as never);
     else keep(doc);
-    setHeld({ store: build(doc), from: ownsStorage ? record.annotations : doc });
+    setHeld({ store: build(doc), from: ownsStorage ? record.annotations : doc, owner });
   });
   useEffect(
     () => onTrialRestart(lab, record.id, () => restart.current()),
@@ -167,20 +173,21 @@ function useSavedMarks(
   annotationsCap: AnnotationsCapability | undefined,
   keep: (doc: unknown) => void,
 ): void {
-  const saveCap = annotationsCap?.storage;
-  const saveRef = useLatest((doc: unknown): void => {
-    if (saveCap) saveCap.save(doc as never);
-    else keep(doc);
-  });
+  const keepRef = useLatest(keep);
   const held = useLatest(annotations);
+  const owner = useLatest(annotationsCap?.storage);
   useEffect(() => {
     if (!annotationsCap) return;
+    // Where the marks were kept as they were edited, which their save goes to even once other storage replaces it.
+    const storage = annotationsCap.storage;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let dirty = false;
     const flush = (): void => {
       if (!dirty) return;
       dirty = false;
-      saveRef.current(annotations.toJSON());
+      const doc = annotations.toJSON();
+      if (storage) storage.save(doc as never);
+      else keepRef.current(doc);
     };
     // Captured, so it runs ahead of the lab storage's own flush on the same event.
     const stopLeave = onLeave(
@@ -203,9 +210,10 @@ function useSavedMarks(
       off();
       stopLeave();
       if (timer) clearTimeout(timer);
-      // A store the record's marks replaced lost to that write, unsaved marks and all.
+      // A store the record's marks replaced lost to that write, unsaved marks and all; one replaced because its
+      // marks moved to other storage still saves to its own.
       // eslint-disable-next-line react-hooks/exhaustive-deps -- read at cleanup on purpose: by then it is the store that took this one's place
-      if (held.current === annotations) flush();
+      if (held.current === annotations || owner.current !== storage) flush();
     };
-  }, [annotations, annotationsCap, saveRef, held]);
+  }, [annotations, annotationsCap, keepRef, held, owner]);
 }

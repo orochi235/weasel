@@ -49,4 +49,24 @@ describe('watch3d', () => {
     expect(late).not.toHaveBeenCalled();
     error.mockRestore();
   });
+
+  it('reports a renderer whose canvas joins the trial after its host connected outside one', () => {
+    vi.useFakeTimers();
+    install3dWatch();
+    const found = vi.fn();
+    watch3d('t3', found);
+    const outside = document.createElement('div');
+    const canvas = document.createElement('canvas');
+    outside.append(canvas);
+    document.body.append(outside);
+    const hook = (globalThis as { __THREE_DEVTOOLS__?: EventTarget }).__THREE_DEVTOOLS__;
+    hook?.dispatchEvent(new CustomEvent('observe', { detail: { domElement: canvas } }));
+    vi.advanceTimersByTime(20);
+    const trial = document.createElement('div');
+    trial.setAttribute('data-trial-id', 't3');
+    document.body.append(trial);
+    trial.append(outside);
+    vi.runAllTimers();
+    expect(found).toHaveBeenCalledWith('a three.js renderer');
+  });
 });

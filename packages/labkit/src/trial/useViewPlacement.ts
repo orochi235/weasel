@@ -16,7 +16,7 @@ function sizedInitialView(instrument: Instrument, size: ViewportSize): unknown {
 const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
 
 /** Whether `view` is still where `placed` put it — either view shape, an
- *  orbit read inside `limits`. */
+ *  orbit read inside `limits`, its lens included. */
 function sitsAt(view: unknown, placed: unknown, limits?: Partial<OrbitLimits>): boolean {
   const a2 = as2DView(view);
   const b2 = as2DView(placed);
@@ -32,7 +32,11 @@ function sitsAt(view: unknown, placed: unknown, limits?: Partial<OrbitLimits>): 
       near(a3.distance, b3.distance) &&
       near(a3.target.x, b3.target.x) &&
       near(a3.target.y, b3.target.y) &&
-      near(a3.target.z, b3.target.z)
+      near(a3.target.z, b3.target.z) &&
+      near(a3.fov, b3.fov) &&
+      near(a3.near, b3.near) &&
+      near(a3.far, b3.far) &&
+      a3.depth === b3.depth
     );
   }
   return false;
@@ -63,9 +67,9 @@ export interface ViewPlacement {
 /**
  * Places a trial's view where its instrument's `initialView` needs the
  * viewport's size: on the first measurement while the view is `null` — the
- * unplaced marker, which reset writes too — and again on entering
- * presentation, for the presented box. Leaving gives the tile back the view it
- * had. A view still sitting where the last measurement would have placed it is
+ * unplaced marker — at once when reset writes that marker after one, and
+ * again on entering presentation, for the presented box. Leaving gives the
+ * tile back the view it had. A view still sitting where the last measurement would have placed it is
  * placed again when the viewport changes size; one that has been moved keeps
  * where it is.
  */
@@ -101,6 +105,15 @@ export function useViewPlacement({
   }, [presented, latest, viewport]);
 
   const measured = useRef<ViewportSize | null>(null);
+
+  // A view reset to the unplaced marker is placed at once in a viewport already measured, which reports
+  // again only when its size changes.
+  useLayoutEffect(() => {
+    const size = measured.current;
+    if (view != null || !size) return;
+    const placed = sizedInitialView(latest.current.instrument, size);
+    if (placed) latest.current.setView(placed);
+  }, [view, latest]);
 
   return {
     place: (size) => {

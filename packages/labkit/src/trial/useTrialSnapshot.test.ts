@@ -22,7 +22,7 @@ describe('useTrialSnapshot', () => {
         trialId: 't',
         instrument: counter,
         ownHistory: () => null,
-        onUndone: () => undefined,
+        onEnd: () => undefined,
       }),
     );
     act(() => {

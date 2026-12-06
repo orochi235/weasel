@@ -177,13 +177,21 @@ describe('raw WebGL in a trial with no `orbit`', () => {
 });
 
 /** The slice of WebGPU this suite calls; the repo carries no WebGPU types. */
+type GpuPass = { setPipeline(p: unknown): void; draw(n: number): void; end(): void };
 type GpuDevice = {
   createShaderModule(d: { code: string }): unknown;
   createRenderPipeline(d: object): unknown;
+  createTexture(d: object): { createView(): unknown };
+  createCommandEncoder(): { beginRenderPass(d: object): GpuPass; finish(): unknown };
+  queue: { submit(buffers: unknown[]): void };
 };
 type Gpu = {
   requestAdapter(): Promise<{ requestDevice(): Promise<GpuDevice> } | null>;
   getPreferredCanvasFormat(): string;
+};
+type GpuCanvasContext = {
+  configure(c: object): void;
+  getCurrentTexture(): { createView(): unknown };
 };
 
 const SHADER = `
@@ -192,7 +200,7 @@ const SHADER = `
 
 const DEPTH = { format: 'depth24plus', depthCompare: 'less', depthWriteEnabled: true };
 
-/** A hand-written WebGPU view on a real device, building one pipeline with or without a depth test. */
+/** A hand-written WebGPU view on a real device, drawing one frame with or without a depth test. */
 function RawGpu({ depth, gpu }: { depth: boolean; gpu: Gpu }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
@@ -201,15 +209,40 @@ function RawGpu({ depth, gpu }: { depth: boolean; gpu: Gpu }) {
       const canvas = ref.current;
       if (!device || !canvas) return;
       const format = gpu.getPreferredCanvasFormat();
-      const ctx = canvas.getContext('webgpu') as { configure(c: object): void } | null;
-      ctx?.configure({ device, format });
+      const ctx = canvas.getContext('webgpu') as GpuCanvasContext | null;
+      if (!ctx) return;
+      ctx.configure({ device, format });
       const module = device.createShaderModule({ code: SHADER });
-      device.createRenderPipeline({
+      const pipeline = device.createRenderPipeline({
         layout: 'auto',
         vertex: { module, entryPoint: 'vs' },
         fragment: { module, entryPoint: 'fs', targets: [{ format }] },
+        primitive: { topology: 'point-list' },
         ...(depth ? { depthStencil: DEPTH } : {}),
       });
+      const encoder = device.createCommandEncoder();
+      const depthTexture = depth
+        ? device.createTexture({ size: [120, 80], format: DEPTH.format, usage: 0x10 })
+        : null;
+      const pass = encoder.beginRenderPass({
+        colorAttachments: [
+          { view: ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store' },
+        ],
+        ...(depthTexture
+          ? {
+              depthStencilAttachment: {
+                view: depthTexture.createView(),
+                depthClearValue: 1,
+                depthLoadOp: 'clear',
+                depthStoreOp: 'store',
+              },
+            }
+          : {}),
+      });
+      pass.setPipeline(pipeline);
+      pass.draw(1);
+      pass.end();
+      device.queue.submit([encoder.finish()]);
     })();
   }, [depth, gpu]);
   return <canvas ref={ref} width={120} height={80} />;
@@ -227,7 +260,7 @@ describe.skipIf(!gpu || !adapter)('raw WebGPU in a trial with no `orbit`', () =>
       render: () => <RawGpu depth={depth} gpu={gpu as Gpu} />,
     }) as Instrument;
 
-  it('warns once it builds a depth-tested pipeline, and marks the title bar', async () => {
+  it('warns once it draws with a depth-tested pipeline, and marks the title bar', async () => {
     const instrument = gpuLab(true);
     mount(instrument);
     await waitFor(() => expect(cameraWarnings()).toHaveLength(1));

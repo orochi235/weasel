@@ -1,31 +1,33 @@
 import { isDev } from '@weasel-js/react';
-import { after, createKeyedEmitter } from '@weasel-js/registry';
+import { after, createKeyedEmitter, getOwn, setOwn } from '@weasel-js/registry';
 
 type Hook = EventTarget;
 type Global = { __THREE_DEVTOOLS__?: Hook; [ctor: string]: unknown };
 
 const byTrial = createKeyedEmitter<string, [how: string]>();
 
-/** How long a renderer's canvas has to join the DOM, for one created by three
- *  and appended after the constructor returns. */
+/** How long a renderer's canvas has to join a trial, for one created by three and appended after the
+ *  constructor returns, or built into a host that joins the trial later. */
 const RETRIES_MS = [0, 50, 250, 1000];
 
-/** Reports `canvas` to its trial, waiting for it to join the DOM; `done` hears whether it found one. */
+/** Reports `canvas` to its trial, waiting for it to join one; `done` hears whether it found one. */
 function findTrial(
   canvas: Element,
   how: string,
   attempt = 0,
   done?: (found: boolean) => void,
 ): void {
-  if (!canvas.isConnected) {
-    const wait = RETRIES_MS[attempt + 1];
-    if (wait !== undefined) after(wait, () => findTrial(canvas, how, attempt + 1, done));
-    else done?.(false);
+  const id = canvas.isConnected
+    ? canvas.closest('[data-trial-id]')?.getAttribute('data-trial-id')
+    : null;
+  if (id) {
+    byTrial.emit(id, how);
+    done?.(true);
     return;
   }
-  const id = canvas.closest('[data-trial-id]')?.getAttribute('data-trial-id');
-  if (id) byTrial.emit(id, how);
-  done?.(!!id);
+  const wait = RETRIES_MS[attempt + 1];
+  if (wait !== undefined) after(wait, () => findTrial(canvas, how, attempt + 1, done));
+  else done?.(false);
 }
 
 /** Duck-typed: the canvas may come from another realm than this module, or be an `OffscreenCanvas`. */
@@ -110,7 +112,9 @@ type DepthStencil = {
   depthCompare?: string;
   depthWriteEnabled?: boolean;
 };
-type Pipeline = (this: object, descriptor?: { depthStencil?: DepthStencil }) => unknown;
+type Method = (this: object, ...args: never[]) => unknown;
+type Attachment = { view?: unknown; resolveTarget?: unknown } | null | undefined;
+type PassDescriptor = { colorAttachments?: Iterable<Attachment>; depthStencilAttachment?: unknown };
 
 /** A stencil-only format, or a depth test that always passes and writes nothing, is no depth testing. */
 const testsDepth = (ds: DepthStencil | undefined): boolean =>
@@ -118,65 +122,129 @@ const testsDepth = (ds: DepthStencil | undefined): boolean =>
   (ds.depthWriteEnabled === true || (ds.depthCompare ?? 'always') !== 'always');
 
 let gpuInstalled = false;
-/** Canvases configured with each device before it built a depth-tested pipeline, held weakly so a
- *  long-lived device keeps no closed trial's canvas; and the devices that have built one. */
-const gpuCanvases = new WeakMap<object, Set<WeakRef<Element>>>();
-const gpuDepth = new WeakSet<object>();
+/** The canvas behind each texture a canvas context handed out, and behind each view of one. */
+const gpuCanvasOf = new WeakMap<object, Element>();
+/** Render pipelines that test depth, each once built: an async one once it resolves. */
+const gpuDepthPipelines = new WeakSet<object>();
+/** The canvases each render pass with a depth attachment draws into. */
+const gpuPassCanvases = new WeakMap<object, Element[]>();
 
-const gpuFound = (canvas: Element): void => depthFound(canvas, 'WebGPU with depth testing');
+const isObject = (value: unknown): value is object =>
+  (typeof value === 'object' || typeof value === 'function') && value !== null;
+
+/** Replaces method `name` of `ctor`'s prototype with what `wrap` makes of it, where both exist. */
+function wrapMethod(ctor: unknown, name: string, wrap: (original: Method) => Method): void {
+  const proto = (ctor as { prototype?: Record<string, unknown> } | undefined)?.prototype;
+  const original = getOwn(proto, name);
+  if (proto && typeof original === 'function') setOwn(proto, name, wrap(original as Method));
+}
+
+/** Ties each texture a canvas context hands out, and each view of it, to its canvas. */
+function wrapGpuTextures(g: Global): void {
+  wrapMethod(
+    g.GPUCanvasContext,
+    'getCurrentTexture',
+    (get) =>
+      function (this: { canvas?: unknown }) {
+        const texture = get.call(this);
+        if (isObject(texture) && isElement(this.canvas)) gpuCanvasOf.set(texture, this.canvas);
+        return texture;
+      },
+  );
+  wrapMethod(
+    g.GPUTexture,
+    'createView',
+    (create) =>
+      function (this: object, ...args: never[]) {
+        const view = create.apply(this, args);
+        const canvas = gpuCanvasOf.get(this);
+        if (canvas && isObject(view)) gpuCanvasOf.set(view, canvas);
+        return view;
+      },
+  );
+}
+
+const depthDescribed = (descriptor: unknown): boolean =>
+  testsDepth((descriptor as { depthStencil?: DepthStencil } | undefined)?.depthStencil);
+
+/** Records the render pipelines that test depth; one built asynchronously counts only once it builds. */
+function wrapGpuPipelines(g: Global): void {
+  wrapMethod(
+    g.GPUDevice,
+    'createRenderPipeline',
+    (create) =>
+      function (this: object, descriptor: never) {
+        const pipeline = create.call(this, descriptor);
+        if (depthDescribed(descriptor) && isObject(pipeline)) gpuDepthPipelines.add(pipeline);
+        return pipeline;
+      },
+  );
+  wrapMethod(
+    g.GPUDevice,
+    'createRenderPipelineAsync',
+    (create) =>
+      function (this: object, descriptor: never) {
+        const made = create.call(this, descriptor);
+        const pending = made as PromiseLike<unknown> | undefined;
+        if (!depthDescribed(descriptor) || typeof pending?.then !== 'function') return made;
+        return pending.then((pipeline) => {
+          if (isObject(pipeline)) gpuDepthPipelines.add(pipeline);
+          return pipeline;
+        });
+      },
+  );
+}
+
+/** The canvases behind a render pass's color attachments, when it has a depth attachment. */
+function passCanvases(descriptor: PassDescriptor | undefined): Element[] {
+  const canvases: Element[] = [];
+  if (!descriptor?.depthStencilAttachment || !descriptor.colorAttachments) return canvases;
+  for (const attachment of descriptor.colorAttachments) {
+    for (const target of [attachment?.view, attachment?.resolveTarget]) {
+      const canvas = isObject(target) ? gpuCanvasOf.get(target) : undefined;
+      if (canvas) canvases.push(canvas);
+    }
+  }
+  return canvases;
+}
 
 /**
  * The WebGPU counterpart of {@link installDepthWatch}. A pipeline belongs to a
- * device rather than a canvas, so a canvas counts once the device it is
- * configured with builds a render pipeline that tests depth, in either order.
- * Wraps `GPUCanvasContext.configure` and `GPUDevice.createRenderPipeline[Async]`.
+ * device rather than a canvas, so a canvas counts once a render pass drawing
+ * into it, with a depth attachment, sets a pipeline that tests depth. Wraps
+ * `GPUCanvasContext.getCurrentTexture`, `GPUTexture.createView`,
+ * `GPUDevice.createRenderPipeline[Async]`, `GPUCommandEncoder.beginRenderPass`,
+ * and `GPURenderPassEncoder.setPipeline`.
  */
 function installGpuDepthWatch(): void {
   if (gpuInstalled) return;
   gpuInstalled = true;
   const g = globalThis as Global;
-  const ctxProto = (g.GPUCanvasContext as { prototype?: Record<string, unknown> } | undefined)
-    ?.prototype;
-  const configure = ctxProto?.configure;
-  if (ctxProto && typeof configure === 'function') {
-    ctxProto.configure = function (this: { canvas?: unknown }, config?: { device?: object }) {
-      const { canvas } = this;
-      const device = config?.device;
-      if (device && isElement(canvas)) {
-        if (gpuDepth.has(device)) gpuFound(canvas);
-        else {
-          const set = gpuCanvases.get(device) ?? new Set();
-          gpuCanvases.set(device, set);
-          let held = false;
-          for (const ref of set) {
-            const el = ref.deref();
-            if (!el) set.delete(ref);
-            else if (el === canvas) held = true;
-          }
-          if (!held) set.add(new WeakRef(canvas));
+  wrapGpuTextures(g);
+  wrapGpuPipelines(g);
+  wrapMethod(
+    g.GPUCommandEncoder,
+    'beginRenderPass',
+    (begin) =>
+      function (this: object, descriptor: never) {
+        const pass = begin.call(this, descriptor);
+        const canvases = passCanvases(descriptor as PassDescriptor | undefined);
+        if (canvases.length > 0 && isObject(pass)) gpuPassCanvases.set(pass, canvases);
+        return pass;
+      },
+  );
+  wrapMethod(
+    g.GPURenderPassEncoder,
+    'setPipeline',
+    (set) =>
+      function (this: object, pipeline: never) {
+        const canvases = gpuPassCanvases.get(this);
+        if (canvases && isObject(pipeline) && gpuDepthPipelines.has(pipeline)) {
+          for (const canvas of canvases) depthFound(canvas, 'WebGPU with depth testing');
         }
-      }
-      return configure.call(this, config);
-    };
-  }
-  const devProto = (g.GPUDevice as { prototype?: Record<string, unknown> } | undefined)?.prototype;
-  if (!devProto) return;
-  for (const name of ['createRenderPipeline', 'createRenderPipelineAsync'] as const) {
-    const create = devProto[name];
-    if (typeof create !== 'function') continue;
-    const wrapped: Pipeline = function (this, descriptor) {
-      if (testsDepth(descriptor?.depthStencil) && !gpuDepth.has(this)) {
-        gpuDepth.add(this);
-        for (const ref of gpuCanvases.get(this) ?? []) {
-          const canvas = ref.deref();
-          if (canvas) gpuFound(canvas);
-        }
-        gpuCanvases.delete(this);
-      }
-      return (create as Pipeline).call(this, descriptor);
-    };
-    devProto[name] = wrapped;
-  }
+        return set.call(this, pipeline);
+      },
+  );
 }
 
 /** Starts watching for 3D views drawn by hand — three.js renderers, raw WebGL and raw WebGPU — in

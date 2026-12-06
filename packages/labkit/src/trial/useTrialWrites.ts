@@ -7,6 +7,7 @@ import type { LabStore } from '../state/store';
 import type { TrialConfigChangeHandler } from './trialConfigChange';
 import type { MountedTrialHistory } from './trialHistory';
 import { type ConfigWrite, useConfigWrites, useShowConfig } from './useConfigWrites';
+import { useOverWrites } from './useOverWrites';
 import { type StateWrite, useStateWrites } from './useStateWrites';
 import { type TrialSnapshot, useTrialSnapshot } from './useTrialSnapshot';
 import { useWriteGestures } from './useWriteGestures';
@@ -75,14 +76,14 @@ export function useTrialWrites({
   const ownHistory = mounted?.current ?? NO_HISTORY;
   const marksNow = useLatest(marks ?? null);
   const lastWrite = useRef<WriteGesture | null>(null);
-  // Undoing an entry ends the gesture that recorded it, on whichever history holds it.
+  // Undoing an entry ends the gesture that recorded it, on whichever history holds it, as a restart ends any.
   const { snapshot, stored } = useTrialSnapshot({
     store,
     trialId,
     instrument,
     ownHistory,
     mounted: mounted?.history ?? null,
-    onUndone: () => {
+    onEnd: () => {
       lastWrite.current = null;
     },
   });
@@ -103,6 +104,7 @@ export function useTrialWrites({
     lastWriteRef: lastWrite,
     gestures,
   });
+  const over = useOverWrites(schema);
   const { setConfig, draftConfig } = useConfigWrites({
     store,
     trialId,
@@ -113,8 +115,9 @@ export function useTrialWrites({
     ownHistory,
     lastWriteRef: lastWrite,
     gestures,
+    over,
   });
-  const showConfig = useShowConfig({ store, trialId, schema, stored });
+  const showConfig = useShowConfig({ store, trialId, schema, stored, over });
   return useMemo(
     () => ({ snapshot, setState, draftState, setConfig, draftConfig, showConfig }),
     [snapshot, setState, draftState, setConfig, draftConfig, showConfig],

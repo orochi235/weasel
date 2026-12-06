@@ -19,12 +19,15 @@ export function useKeptMarks(
   const [loaded, setLoaded] = useState<Loaded | null>(() =>
     storage && preload?.has(trialId) ? { storage, trialId, value: preload.get(trialId) } : null,
   );
+  // With no storage of its own the trial's marks live elsewhere, so what one loaded may be stale by its return.
+  if (!storage && loaded) setLoaded(null);
   const current =
     loaded && loaded.storage === storage && loaded.trialId === trialId ? loaded : null;
   useEffect(() => {
     if (!storage || current) return;
     let live = true;
-    storage.load().then(
+    // A load that throws before returning its promise fails as one that rejects.
+    new Promise<unknown>((resolve) => resolve(storage.load())).then(
       (value) => {
         if (live) setLoaded({ storage, trialId, value });
       },

@@ -18,16 +18,20 @@ export interface WriteGesture {
   at: number;
   version: string;
   start: TrialEdit | null;
+  /** The trial history's version just after the gesture's first write recorded the step `start` belongs to,
+   *  which is that step's only while the history stays at it. */
+  entry: number | null;
   open: boolean;
   /** The key its writes' steps coalesce under on the instrument's own history. */
   key: string;
 }
 
-/** `last` after a write to `path`: a settled write ends the drafts that ran there before it. */
+/** `last` after a write to `path`, which found `before`: a settled write ends the drafts that ran there before it. */
 export function settledGesture(
   last: WriteGesture | null,
+  before: WriteGesture | null,
   path: GesturePath,
   draft: boolean,
 ): WriteGesture | null {
-  return !draft && last?.open && last.path === path ? null : last;
+  return !draft && before?.open && before.path === path && last?.path === path ? null : last;
 }

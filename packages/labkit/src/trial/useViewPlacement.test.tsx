@@ -46,6 +46,14 @@ describe('a view placed by its viewport size', () => {
     expect(result.current.view).toEqual(fitStage(SIZE, WIDE));
   });
 
+  it('is placed again when reset to the unplaced marker, with no change of size', () => {
+    const { result } = place();
+    act(() => result.current.onResize(WIDE));
+    act(() => result.current.setView({ zoom: 2, pan: { x: 5, y: 6 } }));
+    act(() => result.current.setView(null));
+    expect(result.current.view).toEqual(fitStage(SIZE, WIDE));
+  });
+
   it('keeps a view someone moved', () => {
     const { result } = place();
     act(() => result.current.onResize(WIDE));
@@ -105,6 +113,14 @@ describe('an orbit placed by its viewport size', () => {
     act(() => result.current.setView({ ...(result.current.view as object), yaw: 1 }));
     act(() => result.current.onResize(NARROW));
     expect(result.current.view).toMatchObject({ distance: 8, yaw: 1 });
+  });
+
+  it('keeps a camera whose lens has been changed, though it sits where it was placed', () => {
+    const { result } = place(null, orbiting);
+    act(() => result.current.onResize(WIDE));
+    act(() => result.current.setView({ ...(result.current.view as object), fov: 0.4 }));
+    act(() => result.current.onResize(NARROW));
+    expect(result.current.view).toMatchObject({ distance: 8, fov: 0.4 });
   });
 
   it('keeps a camera dollied out past the default limits, inside its own', () => {
