@@ -500,6 +500,12 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P2) [maintainer] prefs: the store and the condition reader disagree on a `{ $by, $in }` value** (2026-12-06).
+  Guided fix 295 (prefs-schema.kinds D1, D24) made the strict call, recorded in `docs/unruled.md` under "Audit scour
+  fix 295": the condition reader takes `{ $by, $in }` as split by each stored scope's selector, except on an object,
+  map, union, or app-defined leaf with no `scopes`. The prefs store still reads that shape as split on those leaves, so
+  the two disagree there. Closes when the call is ruled and the store follows it.
+
 - **(P3) [agent] ui: clear biome's errors in CommandPalette and ActionSettings** (2026-12-06). `npx biome lint`
   reports errors predating guided fix 292 at `CommandPalette.tsx:95` (a `ul` with role `listbox`),
   `CommandPalette.registry.test.tsx`, `ActionSettings.test.tsx:90/92`, and `useActionStates.test.tsx:24`. Closes when
