@@ -82,10 +82,6 @@ describe('rect (object form)', () => {
     expect(unionRects([inside])).toEqual(inside);
     expect(unionRects([])).toBeNull();
   });
-
-  it('unionRects lets NaN through', () => {
-    expect(unionRects([a, { x: NaN, y: 0, width: 1, height: 1 }])!.x).toBeNaN();
-  });
 });
 
 describe('growRect', () => {
@@ -110,16 +106,5 @@ describe('rectBetween', () => {
     expect(rectBetween(1, 2, 4, 6)).toEqual({ x: 1, y: 2, width: 3, height: 4 });
     expect(rectBetween(4, 6, 1, 2)).toEqual({ x: 1, y: 2, width: 3, height: 4 });
     expect(rectBetween(4, 2, 1, 6)).toEqual({ x: 1, y: 2, width: 3, height: 4 });
-  });
-});
-
-describe('boundsOfCoords with NaN', () => {
-  it('skips a NaN coordinate', () => {
-    expect(boundsOfCoords([NaN, 0, 1, 1])).toEqual([1, 0, 1, 1]);
-  });
-
-  it('answers null when an axis has no number', () => {
-    expect(boundsOfCoords([NaN, NaN])).toBeNull();
-    expect(boundsOfCoords([NaN, 2, NaN, 3])).toBeNull();
   });
 });

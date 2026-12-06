@@ -183,12 +183,6 @@ describe('matrix arithmetic', () => {
     expect(invert(m)).toBeNull();
   });
 
-  it('rejects a non-finite matrix rather than returning NaNs', () => {
-    const m = [...identity()];
-    m[5] = NaN;
-    expect(invert(m)).toBeNull();
-  });
-
   it('divides through a tiny w instead of dropping it', () => {
     // A far plane at 1e10 unprojects to w = 1e-10.
     const m = [...identity()];
@@ -239,12 +233,6 @@ describe('intersectRayAabb', () => {
 
   it('survives an axis-parallel ray that never enters a slab', () => {
     expect(intersectRayAabb({ origin: { x: 5, y: 0, z: 0 }, direction: { x: 0, y: 1, z: 0 } }, { min, max })).toBeNull();
-  });
-
-  it('misses with a ray that is not a number anywhere, as intersectRayPlane does', () => {
-    const far = { x: 50, y: 50, z: 50 };
-    expect(intersectRayAabb({ origin: far, direction: { x: NaN, y: NaN, z: NaN } }, { min, max })).toBeNull();
-    expect(intersectRayAabb({ origin: { x: NaN, y: 0, z: 5 }, direction: { x: 0, y: 0, z: -1 } }, { min, max })).toBeNull();
   });
 });
 

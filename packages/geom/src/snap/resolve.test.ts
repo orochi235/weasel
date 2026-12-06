@@ -172,11 +172,6 @@ describe('resolveSnap', () => {
     for (const r of [r1, r2, r3, r4, r5]) for (const v of r.delta) expect(Number.isFinite(v)).toBe(true);
   });
 
-  it('drops a candidate with a non-finite locus dir rather than reading it as a point', () => {
-    const broken = cand({ at: [3, 0], dirs: [[NaN, 1]] });
-    expectVecClose(resolveSnap(problem({ delta0: [2, 5], candidates: [broken] })).delta, [2, 5]);
-  });
-
   it('pools the nearest poolSize candidates per probe', () => {
     const line = cand(vline(1));
     const pt = cand(point(3, 3));

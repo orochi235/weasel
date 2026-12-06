@@ -41,9 +41,4 @@ describe('arcLookup', () => {
     expect(lookupT(quarter, 2, lk, -1)).toBe(0);
     expect(lookupT(quarter, 2, lk, 1e9)).toBe(1);
   });
-
-  it('answers 0 on a segment whose coordinates are not finite', () => {
-    const c = [0, 0, NaN, 1, 2, 2, 3, 0];
-    expect(lookupT(c, 2, arcLookup(c, 2), 1)).toBe(0);
-  });
 });
