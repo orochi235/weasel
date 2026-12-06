@@ -495,6 +495,16 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] Move and rotate end a run the way resize did before scour 277** (2026-12-06, found fixing scour 277
+  `editing.actions.resize` D13, D31, and D35). Their release calls `snap.end()` unguarded before `closeRun` (D13: a
+  throwing teardown leaves the preview installed); their release resample compares only coordinates, not modifiers
+  (D31); move does not restore `ctx.current` when a frame is refused (D35), and rotate is unchecked for it. Closes when
+  move and rotate get resize's fixes, each with a test.
+
+- **(P3) [agent] Forge sends `rendered` from inside a frame callback, before the paint** (2026-12-06, found fixing
+  scour 273 `forge.shell.tree` D22): `frame/storySession.tsx` and `frame/index/startIndex.tsx`, the same timing D22
+  fixed in the shell's capture. Closes when both send it after the paint.
+
 - **(P3) [agent] `SegmentedBar` keys its segments by `String(item.value)`** (2026-12-06, found fixing scour 255
   `ui.components.part9_2` D4), so two values that stringify alike collide. That key is also `data-segment` and the key
   of its measurements, so the fix reaches past the key; ItemList and CheckboxGroup now share `elementKeyFor`
