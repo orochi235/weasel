@@ -32,7 +32,8 @@ const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
 
 function number(raw: string): number | null {
   const s = raw.trim().replace(/px$/i, '');
-  return NUMBER.test(s) ? Number(s) : null;
+  const n = NUMBER.test(s) ? Number(s) : NaN;
+  return Number.isFinite(n) ? n : null;
 }
 
 /** A list of numbers, as `points` and `stroke-dasharray` write one: a sign or a second decimal point starts the
@@ -46,8 +47,9 @@ export function numberList(raw: string): number[] | null {
       continue;
     }
     const run = token.match(PATH_NUMBERS);
-    if (!run || run.join('') !== token) return null;
-    out.push(...run.map(Number));
+    const ns = run?.join('') === token ? run.map(Number) : [];
+    if (ns.length === 0 || !ns.every(Number.isFinite)) return null;
+    out.push(...ns);
   }
   return out.length > 0 ? out : null;
 }
