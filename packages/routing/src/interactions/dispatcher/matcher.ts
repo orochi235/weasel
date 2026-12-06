@@ -10,6 +10,7 @@ import type {
 import type { GestureBinding } from '../actions/binding';
 import type { ClaimableGesture } from '@weasel-js/gestures';
 import { isDev } from '@weasel-js/registry';
+import { createFirstSeen } from './firstSeen';
 
 export { matchSpec, matchModifiers, matchKey, matchTarget, matchPhase, specificity };
 export type { InputEvent, PhaseContext };
@@ -116,15 +117,14 @@ function isEagerPress(e: InputEvent): boolean {
   return e.kind === 'pointerdown' && e.stage === 'press';
 }
 
-const warnedDeadClaims = new Set<string>();
+const firstDeadClaim = createFirstSeen();
 
 /** Dev-only. An exclusive claim that matches no binding drops the press with
- *  no diagnostic, which reads exactly like deliberate blocking. */
-function reportDeadClaim(owner: string | undefined, warn: (message: string) => void): void {
+ *  no diagnostic, which reads exactly like deliberate blocking. Said of the claim on `e`. */
+export function reportDeadClaim(e: InputEvent, warn: (message: string) => void = (m) => console.warn(m)): void {
   if (!isDev()) return;
-  const key = String(owner);
-  if (warnedDeadClaims.has(key)) return;
-  warnedDeadClaims.add(key);
+  const key = String(claimOf(e)?.owner);
+  if (!firstDeadClaim(key)) return;
   warn(
     `[weasel] exclusive claim by "${key}" matched no binding: no `
     + '`affordance:` or `kindOf` target resolved against it, so the press was dropped.',
@@ -169,7 +169,9 @@ export function matchSorted(
   engagedChannels?: ReadonlySet<string>,
   warn: (message: string) => void = (m) => console.warn(m),
 ): MatchResult[] {
-  return matchSortedWithBarred(e, bindings, apple, engagedChannels, { warn }).matches;
+  const outcome = matchSortedWithBarred(e, bindings, apple, engagedChannels);
+  if (outcome.deadClaim) reportDeadClaim(e, warn);
+  return outcome.matches;
 }
 
 /** {@link matchSorted}, plus what an exclusive claim on the event barred. */
@@ -182,6 +184,9 @@ export interface MatchOutcome {
   matched: MatchResult[];
   /** Owner of the exclusive claim, when one applied. */
   claimOwner?: string;
+  /** Whether an exclusive claim left no binding to receive the input: see {@link reportDeadClaim}. Said only by
+   *  whoever knows no other routing pass takes the input. */
+  deadClaim: boolean;
 }
 
 /**
@@ -194,9 +199,8 @@ export function matchSortedWithBarred(
   bindings: readonly ScopedBinding[],
   apple: boolean,
   engagedChannels?: ReadonlySet<string>,
-  opts: { collectBarred?: boolean; warn?: (message: string) => void } = {},
+  opts: { collectBarred?: boolean } = {},
 ): MatchOutcome {
-  const warn = opts.warn ?? ((m: string) => console.warn(m));
   const engaged = engagedChannels ?? EMPTY_ENGAGED;
   // An exclusive claim outranks the scope tier. Scope is the outermost sort
   // key below, so without this a vague active binding beats the claim owner's
@@ -233,11 +237,12 @@ export function matchSortedWithBarred(
   // `kindOf`/`affordance:` target and still fail to match this particular claim.
   // Not at the eager press stage: the press is dispatched again as the drag or
   // click it settles into, which is where a claim owner's own bindings match.
-  if (exclusive && out.length === 0 && bindings.length > 0 && !isEagerPress(e)) {
-    reportDeadClaim(claimOf(e)?.owner, warn);
-  }
+  const deadClaim = exclusive && out.length === 0 && bindings.length > 0 && !isEagerPress(e);
   const owner = exclusive ? claimOf(e)?.owner : undefined;
-  return { matches: out, barred, matched: opts.collectBarred ? matched : out, ...(owner !== undefined ? { claimOwner: owner } : {}) };
+  return {
+    matches: out, barred, matched: opts.collectBarred ? matched : out, deadClaim,
+    ...(owner !== undefined ? { claimOwner: owner } : {}),
+  };
 }
 
 const EMPTY_ENGAGED: ReadonlySet<string> = new Set();

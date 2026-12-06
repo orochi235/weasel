@@ -58,7 +58,10 @@ export function clickEvents(down: PressFacts, up: ReleaseFacts): { click: InputE
   };
   const named = down.doubleClickBody;
   return {
-    click: { kind: 'click', ...shared, ...pressedOn(down), pressX: down.world.x, pressY: down.world.y },
+    click: {
+      kind: 'click', ...shared, ...pressedOn(down), pressX: down.world.x, pressY: down.world.y,
+      ...(named ? { doubleClickBody: named } : {}),
+    },
     doubleclick: {
       kind: 'doubleclick', ...shared,
       ...pressedOn(named ? { affordance: down.affordance, ...named } : down),

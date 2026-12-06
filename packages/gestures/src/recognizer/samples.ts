@@ -66,6 +66,7 @@ const at = (s: PointerSample, world: Point) => ({
 export function pointerDownEvent(s: PressSample): PointerDownEvent {
   return {
     kind: 'pointerdown', target: s.target, ...at(s, s), ...stylusOf(s), ...pressedOn(s),
+    ...(s.doubleClickBody !== undefined ? { doubleClickBody: s.doubleClickBody } : {}),
     ...(s.pointerButton !== undefined && s.pointerButton !== 'primary' ? { pointerButton: s.pointerButton } : {}),
   };
 }

@@ -28,6 +28,14 @@ it.each(['wheel', 'pinch'] as const)('gives a %s the body it landed on', (kind) 
   expect(p).toMatchObject({ bodyTarget: 'selected-body', bodyKind: 'text' });
 });
 
+it('gives a drop its world and client points', () => {
+  const p = immediateParams({
+    kind: 'drop', items: [], x: 1, y: 2, clientX: 30, clientY: 40,
+    shiftKey: false, altKey: false, metaKey: false, ctrlKey: false,
+  } as never, undefined);
+  expect(p).toMatchObject({ world: { x: 1, y: 2 }, clientX: 30, clientY: 40, via: 'drop' });
+});
+
 it('marks a key autorepeat, and only an autorepeat, as a repeat', () => {
   const key = (repeat: boolean) => immediateParams({
     kind: 'key', key: 'F9', repeat, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false,

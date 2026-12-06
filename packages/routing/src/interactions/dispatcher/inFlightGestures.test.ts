@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Action } from '../actions/action';
 import { createInFlightGestures, isEmptyOngoingHandle } from './inFlightGestures';
 
@@ -36,5 +36,39 @@ describe('isEmptyOngoingHandle', () => {
     ['kind', { kind: 'scrub' }],
   ])('counts a handle with only %s as engaged', (_name, handle) => {
     expect(isEmptyOngoingHandle(handle)).toBe(false);
+  });
+});
+
+describe('taking every gesture out of flight', () => {
+  it('goes on past a handle whose unsubscribe throws', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const g = createInFlightGestures();
+    const second = vi.fn();
+    g.open('g1', { subscribe: () => () => { throw new Error('unsubscribe failed'); } }, null);
+    g.open('g2', { subscribe: () => second }, null);
+    expect(g.takeAll().map(([id]) => id)).toEqual(['g1', 'g2']);
+    expect(second).toHaveBeenCalledOnce();
+    expect(g.handles.size).toBe(0);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('"g1" threw on unsubscribe'), expect.any(Error));
+    error.mockRestore();
+  });
+});
+
+describe('opening a handle whose subscription is told at once', () => {
+  it('leaves nothing behind when a listener takes it out of flight meanwhile', () => {
+    const g: ReturnType<typeof createInFlightGestures> = createInFlightGestures(() => { g.takeAll(); });
+    const off = vi.fn();
+    const opened = g.open('g1', { subscribe: (changed) => { changed(); return off; } }, 'owner');
+    expect(opened).toBe(false);
+    expect(off).toHaveBeenCalledOnce();
+    expect(g.handles.size).toBe(0);
+    expect(g.engagedOwners().size).toBe(0);
+  });
+
+  it('takes it out of flight again when its subscription throws', () => {
+    const g = createInFlightGestures();
+    expect(() => g.open('g1', { subscribe: () => { throw new Error('subscribe failed'); } }, 'owner')).toThrow();
+    expect(g.handles.size).toBe(0);
+    expect(g.engagedOwners().size).toBe(0);
   });
 });

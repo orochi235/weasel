@@ -142,6 +142,8 @@ export interface PointerDownEvent extends EventModifiers, PointerSampleStylus, P
   affordance?: unknown;
   bodyTarget?: BodyTarget;
   bodyKind?: BodyKind;
+  /** Where a double click this press completes lands, if not the body hit: what a keymap's probe of it reads. */
+  doubleClickBody?: DoubleClickBody;
 }
 
 /** A pump-only pointer move. Carried in the union so the dispatcher's
@@ -204,6 +206,7 @@ export interface ClickEvent extends EventModifiers {
   affordance?: unknown;
   bodyTarget?: BodyTarget;
   bodyKind?: BodyKind;
+  doubleClickBody?: DoubleClickBody;
 }
 
 /** A double click. `x`/`y` carry the same meaning as on {@link ClickEvent}. */

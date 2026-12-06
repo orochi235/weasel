@@ -13,7 +13,8 @@ import { gestureIdFor, isMultiTouchGestureId } from './gestureIds';
 import { isEmptyOngoingHandle, type InFlightGestures } from './inFlightGestures';
 import { immediateRunParams } from './inputFacts';
 import { deferredStart } from './deferredStart';
-import { buildInvocationCtx, uiInvocationCtx } from './invocationCtx';
+import { createFirstSeen } from './firstSeen';
+import { buildInvocationCtx, endingCtx, uiInvocationCtx } from './invocationCtx';
 import type { InputEvent, MatchResult } from './matcher';
 import type { AttemptResult } from './walk';
 
@@ -73,7 +74,7 @@ function feed<R>(gestureId: string, key: 'onMove' | 'onWheel', call: () => R): R
  *  so an `onEnd` that throws, or that reads the dispatcher, sees it gone. */
 function endGesture(run: GestureRun, gestureId: string, event: InputEvent, reason: Reason): boolean {
   if (!run.inFlight.handles.has(gestureId)) return false;
-  const endCtx = ctxFor(run, event, {}, gestureId);
+  const endCtx = endingCtx(ctxFor(run, event, {}, gestureId));
   const handle = run.inFlight.take(gestureId)!;
   run.facts.drop(gestureId);
   run.opened.delete(gestureId);
@@ -223,13 +224,12 @@ function carryStageFits(event: InputEvent, timing: 'immediate' | 'ongoing'): boo
   return timing === 'immediate' ? event.stage === 'drop' : event.stage === 'enter' || event.stage === 'move';
 }
 
-const reportedMisbound = new Set<string>();
+const firstMisbound = createFirstSeen();
 
 /** Once per action and spec: a hover binding reaches this on every pointer move. */
 function reportMisbound(actionId: string, hover: boolean): void {
   const key = `${hover ? 'hover' : 'press'}:${actionId}`;
-  if (reportedMisbound.has(key)) return;
-  reportedMisbound.add(key);
+  if (!firstMisbound(key)) return;
   const spec = hover ? 'hover spec, which has no press to own' : 'pointerDown spec, which fires at press time';
   console.error(
     `weasel dispatcher: action "${actionId}" has an ongoing invoker but is bound to a `
@@ -314,12 +314,24 @@ export function invokeAction(
       runOnEnd(gestureId, handle, uiInvocationCtx({}), 'cancel');
       return 'fired';
     }
-    run.inFlight.open(gestureId, handle, match.ownerId, {
-      action,
-      over: match.binding.opts?.over === true,
-      params: () => resolveParams(bindingOptionsOf(match.binding)?.params),
-      ...(started ? { started } : {}),
-    });
+    let open: boolean;
+    try {
+      open = run.inFlight.open(gestureId, handle, match.ownerId, {
+        action,
+        over: match.binding.opts?.over === true,
+        params: () => resolveParams(bindingOptionsOf(match.binding)?.params),
+        ...(started ? { started } : {}),
+      });
+    } catch (err) {
+      // As a throw from `start`: the press is spent, and nothing is left in flight.
+      console.error(`weasel dispatcher: action "${action.id}" threw on subscribe`, err);
+      const endCtx = endingCtx(ctxFor(run, event, {}, gestureId));
+      run.facts.drop(gestureId);
+      runOnEnd(gestureId, handle, endCtx, 'cancel');
+      return 'fired';
+    }
+    // A listener its subscription told at once canceled it, and ended it.
+    if (!open) return 'fired';
     if (event.kind === 'pointerdown') run.opened.set(gestureId, { event, action: action.id, passed: new Set(), keymapPass });
     return 'fired';
   }

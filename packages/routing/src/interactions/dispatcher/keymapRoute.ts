@@ -41,8 +41,25 @@ const STROKES: ReadonlySet<InputEvent['kind']> = new Set([
 const isPlainEscape = (e: InputEvent): boolean =>
   e.kind === 'key' && e.key === 'Escape' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
 
-/** What a press may yet become, and a keymap may bind, once the recognizer settles it. */
+/** What a primary press may yet become, and a keymap may bind, once the recognizer settles it. */
 const SETTLES_INTO: readonly InputEvent['kind'][] = ['click', 'doubleclick', 'longpress', 'contextmenu'];
+/** A secondary press becomes only its context menu, and a middle one only ever a drag. */
+const SECONDARY_SETTLES_INTO: readonly InputEvent['kind'][] = ['contextmenu'];
+
+function settlesInto(press: InputEvent & { kind: 'pointerdown' }): readonly InputEvent['kind'][] {
+  const button = press.pointerButton ?? 'primary';
+  if (button === 'primary') return SETTLES_INTO;
+  return button === 'secondary' ? SECONDARY_SETTLES_INTO : [];
+}
+
+/** `event` as the `kind` a press or click may yet settle into, for asking whether the keymap binds it. A double click
+ *  lands on the body the press says one would, as the recognizer's does. */
+function settled(event: InputEvent & { kind: 'pointerdown' | 'click' }, kind: InputEvent['kind']): InputEvent {
+  const { doubleClickBody, ...rest } = event;
+  if (kind !== 'doubleclick' || doubleClickBody === undefined) return { ...rest, kind } as InputEvent;
+  const { bodyTarget: _bodyTarget, bodyKind: _bodyKind, ...unbodied } = rest;
+  return { ...unbodied, kind, ...doubleClickBody } as InputEvent;
+}
 
 /** Whether the keymap `id` names is still installed and allowed by the active mode. */
 function stillLive(id: string, ctx: DispatcherContext): boolean {
@@ -66,8 +83,9 @@ export function routeThroughKeymap(
   const isKey = event.kind === 'key' || event.kind === 'keyHeld';
   // A chord typed in a text field is never a keymap's, and closes nothing.
   if (isKey && ctx.keyReach?.field) return passes.run('none', event);
-  // A key this surface hears only because the pointer is over it belongs to whoever holds the keys.
-  if (isKey && ctx.keyReach && !ctx.keyReach.held) return undefined;
+  // A key this surface hears only because the pointer is over it belongs to whoever holds the keys, and so does the
+  // keymap: only the bindings outside it hear it.
+  if (isKey && ctx.keyReach && !ctx.keyReach.held) return passes.run('none', event);
   if (!stillLive(open.id, ctx)) {
     effects.closeAll();
     return undefined;
@@ -80,9 +98,13 @@ export function routeThroughKeymap(
 
   if (isPlainEscape(event)) {
     // A gesture in flight — a key held through a keymap, say — is Escape's to cancel before the keymap's to close.
-    if (passes.engaged() && passes.run('none', event) === 'handled') {
-      effects.inputSeen();
-      return 'handled';
+    // Whether it did is whether the gesture is gone, not whether a binding handled the key.
+    if (passes.engaged()) {
+      passes.run('none', event);
+      if (!passes.engaged()) {
+        effects.inputSeen();
+        return 'handled';
+      }
     }
     effects.closeInnermost();
     return 'handled';
@@ -112,14 +134,17 @@ export function routeThroughKeymap(
   }
 
   // A press the keymap may yet take as a click is kept from the drag a tool would start on it.
-  if (event.kind === 'pointerdown' && SETTLES_INTO.some((kind) => passes.binds({ ...event, kind } as InputEvent))) {
+  if (event.kind === 'pointerdown' && settlesInto(event).some((kind) => passes.binds(settled(event, kind)))) {
     return 'unhandled';
   }
 
   const outcome = passes.run('none', event);
   const stroke = STROKES.has(event.kind) || (event.kind === 'pointerdown' && outcome === 'handled');
-  // A click the keymap passes on may be the first of a double click it binds.
-  const firstOfDouble = event.kind === 'click' && passes.binds({ ...event, kind: 'doubleclick' } as InputEvent);
-  if (stroke && !firstOfDouble) effects.inputSeen();
+  // A click the keymap passes on may be the first of a double click it binds, and a long-press nothing took is
+  // followed by the context menu the recognizer falls back to.
+  const firstOfDouble = event.kind === 'click' && passes.binds(settled(event, 'doubleclick'));
+  const fallsBack = event.kind === 'longpress' && outcome === 'unhandled'
+    && passes.binds({ ...event, kind: 'contextmenu' });
+  if (stroke && !firstOfDouble && !fallsBack) effects.inputSeen();
   return outcome;
 }

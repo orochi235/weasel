@@ -77,6 +77,18 @@ describe('handing a drag off', () => {
     expect(xy(passerKept)).toEqual([{ x: 10, y: 10 }, { x: 30, y: 10 }, { x: 60, y: 12 }]);
   });
 
+  it("hands the passer's onEnd a trail of its own, not the array its last onMove was handed", () => {
+    const a = passing(50);
+    const b = passing();
+    const { dispatcher, ctx } = setup(a.handle, b.handle);
+    dispatcher.handleInput(down(10, 10), ctx);
+    dispatcher.handleInput(move(60, 12), ctx);
+    const moved = (a.handle.onMove.mock.calls.at(-1)![0] as InvocationCtx).drag?.points;
+    const kept = (a.handle.onEnd.mock.calls[0]![0] as InvocationCtx).drag?.points;
+    expect(kept).toEqual(moved);
+    expect(kept).not.toBe(moved);
+  });
+
   it('ends the drag when no other candidate takes it', () => {
     const a = passing(50);
     const registry = makeRegistry([ongoingAction('first', { kind: 'drag' }, vi.fn().mockReturnValue(a.handle))]);

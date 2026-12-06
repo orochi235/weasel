@@ -3,7 +3,7 @@
  * WebKit gesture events, pointer events, and multi-touch synthesized from
  * them) and routes each event to the dispatcher for the view it landed in.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { isApplePlatform, type ClickMemory } from '@weasel-js/gestures';
 import { createEmitter } from '@weasel-js/registry';
 import { useKitSettings, useLatest } from '@weasel-js/react';
@@ -14,10 +14,12 @@ import type { ActionSource } from '../actions/action';
 import { useDepRegistry, type DepRegistry } from '../actions/depRegistry';
 import type { RuleCtx } from '../../eligibility';
 import { useToolLifecycle } from '../../tools/useToolLifecycle';
-import { createDispatcher, createDispatchTrace, type Dispatcher, type DispatcherContext } from './dispatcher';
+import {
+  createDispatcher, createDispatchTrace, type Dispatcher, type DispatcherContext, type DispatchTrace,
+} from './dispatcher';
 import { attachInput } from './attachInput';
 import { useKeyLease } from './useKeyLease';
-import { createKeymapStack } from '../../keymaps/keymapStack';
+import { createKeymapStack, type KeymapStack } from '../../keymaps/keymapStack';
 import type { DispatcherViewTarget, HeldPointerFeed, UseGestureDispatcherOptions } from './gestureDispatcherOptions';
 
 export type {
@@ -68,14 +70,8 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   const onDoubleClickRef = useLatest(onDoubleClick);
   const [apple] = useState(isApplePlatform);
 
-  const [keymaps] = useState(createKeymapStack);
-  useEffect(() => depRegistry.register('keymaps', () => keymaps), [depRegistry, keymaps]);
+  const { keymaps, trace } = usePublishedDeps(depRegistry, traceOpt, getRuleCtx);
   const kitSettings = useKitSettings();
-
-  const [ownTrace] = useState(createDispatchTrace);
-  const trace = traceOpt ?? ownTrace;
-  useEffect(() => depRegistry.register('dispatchTrace', () => trace), [depRegistry, trace]);
-  usePublishRuleCtx(depRegistry, getRuleCtx);
 
   const dispatcher = useDispatcherOption(dispatcherOpt);
 
@@ -132,14 +128,17 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
     onSwitch: () => endOutgoingTool(allDispatchers(), registryRef.current),
   });
 
-  useKeyLease(actions, enabled);
+  useKeyLease(actions, enabled && keyboard !== false);
   useEffect(() => {
     if (enabled && claimKeys) actions.activate({ keys: keyboard !== false });
   }, [enabled, claimKeys, keyboard, actions]);
 
+  const [surfaceSwaps, takeSurface] = useElementSwaps(canvasRef);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: surfaceSwaps is the signal that the element moved; `takeSurface` reads it
   useEffect(() => {
+    const surface = takeSurface();
     if (!enabled) return;
-    return attachInput(canvasRef.current, {
+    return attachInput(surface, {
       root: () => rootTargetRef.current,
       views: () => viewsRef.current,
       clientToLocal: () => clientToLocalRef.current,
@@ -168,8 +167,37 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
       ingest: ingestChannel,
       carry: carryChannel,
     });
-  }, [enabled, keyboard, yieldKeys, canvasRef, pointerChannel, hoverChannel, wheelChannel, pinchChannel, contextMenuChannel, ingestChannel, carryChannel,
+  }, [enabled, keyboard, yieldKeys, surfaceSwaps, takeSurface, pointerChannel, hoverChannel, wheelChannel, pinchChannel, contextMenuChannel, ingestChannel, carryChannel,
     allDispatchers, dispatchersChanged, mountedRef, clientToLocalRef, controlsRef, ctxRef, heldPointer, kitSettingsRef, longPressRef, onClickRef, onDoubleClickRef, cursorRef, registryRef, requestRedrawRef, rootTargetRef, viewsRef]);
+}
+
+/** The keymap stack and dispatch trace this dispatcher keeps, each published as a dep beside the rule context. */
+function usePublishedDeps(
+  depRegistry: DepRegistry,
+  given: DispatchTrace | undefined,
+  getRuleCtx: (() => RuleCtx | undefined) | undefined,
+): { keymaps: KeymapStack; trace: DispatchTrace } {
+  const [keymaps] = useState(createKeymapStack);
+  useEffect(() => depRegistry.register('keymaps', () => keymaps), [depRegistry, keymaps]);
+  const [ownTrace] = useState(createDispatchTrace);
+  const trace = given ?? ownTrace;
+  useEffect(() => depRegistry.register('dispatchTrace', () => trace), [depRegistry, trace]);
+  usePublishRuleCtx(depRegistry, getRuleCtx);
+  return { keymaps, trace };
+}
+
+/** A count that moves when the element `ref` holds after a commit is not the one last taken with `take`: what an
+ *  effect reading `ref.current` through `take` depends on, so a host that keeps one ref and swaps the element under
+ *  it re-runs the effect. Checked after the commit, once every ref in it is attached. */
+function useElementSwaps(ref: RefObject<HTMLElement | null>): readonly [number, () => HTMLElement | null] {
+  const [swaps, setSwaps] = useState(0);
+  const takenRef = useRef<HTMLElement | null | undefined>(undefined);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per commit by design, and sets state only on a swap
+  useEffect(() => {
+    if (takenRef.current !== undefined && ref.current !== takenRef.current) setSwaps((n) => n + 1);
+  });
+  const take = useCallback(() => (takenRef.current = ref.current), [ref]);
+  return [swaps, take];
 }
 
 /** Whether the host is mounted, cleared in the layout phase ahead of the listeners' teardown, so the cancel unmounting makes asks no redraw. */
@@ -201,8 +229,12 @@ function useDispatchersChanged(
   viewsChanged: ((listener: () => void) => () => void) | undefined,
 ): (listener: () => void) => () => void {
   const [changed] = useState(() => createEmitter());
-  useEffect(() => { changed.emit(); }, [changed, dispatcher]);
-  useEffect(() => viewsChanged?.(() => { changed.emit(); }), [changed, viewsChanged]);
+  // A new subscription comes with a view set of its own, which it reports only once it changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a swapped dispatcher is a change to announce, not a value this reads
+  useEffect(() => {
+    changed.emit();
+    return viewsChanged?.(() => { changed.emit(); });
+  }, [changed, dispatcher, viewsChanged]);
   return changed.subscribe;
 }
 

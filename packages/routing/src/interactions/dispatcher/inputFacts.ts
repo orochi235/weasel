@@ -174,6 +174,7 @@ function carried(event: InputEvent): ImmediateParams {
     case 'carry':
       return { ...landed(event), carry: { type: event.type, value: event.value } };
     case 'drop':
+      return { items: event.items, via: event.kind, ...at(event), clientX: event.clientX, clientY: event.clientY };
     case 'paste':
       return { items: event.items, via: event.kind, ...at(event) };
     case 'key':

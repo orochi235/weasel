@@ -135,6 +135,17 @@ describe('the dispatcher with a keymap open', () => {
     expect(stack.open()).toEqual([]);
   });
 
+  it('closes on an Escape that reaches an outside binding but leaves a scrub in flight', () => {
+    stack.push('loupe', 'Loupe', { heldBy: 'leader' });
+    const scrub: Action = { id: 'scrub', label: 'scrub', invoker: { timing: 'ongoing', start: () => ({ onMove: () => {} }) } };
+    const d = createDispatcher({ getAction: (id) => (id === 'scrub' ? scrub : undefined) });
+    expect(d.beginUiOngoing('scrub', {})).not.toBeNull();
+    keystroke(d, ctxFor(), 'Escape');
+    expect(outsideEscape.run).toHaveBeenCalledOnce();
+    expect(d.inFlight().size).toBe(1);
+    expect(stack.open()).toEqual([]);
+  });
+
   it('lets a bare modifier through without closing', () => {
     stack.push('loupe', 'Loupe');
     const d = createDispatcher();
@@ -173,6 +184,58 @@ describe('the dispatcher with a keymap open', () => {
     expect(pin.run).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ['middle', ['click'], true],
+    ['secondary', ['click', 'doubleClick', 'longPress'], true],
+    ['secondary', ['contextMenu'], false],
+  ] as const)('lets a %s press binding %j start the drag outside it, as it is kept only for what it can become', (button, kinds, starts) => {
+    stack.push('loupe', 'Loupe');
+    const dragStart = vi.fn().mockReturnValue({ onEnd: vi.fn() });
+    const drag: Action = {
+      id: 'drag', label: 'drag', defaultBinding: { kind: 'drag', button }, invoker: { timing: 'ongoing', start: dragStart },
+    };
+    const entry: Contribution<never> = {
+      id: 'loupe', eligibility: { keymap: true }, bindings: kinds.map((kind) => ({ spec: { kind }, actionId: 'pin' })),
+    };
+    const ctx = makeCtx({ actions: makeRegistry([drag, act('pin')]), entriesById: new Map([['loupe', entry]]), keymaps: stack });
+    const p = { pointerId: 1, pointerType: 'mouse' as const, pointerButton: button, x: 0, y: 0, clientX: 0, clientY: 0, ...mods };
+    stack.batch(() => createDispatcher().handleInput({ kind: 'pointerdown', ...p } as InputEvent, ctx));
+    expect(dragStart).toHaveBeenCalledTimes(starts ? 1 : 0);
+  });
+
+  it('stays open through a click whose double click lands on a body it binds, and keeps the press for it', () => {
+    stack.push('loupe', 'Loupe');
+    const enter = act('enter');
+    const dragStart = vi.fn().mockReturnValue({ onEnd: vi.fn() });
+    const drag: Action = { id: 'drag', label: 'drag', defaultBinding: { kind: 'drag' }, invoker: { timing: 'ongoing', start: dragStart } };
+    const entry: Contribution<never> = {
+      id: 'loupe', eligibility: { keymap: true }, bindings: [{ spec: { kind: 'doubleClick', target: 'kind:child' }, actionId: 'enter' }],
+    };
+    const ctx = makeCtx({ actions: makeRegistry([drag, enter]), entriesById: new Map([['loupe', entry]]), keymaps: stack });
+    const body = { bodyTarget: 'unselected-body', bodyKind: 'group', doubleClickBody: { bodyTarget: 'unselected-body', bodyKind: 'child' } } as const;
+    const d = createDispatcher();
+    const p = { pointerId: 1, pointerType: 'mouse' as const, x: 0, y: 0, clientX: 0, clientY: 0, ...mods, ...body };
+    stack.batch(() => d.handleInput({ kind: 'pointerdown', ...p } as InputEvent, ctx));
+    expect(dragStart).not.toHaveBeenCalled();
+    stack.batch(() => d.handleInput({ ...click, ...body }, ctx));
+    expect(stack.open().map((k) => k.id)).toEqual(['loupe']);
+    stack.batch(() => d.handleInput({ kind: 'doubleclick', x: 0, y: 0, ...mods, bodyTarget: 'unselected-body', bodyKind: 'child' }, ctx));
+    expect(enter.run).toHaveBeenCalledOnce();
+  });
+
+  it('stays open through a long-press it leaves unhandled when it binds the context menu that falls back from it', () => {
+    stack.push('loupe', 'Loupe');
+    const menu = act('menu');
+    const entry: Contribution<never> = { id: 'loupe', eligibility: { keymap: true }, bindings: [{ spec: { kind: 'contextMenu' }, actionId: 'menu' }] };
+    const ctx = makeCtx({ actions: makeRegistry([menu]), entriesById: new Map([['loupe', entry]]), keymaps: stack });
+    const d = createDispatcher();
+    const at = { x: 0, y: 0, clientX: 0, clientY: 0, ...mods };
+    expect(stack.batch(() => d.handleInput({ kind: 'longpress', ...at }, ctx))).toBe('unhandled');
+    stack.batch(() => d.handleInput({ kind: 'contextmenu', ...at }, ctx));
+    expect(menu.run).toHaveBeenCalledOnce();
+    expect(stack.open()).toEqual([]);
+  });
+
   it('closes, and swallows nothing, once its entry is gone', () => {
     stack.push('loupe', 'Loupe');
     const d = createDispatcher();
@@ -185,6 +248,17 @@ describe('the dispatcher with a keymap open', () => {
     stack.push('loupe', 'Loupe');
     const d = createDispatcher();
     expect(keystroke(d, ctxFor({ keyReach: { held: false, over: true } }), '2')).toEqual(['unhandled', 'unhandled']);
+    expect(stack.open().map((k) => k.id)).toEqual(['loupe']);
+  });
+
+  it('runs none of its own over bindings on a surface that hears a key only because the pointer is over it', () => {
+    const ctx = ctxFor({ keyReach: { held: false, over: true } });
+    const entry = ctx.entriesById.get('loupe')!;
+    const overOnly = { ...entry, bindings: [{ spec: key('2'), actionId: 'inside', opts: { over: true } }] };
+    stack.push('loupe', 'Loupe');
+    const d = createDispatcher();
+    keystroke(d, { ...ctx, entriesById: new Map([['loupe', overOnly]]) }, '2');
+    expect(inside.run).not.toHaveBeenCalled();
     expect(stack.open().map((k) => k.id)).toEqual(['loupe']);
   });
 
