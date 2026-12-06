@@ -113,6 +113,18 @@ describe('an edit that would give two leaves one value path', () => {
     expect(copyNodes(root, ['b'], { parentPath: 'a', index: 0 }).paths).toEqual(['a/b2']);
   });
 
+  it('numbers a section inside a moved or copied one that would take a leaf\'s name in the panel it lands in', () => {
+    const style: PrefSection = { name: 'Style', members: { width: { name: 'Width', members: { w: num('W') } } } };
+    const root: PrefSection = { name: 'Rect', members: {
+      width: num('Width'),
+      o: { kind: 'object', name: 'O', description: '', default: {}, children: { style } } as PrefLeaf,
+    } };
+    for (const { root: next, paths } of [moveNodes(root, ['o/style'], { parentPath: null, index: 0 }), copyNodes(root, ['o/style'], { parentPath: null, index: 0 })]) {
+      expect(Object.keys((nodeAt(next, paths[0]!) as PrefSection).members)).toEqual(['width2']);
+      expect([...keyClashes(next)]).toEqual([]);
+    }
+  });
+
   it('numbers a moved leaf that would hold its value inside another leaf\'s where it lands', () => {
     const root: PrefSection = { name: 'Rect', members: { a: { name: 'A', members: { 'grid.size': num('Size') } }, grid: num('Grid') } };
     expect(moveNodes(root, ['a/grid.size'], { parentPath: null, index: 0 }).paths).toEqual(['grid2.size']);

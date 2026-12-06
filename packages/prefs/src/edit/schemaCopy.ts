@@ -1,6 +1,6 @@
 import { setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, type PrefAlias } from '../index';
-import { keysTakenAt, uniqueKey, uniqueLeafKey } from './schemaKeys';
+import { claimSectionKey, keysTakenAt, panelScopeAt, uniqueKey, uniqueLeafKey } from './schemaKeys';
 import {
   checkFits, childrenOf, editChildren, insertAt, joinPath, keyOf, keysOf, nodeAt, outermost, pathOf,
   type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
@@ -90,19 +90,21 @@ export function copyNodes<R extends SchemaRoot>(root: R, paths: readonly string[
   const next = editChildren(root, dest, (kids) => {
     const taken: ChildMap = { ...keysTakenAt(root, dest, false) };
     const leafKeys: ChildMap = { ...keysTakenAt(root, dest, true) };
+    const panel = panelScopeAt(root, dest);
     const leafKey = (key: string, node: SchemaNode): string => {
       const free = uniqueLeafKey(leafKeys, key);
       setOwn(leafKeys, free, node);
       return free;
     };
-    /** The copy of the node at `path`, and the key it takes; a section inside a copied one keeps its own. */
+    /** The copy of the node at `path`, and the key it takes; a section inside a copied one keeps its own but where a
+     *  panel lists it beside a leaf of that key. */
     const copyOf = (path: string, node: SchemaNode, top: boolean): [string, SchemaNode] => {
       if (isPrefLeaf(node)) {
         const shown = aliasing && prefHoldsValue(node) && canAlias(root, path) ? aliasOf(root, path) : node;
         return [leafKey(shown === node ? keyOf(path) : aliasKey(root, keyOf(path)), shown), shown];
       }
-      const key = top ? uniqueKey(taken, keyOf(path)) : keyOf(path);
-      if (!isPrefSection(node)) return [key, node];
+      if (!isPrefSection(node)) return [top ? uniqueKey(taken, keyOf(path)) : keyOf(path), node];
+      const key = top ? uniqueKey(taken, keyOf(path)) : claimSectionKey(leafKeys, keyOf(path), node, panel);
       const members = Object.fromEntries(Object.entries(node.members).map(([k, kid]) => copyOf(joinPath(path, k), kid, false)));
       return [key, { ...node, members } as SchemaNode];
     };

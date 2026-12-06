@@ -60,12 +60,22 @@ export function uniqueLeafKey(kids: ChildMap, key: string): string {
   return [`${head}${n}`, ...rest].join('.');
 }
 
+/** The key `section`, set down inside a moved or copied section, takes: where `panel` (see {@link panelScopeAt}), one
+ *  no leaf of `leafKeys` holds, claimed there; elsewhere its own. */
+export function claimSectionKey(leafKeys: ChildMap, key: string, section: SchemaNode, panel: boolean): string {
+  if (!panel) return key;
+  const free = uniqueKey(Object.fromEntries(Object.entries(leafKeys).filter(([, n]) => isPrefLeaf(n))), key);
+  setOwn(leafKeys, free, section);
+  return free;
+}
+
 /** `node` with each leaf it holds as a section, at any depth, keyed as {@link uniqueLeafKey} gives against `leafKeys`
- *  and claimed there: a section's key is no part of a value path, so its leaves join the scope it is set down in. */
-export function claimLeafKeys(node: SchemaNode, leafKeys: ChildMap): SchemaNode {
+ *  and claimed there: a section's key is no part of a value path, so its leaves join the scope it is set down in. Where
+ *  `panel`, each section inside it is keyed as {@link claimSectionKey} gives. */
+export function claimLeafKeys(node: SchemaNode, leafKeys: ChildMap, panel = false): SchemaNode {
   if (!isPrefSection(node)) return node;
   const members = Object.fromEntries(Object.entries(node.members).map(([key, kid]): [string, SchemaNode] => {
-    if (!isPrefLeaf(kid)) return [key, claimLeafKeys(kid, leafKeys)];
+    if (!isPrefLeaf(kid)) return [claimSectionKey(leafKeys, key, kid, panel), claimLeafKeys(kid, leafKeys, panel)];
     const free = uniqueLeafKey(leafKeys, key);
     setOwn(leafKeys, free, kid);
     return [free, kid];
@@ -103,6 +113,20 @@ function eachScoped(host: SchemaNode, path: string | null, visit: (key: string, 
   }
 }
 
+/** The `object` leaf whose fields the nodes under `parent` are, climbing out of every section; `null` for the root. */
+function scopeTopAt(root: SchemaRoot, parent: string | null): string | null {
+  let top = parent;
+  while (top !== null && isPrefSection(nodeAt(root, top)!)) top = parentPath(top);
+  return top;
+}
+
+/** Whether the nodes under `parent` are named in one panel list, leaves and sections alike: they sit in a section
+ *  root's sections, in no `object` leaf. */
+export function panelScopeAt(root: SchemaRoot, parent: string | null): boolean {
+  const host = nodeAt(root, parent) ?? root;
+  return branchUnder(host) === 'section' && isPrefSection(root) && scopeTopAt(root, parent) === null;
+}
+
 /**
  * The keys a node joining the children of `parent` may not take, as the nodes that hold them: its siblings', and
  * for a leaf where sections nest, every leaf's in whichever section. A section's key is no part of a value path,
@@ -116,9 +140,7 @@ export function keysTakenAt(root: SchemaRoot, parent: string | null, leaf: boole
   const host = nodeAt(root, parent) ?? root;
   const kids = childrenOf(host) ?? {};
   if (branchUnder(host) !== 'section') return parent === null ? { ...kids, [VERSION_RECORD]: RESERVED } : kids;
-  let top = parent;
-  while (top !== null && isPrefSection(nodeAt(root, top)!)) top = parentPath(top);
-  // Climbing out of every section without meeting an `object` leaf leaves the root, which is then a section.
+  const top = scopeTopAt(root, parent);
   const panelNames = top === null;
   if (!leaf && !panelNames) return kids;
   const out: ChildMap = { ...kids };
