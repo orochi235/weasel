@@ -22,9 +22,9 @@ export interface PenDraftAnchor {
   y: number;
   outHandle?: { x: number; y: number };
   inHandle?: { x: number; y: number };
-  /** True once Alt is held during the placement drag: from then on the
-   *  in-handle stays where it is, and an anchor dragged with Alt down from
-   *  the start gets none. */
+  /** True once Alt is held during the anchor's latest handle drag: from then
+   *  on that drag leaves the in-handle where it is, and an anchor dragged with
+   *  Alt down from the start gets none. */
   altBroken?: boolean;
 }
 
@@ -63,6 +63,10 @@ export interface PenScratch {
   /** The last press closed or joined, and committed, a path; the next subpath begun
    *  `followsClose`. */
   justClosed?: boolean;
+  /** What the last click did, which a double click's finish takes back. */
+  lastPress?: 'appended' | 'pickedUp' | 'closed' | 'joined';
+  /** What the click before it did. */
+  pressBefore?: 'appended' | 'pickedUp' | 'closed' | 'joined';
 }
 
 /** Which existing subpath the pen picked up, and the node's path as it was. */
@@ -165,9 +169,9 @@ export function usePenTool(
       },
 
       bindings: [
-        // Plain click places an anchor; ⌘/Ctrl-click open-finishes. Strict
-        // modifier matching keeps the two apart.
-        { spec: { kind: 'click' as const, mods: { shift: 'optional' as const, alt: 'optional' as const } }, actionId: 'pen.placeAnchor', opts: { id: 'pen.click' } },
+        // Plain click places an anchor; ⌘/Ctrl-click open-finishes, the more specific binding, and
+        // when it declines (fewer than two anchors) the click places one.
+        { spec: { kind: 'click' as const, mods: { mod: 'optional' as const, shift: 'optional' as const, alt: 'optional' as const } }, actionId: 'pen.placeAnchor', opts: { id: 'pen.click' } },
         { spec: { kind: 'click' as const, mods: { mod: true, shift: 'optional' as const, alt: 'optional' as const } }, actionId: 'pen.finishOpen', opts: { id: 'pen.modClick' } },
         // Double-click on the last anchor also open-finishes.
         {

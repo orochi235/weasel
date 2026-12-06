@@ -85,6 +85,17 @@ describe('usePenTool', () => {
       expect(p.scene.b).toBeUndefined();
     });
 
+    it('a double click that joins leaves the joined path whole', () => {
+      // The second click lands within reach of the joined path's far end, (5,0), and picks it up.
+      const p = setup({ paths: { b: poly('M 0 0 L 5 0') } });
+      p.click(-100, 0);
+      p.doubleClick(0, 0);
+      expect(p.inserted).toHaveLength(1);
+      expect(pointsOf(p.scene[p.inserted[0].id])).toEqual([[[-100, 0], [0, 0], [5, 0]]]);
+      expect(p.applyEdit).not.toHaveBeenCalled();
+      expect(p.scratch.current).toBeNull();
+    });
+
     it('a continued path keeps its node: the other path\'s anchors join it and the other node goes', () => {
       const p = setup({ paths: { a: poly('M 0 0 L 100 0'), b: poly('M 300 0 L 400 0') } });
       p.click(100, 0);

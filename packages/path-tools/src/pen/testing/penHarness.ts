@@ -88,7 +88,7 @@ function standInScene(paths: Record<string, PolygonPath>, setSelection: (ids: st
   const inserted: Array<{ id: string; pose: Pose }> = [];
   const opTarget = {
     ...rootsTree(),
-    insertNode: (node: { id: string; pose: Pose }) => { inserted.push(node); },
+    insertNode: (node: { id: string; pose: Pose }) => { inserted.push(node); scene[node.id] = node.pose.path; },
     removeNode: (id: string) => { delete scene[id]; },
     setSelection,
   };
@@ -197,7 +197,8 @@ export function setup(over: {
       let handle!: OngoingHandle;
       act(() => { handle = invoker.start(ctx(from, mods, from))!; });
       for (const via of vias) act(() => { handle.onMove?.(ctx(via, mods, from)); });
-      act(() => { handle.onEnd?.(ctx(to, mods, from), 'commit'); });
+      // The dispatcher ends a gesture with no deps (`gestureRun.ts`'s `endGesture`).
+      act(() => { handle.onEnd?.({ ...ctx(to, mods, from), deps: {} as ActionDeps }, 'commit'); });
     },
 
     /** Enter. Returns false when the action declined. */

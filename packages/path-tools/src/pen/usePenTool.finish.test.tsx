@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { pathToAnchors } from '@weasel-js/geom';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { setup } from './testing/penHarness';
 
@@ -127,9 +128,11 @@ describe('usePenTool', () => {
     });
 
     it('⌘-click with <2 anchors declines, so the click falls through to anchor placement', () => {
-      // Strict modifier matching means the two click bindings are distinct
-      // routes; declining is what lets the dispatcher try the plain one.
+      // The plain-click binding also takes the platform modifier, ranked below the ⌘-click
+      // one; declining is what lets the dispatcher try it.
       const p = setup();
+      const click = (p.tool.bindings ?? []).find((b) => b.actionId === 'pen.placeAnchor');
+      expect(click?.spec.mods).toMatchObject({ mod: 'optional' });
       p.click(0, 0);
       expect(p.modClick(50, 50)).toBe(false);
       expect(p.adapter.addNode).not.toHaveBeenCalled();
@@ -201,6 +204,23 @@ describe('usePenTool', () => {
       expect(p.scratch.finishedSubpaths).toEqual([]);
     });
 
+    it('a double-click on the anchor already last keeps the anchors drawn', () => {
+      const p = setup();
+      p.click(0, 0); p.click(100, 0);
+      p.doubleClick(100, 0);
+      expect(pathToAnchors(p.adapter.added[0].path).anchors[0].map((a) => [a.x, a.y])).toEqual([[0, 0], [100, 0]]);
+      expect(p.adapter.added[0].closed).toBe(false);
+    });
+
+    it('a double-click on the first of two anchors finishes open rather than closing onto itself', () => {
+      const p = setup({ closeHitRadius: 8 });
+      p.click(0, 0); p.click(100, 0);
+      p.doubleClick(0, 0);
+      expect(p.adapter.added).toHaveLength(1);
+      expect(p.adapter.added[0].closed).toBe(false);
+      expect(pathToAnchors(p.adapter.added[0].path).anchors[0].map((a) => [a.x, a.y])).toEqual([[0, 0], [100, 0], [0, 0]]);
+    });
+
     it('a double-click from idle commits nothing and leaves the pen idle', () => {
       const p = setup();
       p.doubleClick(10, 10);
@@ -224,6 +244,16 @@ describe('usePenTool', () => {
       expect(p.adapter.addNode).toHaveBeenCalledTimes(1);
       expect(p.adapter.added[0].closed).toBe(true);
       expect(p.adapter.added[0].path.commands).toHaveLength(4);
+    });
+
+    it('a compound of a closed and an open subpath commits closed, its open subpath unfilled', () => {
+      const p = setup({ autoCommitOnClose: false });
+      p.click(0, 0); p.click(100, 0); p.click(100, 100); p.click(1, 1);
+      p.click(300, 0); p.click(400, 0);
+      p.enter();
+      expect(p.adapter.added[0].closed).toBe(true);
+      expect(p.adapter.added[0].path.openFill).toBe('none');
+      expect(pathToAnchors(p.adapter.added[0].path).closed).toEqual([true, false]);
     });
 
     it('declines with <2 anchors', () => {

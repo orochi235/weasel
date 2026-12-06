@@ -1,5 +1,5 @@
 /** The actions the pen tool owns: place an anchor, drag out a handle, finish, and discard. */
-import type { ModifierState, PointSnap } from '@weasel-js/core';
+import { snapMods, type ModifierState, type PointSnap } from '@weasel-js/core';
 import type { KitSettingsStore } from '@weasel-js/react';
 import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import type { Action, ActionDeps, InvocationCtx } from '@weasel-js/routing';
@@ -13,7 +13,7 @@ import { penReachOf } from './penPreviewLayer';
 import { anchorCount, resetScratch, startSubpath } from './penScratch';
 import { placeAt, withinCloseRadius, type PenPlacement } from './penTargets';
 import type { PenTrail } from './penTrail';
-import type { PenDraftAnchor, PenScratch } from './usePenTool';
+import type { PenDraftAnchor, PenScratch, PenSubpath } from './usePenTool';
 
 /** The tool's options as they stand when an action runs. */
 export interface PenSettings extends PenCommitSettings {
@@ -48,15 +48,9 @@ export function createPenActions(env: PenActionEnv): Action[] {
 const closePxOf = (env: PenActionEnv): number => penReachOf(env.settings()).close;
 
 function placementFor(env: PenActionEnv, deps: ActionDeps, x: number, y: number, mods: ModifierState): PenPlacement {
-  return placeAt(deps, env.snaps, x, y, mods, closePxOf(env), env.scratch.current?.anchors.at(-1));
-}
-
-/** Whether an anchor landing at `(wx, wy)` closes the subpath onto its first anchor (>= 3 anchors). */
-function closesAt(env: PenActionEnv, deps: ActionDeps, wx: number, wy: number): boolean {
-  const cur = env.scratch.current;
-  if (!cur || cur.anchors.length < 3) return false;
-  const first = cur.anchors[0];
-  return withinCloseRadius(deps, first.x, first.y, wx, wy, closePxOf(env));
+  const { scratch, snaps } = env;
+  return placeAt(scratch, deps, x, y, closePxOf(env),
+    (p) => snaps.place(deps.snap, p, snapMods({ modifiers: mods }), scratch.current?.anchors.at(-1)).point);
 }
 
 /** Close the current subpath. With `autoCommitOnClose` off it stays in
@@ -85,13 +79,15 @@ function createPlaceAnchorAction(env: PenActionEnv): Action {
         // The press point, not the release: a click may drift up to the
         // drag threshold.
         if (pickUpEndpoint(scratch, deps, press.x, press.y, closePxOf(env))) {
+          recordPress(scratch, 'pickedUp');
           trail.update(deps);
           return;
         }
-        const { x: wx, y: wy, hit } = placementFor(env, deps, press.x, press.y, p.mods ?? NO_KEYS);
+        const { x: wx, y: wy, hit, closes } = placementFor(env, deps, press.x, press.y, p.mods ?? NO_KEYS);
 
-        if (closesAt(env, deps, wx, wy)) {
+        if (closes) {
           closeCurrent(env, deps);
+          recordPress(scratch, 'closed');
           trail.update(deps);
           return;
         }
@@ -100,18 +96,20 @@ function createPlaceAnchorAction(env: PenActionEnv): Action {
         scratch.current ??= startSubpath(scratch);
         scratch.current.anchors.push({ x: wx, y: wy });
         if (join) { commitJoin(scratch, deps, hit, env.settings()); scratch.justClosed = true; }
+        recordPress(scratch, join ? 'joined' : 'appended');
         trail.update(deps);
       },
     },
   });
 }
 
-function createFinishOpenAction({ scratch, trail, settings }: PenActionEnv): Action {
+function createFinishOpenAction(env: PenActionEnv): Action {
+  const { scratch, trail, settings } = env;
   return defineAction({
     id: 'pen.finishOpen',
     label: 'Pen — finish open path',
     eligible: { capability: 'creates-paths' },
-    requires: ['editAnchors', 'insert', 'operands', 'toolOptionValues'],
+    requires: ['view', 'editAnchors', 'insert', 'operands', 'toolOptionValues'],
     // Needs a path, or a double click's own lone anchor, to take back. Declining lets a
     // ⌘-click with fewer than two anchors reach the plain-click binding.
     enabled: () => (anchorCount(scratch) >= 2 || scratch.current?.followsClose ? true : ActionDisabledReason.NotApplicable),
@@ -120,11 +118,16 @@ function createFinishOpenAction({ scratch, trail, settings }: PenActionEnv): Act
       run: (deps, p) => {
         if (!p?.viaDoubleClick && anchorCount(scratch) < 2) return 'pass';
 
-        // A double click arrives AFTER both of its clicks, so the second one has already
-        // appended an anchor: pop it, and the subpath with it when it was the only one
-        // (the FIRST click closed a subpath and the second started a fresh one).
-        if (p?.viaDoubleClick && scratch.current) {
-          scratch.current.anchors.pop();
+        // A double click arrives AFTER both of its clicks, so its second click has
+        // already acted: take that back first.
+        if (p?.viaDoubleClick && scratch.lastPress === 'pickedUp') {
+          // The first click finished a path and the second picked up an end, perhaps that path's own.
+          resetScratch(scratch);
+          trail.refresh();
+          return undefined;
+        }
+        if (p?.viaDoubleClick && scratch.lastPress === 'appended' && scratch.current) {
+          takeBackDoubleClick(scratch, scratch.current, deps, closePxOf(env));
           if (scratch.current.anchors.length === 0) scratch.current = null;
         }
 
@@ -134,6 +137,21 @@ function createFinishOpenAction({ scratch, trail, settings }: PenActionEnv): Act
       },
     },
   });
+}
+
+function recordPress(s: PenScratch, what: NonNullable<PenScratch['lastPress']>): void {
+  s.pressBefore = s.lastPress;
+  s.lastPress = what;
+}
+
+/** Drop the anchor a double click's second click appended, and the one its
+ *  first click appended too when that landed on the anchor already last. */
+function takeBackDoubleClick(s: PenScratch, sub: PenSubpath, deps: ActionDeps, closePx: number): void {
+  const { anchors } = sub;
+  anchors.pop();
+  if (s.pressBefore !== 'appended') return;
+  const [before, last] = anchors.slice(-2);
+  if (before && last && withinCloseRadius(deps, before.x, before.y, last.x, last.y, closePx)) anchors.pop();
 }
 
 function createDragHandleAction(env: PenActionEnv): Action {
@@ -161,8 +179,8 @@ function createDragHandleAction(env: PenActionEnv): Action {
         // cancel puts them back.
         let closing: Pick<PenDraftAnchor, 'inHandle' | 'outHandle' | 'altBroken'> | null = null;
         if (!pickedUp) {
-          const { x: ax, y: ay, hit } = placementFor(env, ctx.deps, origin.x, origin.y, ctx.modifiers);
-          if (closesAt(env, ctx.deps, ax, ay)) {
+          const { x: ax, y: ay, hit, closes } = placementFor(env, ctx.deps, origin.x, origin.y, ctx.modifiers);
+          if (closes) {
             const { inHandle, outHandle, altBroken } = scratch.current!.anchors[0];
             closing = { inHandle, outHandle, altBroken };
           } else {
@@ -172,11 +190,12 @@ function createDragHandleAction(env: PenActionEnv): Action {
           }
         }
         scratch.draggingHandleAt = closing ? 0 : scratch.current!.anchors.length - 1;
+        // Before the handle snaps: this ends the rubber band's snap session, which clears the shared marks.
+        trail.update(ctx.deps);
         // A picked-up endpoint's in-handle belongs to the existing
         // segment into it, which the pen does not reshape.
         const handle = pullHandle(scratch, ctx, !pickedUp);
         handle.to(ctx);
-        trail.update(ctx.deps);
 
         return {
           onMove: (moveCtx: InvocationCtx) => {
@@ -201,7 +220,7 @@ function createDragHandleAction(env: PenActionEnv): Action {
               }
               handle.to(endCtx);
               scratch.draggingHandleAt = null;
-              if (closing && scratch.current) closeCurrent(env, endCtx.deps);
+              if (closing && scratch.current) closeCurrent(env, ctx.deps);
               else if (joinHit && scratch.current) commitJoin(scratch, ctx.deps, joinHit, env.settings());
             } finally {
               handle.end();

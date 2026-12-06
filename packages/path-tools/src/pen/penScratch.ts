@@ -21,6 +21,8 @@ export function resetScratch(s: PenScratch): void {
   s.closeHintActive = false;
   s.continuing = null;
   s.justClosed = false;
+  s.lastPress = undefined;
+  s.pressBefore = undefined;
 }
 
 /** Total anchors across finished subpaths plus the in-progress one. */
@@ -39,6 +41,13 @@ export function buildPath(
   const all = [...subpaths];
   if (trailing && trailing.anchors.length > 0) all.push(trailing);
   return anchorsToPath(all.map((sp) => sp.anchors), all.map((sp) => sp.closed));
+}
+
+/** What the insert dep is handed for a drawing whose subpaths close as `closed`
+ *  says: closed when any is, so the fill stays, with the open ones then left unfilled. */
+export function insertedPathFor(path: PolygonPath, closed: readonly boolean[]): { path: PolygonPath; closed: boolean } {
+  const anyClosed = closed.some(Boolean);
+  return { path: anyClosed && !closed.every(Boolean) ? { ...path, openFill: 'none' } : path, closed: anyClosed };
 }
 
 /** A new subpath, marked when the press before it closed a path. Spends that mark. */

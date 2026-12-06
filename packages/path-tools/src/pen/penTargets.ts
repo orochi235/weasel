@@ -1,30 +1,46 @@
-/** What a pen press lands on: an open path's end, the first anchor's close zone, or a snapped point. */
-import { snapMods, type ModifierState, type PointSnap } from '@weasel-js/core';
+/** What a pen press lands on: the first anchor's close zone, an open path's end, or a snapped point. */
 import type { ActionDeps } from '@weasel-js/routing';
-import { nearestPathAnchor, pxExtent, withinPxRadius, type PathAnchorHit, type PolygonPath } from '@weasel-js/geom';
+import { nearestPathAnchor, pxExtent, withinPxRadius, type PathAnchorHit, type Point, type PolygonPath } from '@weasel-js/geom';
+import type { PenScratch } from './usePenTool';
 
-/** Where an anchor lands, and the open subpath end it landed on, if any. */
+/** Where an anchor lands, the open subpath end it landed on, if any, and
+ *  whether it closes the subpath being drawn onto its first anchor. */
 export interface PenPlacement {
   x: number;
   y: number;
   hit: PathAnchorHit | null;
+  closes: boolean;
 }
 
-/** Where an anchor pressed at `(x, y)` lands: on an open subpath's end
- *  within `closePx` screen pixels of the press, which `hit` names, else
- *  wherever the snap session about `last` puts it. */
+/** Where a press at `(x, y)` lands, for the press itself and for the close hint
+ *  that predicts it: on the first anchor when the press is within `closePx`
+ *  screen pixels of it and the subpath can close, else on an open subpath's end
+ *  within `closePx`, which `hit` names, else wherever `snap` puts it, closing
+ *  when that point is in the first anchor's zone. */
 export function placeAt(
+  s: PenScratch,
   deps: ActionDeps,
-  snaps: PointSnap,
   x: number,
   y: number,
-  mods: ModifierState,
   closePx: number,
-  last: { x: number; y: number } | undefined,
+  snap: (p: Point) => Point,
 ): PenPlacement {
+  const first = closableFirst(s, deps, closePx);
+  if (first && withinCloseRadius(deps, first.x, first.y, x, y, closePx)) return { x: first.x, y: first.y, hit: null, closes: true };
   const hit = openEndNear(deps, x, y, closePx);
-  if (hit) return { x: hit.x, y: hit.y, hit };
-  return { ...snaps.place(deps.snap, { x, y }, snapMods({ modifiers: mods }), last).point, hit: null };
+  if (hit) return { x: hit.x, y: hit.y, hit, closes: false };
+  const p = snap({ x, y });
+  return { x: p.x, y: p.y, hit: null, closes: first !== null && withinCloseRadius(deps, first.x, first.y, p.x, p.y, closePx) };
+}
+
+/** The current subpath's first anchor when a press there would close it: it
+ *  has three anchors or more, and its last is not on the first, where a close
+ *  would only add a zero-length segment. */
+function closableFirst(s: PenScratch, deps: ActionDeps, closePx: number): Point | null {
+  const anchors = s.current?.anchors;
+  if (!anchors || anchors.length < 3) return null;
+  const first = anchors[0], last = anchors[anchors.length - 1];
+  return withinCloseRadius(deps, first.x, first.y, last.x, last.y, closePx) ? null : first;
 }
 
 /** Is a world point within `px` screen pixels of `(ax, ay)`? Measured as a

@@ -114,6 +114,34 @@ describe('usePenTool', () => {
       expect(sub[1].outHandle).toEqual({ x: 150, y: 0 });
     });
 
+    it('a double-click on an end picks the path up and finishes it unchanged, however short its last segment', () => {
+      const p = setup({ paths: { n1: poly('M 0 0 L 100 0 L 105 0') } });
+      p.doubleClick(105, 0);
+      expect(pointsOf(p.scene.n1)).toEqual([[[0, 0], [100, 0], [105, 0]]]);
+      expect(p.applyEdit).not.toHaveBeenCalled();
+    });
+
+    it('keeps an edit made to the node elsewhere between pickup and commit', () => {
+      const p = setup({ paths: { n1: poly('M 0 0 L 100 0') } });
+      p.click(100, 0);
+      p.click(200, 0);
+      p.scene.n1 = poly('M 0 50 L 100 0');
+      p.enter();
+      expect(pointsOf(p.scene.n1)).toEqual([[[0, 50], [100, 0], [200, 0]]]);
+      expect(p.adapter.addNode).not.toHaveBeenCalled();
+    });
+
+    it('draws a new node when the picked end moved since pickup, leaving the node as edited', () => {
+      const p = setup({ paths: { n1: poly('M 0 0 L 100 0') } });
+      p.click(100, 0);
+      p.click(200, 0);
+      p.scene.n1 = poly('M 0 0 L 100 30');
+      p.enter();
+      expect(pointsOf(p.scene.n1)).toEqual([[[0, 0], [100, 30]]]);
+      expect(p.applyEdit).not.toHaveBeenCalled();
+      expect(pointsOf(p.adapter.added[0].path)).toEqual([[[100, 0], [200, 0]]]);
+    });
+
     it('only picks up from idle — mid-path, an endpoint press is not a pick-up', () => {
       // Without `makeNode` the press cannot join either (see "joining onto
       // another open path"), which leaves only the pick-up to rule out.

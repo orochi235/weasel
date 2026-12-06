@@ -200,6 +200,16 @@ describe('usePenTool', () => {
       expect(p.scratch.current).toBeNull();
     });
 
+    it('a drag closing onto an Alt-dragged first anchor pulls both its handles when Alt is up', () => {
+      const p = setup();
+      p.drag({ x: 0, y: 0 }, { x: 0, y: -40 }, { alt: true });
+      p.click(100, 0); p.click(100, 100);
+      p.drag({ x: 1, y: 1 }, { x: 20, y: -20 });
+      const [sub] = pathToAnchors(p.adapter.added[0].path).anchors;
+      expect(sub[0].outHandle).toEqual({ x: 20, y: -20 });
+      expect(sub[0].inHandle).toEqual({ x: -20, y: 20 });
+    });
+
     it('a canceled drag from the first anchor leaves the path open and its first anchor as it was', () => {
       const p = setup();
       p.click(0, 0); p.click(100, 0); p.click(100, 100);
