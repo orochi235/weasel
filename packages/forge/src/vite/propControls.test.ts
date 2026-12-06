@@ -148,7 +148,7 @@ describe('propControls', () => {
     const transform = plugin.transform as (this: unknown, code: string, id: string) => Promise<{ code: string } | undefined>;
     await transform.call({ warn: vi.fn(), addWatchFile: vi.fn() }, 'export default {};\n', file);
     watcher.emit('unlink', file);
-    const reload = vi.mocked(watchFile).mock.calls.at(-1)?.[2] as unknown as (now: { mtimeMs: number }, before: { mtimeMs: number }) => void;
+    const reload = (vi.mocked(watchFile).mock.calls.at(-1) as unknown[] | undefined)?.[2] as (now: { mtimeMs: number }, before: { mtimeMs: number }) => void;
     reload({ mtimeMs: 2 }, { mtimeMs: 1 });
     expect(getModuleById).not.toHaveBeenCalled();
   });
