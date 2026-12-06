@@ -138,7 +138,9 @@ export function ResizeHandle(props: ResizeHandleProps) {
         finish(restored);
       },
     });
+    // preventDefault cancels the press's own focus change, so the handle takes focus itself.
     e.preventDefault();
+    e.currentTarget.focus({ preventScroll: true });
   }, [finish, latest, valueAt]);
 
   const onKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {

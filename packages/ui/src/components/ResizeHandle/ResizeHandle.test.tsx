@@ -118,6 +118,18 @@ describe('ResizeHandle', () => {
     expect(onInput).toHaveBeenLastCalledWith(205);
   });
 
+  it('takes focus on a press, so the arrow keys fine-tune the size it was dragged to', () => {
+    const field = document.body.appendChild(document.createElement('input'));
+    field.focus();
+    const { handle, onInput } = setup();
+    fireEvent.pointerDown(handle, { button: 0, clientX: 500 });
+    fireEvent.pointerUp(handle, { clientX: 500 });
+    expect(document.activeElement).toBe(handle);
+    field.remove();
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+    expect(onInput).toHaveBeenLastCalledWith(261);
+  });
+
   it('ignores moves that did not start with a drag', () => {
     const { handle, onInput } = setup();
     fireEvent.pointerMove(handle, { clientX: 540 });
