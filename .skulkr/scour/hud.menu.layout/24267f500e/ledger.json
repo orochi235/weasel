@@ -1,0 +1,710 @@
+{
+ "area": "hud.menu.layout",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/hud/src/menu/placePanels.ts",
+  "packages/hud/src/menu/textEdit.ts",
+  "packages/hud/src/menu/textWidth.ts",
+  "packages/hud/src/menu/typedLine.ts",
+  "packages/hud/src/menu/valueRows.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.009948799999999999,
+   "minutes": 0.15503333333333333,
+   "at": "2026-12-06T04:16:42.573Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2414784,
+   "minutes": 1.6089000000000002,
+   "at": "2026-12-06T04:18:21.270Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.23640200000000003,
+   "minutes": 1.8557333333333335,
+   "at": "2026-12-06T04:20:14.845Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2982768,
+   "minutes": 2.068983333333333,
+   "at": "2026-12-06T04:22:19.597Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3266688,
+   "minutes": 2.31225,
+   "at": "2026-12-06T04:24:38.854Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Cached panel placement ignores canvasSize changes, leaving panels out of bounds after a canvas-only resize",
+   "where": "packages/hud/src/menu/placePanels.ts:62",
+   "severity": "medium",
+   "scenario": "Element resize shrinks the canvas without a window resize event; the menu stays open and redraws with the stale rect out of bounds",
+   "fix": [
+    "packages/hud/src/menu/placePanels.ts"
+   ],
+   "size": "function",
+   "cause": "placement cache key omits canvasSize",
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "carried": {
+    "area": "hud.menu",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 5,
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "A number row's value cell is a fixed 2 × rowHeight wide, so longer formatted values draw over the step chips",
+   "where": "packages/hud/src/menu/valueRows.ts:19 (numberChips), packages/hud/src/menu/valueRows.ts:62 (numberCommands)",
+   "severity": "medium",
+   "scenario": "with the theme's ~24px control height, the value cell is ~48px. A value formatted by `menuNumberText` such as \"12,345.5\" or a value with a unit runs about 55–65px at 13px. It is centered in the 48px box and spills over the minus and plus chips on both sides. `valueRowWidth` reserves `numberChips(0, m).width` whatever the value is, so the panel never widens to fit.",
+   "fix": [
+    "packages/hud/src/menu/valueRows.ts"
+   ],
+   "size": "function",
+   "cause": "value cell width ignores the formatted value",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "hud.menu",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D7",
+    "sightings": [
+     2,
+     5,
+     6,
+     7
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D3",
+   "claim": "ellipsize constructs Intl.Segmenter unguarded and throws where it is unavailable, unlike clusterStops' fallback",
+   "where": "packages/hud/src/menu/textWidth.ts:33 (ellipsize)",
+   "severity": "medium",
+   "scenario": "on a runtime without `Intl.Segmenter`, `clusterStops` (textEdit.ts) falls back to every code point. `ellipsize` throws a ReferenceError instead, and that breaks any hud button, list or window title whose text overflows. The two disagree on whether a missing Segmenter has to be handled.",
+   "fix": [
+    "packages/hud/src/menu/textWidth.ts",
+    "packages/hud/src/menu/textEdit.ts"
+   ],
+   "size": "function",
+   "cause": "missing Segmenter fallback",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "hud.menu",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D8",
+    "sightings": [
+     2,
+     3,
+     5,
+     8
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D4",
+   "claim": "estimateWidth counts UTF-16 code units, so astral characters such as emoji count double in width estimates before a face loads",
+   "where": "packages/hud/src/menu/textWidth.ts:5 (estimateWidth)",
+   "severity": "low",
+   "scenario": "a label with emoji, measured before the hud draws (family null) or before its face loads: every emoji counts as two characters, so the first placement oversizes the panel. `textWidth`'s fallback iterates by code point, so the estimate and the measured path count text differently.",
+   "fix": [
+    "packages/hud/src/menu/textWidth.ts"
+   ],
+   "size": "line",
+   "cause": "`text.length` instead of a code-point count",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud.menu",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D9",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The HUD menu drops OpenMenu.side, so a menu opened under a button always opens below it",
+   "where": "packages/hud/src/menu/placePanels.ts:66 (createPlacer)",
+   "severity": "medium",
+   "scenario": "a toolbar button opens its menu with `side: 'top'` (or `'left'`/`'right'`); `createMenuHost.open` carries `side` into `OpenMenu`, and the DOM menu passes it on (`MenuPanel.tsx:140`, `placeMenuUnder(size, anchor.under, bounds, anchor.side, dir)`). The HUD path calls `placeMenuUnder(box, opts.under, bounds)`, and neither `PlaceOptions` nor `createMenuWidget` (menuWidget.ts:146-151) forwards `open.side`, so the HUD menu opens below the button when it should open above it or beside it. The DOM and HUD renderers place the same request in different spots.",
+   "fix": [
+    "packages/hud/src/menu/placePanels.ts",
+    "packages/hud/src/menu/menuWidget.ts"
+   ],
+   "size": "line",
+   "cause": "option silently dropped on the HUD path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud.menu",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D10",
+    "sightings": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "On Apple platforms, a text row swallows Ctrl chords with non-letter keys such as Ctrl+Backspace and Ctrl+Left/Right",
+   "where": "packages/hud/src/menu/textEdit.ts:221 (editKey → ctrlEdit)",
+   "severity": "low",
+   "scenario": "on macOS, while typing in a menu text row, press Ctrl+Backspace or Ctrl+ArrowLeft. `editMods` sets `ctrl: true` (`textOwnsChord`), and `editKey` sends every Ctrl key to `ctrlEdit(edit, key.toLowerCase())`. That function knows only the single letters in `CTRL_EDITS` plus k, y and t. `'backspace'` and `'arrowleft'` are held and do nothing. A Cocoa field deletes a character on Ctrl+Backspace and goes to the line's start or end on Ctrl+←/→. Non-letter keys should fall through to the normal handling.",
+   "fix": [
+    "packages/hud/src/menu/textEdit.ts"
+   ],
+   "size": "line",
+   "cause": "ctrl branch taken for every key, not only letters",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud.menu",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D11",
+    "sightings": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The first click into a text row lays out the text 3 px left of where it was drawn, so the caret lands off from the glyphs",
+   "where": "packages/hud/src/menu/valueRows.ts:94 (typedRight), with textCommands at packages/hud/src/menu/valueRows.ts:79",
+   "severity": "low",
+   "scenario": "a text row that is not being typed into is drawn by `textCommands`, right-aligned to `b.width - padX`. The press that starts the edit runs `caretAt`, which lays the same text out against `typedRight = w - padX - 3`. Every glyph boundary it tests is therefore 3 px left of where the user saw it, and a click near the middle of a narrow glyph picks the next cluster stop. The resting and editing layouts should share one right edge, or `caretAt` on the starting press should use the resting one.",
+   "fix": [
+    "packages/hud/src/menu/valueRows.ts"
+   ],
+   "size": "line",
+   "cause": "two right edges for one row's text",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud.menu",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D12",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Cmd/Ctrl+V, C and X in a HUD menu text row are swallowed, so paste, copy and cut never happen",
+   "where": "packages/hud/src/menu/textEdit.ts:212 (editKey), packages/hud/src/menu/menuWidget.ts:105 (menuKey)",
+   "severity": "medium",
+   "scenario": "while typing into a menu text row, press Cmd+V (Ctrl+V off Apple). `editKey` reaches `if (mods.mod) return { edit: ... edit }` and holds the key, `typing.key` returns true, `menuKey` returns true, and `domFocus.ts:45` calls `preventDefault()` on the keydown, so the hidden input never receives the paste (and `textInputHost`'s `input` listener only takes `insertText` anyway). Nothing is pasted; copy and cut likewise do nothing. The DOM menu's text field pastes, copies and cuts.",
+   "fix": [
+    "packages/hud/src/menu/textEdit.ts",
+    "packages/hud/src/menu/menuWidget.ts",
+    "packages/hud/src/textInputHost.ts"
+   ],
+   "size": "function",
+   "cause": "clipboard chords held instead of let through",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud.menu",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D13",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Text insertion can leave the caret inside a newly joined grapheme, allowing a subsequent deletion to remove only part of it.",
+   "where": "packages/hud/src/menu/textEdit.ts (splice, clusterStep, editKey)",
+   "severity": "medium",
+   "scenario": "Inserting a base character before a standalone combining mark joins them into one grapheme but leaves the caret between them. A subsequent deletion can remove only part of the grapheme.",
+   "fix": [
+    "packages/hud/src/menu/textEdit.ts"
+   ],
+   "cause": "The splice places the caret immediately after the insertion without checking the resulting grapheme boundaries.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D10",
+   "claim": "Left and Right move the caret in the opposite visual direction in Hebrew text.",
+   "where": "packages/hud/src/menu/textEdit.ts:140 (moveFor)",
+   "severity": "medium",
+   "scenario": "With bidi registered, start editing שלום. The caret starts at the visual left edge. ArrowRight cannot advance past the logical end, and ArrowLeft moves the caret visibly right. The unmodified arrow keys should move the caret in their screen directions.",
+   "fix": [
+    "packages/hud/src/menu/typedLine.ts",
+    "packages/hud/src/menu/valueRows.ts"
+   ],
+   "size": "design",
+   "cause": "horizontal movement uses logical grapheme order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Text measurement counts invisible soft hyphens toward a label's width.",
+   "where": "packages/hud/src/menu/textWidth.ts:18 (textWidth)",
+   "severity": "medium",
+   "scenario": "Draw an unwrapped label containing a discretionary hyphen, such as \"co\\u00ADoperate\", in an atlas face without a soft-hyphen glyph. The renderer leaves that code point at zero width, but the HUD adds 0.55 em. A button whose label fits by the renderer's metrics can therefore add an ellipsis.",
+   "size": "function",
+   "cause": "missing-glyph width applied to a discretionary break",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Trailing spaces shift the HUD caret away from the displayed text.",
+   "where": "packages/hud/src/menu/typedLine.ts:49 (typedLine)",
+   "severity": "medium",
+   "scenario": "Type \"A \" and press Left once. The renderer aligns the A to the right edge and hangs the space past it. The HUD aligns the entire measured string there, placing the caret one space advance left of the actual boundary after A. Selection bands and click targets get the same offset.",
+   "fix": [
+    "packages/hud/src/menu/valueRows.ts"
+   ],
+   "size": "design",
+   "cause": "caret alignment includes whitespace the renderer hangs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Caret and selection edges miss kerning adjustments inside a word.",
+   "where": "packages/hud/src/menu/typedLine.ts:56 (typedLine)",
+   "severity": "low",
+   "scenario": "Type AV in a face with negative A–V kerning, then select just A. The renderer adds the kerning adjustment to A's cell width, but the selection ends at the width of A measured in isolation. The band extends into V's cell by the size of the adjustment.",
+   "size": "function",
+   "cause": "isolated prefix measure drops kerning across the caret",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Clicking the start of a right-to-left run places the insertion point inside the run.",
+   "where": "packages/hud/src/menu/valueRows.ts:109 (caretAt)",
+   "severity": "medium",
+   "scenario": "With bidi registered, edit \"abשם\" and click near the visual right edge of ש, the first logical Hebrew letter. Its before-edge corresponds to offset 2, but xAt(2) yields the edge after b. The nearest available edge is offset 3, so typing X inserts between ש and ם instead of before ש.",
+   "fix": [
+    "packages/hud/src/menu/typedLine.ts",
+    "packages/hud/src/menu/textEdit.ts",
+    "packages/hud/src/menu/menuWidget.ts"
+   ],
+   "size": "design",
+   "cause": "hit testing considers only one visual edge per logical offset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A blank bounded number row shows an active minus chip that cannot step.",
+   "where": "packages/hud/src/menu/valueRows.ts:56 (numberCommands)",
+   "severity": "medium",
+   "scenario": "Open a number row with value undefined, min 0, max 10 and step 1. Both chips draw in the active color, but the press handler tests the minus step from the fallback of 0 and immediately blocks it. The minus chip should draw muted.",
+   "fix": [
+    "packages/hud/src/menu/chipRepeat.ts",
+    "packages/menu/src/numberValues.ts"
+   ],
+   "size": "function",
+   "cause": "drawing skips the bounds check for an unset value",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "HUD text widths ignore the glyph metrics of fallback fonts used by the renderer.",
+   "where": "packages/hud/src/menu/textWidth.ts:18 (textWidth)",
+   "severity": "medium",
+   "scenario": "Edit a label containing an emoji in a primary face that lacks it, with a fallback face that draws it at an em advance. The HUD measures the emoji at 0.55 em, so the predicted text boundaries and selection disagree with the drawn cells and the measured panel columns can be too narrow.",
+   "size": "design",
+   "cause": "missing primary glyphs receive a guessed width instead of the renderer's fallback advance",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "HUD text widths omit changes to glyph advances caused by shaping.",
+   "where": "packages/hud/src/menu/textWidth.ts:16 (textWidth)",
+   "severity": "medium",
+   "scenario": "Edit Arabic text with the text shaper registered, for example a font that shapes lam-alef into a narrower ligature. The HUD adds the separate nominal advances, while the renderer lays out the shaped cluster. Caret and selection positions depart from the rendered glyphs and clicks can select the wrong offset.",
+   "fix": [
+    "packages/hud/src/menu/typedLine.ts",
+    "packages/hud/src/menu/valueRows.ts"
+   ],
+   "size": "design",
+   "cause": "nominal code-point measurement bypasses contextual shaping",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Caret hit testing measures a quadratic amount of text when a user clicks in a long draft.",
+   "where": "packages/hud/src/menu/valueRows.ts:109 (caretAt)",
+   "severity": "low",
+   "scenario": "Open a HUD text row holding a long single-line description and click near the visible end. For a single Latin run the loop tries every grapheme offset, and each xAt slices, joins and measures a prefix from the start, even for edges hidden by the clip. A 10,000-character value involves roughly 50 million character visits from candidate measurements alone, stalling an otherwise ordinary caret click.",
+   "fix": [
+    "packages/hud/src/menu/typedLine.ts"
+   ],
+   "size": "design",
+   "cause": "full prefix remeasurement at each candidate boundary",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A single word-delete keystroke can erase an entire Chinese phrase.",
+   "where": "packages/hud/src/menu/textEdit.ts:43 (wordStop)",
+   "severity": "medium",
+   "scenario": "At the end of `我喜欢中文`, press Option+Backspace on macOS or Ctrl+Backspace elsewhere. The regex classifies every character as a word character, so the key erases the whole phrase instead of backing up one word. Word navigation has the same problem with ordinary Chinese or Thai text written without spaces.",
+   "size": "function",
+   "cause": "letter runs substitute for word boundaries",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Kerning can cause ellipsis truncation to skip the longest prefix that fits.",
+   "where": "packages/hud/src/menu/textWidth.ts:36 (ellipsize)",
+   "severity": "low",
+   "scenario": "Truncate `ABCDE` to 29px in an atlas whose glyph advances at the chosen size are 8px each for A, B, D and E, 2px for C and 14px for the ellipsis, with −5px kerning for C followed by the ellipsis. The first probe rejects `AB…` at 30px and discards `ABC…`, although it fits at 27px.",
+   "size": "function",
+   "cause": "binary search assumes monotone widths for prefixes with ellipses",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Bidi caret geometry loses kerning across an unbroken soft hyphen.",
+   "where": "packages/hud/src/menu/typedLine.ts:23 (runsOf)",
+   "severity": "low",
+   "scenario": "With bidi registered, edit `A­V` using a font with nonzero AV kerning. Bidi removes the soft hyphen and hands back the positions for A and V. The gap in the logical indices splits them into separate measured runs, so the AV pair is never measured together. The renderer keeps the soft hyphen invisible and kerns V against A, making the selection and carets disagree with the rendered text even with a measure that handles soft hyphens correctly.",
+   "size": "design",
+   "cause": "removed bidi positions split otherwise contiguous measurement runs",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "hud.menu",
+ "carried": {
+  "area": "hud.menu",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1756334,
+    "minutes": 0.22081666666666666,
+    "at": "2026-11-26T05:06:58.829Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.4927852000000001,
+    "minutes": 3.8632999999999997,
+    "at": "2026-11-29T02:15:22.133Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.9051352,
+    "minutes": 2.47725,
+    "at": "2026-11-29T02:17:51.001Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9935170000000001,
+    "minutes": 2.8202000000000003,
+    "at": "2026-11-29T02:20:40.447Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.0905432000000002,
+    "minutes": 3.3387333333333333,
+    "at": "2026-11-29T02:24:00.922Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.1051019999999998,
+    "minutes": 3.4579166666666667,
+    "at": "2026-11-29T02:27:28.631Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.3096998000000002,
+    "minutes": 3.23105,
+    "at": "2026-11-29T02:30:42.654Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.072317,
+    "minutes": 3.0535166666666664,
+    "at": "2026-11-29T02:33:46.021Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 651,
+ "firstArea": "hud.menu_2"
+}

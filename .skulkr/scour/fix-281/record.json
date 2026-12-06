@@ -1,0 +1,244 @@
+{
+ "run": 281,
+ "area": "hud.menu.layout",
+ "commit": "4787bd6d894b367cfc70abc90f37fa9448115836",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 15,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T17:05:39.443Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4787bd6d894b367cfc70abc90f37fa9448115836",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/placePanels.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/placePanels.ts",
+      "packages/hud/src/menu/menuWidget.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": true,
+     "files": [
+      "packages/hud/src/menu/textEdit.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/textEdit.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/textEdit.ts",
+      "packages/hud/src/menu/menuWidget.ts",
+      "packages/hud/src/textInputHost.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/textEdit.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/textWidth.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/textWidth.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/textWidth.ts",
+      "packages/hud/src/menu/textEdit.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/textWidth.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/typedLine.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/typedLine.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/typedLine.ts",
+      "packages/hud/src/menu/textEdit.ts",
+      "packages/hud/src/menu/menuWidget.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/typedLine.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/chipRepeat.ts",
+      "packages/menu/src/numberValues.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed fe1ced7d84 (guided)",
+     "sha": "fe1ced7d84"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 92c6c6b78b (guided)",
+     "sha": "92c6c6b78b"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 40d7637fba (guided)",
+     "sha": "40d7637fba"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 9bc925e6f6 (guided)",
+     "sha": "9bc925e6f6"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 9145e7b0fe (guided)",
+     "sha": "9145e7b0fe"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 9cb3b33bf9 (guided)",
+     "sha": "9cb3b33bf9"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 53906fd47f (guided)",
+     "sha": "53906fd47f"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 53906fd47f (guided)",
+     "sha": "53906fd47f"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed b5e8768c9a (guided)",
+     "sha": "b5e8768c9a"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed b5e8768c9a (guided)",
+     "sha": "b5e8768c9a"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed df1ba3a660 (guided)",
+     "sha": "df1ba3a660"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed df1ba3a660 (guided)",
+     "sha": "df1ba3a660"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed df1ba3a660 (guided)",
+     "sha": "df1ba3a660"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed df1ba3a660 (guided)",
+     "sha": "df1ba3a660"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 4437a2d4ab (guided)",
+     "sha": "4437a2d4ab"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour281-hud.menu.layout-b1",
+   "verify": {
+    "ok": true,
+    "files": 41,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3726,
+     "total": 3726
+    },
+    "gui": true,
+    "tip": "31472472f0861f3b3407aaac0f9b519776c7a963"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 60.6164,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-06T18:05:24.598Z",
+ "relanded": "2026-12-06T18:06:27.980Z"
+}
