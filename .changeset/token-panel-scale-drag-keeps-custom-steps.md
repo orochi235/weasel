@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-Dragging a step of a generated `TokenPanel` scale that holds a value of its own anywhere edits the dragged step alone, rather than refitting the scale's factors.
+A drag on a generated `TokenPanel` scale edits only its step while any step holds a value of its own.
 
 <!-- entry: fix behavior -->
