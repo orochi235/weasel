@@ -466,6 +466,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] `SegmentedBar` keys its segments by `String(item.value)`** (2026-12-06, found fixing scour 255
+  `ui.components.part9_2` D4), so two values that stringify alike collide. That key is also `data-segment` and the key
+  of its measurements, so the fix reaches past the key; ItemList and CheckboxGroup now share `elementKeyFor`
+  (`packages/ui/src/optionKey.ts`). Closes when duplicate-string values render as distinct segments, with a test.
+
 - **(P3) [agent] `assignRef` drops what a callback ref returns** (2026-12-06, found fixing scour 254
   `ui.components.part7` D15). `packages/react/src/assignRef.ts` calls a React 19 callback ref and throws its cleanup
   away, so the ref's cleanup never runs; ActionButton, MenuButton, ItemList, and several of core's canvas components
