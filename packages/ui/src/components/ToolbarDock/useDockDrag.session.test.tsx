@@ -82,3 +82,29 @@ describe('a drag while the docks scroll', () => {
     expect(onChange.mock.calls[0]![0].docks.top).toEqual([['view'], ['shape', 'file']]);
   });
 });
+
+describe('a move the host has not taken up', () => {
+  const order = () => Array.from(document.querySelectorAll('[data-dock-bar]'), (el) => el.getAttribute('data-dock-bar'));
+
+  it('stays drawn when the host passes fresh bars with the same layout', () => {
+    const layout = start([['file', 'view', 'shape']]);
+    const dock = (offered: typeof bars) => <ToolbarDock docks={docks} bars={offered} layout={layout} movable onLayoutChange={() => {}} />;
+    const { rerender } = render(dock(bars));
+    press(handle('File'), [50, 15], [[60, 15], [260, 15]]);
+    release([260, 15]);
+    expect(order()).toEqual(['view', 'shape', 'file']);
+    rerender(dock([...bars]));
+    expect(order()).toEqual(['view', 'shape', 'file']);
+    rerender(dock([...bars, bar('pin')]));
+    expect(order()).toEqual(['view', 'shape', 'file', 'pin']);
+  });
+
+  it('gives way to the host’s next layout', () => {
+    const dock = (layout: ToolbarLayout) => <ToolbarDock docks={docks} bars={bars} layout={layout} movable onLayoutChange={() => {}} />;
+    const { rerender } = render(dock(start([['file', 'view', 'shape']])));
+    press(handle('File'), [50, 15], [[60, 15], [260, 15]]);
+    release([260, 15]);
+    rerender(dock(start([['shape', 'file', 'view']])));
+    expect(order()).toEqual(['shape', 'file', 'view']);
+  });
+});

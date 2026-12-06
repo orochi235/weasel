@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import type { ThresholdDragHandle } from '@weasel-js/routing';
 import { useKitSetting, useLatest } from '@weasel-js/react';
 import { BAR_LEAD } from '../Bar/useBarOverflow';
 import { barElement, drawnBars, drawnLayout, keyTarget, movedLayout, placeWords, spreadTarget, type DockDropMark } from './dockDrop';
 import { startBarDrag } from './dockPointer';
 import { floatWhereDrawn, homeTarget } from './dockTear';
-import { floatOf, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
+import { floatOf, resolveLayout, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 import { isNudgeChord } from '@weasel-js/ui-input';
 import { isPrimaryPress } from '@weasel-js/gestures';
 
@@ -34,6 +34,8 @@ export interface DockDragArgs {
   bars: readonly DockBar[];
   /** The layout as drawn, already resolved. */
   layout: ToolbarLayout;
+  /** The layout the host passed, before resolving: a move stays drawn until this is a new object. */
+  source: ToolbarLayout | undefined;
   /** Unset, the handles move nothing. */
   onLayoutChange?: (layout: ToolbarLayout) => void;
   /** Whether the handles move bars; turned off, it ends a drag under way, as Escape would. */
@@ -49,7 +51,7 @@ export interface DockHandleHandlers {
 /** What {@link useDockDrag} gives the dock. */
 export interface DockDrag {
   view: DockDragView | null;
-  /** The layout to draw: the last move made, until `layout` changes, else `layout`. The next move starts from it. */
+  /** The layout to draw: the last move made, until `source` changes, else `layout`. The next move starts from it. */
   layout: ToolbarLayout;
   /** Where the last keyboard move landed; empty until one has. */
   announcement: string;
@@ -64,16 +66,19 @@ const ARROWS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
  * in `view.unavailable`, and `view.drop` says where it would land. A bar that may float tears off its dock past
  * `TEAR_PX` and floats under the pointer in `view.float`; over a dock it may enter it drops into that dock again. The
  * release calls `onLayoutChange` once, and the click it raises is swallowed; Escape cancels, and a drop where the bar
- * already is calls nothing. The move is drawn until `layout` is a new object, which is how a host accepts it; a host
+ * already is calls nothing. The move is drawn until `source` is a new object, which is how a host accepts it; a host
  * that ignores a move keeps seeing it, and moving from it, until its next layout. Alt+arrows on a focused handle move the bar by a slot, a row, or a dock, and Alt+Enter
  * floats it where it is or docks it again; either keeps focus on the handle and sets `announcement`. A bar drawn as
  * nothing is stepped over and keeps its place.
  */
-export function useDockDrag({ root, layer, docks, bars, layout: given, onLayoutChange, movable }: DockDragArgs): DockDrag {
+export function useDockDrag({ root, layer, docks, bars, layout: given, source, onLayoutChange, movable }: DockDragArgs): DockDrag {
   const dragPx = useKitSetting('gestures.dragPx');
-  const [held, setHeld] = useState<{ next: ToolbarLayout; over: ToolbarLayout } | null>(null);
-  const layout = held?.over === given ? held.next : given;
-  const latest = useLatest({ docks, bars, layout, given, onLayoutChange, dragPx });
+  const [held, setHeld] = useState<{ next: ToolbarLayout; over: ToolbarLayout | undefined } | null>(null);
+  const holding = held !== null && held.over === source;
+  // Reconciled afresh, so the held move takes in docks and bars the host has changed since.
+  const kept = useMemo(() => (holding ? resolveLayout(docks, bars, held.next) : null), [holding, held, docks, bars]);
+  const layout = kept ?? given;
+  const latest = useLatest({ docks, bars, layout, source, onLayoutChange, dragPx });
   const drag = useRef<ThresholdDragHandle | null>(null);
   const refocus = useRef<string | null>(null);
   const [view, setView] = useState<DockDragView | null>(null);
@@ -101,7 +106,7 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, onLayoutC
 
   // Drawn as moved until the host's layout arrives, which it may send a tick later.
   const commit = (next: ToolbarLayout): void => {
-    setHeld({ next, over: latest.current.given });
+    setHeld({ next, over: latest.current.source });
     latest.current.onLayoutChange?.(next);
   };
 
