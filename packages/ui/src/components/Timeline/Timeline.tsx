@@ -212,7 +212,10 @@ function bindLaneEdits(tracks: readonly Track[], now: () => readonly Track[], tr
   preview: (r: KeyEdit | null) => void;
 }, seed?: KeySeed): Pick<LaneProps, 'onKeyInput' | 'onKeyRevert' | 'onKeyChange' | 'onKeysInput' | 'onKeysChange' | 'onInsert'> {
   const { onInput } = report;
+  // A key on the time it began from stays where it was among keys sharing that time, which `moveKey` would re-sort.
+  const unmoved = (keyIndex: number, toMs: number): boolean => keyTime(tracks, { trackPath, keyIndex }) === Math.max(0, toMs);
   const moved = (keyIndex: number, toMs: number): KeyEdit => {
+    if (unmoved(keyIndex, toMs)) return { tracks: graftTrack(now(), tracks, trackPath), selection: { trackPath, keyIndex } };
     const r = moveKey(tracks, { trackPath, keyIndex }, toMs);
     return { ...r, tracks: graftTrack(now(), r.tracks, trackPath) };
   };
@@ -229,7 +232,7 @@ function bindLaneEdits(tracks: readonly Track[], now: () => readonly Track[], tr
     },
     onKeyChange: (keyIndex, toMs) => {
       report.preview(null);
-      if (keyTime(tracks, { trackPath, keyIndex }) === Math.max(0, toMs)) return;
+      if (unmoved(keyIndex, toMs)) return;
       report.commit(moved(keyIndex, toMs));
     },
     onKeysInput: onInput && ((keys, keyIndex) => {

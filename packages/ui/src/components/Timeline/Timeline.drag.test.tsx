@@ -90,3 +90,16 @@ describe('Timeline key drags torn down by an unmount', () => {
     expect(calls.onCancel).not.toHaveBeenCalled();
   });
 });
+
+describe('Timeline key drags held back on their own time', () => {
+  it('previews keys sharing that time in the order they began in', () => {
+    const input = [{ kind: 'sampled', label: 'hold', keys: [{ t: 500, value: 1 }, { t: 500, value: 2 }], onTick: () => {} }] as Track[];
+    const onInput = vi.fn();
+    renderWithIcons(<Timeline {...base} tracks={input} onInput={onInput} />);
+    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[0]!, { clientX: 250, clientY: 10, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 350, clientY: 10 });
+    fireEvent.pointerMove(document, { clientX: 250, clientY: 10 });
+    expect((onInput.mock.calls.at(-1)![0][0] as SampledTrack<number>).keys.map((k) => k.value)).toEqual([1, 2]);
+    fireEvent.pointerUp(document, { clientX: 250, clientY: 10 });
+  });
+});
