@@ -2,7 +2,7 @@ import { resolveScreenLength } from '@weasel-js/paint';
 import type { StyledRun } from './runs';
 import type { FaceMetrics, FontStyle } from '@weasel-js/font';
 import { resolveRunFace, scriptMetrics } from './runs/resolveRuns';
-import { graphemeCount } from './measure/graphemes';
+import { clustersIn, piecesOf as spansOf, sequenceOf, type Piece } from './markdownSequence';
 import { transformRunTexts } from './runs/textTransform';
 import { rejoinSplitPairs } from './runs/codePointCuts';
 import { hasOwnSmallCaps, smallCapsScale, smallCapsText } from './runs/smallCaps';
@@ -38,7 +38,8 @@ export type FaceMetricsFn = (font: Omit<MarkdownFont, 'fontSize'>) => FaceMetric
 export interface CanvasPositionedRun extends StyledRun {
   x: number;
   /** Advance width: what the layout's `CanvasMeasureFn` measured, plus `tracking`
-   *  after every grapheme cluster, the last included. */
+   *  after every grapheme cluster that closes in it, the last included. A cluster
+   *  two runs split is tracked once, in the run holding its last code point. */
   width: number;
   /** Baseline offset, positive down — a superscript's is negative. Add it to
    *  the line's baseline when painting. */
@@ -149,7 +150,8 @@ export function layoutCanvasRuns(
 
   // One sequence across every run, so a break opportunity that depends on a
   // neighbor in the next run is found the way `layoutRuns` finds it.
-  const { cps, runOf, startOf, endOf } = codePointsOf(segs);
+  const seq = sequenceOf(segs);
+  const { cps, runOf } = seq;
   // Already a screen-pixel layout, so a run's `{ px }` size is its size.
   const placed = segs.map(({ smallCaps, ownSmallCaps, source: _source, ...run }) => {
     const runFace = resolveRunFace(run, node);
@@ -168,33 +170,15 @@ export function layoutCanvasRuns(
     const holds = run.fontSize === undefined ? Math.max(runSize, fontSize) : runSize;
     return { run, face, y, runSize, holds, font, tracking };
   });
-  /** A UTF-16 span of one run's text, set on the current line; `hyphen` when
-   *  it closes a line wrapped at the soft hyphen it ends in, which draws as U+2010. */
-  interface Piece { run: number; start: number; end: number; hyphen?: boolean }
-
   const pieceText = (p: Piece): string => {
     const text = placed[p.run].run.text;
     return p.hyphen ? `${text.slice(p.start, p.end - 1)}\u2010` : text.slice(p.start, p.end);
   };
   const pieceWidth = (p: Piece): number => {
     const { font, tracking } = placed[p.run];
-    const text = pieceText(p);
-    return measure(text, font) + (tracking === 0 ? 0 : graphemeCount(text) * tracking);
+    return measure(pieceText(p), font) + (tracking === 0 ? 0 : clustersIn(seq, p) * tracking);
   };
-
-  /** Code points `[from, to)` as spans of their runs' texts. */
-  function piecesOf(from: number, to: number): Piece[] {
-    const out: Piece[] = [];
-    for (let k = from; k < to; k++) {
-      const last = out[out.length - 1];
-      if (last && last.run === runOf[k] && last.end === startOf[k] && cps[k] !== 9 && cps[k - 1] !== 9) {
-        out[out.length - 1] = { ...last, end: endOf[k] };
-      } else {
-        out.push({ run: runOf[k], start: startOf[k], end: endOf[k] });
-      }
-    }
-    return out;
-  }
+  const piecesOf = (from: number, to: number): Piece[] => spansOf(seq, from, to);
 
   const lines: CanvasRunsLine[] = [];
 
@@ -245,25 +229,6 @@ export function layoutCanvasRuns(
   const width = lines.reduce((w, l) => Math.max(w, l.width), -Infinity);
   const height = lines.reduce((sum, l) => sum + l.height, 0);
   return { lines, width, height };
-}
-
-/** The code points of `segs` in one sequence and, per code point, its run and its UTF-16 span in that run's text. */
-function codePointsOf(segs: readonly { text: string }[]) {
-  const cps: number[] = [];
-  const runOf: number[] = [];
-  const startOf: number[] = [];
-  const endOf: number[] = [];
-  segs.forEach((r, ri) => {
-    let at = 0;
-    for (const ch of r.text) {
-      cps.push(ch.codePointAt(0)!);
-      runOf.push(ri);
-      startOf.push(at);
-      at += ch.length;
-      endOf.push(at);
-    }
-  });
-  return { cps, runOf, startOf, endOf };
 }
 
 /** Font styling options threaded through `createMarkdownRenderer`. */
