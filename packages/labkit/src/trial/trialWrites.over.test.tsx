@@ -65,4 +65,12 @@ describe("a trial's write to the lab's `over`", () => {
     ]);
     expect(kept.values.size).toBe(1);
   });
+
+  it("undone, restores the setting's default where the lab held no value", () => {
+    const { writes, sets, kept, history } = open({});
+    act(() => writes().setConfig('size', 20));
+    act(() => void history()?.undo());
+    expect(sets.at(-1)).toEqual(['size', 10]);
+    expect(kept.values.size).toBe(10);
+  });
 });

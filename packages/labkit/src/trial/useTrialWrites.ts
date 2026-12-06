@@ -104,7 +104,7 @@ export function useTrialWrites({
     lastWriteRef: lastWrite,
     gestures,
   });
-  const over = useOverWrites();
+  const over = useOverWrites(schema);
   const { setConfig, draftConfig } = useConfigWrites({
     store,
     trialId,
