@@ -21,7 +21,7 @@ import {
   uncast,
   type Wrappers,
 } from './ast.ts';
-import { bindingsOf } from './topLevel.ts';
+import { bindingsOf, patternNames } from './topLevel.ts';
 import { combineTags, isolateOf, storyFilter, tagsOf, viewportOf } from './storySpec.ts';
 import { type Foreign, mayBeStory } from './nativeExports.ts';
 
@@ -130,7 +130,7 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
     const decl = stmt.declaration;
     if (decl?.type === 'VariableDeclaration') {
       for (const d of decl.declarations) {
-        if (d.id.type === 'Identifier') exported.push({ name: d.id.name, local: d.id.name, node: d.init ?? undefined, doc: docOf(d) ?? doc });
+        for (const name of patternNames(d.id)) exported.push({ name, local: name, node: declaredValue(d, name, bindings, wrappers), doc: docOf(d) ?? doc });
       }
     } else if (decl?.type === 'FunctionDeclaration' && decl.id) {
       exported.push({ name: decl.id.name, local: decl.id.name, node: decl, doc });
@@ -190,6 +190,20 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
         ...(tags === undefined ? {} : { tags }),
       };
     });
+}
+
+/**
+ * What the top-level declarator `d` binds `name` to, as the bindings read it: the declarator itself for a value
+ * nothing here can read, as a reassigned `let`'s. A name destructured off an object literal reads as its property.
+ */
+function declaredValue(d: t.VariableDeclarator, name: string, bindings: Bindings, wrappers: Wrappers): t.Node | undefined {
+  const bound = bindings.get(name);
+  if (d.id.type !== 'ObjectPattern') return bound;
+  const picked = d.id.properties.find(
+    (p): p is t.ObjectProperty => p.type === 'ObjectProperty' && !p.computed && p.value.type === 'Identifier' && p.value.name === name,
+  );
+  const key = picked?.key.type === 'Identifier' ? picked.key.name : picked?.key.type === 'StringLiteral' ? picked.key.value : undefined;
+  return (key !== undefined && prop(objectOf(d.init ?? undefined, bindings, wrappers), key, bindings, wrappers)) || bound;
 }
 
 /**

@@ -53,4 +53,26 @@ export const A = story({ isolate: null, render: () => null });
 `;
     expect(index(code).map((e) => e.isolate)).toEqual(['whole file']);
   });
+
+  it('lists each story a declaration destructures, as the loader sees each named export', () => {
+    const code = `import { meta, story } from '@weasel-js/forge';
+export default meta({ title: 'ui/A' });
+const variants = { Primary: story({ render: () => null }), Count: 3 };
+export const { Primary, Count } = variants;
+export const [First] = [story({ render: () => null })];
+`;
+    expect(index(code).map((e) => e.exportName)).toEqual(['Primary', 'First']);
+    const csf = `export default { title: 'ui/B' };\nconst variants = { Primary: { args: {} } };\nexport const { Primary } = variants;\n`;
+    expect(index(csf).map((e) => e.exportName)).toEqual(['Primary']);
+  });
+
+  it('reads a reassigned native export as the binding it is, not by the value it was declared with', () => {
+    const code = `import { meta, story } from '@weasel-js/forge';
+export default meta({ title: 'ui/A' });
+export let Primary = null;
+Primary = story({ render: () => null });
+export const Gone = null;
+`;
+    expect(index(code).map((e) => e.exportName)).toEqual(['Primary']);
+  });
 });
