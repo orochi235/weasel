@@ -342,6 +342,17 @@ describe('useRunScroll', () => {
     expect(hook.result.current.offset).toBe(0);
   });
 
+  test('focus right after a move that has not rendered yet measures the item from where the move sends it', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} }));
+    const { root, items, hook } = mount(160);
+    // The fourth item lies 105..125; the wheel's 20 brings it to 85..105, 5 short of whole.
+    act(() => {
+      root.dispatchEvent(new WheelEvent('wheel', { deltaY: 20, bubbles: true, cancelable: true }));
+      hook.result.current.onFocusCapture({ target: items[3]! } as unknown as ReactFocusEvent);
+    });
+    expect(hook.result.current.offset).toBe(25);
+  });
+
   test('a run whose range shrinks under its offset scrolls from the end it is drawn at, and keeps it when the range grows back', () => {
     const { items, hook, resize } = mount(160);
     act(() => {

@@ -56,7 +56,7 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
   const [shown, setShown] = useState(0);
   const offset = clamp(shown, 0, max);
   const dragPx = useKitSetting('gestures.dragPx');
-  const latest = useLatest({ max, run, spots, lengths, keyOf, itemsOf, modReorders, dragPx });
+  const latest = useLatest({ max, offset, run, spots, lengths, keyOf, itemsOf, modReorders, dragPx });
   const still = usePrefersReducedMotion();
   // Where the handlers last sent the run, ahead of the render it asks for, so two wheel events in one frame both count.
   const moved = useRef(0);
@@ -166,14 +166,14 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
 
   const onFocusCapture = (e: ReactFocusEvent): void => {
     const el = root.current;
-    const { max: most, run: along, spots: where, lengths: sizes, keyOf: keyed, itemsOf: found } = latest.current;
+    const { max: most, offset: placed, run: along, spots: where, lengths: sizes, keyOf: keyed, itemsOf: found } = latest.current;
     if (most <= 0 || el === null) return;
     const index = runIndex(el, keyed, e.target as Node, found);
     const spot = index < 0 ? undefined : where()[index];
     if (spot === undefined) return;
     const half = (sizes[index] ?? 0) / 2;
-    // The spots are where the run is drawn, which mid-glide lags where it is going.
-    const center = spot.center + drawn.current - now();
+    // The spots are where the last commit placed the run, which lags where it is going mid-glide or before a move renders.
+    const center = spot.center + placed - now();
     const lo = center - half;
     const hi = center + half;
     if (lo < 0) scrollTo(now() + lo);
