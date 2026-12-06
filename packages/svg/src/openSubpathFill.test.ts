@@ -142,9 +142,9 @@ describe('svg export: a path written as parts', () => {
 
   it('places a box-relative fill on the whole path, not the part it fills', () => {
     const paint = {
-      kind: 'linear-gradient', units: 'bounds', from: { x: 0, y: 0.5 }, to: { x: 1, y: 0.5 },
+      kind: 'linear-gradient' as const, units: 'bounds' as const, from: { x: 0, y: 0.5 }, to: { x: 1, y: 0.5 },
       stops: [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff' }],
-    } as const;
+    };
     const out = pathAsSvgDraws(node('M0 0L20 0L20 20Z M80 0L100 0', { fill: { kind: 'gradient', paint } }, 'none')) as SvgPathNode;
     expect(out.fill).toMatchObject({ kind: 'gradient', paint: { units: 'local', from: { x: 0 }, to: { x: 100 } } });
   });

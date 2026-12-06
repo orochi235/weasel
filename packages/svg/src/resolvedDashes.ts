@@ -6,7 +6,8 @@ import type { SvgInherits, SvgNode, SvgPathNode, SvgStroke, SvgTextNode } from '
 /** `inherits` without `paint`: a leaf whose paint reads differently from its group's states its own. */
 export function withoutInherited(inherits: SvgInherits | undefined, paint: keyof SvgInherits): SvgInherits | undefined {
   if (!inherits?.[paint]) return inherits;
-  const { [paint]: _, ...rest } = inherits;
+  const rest: SvgInherits = { ...inherits };
+  delete rest[paint];
   return rest.fill || rest.stroke ? rest : undefined;
 }
 
