@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkPrefConditions, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { conditionGroupAt, conditionProblems } from './conditionMarks';
 import { rebaseValuePaths } from './valuePaths';
+import { moveNodes, nodeAt } from './schemaEdit';
 
 const flag = (name: string, more: object = {}): PrefLeaf => ({ kind: 'boolean', name, description: '', default: false, ...more });
 
@@ -22,6 +23,18 @@ describe('a test that reads from its group, as the schema is edited', () => {
     expect(axisOf(moved).enableIf).toEqual({ from: 'group', path: 'on' });
     const rooted = rebaseValuePaths(ROOT, [['on', 'off']]);
     expect(axisOf(rooted).enableIf).toEqual({ from: 'group', path: 'on' });
+  });
+});
+
+describe('a test that reads from its group, moved along with the leaf it reads', () => {
+  it('follows that leaf into a group that already held its key', () => {
+    const root: PrefGroup = { name: 'Root', children: {
+      g: { name: 'G', children: { on: flag('On'), axis: flag('Axis', { enableIf: { from: 'group', path: 'on' } }) } },
+      h: { name: 'H', children: { on: flag('H on') } },
+    } };
+    const moved = moveNodes(root, ['g/on', 'g/axis'], { parentPath: 'h', index: 1 });
+    expect(moved.paths).toEqual(['h/on2', 'h/axis']);
+    expect((nodeAt(moved.root, 'h/axis') as PrefLeaf).enableIf).toEqual({ from: 'group', path: 'on2' });
   });
 });
 

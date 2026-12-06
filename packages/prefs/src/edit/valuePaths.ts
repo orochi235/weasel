@@ -80,9 +80,9 @@ const under = (at: string, key: string): string => (at === '' ? key : `${at}.${k
  * `root` with `fn` applied to every node, a list's or a map's entry and a union's variants among them; the same
  * object where none changed. `fn` is told the value path of the entry the node is drawn in, its step written `*`
  * (`'phases.*'`): the item's own for the item, and `undefined` outside every list and map, and the value path of the
- * group the node's tests read from: the one it is declared in, and a group's own.
+ * group the node's tests read from: the one it is declared in, and a group's own; and the node's own value path.
  */
-function mapNodes<R extends SchemaRoot>(root: R, fn: (node: SchemaNode, entry: string | undefined, group: string) => SchemaNode): R {
+function mapNodes<R extends SchemaRoot>(root: R, fn: (node: SchemaNode, entry: string | undefined, group: string, at: string) => SchemaNode): R {
   /** `at(key, kid)` is the value path of each kid. */
   const each = <M extends ChildMap>(kids: M, at: (key: string, kid: SchemaNode) => string, entry: string | undefined, group: string): M => {
     const mapped = Object.fromEntries(Object.entries(kids).map(([key, kid]) => [key, go(kid, at(key, kid), entry, group)]));
@@ -91,7 +91,7 @@ function mapNodes<R extends SchemaRoot>(root: R, fn: (node: SchemaNode, entry: s
   const go = (node: SchemaNode, at: string, entry: string | undefined, group: string): SchemaNode => {
     // A group's children are declared in it, and its own tests read from it; anything else's sit in the group it does.
     const inside = !isPrefLeaf(node) && !isPrefSection(node) ? at : group;
-    let self = fn(node, entry, inside);
+    let self = fn(node, entry, inside, at);
     const { item, variants } = innerOf(node);
     const itemAt = under(at, PREF_ENTRY);
     const held = item && go(item, itemAt, itemAt, group);
@@ -175,30 +175,58 @@ function rebasedLeaf(leaf: PrefLeaf, moves: readonly ValueMove[]): PrefLeaf {
   return next;
 }
 
+/** Where a node's relative tests read from: its entry's value path, and its group's. */
+interface Scope { entry: string | undefined; group: string }
+
+/** The {@link Scope} of each node of `root`, by its value path. */
+function scopesOf(root: SchemaRoot): Map<string, Scope> {
+  const out = new Map<string, Scope>();
+  mapNodes(root, (node, entry, group, at) => {
+    if (!out.has(at)) out.set(at, { entry, group });
+    return node;
+  });
+  return out;
+}
+
+/** The scope the node now at value path `at` was declared in before `moves`, where a move took it or a node above it
+ *  there; `undefined` where none did. */
+function priorScopeAt(at: string, moves: readonly ValueMove[], was: ReadonlyMap<string, Scope>): Scope | undefined {
+  const took = moves
+    .filter(([, to, exact]) => at === to || (!exact && at.startsWith(`${to}.`)))
+    .sort((x, y) => y[1].length - x[1].length)[0];
+  return took && was.get(took[0] + at.slice(took[1].length));
+}
+
+/** `to`, an absolute value path, written from `base`; `path` where it lies outside `base`. */
+const within = (to: string, base: string, path: string): string => (to.startsWith(`${base}.`) ? to.slice(base.length + 1) : path);
+
 /**
  * `root` with every value path a node holds to a leaf followed through `moves`: the paths a condition (`showIf`,
  * `enableIf`, an action's `activeIf`) reads, on a leaf, a group, a section, or anything inside a list's entry or a union's variants, and a
  * leaf's own (an alias's `of`, a pair's `with`, a `field`
  * leaf's default). A path a condition reads from its entry (`from: 'item'`) follows a move of that field of the
  * entry, which a move names with `*` for the entry's step (`'phases.*.mode'`), and nothing outside the entry.
+ *
+ * `root` is the tree after the moves. Given `before`, the tree they were made in, a relative path of a node that
+ * moved is read in the entry or the group it was declared in there, followed, and written from where it is now.
  */
-export function rebaseValuePaths<R extends SchemaRoot>(root: R, moves: ReadonlyArray<ValueMove | null>): R {
+export function rebaseValuePaths<R extends SchemaRoot>(root: R, moves: ReadonlyArray<ValueMove | null>, before?: SchemaRoot): R {
   const live = moves.filter((m): m is ValueMove => m !== null && m[0] !== m[1]);
   if (live.length === 0) return root;
-  return mapNodes(root, (node, entry, group) => {
+  const was = before && scopesOf(before);
+  return mapNodes(root, (node, entry, group, at) => {
+    const prior = was && priorScopeAt(at, live, was);
     const inEntry = (path: string): string => {
       if (entry === undefined || path === '') return path;
-      const base = rebased(entry, live);
-      const to = rebased(`${entry}.${path}`, live);
-      return to.startsWith(`${base}.`) ? to.slice(base.length + 1) : path;
+      if (prior?.entry !== undefined) return within(rebased(`${prior.entry}.${path}`, live), entry, path);
+      return within(rebased(`${entry}.${path}`, live), rebased(entry, live), path);
     };
     // A path read from the group follows a move inside the group, and nothing that leaves it: a move of the group
     // itself carries the path with it.
     const inGroup = (path: string): string => {
-      const base = rebased(group, live);
-      const to = rebased(under(group, path), live);
+      const to = rebased(under(prior?.group ?? group, path), live);
       if (group === '') return to;
-      return to.startsWith(`${base}.`) ? to.slice(base.length + 1) : path;
+      return within(to, prior ? group : rebased(group, live), path);
     };
     let next: SchemaNode = isPrefLeaf(node) ? rebasedLeaf(node, live) : node;
     for (const field of PREF_CONDITION_FIELDS) {
