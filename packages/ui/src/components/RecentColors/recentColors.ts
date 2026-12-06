@@ -25,7 +25,7 @@ export interface RecentColorsStore {
 
 /** Options for {@link createRecentColorsStore}. */
 export interface RecentColorsStoreOptions {
-  /** Most colors kept: a whole number, at least 1. Default 12, which a NaN reads as. */
+  /** Most colors kept: a whole number, at least 1. Default 12, which a NaN or an infinite limit reads as. */
   limit?: number;
   /** Where the list persists. Default: `localStorage`, when the environment
    *  has one and lets it be read. `null` keeps the list in memory only. */
@@ -79,7 +79,7 @@ function read(storage: RecentColorsStorage | null, key: string, limit: number): 
  */
 export function createRecentColorsStore(options: RecentColorsStoreOptions = {}): RecentColorsStore {
   const asked = options.limit ?? DEFAULT_LIMIT;
-  const limit = Number.isNaN(asked) ? DEFAULT_LIMIT : Math.max(1, Math.floor(asked));
+  const limit = Number.isFinite(asked) ? Math.max(1, Math.floor(asked)) : DEFAULT_LIMIT;
   const key = options.key ?? DEFAULT_KEY;
   const storage = options.storage === undefined ? defaultStorage() : options.storage;
   const changed = createEmitter();

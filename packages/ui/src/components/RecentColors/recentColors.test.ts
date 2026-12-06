@@ -51,6 +51,12 @@ describe('createRecentColorsStore', () => {
     expect(fill(2.5)).toBe(2);
   });
 
+  it('reads an infinite limit as the default, so the list stays bounded', () => {
+    const store = createRecentColorsStore({ storage: null, limit: Infinity });
+    for (let i = 0; i < 20; i++) store.record(`#0000${i.toString(16).padStart(2, '0')}`);
+    expect(store.get()).toHaveLength(12);
+  });
+
   it('defaults the cap to 12', () => {
     const store = createRecentColorsStore({ storage: null });
     for (let i = 0; i < 20; i++) store.record(`#0000${i.toString(16).padStart(2, '0')}`);
