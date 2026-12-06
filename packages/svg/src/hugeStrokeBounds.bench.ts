@@ -7,12 +7,13 @@
  * Prints each case as it finishes and appends every run's raw timings, with
  * the machine and its load, to `hugeStrokeBounds.bench.runs.jsonl` beside this file.
  */
-import { execSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { cpus, hostname, loadavg } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { PathBuilder } from '@weasel-js/geom';
+import { benchTree } from '../../../scripts/lib/bench-tree.mjs';
+import { treeReport } from '../../../scripts/lib/fleet-tree.mjs';
 import type { SvgPathNode } from './types';
 
 // Core's source imports CSS modules, which node cannot load; the bench draws nothing, so each is empty.
@@ -38,11 +39,13 @@ function path(scale: number) {
 
 const label = process.argv.includes('--label') ? process.argv[process.argv.indexOf('--label') + 1] : '';
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
-const git = (args: string) => execSync(`git ${args}`, { cwd: ROOT, encoding: 'utf8' }).trim();
-const head = git('rev-parse HEAD');
-const dirty = git('status --porcelain').split('\n').filter(Boolean).length;
-const machine = { host: hostname(), cpus: cpus().length, cpu: cpus()[0]?.model, load: loadavg() };
 const runs = fileURLToPath(new URL('./hugeStrokeBounds.bench.runs.jsonl', import.meta.url));
+const { check, head, dirty, sha } = benchTree(ROOT, process.env, runs);
+if (check.armed && check.problems.length > 0) {
+  process.stderr.write(`${treeReport(check).text}\n`);
+  process.exit(1);
+}
+const machine = { host: hostname(), cpus: cpus().length, cpu: cpus()[0]?.model, load: loadavg() };
 
 const cases = [1, 1e30, 1e33, 1e37].flatMap((scale) => [true, false].map((stroked) => ({ scale, stroked })));
 cases.forEach(({ scale, stroked }, i) => {
@@ -57,7 +60,7 @@ cases.forEach(({ scale, stroked }, i) => {
     length = serializeSvg([node]).length;
     ms.push(performance.now() - t0);
   }
-  appendFileSync(runs, JSON.stringify({ date: new Date().toISOString(), label, sha: dirty === 0 ? head : null, head, dirty, machine, scale, stroked, length, ms }) + '\n');
+  appendFileSync(runs, JSON.stringify({ date: new Date().toISOString(), label, sha, head, dirty, machine, scale, stroked, length, ms }) + '\n');
   const median = [...ms].sort((a, b) => a - b)[RUNS >> 1]!;
   process.stdout.write(`${i + 1}/${cases.length} scale ${scale.toExponential(0).padStart(5)} ${stroked ? 'stroked  ' : 'unstroked'} ${median.toFixed(2).padStart(8)} ms median of ${RUNS}\n`);
 });
