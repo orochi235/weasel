@@ -13,7 +13,7 @@ import { carryInput } from './channels/carry';
 import { contextMenuInput } from './channels/contextMenu';
 import { hoverCursorInput, type HoverCursorInput } from './channels/hoverCursor';
 import { ingestInput } from './channels/ingest';
-import { pasteInput } from './channels/paste';
+import { pasteInput, pasteRelay } from './channels/paste';
 import { keyboardInput } from './channels/keyboard';
 import { joinSurface } from './channels/keyPeers';
 import { listenerSet, type ListenerSet } from './channels/listeners';
@@ -138,6 +138,8 @@ export function attachInput(
     listeners.on(canvas, 'contextmenu', contextMenuInput(core, pointer.takeNativeHold, pointer.takeNativeMenu));
   }
   if (paste) listenIngest(listeners, canvas, ingest, win, paste.onPaste);
+  // With its own ingest off, a paste reaches the surface's other dispatchers only through the one holding the keys.
+  else if (channels.keyboard) listeners.on(win, 'paste', pasteRelay(core));
   const offCarry = channels.carry ? carryInput(core) : null;
   const releaseSurface = canvas ? holdSurface(canvas, channels) : null;
 
