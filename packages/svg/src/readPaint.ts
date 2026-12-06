@@ -3,7 +3,7 @@
 import type { SvgPaint, SvgStroke } from './types';
 import type { Fill, Paint, Stroke } from '@weasel-js/core';
 import type { GradientTable } from './readGradients';
-import { ownValue, resolveCurrentColor, setsOwn, styleValue, type StyleContext } from './cascade';
+import { ownProp, resolveCurrentColor, setsOwn, styleValue, type StyleContext } from './cascade';
 import { readProperty, type InheritedPropertyName } from './properties';
 
 /** SVG's initial fill: black, which a kit node has to state. */
@@ -121,7 +121,12 @@ const STROKE_KEYS: readonly InheritedPropertyName[] = [
  *  few presentation attributes SVG does not inherit, so a `<g>` carrying it
  *  must not hand it to its children. */
 export function isNonScalingStroke(el: Element): boolean {
-  return ownValue(el, 'vector-effect') === 'non-scaling-stroke';
+  // An explicit `inherit` still asks for the parent's value.
+  for (let e: Element | null = el; e; e = e.parentElement) {
+    const own = ownProp(e, 'vector-effect');
+    if (own?.trim().toLowerCase() !== 'inherit') return readProperty('vector-effect', own) === 'non-scaling-stroke';
+  }
+  return false;
 }
 
 /**
