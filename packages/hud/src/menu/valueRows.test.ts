@@ -64,6 +64,13 @@ describe('panelCommands: value rows', () => {
     expect(plusColor(at(Infinity))).toContain('#888');
   });
 
+  it('mutes the minus chip of a blank row at its minimum, where a press would step from', () => {
+    const blank = panelCommands(ctx, b, [zoomRow({ value: undefined, min: 0, max: 10 })], null, undefined, { ...OPENED_VALUES, number: () => undefined });
+    const [minus, plus] = blank.filter((c) => c.kind === 'path' && c.stroke && !c.fill).slice(-2).map((c) => JSON.stringify(c));
+    expect(minus).toContain('#888');
+    expect(plus).toContain('#eee');
+  });
+
   it('draws a color row as its label, a swatch of the color in the icon column, and the hex, muted', () => {
     const cmds = panelCommands(ctx, b, [color], null);
     expect(textOf(cmds)).toEqual(['Color', '#336699']);

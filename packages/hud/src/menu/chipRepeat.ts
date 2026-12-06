@@ -46,10 +46,9 @@ export function createChipHold(
   c: Pick<MenuController, 'spin' | 'numberValue'>, under: (x: number, y: number) => MenuChip | null,
   opts?: StepRepeatOptions,
 ): ChipHold {
-  const from = (e: MenuNumberEntry) => c.numberValue(e) ?? e.min ?? 0;
   const repeat = createStepRepeat<MenuChip>(
     ({ entry, dir }) => { c.spin(entry, dir > 0 ? 'ArrowUp' : 'ArrowDown'); },
-    ({ entry, dir }) => entry.disabled === true || !menuNumberCanStep(entry, from(entry), dir),
+    ({ entry, dir }) => entry.disabled === true || !menuNumberCanStep(entry, c.numberValue(entry), dir),
     opts,
   );
   return {
