@@ -5,11 +5,20 @@ import { parenEnd, skipString, splitTopLevel } from './cssScan';
 /** A selector's specificity as (ids, classes, types). */
 export type Specificity = readonly [number, number, number];
 
+/** The end of the CSS escape whose backslash is at `i`: up to six hex digits and one whitespace, or one character. */
+function escapeEnd(s: string, i: number): number {
+  let j = i + 1;
+  while (j < s.length && j < i + 7 && /[0-9a-fA-F]/.test(s[j])) j++;
+  if (j === i + 1) return i + 2;
+  if (s[j] === '\r' && s[j + 1] === '\n') return j + 2;
+  return /[ \t\n\r\f]/.test(s[j] ?? '') ? j + 1 : j;
+}
+
 /** Read an identifier (with escapes) starting at `i`; returns its end index. */
 function identEnd(s: string, i: number): number {
   while (i < s.length) {
     const ch = s[i];
-    if (ch === '\\') i += 2;
+    if (ch === '\\') i = escapeEnd(s, i);
     else if (/[\w-]/.test(ch) || ch.charCodeAt(0) > 0x7f) i++;
     else break;
   }
@@ -51,7 +60,8 @@ export function specificity(selector: string): Specificity {
     } else if (ch === '[') {
       b++;
       while (i < s.length && s[i] !== ']') {
-        i = s[i] === '"' || s[i] === "'" ? skipString(s, i) : i + 1;
+        if (s[i] === '\\') i = escapeEnd(s, i);
+        else i = s[i] === '"' || s[i] === "'" ? skipString(s, i) : i + 1;
       }
       i++;
     } else if (ch === ':') {
