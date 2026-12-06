@@ -55,19 +55,29 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
   const openedBy = new Map<string, OpenedBy>();
   const heard = new Map<string, () => void>();
 
+  /** An unsubscribe is the handle's code, so a throw is logged rather than left to stop whatever was taking it
+   *  out of flight. */
+  const unsubscribe = (gestureId: string, off: (() => void) | undefined): void => {
+    try { off?.(); }
+    catch (err) { console.error(`weasel dispatcher: gesture "${gestureId}" threw on unsubscribe`, err); }
+  };
+  const unhear = (gestureId: string): void => {
+    const off = heard.get(gestureId);
+    heard.delete(gestureId);
+    unsubscribe(gestureId, off);
+  };
+
   const forget = (gestureId: string): void => {
     handles.delete(gestureId);
     owners.delete(gestureId);
     openedBy.delete(gestureId);
-    heard.get(gestureId)?.();
-    heard.delete(gestureId);
+    unhear(gestureId);
   };
 
   return {
     handles,
     open(gestureId, handle, ownerId, by) {
-      heard.get(gestureId)?.();
-      heard.delete(gestureId);
+      unhear(gestureId);
       handles.set(gestureId, handle);
       if (handle.subscribe) heard.set(gestureId, handle.subscribe(changed));
       owners.set(gestureId, ownerId);

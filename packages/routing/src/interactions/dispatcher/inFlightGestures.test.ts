@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Action } from '../actions/action';
 import { createInFlightGestures, isEmptyOngoingHandle } from './inFlightGestures';
 
@@ -38,3 +38,19 @@ describe('isEmptyOngoingHandle', () => {
     expect(isEmptyOngoingHandle(handle)).toBe(false);
   });
 });
+
+describe('taking every gesture out of flight', () => {
+  it('goes on past a handle whose unsubscribe throws', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const g = createInFlightGestures();
+    const second = vi.fn();
+    g.open('g1', { subscribe: () => () => { throw new Error('unsubscribe failed'); } }, null);
+    g.open('g2', { subscribe: () => second }, null);
+    expect(g.takeAll().map(([id]) => id)).toEqual(['g1', 'g2']);
+    expect(second).toHaveBeenCalledOnce();
+    expect(g.handles.size).toBe(0);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('"g1" threw on unsubscribe'), expect.any(Error));
+    error.mockRestore();
+  });
+});
+
