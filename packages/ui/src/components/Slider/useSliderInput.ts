@@ -10,7 +10,7 @@ import { useThumbDrags } from './useThumbDrags';
 
 /** What a slider's input reads: its props, the span and scale, and where its track lies. */
 export interface SliderInputArgs<T extends Thumb> {
-  props: SliderProps<T>;
+  props: SliderProps<T> & { range?: readonly [number, number] };
   span: ReturnType<typeof useSpan>;
   scale: ReturnType<typeof useScale>;
   geometry: SliderGeometry;
