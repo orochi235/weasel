@@ -70,6 +70,24 @@ describe('aggregateAttributes', () => {
     expect(both.apart).toContain('action');
   });
 
+  const NIBBED = {
+    nibbed: {
+      pen: {
+        kind: 'object', name: 'Pen', description: '', default: {},
+        children: { 'nib.angle': { kind: 'number', name: 'Angle', description: '', default: 0 }, width: { kind: 'number', name: 'Width', description: '', default: 1 } },
+      } as PrefLeaf,
+    },
+  };
+  const nibbed = (pen: unknown): PrefLeaf => ({ kind: 'nibbed', name: 'P', description: '', default: '', pen }) as PrefLeaf;
+
+  it('reads a dotted field of an object attribute as a field of a field, agreed or mixed', () => {
+    const same = aggregateAttributes([nibbed({ nib: { angle: 30 }, width: 1 }), nibbed({ nib: { angle: 30 }, width: 2 })], NIBBED);
+    expect(same.values.pen).toEqual({ nib: { angle: 30 } });
+    expect([...same.mixed]).toEqual(['pen.width']);
+    const apart = aggregateAttributes([nibbed({ nib: { angle: 30 }, width: 1 }), nibbed({ nib: { angle: 45 }, width: 1 })], NIBBED);
+    expect([...apart.mixed]).toEqual(['pen.nib.angle']);
+  });
+
   it('still sets an object attribute apart when a field that disagrees has no mixed state', () => {
     const both = aggregateAttributes([boxed({ tags: ['a'] }), boxed({ tags: ['b'] })], KINDS);
     expect(both.schema.own).not.toHaveProperty('frame');
