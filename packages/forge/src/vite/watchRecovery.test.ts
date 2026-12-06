@@ -309,6 +309,19 @@ describe('watchRecovery stamps', () => {
     expect(warnings).toEqual([expect.stringContaining('part.ts changed with no file event')]);
   });
 
+  it('pushes a change a quiet check finds once the watcher is past due, not a whole quiet interval later', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+    cleanups.push(async () => void vi.useRealTimers());
+    const { file, load, transform, warnings } = drive(30_000);
+    load(file);
+    transform(file);
+    edit(file, 'export const part = 1;\n');
+    vi.advanceTimersByTime(30_000);
+    expect(warnings).toEqual([]);
+    vi.advanceTimersByTime(500);
+    expect(warnings).toEqual([expect.stringContaining('part.ts changed with no file event; pushing it to the page')]);
+  });
+
   it('stops checking, and lets go of what it served, once its server closes', () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
     cleanups.push(async () => void vi.useRealTimers());

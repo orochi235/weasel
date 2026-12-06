@@ -86,17 +86,24 @@ export function servedFiles() {
       stamps.delete(file);
       for (const [url, served] of fileOfUrl) if (served === file) fileOfUrl.delete(url);
     },
-    /** Notes each file whose event is missing, and returns those still missing `WATCH_LATENCY_MS` after a check first found them. */
-    sweep(now: number): [string, MissedEvent][] {
+    /**
+     * Notes each file whose event is missing, and returns those still missing `WATCH_LATENCY_MS` after a check first
+     * found them, and whether any found are not due yet.
+     */
+    sweep(now: number): { due: [string, MissedEvent][]; waiting: boolean } {
       const due: [string, MissedEvent][] = [];
+      let waiting = false;
       for (const file of stamps.keys()) {
         const event = missed(file)?.event;
         const since = suspects.get(file);
         if (!event) suspects.delete(file);
-        else if (since === undefined) suspects.set(file, now);
-        else if (now - since >= WATCH_LATENCY_MS) due.push([file, event]);
+        else if (since !== undefined && now - since >= WATCH_LATENCY_MS) due.push([file, event]);
+        else {
+          if (since === undefined) suspects.set(file, now);
+          waiting = true;
+        }
       }
-      return due;
+      return { due, waiting };
     },
     clear() {
       stamps.clear();

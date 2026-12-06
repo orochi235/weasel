@@ -43,6 +43,7 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
   let lastEvent = 0;
   let replaying = false;
   let timer: ReturnType<typeof setInterval> | undefined;
+  let recheck: ReturnType<typeof setTimeout> | undefined;
 
   const recover = (file: string, event: MissedEvent, outcome: string) => {
     const name = relative(server.config.root, file);
@@ -66,7 +67,16 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
   const sweep = () => {
     const now = Date.now();
     if (now - lastEvent < quietMs) return;
-    for (const [file, event] of served.sweep(now)) recover(file, event, 'pushing it to the page');
+    const { due, waiting } = served.sweep(now);
+    for (const [file, event] of due) recover(file, event, 'pushing it to the page');
+    // A change found waits out the watcher's latency, not another quiet interval.
+    if (waiting && quietMs > WATCH_LATENCY_MS && recheck === undefined) {
+      recheck = setTimeout(() => {
+        recheck = undefined;
+        sweep();
+      }, WATCH_LATENCY_MS);
+      recheck.unref();
+    }
   };
 
   /** Replays what a request finds missed; a change younger than the watcher's latency is left to the watcher. */
@@ -111,6 +121,7 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
     skipped: (file: string) => !isAbsolute(file) || file.includes('/node_modules/') || file.startsWith(cacheDir),
     stop() {
       clearInterval(timer);
+      clearTimeout(recheck);
       read.clear();
       served.clear();
     },
