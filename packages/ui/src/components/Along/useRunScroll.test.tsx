@@ -393,4 +393,19 @@ describe('useRunScroll', () => {
     const after = positionAt(frame, circle, onCircle(2), before);
     expect(Math.abs(after - before)).toBeCloseTo(circle.length * 4 / 360, 6);
   });
+
+  test('a drag through the gap of a nearly closed run reads on past the end it left by, rather than jumping a length', () => {
+    const open = trackRun(arcShape({ center: { x: 50, y: 50 }, radius: 50, start: 185, end: 175 }));
+    const frame = document.createElement('div');
+    const onCircle = (deg: number) => {
+      const a = (deg * Math.PI) / 180;
+      return { clientX: 50 + 50 * Math.sin(a), clientY: 50 - 50 * Math.cos(a) };
+    };
+    let at = positionAt(frame, open, onCircle(170));
+    for (let deg = 171; deg <= 184; deg++) {
+      const next = positionAt(frame, open, onCircle(deg), at);
+      expect(Math.abs(next - at)).toBeLessThan(5);
+      at = next;
+    }
+  });
 });

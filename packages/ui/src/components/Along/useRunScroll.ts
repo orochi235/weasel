@@ -186,7 +186,8 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
 /**
  * How far along `run` the pointer is, in px, `run`'s coordinates being the box `frame` fills: past either end, carried
  * on along the end's tangent, so a drag that leaves the run keeps scrolling it. On a closed run it is unwrapped about
- * `about`, the last position a drag read, so a drag across the seam carries on past it.
+ * `about`, the last position a drag read, so a drag across the seam carries on past it; on an open one, a point past
+ * both ends is read past the end nearer `about`.
  */
 export function positionAt(frame: Element, run: TrackRun, e: { clientX: number; clientY: number }, about?: number): number {
   const p = boxPoint(frame, e.clientX, e.clientY);
@@ -195,13 +196,19 @@ export function positionAt(frame: Element, run: TrackRun, e: { clientX: number; 
     return run.nearest(p, { open: true, about: anchor }).f * run.length;
   }
   const { f } = run.nearest(p);
+  if (f > 0 && f < 1) return f * run.length;
   const beyond = (g: 0 | 1): number => {
     const { point, tangent } = run.at(g);
     return (p.x - point.x) * tangent.x + (p.y - point.y) * tangent.y;
   };
-  if (f <= 0) return Math.min(0, beyond(0));
-  if (f >= 1) return run.length + Math.max(0, beyond(1));
-  return f * run.length;
+  const before = beyond(0);
+  const after = beyond(1);
+  // In the gap of a nearly closed run the point lies past both ends, and the end it is read past is the one nearer the
+  // last position, so a drag through the gap does not jump the whole run.
+  if (about !== undefined && before < 0 && after > 0) {
+    return Math.abs(before - about) <= Math.abs(run.length + after - about) ? before : run.length + after;
+  }
+  return f <= 0 ? Math.min(0, before) : run.length + Math.max(0, after);
 }
 
 /** Where along the run the item holding `target` falls: its index among `root`'s items `keyOf` reads a key off, or -1. */
