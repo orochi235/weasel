@@ -26,11 +26,13 @@ export interface CutDraggerProps extends CutDragHost {
 const CHANNELS = { pointer: true, wheel: false, pinch: false, contextMenu: false, ingest: false, carry: false } as const;
 const NO_ENTRIES = new Map();
 
-function slotAt(surface: Element, at: { x: number; y: number } | undefined): number | null {
+/** The slot of the cut bar in `surface` at client point `at`, or `null`. A list in a shadow root is hit-tested there,
+ *  since its document sees only the shadow host. */
+export function slotAt(surface: Element, at: { x: number; y: number } | undefined): number | null {
   if (!at || !Number.isFinite(at.x) || !Number.isFinite(at.y)) return null;
-  const doc = surface.ownerDocument;
+  const root = surface.getRootNode() as Partial<DocumentOrShadowRoot>;
   // jsdom has no elementFromPoint; `enabled` must not throw where it is missing.
-  const hit = typeof doc.elementFromPoint === 'function' ? doc.elementFromPoint(at.x, at.y)?.closest(`[${CUT_SLOT_ATTR}]`) : null;
+  const hit = typeof root.elementFromPoint === 'function' ? root.elementFromPoint(at.x, at.y)?.closest(`[${CUT_SLOT_ATTR}]`) : null;
   if (!hit || !surface.contains(hit)) return null;
   const slot = Number(hit.getAttribute(CUT_SLOT_ATTR));
   return Number.isInteger(slot) ? slot : null;
