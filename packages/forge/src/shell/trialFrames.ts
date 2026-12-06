@@ -42,6 +42,7 @@ const NO_FRAME: TrialFrame = { send: null, vars: UNREPORTED, audit: null, a11y: 
 
 export function createTrialFrames(): TrialFrames {
   const frames = new Map<string, TrialFrame>();
+  const connections = new Map<string, object>();
   const changes = createEmitter();
   const changed = changes.emit;
   const patch = (trialId: string, next: Partial<TrialFrame>) => {
@@ -52,10 +53,14 @@ export function createTrialFrames(): TrialFrames {
   };
   return {
     connect(trialId, calls) {
+      // Its own token, not its calls, which a newer connection may reuse.
+      const connection = {};
+      connections.set(trialId, connection);
       frames.set(trialId, { send: calls.send, vars: UNREPORTED, audit: calls.audit, a11y: null });
       changed();
       return () => {
-        if (frames.get(trialId)?.send !== calls.send) return;
+        if (connections.get(trialId) !== connection) return;
+        connections.delete(trialId);
         frames.delete(trialId);
         changed();
       };
