@@ -136,7 +136,7 @@ export function relative(options: Omit<RelativeDisplay, 'kind'> = {}): RelativeD
 interface Counted {
   unit: RelativeUnit;
   count: number;
-  /** Where the unit below would take over, in seconds from now; 0 at the smallest. */
+  /** Where a unit below would next take over, in seconds from now; 0 at the smallest. */
   floor: number;
 }
 
@@ -149,7 +149,7 @@ function counted(seconds: number, d: RelativeDisplay): Counted {
     const limit = d.thresholds?.[unit] ?? DEFAULT_THRESHOLDS[unit];
     if (count < limit || i === units.length - 1) return { unit, count, floor };
     // The count is whole, so this unit takes over again only once it falls below the threshold rounded up.
-    floor = Math.ceil(limit) * UNIT_SECONDS[unit];
+    floor = Math.max(floor, Math.ceil(limit) * UNIT_SECONDS[unit]);
   }
   throw new Error('unreachable');
 }

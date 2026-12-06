@@ -39,5 +39,9 @@ describe('relative wakes', () => {
     expect(wake(3, relative({ thresholds: { second: 1.5 } }), -1)).toBeCloseTo(1, 2);
   });
 
+  it('wakes at the highest boundary among the smaller units', () => {
+    expect(wake(121, relative({ thresholds: { second: 120, minute: 1 } }), -1)).toBeCloseTo(1, 2);
+  });
+
 });
 
