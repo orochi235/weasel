@@ -119,4 +119,10 @@ describe('gantt structure', () => {
     expect(setGanttExcludes(d, ['2026', '01-05']).excludes).toEqual(['2026', '01-05']);
     expect(setGanttExcludes(d, [' 2026,01-05 '])).toBe(d);
   });
+
+  it('keeps a task\'s start when the Start column is handed a value that is not text', () => {
+    const start = ganttSchema.tables[0]!.children![0]!.columns(CHAIN, [1]).find((c) => c.key === 'start')!;
+    for (const v of [false, 3]) expect(start.set(CHAIN, [1], 0, v)).toBe(CHAIN);
+    expect(start.set(CHAIN, [1], 0, '').sections[1]!.tasks[0]!.start).toEqual({ kind: 'previous' });
+  });
 });

@@ -65,7 +65,8 @@ const TASK_COLUMNS: readonly PlotColumn<GanttData>[] = [
     key: 'start', label: 'Start', type: { kind: 'string', placeholder: 'after the task before' },
     get: (d, s, r) => { const t = taskOf(d, s, r); return t && formatGanttStart(t.start); },
     set: (d, s, r, v) => {
-      const start = parseGanttStart(textOf(v) ?? '');
+      if (v !== undefined && typeof v !== 'string') return d;
+      const start = parseGanttStart(v ?? '');
       return reads(d, start) ? setGanttTaskStart(d, s[0]!, r, start) : d;
     },
   },
