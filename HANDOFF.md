@@ -4,15 +4,40 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merged, not pushed: eight new TODO entries (2026-12-04 evening)
+## Merged, not pushed: four picks from the TODO queue (2026-12-05 night)
+
+Mike, 2026-12-05: "push. what should we pick up next?", then, of the four offered: "do 1 and 2, two agents, and
+pick up the other two inline". The four: the three Diagram JSON round-trip entries, three quick fixes (clock
+`rates?: never`, the LabLoupe F2 test, WebGPU's straight-alpha atlas), kernel3d's missing `IconName` types, and
+GitHub CI's red `test:browser` step.
+
+All merged to local `main` through `batch/2026-12-06-picks`, whose `test:batch` passed on `889a781e6d`. Unpushed:
+`git log --oneline origin/main..main`. Pushing needs Mike's OK.
+
+- **🧨 How `main` got it:** skulkr's scour committed to `main` during the batch run, so I merged `main` into the
+  batch (no path touched by both) and fast-forwarded `main` to `4f6ac8b292` without rerunning the fleet on the
+  merge. Undo: `git reset --hard d958c5f4a1` on `main`.
+- **❓ Diagram JSON calls awaiting Mike:** new optional graph-page `type`; new `embeds` list (`PageEmbed`), each
+  naming its container rather than sitting in `members`; format version 3 (v2 still opens, cross-page connector
+  points now measured from the `from` page); a nested plot or sequence imports into a group of its own
+  (`<embed id>/group`). `type`/`embeds` changesets are `minor`.
+- **CI's browser step:** four tests fixed from run 47599313867's log, unconfirmed until a push runs CI.
+  `tileBake` still differs at seams on CI only, unread; the TODO entry ("GitHub CI's `test:browser` step") holds
+  what is left. CI now uploads `browser-failure-screenshots` on failure: read those after the next push.
+- **New check:** `check:icon-types` (postbuild, ci.yml) fails a package whose built `.d.ts` miss an `IconName`
+  entry. astv's `kernel3dIconNames.ts` workaround can go once a release carries the fix.
+- **Left open, no entry yet:** a container sized to its members doesn't count an embed, so a nested plot can
+  reopen outside it; the atlas decode doesn't set `colorSpaceConversion: 'none'`.
+
+## Pushed 2026-12-05, calls not yet acknowledged: eight new TODO entries (2026-12-04 evening)
 
 Mike, 2026-12-04: "anything we can pick up? favor newer additions to the queue", then, of the eight newest entries
 listed back to him: "take all of those".
 
 All eight are on local `main`, one commit and changeset each: the red SMIL repeat test, the fade seek, stagger start
 offsets, the HUD menu redraw, Prefs rail runs, the labkit surface resize, routing's shadow-root reads, and the
-`BandEditor` split. `test:batch` passed on `451d513673` (2026-12-04). Pushing needs Mike's OK. Delete this section once
-he has read the calls below.
+`BandEditor` split. `test:batch` passed on `451d513673` (2026-12-04). Pushed 2026-12-05 at Mike's "push"; the calls were shown to him
+that day without a reply. Delete this section once he has read the calls below.
 
 Calls made without a ruling:
 
