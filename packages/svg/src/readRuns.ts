@@ -11,7 +11,8 @@ import { fontSizeOf } from './fontSize';
 import { ownLang } from './textLang';
 import type { GradientTable } from './readGradients';
 import { deriveStyle, ownProp, ownValue, setsOwn, styleValue, visibilityHides, type StyleContext } from './cascade';
-import { shiftInEms } from './properties';
+import { readProperty, shiftInEms, type PropertyName, type PropertyValue } from './properties';
+import { getOwn } from '@weasel-js/registry';
 import { readStroke, isNonScalingStroke, setsOwnStroke, coreStroke, coreTextFill } from './readPaint';
 import { withOutlinedStroke } from './strokeOutlineSvg';
 import { isCharacterData, shownText, tspanStretches } from './nestedTspans';
@@ -179,6 +180,19 @@ function overlay(run: StyledRun, over: StyledRun): void {
   Object.assign(run, Object.fromEntries(Object.entries(over).filter(([k, v]) => k !== 'text' && v !== undefined)));
 }
 
+/** The initial value of each property a run reads, as the keyword its reader takes. */
+const INITIAL_WORDS: Readonly<Record<string, string>> = {
+  'font-weight': 'normal', 'font-style': 'normal', 'font-size': 'medium', 'letter-spacing': 'normal',
+  'baseline-shift': 'baseline', 'text-transform': 'none', 'font-variant': 'normal',
+};
+
+/** `el`'s own value of `prop`, with `initial` read as the value it stands for, as `deriveStyle` resets it. */
+function ownRead<K extends PropertyName>(el: Element, prop: K, onWarn: (m: string) => void, fontSize?: number): PropertyValue<K> | undefined {
+  const own = ownProp(el, prop);
+  const initial = own?.trim().toLowerCase() === 'initial' ? getOwn(INITIAL_WORDS, prop) : undefined;
+  return readProperty(prop, initial ?? own, onWarn, fontSize);
+}
+
 function readTspanRun(
   el: Element,
   gradients: GradientTable,
@@ -187,25 +201,25 @@ function readTspanRun(
 ): StyledRun {
   const run: StyledRun = { text: '' };
   const tspanStyle = deriveStyle(style, el);
-  const own = ownValue(el, 'font-weight', onWarn);
+  const own = ownRead(el, 'font-weight', onWarn);
   // `bolder` and `lighter` are read as the weight they compute to over the text's.
   const fw = own === 'bolder' || own === 'lighter' ? styleValue(tspanStyle, 'font-weight') : own;
   // 700 is the bold flag's own spelling; any other weight is the run's.
   if (fw === 'bold' || fw === 700) run.bold = true;
   else if (fw === 'normal') run.fontWeight = 400;
   else if (typeof fw === 'number') run.fontWeight = fw;
-  const fs = ownValue(el, 'font-style', onWarn);
+  const fs = ownRead(el, 'font-style', onWarn);
   if (fs) run.italic = fs === 'italic';
-  const ff = ownValue(el, 'font-family', onWarn);
+  const ff = ownRead(el, 'font-family', onWarn);
   if (ff) run.fontFamily = ff;
-  const size = ownValue(el, 'font-size', onWarn);
+  const size = ownRead(el, 'font-size', onWarn);
   if (size?.fontSize != null) run.fontSize = size.fontSize;
   if (size?.fontScale != null) run.fontScale = size.fontScale;
-  const ls = ownValue(el, 'letter-spacing', onWarn, fontSizeOf(tspanStyle));
+  const ls = ownRead(el, 'letter-spacing', onWarn, fontSizeOf(tspanStyle));
   // `normal` (read as null) resets tracking the text or an outer tspan set.
   if (ls != null) run.letterSpacing = ls;
   else if (ls === null && styleValue(style, 'letter-spacing')) run.letterSpacing = 0;
-  const read = ownValue(el, 'baseline-shift', onWarn, fontSizeOf(tspanStyle));
+  const read = ownRead(el, 'baseline-shift', onWarn, fontSizeOf(tspanStyle));
   const shift = read && shiftInEms(read, fontSizeOf(style));
   if (shift?.script != null) run.script = shift.script;
   if (shift?.baselineShift != null) run.baselineShift = shift.baselineShift;
@@ -213,9 +227,9 @@ function readTspanRun(
   if (decoration?.underline) run.underline = true;
   if (decoration?.strikethrough) run.strikethrough = true;
   if (decoration?.overline) run.overline = true;
-  const transform = ownValue(el, 'text-transform', onWarn);
+  const transform = ownRead(el, 'text-transform', onWarn);
   if (transform) run.textTransform = transform;
-  const variant = ownValue(el, 'font-variant', onWarn);
+  const variant = ownRead(el, 'font-variant', onWarn);
   if (variant) run.fontVariantCaps = variant;
   const lang = ownLang(el)?.trim();
   if (lang) run.lang = lang;

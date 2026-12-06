@@ -24,4 +24,22 @@ describe('a <tspan> reading a CSS-wide keyword', () => {
     const node = textOf('<text><tspan letter-spacing="3">A<tspan letter-spacing="normal">B</tspan></tspan></text>');
     expect(runWith(node, 'B')?.letterSpacing).toBe(0);
   });
+
+  it('resets the text\'s weight and style under initial', () => {
+    const node = textOf('<text font-weight="bold" font-style="italic">A<tspan style="font-weight:initial;font-style:initial">B</tspan></text>');
+    expect(runWith(node, 'B')).toMatchObject({ fontWeight: 400, italic: false });
+  });
+
+  it('resets size, case and caps under initial', () => {
+    const node = textOf(
+      '<text font-size="30" text-transform="uppercase" font-variant="small-caps">A'
+      + '<tspan style="font-size:initial;text-transform:initial;font-variant:initial">B</tspan></text>',
+    );
+    expect(runWith(node, 'B')).toMatchObject({ fontSize: 16, textTransform: 'none', fontVariantCaps: 'normal' });
+  });
+
+  it('drops the text\'s baseline shift under baseline-shift="initial"', () => {
+    const node = textOf('<text baseline-shift="super">A<tspan baseline-shift="initial">B</tspan></text>');
+    expect(runWith(node, 'B')?.script).toBeUndefined();
+  });
 });
