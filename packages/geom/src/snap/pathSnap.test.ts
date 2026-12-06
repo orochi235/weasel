@@ -164,3 +164,14 @@ describe('the origin\'s own radius', () => {
     expect(hit).toMatchObject({ kind: 'perpendicular', x: 8, y: 0 });
   });
 });
+
+describe('the nearest point under a scale', () => {
+  it('picks the point nearest on screen, not in world units, when the axes scale apart', () => {
+    const diagonal = createPathSnapIndex([pathFromD('M0 0 L10 10')]);
+    const hit = findPathSnap(diagonal, { x: 0, y: 10 }, { radius: 10, scale: { x: 10, y: 1 }, kinds: ['nearest'] });
+    expect(hit?.kind).toBe('nearest');
+    expect(hit!.distance).toBeLessThan(10);
+    // On screen the point at t sits (100t, 10t - 10) from the probe, shortest at t = 1 / 101.
+    expect(hit!.x).toBeCloseTo(10 / 101, 9);
+  });
+});

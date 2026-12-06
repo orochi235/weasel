@@ -246,8 +246,15 @@ export function findPathSnaps(index: PathSnapIndex, probe: Point, query: PathSna
 
   if (hits.length > 0 || !kinds.has('nearest')) return hits;
   for (const [path, k] of near) {
-    const n = nearestOnSeg(index.segments[path]![k]!.pts, probe);
+    const n = nearestInMetric(index.segments[path]![k]!.pts, probe, sx, sy);
     offer('nearest', n.x, n.y, [path]);
   }
   return hits;
+}
+
+/** The point of `pts` nearest `probe` under the distance `radius` is measured in: axes scaled by `sx` and `sy`. */
+function nearestInMetric(pts: Point[], probe: Point, sx: number, sy: number): Point {
+  if (sx === sy && sx > 0) return nearestOnSeg(pts, probe);
+  const scaled = pts.map((p) => ({ x: p.x * sx, y: p.y * sy }));
+  return evalSeg(pts, nearestOnSeg(scaled, { x: probe.x * sx, y: probe.y * sy }).t);
 }
