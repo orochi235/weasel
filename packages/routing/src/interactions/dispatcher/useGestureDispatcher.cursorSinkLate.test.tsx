@@ -18,13 +18,14 @@ const pan: Action = {
   invoker: { timing: 'ongoing', start: () => ({ onMove: () => {}, onEnd: () => {} }) },
 };
 
-function Probe({ sink }: { sink: () => CursorSink | undefined }): ReactNode {
+function Probe({ sink, pointer = true }: { sink: () => CursorSink | undefined; pointer?: boolean }): ReactNode {
   const registry = useActionsRegistry()!;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   registry.register(pan);
   useGestureDispatcher({
     canvasRef, actions: registry, entriesById: new Map(), cursorSink: sink,
     classifyTarget: () => ({ bodyTarget: 'empty' }),
+    ...(pointer ? {} : { channels: { pointer: false, hover: false } }),
   });
   return <canvas ref={canvasRef} />;
 }
@@ -43,5 +44,19 @@ describe('a cursor sink that arrives after the first hover', () => {
     held.sink = { setBase: () => {}, setOverride: () => {} };
     act(() => { canvas.dispatchEvent(new PointerEvent('pointerleave')); });
     expect(canvas.style.cursor).toBe('');
+  });
+});
+
+describe('a dispatcher that never wrote to a shared cursor sink', () => {
+  it('leaves its override alone when it unmounts', () => {
+    const overrides: unknown[] = [];
+    const sink: CursorSink = { setBase: () => {}, setOverride: (c) => { overrides.push(c); } };
+    const { unmount } = render(
+      <DepRegistryProvider><ActiveToolContextProvider><ActionsProvider>
+        <Probe sink={() => sink} pointer={false} />
+      </ActionsProvider></ActiveToolContextProvider></DepRegistryProvider>,
+    );
+    unmount();
+    expect(overrides).toEqual([]);
   });
 });
