@@ -138,16 +138,19 @@ function calleeKind(
     const module = resolved(tsm, checker, symbol);
     symbol = module.flags & tsm.SymbolFlags.Module ? checker.tryGetMemberInModuleExports(member, module) : undefined;
   }
-  if (!symbol) return undefined;
-  const kind = own.get(resolved(tsm, checker, symbol));
-  if (kind) return kind;
   const fromForge = (declaration: ts.Node): boolean => {
     let node: ts.Node | undefined = declaration;
     while (node && !tsm.isImportDeclaration(node) && !tsm.isExportDeclaration(node)) node = node.parent;
     const specifier = node && (node as ts.ImportDeclaration | ts.ExportDeclaration).moduleSpecifier;
     return !!specifier && tsm.isStringLiteral(specifier) && specifier.text === FORGE;
   };
-  for (let depth = 0; symbol && symbol.flags & tsm.SymbolFlags.Alias && depth < 16; depth++) {
+  for (let depth = 0; symbol && depth < 16; depth++) {
+    const kind = own.get(resolved(tsm, checker, symbol));
+    if (kind) return kind;
+    if (!(symbol.flags & tsm.SymbolFlags.Alias)) {
+      symbol = constAliasOf(tsm, checker, resolved(tsm, checker, symbol));
+      continue;
+    }
     const declaration = symbol.getDeclarations()?.[0];
     if (declaration && (tsm.isImportSpecifier(declaration) || tsm.isExportSpecifier(declaration)) && fromForge(declaration)) {
       const name = (declaration.propertyName ?? declaration.name).text;
@@ -156,6 +159,18 @@ function calleeKind(
     symbol = checker.getImmediateAliasedSymbol(symbol);
   }
   return undefined;
+}
+
+/** The symbol a `const x = y` names as `y`, through casts, as the story index's tracer follows it; else undefined. */
+function constAliasOf(tsm: typeof ts, checker: ts.TypeChecker, symbol: ts.Symbol): ts.Symbol | undefined {
+  const declaration = symbol.valueDeclaration;
+  if (!declaration || !tsm.isVariableDeclaration(declaration) || !declaration.initializer) return undefined;
+  if (!(tsm.getCombinedNodeFlags(declaration) & tsm.NodeFlags.Const)) return undefined;
+  let init: ts.Expression = declaration.initializer;
+  while (tsm.isParenthesizedExpression(init) || tsm.isAsExpression(init) || tsm.isSatisfiesExpression(init) || tsm.isNonNullExpression(init) || tsm.isTypeAssertionExpression(init)) {
+    init = init.expression;
+  }
+  return tsm.isIdentifier(init) ? checker.getSymbolAtLocation(init) : undefined;
 }
 
 /** The identifier an import in `source` binds `name` to. */

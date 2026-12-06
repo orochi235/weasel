@@ -1,0 +1,42 @@
+// @vitest-environment node
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { ReadApi } from './apiTable';
+import { createPropReader, type PropReader } from './propTypes';
+
+describe('componentOf', () => {
+  let root: string;
+  let reader: PropReader;
+  const at = (name: string) => join(root, name);
+  const files: Record<string, string> = {
+    'Button.ts': `export interface ButtonProps { label: string; tone?: string }
+export const Button = (_props: ButtonProps) => null;
+`,
+    'define.ts': `import { meta } from '@weasel-js/forge';\nexport const define = meta;\nexport const defineCast = meta as typeof meta;\n`,
+    'alias.stories.ts': `import { define } from './define';\nimport { Button } from './Button';\nconst spec = { title: 'ui/Overview', component: Button };\nexport default define(spec);\n`,
+    'aliasCast.stories.ts': `import { defineCast } from './define';\nimport { Button } from './Button';\nexport default defineCast({ title: 'ui/Overview', component: Button });\n`,
+  };
+  const stories = Object.keys(files).filter((name) => name.endsWith('.stories.ts'));
+  const api = (name: string, fallback?: string): ReadApi | null => reader.api(at(`${name}.stories.ts`), fallback);
+  const names = (table: ReadApi | null) => table?.props.map((p) => p.name);
+
+  beforeAll(async () => {
+    root = realpathSync(mkdtempSync(join(tmpdir(), 'forge-component-')));
+    mkdirSync(at('node_modules/@weasel-js/forge'), { recursive: true });
+    writeFileSync(at('node_modules/@weasel-js/forge/package.json'), JSON.stringify({ name: '@weasel-js/forge', types: 'index.d.ts' }));
+    writeFileSync(at('node_modules/@weasel-js/forge/index.d.ts'), `export declare function meta<T>(m: T): T;\nexport declare function story<T>(s: T): T;\n`);
+    for (const [name, body] of Object.entries(files)) writeFileSync(at(name), body);
+    const made = await createPropReader(root, () => stories.map(at));
+    if (!made) throw new Error('typescript did not load');
+    reader = made;
+  });
+
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  it("reads forge's meta through a const alias of it in a project helper", () => {
+    expect(api('alias', 'Overview')?.component?.name).toBe('Button');
+    expect(api('aliasCast', 'Overview')?.component?.name).toBe('Button');
+  });
+});
