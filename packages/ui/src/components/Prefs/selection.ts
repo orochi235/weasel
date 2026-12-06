@@ -13,9 +13,17 @@ export const PATH_ATTR = 'data-pref-path';
 /** On a rail entry, the dotted path of the group it opens; empty on the entry for the root's own leaves. */
 export const RAIL_ATTR = 'data-pref-rail';
 
+/** On a fragment whose rows carry the mark: it is selected, or lies directly in one that is. */
+const FRAGMENT_MARK_ATTR = 'data-pref-marks';
+
 /** What `selection.css` draws the selection mark on. An open react-aria tab carries `data-selected` of its own, so a tab is marked by {@link tabAttrs}. */
 export const MARKED =
-  "[data-pref-path][data-selected]:not([role='tab'], [data-pref-fragment]), [data-pref-fragment][data-selected] > [data-pref-path], [data-pref-path][data-pref-picked]";
+  "[data-pref-path][data-selected]:not([role='tab'], [data-pref-fragment]), [data-pref-marks] > [data-pref-path]:not([data-pref-fragment]), [data-pref-path][data-pref-picked]";
+
+/** The attribute a fragment draws when its rows carry the mark, as `marks` says they do. */
+export function fragmentMarkAttrs(marks: boolean): Record<string, string | undefined> {
+  return { [FRAGMENT_MARK_ATTR]: marks ? '' : undefined };
+}
 
 /** What a form marks while it draws: the selection, and the nodes a `showIf` hides where it draws those. */
 export interface PrefMarks {
