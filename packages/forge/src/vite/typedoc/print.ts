@@ -106,15 +106,23 @@ function reflectionText(declaration: TdReflection | undefined): string {
   return members.length ? `{ ${members.join('; ')} }` : '{}';
 }
 
+/** A member's name as source writes it: quoted unless an identifier, a plain number, or a computed `[name]`. */
+function nameText(name: string): string {
+  if (/^[\p{ID_Start}_$][\p{ID_Continue}$\u200c\u200d]*$/u.test(name) || /^(0|[1-9]\d*)$/.test(name)) return name;
+  if (name.startsWith('[') && name.endsWith(']')) return name;
+  return literalText(name);
+}
+
 function memberText(member: TdReflection): string[] {
+  const name = nameText(member.name);
   const optional = member.flags?.isOptional ? '?' : '';
-  if (member.signatures?.length) return member.signatures.map((s) => `${member.name}${optional}${signatureParts(s, ': ')}`);
+  if (member.signatures?.length) return member.signatures.map((s) => `${name}${optional}${signatureParts(s, ': ')}`);
   const { getSignature: get, setSignature: set } = member;
   if (get || set) {
     const type = get ? typeText(get.type) : typeText(set?.parameters?.[0]?.type);
-    return [`${get && !set ? 'readonly ' : ''}${member.name}${optional}: ${type}`];
+    return [`${get && !set ? 'readonly ' : ''}${name}${optional}: ${type}`];
   }
-  return [`${member.flags?.isReadonly ? 'readonly ' : ''}${member.name}${optional}: ${typeText(member.type)}`];
+  return [`${member.flags?.isReadonly ? 'readonly ' : ''}${name}${optional}: ${typeText(member.type)}`];
 }
 
 function indexSignatureText(signature: TdReflection): string {

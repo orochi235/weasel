@@ -488,6 +488,16 @@ describe('typeText', () => {
     expect(typeText({ type: 'reflection', declaration: callable })).toBe('{ (x: number): string; id: string }');
   });
 
+  it('quotes a member name that is not an identifier, and leaves a number or a computed name as written', () => {
+    const str: TdType = { type: 'intrinsic', name: 'string' };
+    const member = (name: string, extra = {}) => ({ id: 2, kind: 1024, name, type: str, ...extra });
+    const method = { id: 3, kind: 2048, name: 'on-change', signatures: [{ id: 4, kind: 4096, name: 'on-change', type: str }] };
+    const children = [member('data-id'), member('id'), member('0'), member('[iterator]'), member("it's", { flags: { isOptional: true } }), method];
+    expect(typeText({ type: 'reflection', declaration: { id: 1, kind: 65536, name: '__type', children } })).toBe(
+      "{ 'data-id': string; id: string; 0: string; [iterator]: string; 'it\\'s'?: string; 'on-change'(): string }",
+    );
+  });
+
   it('prints a construct signature with its new', () => {
     const foo: TdType = { type: 'reference', name: 'Foo' };
     const construct = { id: 2, kind: 16384, name: '__type', parameters: [{ id: 3, kind: 32768, name: 'x', type: { type: 'intrinsic', name: 'number' } }], type: foo };
