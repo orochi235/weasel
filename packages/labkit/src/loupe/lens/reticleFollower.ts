@@ -5,7 +5,7 @@ import {
   writtenBy,
 } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
-import { lensIdsOf, patchAt } from './lensScene';
+import { lensesOf, lensIdsOf, patchAt, settingsOf } from './lensScene';
 import type { LensScene } from './lensTypes';
 
 const centerOf = (p: RectPose) => ({ x: p.x + p.width / 2, y: p.y + p.height / 2 });
@@ -16,6 +16,7 @@ const sameSize = (a: RectPose, b: RectPose) => a.width === b.width && a.height =
 function resized<C>(
   scene: LensScene<C>,
   poses: ReadonlyMap<string, unknown>,
+  skip: ReadonlySet<string> = new Set(),
 ): TransformPreviewNode[] {
   const out: TransformPreviewNode[] = [];
   for (const [id, pose] of poses) {
@@ -23,7 +24,7 @@ function resized<C>(
     if (body?.data.role !== 'lens-body' || body.data.aim === 'glass') continue;
     const ids = lensIdsOf(scene, id);
     const reticle = ids ? scene.get(ids.reticle) : undefined;
-    if (!ids || !reticle) continue;
+    if (!ids || !reticle || skip.has(ids.reticle)) continue;
     const at = (poses.get(ids.reticle) as RectPose | undefined) ?? reticle.pose;
     const next = patchAt(pose as RectPose, body.data.factor, centerOf(at));
     if (!sameSize(next, at)) out.push({ id: ids.reticle, pose: next });
@@ -33,11 +34,23 @@ function resized<C>(
 
 /**
  * The transform follower that keeps a reticle the size of its lens's patch while a resize changes its body, for the
- * lens canvas's `transformFollowers` dep (`useTransformFollower`). A Glass reticle derives its pose and needs none.
+ * lens canvas's `transformFollowers` dep (`useTransformFollower`). A Glass reticle derives its pose and needs none, and
+ * a held Follow reticle is previewed by its hold. What a resize commits is the same either way.
  */
 export function reticleFollower<C>(scene: LensScene<C>): TransformFollower {
+  // Follow reticles a writer holds as the drag begins, such as the lens API's pointer hold, which sizes them from
+  // the body's previewed pose itself; a preview here would cover it at the stored center.
+  let held = new Set<string>();
   return {
-    preview: (frame) => resized(scene, frame),
+    begin() {
+      held = new Set(
+        lensesOf(scene)
+          .filter((l) => settingsOf(scene, l.lensId)?.aim === 'follow')
+          .map((l) => l.reticle as string)
+          .filter((id) => scene.overrides.has(id as never)),
+      );
+    },
+    preview: (frame) => resized(scene, frame, held),
     finish(ops, label) {
       const written = writtenBy(scene as never, ops);
       if (written === null) return [...ops];

@@ -209,8 +209,8 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
       unsubscribe = null;
     }
   };
-  // An undo, a redo or a write from outside the actions can also change a held lens's aim, a new factor the size of
-  // the patch a held reticle marks, and the host's camera where a still pointer lands in the scene.
+  // An undo, a redo or a write from outside the actions can also change a held lens's aim, a new factor or a body's
+  // previewed resize the size of the patch a held reticle marks, and the host's camera where a still pointer lands.
   const refresh = () => {
     for (const [lensId, { aim }] of [...holds]) {
       if (settingsOf(scene, lensId)?.aim !== aim) release(lensId);
@@ -219,11 +219,13 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
   };
   const watch = () => {
     if (unsubscribe !== null) return;
-    const offScene = scene.subscribe(refresh);
-    const offView = refs.attachment?.subscribe(refresh);
+    const offs = [
+      scene.subscribe(refresh),
+      scene.overrides.subscribe(refresh),
+      refs.attachment?.subscribe(refresh),
+    ];
     unsubscribe = () => {
-      offScene();
-      offView?.();
+      for (const off of offs) off?.();
     };
   };
   const hold = (lensId: string) => {

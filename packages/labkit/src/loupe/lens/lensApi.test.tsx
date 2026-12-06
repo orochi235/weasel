@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { asNodeId, effectivePose } from '@weasel-js/core';
+import { asNodeId, effectivePose, type RectPose } from '@weasel-js/core';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { LabContext, type LabContextValue } from '../../lab/LabContext';
@@ -16,6 +16,7 @@ import {
   settingsOf,
 } from './lensScene';
 import { BODY_SIZE } from './lensTypes';
+import { reticleFollower } from './reticleFollower';
 import { type Remeasurable, useLensRemeasure } from './useLensRemeasure';
 
 function setup() {
@@ -301,6 +302,38 @@ describe('a Follow hold beside another writer', () => {
     act(() => other.drop());
     const p = effectivePose(scene, scene.get(reticleId)!);
     expect({ x: p.x + p.width / 2, y: p.y + p.height / 2 }).toEqual({ x: 40, y: 40 });
+  });
+});
+
+describe('a Follow reticle while its body is resized', () => {
+  it('shows the patch the resized body would show, about the pointer', () => {
+    const { scene, api } = setup();
+    const lensId = api.add()!;
+    act(() => api.apply(setAimOps(scene, lensId, 'follow')));
+    act(() => api.follow({ x: 40, y: 40 }));
+    const bodyId = asNodeId(`${lensId}:body`);
+    const reticleId = asNodeId(`${lensId}:reticle`);
+    const body = scene.get(bodyId)!.pose;
+    const wider = { ...body, width: body.width * 1.5 };
+    // As a transform drag publishes its frame: the body and whatever its followers preview, in one hold.
+    const follower = reticleFollower(scene);
+    follower.begin?.();
+    const frame = new Map([[bodyId as string, wider]]);
+    const drag = scene.overrides.hold();
+    act(() =>
+      drag.set([
+        [bodyId, wider],
+        ...follower.preview(frame, new Map()).map((n) => [asNodeId(n.id), n.pose as RectPose] as const),
+      ]),
+    );
+    const factor = settingsOf(scene, lensId)!.factor;
+    const p = effectivePose(scene, scene.get(reticleId)!);
+    expect(p).toEqual({
+      x: 40 - wider.width / factor / 2,
+      y: 40 - wider.height / factor / 2,
+      width: wider.width / factor,
+      height: wider.height / factor,
+    });
   });
 });
 
