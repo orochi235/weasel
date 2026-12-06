@@ -29,9 +29,10 @@ export function joinSurface(surface: Element, peer: SurfacePeer): () => void {
   };
 }
 
-/** Offer `e`, which `from` declined, to each other `kind` channel on `surface` in the order they joined, until one takes it. */
+/** Offer `e`, which `from` declined, to each other `kind` channel on `surface` in the order they joined, until one takes
+ *  it. `from` is undefined for a dispatcher with no such channel of its own to decline it. */
 export function passOn<K extends keyof PeerInput>(
-  surface: Element, kind: K, from: (e: PeerInput[K]) => void, e: PeerInput[K],
+  surface: Element, kind: K, from: ((e: PeerInput[K]) => void) | undefined, e: PeerInput[K],
 ): void {
   for (const peer of [...(PEERS.get(surface) ?? [])]) {
     if (e.defaultPrevented) return;

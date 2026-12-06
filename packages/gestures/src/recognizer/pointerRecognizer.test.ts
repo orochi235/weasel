@@ -334,6 +334,16 @@ describe('a long-press', () => {
     expect(h.recognizer.takeHold()).toBe(false);
   });
 
+  it('taken for another pointer leaves a pending hold to its timer', () => {
+    const h = harness({ handles: ['longpress'] });
+    h.down(1, 0, { pointerType: 'pen' });
+    expect(h.recognizer.takeHold(2)).toBe(false);
+    expect(h.kinds()).not.toContain('longpress');
+    expect(h.recognizer.takeHold(1)).toBe(true);
+    h.clock.advance(LONG_PRESS_MS);
+    expect(h.kinds().filter((k) => k === 'longpress')).toHaveLength(1);
+  });
+
   it('is not there to take for a mouse', () => {
     const h = harness();
     h.down(1, 0);

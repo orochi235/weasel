@@ -73,9 +73,10 @@ export interface PointerRecognizer {
   /**
    * Whether a touch or pen that armed a long-press is still held. One still
    * pending fires here, ahead of its timer: a platform that reports the hold
-   * itself is reporting the same one.
+   * itself is reporting the same one. With `pointerId`, only that pointer's hold
+   * counts and fires.
    */
-  takeHold(): boolean;
+  takeHold(pointerId?: number): boolean;
   heldCount(): number;
   /** A held pointer's latest client position. */
   positionOf(pointerId: number): Point | undefined;
@@ -146,11 +147,11 @@ function fireLongPress(
 
 /** Whether any held pointer armed a long-press, firing each one still pending ahead of its timer. */
 function takeHolds(
-  held: ReadonlyMap<number, Held>, hold: ReturnType<typeof createLongPressHold>, fire: (rec: Held) => void,
+  held: ReadonlyMap<number, Held>, hold: ReturnType<typeof createLongPressHold>, fire: (rec: Held) => void, only?: number,
 ): boolean {
   let holding = false;
   for (const [id, rec] of held) {
-    if (!rec.holdType) continue;
+    if (!rec.holdType || (only !== undefined && id !== only)) continue;
     holding = true;
     if (!hold.pendingFor(id)) continue;
     hold.cancel(id);
@@ -301,7 +302,7 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
       sink.dispatch({ kind: 'pointercancel', pointerId, ...modifiersOf(rec.down) });
     },
 
-    takeHold: () => takeHolds(held, hold, (rec) => { fireLongPress(rec, sink, observer, clicks); }),
+    takeHold: (pointerId) => takeHolds(held, hold, (rec) => { fireLongPress(rec, sink, observer, clicks); }, pointerId),
 
     heldCount: () => held.size,
     positionOf: (pointerId) => held.get(pointerId)?.pos,

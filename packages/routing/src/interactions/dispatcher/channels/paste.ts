@@ -6,14 +6,29 @@ import type { DispatchCore } from '../dispatchCore';
 import { passOn, type TakePaste } from './keyPeers';
 import { inModalOver } from './modal';
 
+/** Whether `e` is a paste on the page this surface may handle: unclaimed, and not typed into a field or a modal. */
+function pageOffers(core: Pick<DispatchCore, 'canvas'>, e: ClipboardEvent): boolean {
+  // Text-editing surfaces (inputs, the text-edit overlay) own their own
+  // paste — never steal it for scene ingestion.
+  return !e.defaultPrevented && !isEditableTarget(e.target) && !inModalOver(focusedElementOf(e.target), core.canvas);
+}
+
+/**
+ * The paste listener of a dispatcher holding the keys with its own ingest channel off: it hands each paste
+ * to the other dispatchers on its surface, as one that binds no paste would.
+ */
+export function pasteRelay(core: Pick<DispatchCore, 'canvas' | 'holdsKeys'>): (e: ClipboardEvent) => void {
+  return (e) => {
+    if (core.canvas && pageOffers(core, e) && core.holdsKeys()) passOn(core.canvas, 'paste', undefined, e);
+  };
+}
+
 export function pasteInput(core: DispatchCore): { onPaste: (e: ClipboardEvent) => void; take: TakePaste } {
   // Pastes already offered here by a peer on the surface, which this channel's own listener leaves.
   const taken = new WeakSet<Event>();
 
   const onPaste = (e: ClipboardEvent): void => {
-    // Text-editing surfaces (inputs, the text-edit overlay) own their own
-    // paste — never steal it for scene ingestion.
-    if (e.defaultPrevented || taken.has(e) || isEditableTarget(e.target) || inModalOver(focusedElementOf(e.target), core.canvas)) return;
+    if (taken.has(e) || !pageOffers(core, e)) return;
     // Every dispatcher hears paste on window; only the one holding the keys acts.
     if (!core.holdsKeys()) return;
     consider(e);

@@ -12,8 +12,8 @@ import { dispatcherWatch } from './dispatcherWatch';
 import { carryInput } from './channels/carry';
 import { contextMenuInput } from './channels/contextMenu';
 import { hoverCursorInput, type HoverCursorInput } from './channels/hoverCursor';
-import { DROPOVER_CLASS, ingestInput } from './channels/ingest';
-import { pasteInput } from './channels/paste';
+import { ingestInput } from './channels/ingest';
+import { pasteInput, pasteRelay } from './channels/paste';
 import { keyboardInput } from './channels/keyboard';
 import { joinSurface } from './channels/keyPeers';
 import { listenerSet, type ListenerSet } from './channels/listeners';
@@ -54,15 +54,8 @@ export function attachInput(
   channels: InputChannels,
 ): () => void {
   let disposed = false;
-  // Dispatcher-only overlays (marquee, lasso) repaint on nothing else, and
-  // the event that closes a gesture still has to clear its overlay.
   let cursor: HoverCursorInput | null = null;
-  const redraw = dispatcherWatch(() => {
-    src.requestRedraw();
-    if (!disposed) cursor?.changed();
-  });
-  redraw.sync(src.dispatchers());
-  const offDispatchers = src.dispatchersChanged(() => { if (!disposed) redraw.sync(src.dispatchers()); });
+  const tracked = trackDispatchers(src, () => { if (!disposed) cursor?.changed(); }, () => disposed);
   const core = createDispatchCore({
     canvas,
     root: src.root,
@@ -72,11 +65,7 @@ export function attachInput(
     actions: src.actions,
     yieldKeys: src.yieldKeys,
     keys: channels.keyboard !== false,
-    // `d` may have left the live list with a gesture still held, whose ending must repaint.
-    uses: (d) => {
-      const live = src.dispatchers();
-      redraw.sync(live.includes(d) ? live : [...live, d]);
-    },
+    uses: tracked.uses,
     disposed: () => disposed,
   });
   const keys = keyboardInput(core);
@@ -121,7 +110,7 @@ export function attachInput(
   listeners.on(canvas, 'pointerdown', (e: PointerEvent) => { core.activate(e); });
   // Whether or not the pointer channel is on: it is what an `over` key binding asks.
   const through = !channels.pointer && channels.hover === 'through';
-  trackPointerOver(listeners, canvas, core, keys, through);
+  trackPointerOver(listeners, canvas, core, keys, { through, routes: !channels.pointer && !channels.hover });
   if (channels.pointer) {
     listenPointer(listeners, canvas, win, pointer, hover);
     src.heldPointer()?.({ at: pointer.heldAt, repeat: pointer.repeatHeld });
@@ -138,29 +127,67 @@ export function attachInput(
     listeners.on(canvas, 'contextmenu', contextMenuInput(core, pointer.takeNativeHold, pointer.takeNativeMenu));
   }
   if (paste) listenIngest(listeners, canvas, ingest, win, paste.onPaste);
+  // With its own ingest off, a paste reaches the surface's other dispatchers only through the one holding the keys.
+  else if (channels.keyboard) listeners.on(win, 'paste', pasteRelay(core));
   const offCarry = channels.carry ? carryInput(core) : null;
   const releaseSurface = canvas ? holdSurface(canvas, channels) : null;
 
   return () => {
     if (channels.pointer) src.heldPointer()?.(null);
     listeners.removeAll();
-    offDispatchers();
+    tracked.unsubscribe();
     releaseSurface?.();
     leaveSurfacePeers?.();
     offCarry?.();
-    canvas?.classList.remove(DROPOVER_CLASS);
-    ingest.endPreview();
-    hover.clear();
+    ingest.end();
+    // As though the pointer left: a hover binding's UI would otherwise stay up with no listener left to end it.
+    hover.onLeave();
     // `disposed` first: the sessions' cancels must not re-enter dispatch on
     // the way out, and `cancelAll` below is what ends the gestures.
     disposed = true;
     pointer.dispose();
     held?.release();
-    // Watched still, so a re-bind's cancel clears the overlay it leaves.
     // UI controls' handles stay: no listener of these drives them.
-    for (const d of src.dispatchers()) d.cancelAll('cancel', { keepUi: true });
-    redraw.stop();
+    for (const d of tracked.reach()) d.cancelAll('cancel', { keepUi: true });
+    tracked.stop();
     src.context().keymaps?.closeAll();
+  };
+}
+
+/**
+ * The dispatchers a listener set repaints for and ends at teardown: the live list, and any an event ran on that left
+ * it with a gesture still held. Dispatcher-only overlays (marquee, lasso) repaint on nothing else, and the event that
+ * closes a gesture still has to clear its overlay.
+ */
+function trackDispatchers(
+  src: Pick<InputSources, 'dispatchers' | 'dispatchersChanged' | 'requestRedraw'>,
+  changed: () => void,
+  disposed: () => boolean,
+) {
+  const redraw = dispatcherWatch(() => {
+    src.requestRedraw();
+    changed();
+  });
+  redraw.sync(src.dispatchers());
+  const used = new Set<Dispatcher>();
+  const unsubscribe = src.dispatchersChanged(() => {
+    if (disposed()) return;
+    const live = src.dispatchers();
+    for (const d of used) if (!live.includes(d) && d.inFlight().size === 0) used.delete(d);
+    redraw.sync(live);
+  });
+  return {
+    /** An event is about to run on `d`, which may have left the live list with a gesture still held, whose ending must repaint. */
+    uses(d: Dispatcher): void {
+      used.add(d);
+      const live = src.dispatchers();
+      redraw.sync(live.includes(d) ? live : [...live, d]);
+    },
+    /** Stop hearing the live list change. The watch stays, so a re-bind's cancel clears the overlay it leaves. */
+    unsubscribe,
+    /** Every dispatcher a cancel-everything has to reach. */
+    reach: (): Set<Dispatcher> => new Set([...src.dispatchers(), ...[...used].filter((d) => d.inFlight().size > 0)]),
+    stop: (): void => { redraw.stop(); },
   };
 }
 
@@ -176,14 +203,19 @@ function listenKeys(
   listeners.on(win, 'keyup', keys.onKeyUp, true);
 }
 
+/** Hear every key go down and up for the modifiers it changes, ahead of every element, so a widget that stops the key
+ *  from bubbling still leaves the pointer's modifiers current. */
+function listenModifiers(listeners: ListenerSet, win: Window, onKey: (e: KeyboardEvent) => void): void {
+  listeners.on(win, 'keydown', onKey, true);
+  listeners.on(win, 'keyup', onKey, true);
+}
+
 /** The pointer channel's listeners, and the hover cursor's beside them. */
 function listenPointer(listeners: ListenerSet, canvas: HTMLElement | null, win: Window, pointer: PointerInput, hover: HoverCursorInput): void {
   // Separate from the key channel's listeners, so the cursor also tracks
   // modifiers when `keyboard: false` turns gesture key dispatch off.
-  listeners.on(win, 'keydown', hover.onKey);
-  listeners.on(win, 'keyup', hover.onKey);
-  listeners.on(win, 'keydown', pointer.modifiersChanged);
-  listeners.on(win, 'keyup', pointer.modifiersChanged);
+  listenModifiers(listeners, win, hover.onKey);
+  listenModifiers(listeners, win, pointer.modifiersChanged);
   listeners.on(canvas, 'pointerleave', hover.onLeave);
   listeners.on(canvas, 'pointerdown', pointer.onPointerDown);
   listeners.on(canvas, 'pointermove', pointer.onHoverMove);
@@ -200,8 +232,7 @@ function listenHover(
   hover: HoverCursorInput,
   through: boolean,
 ): void {
-  listeners.on(win, 'keydown', hover.onKey);
-  listeners.on(win, 'keyup', hover.onKey);
+  listenModifiers(listeners, win, hover.onKey);
   listeners.on(canvas, 'pointerleave', hover.onLeave);
   listeners.on(canvas, 'pointermove', (e: PointerEvent) => {
     if (!through && landedNestedIn(canvas, e)) {
@@ -236,14 +267,28 @@ function listenWheel(listeners: ListenerSet, canvas: HTMLElement | null, wheel: 
   listeners.on(canvas, 'wheel', wheel.bubble, { passive: false });
 }
 
-/** Keep `core`'s pointer-over flag, pressing held keys as the pointer arrives and releasing them as it leaves. */
+/** Whether `e` is a move of a pointer captured within `canvas` that is outside its box: capture sends a pointer's
+ *  moves to its captor wherever it goes, and defers its `pointerleave` to the release. */
+function capturedOutside(canvas: HTMLElement | null, e: PointerEvent): boolean {
+  const captor = e.target as Partial<Element> | null;
+  if (canvas === null || e.type !== 'pointermove' || captor?.hasPointerCapture?.(e.pointerId) !== true) return false;
+  const r = canvas.getBoundingClientRect();
+  return e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom;
+}
+
+/**
+ * Keep `core`'s pointer-over flag, pressing held keys as the pointer arrives and releasing them as it leaves. With
+ * `routes`, for a surface whose pointer and hover channels are off, it also routes to the view under the pointer as it
+ * moves, which is where a key's `over` bindings resolve.
+ */
 function trackPointerOver(
   listeners: ListenerSet,
   canvas: HTMLElement | null,
-  core: Pick<DispatchCore, 'pointerOver' | 'setPointerOver'>,
+  core: Pick<DispatchCore, 'pointerOver' | 'setPointerOver' | 'routeAt'>,
   keys: { arrive: (e: PointerEvent) => void; leave: () => void },
-  through: boolean,
+  opts: { through: boolean; routes: boolean },
 ): void {
+  const { through, routes } = opts;
   /** Each pointer over the canvas: one leaving while another stays leaves the canvas pointed at. */
   const over = new Set<number>();
   const onOut = (e: PointerEvent): void => {
@@ -253,12 +298,13 @@ function trackPointerOver(
     keys.leave();
   };
   const onOver = (e: PointerEvent): void => {
-    // A pointer over a surface nested in this one is that surface's.
-    if (!through && landedNestedIn(canvas, e)) {
+    // A pointer over a surface nested in this one is that surface's, and a captured one may be anywhere.
+    if ((!through && landedNestedIn(canvas, e)) || capturedOutside(canvas, e)) {
       if (over.has(e.pointerId)) onOut(e);
       return;
     }
     over.add(e.pointerId);
+    if (routes) core.routeAt(null, e.clientX, e.clientY);
     if (core.pointerOver()) return;
     core.setPointerOver(true);
     keys.arrive(e);

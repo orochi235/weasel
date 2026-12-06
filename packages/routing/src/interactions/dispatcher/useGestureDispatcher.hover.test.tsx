@@ -346,3 +346,38 @@ describe('a hover that a modifier key dispatches', () => {
     expect(seen).toEqual([null]);
   });
 });
+
+describe('a held hover bound in one view alone', () => {
+  it('hears a held pointer moved into its view from one with no such binding', () => {
+    const viewAt = (_id: number | null, x: number): { id: string | null } => ({ id: x >= 100 ? 'panel' : null });
+    const resolver = { at: viewAt, begin: viewAt, end: (): void => {} };
+    const panel: DispatcherViewTarget = {
+      id: 'panel', dispatcher: createDispatcher(), affordanceAt: undefined, classifyTarget: undefined, clientToWorld: undefined,
+    };
+    const seen: number[] = [];
+    const trail = follow('trail', (p) => { seen.push(p.clientX as number); }, {
+      defaultBinding: [{ spec: { kind: 'hover', held: true }, opts: { views: ['panel'] } }],
+    });
+    function Views() {
+      const registry = useActionsRegistry();
+      const canvasRef = useRef<HTMLCanvasElement | null>(null);
+      registry?.register(trail);
+      useGestureDispatcher({
+        canvasRef, actions: registry!, entriesById: new Map(), channels: { pointer: false, hover: true },
+        views: { targets: () => [panel], resolver },
+      });
+      return <canvas ref={canvasRef} />;
+    }
+    const { container } = render(
+      <DepRegistryProvider><ActiveToolContextProvider><ActionsProvider><Views /></ActionsProvider></ActiveToolContextProvider></DepRegistryProvider>,
+    );
+    const canvas = container.querySelector('canvas')!;
+    const fire = (type: string, x: number, buttons: number): void => {
+      act(() => { canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientX: x, clientY: 10, buttons })); });
+    };
+    fire('pointerdown', 50, 1);
+    fire('pointermove', 60, 1);
+    fire('pointermove', 150, 1);
+    expect(seen).toEqual([150]);
+  });
+});

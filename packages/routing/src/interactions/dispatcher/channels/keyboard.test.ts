@@ -48,6 +48,19 @@ describe('keyboardInput', () => {
     expect(e.defaultPrevented).toBe(false);
   });
 
+  it('offers a field a Ctrl+Alt letter chord whatever key the layout puts the letter on', () => {
+    const field = document.body.appendChild(document.createElement('input'));
+    const { input, calls } = channel({ takes: () => true });
+    field.addEventListener('keydown', input.onKeyDown);
+    // French AZERTY on Firefox for Windows: A sits where US Q does, and AltGraph is reported for a plain Ctrl+Alt.
+    const e = keydown({ key: 'a', code: 'KeyQ', ctrlKey: true, altKey: true, bubbles: true });
+    Object.defineProperty(e, 'getModifierState', { value: (k: string) => k === 'AltGraph' });
+    field.dispatchEvent(e);
+    field.remove();
+    expect(calls.map((c) => c.ev)).toContainEqual(expect.objectContaining({ kind: 'key', key: 'a', ctrlKey: true, altKey: true }));
+    expect(e.defaultPrevented).toBe(true);
+  });
+
   it('asks its `over` bindings once when a peer hands on a keystroke its own listener already offered them', () => {
     const { input, calls } = channel({ held: false, over: true });
     const e = keydown({ key: 'a', code: 'KeyA' });

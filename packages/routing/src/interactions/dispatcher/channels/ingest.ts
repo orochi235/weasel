@@ -5,6 +5,7 @@
  */
 import { itemsFromDataTransfer, itemTypesFromDataTransfer } from '../../../ingestion/ingestItems';
 import { isNode, type IngestItem } from '@weasel-js/gestures';
+import { createPart } from '@weasel-js/registry';
 import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
 import type { InputEvent } from '../matcher';
 import { dropPreview } from './dropPreview';
@@ -12,16 +13,30 @@ import { dropPreview } from './dropPreview';
 /** Toggled on the canvas while an OS drag hovers it; consumers style it. */
 export const DROPOVER_CLASS = 'weasel-dropover';
 
+// The ingest channels showing the class on each element: two dispatchers can share one, and either may take the drag.
+const showingOn = createPart((_el: Element): Set<object> => new Set());
+
+/** Show or withdraw `owner`'s drop-over on `el`, which wears the class while any channel shows it. */
+function showDropOver(el: Element | null, owner: object, on: boolean): void {
+  if (!el) return;
+  const owners = showingOn(el);
+  if (on) owners.add(owner);
+  else owners.delete(owner);
+  el.classList.toggle(DROPOVER_CLASS, owners.size > 0);
+}
+
 export function ingestInput(core: DispatchCore): {
   onDragOver: (e: DragEvent) => void;
   onDragEnter: (e: DragEvent) => void;
   onDragLeave: (e: DragEvent) => void;
   onDrop: (e: DragEvent) => void;
-  /** Take down a drag's preview, for teardown. */
-  endPreview: () => void;
+  /** Take down a drag's preview and drop-over, for teardown. */
+  end: () => void;
 } {
   const { canvas, routeAt, toWorld, dispatch } = core;
   const preview = dropPreview();
+  const self = {};
+  const dropOver = (on: boolean): void => { showDropOver(canvas, self, on); };
 
   // Routes to the point, so the routed view is the one under the drag after.
   const resolveDrag = (e: DragEvent, dt: DataTransfer) => {
@@ -42,9 +57,9 @@ export function ingestInput(core: DispatchCore): {
   const onDragOver = (e: DragEvent) => {
     const dt = e.dataTransfer;
     // A surface nested in this one took the drag; it is the drop target, not this one.
-    if (!dt || eventTaken(e)) { canvas?.classList.remove(DROPOVER_CLASS); preview.end(); return; }
+    if (!dt || eventTaken(e)) { dropOver(false); preview.end(); return; }
     const { event, winner, ctx } = resolveDrag(e, dt);
-    canvas?.classList.toggle(DROPOVER_CLASS, winner !== null);
+    dropOver(winner !== null);
     // Left alone, a drag no binding would take stays the page's: no copy
     // cursor, and no `drop` event here to swallow.
     if (!winner) { preview.end(); return; }
@@ -59,7 +74,7 @@ export function ingestInput(core: DispatchCore): {
   let depth = 0;
   const leaveAll = () => {
     depth = 0;
-    canvas?.classList.remove(DROPOVER_CLASS);
+    dropOver(false);
     preview.end();
   };
 
@@ -105,8 +120,8 @@ export function ingestInput(core: DispatchCore): {
       return;
     }
     void read.then((items) => {
-      if (core.disposed()) return;
-      if (items.length === 0) return;
+      // A view closed meanwhile takes the drop with it: its point means nothing to another.
+      if (core.disposed() || items.length === 0 || !core.hasView(dropView)) return;
       // The routed view is whatever moved under the cursor since; the drop
       // runs on the one it landed in, dispatcher and context both.
       const routedNow = core.routedView();
@@ -123,5 +138,5 @@ export function ingestInput(core: DispatchCore): {
     }).catch(failed);
   };
 
-  return { onDragOver, onDragEnter, onDragLeave, onDrop, endPreview: preview.end };
+  return { onDragOver, onDragEnter, onDragLeave, onDrop, end: leaveAll };
 }

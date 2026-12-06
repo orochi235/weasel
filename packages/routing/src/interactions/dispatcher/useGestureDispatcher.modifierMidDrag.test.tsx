@@ -72,4 +72,25 @@ describe('a modifier changing mid-drag', () => {
     expect(moves.length).toBe(before);
     act(() => { fire(canvas, 'pointerup', { clientX: 40, clientY: 0, pointerId: 1, buttons: 0 }); });
   });
+
+  it('reaches the drag though a focused widget stops the key from bubbling', () => {
+    const { canvas, moves } = mount();
+    const widget = document.body.appendChild(document.createElement('button'));
+    const stop = (e: Event): void => { e.stopPropagation(); };
+    widget.addEventListener('keydown', stop);
+    widget.addEventListener('keyup', stop);
+    try {
+      act(() => {
+        fire(canvas, 'pointerdown', { clientX: 0, clientY: 0, pointerId: 1 });
+        fire(canvas, 'pointermove', { clientX: 40, clientY: 0, pointerId: 1 });
+      });
+      act(() => { widget.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', code: 'ShiftLeft', shiftKey: true, bubbles: true })); });
+      expect(moves.at(-1)).toEqual({ x: 40, shift: true, alt: false });
+      act(() => { widget.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift', code: 'ShiftLeft', shiftKey: false, bubbles: true })); });
+      expect(moves.at(-1)).toEqual({ x: 40, shift: false, alt: false });
+      act(() => { fire(canvas, 'pointerup', { clientX: 40, clientY: 0, pointerId: 1, buttons: 0 }); });
+    } finally {
+      widget.remove();
+    }
+  });
 });

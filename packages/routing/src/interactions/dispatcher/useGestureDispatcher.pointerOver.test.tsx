@@ -2,7 +2,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
-import { useGestureDispatcher } from './useGestureDispatcher';
+import { useGestureDispatcher, type DispatcherViewTarget } from './useGestureDispatcher';
+import { createDispatcher } from './dispatcher';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import { DepRegistryProvider } from '../actions/depRegistry';
 import { ActionsProvider, useActionsRegistry } from '../actions/ActionsProvider';
@@ -147,5 +148,63 @@ describe("a hover-only surface with hover: 'through'", () => {
     render(<Root><Nested /></Root>);
     pointer(document.querySelector('canvas')!, 'pointermove', 1);
     expect(hovered).toHaveBeenCalled();
+  });
+});
+
+describe('a pointer captured by the surface', () => {
+  it('is not over it once a captured move goes outside it', () => {
+    const peeking = vi.fn();
+    function One(): ReactNode {
+      const ref = useRef<HTMLCanvasElement | null>(null);
+      return <><Surface surface={ref} peeking={peeking} channels={{ pointer: false, hover: false }} /><canvas ref={ref} /></>;
+    }
+    render(<Root><One /></Root>);
+    const canvas = document.querySelector('canvas')!;
+    canvas.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 100, height: 100 });
+    canvas.hasPointerCapture = () => true;
+    const move = (x: number): void => {
+      act(() => { canvas.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, bubbles: true, clientX: x, clientY: 5, buttons: 1 })); });
+    };
+    move(5);
+    alt('keydown');
+    expect(peeking.mock.calls).toEqual([[true]]);
+    move(500);
+    expect(peeking.mock.calls).toEqual([[true], [false]]);
+    alt('keyup');
+    alt('keydown');
+    expect(peeking.mock.calls).toEqual([[true], [false]]);
+  });
+});
+
+describe('a keyboard-only surface with an inset view', () => {
+  it('resolves a key bound over the inset in the inset the pointer moved into', () => {
+    const inset = vi.fn();
+    const viewAt = (_id: number | null, x: number): { id: string | null } => ({ id: x >= 100 ? 'inset' : null });
+    const target: DispatcherViewTarget = {
+      id: 'inset', dispatcher: createDispatcher(), affordanceAt: undefined, classifyTarget: undefined, clientToWorld: undefined,
+    };
+    function KeysOnly(): ReactNode {
+      const ref = useRef<HTMLCanvasElement | null>(null);
+      const registry = useActionsRegistry()!;
+      useEffect(() => registry.register({
+        id: 'test.insetKey', label: 'Inset key',
+        defaultBinding: [{ spec: { kind: 'key', key: 'i' }, opts: { over: true, views: ['inset'] } }],
+        invoker: { timing: 'immediate', run: () => inset() },
+      } satisfies Action), [registry]);
+      useGestureDispatcher({
+        canvasRef: ref, actions: registry, entriesById: NO_ENTRIES, channels: { pointer: false, hover: false },
+        views: { targets: () => [target], resolver: { at: viewAt, begin: viewAt, end: () => {} } },
+      });
+      return <canvas ref={ref} />;
+    }
+    render(<Root><KeysOnly /></Root>);
+    const canvas = document.querySelector('canvas')!;
+    const move = (x: number): void => {
+      act(() => { canvas.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, bubbles: true, clientX: x, clientY: 5 })); });
+    };
+    move(5);
+    move(150);
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'i', code: 'KeyI', cancelable: true })); });
+    expect(inset).toHaveBeenCalledOnce();
   });
 });

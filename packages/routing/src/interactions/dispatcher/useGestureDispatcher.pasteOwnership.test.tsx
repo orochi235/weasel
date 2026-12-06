@@ -102,4 +102,28 @@ describe('a paste several dispatchers bind', () => {
     expect(paste().defaultPrevented).toBe(true);
     expect(run).toHaveBeenCalledOnce();
   });
+
+  it('falls through to the other dispatcher on the surface when the one holding the keys has its ingest channel off', () => {
+    const run = vi.fn();
+    function NoIngest({ surface }: { surface: RefObject<HTMLDivElement | null> }): null {
+      useGestureDispatcher({
+        canvasRef: surface, actions: useActionsRegistry()!, entriesById: NO_ENTRIES, channels: { ingest: false },
+      });
+      return null;
+    }
+    function Pane(): ReactNode {
+      const surfaceRef = useRef<HTMLDivElement | null>(null);
+      return (
+        <div ref={surfaceRef} data-name="pane">
+          <Root><NoIngest surface={surfaceRef} /></Root>
+          <Bound run={run} surface={surfaceRef} />
+        </div>
+      );
+    }
+    render(<Root><Pane /></Root>);
+    const pane = document.querySelector('[data-name="pane"]')!;
+    act(() => { pane.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+    expect(paste().defaultPrevented).toBe(true);
+    expect(run).toHaveBeenCalledOnce();
+  });
 });
