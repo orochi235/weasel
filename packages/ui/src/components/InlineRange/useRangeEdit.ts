@@ -96,7 +96,8 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
       } else released = commit()?.last ?? released;
       unlisten();
     };
-    // A pointer the browser took (a scroll, a pinch) cancels; the `change` that may trail it is an echo of the drag.
+    // A pointer the browser took (a scroll, a pinch) or whose capture went elsewhere cancels; the `change` that may
+    // trail it is an echo of the drag.
     const onLost = (ev?: Event) => {
       if (!ours(ev)) return;
       if (edit && !edit.canceled) cancel(edit);
@@ -123,7 +124,8 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
       else commit();
     };
     const listeners = {
-      input: onInput, change: onChange, pointerdown: onPress, pointerup: onRelease, pointercancel: onLost, keydown: onKey, blur: onBlur,
+      input: onInput, change: onChange, pointerdown: onPress, pointerup: onRelease, pointercancel: onLost,
+      lostpointercapture: onLost, keydown: onKey, blur: onBlur,
     } as const;
     const listen = () => {
       for (const [type, fn] of Object.entries(listeners)) el.addEventListener(type, fn as EventListener);

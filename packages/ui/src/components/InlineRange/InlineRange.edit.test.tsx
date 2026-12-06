@@ -204,6 +204,37 @@ describe('InlineRange edit protocol', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('a drag that loses its pointer capture cancels and lets go', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(<Previewing onInput={onInput} onChange={onChange} onCancel={onCancel} />);
+    press();
+    slide(9);
+    fireEvent.lostPointerCapture(range(), { pointerId: 1 });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onInput.mock.calls.at(-1)).toEqual([5]);
+    fireEvent.pointerUp(document, { pointerId: 1 });
+    fireEvent.change(range(), { target: { value: '9' } });
+    const escape = fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(escape).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('a drag released after its capture is let go normally commits', () => {
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(<Previewing onChange={onChange} onCancel={onCancel} />);
+    press();
+    slide(9);
+    release();
+    fireEvent.lostPointerCapture(range(), { pointerId: 1 });
+    settle();
+    expect(onChange.mock.calls).toEqual([[9]]);
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
   it('unmounting mid-drag cancels the edit', () => {
     const onCancel = vi.fn();
     const onChange = vi.fn();
