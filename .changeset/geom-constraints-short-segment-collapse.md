@@ -2,6 +2,6 @@
 '@weasel-js/geom': patch
 ---
 
-`solveConstraints` reports a conflict when it could satisfy constraints only by collapsing a segment that started longer than `CONSTRAINT_TOLERANCE`, however short.
+`solveConstraints` reports a conflict when it holds only by collapsing a segment longer than `CONSTRAINT_TOLERANCE`.
 
 <!-- entry: fix -->

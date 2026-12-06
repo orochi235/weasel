@@ -2,6 +2,6 @@
 '@weasel-js/geom': patch
 ---
 
-`constraintApplies`, `unsatisfiedConstraints`, and `solveConstraints` report a constraint naming an empty slot of the point array as one that cannot apply, rather than throwing.
+A constraint naming an empty slot of the point array is reported as not applying, rather than throwing. This holds for `constraintApplies`, `unsatisfiedConstraints`, and `solveConstraints`.
 
 <!-- entry: fix -->

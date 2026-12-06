@@ -2,6 +2,6 @@
 '@weasel-js/geom': patch
 ---
 
-An `onPath` constraint on a curved segment whose two ends meet still holds when the curve keeps its extent through its handles, rather than being reported as a collapse.
+An `onPath` constraint holds on a curved segment whose ends meet, as long as its handles still give the curve extent.
 
 <!-- entry: fix -->
