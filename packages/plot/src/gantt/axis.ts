@@ -25,21 +25,22 @@ export function fitGanttAxis(
   bounds: { from: number; to: number; min: number; max: number }, theme: PlotTheme, measure: PlotMeasure,
 ): { left: number; right: number; axis: TimeScale } {
   const unit = ganttTimeScale(domain, [0, 1], axisFormat);
-  let fit: { ticks: Tick[]; write: (v: number) => string; left: number; right: number } | undefined;
-  for (const count of COUNTS) {
+  const tried = COUNTS.map((count) => {
     const write = unit.tickFormat?.(count) ?? unit.format;
     const ticks = unit.ticks(count).map((value) => ({ value, along: unit.position(value), width: measure(write(value), theme.font).width }));
-    fit = { ticks, write, ...placed(ticks, bounds) };
-    if (overlapFree(fit.ticks, fit.left, fit.right)) break;
-  }
-  const { ticks: all, write } = fit!;
+    return { ticks, write, ...placed(ticks, bounds) };
+  });
+  // A small count can give no tick at all on a short span, which is no fit while a larger one gives any.
+  const some = tried.filter((t) => t.ticks.length > 0);
+  let fit = some.find((t) => overlapFree(t.ticks, t.left, t.right)) ?? some[some.length - 1] ?? tried[0]!;
+  const { ticks: all, write } = fit;
   // Even the fewest ticks the scale gives can crowd: keep every second, third, … until they part.
-  for (let stride = 2; !overlapFree(fit!.ticks, fit!.left, fit!.right); stride++) {
+  for (let stride = 2; !overlapFree(fit.ticks, fit.left, fit.right); stride++) {
     const ticks = all.filter((_, i) => i % stride === 0);
     fit = { ticks, write, ...placed(ticks, bounds) };
   }
-  const { left, right } = fit!;
-  const values = fit!.ticks.map((t) => t.value);
+  const { left, right } = fit;
+  const values = fit.ticks.map((t) => t.value);
   const axis = ganttTimeScale(domain, [left, right], axisFormat);
   return { left, right, axis: { ...axis, ticks: () => values, tickFormat: () => write } };
 }

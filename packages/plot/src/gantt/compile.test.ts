@@ -73,7 +73,8 @@ describe('the gantt layout', () => {
 
   it('ticks only as often as the axis labels fit, and keeps the labels at either end on the chart', () => {
     const week = [day('A', '2026-01-05', 3), day('B', '2026-01-08', 4)];
-    for (const extra of [{ axisFormat: '%A, %B %d' }, {}, { sections: [{ name: 'Plan', tasks: week }] }]) {
+    const weeks = [day('A', '2026-01-05', 20)];
+    for (const extra of [{ axisFormat: '%A, %B %d' }, {}, { sections: [{ name: 'Plan', tasks: week }] }, { sections: [{ tasks: weeks }] }]) {
       for (const width of [300, 500, 800]) {
         const { marks, outside } = inChart(chart(week, extra), width);
         const labels = marks.filter((m) => m.key.startsWith('axis:time:label:')).sort((a, b) => a.pose.x - b.pose.x);
