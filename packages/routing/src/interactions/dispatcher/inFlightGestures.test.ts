@@ -56,8 +56,7 @@ describe('taking every gesture out of flight', () => {
 
 describe('opening a handle whose subscription is told at once', () => {
   it('leaves nothing behind when a listener takes it out of flight meanwhile', () => {
-    let g!: ReturnType<typeof createInFlightGestures>;
-    g = createInFlightGestures(() => { g.takeAll(); });
+    const g: ReturnType<typeof createInFlightGestures> = createInFlightGestures(() => { g.takeAll(); });
     const off = vi.fn();
     const opened = g.open('g1', { subscribe: (changed) => { changed(); return off; } }, 'owner');
     expect(opened).toBe(false);

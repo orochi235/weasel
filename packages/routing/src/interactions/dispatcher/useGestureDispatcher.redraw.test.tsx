@@ -53,6 +53,21 @@ function mount() {
   return { redraw, dispatcher, canvas, fire, unmount, update };
 }
 
+/** Views whose subscription reports only changes to come, never the set it starts with. */
+const viewsOf = (targets: DispatcherViewTarget[]) => ({
+  targets: () => targets,
+  resolver: { begin: () => ({ id: null }), at: () => ({ id: null }), end: () => {} },
+  subscribe: () => () => {},
+});
+type QuietViews = ReturnType<typeof viewsOf>;
+
+function ViewsMount({ views, redraw }: { views: QuietViews; redraw: () => void }): ReactNode {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const registry = useActionsRegistry();
+  useGestureDispatcher({ canvasRef, actions: registry!, entriesById: ENTRIES, requestRedraw: redraw, views });
+  return <canvas ref={canvasRef} />;
+}
+
 describe('requestRedraw', () => {
   it('is not asked for by a move with nothing in flight', () => {
     const { redraw, canvas, fire } = mount();
@@ -129,19 +144,8 @@ describe('requestRedraw', () => {
   it("is asked for by a UI-driven step on the dispatcher of a views object swapped in, whose targets already held it", () => {
     const redraw = vi.fn();
     const slide: Action = { id: 'slide', label: 'slide', invoker: { timing: 'ongoing', start: () => ({ onMove: () => {}, onEnd: () => {} }) } };
-    const viewsOf = (targets: DispatcherViewTarget[]) => ({
-      targets: () => targets,
-      resolver: { begin: () => ({ id: null }), at: () => ({ id: null }), end: () => {} },
-      subscribe: () => () => {},
-    });
-    function Mount({ views }: { views: ReturnType<typeof viewsOf> }): ReactNode {
-      const canvasRef = useRef<HTMLCanvasElement | null>(null);
-      const registry = useActionsRegistry();
-      useGestureDispatcher({ canvasRef, actions: registry!, entriesById: ENTRIES, requestRedraw: redraw, views });
-      return <canvas ref={canvasRef} />;
-    }
-    const tree = (views: ReturnType<typeof viewsOf>): ReactNode => (
-      <DepRegistryProvider><ActiveToolContextProvider><ActionsProvider><Mount views={views} /></ActionsProvider></ActiveToolContextProvider></DepRegistryProvider>
+    const tree = (views: QuietViews): ReactNode => (
+      <DepRegistryProvider><ActiveToolContextProvider><ActionsProvider><ViewsMount views={views} redraw={redraw} /></ActionsProvider></ActiveToolContextProvider></DepRegistryProvider>
     );
     const { rerender } = render(tree(viewsOf([])));
     const viewDispatcher = createDispatcher({ getAction: (id) => (id === slide.id ? slide : undefined) });

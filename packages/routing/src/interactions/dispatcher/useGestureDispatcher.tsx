@@ -134,6 +134,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   }, [enabled, claimKeys, keyboard, actions]);
 
   const [surfaceSwaps, takeSurface] = useElementSwaps(canvasRef);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: surfaceSwaps is the signal that the element moved; `takeSurface` reads it
   useEffect(() => {
     const surface = takeSurface();
     if (!enabled) return;
@@ -229,6 +230,7 @@ function useDispatchersChanged(
 ): (listener: () => void) => () => void {
   const [changed] = useState(() => createEmitter());
   // A new subscription comes with a view set of its own, which it reports only once it changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a swapped dispatcher is a change to announce, not a value this reads
   useEffect(() => {
     changed.emit();
     return viewsChanged?.(() => { changed.emit(); });
