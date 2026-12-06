@@ -4856,3 +4856,9 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): an export of a story's marks whose trial swaps to another story while the capture
   waits for the story to paint fails, `the story changed while its capture waited`, rather than capture the old story
   (gone by then) or the new one under the old story's marks.
+
+## Audit scour fix 253 (2026-12-06): geom's snapping and port curves
+
+- 2026-12-06 (the fixer's call): `portCurvePoints` throws a `RangeError` for `samples` that is not a non-negative safe
+  integer, through its 2D and 3D wrappers too. An infinite count looped forever, and a fractional one stopped short of
+  the far end. Rounding the count, as `circlePath` does not, was the alternative.

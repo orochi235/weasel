@@ -73,7 +73,8 @@ function toward(from: number, to: number, t: number): number {
 /** `v` held to the double range. */
 const held = (v: number): number => Math.max(-Number.MAX_VALUE, Math.min(Number.MAX_VALUE, v));
 
-/** A port curve sampled into `samples` points, excluding its start. */
+/** A port curve sampled into `samples` points, excluding its start. Throws a `RangeError` when `samples` is
+ *  not a non-negative safe integer. */
 export function portCurvePoints(
   a: readonly number[],
   b: readonly number[],
@@ -82,6 +83,9 @@ export function portCurvePoints(
   samples: number,
   reach: number = PORT_REACH,
 ): number[][] {
+  if (!Number.isSafeInteger(samples) || samples < 0) {
+    throw new RangeError(`portCurvePoints: samples must be a non-negative integer, got ${samples}`);
+  }
   const [c1, c2] = portControls(a, b, outNormal, inNormal, reach);
   const out: number[][] = [];
   for (let s = 1; s <= samples; s++) out.push(cubicPointAt(a, c1, c2, b, s / samples));

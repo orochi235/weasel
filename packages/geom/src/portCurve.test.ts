@@ -134,3 +134,12 @@ describe('the reach at extreme chord lengths', () => {
     expect(c1[1]! / 8e307).toBeCloseTo(1, 12);
   });
 });
+
+describe('the sample count', () => {
+  it('refuses a count that is not a non-negative integer rather than looping on it', () => {
+    for (const n of [Infinity, NaN, -1, 2.5]) {
+      expect(() => points2(0, 0, 10, 0, null, null, n)).toThrow(RangeError);
+    }
+    expect(points2(0, 0, 10, 0, null, null, 0)).toEqual([]);
+  });
+});
