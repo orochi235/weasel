@@ -1,0 +1,74 @@
+{
+ "run": 262,
+ "area": "prefs.store",
+ "commit": "7a0954af86f0ae5ff120075ebd7bdd37cb2b7275",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T11:19:08.872Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7a0954af86f0ae5ff120075ebd7bdd37cb2b7275",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/storeWrites.ts",
+      "packages/prefs/src/snapshot.ts",
+      "packages/prefs/src/stamp.ts",
+      "packages/prefs/src/store.ts",
+      "packages/prefs/src/migrate.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/storeWrites.ts",
+      "packages/prefs/src/store.ts",
+      "packages/prefs/src/stamp.ts",
+      "packages/prefs/src/snapshot.ts",
+      "packages/prefs/src/migrate.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 292016c967 (guided)",
+     "sha": "292016c967"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 292016c967 (guided)",
+     "sha": "292016c967"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour262-prefs.store-b1",
+   "verify": {
+    "ok": true,
+    "files": 9,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1187,
+     "total": 1187
+    },
+    "gui": true,
+    "tip": "292016c967f95172d387e1f342f8f6240d5c4eba"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 13.1257,
+   "guided": true
+  }
+ ]
+}

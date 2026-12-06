@@ -1,11 +1,11 @@
-# prefs_2: saturation
+# prefs.store: saturation
 
-Repeated blind reviews of the area `prefs_2` (22 files, 1614 lines) at the frozen commit
+Repeated blind reviews of the area `prefs.store` (22 files, 1614 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $1.09, or 40 occasions have run.
-Stopped: D2 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.11. `skulkr scour report prefs_2` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
+Stopped: D3 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.11. `skulkr scour report prefs.store` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -29,7 +29,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         7 |       37 |       60.1 |   23.1 |    18.4% |       – |
 | all sources | Chao2     |         7 |       37 |        6.0 |   23.1 |    18.4% |       – |
 
 ## Defects
