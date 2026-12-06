@@ -316,6 +316,14 @@ describe('prefLeaves', () => {
     );
   });
 
+  it('rejects an integer key, which object key order cannot place, and keeps one that only looks like it', () => {
+    const leaf = { kind: 'boolean', name: 'L', description: '', default: true } as const;
+    expect(() => prefLeaves({ name: 'T', children: { g: { name: 'G', children: { b: leaf, '12': leaf } } } })).toThrow(
+      '[prefs] schema key "12" is an integer; object key order cannot place it among its siblings',
+    );
+    expect([...prefLeaves({ name: 'T', children: { '01': leaf, '-1': leaf, '4294967295': leaf } }).keys()]).toEqual(['01', '-1', '4294967295']);
+  });
+
   it('rejects a top-level key named like the version record', () => {
     const leaf = { kind: 'boolean', name: 'L', description: '', default: true } as const;
     expect(() => prefLeaves({ name: 'T', children: { [VERSION_RECORD]: leaf } })).toThrow(
