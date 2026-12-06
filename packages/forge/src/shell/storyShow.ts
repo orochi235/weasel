@@ -52,6 +52,8 @@ export function useStoryShow(
 ): { live: boolean; show: () => Promise<() => void> } {
   const [held, setHeld] = useState(0);
   const [waiters] = useState<(() => void)[]>(() => []);
+  // Set while the host is unmounted, so a `show` called then answers at once rather than waiting on an effect.
+  const [mount] = useState({ gone: false });
   // Bumped by every `show`, so a waiter is picked up even when a release in the same batch leaves `held` unchanged.
   const [asked, setAsked] = useState(0);
   const live = inView || held > 0;
@@ -59,6 +61,10 @@ export function useStoryShow(
   const show = useCallback(
     () =>
       new Promise<() => void>((resolve) => {
+        if (mount.gone) {
+          resolve(() => {});
+          return;
+        }
         let released = false;
         const release = () => {
           if (released) return;
@@ -69,7 +75,7 @@ export function useStoryShow(
         setHeld((n) => n + 1);
         setAsked((n) => n + 1);
       }),
-    [waiters],
+    [waiters, mount],
   );
 
   useEffect(() => {
@@ -87,12 +93,13 @@ export function useStoryShow(
   }, [host, live, asked, waiters]);
 
   // A caller still waiting when the host goes finds it gone rather than hanging.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mount.gone = false;
+    return () => {
+      mount.gone = true;
       for (const resolve of waiters.splice(0)) resolve();
-    },
-    [waiters],
-  );
+    };
+  }, [waiters, mount]);
 
   return { live, show };
 }

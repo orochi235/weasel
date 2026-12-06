@@ -74,4 +74,12 @@ describe('useStoryShow', () => {
     const answered = await Promise.race([second!.then(() => true), new Promise((r) => setTimeout(() => r(false), 50))]);
     expect(answered).toBe(true);
   });
+
+  it('answers a show called after the host unmounted', async () => {
+    const { result, unmount } = renderHook(() => useStoryShow(document.createElement('div'), false));
+    const { show } = result.current;
+    unmount();
+    const answered = await Promise.race([show().then(() => true), new Promise((r) => setTimeout(() => r(false), 50))]);
+    expect(answered).toBe(true);
+  });
 });
