@@ -5,6 +5,7 @@ import { ownValue } from './cascade';
 import { resolveLength } from './lengths';
 import { parseViewBoxAttr } from './viewBox';
 import { clipFor, type ClipTable } from './readClips';
+import { tagOf } from './svgTag';
 
 /** The root's own effects on its parsed `nodes`: `hidden` marks each one, and its opacity
  *  and its clip, in its user space `ctm`, apply to them as one, as a `<g>`'s do. */
@@ -31,7 +32,7 @@ export function rootFactsOf(root: Element, onWarn: (m: string) => void): Pick<Pa
   // First direct-child <title> wins. Per SVG spec only one is meaningful.
   for (let i = 0; i < root.children.length; i++) {
     const c = root.children[i];
-    if (c.tagName.toLowerCase() === 'title') {
+    if (tagOf(c) === 'title') {
       out.title = c.textContent ?? '';
       break;
     }

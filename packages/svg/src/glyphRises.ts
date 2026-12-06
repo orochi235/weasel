@@ -7,6 +7,7 @@
 import { resolveRunFace, resolveTextStyle, scriptMetricsFor, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { collapses, readList } from './glyphShifts';
 import { type LineTracker, writtenByWeasel } from './tspanLines';
+import { tagOf } from './svgTag';
 
 /** The `y` and `dy` values over a stretch of glyphs: glyph `i` goes to
  *  `y[i]` where it has one, and then down by `dy[i]`. */
@@ -22,7 +23,7 @@ export function movesOf(el: Element, onWarn: (m: string) => void): Moves {
   const perGlyph = y.length > 1 || dy.slice(1).some((v) => v !== 0);
   if (perGlyph && collapses(el)) {
     const named = (['y', 'dy'] as const).filter((n) => el.hasAttribute(n)).map((n) => `${n}="${el.getAttribute(n)}"`);
-    onWarn(`<${el.tagName.toLowerCase()} ${named.join(' ')}> is read only to its first value: its text has white space`
+    onWarn(`<${tagOf(el)} ${named.join(' ')}> is read only to its first value: its text has white space`
       + ' SVG collapses, which moves the glyphs the list names');
     return { y: y.slice(0, 1), dy: dy.slice(0, 1) };
   }

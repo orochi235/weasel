@@ -11,6 +11,7 @@ import { resolveLength, type LengthAxis } from './lengths';
 import { collectElementsByTag, type ElementTable } from './elements';
 import { IGNORED_TAGS, SUPPORTED_LEAF_TAGS } from './lowerLeaf';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
+import { tagOf, taggedIn } from './svgTag';
 
 /** Collected gradient definitions, keyed by element id. */
 export type GradientTable = Map<string, Paint>;
@@ -42,7 +43,7 @@ export function collectGradients(svg: Element, onWarn?: (m: string) => void): Gr
   const out: GradientTable = new Map();
   const elements = collectElementsByTag(svg, GRADIENT_TAGS);
   for (const [id, el] of elements) {
-    const tag = localName(el.tagName);
+    const tag = localName(tagOf(el));
     const paint = tag === 'lineargradient'
       ? readLinearGradient(el, elements, onWarn)
       : tag === 'conicgradient'
@@ -61,9 +62,9 @@ const DEFS_READ = new Set(['pattern', 'marker', 'clippath', 'style', 'g', 'symbo
 
 /** Say once here which `<defs>` child this package does not model (a `<filter>`, a `<mask>`). */
 function warnUnsupportedDefsChildren(svg: Element, onWarn?: (m: string) => void): void {
-  for (const defs of Array.from(svg.getElementsByTagName('defs'))) {
+  for (const defs of taggedIn(svg, 'defs')) {
     for (const child of Array.from(defs.children)) {
-      const tag = child.tagName.toLowerCase();
+      const tag = tagOf(child);
       if (GRADIENT_TAGS.has(tag) || GRADIENT_TAGS.has(localName(tag)) || DEFS_READ.has(tag) || IGNORED_TAGS.has(tag) || SUPPORTED_LEAF_TAGS.has(tag)) continue;
       onWarn?.(`unsupported <defs> child: <${child.tagName}>`);
     }
@@ -235,7 +236,7 @@ function readMeshGradient(el: Element, onWarn?: (m: string) => void): Paint | nu
   const patches: { points: { x: number; y: number }[]; colors: string[] }[] = [];
   for (let i = 0; i < el.children.length; i++) {
     const child = el.children[i];
-    if (localName(child.tagName) !== 'patch') continue;
+    if (localName(tagOf(child)) !== 'patch') continue;
     const points = (child.getAttribute('points') ?? '').trim().split(/\s+/)
       .filter(Boolean)
       .map((pair) => {

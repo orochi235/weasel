@@ -22,6 +22,7 @@ import { readLength } from './lengths';
 import { imageHref } from './readImage';
 import { exportedHref } from './bitmapHref';
 import { applyMatrix, formatMatrix, isIdentity, parseTransform, trimNumber } from './transform';
+import { tagOf } from './svgTag';
 
 /** Collected pattern definitions, keyed by element id. */
 export type PatternTable = Map<string, Paint>;
@@ -129,7 +130,7 @@ function readPattern(el: Element, onWarn?: (m: string) => void): Paint | null {
 function readImagePattern(el: Element, onWarn?: (m: string) => void): ImagePatternPaint | null {
   const children = Array.from(el.children);
   const img = children[0];
-  if (children.length !== 1 || img.localName !== 'image') return null;
+  if (children.length !== 1 || tagOf(img) !== 'image') return null;
   if (el.getAttribute('patternUnits') !== 'userSpaceOnUse') return null;
   if (el.hasAttribute('viewBox') || el.hasAttribute('patternContentUnits')) return null;
   const src = imageHref(img);

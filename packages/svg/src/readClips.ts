@@ -9,6 +9,7 @@ import { styleAt } from './styleAt';
 import { readProperty } from './properties';
 import { SUPPORTED_LEAF_TAGS, lowerLeaf } from './lowerLeaf';
 import { isStrokeOutline } from './strokeOutlineSvg';
+import { tagOf } from './svgTag';
 
 /** Element-id → the outline of a `<clipPath>` def, in the document's own
  *  user space. */
@@ -32,7 +33,7 @@ export function collectClipPaths(root: Element, onWarn: (m: string) => void): Cl
     }
     const shapes: Element[] = [];
     for (let i = 0; i < el.children.length; i++) {
-      if (SUPPORTED_LEAF_TAGS.has(el.children[i].tagName.toLowerCase())) shapes.push(el.children[i]);
+      if (SUPPORTED_LEAF_TAGS.has(tagOf(el.children[i]))) shapes.push(el.children[i]);
     }
     if (shapes.length !== 1) {
       onWarn(
@@ -46,7 +47,7 @@ export function collectClipPaths(root: Element, onWarn: (m: string) => void): Cl
       parseTransform(el.getAttribute('transform'), onWarn),
       parseTransform(shape.getAttribute('transform'), onWarn),
     );
-    const path = lowerLeaf(shape, shape.tagName.toLowerCase(), local, onWarn);
+    const path = lowerLeaf(shape, tagOf(shape), local, onWarn);
     if (!path) continue;
     const evenodd = styleValue(styleAt(shape), 'clip-rule') === 'evenodd' && path.kind === 'polygon';
     out.set(id, evenodd ? { ...path, fillRule: 'evenodd' } : path);

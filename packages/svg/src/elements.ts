@@ -9,6 +9,8 @@
  * this index.
  */
 
+import { tagOf } from './svgTag';
+
 /** Element-id → element, for one set of tag names. */
 export type ElementTable = Map<string, Element>;
 
@@ -20,7 +22,7 @@ export type ElementTable = Map<string, Element>;
 export function collectElementsByTag(root: Element, tags: ReadonlySet<string>): ElementTable {
   const out: ElementTable = new Map();
   const consider = (el: Element): void => {
-    if (!tags.has(el.tagName.toLowerCase())) return;
+    if (!tags.has(tagOf(el))) return;
     const id = el.getAttribute('id');
     if (id && !out.has(id)) out.set(id, el);
   };

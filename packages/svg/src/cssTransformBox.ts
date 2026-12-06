@@ -9,6 +9,7 @@ import { lowerLeaf, SUPPORTED_LEAF_TAGS } from './lowerLeaf';
 import { parseTransform } from './transform';
 import { parseViewBoxAttr } from './viewBox';
 import { underlyingValueOf } from './underlyingValue';
+import { tagOf } from './svgTag';
 
 /** A box in an element's user space. */
 export interface UserBox { x: number; y: number; width: number; height: number }
@@ -46,7 +47,7 @@ function strokeOutset(el: Element): number {
  * Null for an element whose box the import cannot measure, text among them.
  */
 export function userBoxOf(el: Element, stroke: boolean): UserBox | null {
-  const tag = el.tagName.toLowerCase();
+  const tag = tagOf(el);
   if (SUPPORTED_LEAF_TAGS.has(tag)) {
     const path = lowerLeaf(el, tag, IDENTITY, quiet);
     if (!path) return null;
@@ -70,7 +71,7 @@ export function userBoxOf(el: Element, stroke: boolean): UserBox | null {
 /** The nearest viewport's box: its `viewBox`'s size, or its own, placed at 0 0. */
 function viewBoxOf(el: Element): UserBox | null {
   for (let at = el.parentElement; at; at = at.parentElement) {
-    if (at.tagName.toLowerCase() !== 'svg') continue;
+    if (tagOf(at) !== 'svg') continue;
     const vb = parseViewBoxAttr(at.getAttribute('viewBox'));
     if (vb) return { x: 0, y: 0, width: vb.width, height: vb.height };
     const w = Number(at.getAttribute('width'));

@@ -6,6 +6,7 @@ import { readProperty } from './properties';
 import { trimNumber } from './transform';
 import { escapeAttr } from '@weasel-js/registry';
 import { byteHex } from '@weasel-js/paint';
+import { tagOf } from './svgTag';
 
 /** Parse a `stop-opacity` / offset value that may carry a `%` suffix. */
 export function parseRatio(raw: string): number {
@@ -19,7 +20,7 @@ export function readStops(el: Element, onWarn?: (m: string) => void): GradStop[]
   let floor = 0;
   for (let i = 0; i < el.children.length; i++) {
     const c = el.children[i];
-    if (c.tagName.toLowerCase() !== 'stop') continue;
+    if (tagOf(c) !== 'stop') continue;
     const offsetRaw = parseRatio(c.getAttribute('offset') ?? '0');
     // SVG clamps an offset to 0..1 and raises one below an earlier stop's to
     // it; the kit sorts its stops, which would put that one first instead.

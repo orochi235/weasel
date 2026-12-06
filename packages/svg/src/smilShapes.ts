@@ -7,6 +7,7 @@ import { setOwn } from '@weasel-js/registry';
 import type { ShapeGeometry } from './lowerLeaf';
 import { ownValue, setsOwn } from './cascade';
 import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint } from './types';
+import { taggedIn } from './svgTag';
 
 interface Watch {
   /** Each animated element, with the attributes animated on it (`transform` for an `<animateTransform>`). */
@@ -49,7 +50,7 @@ export function noteTransform(el: Element, above: Matrix, own: Matrix): void {
 function stackOf(el: Element): { type: string; sum: boolean }[] {
   const doc = el.ownerDocument;
   const byType = new Map<string, boolean>();
-  for (const a of Array.from(doc.getElementsByTagName('animateTransform'))) {
+  for (const a of taggedIn(doc, 'animatetransform')) {
     const href = a.getAttribute('href') ?? a.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
     if ((href?.startsWith('#') ? doc.getElementById(href.slice(1)) : a.parentElement) !== el) continue;
     const type = a.getAttribute('type') ?? 'translate';

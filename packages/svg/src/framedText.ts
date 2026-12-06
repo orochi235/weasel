@@ -7,13 +7,14 @@ import type { Paint } from '@weasel-js/core';
 import type { SvgKitLeafData } from './fromKit';
 import type { SvgDraftBounds, SvgDraftPose } from './draftPose';
 import type { SvgGroupNode, SvgPathNode, SvgTextNode } from './types';
+import { tagOf } from './svgTag';
 
 /** The attribute marking the `<g>` a text node with a background or a clip is written as. */
 export const TEXT_FRAME_ATTR = 'data-weasel-text-frame';
 
 /** `{ textFrame: true }` where `el` is such a `<g>`, else `{}`. */
 export function textFrameAttrOf(el: Element): { textFrame?: true } {
-  return el.tagName.toLowerCase() === 'g' && el.getAttribute(TEXT_FRAME_ATTR) === 'true' ? { textFrame: true } : {};
+  return tagOf(el) === 'g' && el.getAttribute(TEXT_FRAME_ATTR) === 'true' ? { textFrame: true } : {};
 }
 
 /** A framed text group's parts. */

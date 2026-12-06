@@ -6,6 +6,7 @@ import { placeNode } from './placeBox';
 import { readLength } from './lengths';
 import { ownValue } from './cascade';
 import { parseViewBoxAttr } from './viewBox';
+import { tagOf } from './svgTag';
 
 const XLINK_NS = 'http://www.w3.org/1999/xlink';
 
@@ -75,8 +76,8 @@ export function parseCroppedImage(
   ctm: Matrix,
   onWarn: (m: string) => void,
 ): SvgImageNode | null {
-  const viewport = [...g.children].find((c) => c.tagName.toLowerCase() === 'svg');
-  const img = viewport && [...viewport.children].find((c) => c.tagName.toLowerCase() === 'image');
+  const viewport = [...g.children].find((c) => tagOf(c) === 'svg');
+  const img = viewport && [...viewport.children].find((c) => tagOf(c) === 'image');
   const href = img && imageHref(img);
   const source = viewport && parseViewBoxAttr(viewport.getAttribute('viewBox'));
   if (!img || !href || !source) return null;

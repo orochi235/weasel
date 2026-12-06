@@ -15,7 +15,7 @@ import { readLength } from './lengths';
 import { cutStamp } from './cutStamp';
 import { isAnimated } from './smilShapes';
 
-// Every tag set here is compared against a lowercased `tagName`.
+// Every tag set here is compared against `tagOf` (svgTag.ts), lowercased.
 /** Element tags we accept and lower; anything else triggers a warning. */
 export const SUPPORTED_LEAF_TAGS = new Set([
   'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'path',

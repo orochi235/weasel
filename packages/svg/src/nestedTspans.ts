@@ -7,6 +7,7 @@
  * element's own, so the readers that place a tspan's run place a stretch's.
  */
 import { holdsOnlyText, LINES_ATTR } from './tspanLines';
+import { tagOf } from './svgTag';
 
 const LISTS = ['x', 'y', 'dx', 'dy', 'rotate'] as const;
 type ListName = (typeof LISTS)[number];
@@ -90,7 +91,7 @@ export function tspanStretches(sp: Element, onWarn: (m: string) => void): TspanS
     for (const child of Array.from(el.childNodes)) {
       const text = child.textContent ?? '';
       const n = glyphCount(text);
-      const isTspan = child.nodeType === 1 && (child as Element).tagName.toLowerCase() === 'tspan';
+      const isTspan = child.nodeType === 1 && tagOf((child as Element)) === 'tspan';
       if (isTspan) {
         const inner = child as Element;
         walk(inner, [...chain, inner], listsOf(inner, sliced(lists, at, n), n));

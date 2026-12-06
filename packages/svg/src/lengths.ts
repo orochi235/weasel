@@ -12,6 +12,7 @@ import { mediaOf } from './cascade';
 import { styleAt } from './styleAt';
 import { parseViewBoxAttr } from './viewBox';
 import { isViewportUnit, viewportUnitPx } from './viewportUnits';
+import { tagOf } from './svgTag';
 
 const LENGTH = /^\s*([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)\s*([a-z%]*)\s*$/i;
 
@@ -24,7 +25,7 @@ type Viewport = { readonly width: number; readonly height: number };
 
 function viewportOf(el: Element): Viewport | undefined {
   for (let e = el.parentElement; e; e = e.parentElement) {
-    const tag = e.tagName.toLowerCase();
+    const tag = tagOf(e);
     if (tag !== 'svg' && tag !== 'symbol' && tag !== 'marker') continue;
     const box = parseViewBoxAttr(e.getAttribute('viewBox'));
     if (box) return { width: box.width, height: box.height };
@@ -52,7 +53,7 @@ const orUndefined = (v: Viewport): Viewport | undefined =>
   (Number.isFinite(v.width) || Number.isFinite(v.height) ? v : undefined);
 
 function hasSvgAbove(el: Element): boolean {
-  for (let e = el.parentElement; e; e = e.parentElement) if (e.tagName.toLowerCase() === 'svg') return true;
+  for (let e = el.parentElement; e; e = e.parentElement) if (tagOf(e) === 'svg') return true;
   return false;
 }
 
@@ -144,7 +145,7 @@ function lengthOf(
   raw: string, el: Element, name: string, axis: LengthAxis, onWarn: (m: string) => void, fontSize?: number,
 ): number {
   const m = LENGTH.exec(raw);
-  const tag = el.tagName.toLowerCase();
+  const tag = tagOf(el);
   if (!m) {
     if (!/^\s*(?:auto)?\s*$/i.test(raw)) onWarn(`<${tag} ${name}="${raw}"> is not a length; it is ignored`);
     return NaN;

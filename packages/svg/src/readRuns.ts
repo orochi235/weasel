@@ -16,6 +16,7 @@ import { readStroke, isNonScalingStroke, setsOwnStroke, coreStroke, coreTextFill
 import { withOutlinedStroke } from './strokeOutlineSvg';
 import { tspanStretches } from './nestedTspans';
 import { drawsRun } from './hiddenElement';
+import { tagOf } from './svgTag';
 
 /** Whether text read under `style` paints nothing: hidden there, unless `flat`, an element read as text, draws a run. */
 const hiddenFlat = (style: StyleContext, flat: Element | undefined): boolean =>
@@ -60,7 +61,7 @@ export function readRuns(
     // into spacing by measuring together the runs it reaches.
     const styled = new ChainStyle(gradients, leafStyle, onWarn);
     const pieces = Array.from(el.childNodes).flatMap((child): (Piece & { hidden: boolean })[] => {
-      if (child.nodeType === 1 && (child as Element).tagName.toLowerCase() === 'tspan') {
+      if (child.nodeType === 1 && tagOf((child as Element)) === 'tspan') {
         return tspanStretches(child as Element, onWarn).map(({ at, chain, text, flat }) => {
           const run = styled.run(chain, text);
           const shifted = chain.some((e) => ownProp(e, 'baseline-shift') != null);

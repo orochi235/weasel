@@ -8,6 +8,7 @@ import {
 } from '@weasel-js/core';
 import type { SvgGroupNode, SvgNode } from './types';
 import type { Rect } from '@weasel-js/geom';
+import { tagOf } from './svgTag';
 
 /** The attribute naming a boolean group's operation, on the `<g>` of its operands. */
 export const BOOLEAN_ATTR = 'data-weasel-boolean';
@@ -16,7 +17,7 @@ const OPS: ReadonlySet<string> = new Set<BooleanShapeOp>(['union', 'intersect', 
 
 /** `{ boolean }` naming the operation `el` holds the operands of, or `{}` for any other element. */
 export function booleanAttrOf(el: Element): { boolean?: BooleanShapeOp } {
-  const op = el.tagName.toLowerCase() === 'g' ? el.getAttribute(BOOLEAN_ATTR) : null;
+  const op = tagOf(el) === 'g' ? el.getAttribute(BOOLEAN_ATTR) : null;
   return op !== null && OPS.has(op) ? { boolean: op as BooleanShapeOp } : {};
 }
 

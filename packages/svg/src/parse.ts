@@ -47,6 +47,7 @@ import { SCENE_META_NAMESPACES } from './sceneMeta';
 import { rootFactsOf, wrapRoot } from './rootElement';
 import { appendAll } from './appendAll';
 import { NESTING_LIMIT } from './nestingLimit';
+import { SVG_NS, tagOf } from './svgTag';
 
 const quiet = (): void => {};
 
@@ -89,7 +90,7 @@ function readDocument(
   const errEl = PARSE_ERROR_NAMESPACES.map((ns) => doc.getElementsByTagNameNS(ns, 'parsererror')[0]).find(Boolean);
   if (errEl) return unreadable(`SVG parse error: ${errEl.textContent ?? 'unknown'}`);
   const root = doc.documentElement;
-  if (!root || root.tagName.toLowerCase() !== 'svg') return unreadable('root element is not <svg>');
+  if (!root || tagOf(root) !== 'svg') return unreadable('root element is not <svg>');
 
   bindStylesheets(doc, mediaEnvironmentFor(root, opts.media), onWarn);
 
@@ -197,7 +198,7 @@ function readChild(
   // Skip namespaced children — they belong to `meta.elements`, not nodes.
   // (DOM gives SVG-native elements `http://www.w3.org/2000/svg`.)
   const ns = el.namespaceURI;
-  if ((ns && ns !== 'http://www.w3.org/2000/svg') || isStrokeOutline(el) || !conditionsHold(el)) return [];
+  if ((ns && ns !== SVG_NS) || isStrokeOutline(el) || !conditionsHold(el)) return [];
   const hidden = isHiddenElement(el, style);
   if (hidden && !keepHidden && booleanAttrOf(el).boolean === undefined) return [];
   const node = unwrapStrokeGroup(el, parseElement(el, ctm, style, from, gradients, clips, onWarn, uriToPrefix, keepHidden));
@@ -221,7 +222,7 @@ function parseElement(
   uriToPrefix: Map<string, string>,
   keepHidden: boolean,
 ): SvgNode | SvgNode[] | null {
-  const tag = el.tagName.toLowerCase();
+  const tag = tagOf(el);
   if (IGNORED_TAGS.has(tag)) return null;
   if (tag === 'g' && el.hasAttribute('data-weasel-image')) {
     const image = parseCroppedImage(el, ctm, onWarn);
