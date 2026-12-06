@@ -54,6 +54,8 @@ export function createRecordingSession<TView = unknown>(
   let surface: () => Element | null = () => null;
   /** Ends the replay in flight; set exactly while one plays. */
   let replay: AbortController | null = null;
+  /** Whether a play's file picker is open; a session has at most one. */
+  let picking = false;
   const recorder = createInputRecorder<TView>({
     canvas: () => surface(),
     surface: () => surface(),
@@ -106,13 +108,16 @@ export function createRecordingSession<TView = unknown>(
         return;
       }
       const target = surface();
-      if (recorder.isRecording() || !target) return;
+      if (picking || recorder.isRecording() || !target) return;
       let blob: Blob | null;
+      picking = true;
       try {
         blob = await host.pick();
       } catch (err) {
         host.failed(messageOf(err), 'play');
         return;
+      } finally {
+        picking = false;
       }
       if (!blob || replay || recorder.isRecording() || surface() !== target) return;
       const controller = new AbortController();

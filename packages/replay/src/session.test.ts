@@ -235,4 +235,18 @@ describe('recording session hosts and attachments', () => {
     expect(t.host.failed).toHaveBeenCalledWith('picker gone', 'play');
     expect(t.session.playing).toBe(false);
   });
+
+  it('opens one picker at a time, ignoring Play while one is open', async () => {
+    let choose!: (blob: Blob | null) => void;
+    const pick = vi.fn(() => new Promise<Blob | null>((resolve) => { choose = resolve; }));
+    const t = setup({ pick });
+    const first = t.session.play('flush');
+    await t.session.play('flush');
+    expect(pick).toHaveBeenCalledOnce();
+    choose(null);
+    await first;
+    void t.session.play('flush');
+    expect(pick).toHaveBeenCalledTimes(2);
+    choose(null);
+  });
 });
