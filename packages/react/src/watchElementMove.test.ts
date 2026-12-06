@@ -89,6 +89,62 @@ describe('watchElementMove roots', () => {
   });
 });
 
+describe('watchElementMove clip roots', () => {
+  const rootsFor = (build: (container: HTMLElement) => HTMLElement): unknown[] => {
+    const roots: unknown[] = [];
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(_cb: IntersectionObserverCallback, opts?: IntersectionObserverInit) { roots.push(opts?.root); }
+      observe() {}
+      disconnect() {}
+    });
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+    const container = document.body.appendChild(document.createElement('div'));
+    const element = build(container);
+    element.getBoundingClientRect = () => ({ left: 10, top: 10, width: 20, height: 20, right: 30, bottom: 30, x: 10, y: 10 }) as DOMRect;
+    const stop = watchElementMove(element, () => {});
+    stop();
+    container.remove();
+    return roots;
+  };
+
+  it('frames a fixed box in a transformed ancestor that clips it, its containing block', () => {
+    let clip: HTMLElement | null = null;
+    const roots = rootsFor((container) => {
+      clip = container.appendChild(document.createElement('div'));
+      clip.style.overflow = 'hidden';
+      clip.style.transform = 'translateZ(0)';
+      const child = clip.appendChild(document.createElement('div'));
+      child.style.position = 'fixed';
+      return child;
+    });
+    expect(roots).toContain(clip);
+  });
+
+  it('frames an absolute box in a transformed static ancestor that clips it', () => {
+    let clip: HTMLElement | null = null;
+    const roots = rootsFor((container) => {
+      clip = container.appendChild(document.createElement('div'));
+      clip.style.overflow = 'hidden';
+      clip.style.transform = 'translateZ(0)';
+      const child = clip.appendChild(document.createElement('div'));
+      child.style.position = 'absolute';
+      return child;
+    });
+    expect(roots).toContain(clip);
+  });
+
+  it('still frames a fixed box with no such ancestor against the document', () => {
+    const roots = rootsFor((container) => {
+      const clip = container.appendChild(document.createElement('div'));
+      clip.style.overflow = 'hidden';
+      const child = clip.appendChild(document.createElement('div'));
+      child.style.position = 'fixed';
+      return child;
+    });
+    expect(roots).toEqual([document]);
+  });
+});
+
 describe('watchElementMove and a move landing while a frame is rebuilt', () => {
   it('reports a move made after a partly shown first report was measured, before it arrived', () => {
     const { element, move, deliver, callbacks, built, live } = observers();

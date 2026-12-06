@@ -12,9 +12,26 @@ function movedTo(box: DOMRectReadOnly, now: DOMRectReadOnly): boolean {
 
 const clips = (overflow: string): boolean => overflow !== '' && overflow !== 'visible';
 
+/** Whether a box with `style` is the containing block of a fixed descendant (and so of an absolute one too). */
+function holdsFixed(style: CSSStyleDeclaration): boolean {
+  const set = (value: string | undefined): boolean => Boolean(value) && value !== 'none';
+  return set(style.transform) || set(style.perspective) || set(style.filter) || set(style.backdropFilter)
+    || /paint|layout|strict|content/.test(style.contain ?? '')
+    || /transform|perspective|filter/.test(style.willChange ?? '')
+    || (Boolean(style.containerType) && style.containerType !== 'normal');
+}
+
+/** Whether an ancestor with `style` is the containing block of a box positioned `position` inside it. */
+function contains(position: string, style: CSSStyleDeclaration): boolean {
+  if (position === 'fixed') return holdsFixed(style);
+  if (position === 'absolute') return style.position !== 'static' || holdsFixed(style);
+  return true;
+}
+
 /**
  * The nearest ancestor that clips `element`'s overflow on its containing-block chain, short of the document: the
- * root its moves are framed in. Null for a fixed box, whose containing block is the viewport.
+ * root its moves are framed in. Null for a fixed box with no transformed (or otherwise containing) ancestor, whose
+ * containing block is the viewport.
  */
 function clipRootOf(element: Element): Element | null {
   const view = element.ownerDocument.defaultView;
@@ -22,9 +39,8 @@ function clipRootOf(element: Element): Element | null {
   const top = element.ownerDocument.documentElement;
   let position = view.getComputedStyle(element).position;
   for (let a = element.parentElement; a && a !== top; a = a.parentElement) {
-    if (position === 'fixed') return null;
     const style = view.getComputedStyle(a);
-    if (position === 'absolute' && style.position === 'static') continue;
+    if (!contains(position, style)) continue;
     if (clips(style.overflowX) || clips(style.overflowY)) return a;
     position = style.position;
   }
@@ -44,6 +60,31 @@ function marginAround(box: DOMRectReadOnly, root: Element | null, doc: HTMLEleme
   return [box.top - top, right - box.right, bottom - box.bottom, box.left - left]
     .map((inset) => `${-Math.floor(inset)}px`)
     .join(' ');
+}
+
+/**
+ * Calls `onArea` once `element`'s box has an area, which a box with none needs before it can be framed. A transform
+ * (an opening `scale(0)`) gives it one without resizing its layout box, so a transition or animation ending, and a
+ * look every second, check as well as a resize. Returns the function that stops waiting.
+ */
+function awaitArea(element: Element, onArea: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const check = (): void => {
+    clearTimeout(timer);
+    const box = element.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) timer = setTimeout(check, 1000);
+    else onArea();
+  };
+  const unwatchResize = watchResize(element, check);
+  element.addEventListener('transitionend', check);
+  element.addEventListener('animationend', check);
+  timer = setTimeout(check, 1000);
+  return () => {
+    clearTimeout(timer);
+    unwatchResize();
+    element.removeEventListener('transitionend', check);
+    element.removeEventListener('animationend', check);
+  };
 }
 
 /**
@@ -92,32 +133,8 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
     unwatchSize = undefined;
   };
 
-  /**
-   * A box with no area cannot be framed, so wait for it to have one. A transform (an opening `scale(0)`) gives it
-   * one without resizing its layout box, so a transition or animation ending, and a look every second, check too.
-   */
   const awaitSize = (): void => {
-    const check = (): void => {
-      const box = element.getBoundingClientRect();
-      if (box.width === 0 || box.height === 0) {
-        retry = setTimeout(check, 1000);
-        return;
-      }
-      if (report()) frame(1);
-    };
-    const onEnd = (): void => {
-      clearTimeout(retry);
-      check();
-    };
-    const unwatchResize = watchResize(element, onEnd);
-    element.addEventListener('transitionend', onEnd);
-    element.addEventListener('animationend', onEnd);
-    retry = setTimeout(check, 1000);
-    unwatchSize = () => {
-      unwatchResize();
-      element.removeEventListener('transitionend', onEnd);
-      element.removeEventListener('animationend', onEnd);
-    };
+    unwatchSize = awaitArea(element, () => { if (report()) frame(1); });
   };
 
   /**
