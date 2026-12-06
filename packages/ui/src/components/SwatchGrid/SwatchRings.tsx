@@ -1,5 +1,5 @@
-import { useMemo, useRef, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
-import { trackRun, type RunAlign, type TrackShape } from '@weasel-js/geom';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { runLength, trackRun, type RunAlign, type TrackShape } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
 import { wholeColumns } from '@weasel-js/ui-input';
 import { RunScope } from '../Run';
@@ -15,7 +15,7 @@ import {
 import type { SwatchGridOption } from './SwatchGrid';
 import { useSwatchMetrics } from './swatchMetrics';
 import { useSwatchReadout } from './swatchReadout';
-import { fittedRingPlan, inwardSign, ringDepths, ringsOf, ringThicknesses, type SwatchRing } from './ringPlan';
+import { fittedRingPlan, inwardSign, ringDepths, ringsOf, ringThicknesses, shareFoldedRings, type SwatchRing } from './ringPlan';
 import s from './SwatchGrid.module.css';
 
 /** One palette laid on rings: its swatches, a row of `columns` to a ring, after what leads its first ring. */
@@ -48,7 +48,7 @@ export interface SwatchRingsProps extends HoldProps {
  * Palettes laid along a curved shape, each row of each on a ring of its own: the first on the shape, every next one a
  * row further in toward its center of curvature, palette after palette. Rings stop where the curve bends too tight to
  * keep two swatches apart; a palette's rows past there share its last ring, which scrolls along itself as any ring
- * too long for its run does.
+ * too long for its run does, and palettes past there share the last ring, laid end to end along it.
  */
 export function SwatchRings({ shape, align, groups, onSelect, onAltSelect, onHoverChange, className, ...own }: SwatchRingsProps): ReactElement {
   const root = useRef<HTMLDivElement>(null);
@@ -61,6 +61,15 @@ export function SwatchRings({ shape, align, groups, onSelect, onAltSelect, onHov
     const kept = fittedRingPlan(shape, inwardSign(shape, trackRun(shape)), rows, leads, size, gap);
     return { plan: kept, rings: ringsOf(shape, ringDepths(ringThicknesses(kept, leads, size), gap), direction) };
   }, [shape, rows, leads, size, gap, direction]);
+  // How long each ring's row is, so palettes folded onto one ring are laid end to end on it, a swatch's room apart.
+  const [spans, setSpans] = useState<readonly number[]>([]);
+  const spanAt = useCallback((k: number, length: number) => setSpans((prev) => {
+    if (prev[k] === length) return prev;
+    const next = [...prev];
+    next[k] = length;
+    return next;
+  }), []);
+  const laid = useMemo(() => shareFoldedRings(rings, spans, align, size + 2 * gap), [rings, spans, align, size, gap]);
   const hold = useControlHold(own, { readonlyRole: false });
   const apply = heldApply(useSwatchApply(onSelect, onAltSelect), hold);
   const firsts = plan.map((_, i) => plan.slice(0, i).reduce((a, b) => a + b, 0));
@@ -69,7 +78,8 @@ export function SwatchRings({ shape, align, groups, onSelect, onAltSelect, onHov
       <RunScope fresh>
         {groups.map((g, i) => (
           <RingGroup
-            key={g.key} group={g} rings={rings.slice(firsts[i], firsts[i]! + plan[i]!)} align={align} apply={apply} hold={hold} hover={onHoverChange}
+            key={g.key} group={g} rings={laid.slice(firsts[i], firsts[i]! + plan[i]!)} align={align} apply={apply} hold={hold} hover={onHoverChange}
+            onSpan={(k, length) => spanAt(firsts[i]! + k, length)}
           />
         ))}
       </RunScope>
@@ -90,9 +100,11 @@ interface RingGroupProps {
   apply: SwatchApply;
   hold: ControlHold;
   hover: SwatchRingsProps['onHoverChange'];
+  /** How long the row on the group's ring `k` is. */
+  onSpan: (k: number, length: number) => void;
 }
 
-function RingGroup({ group, rings, align, apply, hold, hover }: RingGroupProps): ReactElement {
+function RingGroup({ group, rings, align, apply, hold, hover, onSpan }: RingGroupProps): ReactElement {
   const root = useRef<HTMLDivElement>(null);
   const { options, value, lead, empty } = group;
   const columns = wholeColumns(group.columns);
@@ -151,7 +163,7 @@ function RingGroup({ group, rings, align, apply, hold, hover }: RingGroupProps):
         if (k === 0 && lead != null) entries.push(extra('lead', lead));
         if (k === 0 && options.length === 0 && empty != null) entries.push(extra('empty', empty));
         for (let i = lo; i < hi; i++) entries.push(swatch(i));
-        return <Ring key={k} ring={ring} align={align} entries={entries} index={k} />;
+        return <Ring key={k} ring={ring} align={align} entries={entries} index={k} onLength={(length) => onSpan(k, length)} />;
       })}
     </div>
   );
@@ -255,12 +267,24 @@ function ringSpotOf(swatch: HTMLElement): RingSpot {
 
 const ringKeyOf = (child: Element): string | null => child.getAttribute('data-ring-item');
 
-function Ring({ ring, align, entries, index }: { ring: SwatchRing; align: RunAlign; entries: readonly RingEntry[]; index: number }): ReactElement {
+interface RingProps {
+  ring: SwatchRing;
+  align: RunAlign;
+  entries: readonly RingEntry[];
+  index: number;
+  /** How long its row is, its items and the gaps between them. */
+  onLength: (length: number) => void;
+}
+
+function Ring({ ring, align, entries, index, onLength }: RingProps): ReactElement {
   const root = useRef<HTMLDivElement>(null);
   const keys = entries.map((e) => e.key);
   const lengths = useItemLengths(root, keys, ringKeyOf);
   const gap = useRunGap(root);
-  const row = useRunRow({ root, keyOf: ringKeyOf, run: ring.run, lengths: keys.map((k) => lengths.get(k) ?? 0), gap, align });
+  const itemLengths = keys.map((k) => lengths.get(k) ?? 0);
+  const full = runLength(itemLengths, gap);
+  useLayoutEffect(() => onLength(full), [full, onLength]);
+  const row = useRunRow({ root, keyOf: ringKeyOf, run: ring.run, lengths: itemLengths, gap, align });
   return (
     <div ref={root} {...row.rootProps} className={s.ring} data-ring={index}>
       <RunBand row={row} shape={ring.shape} />

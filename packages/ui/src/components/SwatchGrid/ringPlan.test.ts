@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { arcShape, lineShape, trackRun } from '@weasel-js/geom';
-import { fittedRingPlan, inwardSign, ringDepths, ringPlan, ringsOf, ringThicknesses, viableRings } from './ringPlan';
+import { fittedRingPlan, inwardSign, ringDepths, ringPlan, ringsOf, ringThicknesses, shareFoldedRings, viableRings } from './ringPlan';
 
 const center = { x: 0, y: 0 };
 
@@ -70,5 +70,44 @@ describe('ringsOf', () => {
     expect(rings.map((r) => r.run.flipped)).toEqual([true, true, true]);
     expect(rings.map((r) => Math.round(Math.hypot(r.run.at(0).point.x, r.run.at(0).point.y)))).toEqual([100, 80, 60]);
     expect(rings.map((r) => Math.sign(r.run.at(1).point.x - r.run.at(0).point.x))).toEqual([1, 1, 1]);
+  });
+});
+
+describe('shareFoldedRings', () => {
+  const arc = arcShape({ center, radius: 30, start: 270, end: 90 });
+  const folded = () => {
+    const rings = ringsOf(arc, [0, 40]);
+    expect(rings[1]).toBe(rings[0]);
+    return rings;
+  };
+  const middle = (r: { run: { at(g: number): { point: { x: number; y: number } } } }) => r.run.at(0.5).point;
+
+  test.each(['ltr', 'rtl'] as const)('lays the palettes sharing a folded ring end to end, centered as a whole, in %s', (direction) => {
+    const rings = ringsOf(arc, [0, 40], direction);
+    expect(rings[1]).toBe(rings[0]);
+    const room = rings[0]!.run.length;
+    const [a, b] = shareFoldedRings(rings, [20, 20], 'center', 10);
+    expect(a!.run.length).toBeCloseTo(20);
+    expect(b!.run.length).toBeCloseTo(20);
+    expect(middle(a!)).not.toEqual(middle(b!));
+    // From the start: (room - 50) / 2 blank, then 20, 10 between, 20.
+    const at = (d: number) => rings[0]!.run.at(d / room).point;
+    expect(a!.run.at(0).point.x).toBeCloseTo(at((room - 50) / 2).x);
+    expect(a!.run.at(1).point.x).toBeCloseTo(at((room - 10) / 2).x);
+    expect(b!.run.at(0).point.x).toBeCloseTo(at((room + 10) / 2).x);
+    expect(b!.run.at(1).point.x).toBeCloseTo(at((room + 50) / 2).x);
+  });
+
+  test('gives each a share of a ring too short for them all, as long as its own is of the whole', () => {
+    const rings = folded();
+    const room = rings[0]!.run.length;
+    const [a, b] = shareFoldedRings(rings, [room, room * 3], 'center', 0);
+    expect(a!.run.length).toBeCloseTo(room / 4);
+    expect(b!.run.length).toBeCloseTo((room * 3) / 4);
+  });
+
+  test('leaves rings that are not shared as they are', () => {
+    const rings = ringsOf(arcShape({ center, radius: 100, start: 270, end: 90 }), [0, 20]);
+    expect(shareFoldedRings(rings, [20, 20], 'center', 10)).toEqual(rings);
   });
 });
