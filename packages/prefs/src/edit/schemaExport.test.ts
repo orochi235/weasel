@@ -106,6 +106,15 @@ describe('diffSchemas', () => {
     expect(changes).toContainEqual({ op: 'reorder', path: '' });
   });
 
+  it('takes a node made at a moved node\'s old path for a new one, where an origin places the moved one', () => {
+    const before: PrefGroup = { name: 'R', children: { g: { name: 'G', children: {} } } };
+    const renamed = renameKey(before, 'g', 'h');
+    const next: PrefGroup = { ...renamed, children: { ...renamed.children, g: { name: 'G', children: {} } } };
+    const changes = diffSchemas(before, next, (node) => (node === renamed.children.h ? 'g' : undefined));
+    expect(changes).toContainEqual({ op: 'move', from: 'g', to: 'h' });
+    expect(changes).toContainEqual({ op: 'add', path: 'g', kind: 'group' });
+  });
+
   it('reports a reorder inside a group that was also re-keyed', () => {
     const next = moveNodes(renameKey(ROOT, 'a', 'b'), ['b/e'], { parentPath: 'b', index: 0 }).root;
     const changes = diffSchemas(ROOT, next);
