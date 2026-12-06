@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { useEventLog } from './useEventLog';
+import { tabOrder, useEventLog } from './useEventLog';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -76,4 +76,13 @@ test('moves from another element or another pointer start a line of their own, t
   move(b, 2);
   move(b, 2);
   expect(hook.result.current.log.map((l) => l.count)).toEqual([2, 1, 1]);
+});
+
+test('the tab order skips what a disabled fieldset or inert disables, and takes one radio per group', () => {
+  const root = document.createElement('div');
+  root.innerHTML = `<button id="a">a</button><fieldset disabled><button id="x">x</button></fieldset>
+    <div inert><button id="y">y</button></div>
+    <input type="radio" name="g" id="g1"><input type="radio" name="g" id="g2">`;
+  document.body.append(root);
+  expect(tabOrder(root).map((el) => el.id)).toEqual(['a', 'g1']);
 });

@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState, type RefObject } from 'react';
+import { createDomFocusScope } from '../../../createDomFocusScope';
 import { useListenOn } from '../useListenOn';
 
 /** One logged event: when, what, on what, and whether something on the way claimed it with `preventDefault`. */
@@ -101,10 +102,7 @@ export function useEventLog(root: RefObject<HTMLElement | null>, groups: readonl
   return { log, clear };
 }
 
-/** What Tab steps through inside `root`, in the order it does: every enabled, shown, tabbable element in document order. */
+/** What Tab steps through inside `root`, in the order it does, as the kit's DOM focus scope reads it. */
 export function tabOrder(root: HTMLElement): HTMLElement[] {
-  const all = [...root.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')];
-  const ok = all.filter((el) => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
-  const positive = ok.filter((el) => el.tabIndex > 0).sort((a, b) => a.tabIndex - b.tabIndex);
-  return [...positive, ...ok.filter((el) => el.tabIndex === 0)];
+  return createDomFocusScope(root).tabOrder();
 }
