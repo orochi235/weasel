@@ -34,7 +34,7 @@ export function usePanelAuto(given: ReadonlySet<string> | undefined, resolved: R
       const paths = fn(prev.paths);
       return paths === prev.paths ? prev : { shape: prev.shape, paths };
     });
-  return { given, auto: given ?? own.paths, setOwnAuto };
+  return { given, auto: given ?? own.paths, shape, setOwnAuto };
 }
 
 /**
@@ -45,11 +45,14 @@ export function usePanelAuto(given: ReadonlySet<string> | undefined, resolved: R
  * stored under it.
  */
 export function usePanelWrites(
-  { given, auto, setOwnAuto }: ReturnType<typeof usePanelAuto>,
+  { given, auto, shape, setOwnAuto }: ReturnType<typeof usePanelAuto>,
   config: Record<string, unknown>,
   writes: { setConfig: Write; draftConfig?: Write },
 ) {
-  const drafted = useRef(new Map<string, { stored: unknown }>()).current;
+  // Kept per schema shape: a schema of other leaves ends every draft the last one started.
+  const drafts = useRef({ shape, map: new Map<string, { stored: unknown }>() });
+  if (drafts.current.shape !== shape) drafts.current = { shape, map: new Map() };
+  const drafted = drafts.current.map;
   const mark = (path: string, next: boolean): void =>
     setOwnAuto((prev) => {
       if (prev.has(path) === next) return prev;
@@ -74,7 +77,9 @@ export function usePanelWrites(
     };
   const settle = pinning(writes.setConfig);
   const setConfig: Write = (path, value) => {
-    drafted.delete(path);
+    // A group's write settles every leaf under it, so it ends their drafts too.
+    for (const at of [...drafted.keys()])
+      if (at === path || at.startsWith(`${path}.`)) drafted.delete(at);
     settle(path, value);
   };
   const draftConfig = writes.draftConfig && draftPinning(writes.draftConfig);
