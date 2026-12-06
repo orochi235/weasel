@@ -36,10 +36,36 @@ export function editMods(
 }
 
 const WORD = /[\p{L}\p{N}\p{M}_]/u;
+let words: Intl.Segmenter | null | undefined;
 
-/** The start of the word before `from` (dir -1) or the end of the word after it (dir 1), skipping what lies between,
- *  widened to the cluster boundary past it, so a cluster mixing word and other code points is never split. */
+/** The words of `chars` as code-point spans `[start, end)`, by the platform's word segmenter, which splits Chinese,
+ *  Japanese, and Thai written without spaces into words; null where the platform has none. */
+function wordSpans(chars: readonly string[]): Array<[number, number]> | null {
+  words ??= typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'word' }) : null;
+  if (!words) return null;
+  const out: Array<[number, number]> = [];
+  let at = 0;
+  for (const { segment, isWordLike } of words.segment(chars.join(''))) {
+    const end = at + Array.from(segment).length;
+    if (isWordLike) out.push([at, end]);
+    at = end;
+  }
+  return out;
+}
+
+/** The start of the word before `from` (dir -1) or the end of the word after it (dir 1), skipping what lies between.
+ *  Words are the platform's word segments; without a segmenter, runs of letters, digits, and marks, widened to the
+ *  cluster boundary past them, so a cluster mixing word and other code points is never split. */
 export function wordStop(chars: readonly string[], from: number, dir: -1 | 1): number {
+  const spans = wordSpans(chars);
+  if (spans) {
+    if (dir < 0) {
+      for (let k = spans.length - 1; k >= 0; k--) if (spans[k]![0] < from) return spans[k]![0];
+      return 0;
+    }
+    for (const [, end] of spans) if (end > from) return end;
+    return chars.length;
+  }
   const at = (i: number) => WORD.test(chars[dir < 0 ? i - 1 : i] ?? '');
   const inside = (i: number) => (dir < 0 ? i > 0 : i < chars.length);
   let i = from;

@@ -22,18 +22,18 @@ function stopsOf(chars: readonly string[]): number[] {
   return out;
 }
 const oneCluster = (s: string) => s !== '' && [...seg.segment(s)].length === 1;
-const isWord = (c: string | undefined) => c !== undefined && /[\p{L}\p{N}\p{M}_]/u.test(c);
+const words = new Intl.Segmenter(undefined, { granularity: 'word' });
 
-/** Skip what is not a word, then the word, then widen to a cluster boundary: a word move never splits a cluster. */
+/** The end of the word after `from`, or the start of the word before it, by the word segmenter's word-like spans. */
 function wordStop(chars: readonly string[], from: number, dir: -1 | 1): number {
-  let i = from;
-  const step = () => { i += dir; };
-  const next = () => (dir < 0 ? chars[i - 1] : chars[i]);
-  const inside = () => (dir < 0 ? i > 0 : i < chars.length);
-  while (inside() && !isWord(next())) step();
-  while (inside() && isWord(next())) step();
-  const stops = stopsOf(chars);
-  return dir < 0 ? Math.max(...stops.filter((s) => s <= i)) : Math.min(...stops.filter((s) => s >= i));
+  const spans: Array<[number, number]> = [];
+  let at = 0;
+  for (const { segment, isWordLike } of words.segment(chars.join(''))) {
+    if (isWordLike) spans.push([at, at + cps(segment).length]);
+    at += cps(segment).length;
+  }
+  if (dir < 0) return Math.max(0, ...spans.filter(([s]) => s < from).map(([s]) => s));
+  return Math.min(chars.length, ...spans.filter(([, e]) => e > from).map(([, e]) => e));
 }
 
 interface Model {
@@ -60,7 +60,7 @@ const sel = (m: Model): [number, number] => (m.caret < m.anchor ? [m.caret, m.an
 function splice(m: Model, from: number, to: number, text: string): void {
   const t = cps(text);
   m.chars = [...m.chars.slice(0, from), ...t, ...m.chars.slice(to)];
-  m.caret = m.anchor = from + t.length;
+  m.caret = m.anchor = Math.min(...stopsOf(m.chars).filter((s) => s >= from + t.length));
   m.preedit = '';
 }
 function move(m: Model, to: number, extend: boolean): void {

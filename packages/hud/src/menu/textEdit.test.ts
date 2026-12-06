@@ -89,6 +89,12 @@ describe('editKey', () => {
     expect(shown(run('ab', ['Home', ['Backspace', alt]]))).toBe('|ab');
   });
 
+  it('takes Chinese and Thai written without spaces a word at a time', () => {
+    const alt = { word: true };
+    expect(shown(run('我喜欢中文', [['Backspace', alt]]))).toBe('我喜欢|');
+    expect(shown(run('ภาษาไทยง่าย', ['Home', ['ArrowRight', alt]]))).toBe('ภาษา|ไทยง่าย');
+  });
+
   it('deletes to the start or end of the line, or the selection when there is one', () => {
     const line = { line: true, mod: true };
     expect(shown(run('one two', ['ArrowLeft', 'ArrowLeft', ['Backspace', line]]))).toBe('|wo');
