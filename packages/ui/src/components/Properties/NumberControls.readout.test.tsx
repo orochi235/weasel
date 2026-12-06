@@ -77,3 +77,25 @@ it('keeps the caret after a typed minus sign', async () => {
   expect(readout.value).toBe('−20');
   expect(readout.selectionStart).toBe(1);
 });
+
+it('reads a typed readout in the units it accepts, and reports Escape to onCancel', async () => {
+  const onChange = vi.fn();
+  const onCancel = vi.fn();
+  render(
+    <PropertyField kind="number" control="slider" label="Depth" unit="cm" accepts={{ cm: 1, mm: 0.1 }} value={20} min={0} max={100} onChange={onChange} onCancel={onCancel} />,
+  );
+  const readout = screen.getByRole('spinbutton', { name: 'Depth' });
+  await userEvent.click(readout);
+  await userEvent.keyboard('15mm{Enter}');
+  expect(onChange.mock.calls).toEqual([[1.5]]);
+  await userEvent.click(readout);
+  await userEvent.keyboard('9{Escape}');
+  expect(onCancel).toHaveBeenCalledOnce();
+  expect(onChange).toHaveBeenCalledOnce();
+});
+
+it('keeps its editable readout when the readout it is handed draws nothing', () => {
+  const auto = false;
+  render(<PropertyField kind="number" control="slider" label="Gap" readout={auto && 'auto'} value={4} min={0} max={10} onChange={() => {}} />);
+  expect(screen.getByRole('spinbutton', { name: 'Gap' })).toHaveValue('4');
+});

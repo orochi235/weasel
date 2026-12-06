@@ -67,8 +67,8 @@ function Dimmed({ mixed, unset, children }: { mixed?: boolean; unset?: boolean; 
 }
 
 function BooleanControl(p: PropertyBooleanFieldProps) {
-  const on = !p.mixed && p.value === true;
   const unset = !p.mixed && (p.unset === true || p.value === undefined);
+  const on = !p.mixed && !unset && p.value === true;
   const box = useRef<HTMLInputElement>(null);
   const named = useFieldControl({ id: p.id, 'aria-label': p.name });
   const hold = useNativeHold({ ...p, 'aria-describedby': named['aria-describedby'] });
@@ -127,7 +127,8 @@ function BooleanControl(p: PropertyBooleanFieldProps) {
 const noInput = (): void => {};
 
 function StringControl(p: PropertyStringFieldProps) {
-  const value = p.mixed ? '' : (p.value ?? '');
+  const value = p.mixed || p.unset ? '' : (p.value ?? '');
+  const placeholder = p.placeholder ?? (p.unset ? '—' : undefined);
   const waits = p.onInput !== undefined && (p.inputWaitMs ?? 0) > 0;
   const input = useDebouncedText(value, p.onInput ?? noInput, p.inputWaitMs ?? 0);
   // Text still waiting goes out before what ends the edit, as the edit protocol orders them.
@@ -151,7 +152,7 @@ function StringControl(p: PropertyStringFieldProps) {
         {...named}
         className={p.className ? `${s.textarea} ${p.className}` : s.textarea}
         value={edit.shown}
-        placeholder={p.mixed ? MIXED_HINT : p.placeholder}
+        placeholder={p.mixed ? MIXED_HINT : placeholder}
         maxLength={p.maxLength}
         {...hold.attrs}
         readOnly={hold.refuses}
@@ -169,7 +170,7 @@ function StringControl(p: PropertyStringFieldProps) {
       id={p.id}
       className={p.className ? `${s.textField} ${p.className}` : s.textField}
       value={edit.shown}
-      placeholder={p.placeholder}
+      placeholder={placeholder}
       mixed={p.mixed}
       maxLength={p.maxLength}
       disabled={p.disabled}

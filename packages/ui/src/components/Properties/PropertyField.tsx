@@ -136,8 +136,12 @@ function rowShape(p: PropertyControlProps<string>): { variant: PropertyRowVarian
       // A <label> hands a click on its text to its first control, which in a
       // group of options means choosing the first one, and for a menu opening it.
       return { variant: 'default', group: p.control === 'radio' || p.control === 'toggle' || p.control === 'menu' };
+    // A label may hold no labelable element but the one it names: a slider's track and its editable readout, a
+    // color's chip and its opacity track, and a number's field and its stepper buttons are each two.
     case 'color':
-      return { variant: 'color', group: false };
+      return { variant: 'color', group: p.alpha !== undefined && p.alpha !== false };
+    case 'number':
+      return { variant: 'default', group: p.control === 'slider' || p.steppers === true };
     case 'paint':
       return { variant: 'default', group: true };
     default:

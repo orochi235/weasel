@@ -94,4 +94,18 @@ describe('a control of the consumer’s own in a PropertyRow', () => {
     expect(screen.getAllByRole('slider').map((k) => k.getAttribute('aria-label'))).toEqual(['X', 'Y']);
     expect(screen.getAllByRole('slider').every((k) => !k.hasAttribute('id'))).toBe(true);
   });
+
+  it('wraps no label around a field drawn as several controls, and names each by the row', () => {
+    const { container } = render(
+      <>
+        <PropertyField kind="number" control="slider" label="Blur" value={4} min={0} max={10} onChange={none} />
+        <PropertyField kind="number" label="Count" value={4} steppers onChange={none} />
+        <PropertyField kind="color" label="Fill" value="#ff0000ff" alpha onChange={none} />
+      </>,
+    );
+    expect(container.querySelector('label')).toBeNull();
+    expect(screen.getByRole('slider', { name: 'Blur' })).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Blur' })).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Count' })).toBeInTheDocument();
+  });
 });

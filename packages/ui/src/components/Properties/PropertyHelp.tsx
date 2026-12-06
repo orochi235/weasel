@@ -1,10 +1,12 @@
-import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useHover } from 'react-aria';
 import { useKitSetting } from '@weasel-js/react';
 import { Focusable } from '../Tooltip/Focusable';
 import { inlineMarkdownText } from '../InlineMarkdown';
+import { nodeText } from '../../nodeText';
 import { Tooltip, TooltipTrigger } from '../Tooltip';
+import { drawn } from '../MotifFrame/root';
 import { HELP_ICON, useRowHelp } from './rowHelp';
 import s from './PropertyHelp.module.css';
 import row from './Properties.module.css';
@@ -41,23 +43,31 @@ export interface PropertyHelpProps {
 export function PropertyHelp({ label, description, autoValue, disabledReason, within, children }: PropertyHelpProps) {
   const name = typeof label === 'string' ? label : 'this setting';
   const cue = useRef<HTMLElement | null>(null);
+  // Held as state too, so the hidden text is added once the cue is mounted: a server render has no place for it.
+  const [cueEl, setCueEl] = useState<HTMLElement | null>(null);
+  const attach = useCallback((el: HTMLElement | null) => {
+    cue.current = el;
+    setCueEl(el);
+  }, []);
   const help = useRowHelp(cue, within);
   const inRow = within !== undefined;
   const icon = useKitSetting('help.icon') ?? HELP_ICON;
   const { hoverProps } = useHover({ onHoverChange: help.setOpen });
-  const bare = inRow && children != null && !icon;
+  const bare = inRow && drawn(children) && !icon;
   const { open, setOpen } = help;
+  const host = inRow && cueEl ? textHostOf(cueEl) : null;
   useEffect(() => {
-    if (!bare || !open) return;
+    const doc = cueEl?.ownerDocument;
+    if (!bare || !open || !doc) return;
     // React Aria dismisses on Escape only for a trigger it holds a ref to, and the label is not one.
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
       setOpen(false);
     };
-    document.addEventListener('keydown', onKeyDown, true);
-    return () => document.removeEventListener('keydown', onKeyDown, true);
-  }, [bare, open, setOpen]);
+    doc.addEventListener('keydown', onKeyDown, true);
+    return () => doc.removeEventListener('keydown', onKeyDown, true);
+  }, [bare, open, setOpen, cueEl]);
   const tip = (
     <Tooltip {...(bare ? { triggerRef: cue } : {})}>
       {description}
@@ -69,24 +79,24 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
       )}
     </Tooltip>
   );
-  // In the page's body: inside the row it would be part of a <label>'s text, and so of the control's name.
+  // Outside the row: inside it would be part of a <label>'s text, and so of the control's name. The auto value goes
+  // in as its text, since the tooltip already mounts the node.
   const text =
-    inRow &&
-    typeof document !== 'undefined' &&
+    host &&
     createPortal(
       <span id={help.id} hidden>
         {description && inlineMarkdownText(description)}
         {disabledReason && <> {disabledReason}</>}
-        {autoValue != null && <> auto {autoValue}</>}
+        {autoValue != null && ` auto ${nodeText(autoValue)}`.trimEnd()}
       </span>,
-      document.body,
+      host,
     );
   if (bare) {
     // The label stays in the accessible tree, so the control it names keeps its name; the keyboard reaches the
     // help through the row's control, which the text describes.
     return (
       <TooltipTrigger delay={0} open={help.open} onOpenChange={help.setOpen} keepEscape>
-        <span ref={cue} className={s.label} {...hoverProps}>
+        <span ref={attach} className={s.label} {...hoverProps}>
           {children}
         </span>
         {text}
@@ -107,7 +117,7 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
           // Not a <button>: that is a labelable element, and as the first one in a row's <label> it would be
           // the control the label names, in place of the row's own.
           <span
-            ref={cue}
+            ref={attach}
             role="img"
             aria-hidden
             className={s.help}
@@ -136,4 +146,11 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
       {tip}
     </TooltipTrigger>
   );
+}
+
+/** Where in-row help puts its hidden text: the shadow root or the body of the document `cue` is in, so the
+ *  control's `aria-describedby` reaches it. */
+function textHostOf(cue: HTMLElement): Element | DocumentFragment {
+  const root = cue.getRootNode();
+  return root.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? (root as DocumentFragment) : cue.ownerDocument.body;
 }

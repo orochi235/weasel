@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { heldPointers } from '@weasel-js/gestures';
 import { useKitSetting, useLatest } from '@weasel-js/react';
 import { after } from '@weasel-js/registry';
@@ -25,14 +25,20 @@ export interface RowHelp {
 /**
  * A row's help with no tab stop of its own. The row is the ancestor of `cue` that `within` selects, and what
  * shares the cue's parent (the label, an auto toggle) is the row's own, but for a readout marked
- * {@link ROW_READOUT_ATTR}. The first control outside that is
+ * {@link ROW_READOUT_ATTR}. The first control outside that, the first one in the tab order where there is one, is
  * described by the help's text, so a screen reader reads it with the control, and the help opens when the
  * keyboard brings focus to a control in the row, so a reader with no pointer sees it. With no `within` it does
  * nothing.
  */
 export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | undefined): RowHelp {
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setShown] = useState(false);
+  // The focus that is waiting out the delay to open the help; closing it by any way stops the wait too.
+  const pending = useRef((): void => {});
+  const setOpen = useCallback((next: boolean): void => {
+    if (!next) pending.current();
+    setShown(next);
+  }, []);
   const delay = useLatest(useKitSetting('help.focusDelayMs') ?? FOCUS_DELAY);
 
   useEffect(() => {
@@ -53,7 +59,9 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
       return !!el && !!cue.current?.parentElement?.contains(el) && !el.closest(`[${ROW_READOUT_ATTR}]`);
     };
     const describe = (): void => {
-      const first = [...row.querySelectorAll(CONTROLS)].find((el) => !own(el));
+      const controls = [...row.querySelectorAll(CONTROLS)].filter((el) => !own(el));
+      // The tab stop, where the first control is not one: an inline slider's track gives its readout the stop.
+      const first = controls.find((el) => (el as HTMLElement).tabIndex >= 0) ?? controls[0];
       if (first !== described) release();
       described = first;
       if (first && !first.getAttribute('aria-describedby')?.split(/\s+/).includes(id)) {
@@ -65,18 +73,16 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     // description on a later render writes over this one.
     const watch = new MutationObserver(describe);
     watch.observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-describedby'] });
-    let cancelOpen = (): void => {};
     // A press in the row is what brought the focus that follows it. `:focus-visible` cannot say so: a text field
     // matches it however it was focused.
     const pressed = heldPointers(row);
     const onFocus = (e: Event): void => {
       if (pressed.count() > 0 || own(e.target as Node)) return;
-      cancelOpen();
-      cancelOpen = after(delay.current, () => setOpen(true));
+      pending.current();
+      pending.current = after(delay.current, () => setShown(true));
     };
     const onBlur = (e: Event): void => {
       if (row.contains((e as FocusEvent).relatedTarget as Node | null)) return;
-      cancelOpen();
       setOpen(false);
     };
     row.addEventListener('focusin', onFocus);
@@ -84,12 +90,12 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     return () => {
       watch.disconnect();
       release();
-      cancelOpen();
+      pending.current();
       row.removeEventListener('focusin', onFocus);
       row.removeEventListener('focusout', onBlur);
       pressed.release();
     };
-  }, [cue, within, id, delay]);
+  }, [cue, within, id, delay, setOpen]);
 
   return { id, open, setOpen };
 }

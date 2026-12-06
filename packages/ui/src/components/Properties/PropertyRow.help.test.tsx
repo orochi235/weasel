@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { KitSettingsProvider } from '@weasel-js/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PropertyField } from './PropertyField';
+import { PropertyHelp } from './PropertyHelp';
 import { PropertyRow } from './PropertyRow';
 import { RowScope } from './rowScope';
 
@@ -55,6 +56,27 @@ describe('PropertyRow help with no icon', () => {
       expect(screen.queryByRole('tooltip')).toBeNull();
       expect(onKeyDown).not.toHaveBeenCalled();
       expect(document.activeElement).toBe(control);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stays closed after Escape closes help that hover opened while focus was waiting to open it', () => {
+    vi.useFakeTimers();
+    try {
+      plain(
+        <PropertyRow label="Opacity" description="How see-through the shape is.">
+          <input type="text" defaultValue="x" />
+        </PropertyRow>,
+      );
+      const control = screen.getByRole('textbox', { name: 'Opacity' });
+      act(() => control.focus());
+      fireEvent.pointerMove(document.body, { pointerType: 'mouse' });
+      fireEvent.pointerEnter(screen.getByText('Opacity'), { pointerType: 'mouse' });
+      expect(screen.getByRole('tooltip')).toBeInTheDocument();
+      fireEvent.keyDown(control, { key: 'Escape' });
+      act(() => { vi.advanceTimersByTime(600); });
+      expect(screen.queryByRole('tooltip')).toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -241,5 +263,21 @@ describe('PropertyRow with the help icon', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('describes an inline slider\'s readout, its tab stop, rather than the track before it', () => {
+    render(<PropertyField kind="number" control="slider" layout="inline" label="Size" description="How big." value={4} min={0} max={10} onChange={() => {}} />);
+    expect(screen.getByRole('spinbutton', { name: 'Size' })).toHaveAccessibleDescription('How big.');
+    expect(screen.getByRole('slider', { name: 'Size' })).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('draws the ⓘ for in-row help whose label draws nothing, so the help keeps a hover target', () => {
+    render(
+      <div data-cell="">
+        <input type="text" aria-label="Size" defaultValue="1" />
+        <PropertyHelp within="[data-cell]" label="Size" description="How big.">{false}</PropertyHelp>
+      </div>,
+    );
+    expect(screen.getByText('ⓘ')).toBeInTheDocument();
   });
 });

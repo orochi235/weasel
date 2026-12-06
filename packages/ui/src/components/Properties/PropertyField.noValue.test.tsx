@@ -67,4 +67,19 @@ describe('rows with no value', () => {
     rerender(<PropertyField kind="number" label="N" value={0} onChange={() => {}} />);
     expect(field().value).toBe('0');
   });
+
+  it('editable fields show no value while unset, even given the fallback in effect', () => {
+    render(
+      <>
+        <PropertyField kind="number" label="Radius" value={12} unset onChange={() => {}} />
+        <PropertyField kind="number" control="slider" label="Blur" value={12} unset onChange={() => {}} />
+        <PropertyField kind="string" label="Name" value="foo" unset onChange={() => {}} />
+        <PropertyField kind="boolean" label="On" value unset onChange={() => {}} />
+      </>,
+    );
+    expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Radius' }).value).toBe('');
+    expect(screen.queryByRole('spinbutton', { name: 'Blur' })).toBeNull();
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe('');
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'On' }).checked).toBe(false);
+  });
 });
