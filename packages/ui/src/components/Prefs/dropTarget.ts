@@ -89,7 +89,9 @@ function measure(form: Element): Frame {
     return !!grid && getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length > 1;
   };
   const sections = [...form.querySelectorAll('[data-pref-sticky]')].map((title) => ({ title, el: title.parentElement! }));
-  const els = [...form.querySelectorAll(`[${RAIL_ATTR}], [${PATH_ATTR}], [data-pref-into]`)];
+  const measured = `[${RAIL_ATTR}], [${PATH_ATTR}], [data-pref-into]`;
+  // A root bar's own element is the group its rows drop into.
+  const els = [...(form.matches(measured) ? [form] : []), ...form.querySelectorAll(measured)];
   const index = new Map(els.map((el, i) => [el, i]));
   const boxes = els.map((el): Box => {
     const rail = el.getAttribute(RAIL_ATTR);
