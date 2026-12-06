@@ -2,7 +2,7 @@
  * Take a paint or stroke that SVG states in user space through the matrix its
  * element's geometry was baked with, so the two stay registered.
  */
-import { isPatternPaint, type Paint } from '@weasel-js/core';
+import { isPatternPaint, type Paint, type StrokeNib } from '@weasel-js/core';
 import type { Matrix, SvgPaint, SvgStroke } from './types';
 import { applyMatrix } from './transform';
 import { scaleStroke } from './metricScale';
@@ -106,5 +106,18 @@ export function paintThroughMatrix(paint: SvgPaint, m: Matrix, onWarn?: (message
 
 export function strokeThroughMatrix(stroke: SvgStroke, m: Matrix, onWarn?: (message: string) => void): SvgStroke {
   const scaled = scaleStroke(stroke, uniformScaleOf(m));
-  return carryUserScale(scaled, { ...scaled, paint: paintThroughMatrix(stroke.paint, m, onWarn) });
+  return carryUserScale(scaled, {
+    ...scaled,
+    paint: paintThroughMatrix(stroke.paint, m, onWarn),
+    ...(scaled.nib ? { nib: nibThroughMatrix(scaled.nib, m) } : {}),
+  });
+}
+
+/** `nib` with its edge turned as `m` turns the geometry. Its angle is counterclockwise on a y-down
+ *  screen, so the edge points along `(cos, -sin)`. */
+function nibThroughMatrix(nib: StrokeNib, m: Matrix): StrokeNib {
+  const ex = Math.cos(nib.angle), ey = -Math.sin(nib.angle);
+  const x = m[0] * ex + m[2] * ey, y = m[1] * ex + m[3] * ey;
+  if (x === 0 && y === 0) return nib;
+  return { ...nib, angle: Math.atan2(-y, x) };
 }

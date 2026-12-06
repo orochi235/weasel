@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseSvg } from './parse';
+import { strokeThroughMatrix } from './paintThroughMatrix';
 
 type Fill = { kind: string; paint: Record<string, unknown> };
 const fillOf = (svg: string): { fill: Fill; warnings: string[] } => {
@@ -48,5 +49,17 @@ describe('a user-space pattern under a group transform', () => {
     const { fill, warnings } = fillOf(SVG('translate(100 0) scale(4)', tile));
     expect(warnings).toEqual([]);
     expect(fill.paint).toMatchObject({ units: 'world', origin: { x: 104, y: 0 }, transform: [4, 0, 0, 4] });
+  });
+});
+
+describe('a stroke taken through a matrix', () => {
+  const INK = { kind: 'solid', color: '#000000' } as const;
+
+  it('turns its nib with a rotation', () => {
+    const out = strokeThroughMatrix({ paint: INK, width: 2, nib: { angle: 0, ratio: 0.2 } }, [0, 1, -1, 0, 0, 0]);
+    // A nib reads the same turned half a turn, so its angle is compared modulo pi.
+    const angle = ((out.nib!.angle % Math.PI) + Math.PI) % Math.PI;
+    expect(angle).toBeCloseTo(Math.PI / 2, 9);
+    expect(out.nib!.ratio).toBe(0.2);
   });
 });
