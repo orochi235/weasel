@@ -11,8 +11,9 @@
   --wzl-select-font-size: var(--wzl-font-size-sm);
 }
 
-.table th,
-.table td {
+/* Child combinators, so a table drawn in a detail row keeps its own look and its headers do not stick. */
+.table > thead > tr > th,
+.table > tbody > tr > td {
   text-align: start;
   padding: 3px var(--wzl-space-3);
   vertical-align: middle;
@@ -23,11 +24,11 @@
 .table .numeric {
   text-align: end;
 }
-.table tbody tr {
+.table > tbody > tr {
   border-bottom: 1px solid var(--wzl-line-subtle);
 }
 
-.table th {
+.table > thead > tr > th {
   font-weight: var(--wzl-font-weight-bold);
   color: var(--wzl-fg-muted);
   position: sticky;
@@ -110,7 +111,7 @@
   text-align: center;
 }
 .table .detailCell { padding-block: 0; }
-.detailRow > td {
+.table .detailRow > td {
   padding: var(--wzl-space-2) var(--wzl-space-3) var(--wzl-space-3);
   background: var(--wzl-surface-sunken);
 }

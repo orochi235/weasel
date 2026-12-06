@@ -49,7 +49,7 @@ describe('DataGrid numeric columns', () => {
 
   it('starts text cells at the reading start, so a right-to-left grid aligns them right', () => {
     const css = readFileSync(resolve(__dirname, 'DataGrid.module.css'), 'utf8');
-    expect(css).toMatch(/\.table th,\s*\.table td \{[^}]*text-align: start;/);
+    expect(css).toMatch(/\.table > thead > tr > th,\s*\.table > tbody > tr > td \{[^}]*text-align: start;/);
   });
 
   it('lights an activatable row on hover only while the grid is not disabled', () => {
