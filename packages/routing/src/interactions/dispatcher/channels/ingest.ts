@@ -5,6 +5,7 @@
  */
 import { itemsFromDataTransfer, itemTypesFromDataTransfer } from '../../../ingestion/ingestItems';
 import { isNode, type IngestItem } from '@weasel-js/gestures';
+import { createPart } from '@weasel-js/registry';
 import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
 import type { InputEvent } from '../matcher';
 import { dropPreview } from './dropPreview';
@@ -13,16 +14,14 @@ import { dropPreview } from './dropPreview';
 export const DROPOVER_CLASS = 'weasel-dropover';
 
 // The ingest channels showing the class on each element: two dispatchers can share one, and either may take the drag.
-const SHOWING = new WeakMap<Element, Set<object>>();
+const showingOn = createPart((_el: Element): Set<object> => new Set());
 
 /** Show or withdraw `owner`'s drop-over on `el`, which wears the class while any channel shows it. */
 function showDropOver(el: Element | null, owner: object, on: boolean): void {
   if (!el) return;
-  const owners = SHOWING.get(el) ?? new Set<object>();
+  const owners = showingOn(el);
   if (on) owners.add(owner);
   else owners.delete(owner);
-  if (owners.size > 0) SHOWING.set(el, owners);
-  else SHOWING.delete(el);
   el.classList.toggle(DROPOVER_CLASS, owners.size > 0);
 }
 
