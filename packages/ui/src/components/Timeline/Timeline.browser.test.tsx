@@ -96,3 +96,17 @@ test('a deeply nested row keeps its track lined up with the ruler', async () => 
     expect(track.getBoundingClientRect().left).toBeCloseTo(ruler.left, 0);
   }
 });
+
+test('a key at the end of the window draws whole, focus ring included, inside the lanes', () => {
+  const { getAllByTestId } = render(
+    <div style={{ width: 600 }}>
+      <Timeline tracks={tracks} duration={1500} playhead={0} onChange={() => {}} onSeek={() => {}} />
+    </div>,
+  );
+  const key = getAllByTestId('timeline-key')[2]!;
+  // The focus ring's 2px outline and its 1px offset.
+  const ring = 3;
+  const lanes = key.closest('[data-lane-key]')!.parentElement!;
+  const scrollportRight = lanes.getBoundingClientRect().left + lanes.clientLeft + lanes.clientWidth;
+  expect(key.getBoundingClientRect().right + ring).toBeLessThanOrEqual(scrollportRight);
+});

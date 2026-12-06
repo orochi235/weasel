@@ -58,7 +58,7 @@
   /* Marks before the window's start would paint over the label column and take its presses. The margin keeps a key
      drawn whole, focus ring included, when it sits at either edge. */
   overflow: clip;
-  --timeline-clip-margin: calc(var(--wzl-handle-size) * 0.75 + 3px);
+  --timeline-clip-margin: var(--timeline-edge);
   overflow-clip-margin: var(--timeline-clip-margin);
 }
 
@@ -130,7 +130,7 @@
 }
 
 .lane[data-graph='true'] .laneTrack {
-  --timeline-clip-margin: max(calc(var(--wzl-handle-size) * 0.75 + 3px), var(--wzl-timeline-value-axis-w, 32px));
+  --timeline-clip-margin: max(var(--timeline-edge), var(--wzl-timeline-value-axis-w, 32px));
 }
 
 .nestedBar {
@@ -161,6 +161,8 @@
 }
 
 .root {
+  /* How far a key centered on a track's edge, focus ring included, reaches past it. */
+  --timeline-edge: calc(var(--wzl-handle-size) * 0.75 + 3px);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -176,8 +178,8 @@
 
 .label { padding: var(--wzl-space-2) var(--wzl-space-3); color: var(--wzl-fg-muted); }
 
-/* The same gutter as `.lanes`, so a time on the ruler sits over the same time on every lane. */
-.body { display: flex; align-items: stretch; overflow: hidden; scrollbar-gutter: stable; }
+/* The same gutter and end inset as `.lanes`, so a time on the ruler sits over the same time on every lane. */
+.body { display: flex; align-items: stretch; overflow: hidden; scrollbar-gutter: stable; padding-inline-end: var(--timeline-edge); }
 .gutter { box-sizing: border-box; flex: 0 0 var(--wzl-timeline-label-w, 120px); border-right: 1px solid var(--wzl-border); }
 .rulerWrap { flex: 1 1 auto; min-width: 0; }
 
@@ -187,6 +189,8 @@
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-gutter: stable;
+  /* Room for a key at the track's end to draw whole inside the scrollport, which clips the track's own margin. */
+  padding-inline-end: var(--timeline-edge);
 }
 
 .inspector {
