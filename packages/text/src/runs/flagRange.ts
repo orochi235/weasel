@@ -106,7 +106,7 @@ export function setFlagOverRange(
   value: boolean,
 ): SetFlagResult {
   if (key === 'bold' && !value) return { runs: unboldOverRange(runs, style, start, end), style };
-  if (value || !styleHasFlag(style, key)) {
+  if (value || key === 'bold' || !styleHasFlag(style, key)) {
     return { runs: applyStyleToRange(runs, start, end, { [key]: value }), style };
   }
   if (key === 'italic') return { runs: applyStyleToRange(runs, start, end, { italic: false }), style };

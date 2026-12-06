@@ -4,7 +4,8 @@ import type { StyledRun } from '../runs';
 import { isBoldWeight, numericWeight } from './resolveRuns';
 import { styleHasFlag } from './flagRange';
 import { snapToCodePoints } from './codePointCuts';
-import { inheritedValue, scaledSizeFor } from './inheritedStyle';
+import { inheritedValue, scriptScaleFor } from './inheritedStyle';
+import { scaledLength } from '../layout/textFit';
 import { MIXED } from './rangeStyle';
 import type { Mixed, RangeStyle } from './rangeStyle';
 
@@ -68,21 +69,19 @@ export function rangeWeight(
  * holds the node's size and the range's resolved weight and slant.
  */
 function inheritedSize(range: RangeStyle | null, node: TextStyle, out: RangeStyle): RangeStyle['fontSize'] {
-  const fontScale = range?.fontScale;
-  const script = range?.script ?? node.script;
-  const fontFamily = range?.fontFamily ?? out.fontFamily;
-  const { fontWeight, italic } = out;
-  if (fontScale === MIXED || out.fontSize === undefined || out.fontSize === MIXED) return MIXED;
-  if (fontScale === undefined && script !== undefined) {
+  const size = out.fontSize;
+  let scale = range?.fontScale;
+  if (scale === MIXED || size === undefined || size === MIXED) return MIXED;
+  if (scale === undefined) {
+    const script = range?.script ?? node.script;
+    if (script === undefined) return size;
+    const fontFamily = range?.fontFamily ?? out.fontFamily;
+    const { fontWeight, italic } = out;
     if (script === MIXED || fontFamily === MIXED || fontFamily === undefined) return MIXED;
     if (fontWeight === MIXED || fontWeight === undefined || italic === MIXED) return MIXED;
+    scale = scriptScaleFor(script, { fontFamily, fontWeight: numericWeight(fontWeight), fontStyle: italic ? 'italic' : 'normal' });
   }
-  const face = {
-    fontFamily: fontFamily as string,
-    fontWeight: numericWeight(fontWeight as number),
-    fontStyle: italic === true ? 'italic' as const : 'normal' as const,
-  };
-  return scaledSizeFor(out.fontSize, fontScale, script as 'super' | 'sub' | undefined, face);
+  return scale === 1 ? size : scaledLength(size, scale);
 }
 
 /** Keys a run overrides outright. `baselineShift` and `fontScale` have no

@@ -1,6 +1,5 @@
 import { resolveTextStyle } from '../textStyle';
 import type { TextPaint, TextStyle } from '../textStyle';
-import type { ScreenLength } from '@weasel-js/paint';
 import type { FontStyle } from '@weasel-js/font';
 import type { StyledRun } from '../runs';
 import { scaledLength } from '../layout/textFit';
@@ -29,8 +28,9 @@ export function inheritedValue(run: StyledRun, key: Key, node: InheritedStyle): 
     case 'italic': return style.fontStyle === 'italic';
     case 'fontWeight': return run.bold === true ? 700 : numericWeight(style.fontWeight ?? 400);
     case 'fontSize': {
-      const face = resolveRunFace(run, resolveTextStyle(style));
-      return scaledSizeFor(style.fontSize ?? resolveTextStyle().fontSize, run.fontScale, run.script ?? style.script, face);
+      const base = style.fontSize ?? resolveTextStyle().fontSize;
+      const scale = run.fontScale ?? scriptScaleFor(run.script ?? style.script, resolveRunFace(run, resolveTextStyle(style)));
+      return scale === 1 ? base : scaledLength(base, scale);
     }
     case 'fontFamily': case 'letterSpacing': case 'textTransform': case 'fontVariantCaps':
       return style[key] ?? resolveTextStyle()[key];
@@ -41,16 +41,10 @@ export function inheritedValue(run: StyledRun, key: Key, node: InheritedStyle): 
   }
 }
 
-/**
- * The size text inheriting `base` renders at, as `resolveRuns` sets it: scaled
- * by `fontScale`, else by `script`'s preset for `face`, in `base`'s own units.
- */
-export function scaledSizeFor(
-  base: ScreenLength,
-  fontScale: number | undefined,
+/** What `script` scales the inherited font size by in `face`, as `resolveRuns` reads it; 1 for no script. */
+export function scriptScaleFor(
   script: 'super' | 'sub' | undefined,
   face: { fontFamily: string; fontWeight: number; fontStyle: FontStyle },
-): ScreenLength {
-  const scale = fontScale ?? (script ? scriptMetricsFor(face.fontFamily, face.fontWeight, face.fontStyle)[script].size : 1);
-  return scale === 1 ? base : scaledLength(base, scale);
+): number {
+  return script ? scriptMetricsFor(face.fontFamily, face.fontWeight, face.fontStyle)[script].size : 1;
 }
