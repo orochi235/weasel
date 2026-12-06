@@ -170,3 +170,15 @@ describe('resizeAction — the box a constraint reads', () => {
     expect(seen).toEqual({ x: 0, y: 0, width: 150, height: 150 });
   });
 });
+
+describe('resizeAction — a release with other modifiers held', () => {
+  it('locks the aspect when Shift went down after the last move', () => {
+    const s = setup({});
+    const moved = { ...s.base, drag: { ...s.base.drag!, current: { x: 150, y: 120 }, delta: { x: 50, y: 20 } } } as InvocationCtx;
+    const released = { ...moved, modifiers: { ...moved.modifiers, shift: true } } as InvocationCtx;
+    const handle = invoker().start(s.base, undefined);
+    handle.onMove?.(moved);
+    handle.onEnd?.(released, 'commit');
+    expect(s.scene.get(s.a)!.pose).toMatchObject({ width: 150, height: 150 });
+  });
+});

@@ -48,10 +48,11 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
         if (!begun) return {};
         const { session, readers } = begun;
         let frame: ResizeFrame = { previews: new Map() };
-        let pointer = ctx.world;
+        // The last move sampled; null until the first.
+        let last: InvocationCtx | null = null;
         const { subject, hold, preview } = openRun(ctx, session, () => frame.previews);
         const sample = (moveCtx: InvocationCtx): void => {
-          pointer = moveCtx.world;
+          last = moveCtx;
           frame = finiteFrame(frame, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
           hold.set(preview.poses());
         };
@@ -66,8 +67,9 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
             // Whether the constraints were told the gesture ended, by onEnd or onCancel.
             let told = false;
             try {
-              // A release past the last move gets a frame of its own, so the box lands where it let go.
-              if (reason === 'commit' && endCtx.drag && (endCtx.world.x !== pointer.x || endCtx.world.y !== pointer.y)) sample(endCtx);
+              // A release past the last move, or with other modifiers held, gets a frame of its own, so the box
+              // lands where and as it let go.
+              if (reason === 'commit' && endCtx.drag && releaseMoved(last ?? ctx, endCtx, last !== null)) sample(endCtx);
               told = true;
               if (reason === 'commit' && commit !== undefined) {
                 if (frame.previews.size > 0) {
@@ -111,6 +113,15 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
      */
     enabled: () => true,
   }, selectionLayer);
+}
+
+/** Whether a release at `end` differs from the frame `last` sampled: by its point, or, once a move has
+ *  sampled one, by its modifiers. */
+function releaseMoved(last: InvocationCtx, end: InvocationCtx, sampled: boolean): boolean {
+  if (end.world.x !== last.world.x || end.world.y !== last.world.y) return true;
+  const a = last.modifiers;
+  const b = end.modifiers;
+  return sampled && (a.alt !== b.alt || a.shift !== b.shift || a.meta !== b.meta || a.ctrl !== b.ctrl);
 }
 
 /** Cancels the constraints while another error is already on its way out, which wins over theirs. */
