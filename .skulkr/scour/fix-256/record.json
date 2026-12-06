@@ -1,0 +1,255 @@
+{
+ "run": 256,
+ "area": "svg.smil",
+ "commit": "c850845f081b1155156f0f5500880d122967bc8c",
+ "on": "main",
+ "ledgerCommit": "5b3525567b6e4139329653e2fd28697547e90a88",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T09:27:08.148Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c850845f081b1155156f0f5500880d122967bc8c",
+   "defects": [
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/serialize.ts"
+     ]
+    },
+    {
+     "id": "D49",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/serialize.ts"
+     ]
+    },
+    {
+     "id": "D47",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/serialize.ts"
+     ]
+    },
+    {
+     "id": "D53",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/serialize.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/serialize.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/serialize.ts"
+     ]
+    },
+    {
+     "id": "D59",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/serialize.ts"
+     ]
+    },
+    {
+     "id": "D63",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/serialize.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/openSubpathFill.ts",
+      "packages/svg/src/serialize.ts"
+     ]
+    },
+    {
+     "id": "D73",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smil.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smil.ts",
+      "packages/svg/src/smilBinder.ts",
+      "packages/svg/src/smilTransforms.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilTransforms.ts"
+     ]
+    },
+    {
+     "id": "D46",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilValues.ts"
+     ]
+    },
+    {
+     "id": "D72",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smil.ts"
+     ]
+    },
+    {
+     "id": "D66",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smil.ts",
+      "packages/svg/src/smilPaints.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smil.ts",
+      "packages/svg/src/smilValues.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 24ebe7b3fb (guided)",
+     "sha": "24ebe7b3fb"
+    },
+    {
+     "id": "D49",
+     "verdict": "fixed",
+     "line": "[D49] (scour): fixed 24ebe7b3fb (guided)",
+     "sha": "24ebe7b3fb"
+    },
+    {
+     "id": "D47",
+     "verdict": "fixed",
+     "line": "[D47] (scour): fixed 2d72bd07e5 (guided)",
+     "sha": "2d72bd07e5"
+    },
+    {
+     "id": "D53",
+     "verdict": "fixed",
+     "line": "[D53] (scour): fixed a94bc4829d (guided)",
+     "sha": "a94bc4829d"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 21d674e6a0 (guided)",
+     "sha": "21d674e6a0"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed b5201baa7c (guided)",
+     "sha": "b5201baa7c"
+    },
+    {
+     "id": "D59",
+     "verdict": "fixed",
+     "line": "[D59] (scour): fixed 81f0977bac (guided)",
+     "sha": "81f0977bac"
+    },
+    {
+     "id": "D63",
+     "verdict": "fixed",
+     "line": "[D63] (scour): fixed 86acbf1da2 (guided)",
+     "sha": "86acbf1da2"
+    },
+    {
+     "id": "D24",
+     "verdict": "not fixed",
+     "line": "[D24] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D73",
+     "verdict": "fixed",
+     "line": "[D73] (scour): fixed 7cf394360a (guided)",
+     "sha": "7cf394360a"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 7cf394360a (guided)",
+     "sha": "7cf394360a"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 57ef1cc50c (guided)",
+     "sha": "57ef1cc50c"
+    },
+    {
+     "id": "D46",
+     "verdict": "fixed",
+     "line": "[D46] (scour): fixed 9b17633b8e (guided)",
+     "sha": "9b17633b8e"
+    },
+    {
+     "id": "D72",
+     "verdict": "fixed",
+     "line": "[D72] (scour): fixed e6bf9ec72c (guided)",
+     "sha": "e6bf9ec72c"
+    },
+    {
+     "id": "D66",
+     "verdict": "fixed",
+     "line": "[D66] (scour): fixed 1b2b6bfba1 (guided)",
+     "sha": "1b2b6bfba1"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed fc53c445c3 (guided)",
+     "sha": "fc53c445c3"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour256-svg.smil-b1",
+   "verify": {
+    "ok": true,
+    "files": 49,
+    "testFiles": {
+     "failed": 0,
+     "passed": 715,
+     "total": 715
+    },
+    "gui": true,
+    "tip": "4cca181826ca360751562f0c9a0b2abe5ee0acd7"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 66.91293333333333,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-06T10:10:43.017Z",
+ "relanded": "2026-12-06T10:34:08.167Z"
+}
