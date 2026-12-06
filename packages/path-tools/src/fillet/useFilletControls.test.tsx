@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { polygonFromPoints, withCorner } from '@weasel-js/geom';
 import { useFilletControls, type FilletControlsScene, type FilletControlsSelection } from './useFilletControls';
 
@@ -19,5 +20,14 @@ describe('useFilletControls', () => {
     const { result } = renderHook(() => useFilletControls(scene, selection));
     expect(result.current.prompt).toBeNull();
     expect(result.current.values).toMatchObject({ count: 1, radius: 20 });
+  });
+
+  it('renders on the server', () => {
+    const scene: FilletControlsScene = { get: () => undefined, subscribe: quiet };
+    const selection: FilletControlsSelection = { editingId: () => null, selectedAnchors: () => new Set(), subscribe: quiet };
+    function Panel() {
+      return <p>{useFilletControls(scene, selection).prompt}</p>;
+    }
+    expect(renderToString(<Panel />)).toContain('<p>');
   });
 });

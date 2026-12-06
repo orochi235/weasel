@@ -63,7 +63,8 @@ export function useFilletControls(
     const offSelection = selection.subscribe(l);
     return () => { offScene(); offSelection(); };
   }, [scene, selection]);
-  const key = useSyncExternalStore(subscribe, () => snapshot(scene, selection));
+  const read = () => snapshot(scene, selection);
+  const key = useSyncExternalStore(subscribe, read, read);
   const shown = useMemo(() => {
     const parsed = JSON.parse(key) as { values: Record<string, unknown>; mixed: string[] };
     return { values: parsed.values, mixed: new Set(parsed.mixed) };
