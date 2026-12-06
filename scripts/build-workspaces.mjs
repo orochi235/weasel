@@ -88,9 +88,10 @@ const npmBuild = (name, total, built) => {
     const chunks = [];
     child.stdout.on('data', (chunk) => chunks.push(chunk));
     child.stderr.on('data', (chunk) => chunks.push(chunk));
-    child.on('close', (status) => {
+    child.on('close', (status, signal) => {
       const code = status ?? 1;
       if (code !== 0) process.stdout.write(Buffer.concat(chunks));
+      if (signal) console.log(`[build] ${name}: npm was killed by ${signal}`);
       built.count++;
       const secs = ((Date.now() - started) / 1000).toFixed(1).padStart(5);
       console.log(`[build] ${String(built.count).padStart(String(total).length)}/${total} ${code ? 'FAIL' : 'ok  '} ${secs}s  ${name}`);
