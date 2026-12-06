@@ -34,8 +34,8 @@ export const BUNDLE_KINDS: CustomKinds = {
 /** The tree key a bundle with id `id` sits under: an id like `tools:select` is no key. */
 export const bundleKey = (id: string): string => actionLeafKey(id);
 
-/** The id of the bundle group keyed `key`: the id it was made with, until it is given a key that id would not take. A
- *  number after the id's key is one it takes, where another bundle's id took the key itself. */
+/** The id of the bundle group keyed `key`: its `bundle` id, until it is given a key that id would not take. A number
+ *  after the id's key is one it takes, where another bundle's id took the key itself. */
 export function bundleIdOf(key: string, group: SchemaNode): string {
   const held = (group as { bundle?: string }).bundle;
   if (held === undefined) return key;
@@ -122,7 +122,7 @@ export function bundleTree(presets: readonly PresetDescription[]): PrefGroup {
     const own = presets.filter((d) => d.package === pkg);
     const kids: GroupKids = {};
     for (const d of own.filter((p) => !p.atom)) {
-      setOwn(kids, bundleKeys.get(d.id)!, { name: d.label, description: '', bundle: d.id, children: leavesOf(d, byId, pathOf) } as PrefGroup);
+      setOwn(kids, bundleKeys.get(d.id)!, { name: d.label, description: '', bundle: d.id, preset: d.id, children: leavesOf(d, byId, pathOf) } as PrefGroup);
     }
     for (const d of own.filter((p) => p.atom && !included.has(p.id))) setOwn(kids, uniqueKey(kids, actionLeafKey(d.id)), atomNode(d));
     const section: PrefGroup = { name: pkg, description: '', as: 'section', children: kids };

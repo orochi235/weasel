@@ -5,6 +5,7 @@ import {
   type SchemaRoot, type SchemaTarget, type ValueMove,
 } from './schemaEdit';
 import { assetOf, type Asset, type AssetSet } from './assetSet';
+import { renameBundle } from './bundleEdit';
 
 /** What an edit that renames and moves nothing passes {@link editAsset}: an attribute set, an add, a copy, a removal. */
 export const NO_MOVES: readonly ValueMove[] = [];
@@ -60,6 +61,7 @@ export function renameInAsset(assetSet: AssetSet, id: string, path: string, next
   const asset = editable(assetSet, id);
   if (!asset) return assetSet;
   if (asset.kind === 'layout') return editAsset(assetSet, id, renameLayoutKey(asset.root, path, nextKey), NO_MOVES);
+  if (asset.kind === 'bundles') return editAsset(assetSet, id, renameBundle(asset.root, path, nextKey), NO_MOVES);
   const renamed = renameKey(asset.root, path, nextKey);
   return editAsset(assetSet, id, renamed, valueMoves(asset.root, path, renamed, joinPath(parentPath(path), nextKey)));
 }
