@@ -216,6 +216,24 @@ describe('createHistoryReader', () => {
   );
 });
 
+describe('createHistoryReader on a renamed package', () => {
+  it.skipIf(process.platform === 'win32')("reads again once a source's package is renamed, taking the new name's tags", () =>
+    withRepo(async (top, sh) => {
+      mkdirSync(join(top, 'foo'));
+      writeFileSync(join(top, 'foo/package.json'), '{"name":"foo"}');
+      writeFileSync(join(top, 'foo/A.tsx'), '');
+      sh('add', '.');
+      sh('commit', '-qm', 'a');
+      sh('tag', 'foo@1.0.0');
+      sh('tag', 'bar@2.0.0');
+      const reader = createHistoryReader(top, runGit);
+      expect((await reader.read(['foo/A.tsx']))['foo/A.tsx']?.introduced).toBe('1.0.0');
+      writeFileSync(join(top, 'foo/package.json'), '{"name":"bar"}');
+      expect((await reader.read(['foo/A.tsx']))['foo/A.tsx']?.introduced).toBe('2.0.0');
+    }),
+  );
+});
+
 describe('createHistoryReader on a merge', () => {
   it.skipIf(process.platform === 'win32')('dates a change to the merge that resolved its conflict, and not to a clean merge', () =>
     withRepo(async (top, sh) => {

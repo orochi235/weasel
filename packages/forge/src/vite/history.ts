@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { posix, resolve } from 'node:path';
+import { dirname, posix, resolve } from 'node:path';
 import { packageNameOf } from './packageName.ts';
 import { setOwn } from './ownKeys.ts';
 import type { ComponentHistory } from '../story/types.ts';
@@ -115,6 +115,12 @@ export function versionOf(named: string): string | null {
 /** How many commits one `git name-rev` names, keeping its command line under Windows' 32,767 characters. */
 const NAME_REV_BATCH = 500;
 
+/** The repository's top directory, and the vite root's path inside it. */
+interface Where {
+  top: string;
+  prefix: string;
+}
+
 export interface HistoryReader {
   /** The history of each of `sources`, paths relative to the vite root. A file git has never committed has none. */
   read(sources: readonly string[]): Promise<Record<string, ComponentHistory>>;
@@ -126,9 +132,22 @@ export interface HistoryReader {
  * answers empty.
  */
 export function createHistoryReader(root: string, git: Git = runGit): HistoryReader {
-  let cached: { refs: string; sources: string; history: Record<string, ComponentHistory> } | null = null;
+  let cached: { refs: string; sources: string; at: Where; packages: string; history: Record<string, ComponentHistory> } | null =
+    null;
 
-  async function load(sources: readonly string[]): Promise<Record<string, ComponentHistory>> {
+  /** The package each of `sources` belongs to, whose name picks the tags its releases are looked for among. */
+  const packagesOf = (sources: readonly string[], { top, prefix }: Where): string => {
+    const byDir = new Map<string, string | null>();
+    return JSON.stringify(
+      sources.map((source) => {
+        const file = resolve(top, prefix, source);
+        if (!byDir.has(dirname(file))) byDir.set(dirname(file), packageNameOf(file, top));
+        return byDir.get(dirname(file));
+      }),
+    );
+  };
+
+  async function load(sources: readonly string[]): Promise<{ at: Where; history: Record<string, ComponentHistory> }> {
     const [top = '', prefix = ''] = (await git(['rev-parse', '--show-toplevel', '--show-prefix'], root)).split('\n');
     const inRepo = new Map(sources.map((source) => [posix.normalize(posix.join(prefix, source)), source]));
     // dense-combined lists, for a merge, the files it changed from every parent: a conflict's resolution among them.
@@ -163,7 +182,7 @@ export function createHistoryReader(root: string, git: Git = runGit): HistoryRea
         });
       }
     }
-    return history;
+    return { at: { top, prefix }, history };
   }
 
   return {
@@ -172,9 +191,15 @@ export function createHistoryReader(root: string, git: Git = runGit): HistoryRea
         // HEAD and every tag by name and target: a release tagged onto a commit already read, or a tag renamed, changes
         // no date but does change a version.
         const refs = (await git(['show-ref', '--head', '--tags'], root)).trim();
-        const key = JSON.stringify([...sources].sort());
-        if (cached?.refs !== refs || cached.sources !== key) cached = { refs, sources: key, history: await load(sources) };
-        return cached.history;
+        // And each source's package name, read from the working tree: renaming a package changes its release tags.
+        const sorted = [...sources].sort();
+        const key = JSON.stringify(sorted);
+        if (cached?.refs === refs && cached.sources === key && cached.packages === packagesOf(sorted, cached.at)) {
+          return cached.history;
+        }
+        const { at, history } = await load(sources);
+        cached = { refs, sources: key, at, packages: packagesOf(sorted, at), history };
+        return history;
       } catch {
         return {};
       }
