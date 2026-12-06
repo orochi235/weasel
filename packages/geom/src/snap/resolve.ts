@@ -176,13 +176,14 @@ function compareCombos<M>(a: Combo<M>, b: Combo<M>): number {
   return compareOrders(a.members, b.members);
 }
 
-/** `parent` plus `l`, or null when `l` adds no constraint or breaks a member's reach or span. */
+/** `parent` plus `l`, or null when `l` adds no constraint or breaks a member's reach or span. A required `l`
+ *  joins a parent with no required member even when it adds no constraint. */
 function extend<M>(parent: Combo<M>, l: Live<M>, input: Flat, delta0: Vec, m: Measure): Combo<M> | null {
   const hDim = flatDim(input);
   const flat = intersectFlats(parent.flat, l.within, m.eps);
   if (!flat) return null;
   const dim = flatDim(flat);
-  if (dim >= parent.dim) return null;
+  if (dim >= parent.dim && !(l.c.required && !parent.members.some((p) => p.c.required))) return null;
   const delta = nearestOnFlat(flat, delta0);
   if (!isFiniteVec(delta)) return null;
   const members = [...parent.members, l];

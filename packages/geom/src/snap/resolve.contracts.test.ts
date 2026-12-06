@@ -69,4 +69,12 @@ describe('a required candidate', () => {
     expect(r.codim).toBe(2);
     expect(new Set(r.members)).toEqual(new Set([required, onIt]));
   });
+
+  it('is a member when the input already lies on it', () => {
+    const onInput = cand(hline(0), { required: true });
+    const r = resolveSnap(problem([onInput], { input: hline(0), delta0: [3, 0] }));
+    expectVecClose(r.delta, [3, 0]);
+    expect(r.members).toEqual([onInput]);
+    expect(r.satisfied).toEqual([onInput]);
+  });
 });
