@@ -145,7 +145,7 @@ export function PaintInput(props: PaintInputProps): ReactElement {
   // Per-segment memory, so linear → solid → linear comes back with its stops.
   const [held, setHeld] = useState(() => ({ subject, kinds: new Map<PaintKind, Paint>() }));
   let memory = held;
-  if (held.subject !== subject) {
+  if (!Object.is(held.subject, subject)) {
     memory = { subject, kinds: new Map() };
     setHeld(memory);
   }
