@@ -240,9 +240,9 @@ interface PaintBodyProps {
   ariaLabel?: string;
 }
 
-/** The color a solid commit records: the applied paint's, when the consumer named one. */
+/** The color a solid commit records: the applied paint's, its opacity folded in, when the consumer named one. */
 function appliedColor(applied: Paint | null | void): string | undefined {
-  return applied ? solidColorOf(applied) : undefined;
+  return applied && solidColorOf(applied) !== undefined ? solidHex8(applied) : undefined;
 }
 
 /** The editor for whichever kind the bar has lit. */

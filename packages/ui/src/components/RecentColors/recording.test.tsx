@@ -70,6 +70,12 @@ describe('recent-color recording', () => {
     expect(store.get()).toEqual(['#abcdefff']);
   });
 
+  it("records the opacity of the solid a PaintInput consumer says it applied", () => {
+    const store = setup(<PaintInput value={{ color: '#112233ff' }} onChange={() => ({ color: '#ff0000', opacity: 0.5 })} aria-label="Fill" />);
+    pick('Fill', '#abcdef');
+    expect(store.get()).toEqual(['#ff000080']);
+  });
+
   it('records a swatch applied from a SwatchGrid, on either target', () => {
     const store = setup(
       <SwatchGrid
