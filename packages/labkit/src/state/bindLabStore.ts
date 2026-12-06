@@ -60,14 +60,19 @@ export function bindLabStore(
         })
       : () => {};
 
-  if (options.unsaved) {
-    writeUnsaved(records, store.getState(), options.unsaved, orderOf, writeTrial);
-  }
-
-  return () => {
+  const unbind = (): void => {
     offStore();
     offRecords();
     offOverruled();
     offSteps();
   };
+  if (options.unsaved) {
+    try {
+      writeUnsaved(records, store.getState(), options.unsaved, orderOf, writeTrial);
+    } catch (error) {
+      unbind();
+      throw error;
+    }
+  }
+  return unbind;
 }
