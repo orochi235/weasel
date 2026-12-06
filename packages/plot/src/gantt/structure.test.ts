@@ -104,4 +104,14 @@ describe('gantt structure', () => {
     for (const text of ['until a', '3d', '1.5h', '2024-01-01']) expect(formatGanttEnd(parseGanttEnd(text))).toBe(text);
     expect(parseGanttEnd('12ms')).toEqual({ kind: 'duration', amount: 12, unit: 'ms' });
   });
+
+  it('stores a task\'s tags each once in one order, even when they match the tags it holds', () => {
+    const messy: GanttData = { kind: 'gantt', sections: [{ tasks: [{ ...CHAIN.sections[0]!.tasks[0]!, tags: ['active', 'done', 'active'] }] }] };
+    expect(setGanttTaskTags(messy, 0, 0, ['done', 'active']).sections[0]!.tasks[0]!.tags).toEqual(['done', 'active']);
+    const empty: GanttData = { kind: 'gantt', sections: [{ tasks: [{ ...CHAIN.sections[0]!.tasks[0]!, tags: [] }] }] };
+    expect(setGanttTaskTags(empty, 0, 0, []).sections[0]!.tasks[0]!.tags).toBeUndefined();
+    const tidy = setGanttTaskTags(CHAIN, 0, 0, ['crit']);
+    expect(setGanttTaskTags(tidy, 0, 0, ['crit', 'crit'])).toBe(tidy);
+  });
+
 });

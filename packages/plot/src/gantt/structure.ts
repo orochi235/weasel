@@ -127,9 +127,9 @@ export function setGanttTaskId(data: GanttData, section: number, task: number, i
 /** `data` with a task carrying `tags`, kept in one order and each once; none drops them. */
 export const setGanttTaskTags = (data: GanttData, section: number, task: number, tags: readonly GanttTag[]): GanttData =>
   withTask(data, section, task, (t) => {
-    const next = TAG_ORDER.filter((tag) => tags.includes(tag));
-    const old = TAG_ORDER.filter((tag) => t.tags?.includes(tag));
-    return next.join() === old.join() ? t : withOptional(t, 'tags', next.length > 0 ? next : undefined);
+    const kept = TAG_ORDER.filter((tag) => tags.includes(tag));
+    const next = kept.length > 0 ? kept : undefined;
+    return deepEqual(t.tags, next) ? t : withOptional(t, 'tags', next);
   }, 'setGanttTaskTags');
 
 /** `data` with a task starting at `start`, as written. */
