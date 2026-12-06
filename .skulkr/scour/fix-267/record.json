@@ -1,0 +1,66 @@
+{
+ "run": 267,
+ "area": "svg.properties",
+ "commit": "f82237be7aeb46839bdf3a6dab074a8e1b7086ba",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T14:02:06.747Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f82237be7aeb46839bdf3a6dab074a8e1b7086ba",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/prettyXml.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/prettyXml.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 5f4dd43de9 (guided)",
+     "sha": "5f4dd43de9"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 5f4dd43de9 (guided)",
+     "sha": "5f4dd43de9"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour267-svg.properties-b1",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 692,
+     "total": 692
+    },
+    "gui": true,
+    "tip": "5f4dd43de960b105bd086c720845b68b6091e38f"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 1.4513666666666667,
+   "guided": true
+  }
+ ]
+}
