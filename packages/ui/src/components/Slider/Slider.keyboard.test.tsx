@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import { useState } from 'react';
 import { Slider } from './Slider';
+import { stubRect } from './testing/stubRect';
 
 describe('Slider keyboard', () => {
   it('arrow right increments by step and fires onInput + onChange', () => {
@@ -81,5 +82,21 @@ describe('Slider fractional step', () => {
     const { getByRole } = render(<Slider min={0} max={1} step={0.1} thumbs={[{ value: 0.2 }]} onInput={onInput} />);
     fireEvent.keyDown(getByRole('slider'), { key: 'ArrowRight' });
     expect(onInput).toHaveBeenLastCalledWith([{ value: 0.3 }]);
+  });
+});
+
+describe('Slider keys during a drag', () => {
+  it('steps nothing while a pointer drag holds the slider, and the drag commits on release', () => {
+    const onChange = vi.fn();
+    const { container } = render(<Slider min={0} max={100} step={1} thumbs={[{ value: 50 }]} onChange={onChange} />);
+    const thumb = container.querySelector('[role="slider"]') as HTMLElement;
+    stubRect(thumb.parentElement!, { left: 0, width: 200 });
+    fireEvent.pointerDown(thumb, { clientX: 100, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 140, clientY: 12 });
+    fireEvent.keyDown(thumb, { key: 'ArrowRight' });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.pointerUp(document, { clientX: 140, clientY: 12 });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0][0].value).toBe(70);
   });
 });
