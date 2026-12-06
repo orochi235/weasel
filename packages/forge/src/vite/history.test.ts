@@ -165,6 +165,14 @@ describe('createHistoryReader', () => {
     expect(calls.filter((call) => call === 'log')).toHaveLength(2);
   });
 
+  it('reads again for two sources after one whose name joins them with a newline', async () => {
+    const { git, calls } = repo();
+    const reader = createHistoryReader('/nowhere/repo/pkg/forge', git);
+    await reader.read(['../ui/src/Badge.tsx\n../ui/src/Chip.tsx']);
+    await reader.read(['../ui/src/Badge.tsx', '../ui/src/Chip.tsx']);
+    expect(calls.filter((call) => call === 'log')).toHaveLength(2);
+  });
+
   it('answers empty where git fails', async () => {
     const git: Git = async () => {
       throw new Error('not a git repository');
