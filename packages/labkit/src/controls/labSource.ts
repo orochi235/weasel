@@ -40,6 +40,8 @@ export interface LabConfigInput {
   setConfig: (path: string, value: unknown) => void;
   /** Where the values an edit passes through go. Absent, a draft is written as `setConfig` writes. */
   draftConfig?: (path: string, value: unknown) => void;
+  /** Puts back what an edit's drafts at `path` wrote over, run when the edit ends in a cancel. */
+  cancelDraft?: (path: string) => void;
   /** The paths now unpinned. */
   auto?: ReadonlySet<string>;
   /** Unpins a leaf or pins it at `value`. Without it no leaf is auto here. */
@@ -125,7 +127,8 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
 
 /** {@link createLabConfigSource}, rebuilt only when what it reads changes. */
 export function useLabConfigSource(input: LabConfigInput): PrefsSource {
-  const { resolved, config, shown, setConfig, draftConfig, auto, setRowAuto, over } = input;
+  const { resolved, config, shown, setConfig, draftConfig, cancelDraft, auto, setRowAuto, over } =
+    input;
   return useMemo(
     () =>
       createLabConfigSource({
@@ -134,11 +137,12 @@ export function useLabConfigSource(input: LabConfigInput): PrefsSource {
         shown,
         setConfig,
         draftConfig,
+        cancelDraft,
         auto,
         setRowAuto,
         over,
       }),
-    [resolved, config, shown, setConfig, draftConfig, auto, setRowAuto, over],
+    [resolved, config, shown, setConfig, draftConfig, cancelDraft, auto, setRowAuto, over],
   );
 }
 
@@ -159,6 +163,7 @@ export function labRowContext(
   setAuto: ((next: boolean) => void) | undefined,
 ): LeafContext {
   const { value, draft } = row;
+  const cancel = input.cancelDraft && (() => input.cancelDraft?.(path));
   // Two updates in one event fold: the second reads what the first wrote, not this render's value.
   let latest = value;
   const write = (next: unknown): void => {
@@ -179,7 +184,7 @@ export function labRowContext(
     changed: row.changed,
     setValue: write,
     update: (fn) => write(fn(latest)),
-    ...(send ? { drafts: { setValue: send, update: (fn) => send(fn(latest)) } } : {}),
+    ...(send ? { drafts: { setValue: send, update: (fn) => send(fn(latest)), cancel } } : {}),
     auto: input.auto?.has(path) ?? false,
     setAuto: setAuto ?? (() => {}),
     fields: row.fields,

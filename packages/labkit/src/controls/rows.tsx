@@ -65,6 +65,7 @@ export function PairedRow<TC extends Record<string, unknown>>({
   shown,
   setConfig,
   draftConfig,
+  cancelDraft,
   errors,
   layout,
   span,
@@ -75,6 +76,7 @@ export function PairedRow<TC extends Record<string, unknown>>({
   shown: TC;
   setConfig: (path: string, value: unknown) => void;
   draftConfig?: (path: string, value: unknown) => void;
+  cancelDraft?: (path: string) => void;
   errors?: Readonly<Record<string, ReactNode>>;
   layout?: PropertyRowLayout;
   span?: boolean;
@@ -103,6 +105,7 @@ export function PairedRow<TC extends Record<string, unknown>>({
               siblings={siblingsAt(shown, path)}
               write={(value) => setConfig(path, value)}
               draft={draftConfig && ((value) => draftConfig(path, value))}
+              cancel={cancelDraft && (() => cancelDraft(path))}
               disabled={disabled}
               read={(p) => configValueAt(shown, p)}
             />

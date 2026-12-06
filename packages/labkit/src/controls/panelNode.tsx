@@ -51,6 +51,7 @@ function leafRow<TC extends Record<string, unknown>>(
       shown={s.shown}
       setConfig={s.setConfig}
       draftConfig={s.draftConfig}
+      cancelDraft={s.cancelDraft}
       error={s.errors && getOwn(s.errors, path)}
       renderers={s.renderers}
       pack={rows.pack}
@@ -86,6 +87,7 @@ function barRow<TC extends Record<string, unknown>>(
       write={s.setConfig}
       bind={(leaf) => boundAction(leaf, s.config as Record<string, unknown>, s.setConfig)}
       draft={s.draftConfig}
+      cancel={s.cancelDraft}
       custom={(p, leaf) => drawsOwn(s.resolved, s.renderers, p, leaf)}
       row={(p) => draw.list(rows, draw.node(p, rows))}
       open={(inner, at) => draw.list(rows, draw.body(inner, at, rows))}
@@ -180,6 +182,7 @@ export function pairedRow<TC extends Record<string, unknown>>(
       shown={s.shown}
       setConfig={s.setConfig}
       draftConfig={s.draftConfig}
+      cancelDraft={s.cancelDraft}
       errors={s.errors}
       layout={rows.layout}
       changed={items.some((path) => s.changed?.has(path) === true)}

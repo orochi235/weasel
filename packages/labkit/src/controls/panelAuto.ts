@@ -1,12 +1,9 @@
-import { isPrefLeaf } from '@weasel-js/prefs';
-import { deepEqual } from '@weasel-js/registry';
 import { useMemo, useRef, useState } from 'react';
 import { AUTO, isAuto } from '../config/auto';
 import { applyConfigWrite, startAutoPathsOf } from '../config/autoConfig';
 import { configLeaves } from '../config/leaves';
-import { configValueAt, schemaNodeAt } from '../config/path';
+import { configValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
-import { autoRowValue } from './rowAuto';
 
 type Write = (path: string, value: unknown) => void;
 type SetAuto = (fn: (prev: ReadonlySet<string>) => ReadonlySet<string>) => void;
@@ -19,12 +16,6 @@ const schemaShape = (resolved: ResolvedConfig): string => {
   const leaves = Array.from(configLeaves(resolved.group), ([path]) => path);
   return `${leaves.sort().join('\n')}\n*${startAutoPathsOf(resolved).sort().join('\n')}`;
 };
-
-/** What the auto row at `path` draws. */
-function drawnAuto(resolved: ResolvedConfig, shown: unknown, path: string): unknown {
-  const node = schemaNodeAt(resolved.group, path);
-  return node && isPrefLeaf(node) ? autoRowValue(node, shown, path) : configValueAt(shown, path);
-}
 
 /**
  * Which rows are unpinned. An owner that tracks the set decides what a dot means; one that does not gets a
@@ -50,17 +41,15 @@ export function usePanelAuto(given: ReadonlySet<string> | undefined, resolved: R
  * The writes a panel's rows make, and what hands a row to its resolver or takes it back. An owner tracking
  * the set hears every edit as a write that pins, and a sentinel in a group's value (a reset) as unpinning that
  * leaf; a panel tracking its own does both here, as `applyConfigWrite` says. A draft pins too, so the row
- * follows the edit, but a draft back to the value the edit began from, as a canceled edit ends, takes the pin
- * back with it.
+ * follows the edit, and `cancelDraft`, run when an edit ends in a cancel, takes the pin back with the value
+ * stored under it.
  */
 export function usePanelWrites(
   { given, auto, setOwnAuto }: ReturnType<typeof usePanelAuto>,
-  resolved: ResolvedConfig,
   config: Record<string, unknown>,
-  shown: Record<string, unknown>,
   writes: { setConfig: Write; draftConfig?: Write },
 ) {
-  const drafted = useRef(new Map<string, { from: unknown; stored: unknown }>());
+  const drafted = useRef(new Map<string, { stored: unknown }>()).current;
   const mark = (path: string, next: boolean): void =>
     setOwnAuto((prev) => {
       if (prev.has(path) === next) return prev;
@@ -85,39 +74,36 @@ export function usePanelWrites(
     };
   const settle = pinning(writes.setConfig);
   const setConfig: Write = (path, value) => {
-    drafted.current.delete(path);
+    drafted.delete(path);
     settle(path, value);
   };
   const draftConfig = writes.draftConfig && draftPinning(writes.draftConfig);
   function draftPinning(write: Write): Write {
     const pin = pinning(write);
     return (path, value) => {
-      const started = drafted.current.get(path);
-      if (started && deepEqual(value, started.from)) {
-        drafted.current.delete(path);
-        mark(path, true);
-        write(path, started.stored);
-        return;
-      }
-      if (!started && auto.has(path))
-        drafted.current.set(path, {
-          from: drawnAuto(resolved, shown, path),
-          stored: configValueAt(config, path),
-        });
+      if (!drafted.has(path) && auto.has(path))
+        drafted.set(path, { stored: configValueAt(config, path) });
       pin(path, value);
     };
   }
+  const cancelDraft = (path: string): void => {
+    const started = drafted.get(path);
+    if (!started || !writes.draftConfig) return;
+    drafted.delete(path);
+    mark(path, true);
+    writes.draftConfig(path, started.stored);
+  };
   const setRowAuto = (path: string, next: boolean, value: unknown): void => {
     if (given) {
       writes.setConfig(path, next ? AUTO : value);
       return;
     }
-    drafted.current.delete(path);
+    drafted.delete(path);
     mark(path, next);
     // Pinning keeps whatever the row was showing, the same value the controlled
     // path writes back.
     if (!next) writes.setConfig(path, value);
   };
   if (given) return { setRowAuto, setConfig: writes.setConfig, draftConfig: writes.draftConfig };
-  return { setRowAuto, setConfig, draftConfig };
+  return { setRowAuto, setConfig, draftConfig, cancelDraft: draftConfig && cancelDraft };
 }

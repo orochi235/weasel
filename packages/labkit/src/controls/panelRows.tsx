@@ -44,6 +44,8 @@ export interface PanelRowsSource<TC extends Record<string, unknown>> {
   shown: TC;
   setConfig: (path: string, value: unknown) => void;
   draftConfig: ((path: string, value: unknown) => void) | undefined;
+  /** Puts back what an edit's drafts at a path wrote over, run when the edit ends in a cancel. */
+  cancelDraft?: (path: string) => void;
   errors: Readonly<Record<string, ReactNode>> | undefined;
   renderers: Record<string, LeafRenderer> | undefined;
   /** The schema the panel's aliases point into, where that is not `resolved`'s. */

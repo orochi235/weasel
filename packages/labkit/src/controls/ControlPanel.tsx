@@ -223,7 +223,7 @@ function PanelBody<TC extends Record<string, unknown>>({
   const autoSet = usePanelAuto(given, resolved);
   const { auto } = autoSet;
   const shown = useShown(resolved, config, auto, reported);
-  const { setRowAuto, ...writes } = usePanelWrites(autoSet, resolved, config, shown, {
+  const { setRowAuto, ...writes } = usePanelWrites(autoSet, config, {
     setConfig,
     draftConfig,
   });
@@ -233,6 +233,7 @@ function PanelBody<TC extends Record<string, unknown>>({
     shown,
     setConfig: writes.setConfig,
     draftConfig: writes.draftConfig,
+    cancelDraft: writes.cancelDraft,
     auto,
     setRowAuto,
     over,

@@ -12,6 +12,7 @@ export interface LiftScope<TC extends Record<string, unknown>> {
   shown: TC;
   setConfig: (path: string, value: unknown) => void;
   draftConfig: ((path: string, value: unknown) => void) | undefined;
+  cancelDraft?: (path: string) => void;
   visible: (path: string) => boolean;
   enabled: (path: string) => boolean;
 }
@@ -23,7 +24,8 @@ export function liftedControl<TC extends Record<string, unknown>>(
   paths: readonly string[],
   scope: LiftScope<TC>,
 ) {
-  const { resolved, renderers, shown, setConfig, draftConfig, visible, enabled } = scope;
+  const { resolved, renderers, shown, setConfig, draftConfig, cancelDraft, visible, enabled } =
+    scope;
   const found = headingLeaf(resolved, heading, paths, renderers);
   if (!found) return { path: undefined, control: undefined };
   const { path, leaf } = found;
@@ -36,6 +38,7 @@ export function liftedControl<TC extends Record<string, unknown>>(
         siblings={siblingsAt(shown, path)}
         write={(value) => setConfig(path, value)}
         draft={draftConfig && ((value) => draftConfig(path, value))}
+        cancel={cancelDraft && (() => cancelDraft(path))}
         name={typeof heading === 'string' ? heading : undefined}
         disabled={!enabled(path)}
         read={(p) => configValueAt(shown, p)}

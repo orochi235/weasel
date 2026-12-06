@@ -77,6 +77,8 @@ export interface LabFieldInput {
   disabled?: boolean;
   /** Where the values an edit passes through go. */
   draft?: (value: unknown) => void;
+  /** Puts back what `draft` wrote, run when the edit ends in a cancel. */
+  cancel?: () => void;
   /** Reads the panel's values, which a number's `minAt` and `maxAt` bound it by. */
   read?: PrefBoundReader;
   /** {@link useLabSettles}. */
@@ -93,7 +95,7 @@ export interface LabFieldInput {
  * which a flat row would write one field of and the panel opens in a dialog.
  */
 export function labField(given: PrefLeaf, input: LabFieldInput): PropertyControlProps | null {
-  const { value, siblings, write, fields, disabled = false, draft, read } = input;
+  const { value, siblings, write, fields, disabled = false, draft, cancel, read } = input;
   const { settles = PARAMS_SETTLES.lab, textWaitMs = 0 } = input;
   // `prefFieldProps` answers for the kinds ui draws that are no built-in of the schema's, the font pickers.
   if (given.kind === 'paint' || given.kind === 'object') return null;
@@ -114,6 +116,7 @@ export function labField(given: PrefLeaf, input: LabFieldInput): PropertyControl
         prefFieldProps(leaf, { ...state, setValue: draft }, 'lab', settles),
         'lab',
         settles,
+        cancel,
       )
     : settled;
 }
@@ -135,6 +138,7 @@ export function BareControl({
   siblings,
   write,
   draft,
+  cancel,
   name = leaf.name,
   disabled,
   read,
@@ -146,6 +150,8 @@ export function BareControl({
   write: (value: unknown) => void;
   /** Where the values an edit passes through go — see {@link labField}. */
   draft?: (value: unknown) => void;
+  /** Puts back what `draft` wrote, run when the edit ends in a cancel. */
+  cancel?: () => void;
   name?: string;
   /** The control takes no input: an `enableIf` on the way to it does not hold. */
   disabled?: boolean;
@@ -153,7 +159,16 @@ export function BareControl({
   read?: PrefBoundReader;
 }) {
   const setting = useLabFieldSetting(leaf);
-  const field = labField(leaf, { ...setting, value, siblings, write, disabled, draft, read });
+  const field = labField(leaf, {
+    ...setting,
+    value,
+    siblings,
+    write,
+    disabled,
+    draft,
+    cancel,
+    read,
+  });
   if (field === null) return null;
   switch (field.kind) {
     case 'number':
