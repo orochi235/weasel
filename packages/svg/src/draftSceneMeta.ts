@@ -43,14 +43,17 @@ export function scenePageOf(n: SvgGroupNode): string | undefined {
 /** Whether `n` has an effect, so it is kept with nothing under it: an effect that shows nothing. */
 export const holdsEffect = (n: SvgGroupNode): boolean => effectOf(sceneMetaOf(n)) !== null;
 
-/** Each effect's sources as the ids of the leaf drafts they name, or `null` when the file holds a source as
- *  no leaf. */
+/** Each effect's sources as the ids of the drafts they name, a leaf or another effect's group, or `null` when the
+ *  file holds a source as neither. */
 export function linkEffectSources<TData>(drafts: readonly SvgSceneDraft<TData>[]): void {
-  const leafOf = new Map<string, string>();
-  for (const d of drafts) if (d.kind === 'mark' && d.source !== undefined && !leafOf.has(d.source)) leafOf.set(d.source, d.id);
+  const draftOf = new Map<string, string>();
+  for (const d of drafts) {
+    const named = d.kind === 'mark' || d.effect !== undefined;
+    if (named && d.source !== undefined && !draftOf.has(d.source)) draftOf.set(d.source, d.id);
+  }
   for (const d of drafts) {
     if (d.kind !== 'group' || !d.effect?.sources) continue;
-    const ids = d.effect.sources.map((s) => leafOf.get(s));
+    const ids = d.effect.sources.map((s) => draftOf.get(s));
     d.effect = { effect: d.effect.effect, sources: ids.every((id) => id !== undefined) ? ids as string[] : null };
   }
 }

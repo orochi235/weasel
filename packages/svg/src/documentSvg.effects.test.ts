@@ -91,4 +91,14 @@ describe('a path effect\'s sources on reopen', () => {
     const group = contentOf(back).find((n) => n!.kind === 'group')!;
     expect(back.childrenOf(group.id)).toHaveLength(1);
   });
+
+  it('reopens live over another live effect', async () => {
+    const scene = pagedScene(PAGES, [
+      box('a', 0, '#ff0000'), effect('fx', roughen, ['a']), effect('fx2', { kind: 'zigzag', size: 2 }, ['fx']),
+    ]);
+    const back = reopened(await saved(scene));
+    const [first, second] = effectsIn(back);
+    expect(second!.data.pathEffect).toMatchObject({ kind: 'zigzag' });
+    expect(second!.dependsOn).toEqual([first!.id]);
+  });
 });

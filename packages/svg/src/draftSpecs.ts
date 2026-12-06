@@ -34,9 +34,10 @@ export type SvgDraftSpec<TData, TLayer extends string> = AddNodeSpec<TData | Svg
  * its operation as `data.boolean`, and `clip` and `hidden` carried over. Hand each to
  * `scene.add` or `ops.insert` (`@weasel-js/core/ops`), in order.
  *
- * A group written for a live path effect opens as that effect, over the leaves it names, where
- * `pathEffects` can derive it and the drafts hold every source as a leaf; the paths it was written
- * as are left out. Otherwise it opens as a group of those paths, and as nothing when it holds none.
+ * A group written for a live path effect opens as that effect, over the nodes it names, where
+ * `pathEffects` can derive it and each source is a leaf or an effect opened live earlier in the
+ * drafts; the paths it was written as are left out. Otherwise it opens as a group of those paths,
+ * and as nothing when it holds none.
  * A draft's name stays in its data as `label`. A draft's `locked` and `page` need the scene:
  * {@link addSvgDrafts} applies them, and {@link lockedSpecIds} says which specs to lock.
  */
@@ -44,7 +45,8 @@ export function svgDraftSpecs<TData, TLayer extends string>(
   drafts: readonly SvgSceneDraft<TData>[],
   opts: SvgDraftSpecsOptions<TLayer>,
 ): SvgDraftSpec<TData, TLayer>[] {
-  const leaves = new Set(drafts.filter((d) => d.kind === 'mark').map((d) => d.id));
+  // What an effect can read: every leaf, and each effect once it opens live.
+  const readable = new Set(drafts.filter((d) => d.kind === 'mark').map((d) => d.id));
   const parents = new Set(drafts.map((d) => d.parentId));
   const skipped = new Set<string>();
   const specs: SvgDraftSpec<TData, TLayer>[] = [];
@@ -60,8 +62,9 @@ export function svgDraftSpecs<TData, TLayer extends string>(
     };
     if (d.kind === 'group' && d.effect) {
       const sources = d.effect.sources;
-      if (opts.pathEffects && sources?.every((s) => leaves.has(s))) {
+      if (opts.pathEffects && sources?.every((s) => readable.has(s))) {
         skipped.add(d.id);
+        readable.add(d.id);
         const node = pathEffectNode(d.effect.effect, sources as NodeId[], opts.layer, opts.pathEffects);
         const label = d.data.label === undefined ? {} : { label: d.data.label };
         specs.push({ ...node, ...at, data: { ...node.data, ...label } } as unknown as SvgDraftSpec<TData, TLayer>);
