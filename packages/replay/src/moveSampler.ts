@@ -14,6 +14,11 @@ export class MoveSampler {
   reset(profile: RecordingProfile, throttleMs: number): void {
     this.profile = profile;
     this.throttleMs = throttleMs;
+    this.clear();
+  }
+
+  /** Forget every pointer, held or throttled. */
+  clear(): void {
     this.held.clear();
     this.lastMoveT.clear();
   }
@@ -49,7 +54,10 @@ export class MoveSampler {
       this.held.set(pointerId, { press: buttons, last: buttons });
       this.lastMoveT.delete(pointerId);
     }
-    if (type === 'pointerup' || type === 'pointercancel') this.held.delete(pointerId);
+    if (type === 'pointerup' || type === 'pointercancel') {
+      this.held.delete(pointerId);
+      this.lastMoveT.delete(pointerId);
+    }
   }
 
   /** The latest pointer still held. */

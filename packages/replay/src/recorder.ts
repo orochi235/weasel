@@ -121,7 +121,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       if (!unlisten) return { version: 1, startedAt: new Date().toISOString(), viewport: viewportNow(), scene: null, events: [] };
       unlisten();
       unlisten = null;
-      moves.held.clear();
+      moves.clear();
       const out: Recording<TView> = { version: 1, startedAt, profile, viewport, scene, events };
       scene = null;
       events = [];
