@@ -266,3 +266,18 @@ describe('a field the schema beneath holds, under a leaf the panel redeclares', 
     expect(judge({ name: '', children: { stroke: front } }, { name: '', children: { stroke: base } })({ path: 'stroke.dash', is: true }, 'showIf')).toBe(true);
   });
 });
+
+describe('a field of an object leaf holding a scalar it lifts', () => {
+  it('is decoded against the siblings the scalar lifts to', () => {
+    const bold = {
+      kind: 'boolean', name: 'Bold', description: '', default: false,
+      encoding: { read: (s: unknown, sib?: Record<string, unknown>) => s === 'yes' && sib?.inherited === true, write: () => 'no' },
+    } as unknown as PrefLeaf;
+    const style = {
+      kind: 'object', name: 'Style', description: '', default: {}, children: { bold },
+      fromScalar: (v: unknown) => ({ bold: v, inherited: true }),
+    } as unknown as PrefObject;
+    const root: PrefGroup = { name: '', children: { style } };
+    expect(prefJudge(root, prefReader(root, { style: 'yes' }))({ path: 'style.bold', is: true }, 'showIf')).toBe(true);
+  });
+});

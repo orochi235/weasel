@@ -5,8 +5,9 @@
 import { getOwn } from '@weasel-js/registry';
 import type { PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
-import { prefLeavesHolding, prefLeavesHoldingIn, prefSchemaHolding, UNSEEN } from './holding';
-import type { PrefBoolean, PrefEnum, PrefLeaf } from './schema';
+import { prefLeavesHolding, prefLeavesHoldingIn, prefSchemaHolding, UNSEEN, type PrefLeavesFound } from './holding';
+import { prefObjectOf } from './object';
+import type { PrefBoolean, PrefEnum, PrefLeaf, PrefObject } from './schema';
 
 type Siblings = Record<string, unknown> | undefined;
 
@@ -53,7 +54,16 @@ export function shownReaderOver(
     if (found === undefined || found === UNSEEN) return stored;
     const held = found.find((each) => (each.variants ?? []).every((v) => prefVariantField(context(v.at, from), v.tag) === v.key));
     if (held === undefined) return stored;
-    const object = held.within === undefined ? undefined : context(held.within, from);
-    return prefDecodedValue(held.leaf, stored, typeof object === 'object' && object !== null ? (object as Siblings) : undefined);
+    if (held.within === undefined) return prefDecodedValue(held.leaf, stored);
+    const leaves = from === 'item' ? item && prefLeavesHoldingIn(item, held.within) : prefLeavesHolding(holder, held.within);
+    return prefDecodedValue(held.leaf, stored, siblingsOf(context(held.within, from), leaves));
   };
+}
+
+/** The object `held`, the value of the leaf among `leaves` a field sits in, reads as: a scalar lifted as the field's
+ *  own read lifts it, so the field and its siblings come from one object. */
+function siblingsOf(held: unknown, leaves: PrefLeavesFound): Siblings {
+  if (typeof held === 'object' && held !== null) return held as Siblings;
+  const object = Array.isArray(leaves) ? leaves.find(({ leaf }) => leaf.kind === 'object') : undefined;
+  return object === undefined || held === undefined ? undefined : prefObjectOf(object.leaf as PrefObject, held);
 }
