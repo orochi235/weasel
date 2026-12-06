@@ -70,7 +70,10 @@ export function servedFiles() {
     /** Stamps module `key` of `file`; `url` is how a request names it, for a module the client is served. */
     stamp(file: string, key: string, mtime: number, url?: string) {
       let modules = stamps.get(file);
-      if (!modules) stamps.set(file, (modules = new Map()));
+      if (!modules) {
+        modules = new Map();
+        stamps.set(file, modules);
+      }
       modules.set(key, mtime);
       if (url !== undefined) fileOfUrl.set(url, file);
     },

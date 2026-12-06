@@ -39,7 +39,7 @@ export function recoveryIn(plugins: readonly Plugin[]): Plugin<WatchRecoveryApi>
 function startRecovery(server: ViteDevServer, quietMs: number) {
   const read = pendingReads();
   const served = servedFiles();
-  const cacheDir = normalizePath(server.config.cacheDir) + '/';
+  const cacheDir = `${normalizePath(server.config.cacheDir)}/`;
   /** Request URLs that name no module, so a later request skips looking them up again. */
   const unnamed = new Set<string>();
   let lastEvent = 0;
@@ -181,14 +181,15 @@ export function watchRecovery({ quietMs = QUIET_MS }: WatchRecoveryOptions = {})
       order: 'pre',
       handler(_code, id) {
         const recovery = recoveries.get(this.environment);
+        if (!recovery) return;
         const key = keyOf(this.environment.name, id);
-        const mtime = recovery?.read.take(key);
+        const mtime = recovery.read.take(key);
         if (mtime === undefined || this.environment.mode !== 'dev') return;
         const mod = this.environment.moduleGraph.getModuleById(id);
         if (!mod?.file) return;
         // Only the client's modules are asked for by URL; the rest are found by the quiet check.
         const url = this.environment.name === 'client' && mod.url ? withoutQuery(mod.url) : undefined;
-        recovery!.served.stamp(mod.file, key, mtime, url);
+        recovery.served.stamp(mod.file, key, mtime, url);
       },
     },
     buildEnd() {

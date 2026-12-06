@@ -279,7 +279,11 @@ describe('watchRecovery stamps', () => {
     const environments = { client: environment('client'), ssr: environment('ssr') };
     hook(plugin.configureServer).call(undefined, {
       watcher: { on() {}, emit() {} },
-      middlewares: { use: (fn: Hook) => void (middleware = fn) },
+      middlewares: {
+        use: (fn: Hook) => {
+          middleware = fn;
+        },
+      },
       config: { base: '/', root, logger: { warn: (msg: string) => void warnings.push(msg) }, plugins: [plugin], server: { watch: {} }, cacheDir: join(root, '.cache') },
       environments,
     });
