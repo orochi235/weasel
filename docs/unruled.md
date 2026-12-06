@@ -4799,3 +4799,10 @@ Calls the lanes made without a ruling:
 - 2026-12-05 (the fixer's call): a gantt task's name that fits neither inside its bar nor beside it on either side is
   drawn right-aligned to the timeline's right edge, over its bar, where it used to hang left of the bar into the section
   names or off the chart. A name wider than the whole timeline starts at its left edge and runs past its right.
+
+## Audit scour fix 234 (2026-12-05): ui's Timeline
+
+- 2026-12-05 (the fixer's call): under right-to-left, a `Timeline` graph lane draws its value labels inside the plot,
+  along its left edge, since the plot only hangs outside labels off its physical left and that edge meets the lanes'
+  scrollport there, not the label column. Teaching the plot to hang them off its right edge, into the column the lane
+  reserves, was the alternative; it needs a new placement on `Plot2D`'s ticks.
