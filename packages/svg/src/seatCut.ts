@@ -3,8 +3,7 @@
  * with an inset, and SVG, which draws a marker on the path's end, is handed the line cut back.
  */
 import { markerInset, type Path } from '@weasel-js/core';
-import { splitByClosure, splitSubpaths } from '@weasel-js/geom';
-import { extractPolylines } from '@weasel-js/geom/tessellate';
+import { pathLengthTable, pointAtLength, splitByClosure, splitSubpaths } from '@weasel-js/geom';
 import { trimPathEnds } from '@weasel-js/stroke';
 import { seats } from './markerDefs';
 import { writesOutline } from './strokeOutlineSvg';
@@ -20,20 +19,12 @@ export interface SeatCut {
   endShaft?: number;
 }
 
-/** The outward directions `path`'s one run leaves along at its ends, as the kit's flattening reads them. */
+/** The outward directions `path`'s one run leaves along at its ends. */
 function shaftEnds(path: Path): { startShaft: number; endShaft: number } | null {
-  const pts = extractPolylines(path)[0]?.points;
-  if (!pts || pts.length < 4) return null;
-  const n = pts.length / 2;
-  const away = (i: number, step: 1 | -1): number | null => {
-    for (let j = i + step; j >= 0 && j < n; j += step) {
-      const dx = pts[i * 2]! - pts[j * 2]!, dy = pts[i * 2 + 1]! - pts[j * 2 + 1]!;
-      if (Math.hypot(dx, dy) > 1e-9) return Math.atan2(dy, dx);
-    }
-    return null;
-  };
-  const startShaft = away(0, 1), endShaft = away(n - 1, -1);
-  return startShaft === null || endShaft === null ? null : { startShaft, endShaft };
+  const table = pathLengthTable(path);
+  const first = pointAtLength(table, 0).tangent, last = pointAtLength(table, table.total).tangent;
+  if ((first[0] === 0 && first[1] === 0) || (last[0] === 0 && last[1] === 0)) return null;
+  return { startShaft: Math.atan2(-first[1], -first[0]), endShaft: Math.atan2(last[1], last[0]) };
 }
 
 /** How far the line stops short of a start or end head that seats. */
