@@ -428,6 +428,24 @@ describe('createInputRecorder', () => {
     expect(out.events[1]).toMatchObject({ pointerId: 1, pointerType: 'mouse', buttons: 0, target: 'canvas' });
   });
 
+  it('records the release of a held press outside a surface that did not capture it, once', () => {
+    const surface = document.body.appendChild(document.createElement('div'));
+    const outside = document.body.appendChild(document.createElement('div'));
+    const rec = createInputRecorder({ canvas: () => surface, surface: () => surface });
+    rec.start({ profile: 'full', throttleMs: 0 });
+    const ptr = { bubbles: true, pointerId: 1, pointerType: 'mouse' };
+    surface.dispatchEvent(new PointerEvent('pointerdown', { ...ptr, buttons: 1 }));
+    outside.dispatchEvent(new PointerEvent('pointerup', ptr));
+    surface.dispatchEvent(new PointerEvent('pointermove', ptr));
+    surface.dispatchEvent(new PointerEvent('pointerdown', { ...ptr, buttons: 1 }));
+    surface.dispatchEvent(new PointerEvent('pointerup', ptr));
+    outside.dispatchEvent(new PointerEvent('pointerup', { ...ptr, pointerId: 9 }));
+    const out = rec.stop();
+    expect(out.events.map((e) => e.type)).toEqual(['pointerdown', 'pointerup', 'pointermove', 'pointerdown', 'pointerup']);
+    expect(out.events[1].target).toBe('other');
+    expect(out.events[2].buttons).toBeUndefined();
+  });
+
   it('leaves out keys a focused control or an open menu owns, which the canvas never heard', () => {
     const button = document.createElement('button');
     const menu = document.createElement('div');

@@ -4,8 +4,8 @@
  *  Listeners are only attached between `start()` and `stop()`. It records input events, not scene edits.
  */
 import { focusedControlOwnsKey, isEditableTarget, isElement, isNode } from '@weasel-js/gestures';
-import { keyRecordOf, moveRecordOf, pressRecordOf, wheelRecordOf, type Target } from './eventRecords';
-import { MoveSampler } from './moveSampler';
+import { keyRecordOf, wheelRecordOf, type Target } from './eventRecords';
+import { PointerLog } from './pointerLog';
 import type { InputRecorder, RecordedEvent, Recording, RecordingBaseline, RecordingProfile } from './recording';
 
 export {
@@ -15,6 +15,7 @@ export {
 
 const POINTER_TYPES = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'] as const;
 const KEY_TYPES = ['keydown', 'keyup'] as const;
+const RELEASE_TYPES = ['pointerup', 'pointercancel'] as const;
 
 /** Whether `e` belongs to what it was typed on rather than to the page, by the rules the gesture
  *  dispatcher uses to ignore it: a text field, a menu, or a control the key activates. */
@@ -70,7 +71,6 @@ export function createInputRecorder<TView = unknown>(opts: {
   let startedAt = '';
   let profile: RecordingProfile = 'gesture-only';
   let viewport = { width: 0, height: 0 };
-  const moves = new MoveSampler();
   /** The document of the surface recorded, which may be a frame's. */
   let doc: Document = document;
 
@@ -82,32 +82,17 @@ export function createInputRecorder<TView = unknown>(opts: {
   };
   const now = (): number => clock() - startTime;
 
+  const pointers = new PointerLog((rec) => events.push(rec));
   const handlePointer = (type: RecordedEvent['type']) => (e: Event): void => {
     const pe = e as PointerEvent;
-    if (type === 'pointermove') {
-      const t = now();
-      const changed = moves.changesButtons(pe.pointerId, t, pe.buttons);
-      if (!changed && !moves.keeps(pe.pointerId, t)) return;
-      const chord = changed || moves.differsFromPress(pe.pointerId, pe.buttons);
-      events.push(moveRecordOf(pe, t, classifyTarget(pe.target), { latest: moves.latest(), held: moves.held.has(pe.pointerId), chord }));
-      return;
-    }
-    recordPress(pressRecordOf(type, pe, now(), classifyTarget(pe.target)));
+    if (type === 'pointermove') pointers.move(pe, now(), classifyTarget(pe.target));
+    else pointers.press(type, pe, now(), classifyTarget(pe.target));
   };
-  /** The recorded press of each pointer still held. */
-  const presses = new Map<number, RecordedEvent>();
-  const recordPress = (rec: RecordedEvent): void => {
-    const id = rec.pointerId ?? 1;
-    moves.track(rec.type, id, rec.buttons ?? 0);
-    if (rec.type === 'pointerdown') presses.set(id, rec);
-    else presses.delete(id);
-    events.push(rec);
+  const handleRelease = (type: 'pointerup' | 'pointercancel') => (e: Event): void => {
+    pointers.release(type, e as PointerEvent, now(), classifyTarget(e.target));
   };
-  // As a live drag cancels when its window loses focus, so replay ends the gesture there rather than at a later release.
   const handleBlur = (e: Event): void => {
-    if (e.target !== doc.defaultView) return;
-    const t = now();
-    for (const press of [...presses.values()]) recordPress({ ...press, type: 'pointercancel', t, buttons: 0 });
+    if (e.target === doc.defaultView) pointers.cancelAll(now());
   };
   const handleWheel = (e: Event): void => {
     events.push(wheelRecordOf(e as WheelEvent, now(), classifyTarget(e.target)));
@@ -123,7 +108,6 @@ export function createInputRecorder<TView = unknown>(opts: {
     events.push(keyRecordOf(type, ke, now(), classifyTarget(ke.target)));
   };
 
-
   return {
     isRecording() {
       return unlisten !== null;
@@ -132,7 +116,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       if (unlisten) return;
       events = [];
       profile = startOpts?.profile ?? 'gesture-only';
-      moves.reset(profile, startOpts?.throttleMs ?? 16);
+      pointers.reset(profile, startOpts?.throttleMs ?? 16);
       startedAt = new Date().toISOString();
       viewport = viewportNow();
       scene = startOpts?.snapshotScene?.() ?? null;
@@ -142,6 +126,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       unlisten = listen([
         ...POINTER_TYPES.map((type) => ({ on: surface, type, fn: handlePointer(type) })),
         { on: surface, type: 'wheel', fn: handleWheel },
+        ...(surface === doc ? [] : RELEASE_TYPES.map((type) => ({ on: doc, type, fn: handleRelease(type) }))),
         ...KEY_TYPES.map((type) => ({ on: doc.defaultView ?? doc, type, fn: handleKey(type) })),
         ...(doc.defaultView ? [{ on: doc.defaultView, type: 'blur' as const, fn: handleBlur }] : []),
       ]);
@@ -150,9 +135,8 @@ export function createInputRecorder<TView = unknown>(opts: {
       if (!unlisten) return { version: 1, startedAt: new Date().toISOString(), viewport: viewportNow(), scene: null, events: [] };
       unlisten();
       unlisten = null;
-      moves.clear();
+      pointers.clear();
       keysDown.clear();
-      presses.clear();
       const out: Recording<TView> = { version: 1, startedAt, profile, viewport, scene, events };
       scene = null;
       events = [];
