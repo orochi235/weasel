@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
-import { modHeld } from '@weasel-js/gestures';
+import { isContextPress, modHeld } from '@weasel-js/gestures';
 import { prefersReducedMotion } from '@weasel-js/react';
 import { dropSlot, isDropPath } from './drop';
 import { hiddenAttrs, marksHidden } from './hidden';
@@ -229,7 +229,8 @@ export function useSelectedRow(
     letGo.current = release;
     doc.addEventListener('pointerup', release, true);
     doc.addEventListener('pointercancel', release, true);
-    if (path === null) return;
+    // Only the primary button picks: a secondary press opens a context menu on the selection as it stands.
+    if (path === null || e.button !== 0 || isContextPress(e)) return;
     // With Alt as well the press is the start of an alias drag, not a toggle.
     if (modHeld(e) && !e.altKey) report(path, true);
     else if (e.shiftKey && !e.altKey) report(path, false, drawnRange(ref.current, selected[0], path));

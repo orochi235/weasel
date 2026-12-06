@@ -130,4 +130,14 @@ describe('a press', () => {
       remove.mockRestore();
     }
   });
+
+  it('with a button other than the primary one, modified or not, leaves the selection alone, and so does the focus it gives', () => {
+    const onSelect = vi.fn();
+    render(<PrefsForm schema={FLAT} onChange={() => {}} selected={['a', 'b']} onSelect={onSelect} />);
+    fireEvent.pointerDown(screen.getByText('A'), { button: 2, metaKey: true, ctrlKey: true });
+    fireEvent.pointerDown(screen.getByText('C'), { button: 2, shiftKey: true });
+    fireEvent.pointerDown(screen.getByText('C'), { button: 2 });
+    fireEvent.focus(screen.getByRole('checkbox', { name: 'C' }));
+    expect(onSelect).not.toHaveBeenCalled();
+  });
 });
