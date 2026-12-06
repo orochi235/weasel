@@ -153,13 +153,16 @@ function jsonAttr(el: Element, name: string, fits: (v: unknown) => boolean): str
   }
 }
 
+/** Elements a browser draws in italics by default. */
+const ITALIC_TAGS: ReadonlySet<string> = new Set(['ADDRESS', 'CITE', 'DFN', 'EM', 'I', 'VAR']);
+
 /** The emphasis `el`'s tag gives it, over `next`. */
 function readTag(tag: string, next: StyleState): void {
   if (tag === 'B' || tag === 'STRONG') {
     next.bold = true;
     next.fontWeight = undefined;
   }
-  if (tag === 'I' || tag === 'EM') next.italic = true;
+  if (ITALIC_TAGS.has(tag)) next.italic = true;
   // `runsToDom` never emits these, but a browser contenteditable can: Cmd+U
   // runs the native `underline` command, which produces `<u>` in Chrome.
   if (tag === 'U') next.underline = true;
