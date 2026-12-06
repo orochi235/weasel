@@ -56,9 +56,23 @@ export function useScaleEdits(a: ScaleEditArgs) {
     touched: new Set(),
     refit: false,
   });
+  // Each named step as the gesture found it: its override dropped, or its own put back.
+  const restore = (was: Gesture, names: Iterable<string>) => {
+    for (const name of names) {
+      const entry = was.steps.get(name)?.entry;
+      if (entry) onChange(name, entry.overridden ? entry.value : null);
+    }
+  };
+  // A consumer regenerates a refit scale's steps as overrides, so the rule put back puts back their own state too.
+  const restoreRule = (was: Gesture) => {
+    if (!was.generator) return;
+    onScaleChange?.(group, was.generator);
+    restore(was, was.generator.tokens);
+  };
   const commit = (next: StepThumb[]) => {
     const was = (pressed.current ??= begin());
     let fitted = was.generated ? factors : null;
+    const startFactors = was.generator?.rule.kind === 'factors' ? was.generator.rule.factors : null;
     for (const thumb of next) {
       // A thumb the gesture has not moved comes back as it was at the press, though the host may have moved or
       // reordered its step since; and its amount may not survive `round`.
@@ -68,13 +82,16 @@ export function useScaleEdits(a: ScaleEditArgs) {
       const i = tokens.findIndex((t) => t.name === thumb.token);
       const amount = round(2 ** thumb.value);
       if (i < 0 || amount === amounts[i] || amount <= 0) continue;
+      const home = thumb.value === from.thumb || amount === from.amount;
       const at = generator ? generator.tokens.indexOf(thumb.token) : -1;
-      const factor = generator && generator.base > 0 ? roundFit(amount / generator.base) : 0;
+      // Back at its start, a step takes back its own factor, which may hold more places than a refit keeps.
+      const own = home ? startFactors?.[at] : undefined;
+      const factor = generator && generator.base > 0 ? (own ?? roundFit(amount / generator.base)) : 0;
       // A factor reaches the dragged amount only from a positive base, only for a step it has an entry for, and only
       // when it does not round away to nothing.
       if (fitted && factor > 0 && at >= 0 && at < fitted.length) {
         fitted = fitted.map((f, j) => (j === at ? factor : f));
-      } else if (thumb.value === from.thumb || amount === from.amount) {
+      } else if (home) {
         // Back where it began: the step it wrote goes back to what it was, override or none.
         if (was.touched.delete(thumb.token)) onChange(thumb.token, from.entry.overridden ? from.entry.value : null);
       } else {
@@ -84,15 +101,17 @@ export function useScaleEdits(a: ScaleEditArgs) {
     }
     if (fitted !== factors && fitted && generator) {
       was.refit = true;
-      onScaleChange?.(group, { ...generator, rule: { kind: 'factors', factors: fitted } });
+      const back = startFactors?.length === fitted.length && fitted.every((f, j) => f === startFactors[j]);
+      if (back) restoreRule(was);
+      else onScaleChange?.(group, { ...generator, rule: { kind: 'factors', factors: fitted } });
     }
   };
   const cancel = () => {
     const was = pressed.current;
     pressed.current = null;
     if (!was) return;
-    for (const [name, { entry }] of was.steps) if (was.touched.has(name)) onChange(name, entry.overridden ? entry.value : null);
-    if (was.refit && was.generator) onScaleChange?.(group, was.generator);
+    restore(was, was.touched);
+    if (was.refit) restoreRule(was);
   };
   return {
     /** Start a gesture from the steps as they stand. */

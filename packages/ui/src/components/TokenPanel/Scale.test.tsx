@@ -140,6 +140,44 @@ describe('Scale slider on a generated scale', () => {
     expect(onChange.mock.calls).toEqual([['--f-2', '19px']]);
   });
 
+  it('leaves no step overridden when Escape cancels a factor drag of a stock scale', () => {
+    const names = stock.tokens;
+    function Forge() {
+      const [over, setOver] = useState<Record<string, string>>({});
+      const factors = stock.rule.kind === 'factors' ? stock.rule.factors : [];
+      const tokens = names.map((name, i) => ({
+        name,
+        type: 'dimension',
+        group: 'f',
+        value: over[name] ?? `${stock.base * factors[i]!}px`,
+        overridden: name in over,
+      }));
+      return (
+        <TokenPanel
+          tokens={tokens}
+          scales={{ f: stock }}
+          onChange={(name, value) =>
+            setOver(({ [name]: _, ...rest }) => (value === null ? rest : { ...rest, [name]: value }))
+          }
+          onScaleChange={(_, next) => {
+            if (next.rule.kind !== 'factors') return;
+            const { base, rule } = next;
+            setOver((was) => ({ ...was, ...Object.fromEntries(names.map((n, i) => [n, `${base * rule.factors[i]!}px`])) }));
+          }}
+        />
+      );
+    }
+    renderWithIcons(<Forge />);
+    const at = rail(slider('f', '--f-1'), 10 / 1.5, 18 * 1.5);
+    fireEvent.pointerDown(slider('f', '--f-1'), { ...at(12), button: 0 });
+    fireEvent.pointerMove(document, at(14));
+    expect(screen.getAllByRole('button', { name: /^Reset --f-/ })).toHaveLength(3);
+    fireEvent.keyDown(slider('f', '--f-1'), { key: 'Escape' });
+    fireEvent.pointerUp(document, at(14));
+    expect(screen.queryAllByRole('button', { name: /^Reset --f-/ })).toHaveLength(0);
+    expect(slider('f', '--f-1')).toHaveAttribute('aria-valuetext', '12px');
+  });
+
   it('refits its rule from what a step left out of the list would be, not the base', () => {
     const onScaleChange = vi.fn();
     renderWithIcons(<TokenPanel tokens={px('f', [12]).map((t) => ({ ...t, name: '--f-1' }))} onChange={() => {}} scales={{ f: stock }} onScaleChange={onScaleChange} />);
