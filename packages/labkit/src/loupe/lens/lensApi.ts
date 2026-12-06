@@ -285,6 +285,7 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
       watch();
       hold(lensId);
     },
+    heldPose: (lensId) => holds.get(lensId)?.set ?? null,
     unfollow: release,
     sourceAvailable: (kind: LensSourceKind) => sourceStatus(refs.sources.current[kind]),
     readoutAvailable: (readout: LensReadout) =>

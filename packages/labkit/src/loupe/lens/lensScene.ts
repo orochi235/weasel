@@ -218,12 +218,16 @@ export function aimAt<C>(
   return pose === null ? null : { id, pose };
 }
 
-/** Commits the pose a hold puts `nodeId` at as one transform, so the node stays there once the hold is dropped. */
-export function keepHeldOps<C>(scene: LensScene<C>, nodeId: string, label: string): Op[] {
-  const node = scene.get(nodeId as never);
-  const held = scene.overrides.read(nodeId as never)?.pose;
+/** Commits `held`, the pose a hold puts a node at, as one transform, so the node stays there once the hold is
+ *  dropped. Nothing when `held` is null or its node is gone. */
+export function keepHeldOps<C>(
+  scene: LensScene<C>,
+  held: { id: string; pose: RectPose } | null,
+  label: string,
+): Op[] {
+  const node = held && scene.get(held.id as never);
   return node && held
-    ? [coreOps.setPose({ id: node.id, from: node.pose, to: { ...held }, label })]
+    ? [coreOps.setPose({ id: node.id, from: node.pose, to: { ...held.pose }, label })]
     : [];
 }
 

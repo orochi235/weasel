@@ -336,7 +336,7 @@ describe('a Follow reticle zoomed while its pointer rests', () => {
     act(() =>
       api.apply([
         ...setAimOps(scene, lensId, 'pinned'),
-        ...keepHeldOps(scene, `${lensId}:reticle`, 'pin'),
+        ...keepHeldOps(scene, api.heldPose(lensId), 'pin'),
       ]),
     );
     expect(scene.get(asNodeId(`${lensId}:reticle`))?.pose).toEqual(want);

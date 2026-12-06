@@ -316,6 +316,41 @@ describe('lens actions', () => {
     expect(api.scene.history.undoDepth()).toBe(steps);
   });
 
+  it("commits none of another writer's preview when the quick key is let go", () => {
+    press(LENS_ACTION_IDS.quick)();
+    const lensId = api.current()!;
+    const bodyId = `${lensId}:body` as never;
+    const stored = api.scene.get(bodyId)!.pose;
+    const drag = api.scene.overrides.hold();
+    drag.set([[bodyId, { ...stored, x: stored.x + 50 }]]);
+    const release = press(LENS_ACTION_IDS.quick);
+    vi.advanceTimersByTime(QUICK_TAP_MS);
+    release();
+    drag.drop();
+    expect(api.scene.get(bodyId)!.pose).toEqual(stored);
+  });
+
+  it("pins a Follow lens without committing another writer's pose on its reticle", () => {
+    trigger(LENS_ACTION_IDS.add);
+    trigger(LENS_ACTION_IDS.follow);
+    const reticleId = 'l0:reticle' as never;
+    const stored = api.scene.get(reticleId)!.pose;
+    const other = api.scene.overrides.hold();
+    other.set([[reticleId, { ...stored, x: stored.x + 50 }]]);
+    trigger(LENS_ACTION_IDS.pinned);
+    other.drop();
+    expect(api.scene.get(reticleId)!.pose).toEqual(stored);
+  });
+
+  it('pins a Follow lens where it follows the pointer', () => {
+    trigger(LENS_ACTION_IDS.add);
+    trigger(LENS_ACTION_IDS.follow);
+    trigger(LENS_ACTION_IDS.followMove, { clientX: 400, clientY: 250 });
+    trigger(LENS_ACTION_IDS.pinned);
+    expect(api.scene.overrides.read('l0:reticle' as never)).toBeUndefined();
+    expect(centerOf('l0:reticle')).toEqual({ x: 400, y: 250 });
+  });
+
   it('picks the open quick lens up on a long press instead of closing it', () => {
     press(LENS_ACTION_IDS.quick)();
     const lensId = api.current()!;

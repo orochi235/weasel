@@ -15,6 +15,7 @@ import {
   key,
   type NodeId,
   type Op,
+  type RectPose,
 } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
 import { LOUPE_FACTOR_MAX, LOUPE_FACTOR_MIN, LOUPE_FACTOR_STOPS } from '@weasel-js/loupe';
@@ -55,6 +56,10 @@ export interface LensActionApi<C> {
   /** Moves a lens, the current one unless named, to the client point through `scene.overrides.hold()`: its reticle,
    *  or under Glass its body. */
   follow(client: LoupePoint, lensId?: string): void;
+  /** The pose `follow` holds the lens at, and on which node; null while it holds none. What the quick key's release
+   *  and Pinned commit, so another writer's preview is never written to history. Absent, they commit the folded
+   *  override on the lens's aimed node. */
+  heldPose?(lensId: string): { id: string; pose: RectPose } | null;
   /** Lets go of the lens's reticle that `follow` holds, leaving any other writer's override on it and every other
    *  lens's hold. */
   unfollow(lensId: string): void;
@@ -196,12 +201,24 @@ function settingActions<C>(api: LensActionApi<C>, comparisons: { opposite: () =>
   ];
 }
 
+/** The pose `api`'s own hold puts a lens at (see {@link LensActionApi.heldPose}). */
+function heldPoseOf<C>(
+  api: LensActionApi<C>,
+  lensId: string,
+): { id: string; pose: RectPose } | null {
+  if (api.heldPose) return api.heldPose(lensId);
+  const id = aimedNodeOf(api.scene, lensId);
+  const pose = id === null ? undefined : api.scene.overrides.read(id as never)?.pose;
+  return id === null || pose === undefined ? null : { id, pose };
+}
+
 /** Commits a Follow reticle's held pose as one step with the switch to Pinned. */
-function pinOps<C>(scene: LensScene<C>, lensId: string, from: LensSettings<C>): Op[] {
+function pinOps<C>(api: LensActionApi<C>, lensId: string, from: LensSettings<C>): Op[] {
+  const { scene } = api;
+  const held = from.aim === 'follow' ? heldPoseOf(api, lensId) : null;
   const ops = setAimOps(scene, lensId, 'pinned');
-  const reticleId = lensIdsOf(scene, `${lensId}:body`)?.reticle;
-  if (from.aim === 'follow' && reticleId !== undefined)
-    ops.push(...keepHeldOps(scene, reticleId, 'set lens aim'));
+  if (held?.id === lensIdsOf(scene, `${lensId}:body`)?.reticle)
+    ops.push(...keepHeldOps(scene, held, 'set lens aim'));
   return ops;
 }
 
@@ -249,7 +266,7 @@ function aimActions<C>(api: LensActionApi<C>): Action[] {
     LENS_ACTION_IDS.pinned,
     'Aim: pinned',
     (lensId, s) => {
-      api.apply(pinOps(scene, lensId, s));
+      api.apply(pinOps(api, lensId, s));
       // After the write lands, or the scene answers with the old pose in between.
       if (s.aim === 'follow') api.unfollow(lensId);
     },
@@ -345,8 +362,8 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
               return;
             }
             // Where the pointer carried it, and the reticle with it under Glass.
-            const aimed = reason === 'commit' ? aimedNodeOf(scene, lensId) : null;
-            if (aimed !== null) api.apply(keepHeldOps(scene, aimed, 'move quick lens'));
+            const held = reason === 'commit' ? heldPoseOf(api, lensId) : null;
+            api.apply(keepHeldOps(scene, held, 'move quick lens'));
             api.unfollow(lensId);
           },
         };
