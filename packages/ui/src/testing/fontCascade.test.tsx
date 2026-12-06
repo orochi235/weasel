@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { caseStrays, exportedComponents, type Kit, settle, staleUnmounted } from './fontCascade';
 
@@ -50,5 +51,20 @@ describe('caseStrays', () => {
     await expect(caseStrays(Broken, { kit: noKit, mounted: new Set() })).rejects.toThrow('broken story');
     quiet.mockRestore();
     expect(document.querySelector('[data-font-probe]')).toBeNull();
+  });
+
+  it('judges what a kit component portals into a container already in the page', async () => {
+    const overlay = document.body.appendChild(document.createElement('div'));
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent = ".wrong { font-family: 'Wrong Face'; }";
+    const Popover = () => createPortal(<span className="wrong">menu</span>, overlay);
+    const kit: Kit = { types: new Set([Popover]), names: new Set(['Popover']) };
+    try {
+      const found = await caseStrays(() => <Popover />, { kit, mounted: new Set() });
+      expect(found).toEqual([expect.stringContaining('Wrong Face')]);
+    } finally {
+      overlay.remove();
+      sheet.remove();
+    }
   });
 });
