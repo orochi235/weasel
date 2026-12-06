@@ -72,14 +72,22 @@ function csf(meta: Csf, spec: Csf, exportName: string): ComponentType {
   return inner;
 }
 
-/** A native story on its config's defaults, holding its state as a trial would. */
+/** `config` with the value at `path` replaced, as a trial's `setConfig` writes one by dotted path. */
+function withValueAt(config: unknown, [key, ...rest]: string[], value: unknown): Ctx {
+  const out: Ctx = isPlainObject(config) ? { ...config } : {};
+  setOwn(out, key!, rest.length ? withValueAt(getOwn(out, key!), rest, value) : value);
+  return out;
+}
+
+/** A native story on its config's defaults, holding its config and state as a trial would. */
 function native(meta: { title?: string; decorators?: NativeDecorator[] }, spec: Native, exportName: string): ComponentType {
   const name = spec.name || storyName(exportName);
   const title = meta.title ?? '';
   return function Trial() {
-    const [config] = useState(() => spec.config?.defaults() ?? {});
+    const [config, setWhole] = useState(() => spec.config?.defaults() ?? {});
     const [state, setState] = useState(() => spec.initialState?.(config) ?? null);
-    const ctx = { config, setConfig: () => {}, state, setState, globals: {}, title, name };
+    const setConfig = (path: string, value: unknown) => setWhole((prev) => withValueAt(prev, path.split('.'), value));
+    const ctx = { config, setConfig, state, setState, globals: {}, title, name };
     let inner: () => ReactNode = () => spec.render(ctx);
     for (const decorate of [...(spec.decorators ?? []), ...(meta.decorators ?? [])]) {
       const wrapped = inner;

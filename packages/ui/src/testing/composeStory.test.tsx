@@ -1,5 +1,5 @@
 import { createElement, type ComponentType, type ReactNode } from 'react';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { storiesOf } from './composeStory';
 
@@ -30,6 +30,29 @@ describe('storiesOf', () => {
     render(createElement(story));
     expect(seen).toHaveLength(2);
     expect(seen[0]).not.toBe(seen[1]);
+  });
+
+  it("lets a native story's controls write its config, by dotted path", () => {
+    const mod = {
+      default: { [NATIVE]: 'meta' },
+      Track: {
+        [NATIVE]: 'story',
+        config: { defaults: () => ({ direction: 'up', track: { stations: 2 } }) },
+        render: ({ config, setConfig }: Ctx) => {
+          const c = config as { direction: string; track: { stations: number } };
+          const write = setConfig as (path: string, value: unknown) => void;
+          return createElement(
+            'button',
+            { type: 'button', onClick: () => (write('direction', 'down'), write('track.stations', 5)) },
+            `${c.direction} ${c.track.stations}`,
+          );
+        },
+      },
+    };
+    const [[, story]] = storiesOf(mod);
+    const view = render(createElement(story));
+    fireEvent.click(view.getByRole('button'));
+    expect(view.getByRole('button').textContent).toBe('down 5');
   });
 
   it('skips what a CSF meta excludes, and keeps only what it includes', () => {
