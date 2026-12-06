@@ -266,4 +266,17 @@ describe('recording session hosts and attachments', () => {
     expect(t.host.restore).not.toHaveBeenCalled();
     expect(t.session.playing).toBe(false);
   });
+
+  it("leaves a newer attachment alone when an older one's teardown runs", async () => {
+    const t = setup();
+    const other = document.body.appendChild(document.createElement('canvas'));
+    t.session.attach(() => other);
+    await t.session.toggle();
+    t.detach();
+    expect(t.session.recording).toBe(true);
+    other.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await t.session.toggle();
+    const rec = await deserializeRecording(t.saved[0].blob);
+    expect(rec.events.map((e) => e.type)).toEqual(['pointerdown']);
+  });
 });

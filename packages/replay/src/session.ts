@@ -31,7 +31,8 @@ export interface RecordingSessionOptions {
 /** Records input on an attached element into a file, and replays a picked file over it. */
 export interface RecordingSession {
   /** Bind to the element whose input is recorded and replayed. Returns the
-   *  teardown, which drops a recording in flight and stops a replay. */
+   *  teardown, which drops a recording in flight and stops a replay; once a later
+   *  `attach` has replaced this one, it does nothing. */
   attach(surface: () => Element | null): () => void;
   /** The key that starts and stops a recording, when the session has one. */
   readonly recordKey?: string;
@@ -66,9 +67,11 @@ export function createRecordingSession<TView = unknown>(
 
   return {
     attach(next) {
-      attachment = {};
+      const own = {};
+      attachment = own;
       surface = next;
       return () => {
+        if (attachment !== own) return;
         attachment = null;
         if (recorder.isRecording()) {
           recorder.stop();
