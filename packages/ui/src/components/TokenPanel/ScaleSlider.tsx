@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { isPrimaryPress } from '@weasel-js/gestures';
 import { decimalPlaces } from '@weasel-js/quantity';
 import { maxOf, minOf } from '@weasel-js/geom';
 import { Slider, type Thumb } from '../Slider';
@@ -47,11 +48,21 @@ export function ScaleSlider({
   const fit = [Math.log2(Math.min(lowest, Math.max(finest, lowest / MARGIN))), Math.log2(maxOf(amounts) * MARGIN)] as const;
   // Held from a press to its release: a range that followed the thumbs would move the track under the pointer.
   const [held, setHeld] = useState<readonly [number, number] | null>(null);
+  // The pointer whose press holds it, so another finger's press or release leaves it be.
+  const pointer = useRef<number | null>(null);
+  const letGo = () => {
+    pointer.current = null;
+    setHeld(null);
+  };
   // A drag cannot take its thumb off the held range, so it grows only to keep a step the host moved on the track.
   const [min, max] = held ? [Math.min(held[0], Math.log2(minOf(amounts))), Math.max(held[1], Math.log2(maxOf(amounts)))] : fit;
   useEffect(() => {
     if (!held) return;
-    const release = () => setHeld(null);
+    const release = (e: PointerEvent) => {
+      if (pointer.current !== null && e.pointerId !== pointer.current) return;
+      pointer.current = null;
+      setHeld(null);
+    };
     window.addEventListener('pointerup', release);
     window.addEventListener('pointercancel', release);
     return () => {
@@ -105,7 +116,10 @@ export function ScaleSlider({
 
   return (
     // A drag that ends where it began commits nothing, so a press, not a commit, is what starts a gesture afresh.
-    <div className={own.gesture} onPointerDownCapture={() => {
+    <div className={own.gesture} onPointerDownCapture={(e) => {
+        // The Slider ignores a press that is not primary, and one while another pointer holds its drag.
+        if (!isPrimaryPress(e) || (pointer.current !== null && pointer.current !== e.pointerId)) return;
+        pointer.current = e.pointerId;
         pressed.current = null;
         setHeld([min, max]);
       }}>
@@ -129,11 +143,11 @@ export function ScaleSlider({
         // pointerup and pointercancel still let go after a press that moved nothing.
         onChange={() => {
           pressed.current = null;
-          setHeld(null);
+          letGo();
         }}
         onCancel={() => {
           cancel();
-          setHeld(null);
+          letGo();
         }}
       />
     </div>

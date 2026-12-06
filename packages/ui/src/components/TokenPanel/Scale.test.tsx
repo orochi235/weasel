@@ -77,6 +77,18 @@ describe('Scale slider', () => {
     fireEvent.pointerMove(document, at(24, { buttons: 0 }));
     expect(bound(slider('s', '--s-2'), 'max')).toBe(Math.log2(24 * 1.5));
   });
+
+  it('keeps the first finger’s drag to put back when a second finger presses', () => {
+    renderWithIcons(<Live start={px('s', [8, 16, 32])} />);
+    const at = rail(slider('s', '--s-1'), 8 / 1.5, 32 * 1.5);
+    fireEvent.pointerDown(slider('s', '--s-1'), { ...at(16), button: 0, pointerType: 'touch' });
+    fireEvent.pointerMove(document, at(20, { pointerType: 'touch' }));
+    expect(slider('s', '--s-1')).toHaveAttribute('aria-valuetext', '20px');
+    fireEvent.pointerDown(slider('s', '--s-2'), { ...at(32), pointerId: 2, button: 0, pointerType: 'touch' });
+    fireEvent.pointerCancel(document, { pointerId: 1, pointerType: 'touch' });
+    expect(slider('s', '--s-1')).toHaveAttribute('aria-valuetext', '16px');
+    expect(screen.queryByRole('button', { name: 'Reset --s-1' })).toBeNull();
+  });
 });
 
 describe('Scale slider on a generated scale', () => {
