@@ -41,6 +41,7 @@ export function entryContext(
 ): LeafContext {
   const path = `${ctx.path}.${key}`;
   const { item: drawn, ...conditions } = entryConditions(ctx, path, item, value);
+  const draft = ctx.drafts && key !== '' ? entryDraft(ctx.value, key, ctx.drafts.setValue) : undefined;
   return {
     ...ctx,
     ...conditions,
@@ -56,9 +57,22 @@ export function entryContext(
     setValueAt: undefined,
     setValue: set,
     update: (fn) => set(fn(value)),
-    drafts: undefined,
+    drafts: draft && { setValue: draft, update: (fn) => draft(fn(value)), cancel: ctx.drafts?.cancel },
     reset: undefined,
     inherit: undefined,
+  };
+}
+
+/** A writer of the entry `key` of the list or map `whole` that drafts the whole collection with that entry replaced. */
+function entryDraft(whole: unknown, key: string | number, setWhole: (next: unknown) => void): (next: unknown) => void {
+  return (next) => {
+    if (typeof key === 'number') {
+      const entries = Array.isArray(whole) ? [...(whole as unknown[])] : [];
+      entries[key] = next;
+      setWhole(entries);
+    } else {
+      setWhole({ ...(whole !== null && typeof whole === 'object' && !Array.isArray(whole) ? whole : {}), [key]: next });
+    }
   };
 }
 

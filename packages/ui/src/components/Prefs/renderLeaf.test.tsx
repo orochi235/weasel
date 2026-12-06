@@ -1,8 +1,8 @@
 import { render } from '@testing-library/react';
-import type { PrefUnion } from '@weasel-js/prefs';
+import type { PrefLeaf, PrefUnion } from '@weasel-js/prefs';
 import { expect, it } from 'vitest';
 import type { LeafContext } from '../PrefsSource/types';
-import { renderLeaf, type LeafParts } from './renderLeaf';
+import { entryContext, renderLeaf, type LeafParts } from './renderLeaf';
 
 const union: PrefUnion = {
   kind: 'union', name: 'Shape', description: '', tag: 'type', default: { type: 'box', side: 1 },
@@ -22,4 +22,20 @@ it("keeps a union's tag on what its variant's fields write through drafts, as th
   inner!.update(() => ({ side: 2 }));
   inner!.drafts!.update(() => ({ side: 3 }));
   expect(written).toEqual([{ side: 2, type: 'box' }, { side: 3, type: 'box' }]);
+});
+
+it("drafts an entry of a list or a map as its collection with that entry replaced, cancel passing through", () => {
+  const item = { kind: 'number', name: 'Gain', description: '', default: 0 } as PrefLeaf;
+  const drafted: unknown[] = [];
+  const cancel = (): void => {};
+  const over = (value: unknown) => ({
+    path: 'gains', pref: { kind: 'list', name: 'Gains', description: '', default: [], item }, value, mixed: false, unset: false, each: [value],
+    update: () => {}, setValue: () => {}, drafts: { update: () => {}, setValue: (v: unknown) => drafted.push(v), cancel },
+  }) as unknown as LeafContext;
+  const listEntry = entryContext(over([1, 2, 3]), 1, item, 2, () => {});
+  listEntry.drafts!.setValue(5);
+  listEntry.drafts!.update((prev) => (prev as number) + 1);
+  entryContext(over({ a: 1, b: 2 }), 'b', item, 2, () => {}).drafts!.setValue(5);
+  expect(drafted).toEqual([[1, 5, 3], [1, 3, 3], { a: 1, b: 5 }]);
+  expect(listEntry.drafts!.cancel).toBe(cancel);
 });
