@@ -53,3 +53,17 @@ describe('a text-decoration line CSS rejects', () => {
     expect(isDeclarationInvalid('text-decoration', 'none red')).toBe(false);
   });
 });
+
+describe('a math function in a numeric property', () => {
+  it.each(['opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity', 'stroke-miterlimit', 'font-weight'])(
+    'keeps its place in the cascade for %s', (prop) => {
+      expect(isDeclarationInvalid(prop, 'calc(0.5 + 1)')).toBe(false);
+      expect(isDeclarationInvalid(prop, 'bogus')).toBe(true);
+    },
+  );
+
+  it('outranks a presentation attribute it cannot be read in place of', () => {
+    const { nodes } = parse('<style>path { fill-opacity: calc(0.5) }</style><path d="M0 0h9v9z" fill="#f00" fill-opacity="0.2"/>');
+    expect((leafOf(nodes[0]) as SvgPathNode).fill).not.toMatchObject({ opacity: 0.2 });
+  });
+});
