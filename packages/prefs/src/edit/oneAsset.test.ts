@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHistory } from '@weasel-js/history';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { swapOp, type DocumentCodec, type DraftStorage } from './document';
-import { asAssetSet, LONE_SCHEMA_ID, oneAssetCodec, sameSchema, schemaOf } from './oneAsset';
+import { asAssetSet, catalogIn, LONE_SCHEMA_ID, oneAssetCodec, sameSchema, schemaOf } from './oneAsset';
 import { schemaCodec } from './schemaCodec';
 import { nodeAt, setAttribute } from './schemaEdit';
 import type { PrefTypes } from './types';
@@ -80,5 +80,28 @@ describe('a schema as an asset set of one', () => {
     codec.saveDraft('k', edited, withCatalog, createHistory(null).serialize(), 5, storage);
     const opened = codec.openDraft('k', asAssetSet(BASE), storage)!;
     expect(nodeAt(schemaOf<PrefGroup>(opened.value), 'view/grid')).toMatchObject({ name: 'Grid' });
+  });
+
+  it('takes a submission in the form it was sent in, whatever catalog the baseline has now', () => {
+    const codec = oneAssetCodec<PrefGroup>(TYPES);
+    const catalog: PrefGroup = { name: 'Actions', children: {} };
+    const sentSchema = setAttribute(BASE, 'view/grid', 'name', 'Grid');
+    const sent = JSON.parse(JSON.stringify(codec.packSent(asAssetSet(sentSchema), asAssetSet(BASE))));
+    const accepted = setAttribute(sentSchema, 'view/zoom', 'name', 'Scale');
+    const base = asAssetSet(accepted, catalog);
+    expect(codec.afterTaken(asAssetSet(sentSchema, catalog), sent, base)).toBe(base);
+    const envelope = { [LONE_SCHEMA_ID]: sent };
+    expect(codec.afterTaken(asAssetSet(sentSchema, catalog), envelope, base)).toBe(base);
+  });
+
+  it('leaves the catalog as it stands when a submission is taken, the submission holding the schema alone', () => {
+    const codec = oneAssetCodec<PrefGroup>(TYPES);
+    const catalog: PrefGroup = { name: 'Actions', children: { a: { name: 'A', children: {} }, b: { name: 'B', children: {} } } };
+    const sorted: PrefGroup = { name: 'Actions', children: { b: catalog.children.b!, a: catalog.children.a! } };
+    const edited = setAttribute(BASE, 'view/grid', 'name', 'Grid');
+    const sent = JSON.parse(JSON.stringify(codec.packSent(asAssetSet(edited, sorted), asAssetSet(BASE, catalog))));
+    const next = codec.afterTaken(asAssetSet(edited, sorted), sent, asAssetSet(edited, catalog));
+    expect(catalogIn(next)).toBe(sorted);
+    expect(schemaOf(next)).toBe(edited);
   });
 });

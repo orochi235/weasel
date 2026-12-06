@@ -1,3 +1,4 @@
+import { getOwn, isPlainObject } from '@weasel-js/registry';
 import type { PrefGroup } from '../index';
 import type { DocumentCodec } from './document';
 import { schemaCodec } from './schemaCodec';
@@ -33,11 +34,17 @@ export const catalogIn = (assetSet: AssetSet): PrefGroup | undefined => catalogO
 /** Whether two asset sets of one hold the same schema and the same catalog, which is all either holds. */
 export const sameSchema = (a: AssetSet, b: AssetSet): boolean => schemaOf(a) === schemaOf(b) && catalogIn(a) === catalogIn(b);
 
+/** The schema a submission holds: a lone schema's as it is, and the schema's entry of an asset set's, which one sent
+ *  beside a catalog was kept as. */
+const schemaSent = (sent: unknown): unknown =>
+  (isPlainObject(sent) && Object.hasOwn(sent, LONE_SCHEMA_ID) && Object.keys(sent).every((k) => k === LONE_SCHEMA_ID || k === CATALOG) ? getOwn(sent, LONE_SCHEMA_ID) : sent);
+
 /**
  * How a document keeps an asset set of one. With no catalog it stores what {@link schemaCodec} stores for the schema
  * alone; with one, what {@link assetSetCodec} stores for both. A draft opens in whichever it was saved as: one saved
  * before the catalog was kept on the baseline's catalog, and one saved with a catalog the baseline no longer has as
- * its schema.
+ * its schema. A submission holds the schema alone, the catalog being the host's to keep, so taking one leaves the
+ * catalog as it stands.
  */
 export function oneAssetCodec<S extends SchemaRoot>(types: PrefTypes): DocumentCodec<AssetSet> {
   const lone = schemaCodec<S>(types);
@@ -56,8 +63,11 @@ export function oneAssetCodec<S extends SchemaRoot>(types: PrefTypes): DocumentC
       else lone.saveDraft(key, of(value), of(base), mapSwaps(stacks, of), savedAt, storage);
     },
     dropDraft: lone.dropDraft,
-    packSent: (value, base) => (catalogIn(base) ? both.packSent(value, base) : lone.packSent(of(value), of(base))),
-    afterTaken: (value, sent, base) => (catalogIn(base) ? both.afterTaken(value, sent, base) : asAssetSet(lone.afterTaken(of(value), sent, of(base)))),
+    packSent: (value, base) => lone.packSent(of(value), of(base)),
+    afterTaken(value, sent, base) {
+      const next = asAssetSet(lone.afterTaken(of(value), schemaSent(sent), of(base)), catalogIn(value));
+      return sameSchema(next, base) ? base : next;
+    },
     saveSent: lone.saveSent,
     openSent: lone.openSent,
     dropSent: lone.dropSent,
