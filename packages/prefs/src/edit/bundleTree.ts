@@ -62,6 +62,16 @@ export function editedIds(root: SchemaRoot): Map<string, string> {
   return out;
 }
 
+/** The tree path of each bundle group made from a preset, by that preset's id: the first, where a copy holds it too. */
+export function presetPaths(root: SchemaRoot): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const [key, group, pkgKey] of bundleGroupsOf(root)) {
+    const preset = presetOf(group);
+    if (preset !== undefined && !out.has(preset)) out.set(preset, joinPath(pkgKey, key));
+  }
+  return out;
+}
+
 /** Each bundle group of `root`, in order, with its key, its section's key, and its section. */
 function bundleGroupsOf(root: SchemaRoot): Array<[key: string, group: SchemaNode, pkgKey: string, pkg: SchemaNode]> {
   const out: Array<[string, SchemaNode, string, SchemaNode]> = [];

@@ -66,6 +66,11 @@ describe('bundleChanges', () => {
     ]);
   });
 
+  it('says a bundle given both a new key and a new label was renamed, with no origins to go by', () => {
+    const tree = setAttribute(renameKey(base, 'pkg/a', 'alpha'), 'pkg/alpha', 'name', 'Alpha');
+    expect(bundleChanges(base, tree)).toEqual([{ op: 'rename', kind: 'bundle', id: 'a', to: 'alpha', label: 'Alpha' }]);
+  });
+
   it('says a member joined or left a bundle, and an include of a renamed bundle by its new id', () => {
     let tree = renameKey(base, 'pkg/a', 'alpha');
     tree = removeNodes(tree, ['pkg/c/rect']);

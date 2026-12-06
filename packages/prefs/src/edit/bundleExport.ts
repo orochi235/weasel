@@ -1,5 +1,5 @@
 import type { PresetDescription } from '@weasel-js/prefs-schema';
-import { memberKey, readBundles, type Bundle, type BundleMember } from './bundleTree';
+import { memberKey, presetOf, presetPaths, readBundles, type Bundle, type BundleMember } from './bundleTree';
 import type { SchemaRoot } from './schemaEdit';
 import { pairNodes, type OriginOf } from './schemaExport';
 
@@ -42,14 +42,17 @@ export function presetsHash(presets: readonly PresetDescription[]): string {
 const plain = ({ path: _path, ...bundle }: Bundle & { path: string }): Bundle => bundle;
 
 /**
- * The edits from the bundle tree `baseRoot` to `root`. A bundle is paired with its baseline by where `originOf` and
- * the tree's own pairing put it, so one renamed or moved to another package is that bundle still. A member that left
- * one bundle and joined another is one `move`; one that only joined or only left is an `include` or an `exclude`.
+ * The edits from the bundle tree `baseRoot` to `root`. A bundle is paired with its baseline by where `originOf`, the
+ * preset it was made from, and the tree's own pairing put it, so one renamed or moved to another package is that
+ * bundle still. A member that left one bundle and joined another is one `move`; one that only joined or only left is
+ * an `include` or an `exclude`.
  */
 export function bundleChanges(baseRoot: SchemaRoot, root: SchemaRoot, originOf?: OriginOf): BundleChange[] {
   const before = readBundles(baseRoot);
   const after = readBundles(root);
-  const pairedTo = new Map(pairNodes(baseRoot, root, originOf).pairs);
+  const madeAt = presetPaths(baseRoot);
+  const origin: OriginOf = (node) => originOf?.(node) ?? madeAt.get(presetOf(node) ?? '');
+  const pairedTo = new Map(pairNodes(baseRoot, root, origin).pairs);
   const at = new Map(after.map((b) => [b.path, b]));
   const now = new Map<string, Bundle & { path: string }>();
   for (const b of before) {
