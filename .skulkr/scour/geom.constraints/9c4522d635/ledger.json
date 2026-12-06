@@ -111,6 +111,139 @@
    "at": "2026-11-29T02:31:57.806Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 1.2508982,
+   "minutes": 3.8281666666666667,
+   "at": "2026-12-03T03:01:13.957Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 1.5010344,
+   "minutes": 5.230716666666667,
+   "at": "2026-12-03T04:33:58.484Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 1.2720784,
+   "minutes": 5.16765,
+   "at": "2026-12-03T04:39:09.024Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 1.120755,
+   "minutes": 4.886066666666666,
+   "at": "2026-12-03T04:44:03.335Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 1.213968,
+   "minutes": 5.0486,
+   "at": "2026-12-03T04:49:07.580Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 1.4306661999999997,
+   "minutes": 5.492333333333333,
+   "at": "2026-12-03T04:54:41.247Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.012480799999999998,
+   "minutes": 0.19195,
+   "at": "2026-12-05T18:29:04.184Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3399984,
+   "minutes": 2.8624666666666667,
+   "at": "2026-12-05T18:31:57.642Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.254288,
+   "minutes": 2.4410000000000003,
+   "at": "2026-12-05T18:34:24.382Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.27487280000000003,
+   "minutes": 2.465466666666667,
+   "at": "2026-12-05T18:36:53.834Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.24118959999999998,
+   "minutes": 2.3134,
+   "at": "2026-12-05T18:39:12.928Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.23087800000000003,
+   "minutes": 2.0196666666666667,
+   "at": "2026-12-05T18:41:14.368Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
   }
  ],
  "defects": [
@@ -240,20 +373,28 @@
    ],
    "size": "function",
    "cause": "absolute tolerance below float32 storage precision at large coordinates",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
     2,
     3,
     5,
-    6
+    6,
+    10,
+    16,
+    18
    ],
    "sources": {
     "claude": [
      2,
      3,
      5,
-     6
+     6,
+     10
+    ],
+    "codex": [
+     16,
+     18
     ]
    }
   },
@@ -268,11 +409,19 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    11,
+    12,
+    14,
+    15
    ],
    "sources": {
     "claude": [
-     3
+     3,
+     11,
+     12,
+     14,
+     15
     ]
    }
   },
@@ -432,6 +581,676 @@
      8
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "A constraint between two fixed anchors far from the origin is reported broken by every edit, because the before-check allows float32 rounding and the after-check does not",
+   "where": "packages/geom/src/constraints/pathsEdit.ts:182 (constrainPathsEdit)",
+   "severity": "medium",
+   "scenario": "a path at x ≈ 20000 (float32 ulp ≈ 0.002) with `fixed` on anchors 0 and 1 and `length` (or a `horizontal` in a turned `axisAngle`, or `parallel`) on segment [0,1]. The last solve made the length exact in float64, but storing it in the path's Float32Array leaves a residual of about 0.002. On the next edit of any other anchor, `broken` is judged with `float32: true`, so the constraint counts as holding and goes into the solve. Both anchors are pinned (mobility 0), so the solve cannot move them. `judge` in solve.ts then checks the result at 1e-3 with no float32 allowance, so the constraint lands in `unsatisfied` and `converged` is false. The constraint held before the edit and the edit never touched it. It should be judged the same way on both sides; one fix is to pass `float32` through to the final judgment for path solves.",
+   "fix": [
+    "packages/geom/src/constraints/pathsEdit.ts",
+    "packages/geom/src/constraints/solve.ts",
+    "packages/geom/src/constraints/check.ts"
+   ],
+   "size": "function",
+   "cause": "tolerance decision made two ways (float32 slack before, none after)",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    21
+   ],
+   "sources": {
+    "claude": [
+     11
+    ],
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A link whose paths names an item index past the end throws a TypeError when the result is built",
+   "where": "packages/geom/src/constraints/pathsEdit.ts:225 (constrainPathsEdit, link output)",
+   "severity": "low",
+   "scenario": "`constrainPathsEdit(items, [{ paths: [0, 5], constraint: { kind: 'horizontal', segment: [0, 1] } }])` with only two items, where both anchors fall in item 0. In `linkToGlobal`, `counts[5]` is undefined, so only the later local offsets turn NaN, and anchors 0 and 1 still map. The link survives the remap and the solve. Then the output step runs `starts(link.paths.map((p) => now[p].length))` and throws `Cannot read properties of undefined`. A link left over after its second path was deleted reaches this. It should come back as a failing or null link, not throw.",
+   "size": "line",
+   "cause": "unvalidated link path index",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "claude": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Re-solving a constraint group on its own replaces the joint solve's result even when the rerun ends with a worse residual",
+   "where": "packages/geom/src/constraints/solve.ts:262 (solveWith)",
+   "severity": "low",
+   "scenario": "the joint solve leaves a group at worst residual 5e-6. That is above `tolerance` (1e-7), so `fails` reruns the group, but below `judgedAt` (1e-3), so the group already counts as holding. The rerun starts again from `start`, and if it stalls or runs out of `maxIterations` above 1e-3, `x[v] = again.y[v]` overwrites the acceptable joint answer and `worst` takes the rerun's figure. The group is then reported unsatisfied and `converged` goes false where the joint solve had succeeded. The rerun's result should be kept only when its worst residual beats the joint one.",
+   "size": "function",
+   "cause": "rerun result adopted without comparing it to the joint result",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "claude": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A negative length constraint is treated as applying, and collapsedBy counts it as joining its two anchors",
+   "where": "packages/geom/src/constraints/check.ts:62 (collapsedBy)",
+   "severity": "low",
+   "scenario": "`{ kind: 'length', segment: [0, 1], length: -5 }`. `constraintApplies` checks only `Number.isFinite`, so the constraint goes into the solve and can never hold: its residual is `len + 5`. `collapsedBy` then reads `c.length <= CONSTRAINT_TOLERANCE` as a zero-length join, so a `horizontal` and a `vertical` on the same segment that hold only because it collapsed are exempted from the collapse check. A negative length should fail to apply, the way a non-finite one does, and should never count as a join.",
+   "fix": [
+    "packages/geom/src/constraints/points.ts"
+   ],
+   "size": "line",
+   "cause": "sign of `length` never checked",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "claude": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "coincident and onPath are checked per axis while fixed is checked by distance, so the same miss passes one constraint kind and fails another",
+   "where": "packages/geom/src/constraints/check.ts:142 (unsatisfiedConstraints)",
+   "severity": "low",
+   "scenario": "a `coincident` pair whose anchors sit (0.0009, 0.0009) apart, 1.27e-3 by distance, passes: each row is ≤ 1e-3. A `fixed` anchor the same offset from its reference fails, because line 133 compares `Math.hypot` against the tolerance. `onPath` (anchor less the point on the segment) works like `coincident`. So \"holds within CONSTRAINT_TOLERANCE\" means a box for two kinds and a disc for a third. `settle` (solve.ts `maxAbs`) also stops on the box rule.",
+   "fix": [
+    "packages/geom/src/constraints/check.ts"
+   ],
+   "size": "function",
+   "cause": "two-row residuals checked row by row instead of by their norm",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "claude": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The solve inside constrainPathsEdit judges float32-stored points at float64 precision, so far from the origin the held-still pass fails, the fallback moves held anchors, and unchanged paths are rewritten",
+   "where": "packages/geom/src/constraints/solve.ts:314 (judge); packages/geom/src/constraints/pathsEdit.ts:191 (constrainPathsEdit)",
+   "severity": "low",
+   "scenario": "`broken` (pathsEdit.ts:173) passes `float32: true`, so a `length` constraint at x ≈ 3e4, off by float32 rounding (ulp ≈ 0.002), counts as holding and goes into the solve. There `judge` → `unsatisfiedConstraints` gets no `float32`, and `settle` stops at 1e-7, so the constraint reads as failing. The solve then:",
+   "fix": [
+    "packages/geom/src/constraints/solve.ts",
+    "packages/geom/src/constraints/pathsEdit.ts"
+   ],
+   "size": "function",
+   "cause": "float32 allowance applied to the pre-edit check only, not to the solve's own judgment",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "claude": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "In the fallback pass an untouched path's anchors give way exactly as much as the dragged ones, so a link between them meets halfway instead of favoring the untouched path",
+   "where": "packages/geom/src/constraints/pathsEdit.ts:181 (constrainPathsEdit still/held); packages/geom/src/constraints/solve.ts:244 (solveConstraints)",
+   "severity": "low",
+   "scenario": "two items. Item 0 is edited: anchor A is dragged. Item 1 is untouched, without `yields`. A `coincident` link joins A to item 1's anchor B. Both A (moved) and B (`still`) go into `held`. The first pass gives both mobility 0, so it cannot settle. The second pass gives both `HELD_MOBILITY`, so the minimum-weighted step moves each half the gap, and the dragged anchor slides half the distance off the cursor. The code comment says an untouched path \"gives way only when the edited ones cannot\", and `yields` is documented as the opt-in for giving way \"as freely as any the edit did not move\". So untouched anchors are meant to rank between free and dragged, but they share one mobility with dragged anchors.",
+   "fix": [
+    "packages/geom/src/constraints/solve.ts",
+    "packages/geom/src/constraints/pathsEdit.ts"
+   ],
+   "size": "design",
+   "cause": "one held tier where the docs describe two (dragged, untouched)",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "claude": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "remapConstraints ties a constraint to the wrong copy of an anchor when an edit duplicates that anchor",
+   "where": "packages/geom/src/constraints/pathConstraints.ts:105 (remapConstraints)",
+   "severity": "medium",
+   "scenario": "open path 0-1-2-3 with `horizontal` on segment [1,2]; the edit breaks the path at anchor 1, giving subpaths [0,1] and [1',2,3]. `editAnchorSetTracked` gives the copy 1' the origin of anchor 1 (via `copied`/`byPlace`, not `made`), so `anchorsBefore` maps both new anchors to old 1. `remapConstraints` keeps only the first (`!now.has(old)`), so the constraint becomes [end of subpath 1, old 2] — it now ties the first subpath's end to the second subpath, a pair that is no segment. The next drag of either subpath pulls the other through the constraint, while the segment it was put on ([1',2]) is unconstrained. Should map each constraint onto the copy that still forms its segment (or drop it, as `constrainPathsEdit` already does for `onPath` via `segmentBetween`).",
+   "fix": [
+    "packages/geom/src/constraints/pathConstraints.ts",
+    "packages/geom/src/constraints/pathsEdit.ts"
+   ],
+   "size": "function",
+   "cause": "old→new anchor map keeps only the first of several copies",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "claude": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "solvePathConstraints can report convergence even when rounding the solved coordinates to Float32 leaves the returned path in violation of a constraint.",
+   "where": "packages/geom/src/constraints/pathConstraints.ts (solvePathConstraints)",
+   "severity": "medium",
+   "scenario": "For a path spanning large distances, Float32 coordinate spacing can exceed the constraint tolerance even with a local origin, so rounding can leave the returned path in violation of a constraint reported as satisfied.",
+   "cause": "Convergence is judged before Float32 storage and is never rechecked.",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/geom/src/constraints/pathsEdit.ts"
+   ],
+   "size": "design"
+  },
+  {
+   "id": "D23",
+   "claim": "Reversing a closed two-anchor curve can attach an onPath constraint to the other arc.",
+   "where": "packages/geom/src/constraints/pathsEdit.ts:164 (constrainPathsEdit)",
+   "severity": "medium",
+   "scenario": "Build a closed lens from two cubic arcs between (0, 0) and (100, 0), with both controls at y=-40 on the first arc and y=40 on the return arc. Bind an anchor at (50, -30) on another subpath to segment [0, 1]. Reverse the lens with reverseSubpaths and pass the tracked origins. Each old lens anchor is both predecessor and successor of the other, so runsBackward records both as forward. The code keeps the remapped endpoint order and constrains the anchor to the upper arc instead of keeping it on the reversed lower arc.",
+   "fix": [
+    "packages/geom/src/paths/anchorOrigins.ts"
+   ],
+   "size": "function",
+   "cause": "reversal inferred solely from anchor adjacency",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A cubic loop is treated as having no segment.",
+   "where": "packages/geom/src/constraints/pathConstraints.ts:131 (segmentBetween)",
+   "severity": "medium",
+   "scenario": "Build M0 0 C0 10 10 10 0 0 Z. Decoding folds the end of the cubic into the first anchor and retains both handles. segmentBetween(path, 0, 0) returns null, so constrainPathsEdit drops an onPath binding to that visible loop on an otherwise unrelated edit.",
+   "size": "line",
+   "cause": "all closed one-anchor subpaths treated as empty",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Writing a coincident closing curve can invalidate subsequent anchor indices.",
+   "where": "packages/geom/src/constraints/pathConstraints.ts:63 (withAnchorPoints)",
+   "severity": "medium",
+   "scenario": "For M0 0 C0 10 10 10 10 0 Z M20 0 L30 0, get the anchors with pathAnchorPoints and use withAnchorPoints to put both of the first subpath's anchors at (5, 0), translating their handles with them. Reading the emitted path folds the final cubic endpoint into the first anchor. The second subpath's first anchor is now index 1 instead of 2, so a stored constraint for anchor 2 silently picks the wrong end. Solving a coincident constraint can reach the same state when the emitted endpoints round together.",
+   "fix": [
+    "packages/geom/src/paths/anchors.ts",
+    "packages/geom/src/constraints/pathsEdit.ts",
+    "packages/geom/src/constraints/pathConstraints.ts"
+   ],
+   "size": "design",
+   "cause": "anchor writeback can change decoded topology",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A perpendicular constraint on parallel edges is reported as a conflict.",
+   "where": "packages/geom/src/constraints/residuals.ts:172 (angleRow)",
+   "severity": "medium",
+   "scenario": "Solve a lone perpendicular constraint between [0, 1] and [2, 3] on points (0, 0), (10, 0), (0, 10), (10, 10). Every y derivative is zero, so the solve can only shrink the horizontal segments and cannot turn either. Collapse detection rejects the result, and conflictingConstraints reports the lone constraint as a conflict even though rotating either edge satisfies it.",
+   "fix": [
+    "packages/geom/src/constraints/solve.ts"
+   ],
+   "size": "design",
+   "cause": "first-order angular solve stuck at a symmetric extremum",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A zero-length segment cannot open along a constrained vertical axis.",
+   "where": "packages/geom/src/constraints/residuals.ts:143 (lengthOf)",
+   "severity": "medium",
+   "scenario": "Start two anchors at (0, 0), fix the first, and ask for a vertical segment of length 10. The zero-length derivative directs the free anchor along x. All subsequent y derivatives remain zero and the solve can never reach (0, 10) or (0, -10).",
+   "fix": [
+    "packages/geom/src/constraints/solve.ts"
+   ],
+   "size": "design",
+   "cause": "fixed opening direction conflicts with the required axis",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A point initialized at the end of a straight segment cannot slide to satisfy another constraint.",
+   "where": "packages/geom/src/constraints/residuals.ts:89 (onPathRows)",
+   "severity": "medium",
+   "scenario": "Hold anchor 0 at (20, 0). Bind it onPath to the handle-free segment from fixed anchors (0, 0) to (10, 0), and make it coincident with another fixed anchor at (5, 0). Its nearest parameter starts at 1. The cubic repeats its endpoint as a control point, so its derivative in t is exactly zero there and all solves keep t at 1. The solver cannot satisfy both constraints even though (5, 0) does.",
+   "fix": [
+    "packages/geom/src/constraints/solve.ts",
+    "packages/geom/src/constraints/residuals.ts"
+   ],
+   "size": "function",
+   "cause": "zero-speed parameterization at segment endpoint",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A long chain of coincident constraints overflows the collapse check.",
+   "where": "packages/geom/src/constraints/check.ts:36 (joinedBy)",
+   "severity": "low",
+   "scenario": "Supply tens of thousands of already coincident anchors and constraints [0, 1], [1, 2], and so on, followed by horizontal [0, 1]. These require no solve steps. Collapse checking follows the entire parent chain recursively from anchor 0 before compressing any links, so the call can throw a stack overflow on an already satisfied drawing.",
+   "size": "function",
+   "cause": "recursive union lookup over unbalanced chains",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A path edit can repair a constraint that was already broken in locally stored geometry.",
+   "where": "packages/geom/src/constraints/pathsEdit.ts:157 (constrainPathsEdit)",
+   "severity": "medium",
+   "scenario": "Make a path with origin (100000000, 100000000) and an edge from local (0, 0) to (10, 1). Edit the second endpoint's x only, with horizontal on that edge and its first endpoint fixed. Both stored y offsets are exact, but the pre-edit check derives roughly 12 units of rounding slack from their decoded y coordinates. It treats the one-unit error as previously satisfied and moves the edited endpoint's y, although the API says to skip previously broken constraints.",
+   "fix": [
+    "packages/geom/src/constraints/check.ts",
+    "packages/geom/src/constraints/pathsEdit.ts",
+    "packages/geom/src/constraints/pathConstraints.ts"
+   ],
+   "size": "design",
+   "cause": "rounding allowance based on decoded coordinates instead of stored offsets",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Dragging one handle on a locally stored path far from the origin can move the handle back.",
+   "where": "packages/geom/src/constraints/pathsEdit.ts:81 (handlesMoved)",
+   "severity": "medium",
+   "scenario": "Use a path with origin (100000000, 100000000) and a tangent anchor with local handle offsets (-10, 0) and (10, 0). Drag the out handle to offset (10, 1). This exact local change is inside the world-coordinate rounding allowance (roughly 48 units), so the edited handle is not held. Tangent correction moves both handles even though the in handle alone can give way.",
+   "size": "function",
+   "cause": "moved-handle threshold ignores the path storage origin",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Making an exactly vertical edge horizontal collapses it and reports a conflict.",
+   "where": "packages/geom/src/constraints/solve.ts:322 (settle)",
+   "severity": "medium",
+   "scenario": "Apply a single horizontal constraint to (0, 0)–(0, 10). Its Jacobian moves only y, so both anchors land near the midpoint. The collapse check rejects the movement, but the solver returns those collapsed coordinates and conflictingConstraints reports the single horizontal constraint as a conflict. A rotated segment of nonzero length is feasible.",
+   "size": "design",
+   "cause": "collapse detected only after solving with no recovery direction",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A missing slot in a point array throws during constraint applicability checks.",
+   "where": "packages/geom/src/constraints/points.ts:36 (constraintApplies)",
+   "severity": "low",
+   "scenario": "Fill only index 1 of a length-two ConstraintPoint array and ask whether coincident [0, 1] applies. The bounds check passes and finite(undefined) returns true, then the handle access on points[0] throws. unsatisfiedConstraints and solveConstraints consequently throw where they should report that the constraint's named anchor is missing.",
+   "size": "line",
+   "cause": "missing anchor treated like an optional handle",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Anchor writeback silently ignores handles that were added or removed.",
+   "where": "packages/geom/src/constraints/pathConstraints.ts:69 (withAnchorPoints)",
+   "severity": "medium",
+   "scenario": "Read a cubic segment's anchors and call withAnchorPoints with the same anchor positions but without either handle in to, to make the segment straight. The function detects both differences, then keeps both existing handles because assignment requires both the old and new handle to be present. The original cubic remains. Conversely, adding handle coordinates in to for a straight segment leaves it straight.",
+   "size": "line",
+   "cause": "handle assignment gated on presence in both states",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The collapse check flags an on-path constraint even though its cubic segment still has extent.",
+   "where": "packages/geom/src/constraints/check.ts:21 (segmentsOf)",
+   "severity": "medium",
+   "scenario": "Use endpoints (0,0) and (10,0), their respective outgoing and incoming handles at (0,10) and (10,10), and an on-path anchor at (5,7.5). Fix the second endpoint to the first endpoint's position using a reference. The handles ride with their anchors and the resulting cubic still reaches (0,7.5). The solver can place the anchor on that cubic, but the collapse check rejects the result solely because the endpoint chord vanished.",
+   "size": "function",
+   "cause": "endpoint chord used as a measure of cubic extent",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The solver can report a skipped fixed constraint as satisfied after its anchor moves away from the fixed position.",
+   "where": "packages/geom/src/constraints/solve.ts:290 (judge)",
+   "severity": "medium",
+   "scenario": "Solve points (0,0) and (10,0) with a skipped fixed constraint on anchor 0 and an active length 20 constraint on [0,1], omitting reference. Anchor 0 moves toward (-5,0). The fixed constraint defaults to its original position for solving, but the result reports no unsatisfied constraints because the checker receives no default reference. The skipped fixed constraint should appear in unsatisfied.",
+   "size": "line",
+   "cause": "solver's implicit fixed reference omitted during judging",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The conflict filter can retain a constraint whose removal still leaves a conflict.",
+   "where": "packages/geom/src/constraints/conflicts.ts:47 (conflictingConstraints)",
+   "severity": "medium",
+   "scenario": "For a diagonal segment from (0,0) to (10,10), pass length 10, coincident, horizontal, and vertical on that segment, in that order. The filter keeps length because the other three permit intentional collapse, then removes coincident because the remaining three fail. The result contains length, horizontal, and vertical even though removing length still leaves horizontal and vertical in conflict under the solver's collapse rule.",
+   "size": "function",
+   "cause": "one-pass deletion assumes that removing constraints cannot introduce a failure",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Link writeback can retarget an anchor reference to a different occurrence of the same path.",
+   "where": "packages/geom/src/constraints/pathsEdit.ts:219 (constrainPathsEdit)",
+   "severity": "low",
+   "scenario": "With two two-anchor paths and a link whose paths are [0,1,0], pass coincident anchors [4,2]. Even with no edit and no renumbering, the returned link names [0,2]. Both numbers resolve to the same geometry today, but the returned link no longer preserves the anchor's position in the documented concatenated numbering.",
+   "size": "function",
+   "cause": "reverse mapping always uses the first occurrence of an item",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A conflict in one constraint group releases held anchors in independent groups.",
+   "where": "packages/geom/src/constraints/solve.ts:214 (solveConstraints)",
+   "severity": "medium",
+   "scenario": "Solve horizontal [0, 1] and horizontal [2, 3] on two disjoint slanted segments, with held anchors [0, 1, 2]. The first group requires relaxing held anchors. The fallback also gives anchor 2 positive mobility, so it drifts even though anchor 3 alone can satisfy the second group.",
+   "size": "function",
+   "cause": "Held mobility is relaxed for the entire system after any group fails the strict pass.",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Already-satisfied constraints sharing a movable anchor can exhaust memory.",
+   "where": "packages/geom/src/constraints/sparse.ts:66 (NormalSystem constructor)",
+   "severity": "low",
+   "scenario": "Check or solve a large hub-and-spoke sketch with 10,000 already-horizontal segments sharing one movable anchor. Each row is linked to every other row through that anchor. Before the solver checks the zero residuals, it allocates a dense envelope and about 100 million product records across the two shared coordinate columns, with six staging arrays and six typed arrays. This can exhaust the heap on a sketch that requires no solver step.",
+   "fix": [
+    "packages/geom/src/constraints/solve.ts"
+   ],
+   "size": "design",
+   "cause": "Shared-coordinate products are eagerly materialized for every row pair before testing whether a step is needed.",
+   "confidence": "likely",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Contradictory axis constraints can collapse a small segment and still be reported as satisfied.",
+   "where": "packages/geom/src/constraints/check.ts:68 (collapsedBy)",
+   "severity": "medium",
+   "scenario": "Apply horizontal and vertical to a segment from (0,0) to (0.005,0) without a join constraint. Both residuals can reach zero by merging the anchors. The collapse check ignores the original length because it is below 0.01 and the solver reports success even though the collapse erased a segment whose starting length exceeded the satisfaction tolerance.",
+   "size": "line",
+   "cause": "collapse detection's starting-length cutoff exceeds the satisfaction tolerance tenfold",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
   }
  ],
  "lines": 1448,
@@ -451,7 +1270,23 @@
    "after": 9,
    "from": "26abc62593d97b7791b6c92dd37da7b8c214ccc6",
    "to": "26abc62593d97b7791b6c92dd37da7b8c214ccc6"
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "26abc62593d97b7791b6c92dd37da7b8c214ccc6",
+   "to": "09dca178e2e1c0f9577363370d58bc8ba261e93c"
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "09dca178e2e1c0f9577363370d58bc8ba261e93c",
+   "to": "14063d5dd22c1f108bf44569435a4cff8d234f89"
   }
  ],
- "reviewAt": "26abc62593d97b7791b6c92dd37da7b8c214ccc6"
+ "reviewAt": "14063d5dd22c1f108bf44569435a4cff8d234f89"
 }
