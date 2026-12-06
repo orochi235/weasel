@@ -40,4 +40,11 @@ describe('gantt date edits', () => {
     const data = chart('YYYY-MM-DD', { name: 'a', start: { kind: 'date', date: '2026-01-05' }, end: { kind: 'duration', amount: 1, unit: 'd' } });
     expect(setGanttStartDay(data, 0, 0, day(9999, 12, 31) + 5 * 86_400_000).sections[0]!.tasks[0]!.start).toEqual({ kind: 'date', date: '9999-12-31' });
   });
+
+  it('writes a date end at the first date the format writes not before the start', () => {
+    const data = chart('YYYY-MM-DD',
+      { name: 'a', id: 'a', start: { kind: 'date', date: '2026-01-05' }, end: { kind: 'duration', amount: 12, unit: 'h' } },
+      { name: 'b', start: { kind: 'after', ids: ['a'] }, end: { kind: 'date', date: '2026-01-07' } });
+    expect(setGanttEndDay(data, 0, 1, day(2026, 1, 4)).sections[0]!.tasks[1]!.end).toEqual({ kind: 'date', date: '2026-01-06' });
+  });
 });

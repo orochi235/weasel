@@ -1,5 +1,5 @@
 /** Edits to a gantt, as plain data in and out. Instants are milliseconds since the epoch, in UTC. */
-import { exactGanttDate } from './dates';
+import { exactGanttDate, nextGanttDate, parseGanttDate } from './dates';
 import { dateFormatOf, excludedDays, ganttDurationBetween, scheduleGantt } from './schedule';
 import type { GanttData, GanttEnd, GanttTask } from './types';
 
@@ -31,6 +31,14 @@ export function setGanttStartDay(data: GanttData, section: number, task: number,
   return withTask(data, section, task, { ...target, start: { kind: 'date', date } });
 }
 
+/** A date end at `t` as written in `format`, moved on to the first date the format writes not before `start` where the
+ *  format is too coarse to write `start` itself; `null` as {@link exactGanttDate} gives it. */
+function endDateAt(t: number, start: number, format: string): string | null {
+  const date = exactGanttDate(t, format);
+  const back = date === null ? null : parseGanttDate(date, format);
+  return back !== null && back < start ? exactGanttDate(nextGanttDate(back, format), format) : date;
+}
+
 /**
  * `data` with a task ending at `end`. A duration keeps its unit and takes the whole number of units nearest the span,
  * at least 1 (0 for a milestone), days and weeks counted past excluded days; a date takes the new date, not before the
@@ -42,7 +50,7 @@ export function setGanttEndDay(data: GanttData, section: number, task: number, e
   const old = target.end;
   let next: GanttEnd;
   if (old.kind === 'date') {
-    const date = exactGanttDate(Math.max(start, end), dateFormatOf(data));
+    const date = endDateAt(Math.max(start, end), start, dateFormatOf(data));
     if (date === null || date === old.date) return data;
     next = { kind: 'date', date };
   } else {
