@@ -111,7 +111,7 @@ export function createPasteWriter(): PasteWriter {
       trimSpace();
       endHeld();
       // A block opening a cell starts no line: the cell's tab already set it apart.
-      if (freshCell !== null && freshCell.contains(node)) return;
+      if (freshCell?.contains(node)) return;
       gap = { line: gap.line || onLine, tabs: 0 };
       onLine = false;
     },
