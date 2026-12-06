@@ -29,6 +29,17 @@ interface Followed {
   now: number;
 }
 
+/** `r`'s line, re-anchored at host time `t`. */
+function lineAt(r: Reading, t: number): Reading {
+  return { value: r.value + r.rate * (t - r.at), at: t, rate: r.rate };
+}
+
+/** `s` moved on to `reading`, weighed against what `s` last drew rather than at the time `reading` was measured. */
+function followed(s: Followed, reading: Reading, maxHold: number | undefined): Followed {
+  const now = Math.max(s.now, reading.at);
+  return { from: reading, shown: nextReading(s.shown, lineAt(reading, now), { maxHold }), now };
+}
+
 /** Host ms until `r`'s text under `display` next changes, counted from `now`. */
 function wakeFor(r: Reading, now: number, display: Display | undefined, unit: Unit | undefined, locale: string): number {
   const options = { locale };
@@ -42,16 +53,17 @@ function wakeFor(r: Reading, now: number, display: Display | undefined, unit: Un
  * ago something happened. Each `reading` re-anchors it; between them it runs on at the reading's
  * rate, and one that lands behind what is shown holds rather than counting back (`nextReading`).
  * It redraws only when its text changes, sleeping until then, and not at all while the page is
- * hidden or it is out of view. The figures sit at the end of a box that only widens, so a digit
- * gained never moves what is beside it.
+ * hidden or it is out of view. The figures sit at the end of a box that never shrinks, so a digit
+ * gained moves what follows it only the first time the readout reaches that width.
  */
 export function LiveQuantity({ reading, display, unit, locale: localeProp, mute, className, maxHold }: LiveQuantityProps) {
   const locale = useFieldLocale(localeProp);
   const box = useRef<HTMLSpanElement>(null);
-  const [state, setState] = useState<Followed>(() => ({ from: reading, shown: nextReading(undefined, reading, { maxHold }), now: reading.at }));
+  // Drawn as of the host's time, which a reading measured a while ago lags.
+  const [state, setState] = useState<Followed>(() => ({ from: reading, shown: nextReading(undefined, reading, { maxHold }), now: Math.max(reading.at, performance.now()) }));
   let current = state;
   if (state.from !== reading) {
-    current = { from: reading, shown: nextReading(state.shown, reading, { maxHold }), now: Math.max(state.now, reading.at) };
+    current = followed(state, reading, maxHold);
     setState(current);
   }
   const { shown, now } = current;
@@ -70,8 +82,9 @@ export function LiveQuantity({ reading, display, unit, locale: localeProp, mute,
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    const width = el.getBoundingClientRect().width;
-    if (width <= widest.current) return;
+    // Its layout width: a bounding box carries an ancestor's transform, which a scale would feed back.
+    const width = parseFloat(getComputedStyle(el).width);
+    if (!(width > widest.current)) return;
     widest.current = width;
     // The one value no stylesheet can know: how wide the readout has been.
     el.style.setProperty('--live-quantity-widest', `${width}px`);

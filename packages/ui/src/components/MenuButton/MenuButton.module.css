@@ -3,7 +3,8 @@
   flex: none;
   align-items: center;
   gap: var(--wzl-space-3);
-  padding: 0 var(--wzl-space-3) 0 var(--wzl-space-5);
+  padding-block: 0;
+  padding-inline: var(--wzl-space-5) var(--wzl-space-3);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -13,7 +14,7 @@
   color: var(--wzl-fg-subtle);
 }
 
-.trigger[data-current] .label {
+.trigger[data-current]:not(.bare) .label {
   color: var(--wzl-fg);
 }
 

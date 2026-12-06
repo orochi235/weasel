@@ -63,3 +63,19 @@ describe('a bare MenuButton disabled for a reason', () => {
     expect(css).toContain('.bare:hover:not(:disabled, [data-disabled]) {');
   });
 });
+
+describe("a framed MenuButton's padding", () => {
+  it('keeps the wider inset on the label side in either direction', () => {
+    expect(css).toContain('padding-inline: var(--wzl-space-5) var(--wzl-space-3);');
+    expect(css).not.toMatch(/padding: 0 var\(--wzl-space-3\) 0 var\(--wzl-space-5\)/);
+  });
+});
+
+describe('a bare current MenuButton', () => {
+  it('lets its label follow the trigger, hover color included, rather than the current label color', () => {
+    render(<MenuButton bare current label="Sine wave" items={ITEMS} />);
+    expect(screen.getByRole('button', { name: /Sine wave/ })).toHaveClass(s.bare!);
+    expect(css).toContain('.trigger[data-current]:not(.bare) .label {');
+    expect(css).not.toContain('.trigger[data-current] .label {');
+  });
+});

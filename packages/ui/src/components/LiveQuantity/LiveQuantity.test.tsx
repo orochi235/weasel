@@ -2,6 +2,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { bytes, duration, relative } from '@weasel-js/quantity';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { LiveQuantity } from './LiveQuantity';
+import meta, { Ago, Countdown } from './LiveQuantity.stories';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'requestAnimationFrame', 'cancelAnimationFrame'] });
@@ -89,4 +90,49 @@ it('draws nothing new while the page is hidden, and catches up when it shows', (
   act(() => { document.dispatchEvent(new Event('visibilitychange')); });
   advance(20);
   expect(text(container)).toBe('0:05');
+});
+
+it('starts a timed story where its description says, however long after loading it opens', () => {
+  advance(60_000);
+  const open = (story: typeof Countdown) => {
+    const args = { ...meta.args, ...story.args, locale: 'en-US' } as Parameters<typeof LiveQuantity>[0];
+    const context = { id: story.name ?? 'story' } as Parameters<NonNullable<typeof meta.render>>[1];
+    return render(<>{meta.render ? meta.render(args, context) : <LiveQuantity {...args} />}</>).container;
+  };
+  expect(text(open(Countdown))).toBe('1:00');
+  cleanup();
+  expect(text(open(Ago))).toBe('58 sec. ago');
+});
+
+it('draws a reading measured a while ago as of now from its first render', () => {
+  const at = performance.now();
+  advance(400);
+  // Measured 400 ms ago at 0.2 s: it reads 0.6 s now, which rounds to 0:01.
+  const { container } = render(<LiveQuantity reading={{ value: 0.2, at, rate: seconds }} display={duration()} locale="en-US" />);
+  expect(text(container)).toBe('0:01');
+});
+
+it('holds against what shows now when a reading arrives late', () => {
+  const t0 = performance.now();
+  const props = { display: duration(), locale: 'en-US', maxHold: 4000 };
+  const { container, rerender } = render(<LiveQuantity reading={{ value: 0, at: t0, rate: seconds }} {...props} />);
+  advance(2000);
+  expect(text(container)).toBe('0:02');
+  // Measured at 1 s and slower: when 0:02 was drawn, at 1.5 s, its line read 1.125 s, 1.5 s of host time behind.
+  rerender(<LiveQuantity reading={{ value: 1, at: t0 + 1000, rate: seconds / 4 }} {...props} />);
+  expect(text(container)).toBe('0:02');
+});
+
+it('keeps its width in layout terms under a scaled ancestor', () => {
+  // Under scale(2) the box measures twice its layout width on screen.
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ x: 0, y: 0, top: 0, left: 0, right: 80, bottom: 20, width: 80, height: 20, toJSON: () => ({}) });
+  const real = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+    const style = real(el, pseudo);
+    return new Proxy(style, { get: (t, k) => (k === 'width' ? '40px' : typeof t[k as keyof CSSStyleDeclaration] === 'function' ? (t[k as keyof CSSStyleDeclaration] as () => unknown).bind(t) : t[k as keyof CSSStyleDeclaration]) });
+  });
+  const { container } = render(<LiveQuantity reading={{ value: 0, at: performance.now(), rate: seconds }} display={duration()} locale="en-US" />);
+  advance(3000);
+  const box = container.firstElementChild as HTMLElement;
+  expect(box.style.getPropertyValue('--live-quantity-widest')).toBe('40px');
 });

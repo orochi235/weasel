@@ -1,18 +1,27 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { bytes, duration, relative } from '@weasel-js/quantity';
-import { LiveQuantity } from '@weasel-js/ui/components/LiveQuantity';
+import { LiveQuantity, type LiveQuantityProps } from '@weasel-js/ui/components/LiveQuantity';
+import { useMemo, useState } from 'react';
+
+/** The story's reading taken as of the moment the story opens, so each starts where its description says. */
+function FromOpening(props: LiveQuantityProps) {
+  const [at] = useState(() => performance.now());
+  const reading = useMemo(() => ({ ...props.reading, at }), [props.reading, at]);
+  return <LiveQuantity {...props} reading={reading} />;
+}
 
 const meta: Meta<typeof LiveQuantity> = {
   title: 'ui/LiveQuantity',
   component: LiveQuantity,
+  render: (args, { id }) => <FromOpening key={id} {...args} />,
 };
 export default meta;
 type Story = StoryObj<typeof LiveQuantity>;
 
-const at = typeof performance === 'undefined' ? 0 : performance.now();
+const at = 0;
 const perSecond = 1 / 1000;
 
-/** An elapsed time measured at 59 minutes 50 seconds, counting on: watch it widen at the hour without moving what follows. */
+/** An elapsed time measured at 59 minutes 50 seconds, counting on: it widens at the hour and keeps that width after. */
 export const Elapsed: Story = { args: { reading: { value: 3590, at, rate: perSecond }, display: duration() } };
 
 /** A countdown from a minute. */

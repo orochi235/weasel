@@ -1,5 +1,5 @@
 import { useCallback, useMemo, type ReactNode, type Ref } from 'react';
-import { assignRef } from '@weasel-js/react';
+import { assignRef, useLatest } from '@weasel-js/react';
 import type { MenuEntry } from '@weasel-js/menu';
 import { type OverlayPortalProps } from '../../overlays/portalHost';
 import { Caret } from '../Caret';
@@ -78,6 +78,8 @@ export function MenuButton<T extends string = string>({
 }: MenuButtonProps<T>) {
   const off = useDisabled({ disabled, disabledReason }).disabled;
   const trigger = useMenuTrigger(portalContainer);
+  // A row runs the `onAction` of the latest render, not the one the menu opened under.
+  const latestAction = useLatest(onAction);
   const triggerButtonRef = trigger.button;
   const setButton = useCallback(
     (el: HTMLButtonElement | null) => {
@@ -97,9 +99,9 @@ export function MenuButton<T extends string = string>({
       ...(item.href !== undefined ? { href: item.href } : {}),
       ...(item.current ? { current: true } : {}),
       ...(item.checked !== undefined ? { checked: item.checked } : {}),
-      run: () => onAction?.(item.value),
+      run: () => latestAction.current?.(item.value),
     })) : null,
-    [items, onAction],
+    [items, latestAction],
   );
   const build = (): ReadonlyArray<MenuEntry> =>
     typeof entries === 'function' ? entries() : entries ?? fromItems ?? [];

@@ -95,7 +95,7 @@ export function ListEditor<T>({
 }: ListEditorProps<T>) {
   const access = useControlAccess(hold);
   const disabled = access.state !== 'enabled';
-  const focus = useListFocus();
+  const focus = useListFocus(value);
   const kinds = useMemo(() => kindsOf(newEntry, addLabel), [newEntry, addLabel]);
   const entries = useEntryDraft(value, onChange, settleWhenIdle);
   const list = entries.typed;
@@ -122,14 +122,17 @@ export function ListEditor<T>({
     } else entries.keyDown(e);
   };
   const name = (i: number): string => `${ariaLabel ?? 'Entry'} ${i + 1}`;
-  const set = (at: number, next: T): void => entries.write(list.map((v, j) => (j === at ? next : v)));
+  const set = (at: number, next: T): void => {
+    if (!disabled) entries.write(list.map((v, j) => (j === at ? next : v)));
+  };
 
   return holdScope(hold, (
     <div className={[s.editor, className].filter(Boolean).join(' ')} role="group" aria-label={ariaLabel}>
       {value.length === 0 ? (
         <div className={s.empty}>{empty}</div>
       ) : (
-        <ul className={s.list} ref={drag.containerProps.ref}>
+        // Safari drops the implicit role of a list drawn without markers.
+        <ul className={s.list} role="list" ref={drag.containerProps.ref}>
           {value.map((entry, i) => (
             // Entries have no identity beyond their position, and two may be equal.
             <li

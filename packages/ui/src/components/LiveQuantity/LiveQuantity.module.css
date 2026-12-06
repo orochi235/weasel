@@ -1,4 +1,4 @@
-/* A box that only widens, its figures at the end: a digit gained grows it leftward and moves nothing after it. */
+/* A box that never shrinks, its figures at the end: a digit gained moves what follows only the first time it reaches that width. */
 .live {
   display: inline-block;
   min-inline-size: var(--live-quantity-widest, 0);
