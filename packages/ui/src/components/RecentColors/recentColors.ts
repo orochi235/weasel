@@ -96,8 +96,10 @@ export function createRecentColorsStore(options: RecentColorsStoreOptions = {}):
     changed.emit();
   };
 
-  // Another tab writing the same key, or clearing the whole storage (a `null` key). Only a real `localStorage` fires these.
+  // Another tab writing the same key, or clearing the whole storage (a `null` key). Only a real `localStorage` fires
+  // these; `sessionStorage` fires them too, so the area is checked.
   const onStorage = (e: StorageEvent): void => {
+    if (e.storageArea !== storage) return;
     if (e.key === key || e.key === null) set(read(storage, key, limit), false);
   };
   const watchesOtherTabs = options.storage === undefined && storage !== null && typeof window !== 'undefined';

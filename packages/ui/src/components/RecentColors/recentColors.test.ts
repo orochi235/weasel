@@ -163,11 +163,22 @@ describe('createRecentColorsStore', () => {
     const off = store.subscribe(() => {});
     store.record('#ff0000ff');
     localStorage.clear();
-    window.dispatchEvent(new StorageEvent('storage', { key: null }));
+    window.dispatchEvent(new StorageEvent('storage', { key: null, storageArea: localStorage }));
     expect(store.get()).toEqual([]);
     store.record('#00ff00ff');
     expect(JSON.parse(localStorage.getItem(key)!)).toEqual(['#00ff00ff']);
     off();
     localStorage.removeItem(key);
+  });
+
+  it('ignores another storage area being cleared', () => {
+    const key = 'test:recent-colors-session';
+    const store = createRecentColorsStore({ key });
+    const off = store.subscribe(() => {});
+    store.record('#ff0000ff');
+    localStorage.removeItem(key);
+    window.dispatchEvent(new StorageEvent('storage', { key: null, storageArea: sessionStorage }));
+    expect(store.get()).toEqual(['#ff0000ff']);
+    off();
   });
 });
