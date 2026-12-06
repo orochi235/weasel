@@ -245,15 +245,15 @@ describe('CommandPalette', () => {
     expect(palette()).toBeNull();
   });
 
-  it('runs a row on a primary press only', async () => {
+  it('runs a row on a primary click, not on the press a drag away can still cancel', async () => {
     runs.group.mockClear();
     openPalette();
     const row = options().find((o) => o.textContent?.includes('Group'))!;
-    fireEvent.mouseDown(row, { button: 2 });
-    fireEvent.mouseDown(row, { button: 1 });
+    expect(fireEvent.mouseDown(row, { button: 0 })).toBe(false);
+    fireEvent.click(row, { button: 1 });
     await flush();
     expect(runs.group).not.toHaveBeenCalled();
-    fireEvent.mouseDown(row, { button: 0 });
+    fireEvent.click(row, { button: 0 });
     await flush();
     expect(runs.group).toHaveBeenCalledOnce();
   });

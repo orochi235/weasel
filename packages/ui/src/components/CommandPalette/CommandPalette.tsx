@@ -141,7 +141,8 @@ function PaletteRow({ id, idx, item, items, highlighted, reasonLabels, onPointer
       {...appearance}
       className={cls}
       onMouseMove={(e) => { if (enabled) onPointerMove(idx, e); }}
-      onMouseDown={(e) => { e.preventDefault(); if (enabled && e.button === 0) onRun(item); }}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={(e) => { if (enabled && e.button === 0) onRun(item); }}
       title={hint}
     >
       <span className={styles.label}>{actionItemTitle(item)}</span>
