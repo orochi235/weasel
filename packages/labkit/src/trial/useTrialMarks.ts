@@ -75,21 +75,27 @@ export function useTrialMarks({
       selection: () => capRef.current?.selection,
     });
 
-  const ownsStorage = annotationsCap?.storage !== undefined;
+  const owner = annotationsCap?.storage;
+  const ownsStorage = owner !== undefined;
   // Seeded from wherever the marks were kept: the instrument's own store if it
-  // declared one, else this trial's slot, which `from` remembers.
+  // declared one, else this trial's slot, which `from` remembers. `owner` is that store.
   const [held, setHeld] = useState(() => ({
     store: build(ownsStorage ? keptMarks : record.annotations),
     from: record.annotations,
+    owner,
   }));
   const saved = useRef<unknown>(undefined);
   let annotations = held.store;
-  if (!ownsStorage && record.annotations !== held.from) {
+  if (owner !== held.owner) {
+    // The instrument moved its marks to other storage under the live trial: open that storage's.
+    annotations = build(ownsStorage ? keptMarks : record.annotations);
+    setHeld({ store: annotations, from: record.annotations, owner });
+  } else if (!ownsStorage && record.annotations !== held.from) {
     // A write that changed no mark keeps the store, and its undo history with it.
     const own =
       record.annotations === saved.current || sameMarks(record.annotations, annotations.toJSON());
     if (!own) annotations = build(record.annotations);
-    setHeld({ store: annotations, from: record.annotations });
+    setHeld({ store: annotations, from: record.annotations, owner });
   }
 
   // Chrome reads the store while it renders — a mark list, the export menu,
@@ -131,7 +137,7 @@ export function useTrialMarks({
     const doc = withoutMarkHistory(annotations.toJSON());
     if (annotationsCap?.storage) annotationsCap.storage.save(doc as never);
     else keep(doc);
-    setHeld({ store: build(doc), from: ownsStorage ? record.annotations : doc });
+    setHeld({ store: build(doc), from: ownsStorage ? record.annotations : doc, owner });
   });
   useEffect(
     () => onTrialRestart(lab, record.id, () => restart.current()),
