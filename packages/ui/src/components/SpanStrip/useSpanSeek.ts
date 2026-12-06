@@ -1,7 +1,7 @@
 import { useEffect, useRef, type HTMLAttributes } from 'react';
 import { arrowMove } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
-import { clientToCanvasRect, layoutBoxOf, openPointerSession, type PointerSession } from '@weasel-js/routing';
+import { clientToCanvasRect, contentBoxOf, openPointerSession, type PointerSession } from '@weasel-js/routing';
 import type { Span } from '@weasel-js/ui-input';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import { msAtFraction } from './spanLayout';
@@ -42,7 +42,7 @@ export function useSpanSeek(win: Span, at: number, onSeek: ((ms: number, held: b
       if (!isPrimaryPress(e) || session.current?.active) return;
       const el = e.currentTarget;
       const msAt = (ev: { clientX: number; clientY: number }): number => {
-        const box = layoutBoxOf(el);
+        const box = contentBoxOf(el);
         const [x] = clientToCanvasRect(box, ev.clientX, ev.clientY);
         return msAtFraction(latest.current.win, box.width > 0 ? x / box.width : 0);
       };
