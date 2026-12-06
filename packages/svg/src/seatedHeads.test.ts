@@ -5,6 +5,7 @@ import {
 import { pathLengthTable, pathToD } from '@weasel-js/geom';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
+import { withSeatedHeads, type SeatedPathNode } from './seatedHeads';
 import type { SvgPathNode } from './types';
 
 const INK = { kind: 'solid', color: '#000000' } as const;
@@ -102,5 +103,19 @@ describe('svg export seats an inset head on the cut shaft', () => {
     const b = boundsOfPath(entry!.path({ size: 1, stroke: { paint: INK } }));
     expect(b.x + b.width).toBeCloseTo(0, 6);
     expect(b.x).toBeCloseTo(-4, 6);
+  });
+
+  it('places a box-relative stroke paint on the path as authored, not the cut shaft', () => {
+    const paint = {
+      kind: 'linear-gradient' as const, units: 'bounds' as const, from: { x: 0, y: 0 }, to: { x: 1, y: 1 },
+      stops: [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff' }],
+    };
+    const line: SvgPathNode = {
+      kind: 'path', path: pathFromD('M0 0L100 100') as PolygonPath, fill: { kind: 'none' },
+      stroke: { paint: { kind: 'gradient', paint }, width: 4, markerEnd: 'arrow' },
+    };
+    const shaft = withSeatedHeads(line) as SeatedPathNode;
+    expect(shaft.seat).toBeDefined();
+    expect(shaft.stroke?.paint).toMatchObject({ kind: 'gradient', paint: { units: 'local', from: { x: 0, y: 0 }, to: { x: 100, y: 100 } } });
   });
 });
