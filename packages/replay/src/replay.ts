@@ -29,13 +29,19 @@ export interface ReplayOptions {
   signal?: AbortSignal;
 }
 
-function rafTick(): Promise<void> {
+/** Wait a frame, or until `signal` aborts: a hidden tab runs no frames. */
+function rafTick(signal: AbortSignal | undefined): Promise<void> {
+  if (signal?.aborted) return Promise.resolve();
   return new Promise((resolve) => {
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(() => resolve());
-    } else {
-      setTimeout(() => resolve(), 0);
-    }
+    const raf = typeof requestAnimationFrame === 'function';
+    const done = () => {
+      if (raf) cancelAnimationFrame(handle);
+      else clearTimeout(handle);
+      signal?.removeEventListener('abort', done);
+      resolve();
+    };
+    const handle: number = raf ? requestAnimationFrame(done) : (setTimeout(done, 0) as unknown as number);
+    signal?.addEventListener('abort', done);
   });
 }
 
@@ -199,7 +205,7 @@ export async function replayRecording(rec: Recording, opts: ReplayOptions): Prom
         if (mode === 'realtime') {
           await sleep(ev.t - prevT, signal);
         } else {
-          await rafTick();
+          await rafTick(signal);
         }
       }
       if (signal?.aborted) return;

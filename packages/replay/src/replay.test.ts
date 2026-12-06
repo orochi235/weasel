@@ -258,3 +258,24 @@ describe('replayRecording', () => {
     expect(seen).toEqual(['pointerdown:3', 'keydown:Shift', 'pointercancel:3', 'keyup:Shift']);
   });
 });
+
+describe('replayRecording when stopped', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+  });
+
+  it('ends a flush replay waiting on a frame that never comes, as in a hidden tab', async () => {
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const controller = new AbortController();
+    const done = replayRecording(baseRecording([
+      { type: 'keydown', t: 0, key: 'a', target: 'canvas' },
+      { type: 'keyup', t: 1, key: 'a', target: 'canvas' },
+    ]), { canvas, mode: 'flush', signal: controller.signal });
+    await Promise.resolve();
+    controller.abort();
+    await expect(Promise.race([done.then(() => 'ended'), new Promise((r) => setTimeout(() => r('pending'), 50))])).resolves.toBe('ended');
+  });
+});
