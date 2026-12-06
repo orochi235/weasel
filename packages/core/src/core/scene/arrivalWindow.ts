@@ -121,6 +121,38 @@ function takeOut(map: Map<NodeId, NodeId[]>, key: NodeId, id: NodeId): boolean {
   return at >= 0;
 }
 
+/** `ArrivalWindow.runEdit` over `arrivals`: `ops` plus the op that settles
+ *  their arrivals, when this call owns the window, written through `own`.
+ *  Opened even on a scene with no layout yet: an edit's op list is fixed
+ *  before it runs, and any op in it may give the scene its first. The arrange
+ *  op that settles nothing elides itself. */
+function runArrivalEdit(
+  arrivals: Pick<ArrivalWindow<unknown>, 'open' | 'settle' | 'emitReflow' | 'abandon'>,
+  own: unknown,
+  ops: Op[],
+  run: (ops: Op[]) => void,
+): boolean {
+  // An edit inside another's window leaves a refusal to the one that owns
+  // it, which reverts the whole edit and answers for it.
+  if (!arrivals.open(true)) return run(ops), true;
+  const settled: ArrangedPose[] = [];
+  const arrange = createArrangeOp({}, () => {
+    const out = arrivals.settle();
+    settled.push(...out);
+    return out;
+  });
+  try {
+    run([...ops, writingThrough(arrange, own)]);
+    arrivals.emitReflow(settled);
+    return true;
+  } catch (err) {
+    if (!(err instanceof SceneArrivalRefused)) throw err;
+    return false;
+  } finally {
+    arrivals.abandon();
+  }
+}
+
 export function createArrivalWindow<TData, TLayer extends string, TPose>(
   env: ArrivalWindowEnv<TData, TLayer, TPose>,
 ): ArrivalWindow<TPose> {
@@ -178,22 +210,7 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     changed = new Set();
   }
 
-  /** `ops` plus the op that settles their arrivals, when this call owns the
-   *  window; `ops` unchanged otherwise. Opened even on a scene with no layout
-   *  yet: an edit's op list is fixed before it runs, and any op in it may give
-   *  the scene its first. The arrange op that settles nothing elides itself. */
-  function withArrivalOps(ops: Op[]): { ops: Op[]; settled: ArrangedPose[] | null } {
-    if (!open(true)) return { ops, settled: null };
-    const settled: ArrangedPose[] = [];
-    const arrange = createArrangeOp({}, () => {
-      const out = settle();
-      settled.push(...out);
-      return out;
-    });
-    return { ops: [...ops, writingThrough(arrange, ownWrites)], settled };
-  }
-
-  return {
+  const self: ArrivalWindow<TPose> = {
     layoutDeclared: () => { hasLayouts = true; },
     setHandler(handler) {
       // Each installation is its own record, so a stale remover finds a newer one of the same function.
@@ -232,21 +249,7 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
       departures = copyLists(mark.departures);
       changed = new Set(mark.changed);
     },
-    runEdit(ops, run) {
-      const { ops: all, settled } = withArrivalOps(ops);
-      // An edit inside another's window leaves a refusal to the one that owns
-      // it, which reverts the whole edit and answers for it.
-      if (settled === null) return run(all), true;
-      try {
-        run(all);
-        emitReflow(settled);
-        return true;
-      } catch (err) {
-        if (!(err instanceof SceneArrivalRefused)) throw err;
-        return false;
-      } finally {
-        abandon();
-      }
-    },
+    runEdit: (ops, run) => runArrivalEdit(self, ownWrites, ops, run),
   };
+  return self;
 }

@@ -102,10 +102,70 @@ function asRecorded(op: Op): Op[] {
   return op.caused?.() ?? [op];
 }
 
+/** The outermost open batch's entry, as it collects. */
+interface Collecting {
+  label: string;
+  ops: Op[];
+  /** The ops it holds that wrote outside the scene, which a refusal unwinds. */
+  outer: Op[];
+  entry: RecordEntryOptions;
+}
+
+/** `Recorder.join` into `into`, all or none: answers how many of `ops`
+ *  changed something. */
+function joinBatch(env: RecorderEnv, into: Collecting, ops: readonly Op[], adapter: unknown): number {
+  const mark = into.ops.length;
+  // The applied log reverts a throw's writes; these take back what the
+  // arrival window and the passes noted of them.
+  const arrivalMark = env.arrivals.mark();
+  const passMark = env.passes.mark();
+  const outer: Op[] = [];
+  let applied = 0;
+  try {
+    env.log.atomically(() => {
+      for (const op of ops) {
+        const before = into.ops.length;
+        const result = op.apply(adapter);
+        if (result === false || result === 'noop') continue;
+        applied++;
+        if (into.ops.length > before) continue;
+        outer.push(bindOpToAdapter(op, adapter));
+        into.ops.push(...asRecorded(outer[outer.length - 1]!));
+      }
+    }, () => false);
+  } catch (err) {
+    unwind(outer);
+    into.ops.length = mark;
+    env.arrivals.restore(arrivalMark);
+    env.passes.restore(passMark);
+    throw err;
+  }
+  into.outer.push(...outer);
+  return applied;
+}
+
+/** Apply `ops` outside a batch, beside the kit ops an engine step is
+ *  `captured`: one that wrote no scene state is captured itself, bound to
+ *  `adapter`, so its entry undoes it. `captured` is null where nothing records. */
+function applyCapturing(ops: readonly Op[], adapter: unknown, captured: Op[] | null): { applied: number; outer: Op[] } {
+  let applied = 0;
+  const outer: Op[] = [];
+  for (const op of ops) {
+    const before = captured?.length ?? 0;
+    const result = op.apply(adapter);
+    if (result === false || result === 'noop') continue;
+    applied++;
+    if (captured === null || captured.length > before) continue;
+    outer.push(bindOpToAdapter(op, adapter));
+    captured.push(...asRecorded(outer[outer.length - 1]!));
+  }
+  return { applied, outer };
+}
+
 export function createRecorder(env: RecorderEnv): Recorder {
   const { notifier, mode, engine, log, arrivals, passes } = env;
   /** The outermost open batch, while it is recording. */
-  let collecting: { label: string; ops: Op[]; outer: Op[]; entry: RecordEntryOptions } | null = null;
+  let collecting: Collecting | null = null;
   /** The kit ops applied since the innermost `capturing` opened. */
   let captured: Op[] | null = null;
 
@@ -160,39 +220,6 @@ export function createRecorder(env: RecorderEnv): Recorder {
     }));
   }
 
-  /** `Recorder.join`, answering how many of `ops` changed something. */
-  function join(ops: readonly Op[], adapter: unknown): number {
-    const into = collecting!;
-    const mark = into.ops.length;
-    // The applied log reverts a throw's writes; these take back what the
-    // arrival window and the passes noted of them.
-    const arrivalMark = arrivals.mark();
-    const passMark = passes.mark();
-    const outer: Op[] = [];
-    let applied = 0;
-    try {
-      log.atomically(() => {
-        for (const op of ops) {
-          const before = into.ops.length;
-          const result = op.apply(adapter);
-          if (result === false || result === 'noop') continue;
-          applied++;
-          if (into.ops.length > before) continue;
-          outer.push(bindOpToAdapter(op, adapter));
-          into.ops.push(...asRecorded(outer[outer.length - 1]!));
-        }
-      }, () => false);
-    } catch (err) {
-      unwind(outer);
-      into.ops.length = mark;
-      arrivals.restore(arrivalMark);
-      passes.restore(passMark);
-      throw err;
-    }
-    into.outer.push(...outer);
-    return applied;
-  }
-
   function record(kind: string, payload: unknown, label: string): void {
     // While passes listen, a bare edit is a batch of its own, so their ops land in its entry.
     if (mode.records() && !collecting && passes.any()) return void batch(label, () => record(kind, payload, label));
@@ -228,21 +255,10 @@ export function createRecorder(env: RecorderEnv): Recorder {
       });
     },
     joins: () => mode.records() && collecting !== null,
-    join: (ops, adapter) => void join(ops, adapter),
+    join: (ops, adapter) => void joinBatch(env, collecting!, ops, adapter),
     applyPassOps(ops, adapter) {
-      if (mode.records() && collecting !== null) return { applied: join(ops, adapter), outer: [] };
-      let applied = 0;
-      const outer: Op[] = [];
-      for (const op of ops) {
-        const before = captured?.length ?? 0;
-        const result = op.apply(adapter);
-        if (result === false || result === 'noop') continue;
-        applied++;
-        if (captured === null || captured.length > before || mode.untracked()) continue;
-        outer.push(bindOpToAdapter(op, adapter));
-        captured.push(...asRecorded(outer[outer.length - 1]!));
-      }
-      return { applied, outer };
+      if (mode.records() && collecting !== null) return { applied: joinBatch(env, collecting, ops, adapter), outer: [] };
+      return applyCapturing(ops, adapter, mode.untracked() ? null : captured);
     },
     capturing(step) {
       const enclosing = captured;
