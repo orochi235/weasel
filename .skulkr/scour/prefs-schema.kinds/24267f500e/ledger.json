@@ -1,0 +1,743 @@
+{
+ "area": "prefs-schema.kinds",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/prefs-schema/src/holding.ts",
+  "packages/prefs-schema/src/index.ts",
+  "packages/prefs-schema/src/internal.ts",
+  "packages/prefs-schema/src/judge.ts",
+  "packages/prefs-schema/src/label.ts",
+  "packages/prefs-schema/src/leafValue.ts",
+  "packages/prefs-schema/src/list.ts",
+  "packages/prefs-schema/src/map.ts",
+  "packages/prefs-schema/src/number.ts",
+  "packages/prefs-schema/src/object.ts",
+  "packages/prefs-schema/src/params.ts",
+  "packages/prefs-schema/src/paths.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0093788,
+   "minutes": 0.17221666666666666,
+   "at": "2026-12-05T18:51:58.169Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.250724,
+   "minutes": 1.8384500000000001,
+   "at": "2026-12-05T18:53:49.979Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.23287999999999998,
+   "minutes": 2.4120833333333334,
+   "at": "2026-12-05T18:56:15.083Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2872944,
+   "minutes": 2.3308,
+   "at": "2026-12-05T18:58:35.260Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.27019040000000005,
+   "minutes": 2.0197166666666666,
+   "at": "2026-12-05T19:00:36.729Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A condition treats any scope-shaped value as a split value, even on a leaf with no scopes",
+   "where": "packages/prefs-schema/src/judge.ts:150 (shownValue)",
+   "severity": "low",
+   "scenario": "a `map` leaf (keys nobody declared) holds `{ $by: 'mode', $in: { a: 1 } }`, two keys a person can type, or an `object` / app-defined leaf has fields `$by` (a string) and `$in` (an object). `isPrefScope(value)` is true, `prefScopesOf(leaf)` is empty, so the selection is empty and `prefScopeValue` returns the scope's `$else`, else `leaf.default`. A condition on that leaf (`{ path: 'tags' }`, `isSet`) then compares the default rather than the value stored: it reads \"not set\" while the map holds two keys. It should be read as a scope only when the leaf declares `scopes`.",
+   "fix": [
+    "packages/prefs-schema/src/judge.ts"
+   ],
+   "size": "line",
+   "cause": "scope shape tested without checking the leaf declares scopes",
+   "confidence": "likely",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "prefs-schema",
+    "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+    "id": "D7",
+    "sightings": [
+     5
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "A condition reads a cleared clearable number as its default, while the form shows it empty",
+   "where": "packages/prefs-schema/src/judge.ts:164 (unsetValue)",
+   "severity": "medium",
+   "scenario": "`{ kind: 'number', name: 'Limit', clearable: true, default: 5 }` (PrefNumber allows a clearable leaf a numeric default: \"its default may be too\"), held as `undefined` after the person empties the field. `prefValueOrDefault` (leafValue.ts:16) says a clearable leaf holding nothing \"is cleared, and shows nothing\", so the row draws an empty field. `prefReader`/`prefJudge` read the same path through `unsetValue`, which returns `leaf.default` = 5, so `{ path: 'limit' }` holds and `{ path: 'limit', is: null }` fails while the field visibly holds nothing. `prefJudge` promises to compare \"each value as the control over its leaf ... shows it\". The same applies to a clearable field of an object or a list entry (`fieldValue`, `entryValue`). Two answers to \"what does a leaf holding nothing show\"; `unsetValue` should answer `undefined` for a clearable leaf, as `prefValueOrDefault` does.",
+   "fix": [
+    "packages/prefs-schema/src/judge.ts",
+    "packages/prefs-schema/src/leafValue.ts"
+   ],
+   "size": "function",
+   "cause": "clearable ignored in the condition reader's absent-value fallback",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "prefs-schema",
+    "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+    "id": "D8",
+    "sightings": [
+     6
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D3",
+   "claim": "Conditions descending into a custom-rendered list or map can throw",
+   "where": "packages/prefs-schema/src/holding.ts:70 (insideLeaf)",
+   "severity": "medium",
+   "scenario": "A custom renderer registers a map-shaped leaf without an item, a shape supported by the condition walker and the value reader. A condition reads `settings.primary.enabled` and the schema lookup recurses into an undefined item, throwing on `leaf.kind`. The path should stay unseen and use the raw value.",
+   "size": "line",
+   "cause": "missing item guard",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A text-only overlay row can shadow a real setting",
+   "where": "packages/prefs-schema/src/holding.ts:110 (prefSchemaHolding)",
+   "severity": "medium",
+   "scenario": "A panel has a label keyed `enabled` and its underlying schema has a boolean setting at `enabled` with default true. A bare condition on that path reads undefined on empty values, and the condition checker sees a valueless label. The label holds no value, so the underlying setting should answer.",
+   "size": "function",
+   "cause": "lookup treats valueless rows as value owners",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/judge.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Clearing a nonexistent nested field can delete a scalar sibling value",
+   "where": "packages/prefs-schema/src/object.ts:46 (withField)",
+   "severity": "medium",
+   "scenario": "An object holds `{ nib: 4, width: 2 }`. Clearing `nib.angle` has nothing to clear, yet the helper replaces the scalar with an empty temporary object, prunes it and returns `{ width: 2 }`. The existing `nib` value should survive clearing a field it does not hold.",
+   "size": "function",
+   "cause": "clearing creates and prunes an artificial branch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Conditions fill in fields for scalar values whose controls show blank",
+   "where": "packages/prefs-schema/src/judge.ts:135 (fieldValue)",
+   "severity": "medium",
+   "scenario": "An object leaf accepts a stored scalar such as `\"medium\"` and has no `fromScalar`. Its default object has `width: 2`. The form shows its Width field blank, as PrefObject documents, but a condition on `stroke.width` sees 2 because the reader uses the base intended for writes.",
+   "size": "function",
+   "cause": "field reader reuses the object edit base",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A fallback schema's split value ignores an overlay selector",
+   "where": "packages/prefs-schema/src/judge.ts:94 (prefReader)",
+   "severity": "medium",
+   "scenario": "The underlying schema defines `mode` defaulting to `\"a\"` and a split `gap` with 1 for `a` and 4 for `b`. The overlay defines `mode` defaulting to `\"b\"` and leaves `gap` to the underlying schema. With empty values, a condition reading `mode` sees `b`, but a condition reading `gap` sees 1. Selector reads should use the same overlay precedence as direct reads.",
+   "size": "function",
+   "cause": "fallback reader resolves selectors in isolation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Dots in user-entered map keys make their values unreadable to conditions",
+   "where": "packages/prefs-schema/src/judge.ts:147 (entryAt)",
+   "severity": "medium",
+   "scenario": "A map edited in the UI holds `{ \"en.US\": true }`. A condition on `locales.en.US` reads undefined because the reader looks for a key `en` and then a field `US`. The editor accepts arbitrary string keys, so there should be a way to address that entry from the root.",
+   "fix": [
+    "packages/prefs-schema/src/holding.ts",
+    "packages/prefs-schema/src/condition.ts",
+    "packages/prefs-schema/src/judge.ts"
+   ],
+   "size": "design",
+   "cause": "map keys and dotted path separators share a representation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A malformed group default silently discards the caller's override",
+   "where": "packages/prefs-schema/src/params.ts:140 (defaultsIn)",
+   "severity": "medium",
+   "scenario": "A JSON defaults file supplies `{ \"look\": false }` for a `look` group containing boolean params. Recursion treats the scalar as if no override were supplied and returns each child's default. The API promises to throw for a default of the wrong type.",
+   "size": "function",
+   "cause": "group overrides are recursed into without checking their shape",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "PrefValueOf types encoded settings as their displayed choices",
+   "where": "packages/prefs-schema/src/paths.ts:53 (PrefValueOf)",
+   "severity": "medium",
+   "scenario": "A boolean pref uses an encoding that writes `\"italic\"` or `\"normal\"`. The store retains that string, but its typed getter promises a boolean and its typed setter rejects the stored string. An encoded enum storing dash arrays has the same problem with its option-string type. The store's type should describe the value it actually reads and writes.",
+   "size": "design",
+   "cause": "value inference ignores encodings",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/schema.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A missing collection entry can satisfy a condition through its encoder",
+   "where": "packages/prefs-schema/src/judge.ts:150 (entryAt)",
+   "severity": "medium",
+   "scenario": "A list item is an encoded toggle whose decoder treats absence as on, for example `stored => stored !== 'off'`. When the list is empty, `prefReader` returns undefined for `items.0`, but `prefJudge` still decodes it as true because the schema describes the item at that path. There is no row whose value could be on.",
+   "fix": [
+    "packages/prefs-schema/src/shown.ts",
+    "packages/prefs-schema/src/judge.ts"
+   ],
+   "size": "design",
+   "cause": "missing entry and an existing entry with an unset value are indistinguishable during decoding",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Store value types omit undefined for valid unset numbers and enums",
+   "where": "packages/prefs-schema/src/paths.ts:52 (PrefValueOf)",
+   "severity": "medium",
+   "scenario": "A number starts auto with `auto: { on: true }` and no computed value, or an enum declares `default: undefined` without `clearable`. The store can return undefined for either, but the type rules only add undefined for `clearable: true`.",
+   "size": "function",
+   "cause": "value inference treats clearability as the only source of absence",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A collection with no schema for an entry field blocks condition lookup in the over schema.",
+   "where": "packages/prefs-schema/src/holding.ts:72 (insideLeaf)",
+   "severity": "medium",
+   "scenario": "A panel declares rows as a list of objects with only a width field. The over schema specifically describes rows.0.enabled as an encoded boolean. A condition reading rows.0.enabled is never decoded against the over schema because lookup turns the failed field lookup into UNSEEN and selects the panel. An explicitly described field in the over schema should supply the decoding.",
+   "size": "function",
+   "cause": "untyped fallback wins over an explicit declaration",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Condition decoding loses sibling fields when an object field is lifted from a scalar.",
+   "where": "packages/prefs-schema/src/judge.ts:100 (prefReader)",
+   "severity": "medium",
+   "scenario": "A legacy scalar object lifts to { bold: 'yes', inherited: true }, and the bold encoding reads both its stored value and siblings.inherited. The reader lifts the scalar when reading style.bold, but returns the scalar when the decoder reads style for sibling context. The condition sees the wrong boolean or throws instead of evaluating as it would for the equivalent stored object.",
+   "fix": [
+    "packages/prefs-schema/src/shown.ts"
+   ],
+   "size": "function",
+   "cause": "field and sibling reads use different object representations",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Condition reads ignore list length limits.",
+   "where": "packages/prefs-schema/src/judge.ts:129 (fieldValue)",
+   "severity": "medium",
+   "scenario": "A stored list [false, true] predates a reduction to maxItems: 1. A condition reading flags.1 still sees true through prefReader, although the list schema says the stored list reads cut to the limit. Likewise, a list shorter than minItems is read directly instead of through its default.",
+   "size": "function",
+   "cause": "raw collection read bypasses schema length limits",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/repair.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "An obsolete inline enum default prevents a valid external default from taking effect.",
+   "where": "packages/prefs-schema/src/params.ts:144 (defaultsIn)",
+   "severity": "low",
+   "scenario": "A param declares options ['soft', 'hard'] with an old default of 'medium', and the library passes { mode: 'hard' } as its separate defaults. The call throws while validating the superseded inline default before it looks at the provided value.",
+   "size": "function",
+   "cause": "inline default validated before applying override",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Dotted path types omit numeric schema keys.",
+   "where": "packages/prefs-schema/src/paths.ts:10 (PrefPath)",
+   "severity": "low",
+   "scenario": "A literal group constructed with pref.group('Levels', { 1: pref.number('Level 1', 5) }) supports the runtime path '1', since the object key is a string at runtime. Its inferred key is the number literal 1, so PrefPath drops it and a typed store refuses get('1'). The same string-only filtering drops numeric group paths and union variant keys.",
+   "size": "design",
+   "cause": "numeric literal keys are excluded instead of stringified",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Union value types expose dotted field paths as literal property names.",
+   "where": "packages/prefs-schema/src/paths.ts:40 (PrefFieldsOf)",
+   "severity": "medium",
+   "scenario": "A linear variant declares a number child at 'nib.angle'. Object editing and reading store it as { type: 'linear', nib: { angle: 45 } }. The inferred union value type declares an optional literal 'nib.angle' property and gives callers no nib property to read.",
+   "size": "design",
+   "cause": "relative field paths are mapped as flat property keys",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A condition can receive a scope record instead of the numeric value of a nested field.",
+   "where": "packages/prefs-schema/src/judge.ts:141 (fieldValue)",
+   "severity": "medium",
+   "scenario": "An object's numeric field `gap` declares a scope by the root enum `mode` and a scoped default of 4 in advanced mode. With `mode: 'advanced'` and the object present but `gap` omitted, `prefReader` returns the entire scope record at `object.gap`, so a condition comparing it to 4 fails. Reading a top-level leaf with the same declaration selects 4. The same bypass happens for scoped list or map items through `entryValue`.",
+   "size": "function",
+   "cause": "nested reads bypass scoped value resolution",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An invalid union tag prevents the condition reader from falling back to the default variant.",
+   "where": "packages/prefs-schema/src/judge.ts:132 (fieldValue)",
+   "severity": "medium",
+   "scenario": "A persisted fill has `type: 'legacy'` after that variant is removed. The union defaults to `{ type: 'solid', width: 2 }`. Repair returns that default, but a form condition using `prefReader` directly against the persisted values reads `fill.type` as `legacy` and `fill.width` as missing. The reader should expose the tag and fields of the default variant.",
+   "size": "function",
+   "cause": "invalid union values bypass the declared fallback",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Layered condition decoding can select a different union variant than the value reader.",
+   "where": "packages/prefs-schema/src/judge.ts:94 (prefReader)",
+   "severity": "medium",
+   "scenario": "A backing union at `fill` defaults to `{ type: 'linear', switch: 'on' }` and the linear variant's `switch` field decodes `'on'` to true. The foreground section declares an object at `fill` with default `{ type: 'radial' }` and no `switch` field. With nothing stored, `fill.switch` falls back to the backing union, but the shown reader gets the foreground object when it reads `fill` to choose the decoder. It skips the linear decoder and `fill.switch is true` fails. The decoder should use the variant of the value it is decoding.",
+   "fix": [
+    "packages/prefs-schema/src/shown.ts"
+   ],
+   "size": "design",
+   "cause": "the backing read loses its schema context when resolving the decoder's dependencies",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A malformed group override silently falls back to the group's member defaults.",
+   "where": "packages/prefs-schema/src/params.ts:140 (defaultsIn)",
+   "severity": "medium",
+   "scenario": "Pass `{ look: false }` for defaults where `look` is a group with a boolean member. The group recurses into false, every member appears missing, and the call silently uses the member defaults. The public defaults API promises that a supplied value of the wrong type throws.",
+   "size": "function",
+   "cause": "group overrides skip type validation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A shorter declared path hides a more specific compound declaration.",
+   "where": "packages/prefs-schema/src/holding.ts:43 (amongFields)",
+   "severity": "low",
+   "scenario": "A section declares an app-defined leaf at `style` and an object leaf at `style.border` with a `width` field defaulting to 2. A condition reading `style.border.width` uses the first prefix, `style`, and sees a raw value instead of the width's default or schema. Reordering the two rows changes the result. The most specific declared leaf should describe the path.",
+   "fix": [
+    "packages/prefs-schema/src/judge.ts"
+   ],
+   "size": "function",
+   "cause": "first matching prefix wins instead of the longest",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A form reader ignores the selected branch of a stored scope after the preference is redeclared.",
+   "where": "packages/prefs-schema/src/judge.ts:158 (shownValue)",
+   "severity": "medium",
+   "scenario": "A number was stored per `mode` with a distinct final value. A later schema removes that number's scope declaration while retaining the `mode` enum. The store still selects the final branch by the stored selector, but a form reader over those stored values builds no selection and uses the shared value. A condition on the number then sees the wrong branch.",
+   "size": "function",
+   "cause": "selection follows current declarations only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An object literal's default becomes the type of the entire preference.",
+   "where": "packages/prefs-schema/src/paths.ts:64 (PrefValueOf)",
+   "severity": "medium",
+   "scenario": "An object preference declares a numeric `width` and starts with `{ width: 1 }` in a const schema. Typed writes can be rejected for valid values such as `{ width: 2 }` or `{}` because the fallback derives the stored type from the initial object instead of the fields and their optionality. A leaf with an empty default can conversely allow a field value of the wrong type.",
+   "size": "design",
+   "cause": "objects fall through to default-based inference",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An inherited field's encoder receives the overlay object's defaults.",
+   "where": "packages/prefs-schema/src/judge.ts:56 (prefJudge)",
+   "severity": "medium",
+   "scenario": "The base schema declares `stroke.dash` with an encoding that compares dash length to sibling `width`, and defaults `stroke` to a width of 2 and dash of `[2]`. The overlay declares its own `stroke` with a width of 4 and no dash leaf. With an empty value tree, the judge takes the dash value and its encoding from the base schema, but the encoding's separate read of `stroke` takes the width from the overlay. The inherited dash is decoded against the wrong object's default.",
+   "fix": [
+    "packages/prefs-schema/src/shown.ts"
+   ],
+   "size": "design",
+   "cause": "field and encoding context resolve schema ownership independently",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "prefs-schema",
+ "carried": {
+  "area": "prefs-schema",
+  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17194340000000002,
+    "minutes": 0.17708333333333334,
+    "at": "2026-11-26T05:19:29.490Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.2319422,
+    "minutes": 3.1821333333333333,
+    "at": "2026-11-26T15:58:39.577Z",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.2264336,
+    "minutes": 6.140816666666667,
+    "at": "2026-11-26T16:04:48.227Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.8244604,
+    "minutes": 3.1984833333333333,
+    "at": "2026-11-26T16:08:00.321Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.8432276000000001,
+    "minutes": 3.8583333333333334,
+    "at": "2026-11-26T16:11:51.988Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.0317828,
+    "minutes": 4.860233333333333,
+    "at": "2026-11-26T16:16:43.987Z",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 902,
+ "firstArea": "prefs-schema_2"
+}
