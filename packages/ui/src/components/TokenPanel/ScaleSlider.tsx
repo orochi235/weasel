@@ -45,7 +45,8 @@ export function ScaleSlider({
   const fit = [Math.log2(minOf(amounts) / MARGIN), Math.log2(maxOf(amounts) * MARGIN)] as const;
   // Held from a press to its release: a range that followed the thumbs would move the track under the pointer.
   const [held, setHeld] = useState<readonly [number, number] | null>(null);
-  const [min, max] = held ? [Math.min(held[0], fit[0]), Math.max(held[1], fit[1])] : fit;
+  // A drag cannot take its thumb off the held range, so it grows only to keep a step the host moved on the track.
+  const [min, max] = held ? [Math.min(held[0], Math.log2(minOf(amounts))), Math.max(held[1], Math.log2(maxOf(amounts)))] : fit;
   useEffect(() => {
     if (!held) return;
     const release = () => setHeld(null);

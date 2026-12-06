@@ -44,6 +44,15 @@ describe('Scale slider', () => {
     renderWithIcons(<TokenPanel tokens={[...px('s', [4], 'PX'), ...px('s', [8, 16]).map((t, i) => ({ ...t, name: `--t-${i}` }))]} onChange={() => {}} />);
     expect(within(screen.getByRole('group', { name: 's' })).getAllByRole('slider')).toHaveLength(3);
   });
+
+  it('holds its track still while the largest step is dragged toward its end', () => {
+    renderWithIcons(<Live start={px('s', [8, 16, 32])} />);
+    const at = rail(slider('s', '--s-2'), 8 / 1.5, 32 * 1.5);
+    fireEvent.pointerDown(slider('s', '--s-2'), { ...at(32), button: 0 });
+    fireEvent.pointerMove(document, at(45));
+    expect(bound(slider('s', '--s-2'), 'max')).toBe(Math.log2(48));
+    fireEvent.pointerUp(document, at(45));
+  });
 });
 
 describe('Scale slider on a generated scale', () => {
