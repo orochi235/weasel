@@ -69,7 +69,7 @@ export function NumberInput(p: PropertyNumberFieldProps) {
       id={p.id}
       className={p.className ? `${s.numberField} ${p.className}` : s.numberField}
       value={known ? (p.value as number) : NaN}
-      placeholder={p.placeholder}
+      placeholder={p.placeholder ?? (p.unset ? '—' : undefined)}
       mixed={p.mixed}
       minValue={p.min}
       maxValue={p.max}
@@ -98,9 +98,9 @@ export function NumberInput(p: PropertyNumberFieldProps) {
   );
 }
 
-/** A value the field can show: a number, ±Infinity included, and not mixed. */
+/** A value the field can show: a number, ±Infinity included, neither mixed nor a fallback for an unset field. */
 function isKnown(p: PropertyNumberFieldProps): p is PropertyNumberFieldProps & { value: number } {
-  return !p.mixed && typeof p.value === 'number' && !Number.isNaN(p.value);
+  return !p.mixed && !p.unset && typeof p.value === 'number' && !Number.isNaN(p.value);
 }
 
 /** The readout a number shows when given no display: as many places as its
