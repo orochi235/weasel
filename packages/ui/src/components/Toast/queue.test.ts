@@ -134,6 +134,29 @@ describe('view-transition wrapping', () => {
     }
   });
 
+  it('leaves no unhandled rejection when the transition fails, and still releases the marker class', async () => {
+    const failed = new Error('a subscriber threw');
+    const seen: unknown[] = [];
+    const onUnhandled = (reason: unknown) => { seen.push(reason); };
+    process.on('unhandledRejection', onUnhandled);
+    vtDoc.startViewTransition = (cb: () => void) => {
+      cb();
+      const finished = Promise.reject(failed);
+      const ready = Promise.reject(failed);
+      return { finished, ready };
+    };
+    try {
+      const q = createToastQueue();
+      q.add('info', 'animated');
+      await new Promise((r) => setTimeout(r, 0));
+      expect(seen).toEqual([]);
+      expect(document.documentElement.classList.contains('wzl-toast-vt')).toBe(false);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+      delete vtDoc.startViewTransition;
+    }
+  });
+
   it('skips the view transition under prefers-reduced-motion', () => {
     const startViewTransition = vi.fn((cb: () => void) => {
       cb();

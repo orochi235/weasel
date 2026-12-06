@@ -59,9 +59,9 @@ function viewTransitionWrapUpdate(fn: () => void): void {
   // untouched `ready` surfaces the rejection as a console error, so
   // consume it.
   vt.ready.catch(() => {});
-  void vt.finished.finally(() => {
-    if (--activeToastTransitions === 0) root.classList.remove('wzl-toast-vt');
-  });
+  // `finished` rejects too when the update throws; that error is the update's to report, not this cleanup's.
+  const settle = (): void => { if (--activeToastTransitions === 0) root.classList.remove('wzl-toast-vt'); };
+  vt.finished.then(settle, settle);
 }
 
 // The wrapped RAC queue lives in a module-scoped WeakMap so the public
