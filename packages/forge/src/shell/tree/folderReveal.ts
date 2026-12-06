@@ -34,7 +34,7 @@ export function revealedRowIn<V>(
   order: readonly V[],
   nodesOf: (view: V) => readonly StoryNode[],
 ): { node: StoryNode; ancestors: StoryFolder[]; view: V } | undefined {
-  for (let at = path; at; at = at.includes('/') ? at.slice(0, at.lastIndexOf('/')) : '') {
+  for (const at of folderPathsOf(path).reverse()) {
     for (const view of order) {
       const chain = rowAt(nodesOf(view), at);
       if (chain) return { node: chain.at(-1)!, ancestors: chain.slice(0, -1) as StoryFolder[], view };

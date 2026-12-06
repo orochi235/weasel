@@ -30,6 +30,12 @@ describe('revealedRowIn', () => {
     expect(found?.node).toMatchObject({ kind: 'folder', label: 'Cursors', path: 'ui/Cursors/Gallery' });
   });
 
+  it('reveals the folder an empty first title segment opens', () => {
+    const tree = buildTree([entry('/ui', 'Primary'), entry('/ui', 'Ghost')]);
+    const found = revealedRowIn('', ['tree'], () => tree);
+    expect(found?.node).toMatchObject({ kind: 'folder', path: '' });
+  });
+
   it('reveals a folder by its folder row', () => {
     const tree = buildTree([entry('ui/Button', 'Primary'), entry('ui/Button', 'Ghost')]);
     const found = revealedRowIn('ui/Button', ['tree'], () => tree);
