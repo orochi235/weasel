@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import type { SerializedHistory } from '@weasel-js/history';
-import { packDraft, packSteps, type StoredSteps, SWAP, unpackDraft, unpackSteps } from './draft';
+import { writeLocal } from '@weasel-js/storage';
+import { openDraft, packDraft, packSteps, type StoredSteps, SWAP, unpackDraft, unpackSteps } from './draft';
 import { moveNodes, nodeAt, renameKey, setAttribute } from './schemaEdit';
 
 const enc = { read: () => true, write: (on: boolean) => on };
@@ -81,6 +82,16 @@ describe('a schema draft', () => {
       snap: { kind: 'boolean', name: 'Snap', description: '', default: false },
     } } } };
     expect(nodeAt(unpackDraft(packed, bare), 'view/snap')).not.toHaveProperty('encoding');
+  });
+
+  it('opens without its steps when the steps saved beside it do not read as steps', () => {
+    const held = new Map<string, string>();
+    const storage = { getItem: (k: string) => held.get(k) ?? null, setItem: (k: string, v: string) => void held.set(k, v), removeItem: (k: string) => void held.delete(k) };
+    const schema = setAttribute(SOURCE, 'view/snap', 'name', 'Stick');
+    writeLocal('k', { savedAt: 5, schema: packDraft(schema, SOURCE), steps: { schemas: {} } }, storage);
+    const opened = openDraft('k', SOURCE, storage);
+    expect(opened?.stacks).toBeNull();
+    expect(nodeAt(opened!.schema, 'view/snap')).toMatchObject({ name: 'Stick', encoding: enc });
   });
 
   describe('with its steps', () => {

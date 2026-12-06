@@ -239,6 +239,15 @@ export function unpackSteps<R extends SchemaRoot>(stored: StoredSteps, source: R
   }
 }
 
+/** {@link unpackSteps} over the steps saved beside a draft, each schema carried by `onto` first. */
+function openSteps<R extends SchemaRoot>(stored: StoredSteps, onto: (packed: unknown) => unknown, source: R, types: PrefTypes) {
+  try {
+    return unpackSteps({ ...stored, schemas: stored.schemas.map((packed) => (packed === null ? null : onto(packed))) }, source, types);
+  } catch {
+    return null;
+  }
+}
+
 /** The draft saved under `key`; `null` when there is none, or storage cannot be read. */
 function readDraft(key: string, storage?: DraftStorage): StoredDraft | null {
   const draft = upgradeStored(readLocal(key, storage));
@@ -261,7 +270,7 @@ export function openDraft<R extends SchemaRoot>(key: string, source: R, storage?
     dropDraft(key, storage);
     return null;
   }
-  const steps = draft.steps && unpackSteps({ ...draft.steps, schemas: draft.steps.schemas?.map((packed) => (packed === null ? null : onto(packed))) }, source, types);
+  const steps = draft.steps && openSteps(draft.steps, onto, source, types);
   return {
     savedAt: draft.savedAt,
     schema: steps ? steps.current : unpackDraft(schema, source, types),
