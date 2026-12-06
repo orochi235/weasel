@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { renderWithIcons } from '../../testing/withIcons';
 import type { SampledTrack, TimelineTrack, Track } from '@weasel-js/animator';
@@ -124,3 +124,77 @@ describe('Timeline key drags held back on their own time', () => {
     fireEvent.pointerUp(document, { clientX: 250, clientY: 10 });
   });
 });
+
+describe('Timeline key drags while a track is inserted above the dragged one', () => {
+  const three = (): Track[] => ['a', 'b', 'c'].map((label) => (
+    { kind: 'sampled', label, keys: [{ t: 0, value: 0 }, { t: 500, value: 1 }], onTick: () => {} }
+  )) as Track[];
+  const inserted = { kind: 'sampled', label: 'new', keys: [{ t: 0, value: 0 }], onTick: () => {} } as Track;
+  const laneKey = (row: number, i: number) => within(screen.getAllByTestId('timeline-lane-track')[row]!).getAllByTestId('timeline-key')[i]!;
+
+  it('lands the move on the dragged track where it now sits, leaving the track now at its old place untouched', () => {
+    const onChange = vi.fn();
+    const tracks = three();
+    const { rerender } = renderWithIcons(<Timeline {...base} tracks={tracks} onChange={onChange} />);
+    fireEvent.pointerDown(laneKey(2, 1), { clientX: 250, clientY: 10, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 350, clientY: 10 });
+    rerender(<Timeline {...base} tracks={[inserted, ...tracks]} onChange={onChange} />);
+    fireEvent.pointerUp(document, { clientX: 350, clientY: 10 });
+    const out = onChange.mock.calls.at(-1)![0] as Track[];
+    expect(out.map((t) => t.label)).toEqual(['new', 'a', 'b', 'c']);
+    expect(keyTimes(out, 3)).toEqual([0, 700]);
+    expect(out[2]).toBe(tracks[1]);
+  });
+
+  it('finds the dragged track by its echoed preview', () => {
+    const onChange = vi.fn();
+    const host: { insert?: () => void } = {};
+    renderWithIcons(<EchoInserting start={three} inserted={inserted} host={host} onChange={onChange} />);
+    fireEvent.pointerDown(laneKey(2, 1), { clientX: 250, clientY: 10, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 350, clientY: 10 });
+    act(() => host.insert!());
+    fireEvent.pointerUp(document, { clientX: 350, clientY: 10 });
+    const out = onChange.mock.calls.at(-1)![0] as Track[];
+    expect(out.map((t) => t.label)).toEqual(['new', 'a', 'b', 'c']);
+    expect(keyTimes(out, 3)).toEqual([0, 700]);
+    expect(keyTimes(out, 2)).toEqual([0, 500]);
+  });
+
+  it('lands nothing when the dragged track is gone', () => {
+    const onChange = vi.fn();
+    const tracks = three();
+    const { rerender } = renderWithIcons(<Timeline {...base} tracks={tracks} onChange={onChange} />);
+    fireEvent.pointerDown(laneKey(2, 1), { clientX: 250, clientY: 10, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 350, clientY: 10 });
+    rerender(<Timeline {...base} tracks={[...tracks.slice(0, 2), { ...tracks[2]! }]} onChange={onChange} />);
+    fireEvent.pointerUp(document, { clientX: 350, clientY: 10 });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('Timeline key drags the consumer declines', () => {
+  it('keeps the dragged key selected where it still is', () => {
+    const onChange = vi.fn();
+    const two = [{ kind: 'sampled', label: 'x', keys: [{ t: 100, value: 1 }, { t: 200, value: 2 }], onTick: () => {} }] as Track[];
+    renderWithIcons(<Timeline {...base} tracks={two} onChange={onChange} renderKeyEditor={(ctx) => <span data-testid="editing">{String(ctx.key.value)}</span>} />);
+    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[0]!, { clientX: 50, clientY: 10, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 150, clientY: 10, altKey: true });
+    fireEvent.pointerUp(document, { clientX: 150, clientY: 10, altKey: true });
+    expect(keyTimes(onChange.mock.calls[0]![0] as Track[])).toEqual([200, 300]);
+    expect(screen.getByTestId('editing').textContent).toBe('1');
+    fireEvent.keyDown(screen.getByTestId('timeline-root'), { key: 'Delete' });
+    expect((onChange.mock.calls.at(-1)![0][0] as SampledTrack<number>).keys.map((k) => k.value)).toEqual([2]);
+  });
+});
+
+/** A host echoing a timeline's input, with a way for a test to insert a track at the top as an outside edit. */
+function EchoInserting({ start, inserted, host, onChange }: {
+  start: () => Track[];
+  inserted: Track;
+  host: { insert?: () => void };
+  onChange: (next: Track[]) => void;
+}) {
+  const [tracks, setTracks] = useState(start);
+  host.insert = () => setTracks((now) => [inserted, ...now]);
+  return <Timeline {...base} tracks={tracks} onChange={onChange} onInput={setTracks} />;
+}

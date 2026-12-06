@@ -135,7 +135,7 @@ export function Lane(props: LaneProps): ReactElement {
           />
         ) : (
           <>
-            {row.kind === 'timeline' ? <NestedBar track={row.track as TimelineTrack} offset={row.offset} end={row.end} win={win} /> : null}
+            {row.kind === 'timeline' ? <NestedBar track={row.track as TimelineTrack} row={row} win={win} /> : null}
             {row.kind === 'sampled' ? (
               <SegmentMarks
                 times={shownTimes} label={row.label} offset={row.offset} win={win} mark={mark}
@@ -221,12 +221,12 @@ function LaneLabel({ row, mark, expanded, toggleExpanded }: {
   );
 }
 
-/** A collapsed nested timeline's run on the ruler, cut where the timelines around it stop playing it; an endless one
- *  runs off the window's end. */
-function NestedBar({ track, offset, end, win }: { track: TimelineTrack; offset: number; end: number; win: TimeWindow }) {
-  const start = offset + track.at;
-  const stop = Math.min(start + timelineSpan(track.timeline), end);
-  return <div className={s.nestedBar} data-testid="timeline-nested" style={windowRun(win, start, stop)} />;
+/** A collapsed nested timeline's run on the ruler, cut where the timelines around it start and stop playing it; an
+ *  endless one runs off the window's end. */
+function NestedBar({ track, row, win }: { track: TimelineTrack; row: LaneRow; win: TimeWindow }) {
+  const start = row.offset + track.at;
+  const stop = Math.min(start + timelineSpan(track.timeline), row.end);
+  return <div className={s.nestedBar} data-testid="timeline-nested" style={windowRun(win, Math.max(start, row.start), stop)} />;
 }
 
 /** The stretch of a lane past where its timelines stop playing it. */

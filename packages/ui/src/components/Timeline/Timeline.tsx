@@ -1,4 +1,4 @@
-import { useMemo, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import type { EasingSpec } from '@weasel-js/geom';
 import { isEditableTarget } from '@weasel-js/gestures';
 import { useLatest } from '@weasel-js/react';
@@ -6,11 +6,12 @@ import type { Keyframe, SampledTrack, Track } from '@weasel-js/animator';
 import type { HoldProps } from '../Disabled';
 import { useControlHold, type ControlHold } from '../Disabled/controlHold';
 import s from './Timeline.module.css';
-import { Lane, type LaneHold, type LaneProps } from './Lane';
+import { Lane, type LaneHold } from './Lane';
 import { TimeRuler } from './TimeRuler';
 import { PlayheadReadout, Transport, type TransportProps } from '../Transport/Transport';
-import { buildLanes, rowTimes, type LaneRow } from './lanes';
-import { deleteKey, graftTrack, insertKey, keyTime, moveKey, samePath, setKeys, type KeyEdit, type KeySeed, type KeySelection } from './keys';
+import { buildLanes, foldsOf, rowTimes, rulerExtent, type LaneRow } from './lanes';
+import { deleteKey, samePath, type KeyEdit, type KeySeed, type KeySelection } from './keys';
+import { bindLaneEdits } from './laneEdits';
 import type { TimeWindow } from './timeScale';
 import { ownLaneOf, TIMELINE_ROOT, useFolds, useHeld, useKeyAndSegment, useKeyEditsHeldByPress, useTimeWindow } from './timelineState';
 import { TimelineInspector } from './TimelineInspector';
@@ -24,7 +25,8 @@ export interface KeyEditorCtx<T = unknown> {
   track: SampledTrack<T>;
   selection: KeySelection;
   /** Replace the selected key's value — `next`'s time and easing are ignored.
-   *  Routed through this component's `onChange`. */
+   *  Routed through this component's `onChange`. Like `setEasing`, it changes nothing while a press on the lanes is
+   *  held, since that drag's release would undo it. */
   commit: (next: Keyframe<T>) => void;
   /** Set the easing shaping the approach into this key. */
   setEasing: (easing: EasingSpec | undefined) => void;
@@ -39,6 +41,7 @@ export interface KeyEditorCtx<T = unknown> {
  *  disabled, nothing responds but focus, and with no reason anywhere the marks leave the tab order. */
 export interface TimelineProps extends HoldProps {
   tracks: readonly Track[];
+  /** `Infinity` for an animation with no end: the ruler then reaches to the last key or event, and at least a second. */
   duration: number;
   playhead: number;
 
@@ -79,17 +82,15 @@ export function Timeline(props: TimelineProps): ReactElement {
   const { tracks, duration, playhead, onSeek, renderKeyEditor, label, className } = props;
 
   const hold = useControlHold(props, { readonlyRole: false });
-  const { win, bounds, setWindow } = useTimeWindow(props.window, duration, props.onWindowChange);
+  const extent = useMemo(() => rulerExtent(tracks, duration), [tracks, duration]);
+  const { win, bounds, setWindow } = useTimeWindow(props.window, extent, props.onWindowChange);
   const { selection, inspected, segmentSelection, selectKey, selectSegment, dropSegment, send, preview } = useKeyAndSegment(props.selection, tracks, props.onSelectionChange);
   const { expanded, toggle, foldedAway } = useFolds({ selection, segmentSelection, selectKey, dropSegment });
   const [mode, setMode] = useHeld<'dope' | 'graph'>(props.mode, 'dope', props.onModeChange);
   const pressHold = useKeyEditsHeldByPress();
   const latest = useLatest(tracks);
 
-  const rows = useMemo(() => buildLanes(tracks, expanded), [tracks, expanded]);
-
-  const snapTimes = useMemo(() => snapTimesOf(rows, duration), [rows, duration]);
-
+  const { rows, snapTimes } = useRows(tracks, expanded, duration);
 
   const onInput = props.onInput && ((next: Track[]): void => {
     send(next);
@@ -188,6 +189,7 @@ export function Timeline(props: TimelineProps): ReactElement {
         segmentSelection={drawn(segmentSelection, rows)}
         renderKeyEditor={renderKeyEditor}
         held={hold.held}
+        pressHeld={pressHold.pressHeld}
         onChange={onChange}
       />
     </div>,
@@ -197,61 +199,6 @@ export function Timeline(props: TimelineProps): ReactElement {
 /** A press on the root or its own lanes, not on the transport, the Graph switch, or the inspector beside them. */
 const onTimeline = (e: ReactKeyboardEvent): boolean =>
   e.target === e.currentTarget || ownLaneOf(e.target as Element, e.currentTarget as Element) !== null;
-
-/**
- * A lane's edits as edits to the whole track list: live ones through `onInput`, and finished ones through `onChange`,
- * or `commit` where the edit also moves the selection. A key drag reads its track as it was at press, from `tracks`,
- * and lands on the list as it is `now`, so an edit to another track during the drag survives it.
- */
-function bindLaneEdits(tracks: readonly Track[], now: () => readonly Track[], trackPath: readonly number[], report: {
-  onInput?: (next: Track[]) => void;
-  onChange: (next: Track[]) => void;
-  commit: (r: KeyEdit) => void;
-  /** A key drag's preview, or `null` once it is put back. */
-  preview: (r: KeyEdit | null) => void;
-}, seed?: KeySeed): Pick<LaneProps, 'onKeyInput' | 'onKeyRevert' | 'onKeyChange' | 'onKeysInput' | 'onKeysChange' | 'onInsert'> {
-  const { onInput } = report;
-  // A key on the time it began from stays where it was among keys sharing that time, which `moveKey` would re-sort.
-  const unmoved = (keyIndex: number, toMs: number): boolean => keyTime(tracks, { trackPath, keyIndex }) === Math.max(0, toMs);
-  const moved = (keyIndex: number, toMs: number): KeyEdit => {
-    if (unmoved(keyIndex, toMs)) return { tracks: graftTrack(now(), tracks, trackPath), selection: { trackPath, keyIndex } };
-    const r = moveKey(tracks, { trackPath, keyIndex }, toMs);
-    return { ...r, tracks: graftTrack(now(), r.tracks, trackPath) };
-  };
-  return {
-    // Unset when nothing takes input, so a drag records no preview to cancel.
-    onKeyInput: onInput && ((keyIndex, toMs) => {
-      const r = moved(keyIndex, toMs);
-      report.preview(r);
-      onInput(r.tracks);
-    }),
-    onKeyRevert: () => {
-      report.preview(null);
-      report.onInput?.(graftTrack(now(), tracks, trackPath));
-    },
-    onKeyChange: (keyIndex, toMs) => {
-      report.preview(null);
-      if (unmoved(keyIndex, toMs)) return;
-      report.commit(moved(keyIndex, toMs));
-    },
-    onKeysInput: onInput && ((keys, keyIndex) => {
-      const next = setKeys(tracks, trackPath, keys);
-      report.preview(keyIndex === undefined ? null : { tracks: next, selection: { trackPath, keyIndex } });
-      onInput(next);
-    }),
-    onKeysChange: (keys, keyIndex) => {
-      const next = setKeys(tracks, trackPath, keys);
-      if (keyIndex === null) {
-        report.preview(null);
-        report.onChange(next);
-      } else report.commit({ tracks: next, selection: { trackPath, keyIndex } });
-    },
-    onInsert: (atMs) => {
-      const r = insertKey(tracks, trackPath, atMs, seed);
-      if (r.selection) report.commit(r);
-    },
-  };
-}
 
 /** The transport, or the time readout alone, and the Graph switch beside it. */
 function TransportRow({ transport, playhead, duration, hold, graph, onGraphChange }: {
@@ -286,9 +233,19 @@ function TransportRow({ transport, playhead, duration, hold, graph, onGraphChang
   );
 }
 
-/** Every key and event time on every row drawn — what a dragged key snaps to — and either end. */
+/** The rows drawn, and the times a dragged key snaps to on them. */
+function useRows(tracks: readonly Track[], expanded: ReadonlySet<string>, duration: number) {
+  // Each track's fold as the last build gave it, so a track keeps its fold while siblings come and go.
+  const folds = useRef<WeakMap<Track, string> | undefined>(undefined);
+  const rows = useMemo(() => buildLanes(tracks, expanded, folds.current), [tracks, expanded]);
+  useEffect(() => { folds.current = foldsOf(rows); }, [rows]);
+  const snapTimes = useMemo(() => snapTimesOf(rows, duration), [rows, duration]);
+  return { rows, snapTimes };
+}
+
+/** Every key and event time on every row drawn — what a dragged key snaps to — and either end, where it has one. */
 function snapTimesOf(rows: readonly LaneRow[], duration: number): number[] {
-  const out = new Set<number>([0, duration]);
+  const out = new Set<number>(Number.isFinite(duration) ? [0, duration] : [0]);
   for (const row of rows) {
     for (const t of rowTimes(row)) out.add(t + row.offset);
   }

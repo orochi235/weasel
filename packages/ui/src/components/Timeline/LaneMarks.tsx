@@ -72,7 +72,7 @@ export function KeyMarks({ row, times, win, pct, mark, selection, draggedIndex, 
           data-testid={event ? 'timeline-event' : 'timeline-key'}
           data-keyframe-index={i}
           data-dragging={draggedIndex === i ? 'true' : undefined}
-          data-past={t + row.offset > row.end ? 'true' : undefined}
+          data-past={t + row.offset > row.end || t + row.offset < row.start ? 'true' : undefined}
           data-off-window={inWindow(win, t + row.offset) ? undefined : 'true'}
           className={event ? s.eventMark : s.key}
           style={{ left: pct(t) }}
