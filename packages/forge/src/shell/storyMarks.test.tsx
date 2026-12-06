@@ -146,24 +146,28 @@ describe('captureHost', () => {
     expect(text!.getAttribute('value')).toBe('default');
   });
 
-  it("pictures each canvas by its pixels, at the size it was laid out at", () => {
+  it("pictures each canvas by its pixels, keeping the canvas so its rules and box hold", () => {
     const host = document.createElement('div');
-    host.innerHTML = '<canvas class="art" width="40" height="20"></canvas><canvas class="foreign"></canvas>';
+    host.innerHTML =
+      '<canvas class="art" width="40" height="20" style="width: 200px; border: 2px solid"></canvas><canvas class="foreign"></canvas>';
     document.body.append(host);
     cleanups.push(() => host.remove());
     const [art, foreign] = host.querySelectorAll('canvas');
-    sized(art!, 80, 40);
+    sized(art!, 204, 104);
     vi.spyOn(art!, 'toDataURL').mockReturnValue('data:image/png;base64,AAAA');
     vi.spyOn(foreign!, 'toDataURL').mockImplementation(() => {
       throw new DOMException('tainted', 'SecurityError');
     });
     const doc = parse(captureHost(host).markup);
-    const img = doc.getElementsByTagName('img')[0];
-    expect(img?.getAttribute('src')).toBe('data:image/png;base64,AAAA');
-    expect(img?.getAttribute('class')).toBe('art');
-    expect(img?.getAttribute('style')).toContain('width: 80px');
-    expect(doc.getElementsByTagName('canvas')).toHaveLength(1);
-    expect(host.querySelectorAll('canvas')).toHaveLength(2);
+    expect(doc.getElementsByTagName('img')).toHaveLength(0);
+    const [copy, blank] = Array.from(doc.getElementsByTagName('canvas'));
+    const style = copy?.getAttribute('style') ?? '';
+    expect(copy?.getAttribute('class')).toBe('art');
+    expect(style).toContain('data:image/png;base64,AAAA');
+    expect(style).toContain('width: 200px');
+    expect(style).not.toContain('204px');
+    expect(blank?.getAttribute('style')).toBeNull();
+    expect(art!.getAttribute('style')).not.toContain('data:');
   });
 
   it("restates the custom properties as they resolve on the host, which no :root rule reaches", () => {

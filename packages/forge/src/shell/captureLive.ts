@@ -48,8 +48,9 @@ export const liveCss = (css: string): string => css.replace(/:indeterminate\b/g,
 export const LIVE_STATE_CSS = `:where([${MIXED}='native']){appearance:none;box-sizing:border-box;width:13px;height:13px;margin:3px 3px 3px 4px;border-radius:2px;background:var(--fg-mixed, AccentColor) linear-gradient(Canvas, Canvas) center / 7px 2px no-repeat}`;
 
 /**
- * Swaps each canvas in `copy` for an `<img>` of its source's pixels, since a clone carries no bitmap. A canvas that
- * refuses to be read (drawn from another origin) stays a blank canvas.
+ * Paints each canvas in `copy` with its source's pixels, since a clone carries no bitmap. The copy stays a canvas, so
+ * the story's rules for it, and its box, are as they were; the pixels fill its content box. A canvas that refuses to
+ * be read (drawn from another origin) stays blank.
  */
 export function keepCanvases(source: Element, copy: Element): void {
   for (const [el, out] of counterparts<HTMLCanvasElement>(source, copy, 'canvas')) {
@@ -59,12 +60,10 @@ export function keepCanvases(source: Element, copy: Element): void {
     } catch {
       continue;
     }
-    const img = copy.ownerDocument.createElement('img');
-    for (const { name, value } of Array.from(out.attributes)) img.setAttribute(name, value);
-    // Styles written for `canvas` no longer match: the picture keeps the size the canvas was laid out at.
-    img.style.width = `${el.offsetWidth}px`;
-    img.style.height = `${el.offsetHeight}px`;
-    img.setAttribute('src', src);
-    out.replaceWith(img);
+    out.style.setProperty('background-image', `url("${src}")`);
+    out.style.setProperty('background-origin', 'content-box');
+    out.style.setProperty('background-clip', 'content-box');
+    out.style.setProperty('background-size', '100% 100%');
+    out.style.setProperty('background-repeat', 'no-repeat');
   }
 }
