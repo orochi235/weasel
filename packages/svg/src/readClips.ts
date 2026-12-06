@@ -20,7 +20,8 @@ export type ClipTable = ReadonlyMap<string, Path>;
  *
  * SVG unions a `<clipPath>`'s shapes and a `Path` carries a single outline,
  * so only a def of one shape the kit lowers is modeled; the rest warn and clip
- * nothing, which shows the whole group rather than hiding it.
+ * nothing, which shows the whole group rather than hiding it. A def with no
+ * geometry, no shape or one of no size, hides all of what it clips.
  */
 export function collectClipPaths(root: Element, onWarn: (m: string) => void): ClipTable {
   const out = new Map<string, Path>();
@@ -32,13 +33,20 @@ export function collectClipPaths(root: Element, onWarn: (m: string) => void): Cl
       continue;
     }
     const shape = soleShape(id, el, onWarn);
+    if (shape === null) {
+      out.set(id, NO_CLIP_AREA);
+      continue;
+    }
     if (!shape) continue;
     const local = multiply(
       parseTransform(el.getAttribute('transform'), onWarn),
       parseTransform(shape.getAttribute('transform'), onWarn),
     );
     const path = lowerLeaf(shape, tagOf(shape), local, onWarn);
-    if (!path) continue;
+    if (!path) {
+      out.set(id, NO_CLIP_AREA);
+      continue;
+    }
     const evenodd = styleValue(styleAt(shape), 'clip-rule') === 'evenodd' && path.kind === 'polygon';
     out.set(id, evenodd ? { ...path, fillRule: 'evenodd' } : path);
   }
@@ -48,9 +56,14 @@ export function collectClipPaths(root: Element, onWarn: (m: string) => void): Cl
 /** The elements a `<clipPath>` takes its silhouette from. */
 const CLIP_CONTENT = new Set([...SUPPORTED_LEAF_TAGS, 'use', 'text']);
 
-/** The one shape a `<clipPath>` holds that the kit lowers; undefined, with a warning, for any other content. */
-function soleShape(id: string, el: Element, onWarn: (m: string) => void): Element | undefined {
+/** A clip with no geometry, which hides all of what it clips. */
+const NO_CLIP_AREA: Path = { kind: 'rect', x: 0, y: 0, width: 0, height: 0 };
+
+/** The one shape a `<clipPath>` holds that the kit lowers; null for none, and undefined, with a warning, for any
+ *  other content. */
+function soleShape(id: string, el: Element, onWarn: (m: string) => void): Element | null | undefined {
   const shapes = Array.from(el.children).filter((c) => CLIP_CONTENT.has(tagOf(c)));
+  if (shapes.length === 0) return null;
   if (shapes.length !== 1) {
     onWarn(`<clipPath id="${id}"> holds ${shapes.length} shapes; only a single-shape clip is modeled, so it clips nothing`);
     return undefined;

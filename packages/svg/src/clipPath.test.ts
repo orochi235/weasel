@@ -99,3 +99,16 @@ describe('a <clipPath> the kit cannot model whole', () => {
     }
   });
 });
+
+describe('a <clipPath> with no geometry', () => {
+  it.each([
+    ['an empty path', '<path d=""/>'],
+    ['a rect of no size', '<rect width="0" height="5"/>'],
+    ['no shape at all', ''],
+  ])('clips away all of its target: %s', (_name, child) => {
+    const out = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg"><clipPath id="k">${child}</clipPath><g clip-path="url(#k)">${INNER}</g></svg>`);
+    expect(out.warnings.filter((w) => /clip/i.test(w))).toEqual([]);
+    const clip = (out.nodes[0] as SvgGroupNode).clip!;
+    expect(clip).toMatchObject({ kind: 'rect', width: 0, height: 0 });
+  });
+});
