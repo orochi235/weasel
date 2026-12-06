@@ -117,6 +117,15 @@ describe('an exclusive claim no binding can receive warns in dev', () => {
     expect(warn.mock.calls[0][0]).toContain('exclusive claim by "silent-widget"');
   });
 
+  it('keeps only the latest owners it warned of, so owners minted per instance cannot grow it without end', () => {
+    const warn = vi.fn();
+    const claim = (owner: string) => dragOn({ kind: `layer:${owner}`, owner, strength: 'exclusive' });
+    for (let i = 0; i < 300; i++) matchSorted(claim(`minted-${i}`), [vagueActive], false, undefined, warn);
+    expect(warn).toHaveBeenCalledTimes(300);
+    matchSorted(claim('minted-0'), [vagueActive], false, undefined, warn);
+    expect(warn).toHaveBeenCalledTimes(301);
+  });
+
   it('stays silent for a shared claim', () => {
     const warn = vi.fn();
     const hit = { kind: 'layer:quiet-widget', owner: 'quiet-widget', strength: 'shared' };

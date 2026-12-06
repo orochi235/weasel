@@ -13,6 +13,7 @@ import { gestureIdFor, isMultiTouchGestureId } from './gestureIds';
 import { isEmptyOngoingHandle, type InFlightGestures } from './inFlightGestures';
 import { immediateRunParams } from './inputFacts';
 import { deferredStart } from './deferredStart';
+import { createFirstSeen } from './firstSeen';
 import { buildInvocationCtx, endingCtx, uiInvocationCtx } from './invocationCtx';
 import type { InputEvent, MatchResult } from './matcher';
 import type { AttemptResult } from './walk';
@@ -223,13 +224,12 @@ function carryStageFits(event: InputEvent, timing: 'immediate' | 'ongoing'): boo
   return timing === 'immediate' ? event.stage === 'drop' : event.stage === 'enter' || event.stage === 'move';
 }
 
-const reportedMisbound = new Set<string>();
+const firstMisbound = createFirstSeen();
 
 /** Once per action and spec: a hover binding reaches this on every pointer move. */
 function reportMisbound(actionId: string, hover: boolean): void {
   const key = `${hover ? 'hover' : 'press'}:${actionId}`;
-  if (reportedMisbound.has(key)) return;
-  reportedMisbound.add(key);
+  if (!firstMisbound(key)) return;
   const spec = hover ? 'hover spec, which has no press to own' : 'pointerDown spec, which fires at press time';
   console.error(
     `weasel dispatcher: action "${actionId}" has an ongoing invoker but is bound to a `

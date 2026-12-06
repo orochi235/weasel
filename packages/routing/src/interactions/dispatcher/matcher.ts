@@ -10,6 +10,7 @@ import type {
 import type { GestureBinding } from '../actions/binding';
 import type { ClaimableGesture } from '@weasel-js/gestures';
 import { isDev } from '@weasel-js/registry';
+import { createFirstSeen } from './firstSeen';
 
 export { matchSpec, matchModifiers, matchKey, matchTarget, matchPhase, specificity };
 export type { InputEvent, PhaseContext };
@@ -116,15 +117,14 @@ function isEagerPress(e: InputEvent): boolean {
   return e.kind === 'pointerdown' && e.stage === 'press';
 }
 
-const warnedDeadClaims = new Set<string>();
+const firstDeadClaim = createFirstSeen();
 
 /** Dev-only. An exclusive claim that matches no binding drops the press with
  *  no diagnostic, which reads exactly like deliberate blocking. */
 function reportDeadClaim(owner: string | undefined, warn: (message: string) => void): void {
   if (!isDev()) return;
   const key = String(owner);
-  if (warnedDeadClaims.has(key)) return;
-  warnedDeadClaims.add(key);
+  if (!firstDeadClaim(key)) return;
   warn(
     `[weasel] exclusive claim by "${key}" matched no binding: no `
     + '`affordance:` or `kindOf` target resolved against it, so the press was dropped.',
