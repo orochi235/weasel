@@ -11,7 +11,7 @@
 export { widthHasInk, tessellateStroke, ribbonAligns } from './tessellate/stroke';
 export type { StrokeOptions } from './tessellate/stroke';
 export { dashRunLength, splitForDash, type MeasuredPolyline } from './tessellate/dash';
-export type { RibbonStyle } from './tessellate/expandPolyline';
+export type { RibbonPolyline, RibbonStyle } from './tessellate/expandPolyline';
 export { populatePolylineWidths, widestStrokeWidth } from './tessellate/vertexWidths';
 export { nibWidthScale } from './tessellate/nib';
 export type { WidthScale } from './tessellate/vertexWidths';
