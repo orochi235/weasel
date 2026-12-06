@@ -31,6 +31,9 @@ export interface MapEditorProps {
   renderValue: (value: unknown, set: (next: unknown) => void, name: string, key: string) => ReactNode;
   /** The map takes no input: no key is typed, and no entry is added or removed. `renderValue` disables what it draws. */
   disabled?: boolean;
+  /** The map is shown, not edited: no key is typed, and no entry is added or removed. `renderValue` draws its
+   *  entries read-only. */
+  readOnly?: boolean;
 }
 
 /**
@@ -38,7 +41,7 @@ export interface MapEditorProps {
  * button under them. An entry being typed keeps its row while its key is empty or repeats another, though the
  * record written holds neither.
  */
-export function MapEditor({ pref, value, onChange, renderValue, disabled }: MapEditorProps) {
+export function MapEditor({ pref, value, onChange, renderValue, disabled, readOnly }: MapEditorProps) {
   const record = value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : NONE;
@@ -55,6 +58,7 @@ export function MapEditor({ pref, value, onChange, renderValue, disabled }: MapE
     <ListEditor<Pair>
       aria-label={label}
       disabled={disabled}
+      readOnly={readOnly}
       value={pairs}
       onChange={(next) => {
         setPairs(next);
@@ -63,7 +67,7 @@ export function MapEditor({ pref, value, onChange, renderValue, disabled }: MapE
       newEntry={() => ['', item.default]}
       renderEntry={([key, held], set, name) => (
         <div className={s.entry}>
-          <Input aria-label={`${name} key`} className={s.key} placeholder="Key" value={key} disabled={disabled} onChange={(next) => set([next, held])} />
+          <Input aria-label={`${name} key`} className={s.key} placeholder="Key" value={key} disabled={disabled} readOnly={readOnly} onChange={(next) => set([next, held])} />
           <div className={s.value}>
             {renderValue(prefValueOrDefault(item, held), (next) => set([key, next]), key === '' ? name : `${label} ${key}`, key)}
           </div>

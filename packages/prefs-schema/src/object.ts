@@ -9,10 +9,15 @@ const isObject = isPlainObject;
  * else from the leaf's `default`: one field on its own is a stroke with a width and no paint.
  */
 export function prefObjectBase(pref: PrefObject, held: unknown): Record<string, unknown> {
+  return prefObjectOf(pref, held) ?? (isObject(pref.default) ? pref.default : {});
+}
+
+/** The object an `object` leaf's value `held` reads as: `held` where it is one, else the scalar it holds lifted by
+ *  `fromScalar`, which a write to a field would start from; `undefined` where it holds neither. */
+export function prefObjectOf(pref: PrefObject, held: unknown): Record<string, unknown> | undefined {
   if (isObject(held)) return held;
   const lifted = held === undefined ? undefined : prefLiftScalar(pref, held);
-  if (isObject(lifted)) return lifted;
-  return isObject(pref.default) ? pref.default : {};
+  return isObject(lifted) ? lifted : undefined;
 }
 
 /** What the leaf's `fromScalar` lifts `held` to, `undefined` where it has none or it throws: a scalar it refuses is an invalid value. */

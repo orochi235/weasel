@@ -240,6 +240,19 @@ describe('PrefsForm — union-valued leaves', () => {
     fireEvent.click(screen.getByRole('button', { name }));
   };
 
+  it('reads a stored scalar\'s fields from the object it lifts to, as an edit to a field does', () => {
+    const seen: unknown[] = [];
+    renderWithIcons(
+      <PrefsForm
+        schema={UNION_SCHEMA}
+        values={{ appearance: { stroke: '#ff0000ff' } }}
+        onChange={vi.fn()}
+        renderers={{ 'appearance.stroke.paint': (ctx) => { seen.push(ctx.value); return null; } }}
+      />,
+    );
+    expect(seen.at(-1)).toEqual({ kind: 'solid', color: '#ff0000ff' });
+  });
+
   it('renders a paint leaf as a paint field instead of the no-renderer placeholder', () => {
     renderUnion({ appearance: { fill: { kind: 'solid', color: '#ff0000ff' } } });
     expect(screen.getByRole('button', { name: 'Fill' })).toHaveTextContent('Solid');

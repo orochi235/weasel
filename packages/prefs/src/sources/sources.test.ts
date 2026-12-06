@@ -40,6 +40,14 @@ describe('createValuesSource', () => {
   });
 });
 
+describe('createValuesSource update', () => {
+  it('moves a leaf holding nothing from the default it shows', () => {
+    const set = vi.fn();
+    createValuesSource(SCHEMA, () => ({}), set).update('view.gap', (prev) => (typeof prev === 'number' ? prev + 2 : prev));
+    expect(set).toHaveBeenCalledWith('view.gap', 6);
+  });
+});
+
 describe('createValuesSource reads through its getter', () => {
   it('answers from the values the getter holds now, not those it held when built', () => {
     let values: unknown = { view: { gap: 2 } };

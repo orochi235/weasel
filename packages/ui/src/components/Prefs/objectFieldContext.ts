@@ -1,9 +1,7 @@
-import { prefObjectBase, prefObjectField, prefObjectWithField, sharedReading, type PrefLeaf, type PrefObject } from '@weasel-js/prefs';
+import { prefObjectBase, prefObjectField, prefObjectOf, prefObjectWithField, sharedReading, type PrefLeaf, type PrefObject } from '@weasel-js/prefs';
 import type { LeafContext } from '../PrefsSource/types';
 import { leafAtValues } from './leafAtValues';
-
-const asObject = (v: unknown): Record<string, unknown> | undefined =>
-  (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : undefined);
+import { readoutUnder } from './readout';
 
 /**
  * The context of the field `key` of the object leaf `ctx` draws, on any params surface. A field reads as the
@@ -21,23 +19,30 @@ export function objectFieldContext(
 ): LeafContext {
   const pref = ctx.pref as PrefObject;
   const path = `${ctx.path}.${key}`;
-  const held = asObject(ctx.value);
-  const eachObject = ctx.each.map(asObject);
+  // A held scalar reads as the object an edit to a field would lift it to.
+  const held = prefObjectOf(pref, ctx.value);
+  const eachObject = ctx.each.map((v) => prefObjectOf(pref, v));
   // A field of an object the target does not hold has nothing behind it, whatever the field says absence means.
   const fieldOf = (o: Record<string, unknown> | undefined): unknown => (o === undefined ? undefined : shown(child, prefObjectField(o, key)));
   const each = eachObject.map(fieldOf);
-  // A values map standing for several holds no one object: what it marks mixed is all it says.
-  const shared = ctx.mixedAt?.(path) === true || (ctx.mixed === true && each.length === 0)
+  // A values map standing for several holds no one object: what it marks mixed is all it says, and the one object
+  // it holds is no reading of each target's.
+  const marked = ctx.mixedAt?.(path) === true || (ctx.mixed === true && each.length === 0);
+  const shared = marked
     ? { mixed: true, value: undefined }
     : ctx.mixed === true ? sharedReading(each) : { mixed: false, value: fieldOf(held) };
   const { value } = shared;
   const split = ctx.mixed === true || ctx.mixedAt?.(ctx.path, true) === true;
   const { setValueAt } = ctx;
   type Update = LeafContext['update'];
-  const through = (parent: Update): Update => (fn) =>
+  // A target holding no object is told its field holds nothing, so an edit relative to it (`+=`) leaves it alone.
+  // A value set outright is written whatever the target holds: None replaces an `inherit` fill.
+  const through = (parent: Update, outright = false): Update => (fn) =>
     parent((prev) => {
-      const base = prefObjectBase(pref, prev);
-      return prefObjectWithField(pref, base, key, fn(fieldOf(base), base));
+      const own = prefObjectOf(pref, prev);
+      const base = own ?? prefObjectBase(pref, prev);
+      const next = fn(fieldOf(own), base);
+      return !outright && own === undefined && next === undefined ? prev : prefObjectWithField(pref, base, key, next);
     });
   const atOwnPath = split ? setValueAt : undefined;
   // A mixed field holds no one value to move from, so an edit that leaves the value it is given is no edit.
@@ -48,19 +53,20 @@ export function objectFieldContext(
       }
     : through(ctx.update);
   const draft = !atOwnPath && ctx.drafts ? through(ctx.drafts.update) : undefined;
+  const set = (parent: Update) => (v: unknown) => through(parent, true)(() => v);
   return {
     path,
-    pref: ctx.values === undefined ? child : leafAtValues(child, ctx.values),
+    pref: readoutUnder(pref, ctx.values === undefined ? child : leafAtValues(child, ctx.values)),
     source: ctx.source,
     value,
     mixed: shared.mixed,
     unset: !shared.mixed && value === undefined,
-    each,
+    each: marked ? [] : each,
     siblings: held,
-    eachSiblings: eachObject,
+    eachSiblings: marked ? undefined : eachObject,
     update,
-    setValue: atOwnPath ? (v) => atOwnPath(path, v) : (v) => update(() => v),
-    ...(draft ? { drafts: { update: draft, setValue: (v: unknown) => draft(() => v), cancel: ctx.drafts?.cancel } } : {}),
+    setValue: atOwnPath ? (v) => atOwnPath(path, v) : set(ctx.update),
+    ...(draft && ctx.drafts ? { drafts: { update: draft, setValue: set(ctx.drafts.update), cancel: ctx.drafts?.cancel } } : {}),
     mixedAt: ctx.mixedAt,
     setValueAt,
     // A field is not pinned on its own: it shares the state of the object leaf it hangs off.

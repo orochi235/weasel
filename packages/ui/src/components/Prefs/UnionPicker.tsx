@@ -12,6 +12,8 @@ export interface UnionPickerProps {
   mixed?: boolean;
   /** The select of variants takes no input. `children` disables the fields it draws. */
   disabled?: boolean;
+  /** The union is shown, not edited: its variant is not switched. `children` draws the fields read-only. */
+  readOnly?: boolean;
   /** A variant chosen: the whole value, which is that variant's default under its tag. */
   onChange: (next: Record<string, unknown>) => void;
   /** Draws the chosen variant's fields. The value they edit keeps its tag. */
@@ -19,7 +21,7 @@ export interface UnionPickerProps {
 }
 
 /** A `union` leaf: a select of its variants, over the fields of the one its value is. */
-export function UnionPicker({ pref, value, mixed = false, disabled, onChange, children }: UnionPickerProps) {
+export function UnionPicker({ pref, value, mixed = false, disabled, readOnly, onChange, children }: UnionPickerProps) {
   const current = mixed ? undefined : prefVariantOf(pref, value);
   const choice: PrefEnum = {
     kind: 'enum',
@@ -27,6 +29,7 @@ export function UnionPicker({ pref, value, mixed = false, disabled, onChange, ch
     description: '',
     default: undefined,
     control: 'select',
+    readout: readOnly,
     options: Object.entries(pref.variants).map(([key, variant]) => ({ value: key, label: variant.name || key })),
   };
   const field = prefFieldProps(choice, {

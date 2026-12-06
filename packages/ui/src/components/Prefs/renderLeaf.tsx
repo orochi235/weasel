@@ -19,6 +19,7 @@ import { rendererOf } from '../PrefsSource/rendererOf';
 import { aliasOfNothing, prefDrawsNoControl, PrefWords } from './PrefWords';
 import type { LeafContext, LeafRenderer } from './renderContext';
 import { UnionPicker } from './UnionPicker';
+import { isReadout, readoutUnder } from './readout';
 import s from './Prefs.module.css';
 
 /** What a surface draws its own way, around the one switch. */
@@ -41,11 +42,12 @@ export function entryContext(
 ): LeafContext {
   const path = `${ctx.path}.${key}`;
   const { item: drawn, ...conditions } = entryConditions(ctx, path, item, value);
+  const draft = ctx.drafts && key !== '' ? entryDraft(ctx.value, key, ctx.drafts.setValue) : undefined;
   return {
     ...ctx,
     ...conditions,
     path,
-    pref: name === undefined ? drawn : { ...drawn, name },
+    pref: readoutUnder(ctx.pref, name === undefined ? drawn : { ...drawn, name }),
     value,
     mixed: false,
     unset: value === undefined,
@@ -56,16 +58,36 @@ export function entryContext(
     setValueAt: undefined,
     setValue: set,
     update: (fn) => set(fn(value)),
-    drafts: undefined,
+    drafts: draft && { setValue: draft, update: (fn) => draft(fn(value)), cancel: ctx.drafts?.cancel },
     reset: undefined,
     inherit: undefined,
+  };
+}
+
+/** Whether `renderers` has one for an entry of the list at `path` (`'tags.0'`). */
+function namesAnEntry(renderers: LeafParts['renderers'], path: string): boolean {
+  const prefix = `${path}.`;
+  return renderers !== undefined && Object.keys(renderers).some((key) => key.startsWith(prefix) && /^\d+$/.test(key.slice(prefix.length)));
+}
+
+/** A writer of the entry `key` of the list or map `whole` that drafts the whole collection with that entry replaced. */
+function entryDraft(whole: unknown, key: string | number, setWhole: (next: unknown) => void): (next: unknown) => void {
+  return (next) => {
+    if (typeof key === 'number') {
+      const entries = Array.isArray(whole) ? [...(whole as unknown[])] : [];
+      entries[key] = next;
+      setWhole(entries);
+    } else {
+      setWhole({ ...(whole !== null && typeof whole === 'object' && !Array.isArray(whole) ? whole : {}), [key]: next });
+    }
   };
 }
 
 /** A leaf drawn inside another's value: by the surface's renderer for its path or its kind, else the built-in. */
 export function renderNestedLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.name): ReactNode {
   const custom = rendererOf(parts.renderers, ctx.path, ctx.pref.kind);
-  return custom ? custom(ctx) : renderLeaf(ctx, { ...parts, nested: true }, name);
+  // An entry keeps an explicit `null` paint as None: only an object's field over a selection drops it.
+  return custom ? custom(ctx) : renderLeaf(ctx, { ...parts, nested: false }, name);
 }
 
 /** A built-in leaf's control in `form`: its bar form in a bar's, else its row form. `name` is its accessible name. */
@@ -84,13 +106,13 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
   }
   if (pref.kind === 'object') return parts.object(ctx);
   if (mixed && (pref.kind === 'list' || pref.kind === 'map')) {
-    return <PrefMixed onReplace={ctx.disabled ? undefined : () => setValue(pref.kind === 'list' ? [] : {})} />;
+    return <PrefMixed onReplace={ctx.disabled || isReadout(pref) ? undefined : () => setValue(pref.kind === 'list' ? [] : {})} />;
   }
   if (pref.kind === 'list') {
     return (
       <ListLeaf
         ctx={ctx}
-        drawsStrings={parts.renderers?.string !== undefined}
+        drawsStrings={parts.renderers?.string !== undefined || namesAnEntry(parts.renderers, ctx.path)}
         renderItem={(item) => renderNestedLeaf(item, parts)}
       />
     );
@@ -103,6 +125,7 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
         value={value}
         onChange={setValue}
         disabled={entriesDisabled(ctx)}
+        readOnly={isReadout(map)}
         renderValue={(held, set, entryName, key) => renderNestedLeaf(entryContext(ctx, key, map.item, held, set, entryName), parts)}
       />
     );
@@ -118,12 +141,12 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
         return next !== null && typeof next === 'object' ? { ...next, [union.tag]: key } : next;
       });
     return (
-      <UnionPicker pref={union} value={mixed ? ctx.each[0] : value} mixed={split} disabled={ctx.disabled} onChange={setValue}>
+      <UnionPicker pref={union} value={mixed ? ctx.each[0] : value} mixed={split} disabled={ctx.disabled} readOnly={isReadout(union)} onChange={setValue}>
         {(variant, key) => {
           const draft = ctx.drafts && tagged(key, ctx.drafts.update);
           return parts.object({
             ...ctx,
-            pref: variant,
+            pref: readoutUnder(union, variant),
             update: tagged(key, ctx.update),
             ...(draft ? { drafts: { ...ctx.drafts, update: draft, setValue: (v: unknown) => draft(() => v) } } : {}),
           });

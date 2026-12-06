@@ -39,9 +39,7 @@ export function repairPrefValue(
     case 'boolean':
       return (leaf as PrefBoolean).encoding || typeof stored === 'boolean' ? stored : leaf.default;
     case 'string': {
-      const { maxLength } = leaf as PrefString;
-      if (typeof stored !== 'string') return leaf.default;
-      return maxLength !== undefined && stored.length > maxLength ? stored.slice(0, codePointFloor(stored, maxLength)) : stored;
+      return typeof stored === 'string' ? prefStringHeld(leaf as PrefString, stored) : leaf.default;
     }
     case 'field':
       return typeof stored === 'string' ? stored : leaf.default;
@@ -131,4 +129,11 @@ function repairNumber(leaf: PrefNumber, stored: unknown): unknown {
   if (endlessAllows(leaf.endless, stored)) return stored;
   const v = prefClampNumber(leaf, stored);
   return Number.isFinite(v) ? v : leaf.default;
+}
+
+/** What the string leaf `leaf` reads `text` as: cut to its `maxLength`, or one shorter where that would split a
+ *  surrogate pair. */
+export function prefStringHeld(leaf: PrefString, text: string): string {
+  const { maxLength } = leaf;
+  return maxLength !== undefined && text.length > maxLength ? text.slice(0, codePointFloor(text, maxLength)) : text;
 }

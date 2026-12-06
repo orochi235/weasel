@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { prefObjectBase, prefObjectField, prefObjectWithField } from './object';
+import { prefObjectBase, prefObjectField, prefObjectOf, prefObjectWithField } from './object';
 import type { PrefObject } from './schema';
 
 const stroke: PrefObject = {
@@ -103,5 +103,20 @@ describe('a scalar fromScalar refuses', () => {
     expect(prefObjectBase(lifting, 'thick')).toEqual({ paint: '#000', width: 1 });
     expect(prefObjectWithField(lifting, 'thick', 'width', 3)).toEqual({ paint: '#000', width: 3 });
     expect(prefObjectBase(lifting, 4)).toEqual({ paint: '#000', width: 4 });
+  });
+});
+
+describe('prefObjectOf', () => {
+  const lifts: PrefObject = { ...stroke, fromScalar: (v) => ({ paint: v }) };
+
+  it('reads a held object as itself and a held scalar as what it lifts to', () => {
+    const held = { width: 2 };
+    expect(prefObjectOf(lifts, held)).toBe(held);
+    expect(prefObjectOf(lifts, '#f00')).toEqual({ paint: '#f00' });
+  });
+
+  it('reads nothing where nothing is held, or a scalar the leaf does not lift', () => {
+    expect(prefObjectOf(lifts, undefined)).toBeUndefined();
+    expect(prefObjectOf(stroke, '#f00')).toBeUndefined();
   });
 });

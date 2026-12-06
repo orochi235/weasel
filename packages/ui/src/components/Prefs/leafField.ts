@@ -25,11 +25,17 @@ export function leafField(ctx: LeafContext, surface: ParamsSurface, nested = fal
     // them: the family's substitution probe runs at the weight and style
     // that will paint, and a weight lists what its family has. A mixed
     // selection has no single one; the probe falls back to 400/normal there.
-    fontVariant: {
-      weight: ctx.source.valueAt(siblingPath(ctx.path, 'fontWeight')).value,
-      style: ctx.source.valueAt(siblingPath(ctx.path, 'fontStyle')).value,
-    },
-    fontFamily: ctx.source.valueAt(siblingPath(ctx.path, 'fontFamily')).value,
+    // A field of an object reads them from its object, `siblings`, which
+    // the source may not answer by the fields' paths.
+    ...(ctx.siblings === undefined
+      ? {
+          fontVariant: {
+            weight: ctx.source.valueAt(siblingPath(ctx.path, 'fontWeight')).value,
+            style: ctx.source.valueAt(siblingPath(ctx.path, 'fontStyle')).value,
+          },
+          fontFamily: ctx.source.valueAt(siblingPath(ctx.path, 'fontFamily')).value,
+        }
+      : {}),
   };
   const { settles, textWaitMs } = ctx;
   const settled = prefFieldProps(ctx.pref, state, surface, settles, textWaitMs);
