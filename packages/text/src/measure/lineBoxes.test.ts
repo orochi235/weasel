@@ -147,4 +147,12 @@ describe('textLineBoxes', () => {
     expect(px.width).toBeCloseTo(world.width);
     expect(px.height).toBeCloseTo(world.height);
   });
+
+  it('leaves hung spaces and tabs out of a line\'s box', () => {
+    const centered = (text: string) => textLineBoxes(pose({ text, style: { fontSize: 20, align: 'center' } }));
+    const bare = centered('AB');
+    expect(centered('AB\t')).toEqual(bare);
+    expect(centered('AB   ')).toEqual(bare);
+    expect(centered('   ')).toEqual([]);
+  });
 });

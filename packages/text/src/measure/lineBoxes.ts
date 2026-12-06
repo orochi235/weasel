@@ -16,6 +16,8 @@
 import type { Rect } from '@weasel-js/geom';
 import { layoutTextPose } from '../layout/textPoseLayout';
 import type { TextPose } from '../pose';
+import type { LaidOutLineBox } from '../layout/layoutRuns';
+import { hangs } from '../layout/lineBreak/wrapLines';
 
 /** Options for {@link textLineBoxes}. */
 export interface TextLineBoxesOptions {
@@ -39,13 +41,32 @@ export function textLineBoxes(pose: TextPose, opts: TextLineBoxesOptions = {}): 
 
   const out: Rect[] = [];
   for (const line of laid.lines) {
-    if (!opts.includeEmpty && line.x1 <= line.x0) continue;
+    const span = spanOf(line);
+    if (!opts.includeEmpty && span === null) continue;
+    const [x0, x1] = span ?? [line.x0, line.x0];
     out.push({
-      x: line.x0 + dx - padding,
+      x: x0 + dx - padding,
       y: line.y0 + dy - padding,
-      width: line.x1 - line.x0 + padding * 2,
+      width: x1 - x0 + padding * 2,
       height: line.y1 - line.y0 + padding * 2,
     });
   }
   return out;
+}
+
+/** Where `line`'s cells reach, leaving out the spaces and tabs it hangs at its
+ *  end, which alignment does not place it by; null when nothing else is on it. */
+function spanOf(line: LaidOutLineBox): [number, number] | null {
+  const { cells } = line;
+  let end = cells.length;
+  while (end > 0 && hangs(cells[end - 1].cp)) end--;
+  if (end === 0) return null;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = 0; i < end; i++) {
+    const { x, advance } = cells[i];
+    lo = Math.min(lo, x, x + advance);
+    hi = Math.max(hi, x, x + advance);
+  }
+  return [lo, hi];
 }
