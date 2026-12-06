@@ -4871,3 +4871,10 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): `resolveSnap`'s `members` keeps a required member the others imply when it is the only
   required one, so the smallest-set rule of 2026-10-19 gives way to the rule that the result includes a required
   candidate. Ranking the combinations without pruning first was the alternative.
+
+## Audit scour fix 254 (2026-12-06): ResizeHandle, RecentColors, and Ruler
+
+- 2026-12-06 (the fixer's call): a `ResizeHandle` press released, or a drag returned, at its press point leaves the pane
+  at the size it had, off the `step` grid or not, rather than snapping it onto the grid. Bounds still clamp it.
+- 2026-12-06 (the fixer's call): an infinite recent-colors `limit`, either sign, reads as the default 12, as a NaN does,
+  rather than throwing; a store with no bound was what `Infinity` gave before.

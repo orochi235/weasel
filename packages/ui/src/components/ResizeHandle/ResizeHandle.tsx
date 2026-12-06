@@ -69,7 +69,7 @@ function settle(n: number, min: number, max: number, step: number): number {
  * usable for flex, grid, and absolutely-positioned layouts alike.
  *
  * Keyboard-operable as a matter of course: it's focusable, arrows step by
- * `step` (Shift for a coarse step), Home/End jump to the bounds. A splitter
+ * `step` (Shift for a coarse step), Home/End jump to the bounds, on the grid or not. A splitter
  * that only responds to a pointer drag strands anyone who can't make one.
  */
 export function ResizeHandle(props: ResizeHandleProps) {
@@ -85,7 +85,10 @@ export function ResizeHandle(props: ResizeHandleProps) {
   // Drag origin. Measured on pointerdown so every move is measured against
   // the gesture's start rather than the previous sample — accumulating
   // per-sample deltas drifts once the pointer leaves the clamped range.
-  const drag = useRef<{ origin: number; startValue: number; last: number } | null>(null);
+  // A key step mid-drag moves `origin` to the pointer and `base` to the
+  // key's size, so the drag goes on from what the key set; `startValue`
+  // stays for Escape.
+  const drag = useRef<{ origin: number; base: number; startValue: number; last: number; axis: number } | null>(null);
   const session = useRef<PointerSession | null>(null);
   useEffect(() => () => { session.current?.cancel(); }, []);
 
@@ -93,7 +96,9 @@ export function ResizeHandle(props: ResizeHandleProps) {
     const d = drag.current!;
     const p = latest.current;
     const delta = axis - d.origin;
-    return settle(d.startValue + (p.invert ? -delta : delta), p.min, p.max, p.step ?? 1);
+    // No distance from the press is no resize: a click that focuses the handle must not snap the pane to the grid.
+    if (delta === 0) return clamp(d.base, p.min, p.max);
+    return settle(d.base + (p.invert ? -delta : delta), p.min, p.max, p.step ?? 1);
   }, [latest]);
 
   const finish = useCallback((next: number) => {
@@ -107,14 +112,13 @@ export function ResizeHandle(props: ResizeHandleProps) {
     const p = latest.current;
     const vertical = (p.orientation ?? 'vertical') === 'vertical';
     const axisOf = (ev: { clientX: number; clientY: number }) => (vertical ? ev.clientX : ev.clientY);
-    drag.current = {
-      origin: axisOf(e),
-      startValue: p.value,
-      last: p.value,
-    };
+    const origin = axisOf(e);
+    drag.current = { origin, base: p.value, startValue: p.value, last: p.value, axis: origin };
     session.current = openPointerSession(e.currentTarget, e, {
       onMove: (ev) => {
-        const next = valueAt(axisOf(ev));
+        const axis = axisOf(ev);
+        const next = valueAt(axis);
+        drag.current!.axis = axis;
         drag.current!.last = next;
         latest.current.onInput(next);
       },
@@ -129,27 +133,35 @@ export function ResizeHandle(props: ResizeHandleProps) {
       // user is no longer looking at.
       onCancel: (reason) => {
         const { startValue, last } = drag.current!;
-        if (reason === 'escape' && last !== startValue) latest.current.onInput(startValue);
-        finish(reason === 'escape' ? startValue : last);
+        if (reason !== 'escape') { finish(last); return; }
+        const { min, max } = latest.current;
+        const restored = clamp(startValue, min, max);
+        if (last !== restored) latest.current.onInput(restored);
+        finish(restored);
       },
     });
+    // preventDefault cancels the press's own focus change, so the handle takes focus itself.
     e.preventDefault();
+    e.currentTarget.focus({ preventScroll: true });
   }, [finish, latest, valueAt]);
 
   const onKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
     const grow = orientation === 'vertical' ? 'ArrowRight' : 'ArrowDown';
     const shrink = orientation === 'vertical' ? 'ArrowLeft' : 'ArrowUp';
     const amount = step * (e.shiftKey ? COARSE_STEPS : 1) * (invert ? -1 : 1);
-    let next: number | undefined;
-    if (e.key === grow) next = value + amount;
-    else if (e.key === shrink) next = value - amount;
-    else if (e.key === 'Home') next = min;
-    else if (e.key === 'End') next = max;
-    if (next === undefined) return;
+    let settled: number | undefined;
+    if (e.key === grow) settled = settle(value + amount, min, max, step);
+    else if (e.key === shrink) settled = settle(value - amount, min, max, step);
+    else if (e.key === 'Home') settled = min;
+    else if (e.key === 'End') settled = max;
+    if (settled === undefined) return;
     e.preventDefault();
-    const settled = settle(next, min, max, step);
+    if (settled === value) return;
     onInput(settled);
-    onChange?.(settled);
+    const d = drag.current;
+    // Mid-drag the release commits, so the key only moves the pane.
+    if (d) Object.assign(d, { origin: d.axis, base: settled, last: settled });
+    else onChange?.(settled);
   }, [invert, max, min, onInput, onChange, orientation, step, value]);
 
   const cls = [s.handle, orientation === 'horizontal' && s.horizontal, className]

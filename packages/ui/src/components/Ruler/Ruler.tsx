@@ -9,6 +9,8 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { assignRef, watchResize } from '@weasel-js/react';
+import { sameList } from '@weasel-js/registry';
 import { useElementSize } from '@weasel-js/routing/react';
 import { formatNumber, linearScale, type ContinuousScale, type TickSet } from '@weasel-js/scale';
 import s from './Ruler.module.css';
@@ -62,25 +64,54 @@ const ScaleContext = createContext<ContinuousScale | null>(null);
 
 const place = (scale: ContinuousScale, at: number): string => `${scale.position(at) * 100}%`;
 
-function labelBox(el: Element, rank: number, at: number): LabelBox {
+interface RulerLabel { el: HTMLElement; rank: number; at: number }
+
+/** Nothing drawn: a `null` label, or a component that rendered nothing. */
+const isEmpty = (el: Element): boolean => el.childElementCount === 0 && !el.textContent?.trim();
+
+/** The ruler's mark and tick labels that draw something. A mark's label ranks `-Infinity`, so it always shows. */
+function rulerLabels(root: HTMLElement): RulerLabel[] {
+  const labels: RulerLabel[] = [];
+  // A mark may sit inside any wrapper the consumer renders, so it is found at any depth, short of a nested ruler.
+  for (const el of root.querySelectorAll<HTMLElement>('[data-ruler-mark] > [data-ruler-label]')) {
+    if (el.closest('[data-ruler]') !== root || isEmpty(el)) continue;
+    labels.push({ el, rank: -Infinity, at: Number(el.parentElement!.dataset.rulerMark) });
+  }
+  for (const tick of root.querySelectorAll<HTMLElement>(':scope > [data-tick-at]')) {
+    const el = tick.firstElementChild as HTMLElement | null;
+    if (el && !isEmpty(el)) labels.push({ el, rank: Number(tick.dataset.tickLevel ?? 0), at: Number(tick.dataset.tickAt) });
+  }
+  return labels;
+}
+
+function labelBox({ el, rank, at }: RulerLabel): LabelBox {
   const { left, right } = el.getBoundingClientRect();
   return { left, right, rank, roundness: roundness(at) };
 }
 
 /** Hides every tick label that would crowd a mark's label or a label that outranks it; the notch stays. */
-function thinTickLabels(root: HTMLElement): void {
-  const labels: { el: Element; box: LabelBox }[] = [];
-  for (const mark of root.querySelectorAll<HTMLElement>(':scope > [data-ruler-mark] > [data-ruler-label]')) {
-    labels.push({ el: mark, box: labelBox(mark, -Infinity, Number(mark.parentElement!.dataset.rulerMark)) });
-  }
-  for (const tick of root.querySelectorAll<HTMLElement>(':scope > [data-tick-at]')) {
-    const label = tick.firstElementChild;
-    if (label) labels.push({ el: label, box: labelBox(label, Number(tick.dataset.tickLevel ?? 0), Number(tick.dataset.tickAt)) });
-  }
-  const shown = thinLabels(labels.map((l) => l.box), LABEL_GAP_PX);
+function thinTickLabels(labels: readonly RulerLabel[]): void {
+  const shown = thinLabels(labels.map(labelBox), LABEL_GAP_PX);
   labels.forEach(({ el }, i) => {
     if (el.hasAttribute('data-crowded') === shown[i]) el.toggleAttribute('data-crowded', !shown[i]);
   });
+}
+
+interface LabelWatch { follow(els: readonly Element[]): void; stop(): void }
+
+/** Calls `onResize` when any label it follows resizes; `follow` re-watches only when the labels are other elements. */
+function watchLabels(onResize: () => void): LabelWatch {
+  let els: readonly Element[] = [];
+  let unwatch = (): void => {};
+  return {
+    follow(next) {
+      if (sameList(els, next)) return;
+      unwatch();
+      els = next;
+      unwatch = watchResize(els, onResize);
+    },
+    stop() { unwatch(); els = []; },
+  };
 }
 
 const isList = (ticks: RulerProps['ticks']): ticks is readonly RulerTick[] => Array.isArray(ticks);
@@ -99,24 +130,43 @@ function spacedTicks(scale: ContinuousScale, length: number, spacing: RulerSpaci
 export const Ruler = forwardRef<HTMLDivElement, RulerProps>(function Ruler(props, ref) {
   const { scale, ticks, look = 'notch', className, children, ...rest } = props;
   const rootRef = useRef<HTMLDivElement | null>(null);
+  // Returns a cleanup, so React 19 detaches through it, running the cleanup a callback ref returned. React 18
+  // ignores it and calls this with null.
   const setRoot = useCallback((el: HTMLDivElement | null) => {
     rootRef.current = el;
-    if (typeof ref === 'function') ref(el);
-    else if (ref) ref.current = el;
+    if (!el) { assignRef(ref, null); return undefined; }
+    let release: unknown;
+    if (typeof ref === 'function') release = ref(el);
+    else assignRef(ref, el);
+    return () => {
+      rootRef.current = null;
+      if (typeof release === 'function') release();
+      else assignRef(ref, null);
+    };
   }, [ref]);
   const { width } = useElementSize(rootRef);
-  // Collision is a matter of rendered text width, so it is read from layout after every render rather than computed.
+  // Collision is a matter of rendered text width, so it is read from layout after every render rather than computed,
+  // and again whenever a label resizes with the ruler unchanged, as when a web font loads.
+  const labelWatch = useRef<LabelWatch | null>(null);
   useLayoutEffect(() => {
-    if (rootRef.current) thinTickLabels(rootRef.current);
+    const watch = watchLabels(() => { if (rootRef.current) thinTickLabels(rulerLabels(rootRef.current)); });
+    labelWatch.current = watch;
+    return () => { watch.stop(); labelWatch.current = null; };
+  }, []);
+  useLayoutEffect(() => {
+    if (!rootRef.current) return;
+    const labels = rulerLabels(rootRef.current);
+    thinTickLabels(labels);
+    labelWatch.current?.follow(labels.map((l) => l.el));
   });
 
   const shown = ticks === undefined ? [] : isList(ticks) ? ticks : spacedTicks(scale, width, ticks);
 
   return (
-    <div {...rest} ref={setRoot} className={[s.ruler, s[look], className].filter(Boolean).join(' ')}>
+    <div {...rest} ref={setRoot} data-ruler="" className={[s.ruler, s[look], className].filter(Boolean).join(' ')}>
       {shown.map((tick, i) => (
         <span key={i} className={s.tick} data-tick-at={tick.at} data-tick-level={tick.level} style={{ left: place(scale, tick.at) }}>
-          {tick.label !== undefined && <span className={s.label}>{tick.label}</span>}
+          <span className={s.label}>{tick.label}</span>
         </span>
       ))}
       <ScaleContext.Provider value={scale}>{children}</ScaleContext.Provider>
@@ -148,7 +198,7 @@ export function RulerMark({ at, label, side, cursor, className, style, ...rest }
       data-side={side}
       style={{ ...style, left: place(scale, at) }}
     >
-      {label !== undefined && <span className={s.label} data-ruler-label="">{label}</span>}
+      <span className={s.label} data-ruler-label="">{label}</span>
     </span>
   );
 }

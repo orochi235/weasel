@@ -6,6 +6,7 @@ import { Ruler, RulerMark } from './Ruler';
 
 const WIDTH = 500;
 const LABEL_W = 30;
+let labelW = LABEL_W;
 const original = Element.prototype.getBoundingClientRect;
 
 // A label sits LABEL_W wide at its tick's place; the ruler is WIDTH wide.
@@ -13,7 +14,7 @@ beforeAll(() => {
   Element.prototype.getBoundingClientRect = function getBoundingClientRect(this: Element) {
     const at = (this.parentElement as HTMLElement | null)?.style.left;
     const left = at?.endsWith('%') ? (parseFloat(at) / 100) * WIDTH : 0;
-    const width = at?.endsWith('%') ? LABEL_W : WIDTH;
+    const width = at?.endsWith('%') ? labelW : WIDTH;
     return { x: left, y: 0, top: 0, left, right: left + width, bottom: 20, width, height: 20, toJSON: () => {} } as DOMRect;
   };
 });
@@ -55,6 +56,16 @@ describe('Ruler', () => {
     expect(crowded).toEqual([true, false]);
   });
 
+  it('lets no empty label crowd out a real one', () => {
+    const { container } = render(
+      <Ruler scale={scale} ticks={[{ at: 0, label: '0' }, { at: 50, label: null }, { at: 53, label: '53' }]}>
+        <RulerMark at={2} label={null} />
+      </Ruler>,
+    );
+    const crowded = ticksOf(container).map((t) => t.firstElementChild?.hasAttribute('data-crowded') ?? false);
+    expect(crowded).toEqual([false, false, false]);
+  });
+
   it('always shows a mark’s label, and hides tick labels that crowd it', () => {
     const { container } = render(
       <Ruler scale={scale} ticks={[{ at: 0, label: '0' }, { at: 50, label: '50' }]}>
@@ -65,6 +76,67 @@ describe('Ruler', () => {
     expect(mark.style.left).toBe('2%');
     expect(mark.firstElementChild!.hasAttribute('data-crowded')).toBe(false);
     expect(ticksOf(container).map((t) => t.firstElementChild!.hasAttribute('data-crowded'))).toEqual([true, false]);
+  });
+
+  it('keeps tick labels clear of a mark wrapped in another element', () => {
+    const { container } = render(
+      <Ruler scale={scale} ticks={[{ at: 0, label: '0' }, { at: 50, label: '50' }]}>
+        <span><RulerMark at={2} label="lo" side="start" /></span>
+      </Ruler>,
+    );
+    expect(ticksOf(container).map((t) => t.firstElementChild!.hasAttribute('data-crowded'))).toEqual([true, false]);
+  });
+
+  it('leaves a nested ruler\'s marks to that ruler', () => {
+    const inner = linearScale({ domain: [0, 100], range: [0, 1] });
+    const { container } = render(
+      <Ruler scale={scale} ticks={[{ at: 0, label: '0' }]}>
+        <Ruler scale={inner}><RulerMark at={2} label="lo" /></Ruler>
+      </Ruler>,
+    );
+    expect(ticksOf(container)[0]!.firstElementChild!.hasAttribute('data-crowded')).toBe(false);
+  });
+
+  it('runs the cleanup a callback ref returns when the ruler unmounts', () => {
+    const cleanup = vi.fn();
+    const ref = vi.fn((el: HTMLDivElement | null) => (el ? cleanup : undefined));
+    const { unmount } = render(<Ruler ref={ref} scale={scale} />);
+    expect(ref).toHaveBeenCalledWith(expect.any(HTMLDivElement));
+    unmount();
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(ref).not.toHaveBeenCalledWith(null);
+  });
+
+  it('clears an object ref and a callback ref with no cleanup when the ruler unmounts', () => {
+    const objectRef: { current: HTMLDivElement | null } = { current: null };
+    const callback = vi.fn();
+    const first = render(<Ruler ref={objectRef} scale={scale} />);
+    expect(objectRef.current).toBeInstanceOf(HTMLDivElement);
+    first.unmount();
+    expect(objectRef.current).toBeNull();
+    render(<Ruler ref={callback} scale={scale} />).unmount();
+    expect(callback).toHaveBeenLastCalledWith(null);
+  });
+
+  it('thins again when a label resizes with the ruler unchanged, as when a web font loads', () => {
+    const resized: (() => void)[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) { resized.push(cb); }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    });
+    try {
+      const { container } = render(<Ruler scale={scale} ticks={[{ at: 40, label: '40' }, { at: 50, label: '50' }]} />);
+      const crowded = () => ticksOf(container).map((t) => t.firstElementChild!.hasAttribute('data-crowded'));
+      expect(crowded()).toEqual([false, false]);
+      labelW = 60;
+      for (const cb of resized) cb();
+      expect(crowded()).toEqual([true, false]);
+    } finally {
+      labelW = LABEL_W;
+      vi.unstubAllGlobals();
+    }
   });
 
   it('passes a mark’s own attributes through', () => {
