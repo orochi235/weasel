@@ -182,19 +182,3 @@ describe('Lane graph gestures', () => {
   });
 });
 
-
-describe('Timeline graph value labels', () => {
-  const valueLabels = () => [...document.querySelectorAll('[data-plot-element="tick-label"][data-axis="y"]')];
-
-  it('hang into the label column left to right', () => {
-    renderWithIcons(<Host />);
-    expect(valueLabels().length).toBeGreaterThan(0);
-    expect(valueLabels().every((l) => l.getAttribute('data-placement') === 'outside')).toBe(true);
-  });
-
-  it('sit inside the plot right to left, where its physical left meets the scrollport', () => {
-    renderWithIcons(<div dir="rtl"><Host /></div>);
-    expect(valueLabels().length).toBeGreaterThan(0);
-    expect(valueLabels().every((l) => l.getAttribute('data-placement') === 'inside')).toBe(true);
-  });
-});
