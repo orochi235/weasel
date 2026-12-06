@@ -9,8 +9,8 @@ import type { PlotMark } from '../marks/types';
 import type { PlotMeasure } from '../measure';
 import { timeScale, type TimeScale } from '@weasel-js/scale';
 import { seriesColor, type PlotTheme } from '../theme';
-import { formatHasHours, strftime } from './dates';
-import { DAY, dateFormatOf, scheduleGantt, type GanttSchedule } from './schedule';
+import { ganttSnapFor, strftime } from './dates';
+import { dateFormatOf, scheduleGantt, type GanttSchedule } from './schedule';
 import type { GanttData, GanttTag } from './types';
 
 /** Where a gantt's parts landed: the plot area, its time scale, and every task's resolved span. */
@@ -19,7 +19,7 @@ export interface GanttLayout {
   plot: Rect;
   time: TimeScale;
   schedule: GanttSchedule;
-  /** What a drag snaps to, in milliseconds: an hour when the `dateFormat` carries hours, else a day. */
+  /** What a drag snaps to, in milliseconds: the finest field the `dateFormat` writes, a day at most. */
   snap: number;
 }
 
@@ -75,7 +75,7 @@ export function compileGantt(
   const time = ganttTimeScale(schedule.domain, [left, right], data.axisFormat);
   const layout: GanttLayout = {
     plot: { x: left, y: top, width: right - left, height: bottom - top },
-    time, schedule, snap: formatHasHours(dateFormatOf(data)) ? DAY / 24 : DAY,
+    time, schedule, snap: ganttSnapFor(dateFormatOf(data)),
   };
   let row = 0;
   data.sections.forEach((section, s) => {

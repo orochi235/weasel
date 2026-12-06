@@ -58,9 +58,25 @@ function utc(year: number, month: number, day: number, hour = 0, minute = 0, sec
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Whether dates in `format` carry a time of day, so an edit snaps to whole hours rather than days. */
-export const formatHasHours = (format: string): boolean =>
-  partsOf(format).some((p) => 'token' in p && ['HH', 'H', 'X', 'x'].includes(p.token));
+const DAY = 86_400_000;
+
+/** Each field's step from one date a format writes to the next, finest first. */
+const STEPS: readonly (readonly [readonly Token[], number | 'month' | 'year'])[] = [
+  [['x', 'SSS'], 1], [['X', 'ss', 's'], 1000], [['mm', 'm'], 60_000], [['HH', 'H'], 3_600_000], [['DD', 'D'], DAY],
+  [['MMMM', 'MMM', 'MM', 'M'], 'month'], [['YYYY', 'YY'], 'year'],
+];
+
+/** The step of the finest field `format` writes; `null` for a format of only literal text. */
+function stepOf(format: string): number | 'month' | 'year' | null {
+  const tokens = new Set(partsOf(format).flatMap((p) => ('token' in p ? [p.token] : [])));
+  return STEPS.find(([fields]) => fields.some((t) => tokens.has(t)))?.[1] ?? null;
+}
+
+/** What a drag snaps to under `format`, in milliseconds: the finest field it writes, a day at most. */
+export function ganttSnapFor(format: string): number {
+  const step = stepOf(format);
+  return typeof step === 'number' ? Math.min(step, DAY) : DAY;
+}
 
 /** `text` read strictly in Day.js `format`, as milliseconds since the epoch; `null` when it does not read, or reads past
  *  what a number holds. Fields the format lacks default to 1970-01-01 00:00. */
