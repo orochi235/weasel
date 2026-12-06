@@ -176,3 +176,18 @@ describe('Timeline key drags while a track is inserted above the dragged one', (
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('Timeline key drags the consumer declines', () => {
+  it('keeps the dragged key selected where it still is', () => {
+    const onChange = vi.fn();
+    const two = [{ kind: 'sampled', label: 'x', keys: [{ t: 100, value: 1 }, { t: 200, value: 2 }], onTick: () => {} }] as Track[];
+    renderWithIcons(<Timeline {...base} tracks={two} onChange={onChange} renderKeyEditor={(ctx) => <span data-testid="editing">{String(ctx.key.value)}</span>} />);
+    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[0]!, { clientX: 50, clientY: 10, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 150, clientY: 10, altKey: true });
+    fireEvent.pointerUp(document, { clientX: 150, clientY: 10, altKey: true });
+    expect(keyTimes(onChange.mock.calls[0]![0] as Track[])).toEqual([200, 300]);
+    expect(screen.getByTestId('editing').textContent).toBe('1');
+    fireEvent.keyDown(screen.getByTestId('timeline-root'), { key: 'Delete' });
+    expect((onChange.mock.calls.at(-1)![0][0] as SampledTrack<number>).keys.map((k) => k.value)).toEqual([2]);
+  });
+});

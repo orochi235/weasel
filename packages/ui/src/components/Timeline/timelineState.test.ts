@@ -86,4 +86,27 @@ describe('useKeyAndSegment against tracks changed from outside', () => {
     rerender({ tracks: [start[1], start[0]] });
     expect(result.current.segmentSelection).toBeNull();
   });
+
+  it('drops a key the timeline moved once the consumer, having applied the move, gives the tracks from before it back', () => {
+    const { result, rerender } = renderHook(({ tracks }) => useKeyAndSegment(undefined, tracks), { initialProps: { tracks: start } });
+    act(() => result.current.selectKey({ trackPath: [0], keyIndex: 1 }));
+    const edited = [sampled('x', [0, 200, 300]), start[1]];
+    act(() => { result.current.send(edited); result.current.selectKey({ trackPath: [0], keyIndex: 2 }, edited); });
+    rerender({ tracks: edited });
+    expect(result.current.selection).toEqual({ trackPath: [0], keyIndex: 2 });
+    rerender({ tracks: start });
+    expect(result.current.selection).toBeNull();
+  });
+
+  it('keeps the key as it read before a move the consumer has not applied, and the moved key once it has', () => {
+    const { result, rerender } = renderHook(({ tracks }) => useKeyAndSegment(undefined, tracks), { initialProps: { tracks: start } });
+    act(() => result.current.selectKey({ trackPath: [0], keyIndex: 1 }));
+    const edited = [sampled('x', [0, 200, 300]), start[1]];
+    act(() => { result.current.send(edited); result.current.selectKey({ trackPath: [0], keyIndex: 2 }, edited); });
+    expect(result.current.selection).toEqual({ trackPath: [0], keyIndex: 1 });
+    rerender({ tracks: start.slice() });
+    expect(result.current.selection).toEqual({ trackPath: [0], keyIndex: 1 });
+    rerender({ tracks: edited });
+    expect(result.current.selection).toEqual({ trackPath: [0], keyIndex: 2 });
+  });
 });
