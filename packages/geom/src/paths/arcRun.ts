@@ -5,7 +5,7 @@
  * point is exact and only its distance along the run is approximate.
  */
 import { isStraightSegment, type PenAnchor } from './anchors';
-import { cubicPointAt, type Point } from './cubicMath';
+import { cubicPointAt, cubicTravelAt, type Point } from './cubicMath';
 import { lerp } from '../scalar';
 
 const LENGTH_SAMPLES = 48;
@@ -40,22 +40,10 @@ const unit = (x: number, y: number): Point => {
   return len === 0 ? { x: 0, y: 0 } : { x: x / len, y: y / len };
 };
 
-function derivative(seg: Seg, t: number): Point {
-  const u = 1 - t;
-  const { a, c1, c2, b } = seg;
-  return {
-    x: 3 * u * u * (c1.x - a.x) + 6 * u * t * (c2.x - c1.x) + 3 * t * t * (b.x - c2.x),
-    y: 3 * u * u * (c1.y - a.y) + 6 * u * t * (c2.y - c1.y) + 3 * t * t * (b.y - c2.y),
-  };
-}
-
 function headingOn(seg: Seg, t: number): Point {
-  if (seg.straight) return unit(seg.b.x - seg.a.x, seg.b.y - seg.a.y);
-  let d = derivative(seg, t);
-  // A handle lying on its anchor zeroes the derivative there; step inside.
-  if (Math.hypot(d.x, d.y) < 1e-9) d = derivative(seg, t < 0.5 ? t + 1e-3 : t - 1e-3);
-  const h = unit(d.x, d.y);
-  return h.x === 0 && h.y === 0 ? unit(seg.b.x - seg.a.x, seg.b.y - seg.a.y) : h;
+  const chord = unit(seg.b.x - seg.a.x, seg.b.y - seg.a.y);
+  if (seg.straight) return chord;
+  return cubicTravelAt(seg.a, seg.c1, seg.c2, seg.b, t) ?? chord;
 }
 
 function measure(a: PenAnchor, b: PenAnchor, from: number): Seg {

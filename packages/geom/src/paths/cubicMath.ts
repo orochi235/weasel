@@ -21,3 +21,23 @@ export function splitCubicPoints(
     [{ x: c[0], y: c[1] }, { x: c[2], y: c[3] }, { x: c[4], y: c[5] }, { x: c[6], y: c[7] }];
   return { left: quad(l), right: quad(r) };
 }
+
+/** Unit direction of travel along the cubic (p0, p1, p2, p3) at t, or null for one that never moves. Where the
+ *  derivative vanishes (a handle on its end, a cusp, a reversal), the next derivative that does not gives the travel
+ *  just after t, or just before it at t = 1. */
+export function cubicTravelAt(p0: Point, p1: Point, p2: Point, p3: Point, t: number): Point | null {
+  const ax = p1.x - p0.x, ay = p1.y - p0.y;
+  const bx = p2.x - p1.x, by = p2.y - p1.y;
+  const cx = p3.x - p2.x, cy = p3.y - p2.y;
+  const eps = 1e-9 * (Math.hypot(ax, ay) + Math.hypot(bx, by) + Math.hypot(cx, cy));
+  if (!(eps > 0)) return null;
+  const u = 1 - t;
+  const along = (x: number, y: number, sign: number): Point | null => {
+    const l = Math.hypot(x, y);
+    return l > eps ? { x: (sign * x) / l, y: (sign * y) / l } : null;
+  };
+  // Each derivative up to a positive factor: B' / 3, B'' / 6, B''' / 6.
+  return along(u * u * ax + 2 * u * t * bx + t * t * cx, u * u * ay + 2 * u * t * by + t * t * cy, 1)
+    ?? along(u * (bx - ax) + t * (cx - bx), u * (by - ay) + t * (cy - by), t >= 1 ? -1 : 1)
+    ?? along(cx - 2 * bx + ax, cy - 2 * by + ay, 1);
+}

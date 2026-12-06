@@ -7,7 +7,7 @@
 import { forEachSegment, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../commands';
 import { cubicEvalAt, splitCubicAt } from '../curve';
 import type { PolygonPath } from '../path';
-import type { Point } from './cubicMath';
+import { cubicTravelAt, type Point } from './cubicMath';
 import { worldCoords } from './pathOrigin';
 import { segmentLength, segmentTAtLength } from './segmentLength';
 import { lerp } from '../scalar';
@@ -142,14 +142,7 @@ function unit(x: number, y: number): Point | null {
 export function tangentAt(seg: Seg, t: number): Point | null {
   const { p0, c1, c2, p3 } = seg;
   if (seg.line) return unit(p3.x - p0.x, p3.y - p0.y);
-  const u = 1 - t;
-  const dx = 3 * (u * u * (c1.x - p0.x) + 2 * u * t * (c2.x - c1.x) + t * t * (p3.x - c2.x));
-  const dy = 3 * (u * u * (c1.y - p0.y) + 2 * u * t * (c2.y - c1.y) + t * t * (p3.y - c2.y));
-  const d = unit(dx, dy);
-  if (d) return d;
-  // A control on its end point: the tangent there runs to the next point.
-  if (t < 0.5) return unit(c2.x - p0.x, c2.y - p0.y) ?? unit(p3.x - p0.x, p3.y - p0.y);
-  return unit(p3.x - c1.x, p3.y - c1.y) ?? unit(p3.x - p0.x, p3.y - p0.y);
+  return cubicTravelAt(p0, c1, c2, p3, t);
 }
 
 /** The piece of cubic `seg` between parameters `t0 < t1`, as `[c1, c2, p3]`. */
