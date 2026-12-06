@@ -14,6 +14,7 @@ import {
 import type { TickFormatter } from '@weasel-js/scale';
 import s from './Plot2D.module.css';
 import { dlog } from '../../dlog';
+import { boxPoint } from '../Along/boxPoint';
 import { resolveTicks, TickLabels, TickLines, useLabelWidth } from './PlotTicks';
 import { PlotAxes, PlotGrid } from './PlotFrame';
 
@@ -157,7 +158,12 @@ export const Plot2D = forwardRef<Plot2DHandle, Plot2DProps>(function Plot2D(prop
   const plotSize = useMemo(() => ({ width, height }), [width, height]);
 
   const clientToPlot = useCallback(
-    (e: { clientX: number; clientY: number }): Point => clientToPlotPoint(e, svgRef.current?.getBoundingClientRect(), plotSize),
+    (e: { clientX: number; clientY: number }): Point => {
+      const svg = svgRef.current;
+      // The screen matrix carries a CSS rotation or a scale on one axis, which no client rect can.
+      if (svg?.getScreenCTM?.()) return boxPoint(svg, e.clientX, e.clientY);
+      return clientToPlotPoint(e, svg?.getBoundingClientRect(), plotSize);
+    },
     [plotSize],
   );
 

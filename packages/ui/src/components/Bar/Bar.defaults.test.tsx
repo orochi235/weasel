@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
-import { pref, type PrefGroup } from '@weasel-js/prefs';
+import { pref, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { renderWithIcons } from '../../testing/withIcons';
 import { PrefsBar } from '../PrefsBar/PrefsBar';
 
@@ -50,5 +50,21 @@ describe('Bar defaults', () => {
     expect(spin('Size').value).toBe('20');
     expect(pressed('Bold')).toBe('false');
     expect(spin('Kern').disabled).toBe(true);
+  });
+
+  it('shows the value a condition reads where it sits inside an entry above the path', () => {
+    const over: PrefGroup = pref.group('Shape', { pose: pref.group('Pose', { x: pref.number('X', 5) }) });
+    const bar: PrefGroup = {
+      name: 'Tools', as: 'bar',
+      children: { x: { kind: 'alias', name: '', description: '', default: undefined, of: 'pose.x' } as PrefLeaf },
+    };
+    renderWithIcons(<PrefsBar schema={bar} over={over} values={{ pose: { x: 20 } }} />);
+    expect(spin('X').value).toBe('20');
+  });
+
+  it('reads a null its leaf shows at the default at that default for a condition too', () => {
+    renderWithIcons(<PrefsBar schema={schema} values={{ bold: null }} />);
+    expect(pressed('Bold')).toBe('true');
+    expect(spin('Kern').disabled).toBe(false);
   });
 });

@@ -30,13 +30,19 @@ export interface PlotSize {
   height: number;
 }
 
+/** How far `v` lies from `lo` to `hi`, as a fraction. A range with no span, as constant data's extent gives, puts
+ *  every value at its middle. */
+function fractionOf(v: number, lo: number, hi: number): number {
+  return hi === lo ? 0.5 : (v - lo) / (hi - lo);
+}
+
 /**
  * Maps a model-space point into plot space, flipping the y axis so model y
  * grows upward while SVG y grows downward.
  */
 export function modelToPlot(p: Point, m: ModelRange, plot: PlotSize): Point {
-  const xFrac = (p.x - m.xMin) / (m.xMax - m.xMin);
-  const yFrac = (p.y - m.yMin) / (m.yMax - m.yMin);
+  const xFrac = fractionOf(p.x, m.xMin, m.xMax);
+  const yFrac = fractionOf(p.y, m.yMin, m.yMax);
   return {
     x: xFrac * plot.width,
     // Invert y so model y=0 sits at plot bottom (SVG y grows downward).

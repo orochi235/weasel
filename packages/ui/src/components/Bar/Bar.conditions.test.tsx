@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '../../testing/withIcons';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
@@ -63,6 +63,20 @@ describe('Bar conditions', () => {
     const leading = screen.getByRole('spinbutton', { name: 'Leading' });
     expect(leading).toBeDisabled();
     expect(leading.closest('[data-property-row][data-disabled]')).not.toBeNull();
+  });
+
+  it('leaves a setting a condition disables alone when a cell resets it through its source', () => {
+    const onChange = vi.fn();
+    renderWithIcons(
+      <PrefsBar
+        schema={schema}
+        values={{ on: false, size: 9 }}
+        onChange={onChange}
+        renderers={{ on: (ctx) => <button type="button" onClick={() => ctx.source.reset(['size'])}>Reset size</button> }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Reset size' }));
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('disables a field a vertical bar draws', () => {

@@ -34,7 +34,13 @@ export interface LeafCell {
   render: () => ReactNode;
   /** The paired row the leaf shares, by the path that declared it and what it reads. */
   pair?: { key: string; label: string };
+  /** The path `renderers` are asked about for this leaf, where `render` asks at another than `ctx.path`: an alias's
+   *  own, on a bar. */
+  rendererPath?: string;
 }
+
+/** The path a cell's `render` looks its renderer up at. */
+const rendererPathOf = (cell: LeafCell): string => cell.rendererPath ?? cell.ctx.path;
 
 /** A cell's content, once the run it belongs to has been decided. */
 export interface RenderedCell {
@@ -66,17 +72,17 @@ export function isFlagLeaf(leaf: PrefLeaf, path: string, renderers?: Record<stri
 
 /** True for an action leaf drawn as its own buttons, which read their own words and want no row label. */
 function builtinActionRow(cell: LeafCell, renderers?: Record<string, LeafRenderer>): boolean {
-  return prefDrawsActionRow(cell.leaf) && rendererOf(renderers, cell.ctx.path, cell.leaf.kind) === undefined;
+  return prefDrawsActionRow(cell.leaf) && rendererOf(renderers, rendererPathOf(cell), cell.leaf.kind) === undefined;
 }
 
 /** True for an object leaf the kit draws, whose fields each answer whether they are disabled. */
 function selfHeld(cell: LeafCell, renderers?: Record<string, LeafRenderer>): boolean {
-  return cell.leaf.kind === 'object' && rendererOf(renderers, cell.ctx.path, cell.leaf.kind) === undefined;
+  return cell.leaf.kind === 'object' && rendererOf(renderers, rendererPathOf(cell), cell.leaf.kind) === undefined;
 }
 
 /** True for a leaf that can join a flag bar: a paired {@link isFlagLeaf}. */
 export function isFlagCell(cell: LeafCell, renderers?: Record<string, LeafRenderer>): boolean {
-  return cell.pair !== undefined && isFlagLeaf(cell.leaf, cell.ctx.path, renderers);
+  return cell.pair !== undefined && isFlagLeaf(cell.leaf, rendererPathOf(cell), renderers);
 }
 
 /**

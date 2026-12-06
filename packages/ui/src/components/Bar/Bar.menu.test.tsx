@@ -71,6 +71,34 @@ describe('Bar menu group', () => {
   });
 });
 
+describe('Bar menu group a condition disables', () => {
+  const held: PrefGroup = pref.group('Tools', {
+    on: pref.boolean('On', false),
+    view: pref.group('View', {
+      snap: pref.group('Snap', { grid: pref.boolean('Grid', false) }, { as: 'menu', enableIf: { path: 'on' } }),
+    }, { as: 'section' }),
+    edit: pref.group('Edit', {
+      tidy: pref.group('Tidy', { trim: pref.boolean('Trim', false) }, { as: 'menu' }),
+    }, { as: 'section', enableIf: { path: 'on' } }),
+  });
+
+  it('draws a disabled button that opens no menu, by its own condition or a section above it', () => {
+    render(<PrefsBar schema={held} values={{ on: false }} onChange={() => {}} label="Tools" />);
+    for (const name of ['Snap', 'Tidy']) {
+      const trigger = screen.getByRole('button', { name });
+      expect(trigger).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(trigger);
+      expect(screen.queryByRole('menu')).toBeNull();
+    }
+  });
+
+  it('opens once the condition holds', () => {
+    render(<PrefsBar schema={held} values={{ on: true }} onChange={() => {}} label="Tools" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Snap' }));
+    expect(screen.getByRole('menuitemcheckbox', { name: /Grid/ })).toBeDefined();
+  });
+});
+
 describe('Bar menu tooltip', () => {
   it('reads the group’s description', () => {
     const described: PrefGroup = pref.group('Tools', {

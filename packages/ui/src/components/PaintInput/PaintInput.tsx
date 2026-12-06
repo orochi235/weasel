@@ -9,8 +9,9 @@ import { OpacityRange } from '../OpacityRange/OpacityRange';
 import { GradientEditor } from '../GradientEditor';
 import { paintKindEditor } from './paintKindEditor';
 import { PatternPicker } from '../PatternPicker';
-import { paintPreviewCss, solidColorOf, hexAlpha, paintAlpha, paintWithAlpha, solid, toHex8, withAlpha01, isPatternPaint, INHERIT, type Inherit, type Paint } from '@weasel-js/paint';
+import { solidColorOf, hexAlpha, paintAlpha, paintWithAlpha, solid, toHex8, withAlpha01, isPatternPaint, INHERIT, type Inherit, type Paint } from '@weasel-js/paint';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
+import { paintSwatchStyle } from './paintSwatch';
 import s from './PaintInput.module.css';
 
 /** What a kind with no color of its own seeds from. */
@@ -145,7 +146,7 @@ export function PaintInput(props: PaintInputProps): ReactElement {
   // Per-segment memory, so linear → solid → linear comes back with its stops.
   const [held, setHeld] = useState(() => ({ subject, kinds: new Map<PaintKind, Paint>() }));
   let memory = held;
-  if (held.subject !== subject) {
+  if (!Object.is(held.subject, subject)) {
     memory = { subject, kinds: new Map() };
     setHeld(memory);
   }
@@ -181,16 +182,18 @@ export function PaintInput(props: PaintInputProps): ReactElement {
       return;
     }
     const seen = remembered.get(kind);
-    if (seen !== undefined) {
+    // The memory is by segment, and a family's segment may have held a member `kinds` now leaves out.
+    if (seen !== undefined && entries.some((entry) => entry.id === kindOf(seen))) {
       onChange(seen);
       return;
     }
-    const converted = value != null ? withPaintKind(value, kind) : undefined;
+    // A family's segment is named by the family, so the paint converts to the member that seeds it.
+    const entry = firstOf.get(kind);
+    const converted = value != null ? withPaintKind(value, entry?.id ?? kind) : undefined;
     if (converted !== undefined) {
       onChange(converted);
       return;
     }
-    const entry = firstOf.get(kind);
     if (entry) onChange(entry.seed(currentColor()));
   };
 
@@ -213,6 +216,7 @@ export function PaintInput(props: PaintInputProps): ReactElement {
           valueKind={valueKind}
           solidAllowed={kinds === undefined || kinds.includes('solid')}
           currentColor={currentColor}
+          subject={subject}
           onInput={onInput}
           onChange={onChange}
           onCancel={onCancel}
@@ -232,20 +236,22 @@ interface PaintBodyProps {
   solidAllowed: boolean;
   /** The color a pattern seeds from. */
   currentColor: () => string;
+  /** {@link PaintInputProps.subject}: a read still in flight when it changes belongs to the subject it started on. */
+  subject: string | number | undefined;
   onInput?: (next: Paint | null) => void;
   onChange: (next: Paint | null) => Paint | null | void;
   onCancel?: () => void;
   ariaLabel?: string;
 }
 
-/** The color a solid commit records: the applied paint's, when the consumer named one. */
+/** The color a solid commit records: the applied paint's, its opacity folded in, when the consumer named one. */
 function appliedColor(applied: Paint | null | void): string | undefined {
-  return applied ? solidColorOf(applied) : undefined;
+  return applied && solidColorOf(applied) !== undefined ? solidHex8(applied) : undefined;
 }
 
 /** The editor for whichever kind the bar has lit. */
 function PaintBody(props: PaintBodyProps): ReactElement | null {
-  const { value, mixed, valueKind, solidAllowed, currentColor, onInput, onChange, onCancel, ariaLabel } = props;
+  const { value, mixed, valueKind, solidAllowed, currentColor, subject, onInput, onChange, onCancel, ariaLabel } = props;
   return renderBody();
 
   /** A solid's alpha rides its swatch; every other kind has no one color to
@@ -302,7 +308,8 @@ function PaintBody(props: PaintBodyProps): ReactElement | null {
     if (isPatternPaint(value)) {
       return withOpacity(
         value,
-        <PatternPicker value={value} color={currentColor()} onChange={onChange} />,
+        // A new subject remounts the picker, which retires an image read the last one started.
+        <PatternPicker key={String(subject)} value={value} color={currentColor()} onChange={onChange} />,
       );
     }
     const kind = kindOf(value);
@@ -326,7 +333,7 @@ function PaintBody(props: PaintBodyProps): ReactElement | null {
 
 /** What an inheriting paint shows: the container's paint, which is edited there. */
 function InheritedSwatch({ paint }: { paint: Paint | null | undefined }): ReactElement {
-  const preview = paintPreviewCss(paint);
+  const preview = paintSwatchStyle(paint);
   const name = paint === undefined ? 'Inherits mixed paints'
     : paint === null ? 'Inherits no paint'
       : `Inherits ${solidColorOf(paint) ?? paint.kind}`;
@@ -336,7 +343,7 @@ function InheritedSwatch({ paint }: { paint: Paint | null | undefined }): ReactE
       role="img"
       aria-label={name}
       title={name}
-      {...(preview ? { style: { background: preview } } : { 'data-empty': '' })}
+      {...(preview ? { style: preview } : { 'data-empty': '' })}
     />
   );
 }

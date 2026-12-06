@@ -38,6 +38,7 @@
   flex: 0 0 auto;
   border-radius: calc(var(--wzl-radius-sm) - var(--wzl-border-w));
   /* Checker under the paint, so a translucent one reads as translucent. */
+  background: var(--paint-swatch), var(--wzl-checker-layer);
   background-color: var(--wzl-surface-raised);
   box-shadow: inset 0 0 0 1px var(--wzl-border);
 }

@@ -174,7 +174,8 @@ export function prefRenderContext(
   return { renderCtx, toggles };
 }
 
-function pathIsMixed(mixed: ReadonlySet<string> | undefined, path: string, below: boolean): boolean {
+/** Whether `mixed` marks `path`, or with `below`, `path` or any path under it. */
+export function pathIsMixed(mixed: ReadonlySet<string> | undefined, path: string, below: boolean): boolean {
   if (mixed === undefined) return false;
   if (mixed.has(path)) return true;
   if (!below) return false;
