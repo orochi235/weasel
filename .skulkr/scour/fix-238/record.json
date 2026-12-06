@@ -1,0 +1,240 @@
+{
+ "run": 238,
+ "area": "ui.components.part5_1",
+ "commit": "5fdac4d9be7c2068fd43cfc396973a8afa34a38d",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T03:57:07.740Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5fdac4d9be7c2068fd43cfc396973a8afa34a38d",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ListEditor/ListEditor.tsx",
+      "packages/ui/src/components/ListEditor/AddEntry.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ListEditor/ListEditor.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ListEditor/ListEditor.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ListEditor/ListEditor.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ListEditor/ListEditor.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/LiveQuantity/LiveQuantity.tsx",
+      "packages/ui/src/components/LiveQuantity/LiveQuantity.stories.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/LiveQuantity/LiveQuantity.stories.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/LiveQuantity/LiveQuantity.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/LiveQuantity/LiveQuantity.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/LiveQuantity/LiveQuantity.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ListEditor/listEntries.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ListEditor/listEntries.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ListEditor/listEntries.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ListEditor/listEntries.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuButton/MenuButton.module.css"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuButton/MenuButton.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed e78c1f6a85 (guided)",
+     "sha": "e78c1f6a85"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed e04293f53b (guided)",
+     "sha": "e04293f53b"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed fc859623ea (guided)",
+     "sha": "fc859623ea"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 4625139230 (guided)",
+     "sha": "4625139230"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 1ecdee149a (guided)",
+     "sha": "1ecdee149a"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed a17906b4a1 (guided)",
+     "sha": "a17906b4a1"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 4f031196ae (guided)",
+     "sha": "4f031196ae"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 9225bc83dd (guided)",
+     "sha": "9225bc83dd"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed f091ffd70c (guided)",
+     "sha": "f091ffd70c"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed f9745dc9a4 (guided)",
+     "sha": "f9745dc9a4"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 9977d3b624 (guided)",
+     "sha": "9977d3b624"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed bb91845f89 (guided)",
+     "sha": "bb91845f89"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed f3aad619ee (guided)",
+     "sha": "f3aad619ee"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed dafc8bec8c (guided)",
+     "sha": "dafc8bec8c"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 263f4f2110 (guided)",
+     "sha": "263f4f2110"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 6a7ef8bf86 (guided)",
+     "sha": "6a7ef8bf86"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour238-ui.components.part5_1-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 13.848716666666666,
+   "guided": true
+  }
+ ]
+}
