@@ -286,8 +286,8 @@ describe('replayRecording when stopped', () => {
     const controller = new AbortController();
     await replayRecording(baseRecording([
       { type: 'keydown', t: 0, key: 'a', target: 'canvas' },
-      { type: 'keydown', t: 0, key: 'b', target: 'canvas' },
-    ]), { canvas, mode: 'realtime', signal: controller.signal, onEvent: (e) => { if (e.key === 'b') controller.abort(); } });
+      { type: 'keydown', t: 0, key: 'b', code: 'KeyB', target: 'canvas' },
+    ]), { canvas, mode: 'realtime', signal: controller.signal, onEvent: (e) => { if (e.code === 'KeyB') controller.abort(); } });
     expect(seen).toEqual(['a']);
   });
 });

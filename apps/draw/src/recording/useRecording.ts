@@ -4,7 +4,7 @@ import { useMemo, useReducer } from 'react';
 import { downloadBlob, pickFile } from '@weasel-js/editor';
 import { baselineOf, type RecordingTarget } from './baseline';
 import { drawPrefs } from '../prefs';
-import { createRecordingSession, type RecordingHost } from '@weasel-js/replay';
+import { createRecordingSession } from '@weasel-js/replay';
 import { createRecordingContribution } from '@weasel-js/replay/canvas';
 
 /** The key that starts and stops a recording. */
