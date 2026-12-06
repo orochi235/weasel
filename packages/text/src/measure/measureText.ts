@@ -25,8 +25,8 @@ import { widthWithTabs, type TabStop } from '../layout/tabStops';
 /**
  * Advance width of `text` in world units, tracking included.
  *
- * `letter-spacing` is not part of the CSS `font` shorthand, so `ctx` measures
- * glyphs only. `letterSpacing` is added after every grapheme cluster
+ * `ctx` measures glyphs only: its own `letterSpacing` is held at 0 while it
+ * measures. `letterSpacing` is added after every grapheme cluster
  * including the last, as `layoutRuns` does — every 2D-side width has to go
  * through here or the two paths disagree about where a line breaks.
  */
@@ -35,8 +35,21 @@ export function measuredWidth(
   text: string,
   style: ResolvedTextStyle,
 ): number {
-  return ctx.measureText(text).width
+  return glyphWidth(ctx, text)
     + (style.letterSpacing === 0 ? 0 : graphemeCount(text) * style.letterSpacing);
+}
+
+/** `ctx`'s width of `text` with the context's own `letterSpacing` held at 0,
+ *  for a caller that adds its style's tracking itself. */
+export function glyphWidth(ctx: CanvasRenderingContext2D, text: string): number {
+  const held = ctx.letterSpacing;
+  if (typeof held !== 'string' || held === '0px') return ctx.measureText(text).width;
+  ctx.letterSpacing = '0px';
+  try {
+    return ctx.measureText(text).width;
+  } finally {
+    ctx.letterSpacing = held;
+  }
 }
 
 /** A stretch of a line between tabs, and how far into the line it starts. */
@@ -78,7 +91,7 @@ export function measureText(
     measuredWidth(ctx, text.slice(at[start], at[end]), style);
   const tabs: number[] = [];
   cps.forEach((cp, k) => { if (cp === 9) tabs.push(k); });
-  const space = tabs.length === 0 ? 0 : ctx.measureText(' ').width;
+  const space = tabs.length === 0 ? 0 : glyphWidth(ctx, ' ');
   const tab: TabStop = { stop: style.tabSize * (space + style.letterSpacing), min: space / 2 };
   const widthOf = (
     start: number, end: number, piece?: (start: number, end: number, x: number) => void,

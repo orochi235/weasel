@@ -7,6 +7,7 @@ import { cssFamilyName, faceMetricsFor, type FaceMetrics } from '@weasel-js/font
 import { markdownToRuns, type StyledRun } from './runs';
 import { fontString } from './textStyle';
 import { graphemeEnds } from './measure/graphemes';
+import { glyphWidth } from './measure/measureText';
 import { glyphTurn } from './glyphTurn';
 import { DECORATION_KINDS, decorationRule, type DecorationKind } from './layout/decorationMetrics';
 import {
@@ -37,12 +38,7 @@ function canvasFont(font: MarkdownFont): string {
 function canvasMeasure(ctx: CanvasRenderingContext2D): CanvasMeasureFn {
   return (text, font) => {
     ctx.font = canvasFont(font);
-    if (!tracksItself(ctx) || ctx.letterSpacing === '0px') return ctx.measureText(text).width;
-    const held = ctx.letterSpacing;
-    ctx.letterSpacing = '0px';
-    const width = ctx.measureText(text).width;
-    ctx.letterSpacing = held;
-    return width;
+    return glyphWidth(ctx, text);
   };
 }
 

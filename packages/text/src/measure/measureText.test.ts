@@ -144,3 +144,31 @@ describe('measuredWidth — tracking per grapheme cluster', () => {
     expect(measuredWidth(ctx, '\u{1F468}\u200D\u{1F469}', style)).toBe(4);
   });
 });
+
+describe('measureText — a context that tracks itself', () => {
+  /** A context whose own `letterSpacing` widens every character, as a browser's does. */
+  function spacedCtx(spacing: string): CanvasRenderingContext2D {
+    const ctx = {
+      letterSpacing: spacing,
+      measureText(s: string) { return { width: s.length * (10 + parseFloat(ctx.letterSpacing)) } as TextMetrics; },
+    };
+    return ctx as unknown as CanvasRenderingContext2D;
+  }
+  const style = { ...DEFAULT_TEXT_STYLE, letterSpacing: 2 };
+
+  it('adds the style\'s tracking alone, not the context\'s too', () => {
+    const ctx = spacedCtx('2px');
+    expect(measuredWidth(ctx, 'ab', style)).toBe(24);
+    expect(ctx.letterSpacing).toBe('2px');
+  });
+
+  it('wraps and sets tab stops by the style\'s tracking alone', () => {
+    const ctx = spacedCtx('2px');
+    // 'ab cd' is 50 of glyphs and 10 of tracking: it fits in 60.
+    expect(measureText(ctx, 'ab cd', 60, style).lines).toEqual(['ab cd']);
+    expect(measureText(ctx, 'ab\tcd', 1000, { ...style, tabSize: 4 }).spans[0]).toEqual([
+      { text: 'ab', x: 0 }, { text: 'cd', x: 48 },
+    ]);
+    expect(ctx.letterSpacing).toBe('2px');
+  });
+});
