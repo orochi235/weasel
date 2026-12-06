@@ -28,6 +28,22 @@ export interface LivePreviews {
   dispose(): void;
 }
 
+const samePreviews = (a: EffectStageRun['previews'], b: EffectStageRun['previews']): boolean => {
+  const keys = Object.keys(a ?? {});
+  return keys.length === Object.keys(b ?? {}).length && keys.every((k) => b !== undefined && Object.hasOwn(b, k) && getOwn(a!, k) === getOwn(b, k));
+};
+
+/** Whether `a` and `b` show the same errors and the same preview bitmaps, stage by stage. */
+export function sameShown(a: EffectRun, b: EffectRun | undefined): boolean {
+  const ids = Object.keys(a.stages);
+  if (b === undefined || ids.length !== Object.keys(b.stages).length) return false;
+  return ids.every((id) => {
+    const x = getOwn(a.stages, id)!;
+    const y = getOwn(b.stages, id);
+    return y !== undefined && x.error === y.error && samePreviews(x.previews, y.previews);
+  });
+}
+
 /** A run holding only `errors`, by stage id. */
 export const errorsRun = (errors: Readonly<Record<string, string>>): EffectRun =>
   ({ stages: Object.fromEntries(Object.entries(errors).map(([id, error]) => [id, { error }])) });

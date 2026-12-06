@@ -13,11 +13,6 @@ const idsOf = (p: GraphPatch): string[] =>
 const failingStage = (patches: readonly GraphPatch[], message: string): string | undefined =>
   patches.flatMap(idsOf).find((id) => message.includes(`"${id}"`));
 
-export const sameErrors = (a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>): boolean => {
-  const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && a[k] === b[k]);
-};
-
 type SetPatch = Extract<GraphPatch, { kind: 'set' }>;
 
 /** Applies the param writes one at a time, so each failing stage is named and every other write lands once:

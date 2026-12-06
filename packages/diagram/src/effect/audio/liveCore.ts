@@ -4,8 +4,8 @@ import { createEmitter, createLatest, getOwn, type Emitter, type Latest } from '
 import { shownPorts, uniqueStages, type PreviewSize } from '../draw';
 import type { EffectPipeline, EffectRun } from '../types';
 import { audioStageNodes, type AudioSources, type AudioStageNodes } from './nodes';
-import { createLivePreviews, type LivePreviews } from './livePreviews';
-import { sameErrors, syncGraph, type GraphBook } from './liveSync';
+import { createLivePreviews, sameShown, type LivePreviews } from './livePreviews';
+import { syncGraph, type GraphBook } from './liveSync';
 import { EMPTY_PLAN, livePlan, type LivePlan, type PlanNode } from './plan';
 
 /** What a live runner last published: its run, and whether it plays. */
@@ -87,9 +87,9 @@ export function createLiveCore(opts: LiveAudioRunnerOptions): LiveCore {
       const synced = syncGraph(book, from, planned, build);
       core.plan = synced.plan;
       previews.follow(book.graph, synced.removed, Object.keys(core.plan.nodes));
-      if (sameErrors(core.errors, synced.errors)) return;
       core.errors = synced.errors;
-      core.set({ run: previews.carry(synced.errors, core.state.run) });
+      const run = previews.carry(synced.errors, core.state.run);
+      if (!sameShown(run, core.state.run)) core.set({ run });
     },
   };
   core.sync(EMPTY_PLAN);

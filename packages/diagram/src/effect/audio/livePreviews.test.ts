@@ -162,4 +162,16 @@ describe('live runner previews', () => {
     expect(runner.state.run!.stages.b?.error).toBe('no source audio');
     expect(runner.state.run!.stages.a!.previews!.out).toBe(shown);
   });
+
+  it('drops a removed stage\'s preview from the run when the edit leaves the errors as they were', () => {
+    const { runner } = setup(pipeline('a', 'b'));
+    runner.setPreviews('scope');
+    runner.frame();
+    runner.setPipeline(pipeline('a'));
+    expect(runner.state.run!.stages.b).toBeUndefined();
+    runner.setPipeline(pipeline());
+    runner.setPipeline({ stages: [stage('out', 'audio.output')], wires: [] });
+    expect(runner.state.run!.stages).toEqual({});
+  });
+
 });
