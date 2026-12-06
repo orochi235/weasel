@@ -1,4 +1,4 @@
-import { createEmitter, getOwn } from '@weasel-js/registry';
+import { createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
@@ -6,8 +6,8 @@ import { autoRecord, isAutoRecord, recordValue } from './stamp';
 import { prefCanAuto, prefStartsAuto } from './autoReset';
 import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup } from '@weasel-js/prefs-schema';
 import { assignPrefValueAt, setOwnPrefValue, selectionWeights } from '@weasel-js/prefs-schema/internal';
-import { createSnapshots, resolveHeld, selectionAt, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
-import { checkPrefScopes, prefSelectors, admittedSelectors } from './splitCheck';
+import { createSnapshots, readSelectorsOf, resolveHeld, selectionAt, unsetHeldOf, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
+import { checkPrefScopes, prefReadSelectors, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
 import { prefWrites } from './storeWrites';
 
@@ -45,6 +45,10 @@ export interface PrefsStore<S extends PrefGroup> {
   /** Put every leaf at or under `path` back as its schema says (`prefResetOf`), storing nothing for it: auto
    *  where it says `auto.on`, else at its default. With no path, all. */
   reset(path?: string): void;
+  /** Whether every leaf at or under `path` already is as `reset` leaves it, whatever selection it is read under:
+   *  auto or pinned as its schema starts it, and pinned at exactly what holding nothing reads, every scope member
+   *  included. With no path, all. */
+  isAtReset(path?: string): boolean;
   /** Whether anything is stored for the leaf: a value it is pinned at, or a mark that it is auto where its
    *  schema starts it pinned. A mark for a leaf that does not opt into auto is read as nothing stored. */
   isSet(path: PrefPath<S>): boolean;
@@ -133,8 +137,11 @@ export function createPrefsStore<S extends PrefGroup>(
   for (const { field, at, problem } of checkPrefConditions(schema)) {
     console.warn(`[prefs] ${field} of ${at === '' ? 'the schema' : `"${at}"`}: ${problem}`);
   }
+  for (const [path, leaf] of leaves) {
+    if ((leaf.kind === 'list' || leaf.kind === 'map') && !(leaf as { item?: unknown }).item) console.warn(`[prefs] "${path}" is a ${leaf.kind} with no \`item\`; its entries are stored as given`);
+  }
   for (const { at, problem } of checkPrefScopes(schema)) console.warn(`[prefs] ${at === '' ? 'the schema' : `scopes of "${at}"`}: ${problem}`);
-  const source: SnapshotSource = { leaves, cache, selectors: prefSelectors(leaves), admitted: admittedSelectors(schema), validators, blends };
+  const source: SnapshotSource = { leaves, cache, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted: admittedSelectors(schema), validators, blends };
   const { current, peek, drop } = createSnapshots(source);
 
   let storedTree: Record<string, unknown> | null = null;
@@ -149,11 +156,15 @@ export function createPrefsStore<S extends PrefGroup>(
     if (mine.length > 0) drop();
     const now = current();
     const origins = new Map(mine.map((c) => [c.name, c.origin]));
-    for (const c of mine) {
-      for (const path of [...(before?.splitUnder.get(c.name) ?? []), ...(now.splitUnder.get(c.name) ?? [])]) {
-        if (!origins.has(path)) origins.set(path, c.origin);
+    // A selector holding a scope by another changes whatever it splits too, so follow each path a change reaches.
+    const reach = (name: string, origin: PrefChange['origin']): void => {
+      for (const path of [...(before?.splitUnder.get(name) ?? []), ...(now.splitUnder.get(name) ?? [])]) {
+        if (origins.has(path)) continue;
+        origins.set(path, origin);
+        reach(path, origin);
       }
-    }
+    };
+    for (const c of mine) reach(c.name, c.origin);
     changed.emit([...origins].map(([path, origin]): PrefChange => ({ path, value: now.byPath.get(path), origin })));
   });
 
@@ -164,7 +175,7 @@ export function createPrefsStore<S extends PrefGroup>(
     warned = true;
     console.warn(`[prefs] write to a closed store${path === undefined ? '' : ` at "${path}"`}; it will not persist`);
   };
-  const writes = prefWrites({ leaves, cache, selectors: source.selectors, admitted: source.admitted!, version, selection: () => current().selection,
+  const writes = prefWrites({ leaves, cache, selectors: source.selectors, readSelectors: source.readSelectors, admitted: source.admitted!, version, selection: () => current().selection,
     autoHeld: (path) => (current().auto.has(path) ? { held: current().held.get(path) } : undefined), warnIfClosed });
   return {
     schema,
@@ -180,8 +191,11 @@ export function createPrefsStore<S extends PrefGroup>(
       }
       const now = current();
       if (now.auto.has(path) === next) return;
-      // Pinning a leaf that reads nothing while auto pins what its control shows: its default.
-      if (!next) writes.set(path, now.held.get(path) ?? leaf.default);
+      // Pinning a leaf that reads nothing while auto pins what its control shows: its default. A `null` is a value.
+      if (!next) {
+        const held = now.held.get(path);
+        writes.set(path, held === undefined ? leaf.default : held);
+      }
       else if (prefStartsAuto(leaf)) cache.delete(path);
       else cache.set(path, autoRecord(version));
     },
@@ -189,9 +203,10 @@ export function createPrefsStore<S extends PrefGroup>(
       const now = current();
       if (!read?.weights && !read?.at) return now.byPath.get(path) as never;
       const leaf = leaves.get(path);
-      const selection = read.at ? selectionAt(source.selectors, now.selection, read.at, source.admitted) : now.selection;
-      if (read.at && source.selectors.has(path)) return getOwn(selection, path) as never;
-      const weights = weightsUnder(source.selectors, selection, read.weights ?? {}, source.admitted);
+      const selectors = readSelectorsOf(source);
+      const selection = read.at ? selectionAt(selectors, now.selection, read.at, source.admitted) : now.selection;
+      if (read.at && selectors.has(path)) return getOwn(selection, path) as never;
+      const weights = weightsUnder(selectors, selection, read.weights ?? {}, source.admitted);
       return (leaf ? resolveHeld(source, leaf, now.held.get(path), weights) : undefined) as never;
     },
     scope: (path) => {
@@ -204,6 +219,14 @@ export function createPrefsStore<S extends PrefGroup>(
       const under = leavesUnder(leaves.keys(), path);
       if (path !== undefined && under.length === 0) console.warn(`[prefs] no leaf at or under "${path}"; ignoring the reset`);
       for (const p of under) cache.delete(p);
+    },
+    isAtReset: (path) => {
+      const now = current();
+      return leavesUnder(leaves.keys(), path).every((p) => {
+        const leaf = leaves.get(p)!;
+        const auto = now.auto.has(p);
+        return auto === prefStartsAuto(leaf) && (auto || deepEqual(now.held.get(p), unsetHeldOf(source, leaf)));
+      });
     },
     isSet: (path) => (leaves.has(path) ? !current().unset.has(path) : cache.has(path)),
     values: (read) => (read?.at ? valuesAt(source, current(), read.at) : current().tree),
@@ -237,11 +260,12 @@ export function createPrefsStore<S extends PrefGroup>(
 
 /** The tree as `now` reads with each selector `at` names set to the option it gives. */
 function valuesAt(source: SnapshotSource, now: Snapshot, at: PrefSelection): Record<string, unknown> {
-  const selection = selectionAt(source.selectors, now.selection, at, source.admitted);
+  const selectors = readSelectorsOf(source);
+  const selection = selectionAt(selectors, now.selection, at, source.admitted);
   const weights = selectionWeights(selection);
   const tree: Record<string, unknown> = {};
   for (const [path, leaf] of source.leaves) {
-    const set = source.selectors.has(path) ? getOwn(selection, path) : resolveHeld(source, leaf, now.held.get(path), weights);
+    const set = selectors.has(path) ? getOwn(selection, path) : resolveHeld(source, leaf, now.held.get(path), weights);
     assignPrefValueAt(tree, path, set);
   }
   return tree;

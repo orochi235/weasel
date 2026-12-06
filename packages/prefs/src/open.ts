@@ -7,7 +7,7 @@ import {
 } from '@weasel-js/storage';
 import type { PrefBlend } from './blend';
 import { type PrefsMigration, runPrefsMigrations, watchPrefsVersion } from './migrate';
-import type { PrefValidator, PrefGroup } from '@weasel-js/prefs-schema';
+import { prefLeaves, type PrefValidator, type PrefGroup } from '@weasel-js/prefs-schema';
 import { createPrefsStore, type PrefsStore } from './store';
 
 /** Options for `openPrefs` and `openPrefsSync`. */
@@ -32,10 +32,12 @@ export async function openPrefs<S extends PrefGroup>(
   schema: S,
   options: PrefsOptions,
 ): Promise<PrefsStore<S>> {
+  // A schema it refuses throws before storage is opened or migrated.
+  prefLeaves(schema);
   const cache = await openRecords({ storage: options.storage, prefix: options.prefix });
-  const stop = watch(cache, options);
-  if (runPrefsMigrations(cache, options.migrations ?? [])) await cache.flush();
-  return createPrefsStore(schema, cache, options.validators, stop, options.migrations?.length ?? 0, options.blends);
+  const { stop, migrated } = watchAndMigrate(cache, options);
+  if (migrated) await cache.flush();
+  return storeOver(schema, cache, stop, options);
 }
 
 /** `openPrefs` for an adapter that reads synchronously: the store is ready
@@ -44,8 +46,9 @@ export function openPrefsSync<S extends PrefGroup>(
   schema: S,
   options: PrefsOptions & { storage: SyncStorageAdapter },
 ): PrefsStore<S> {
+  prefLeaves(schema);
   const { cache, stop } = openPrefsCacheSync(options);
-  return createPrefsStore(schema, cache, options.validators, stop, options.migrations?.length ?? 0, options.blends);
+  return storeOver(schema, cache, stop, options);
 }
 
 /** The migrated cache `openPrefsSync` builds its store over, and what stops
@@ -54,13 +57,35 @@ export function openPrefsCacheSync(
   options: PrefsOptions & { storage: SyncStorageAdapter },
 ): { cache: OwnedRecordCache; stop: () => void } {
   const cache = openRecordsSync({ storage: options.storage, prefix: options.prefix });
-  const stop = watch(cache, options);
-  if (runPrefsMigrations(cache, options.migrations ?? [])) void cache.flush();
+  const { stop, migrated } = watchAndMigrate(cache, options);
+  if (migrated) void cache.flush();
   return { cache, stop };
 }
 
-/** Attached before migrations run, so a peer's version bump during the open's
- *  own flush is heard, and on an unread cache too, whose late read reports
- *  its records' version the same way. */
-const watch = (cache: OwnedRecordCache, options: PrefsOptions): (() => void) =>
-  watchPrefsVersion(cache, options.migrations ?? []);
+/** The version watch attached, before migrations run so a peer's version bump during the open's own flush is
+ *  heard, and on an unread cache too, whose late read reports its records' version the same way. Both the watch
+ *  and the cache are released where a migration throws. */
+function watchAndMigrate(cache: OwnedRecordCache, options: PrefsOptions): { stop: () => void; migrated: boolean } {
+  const stop = watchPrefsVersion(cache, options.migrations ?? []);
+  try {
+    return { stop, migrated: runPrefsMigrations(cache, options.migrations ?? []) };
+  } catch (error) {
+    release(cache, stop);
+    throw error;
+  }
+}
+
+function storeOver<S extends PrefGroup>(schema: S, cache: OwnedRecordCache, stop: () => void, options: PrefsOptions): PrefsStore<S> {
+  try {
+    return createPrefsStore(schema, cache, options.validators, stop, options.migrations?.length ?? 0, options.blends);
+  } catch (error) {
+    release(cache, stop);
+    throw error;
+  }
+}
+
+/** What a failed open gives back: the version watch, and the cache with its storage and lifecycle listeners. */
+function release(cache: OwnedRecordCache, stop: () => void): void {
+  stop();
+  void cache.close();
+}

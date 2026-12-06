@@ -110,8 +110,13 @@ export interface PrefsFormProps extends MarkHiddenProps, PrefSplitProps, HoldPro
   /** Puts the leaf or the group at `path` back as its schema says (`prefResets`): a store's `reset`. Every row
    *  offers a reset while its leaf is not as a reset leaves it, and so does the heading of a group that says
    *  `resettable`. Unset, the form resets leaf by leaf: `onAutoChange(path, true)` for a leaf that starts auto
-   *  where the form keeps its auto state, else `onChange` with its default. */
+   *  where the form keeps its auto state, else `onChange` with its default, after `onAutoChange(path, false)` for
+   *  one that is auto now. */
   onReset?: (path: string) => void;
+  /** Whether the leaf at `path` already is as a reset leaves it, where the owner holds more than `values` shows: a
+   *  store's value under a selection not shown (`store.isAtReset`). Default: the value shown is its default, or it
+   *  is auto as it starts. */
+  isAtReset?: (path: string) => boolean;
   /** Which of the leaves that declare `auto` get a label toggle. Default: all of them, once `onAutoChange`
    *  is given. */
   canInherit?: (path: string) => boolean;
@@ -241,7 +246,7 @@ function PrefsFormBody(props: PrefsFormProps) {
     () => (path: string) => ({ enabled: disabled?.has(path) !== true, shown: applied?.hidden.has(path) !== true, active: applied?.active.has(path) ?? false }),
     [disabled, applied],
   );
-  const source = useValuesSource(schema, values, onChange, { auto, onAutoChange, canAuto: canInherit, mixed: props.mixed, onReset: props.onReset, over, stateAt });
+  const source = useValuesSource(schema, values, onChange, { auto, onAutoChange, canAuto: canInherit, mixed: props.mixed, onReset: props.onReset, over, stateAt, isAtReset: props.isAtReset });
   const ctx: WalkCtx = { source, values, onChange, renderers, auto, mixed: props.mixed, onAutoChange, onReset: props.onReset, canInherit, inheritHint, fields, targets, unconditioned: visible ?? undefined, changed: props.changed, errors: props.errors, selected: shown, lead, disabled, active: applied?.active, hidden: markHidden ? applied?.hidden : undefined, showHidden, keepEmpty, entryAt, droppable: props.drop !== undefined, split, settles, textWaitMs };
   const field = filterable ? (
     <div className={s.filter}>

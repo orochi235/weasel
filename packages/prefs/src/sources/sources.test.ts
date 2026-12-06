@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AUTO } from '../autoReset';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs-schema';
+import { sourceLeafIsAtReset } from './policy';
 import { createSelectionSource } from './selectionSource';
 import { createRecordSource, createValuesSource } from './valuesSource';
 
@@ -37,6 +38,45 @@ describe('createValuesSource', () => {
     expect(onChange.mock.calls).toEqual([['view.grid', true]]);
     source.write('view.gap', AUTO);
     expect(onAutoChange).toHaveBeenLastCalledWith('view.gap', true);
+  });
+
+  it('writes a leaf once when the paths reset overlap', () => {
+    const onChange = vi.fn();
+    const onReset = vi.fn();
+    createValuesSource(SCHEMA, () => ({ view: { grid: false } }), onChange).reset(['view', 'view.grid']);
+    expect(onChange.mock.calls).toEqual([['view.grid', true]]);
+    createValuesSource(SCHEMA, () => ({ view: { grid: false } }), () => {}, { onReset }).reset(['view.grid', 'view']);
+    expect(onReset.mock.calls).toEqual([['view.grid']]);
+  });
+
+  it('pins a leaf that starts pinned when a reset finds it auto, then writes its default', () => {
+    const PINNED = { name: '', children: { size: { kind: 'number', name: 'Size', description: '', default: 10, auto: {} } } } as unknown as PrefGroup;
+    const calls: unknown[] = [];
+    const source = createValuesSource(PINNED, () => ({}), (path, value) => calls.push(['set', path, value]), {
+      auto: new Set(['size']),
+      onAutoChange: (path, next) => calls.push(['auto', path, next]),
+    });
+    source.reset(['size']);
+    expect(calls).toEqual([['auto', 'size', false], ['set', 'size', 10]]);
+  });
+
+  it("judges reset by the owner's isAtReset where given, not by the value shown", () => {
+    const onReset = vi.fn();
+    const grid = (SCHEMA as unknown as { children: { view: { children: { grid: PrefLeaf } } } }).children.view.children.grid;
+    const off = createValuesSource(SCHEMA, () => ({}), () => {}, { onReset, isAtReset: (path) => path !== 'view.grid' });
+    expect(sourceLeafIsAtReset(off, 'view.grid', grid)).toBe(false);
+    off.reset(['view']);
+    expect(onReset.mock.calls).toEqual([['view.grid']]);
+    const at = createValuesSource(SCHEMA, () => ({ view: { grid: false } }), () => {}, { isAtReset: () => true });
+    expect(sourceLeafIsAtReset(at, 'view.grid', grid)).toBe(true);
+  });
+
+  it('ignores AUTO written at a leaf the owner says cannot be auto, as setAuto does', () => {
+    const onAutoChange = vi.fn();
+    const source = createValuesSource(SCHEMA, () => ({}), () => {}, { auto: new Set(), onAutoChange, canAuto: () => false });
+    source.write('view.gap', AUTO);
+    source.setAuto!('view.gap', true);
+    expect(onAutoChange).not.toHaveBeenCalled();
   });
 });
 
@@ -104,6 +144,14 @@ describe('createSelectionSource', () => {
     expect(write.mock.calls[0]![2]).toEqual({ draft: true });
   });
 
+  it('hands an update both arguments, so each target derives its value from its own fields', () => {
+    const { source, write } = targets([1]);
+    const fn = vi.fn((prev: unknown, siblings?: Record<string, unknown>) => (siblings?.width as number) ?? prev);
+    source.update('size', fn);
+    expect(write.mock.calls[0]![1](1, { width: 30 })).toBe(30);
+    expect(fn).toHaveBeenLastCalledWith(1, { width: 30 });
+  });
+
   it('resets only what is not at its reset, under the leaf name', () => {
     const at = targets([12, 12]);
     at.source.reset(['size']);
@@ -124,5 +172,16 @@ describe('createValuesSource over another schema', () => {
     expect(source.valueAt('view.grid').value).toBe(false);
     source.reset(['view.grid']);
     expect(onChange.mock.calls).toEqual([['view.grid', true]]);
+  });
+
+  it('finds the target through `over` when the alias sits at its own path', () => {
+    const OVER = { name: 'Settings', children: { grid: { kind: 'boolean', name: 'Grid', description: '', default: true, auto: {} } } } as unknown as PrefGroup;
+    const SAME = { name: 'Layout', children: { grid: { kind: 'alias', name: '', description: '', default: undefined, of: 'grid' } } } as unknown as PrefGroup;
+    const onChange = vi.fn();
+    const onAutoChange = vi.fn();
+    const source = createValuesSource(SAME, () => ({ grid: false }), onChange, { over: OVER, auto: new Set(), onAutoChange });
+    expect(source.autoAt('grid')).toBe(false);
+    source.reset(['grid']);
+    expect(onChange.mock.calls).toEqual([['grid', true]]);
   });
 });

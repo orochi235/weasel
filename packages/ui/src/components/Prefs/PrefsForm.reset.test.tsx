@@ -69,6 +69,30 @@ describe('PrefsForm resets, bound to a store', () => {
   });
 });
 
+describe('PrefsForm resets, bound to a store with scoped values', () => {
+  const SCOPED = {
+    name: 'Settings',
+    children: {
+      mode: { kind: 'enum', name: 'Mode', description: '', default: 'dark', options: [{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }] },
+      size: { kind: 'number', name: 'Size', description: '', default: 4, min: 0, max: 100, scopes: [{ selector: 'mode' }], defaultScope: { $by: 'mode', $in: { dark: 4, light: 8 } } },
+    },
+  } satisfies PrefGroup;
+
+  function Scoped({ store }: { store: ReturnType<typeof openPrefsSync<typeof SCOPED>> }) {
+    return <PrefsForm {...usePrefsState(store).form} layout="list" />;
+  }
+
+  it('offers and makes a reset for an override in a mode not shown', () => {
+    const store = openPrefsSync(SCOPED, { storage: createMemoryAdapter(new Map()), prefix: 't.' });
+    store.set('size', 9, { at: { mode: 'light' } });
+    renderWithIcons(<Scoped store={store} />);
+    expect(screen.getByRole('spinbutton', { name: 'Size' })).toHaveValue('4');
+    fireEvent.click(reset('Size')!);
+    expect(store.get('size', { at: { mode: 'light' } })).toBe(8);
+    expect(reset('Size')).toBeNull();
+  });
+});
+
 describe('PrefsForm resets over plain values', () => {
   it('writes what a leaf reads after a reset through `onChange`', () => {
     renderWithIcons(<Plain />);

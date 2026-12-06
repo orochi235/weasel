@@ -412,6 +412,8 @@ describe('writing', () => {
     cache.set('layout', { a: 2 });
     await vi.advanceTimersByTimeAsync(5000);
     expect(backing.get('lk:t:layout')).toEqual({ a: 1 });
+    expect(await cache.flush()).toBe(false);
+    expect(backing.get('lk:t:layout')).toEqual({ a: 1 });
   });
 
   it('sends nothing written while a close is on its way', async () => {

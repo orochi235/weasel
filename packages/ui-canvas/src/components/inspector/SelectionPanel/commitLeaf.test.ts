@@ -16,6 +16,14 @@ function setup() {
 }
 
 describe('leafWrites', () => {
+  it("hands each node's own fields beside the leaf to the edit", () => {
+    const { scene, selection, pose } = setup();
+    scene.add({ id: asNodeId('b'), kind: 'mark', layer: 'default', pose: { x: 3, opacity: 0.2 }, data: { kind: 'thing' } });
+    const both = { current: [...selection.current, asNodeId('b')] };
+    leafWrites(scene).commit(both, leaf, (_prev, siblings) => (siblings?.x as number) / 10);
+    expect([pose().opacity, scene.get(asNodeId('b'))!.pose.opacity]).toEqual([0, 0.3]);
+  });
+
   it('puts each node back as it was when its edit is canceled, outside undo', () => {
     const { scene, selection, pose } = setup();
     scene.add({ id: asNodeId('b'), kind: 'mark', layer: 'default', pose: { x: 0, opacity: 0.2 }, data: { kind: 'thing' } });

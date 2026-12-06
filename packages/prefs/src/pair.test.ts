@@ -33,4 +33,11 @@ describe('pairRuns', () => {
     const runs = pairRuns(items, (key) => (leaves[key] ? [key, leaves[key]] : undefined));
     expect(runs).toEqual([{ items: ['x'] }, { items: ['gap'] }, { items: ['y'] }]);
   });
+
+  it('is no pair for partners that are neighbors of each other but not of the leaf naming them', () => {
+    const items = ['a', 'gap', 'b', 'c'];
+    const leaves: Record<string, PrefLeaf> = { a: leaf('A', { with: ['b', 'c'] }), b: leaf('B'), c: leaf('C') };
+    const runs = pairRuns(items, (key) => (leaves[key] ? [key, leaves[key]] : undefined));
+    expect(runs).toEqual([{ items: ['a'] }, { items: ['gap'] }, { items: ['b'] }, { items: ['c'] }]);
+  });
 });

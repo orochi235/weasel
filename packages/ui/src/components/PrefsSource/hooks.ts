@@ -17,10 +17,10 @@ export function useValuesSource(
   onChange: (path: string, value: unknown) => void,
   options: ValuesSourceOptions = {},
 ): PrefsSource {
-  const { auto, onAutoChange, canAuto, mixed, onReset, stateAt, over } = options;
+  const { auto, onAutoChange, canAuto, mixed, onReset, stateAt, over, isAtReset } = options;
   return useMemo(
-    () => createValuesSource(schema, () => values, onChange, { auto, onAutoChange, canAuto, mixed, onReset, stateAt, over }),
-    [schema, values, onChange, auto, onAutoChange, canAuto, mixed, onReset, stateAt, over],
+    () => createValuesSource(schema, () => values, onChange, { auto, onAutoChange, canAuto, mixed, onReset, stateAt, over, isAtReset }),
+    [schema, values, onChange, auto, onAutoChange, canAuto, mixed, onReset, stateAt, over, isAtReset],
   );
 }
 

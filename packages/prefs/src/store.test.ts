@@ -246,6 +246,19 @@ describe('createPrefsStore', () => {
     expect(store.get('cap')).toBe(Infinity);
   });
 
+  it('sends nothing written after close, even when flushed', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const backing = new Map<string, unknown>();
+    const cache = createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p.' });
+    const store = createPrefsStore(SCHEMA, cache);
+    await store.close();
+    store.set('name', 'late');
+    expect(await store.flush()).toBe(false);
+    expect(backing.has('p.name')).toBe(false);
+    expect(store.get('name')).toBe('late');
+    warn.mockRestore();
+  });
+
   it('passes through whether the flush landed', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const failing = { ...createMemoryAdapter(), set: () => Promise.reject(new Error('quota')) };
@@ -273,6 +286,46 @@ describe('createPrefsStore', () => {
     await cache.flush();
     expect(recordValue(backing.get('p.caps'))).toEqual([1, 'Infinity']);
     expect(store.get('caps')).toEqual([1, Infinity]);
+  });
+
+  it('writes an infinity in a dotted object field as a string and reads it back', async () => {
+    const schema = {
+      name: 'T',
+      children: {
+        pen: {
+          kind: 'object', name: 'Pen', description: '', default: {},
+          children: { 'nib.limit': { kind: 'number', name: 'Limit', description: '', default: 1, endless: 'max' } },
+        },
+      },
+    } satisfies PrefGroup;
+    const backing = new Map<string, unknown>();
+    const cache = createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p.' });
+    const store = createPrefsStore(schema, cache);
+    store.set('pen', { nib: { limit: Infinity } });
+    await cache.flush();
+    expect(recordValue(backing.get('p.pen'))).toEqual({ nib: { limit: 'Infinity' } });
+    expect(store.get('pen')).toEqual({ nib: { limit: Infinity } });
+  });
+
+  it('stores a list and a map that declare no item as given, and warns at open', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const schema = {
+      name: 'T',
+      children: {
+        tags: { kind: 'list', name: 'Tags', description: '', default: [] },
+        named: { kind: 'map', name: 'Named', description: '', default: {} },
+      },
+    } as unknown as PrefGroup;
+    const backing = new Map<string, unknown>();
+    const cache = createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p.' });
+    const store = createPrefsStore(schema, cache, { list: (v) => v, map: (v) => v });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"tags" is a list with no `item`'));
+    store.set('tags' as never, ['a', 'b'] as never);
+    store.set('named' as never, { a: 1 } as never);
+    await cache.flush();
+    expect(recordValue(backing.get('p.tags'))).toEqual(['a', 'b']);
+    expect(recordValue(backing.get('p.named'))).toEqual({ a: 1 });
+    warn.mockRestore();
   });
 
   it('holds nothing for an action leaf', () => {

@@ -210,6 +210,9 @@ export function visiblePrefSubtree<T extends PrefLeaf | PrefGroup>(
  *  Reserved: no top-level schema key may take its name. */
 export const VERSION_RECORD = '$version';
 
+/** Whether `key` is a canonical array index, which every object enumerates first, in numeric order. */
+const isArrayIndexKey = (key: string): boolean => /^(?:0|[1-9]\d{0,9})$/.test(key) && Number(key) < 2 ** 32 - 1;
+
 /** Every leaf under `schema`, by dotted path, in schema order. A group's key
  *  is a segment; {@link prefSectionLeaves} is the walk for a section. */
 export function prefLeaves(schema: PrefGroup): Map<string, PrefLeaf> {
@@ -218,6 +221,9 @@ export function prefLeaves(schema: PrefGroup): Map<string, PrefLeaf> {
     for (const [key, child] of Object.entries(group.children)) {
       if (key.includes('.')) {
         throw new Error(`[prefs] schema key "${key}" contains "."; group keys are path segments`);
+      }
+      if (isArrayIndexKey(key)) {
+        throw new Error(`[prefs] schema key "${key}" is an integer; object key order cannot place it among its siblings`);
       }
       if (prefix === '' && key === VERSION_RECORD) {
         throw new Error(`[prefs] schema key "${VERSION_RECORD}" is reserved`);

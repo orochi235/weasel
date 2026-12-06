@@ -1,8 +1,8 @@
 // @vitest-environment node
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { build, createServer, type Rolldown, type ViteDevServer } from 'vite';
+import { build, createServer, defaultClientConditions, type Rolldown, type ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { weaselPrefsCss } from './vite';
 
@@ -102,5 +102,30 @@ describe('weaselPrefsCss', () => {
     } finally {
       await bad.close();
     }
+  });
+
+  it('imports the schemas under the resolve conditions the app adds', async () => {
+    const pkg = join(root, 'node_modules', 'gap-source');
+    mkdirSync(pkg, { recursive: true });
+    writeFileSync(join(pkg, 'package.json'), JSON.stringify({
+      name: 'gap-source', type: 'module', exports: { '.': { product: './product.js', default: './default.js' } },
+    }));
+    writeFileSync(join(pkg, 'product.js'), 'export const GAP = 11;\n');
+    writeFileSync(join(pkg, 'default.js'), 'export const GAP = 3;\n');
+    writeFileSync(join(root, 'productPrefs.ts'), [
+      `import { pref } from ${JSON.stringify(BUILD)};`,
+      `import { GAP } from 'gap-source';`,
+      `export const SCHEMA = pref.group('Prefs', { gap: pref.number('Gap', GAP) });`,
+    ].join('\n'));
+    const out = (await build({
+      root,
+      configFile: false,
+      plugins: [weaselPrefsCss({ schemas: { './productPrefs.ts': 'SCHEMA' } })],
+      resolve: { conditions: ['product', ...defaultClientConditions] },
+      logLevel: 'silent',
+      build: { write: false, rolldownOptions: { input: join(root, 'main.js') } },
+    })) as Rolldown.RolldownOutput;
+    const css = out.output.find((file) => file.fileName.endsWith('.css')) as Rolldown.OutputAsset;
+    expect(String(css.source)).toContain('--gap:11');
   });
 });

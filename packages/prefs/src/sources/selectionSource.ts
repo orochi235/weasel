@@ -13,9 +13,9 @@ export interface SelectionSourceInput {
   /** What a target holding `held` at `leaf` shows. Default: {@link prefValueOrDefault}, holding nothing showing the
    *  default. A host whose targets hold nothing where they have no such property says so here. */
   shown?: (leaf: PrefLeaf, held: unknown) => unknown;
-  /** Write into every target what `next` derives from the value it shows at `path`, as one undo step; a draft is
-   *  kept out of undo. */
-  write: (path: string, next: (prev: unknown) => unknown, options?: SourceWriteOptions) => void;
+  /** Write into every target what `next` derives from the value it shows at `path` and from the object that value
+   *  is a field of in that target, as one undo step; a draft is kept out of undo. */
+  write: (path: string, next: (prev: unknown, siblings?: Record<string, unknown>) => unknown, options?: SourceWriteOptions) => void;
   /** Make the writes of `plan` in every target as one undo step named `label`. */
   reset: (plan: readonly ResetWrite[], label: string) => void;
   /** What the conditions over a path leave it. */
@@ -42,7 +42,7 @@ export function createSelectionSource(input: SelectionSourceInput): SelectionSou
       return sharedReading(read(path).map((held) => (leaf ? shown(leaf, held) : held)));
     },
     write: (path, value, options) => write(path, () => value, options),
-    update: (path, fn, options) => write(path, (prev) => fn(prev), options),
+    update: (path, fn, options) => write(path, fn, options),
     autoAt: () => undefined,
     stateAt,
     reset: (paths) => source.resetAs(paths, paths.length === 1 ? (getOwn(leaves, paths[0]!)?.name ?? '') : ''),

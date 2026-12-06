@@ -205,6 +205,72 @@ describe('usePrefsStore', () => {
     await settle();
   });
 
+  it('gives a component mounting after a holder closed the store a fresh one that persists', async () => {
+    const { storage, backing } = counted();
+    const a = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    const b = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    await act(async () => {
+      await a.result.current.close();
+    });
+    const c = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    expect(c.result.current.closed).toBe(false);
+    act(() => c.result.current.set('density', 100));
+    expect(await c.result.current.flush()).toBe(true);
+    expect(recordValue(backing.get('p.density'))).toBe(100);
+    b.rerender();
+    expect(b.result.current).toBe(c.result.current);
+    for (const each of [a, b, c]) each.unmount();
+    await settle();
+  });
+
+  it('keeps a closed store\'s own writes when it is closed again', async () => {
+    const mine = {
+      name: 'Mine',
+      children: { density: SCHEMA.children.density, zoom: { kind: 'number', name: 'Zoom', description: '', default: 1 } },
+    } satisfies PrefGroup;
+    const { storage } = counted();
+    const a = renderHook(() => usePrefsStore(mine, { storage, prefix: 'p.' }));
+    const b = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    const closed = a.result.current;
+    await act(async () => {
+      await closed.close();
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    closed.set('density', 100);
+    a.unmount();
+    await settle();
+    closed.set('zoom', 2);
+    warn.mockRestore();
+    expect(closed.get('density')).toBe(100);
+    expect(closed.get('zoom')).toBe(2);
+    b.unmount();
+    await settle();
+  });
+
+  it('reuses the cache, and its pending write, on a remount while the close waits for that write to land', async () => {
+    const backing = new Map<string, unknown>();
+    const inner = counted(backing).storage;
+    // A write lands a tick after it is made.
+    const storage: SyncStorageAdapter = { ...inner, set: (key, value) => new Promise((resolve) => setTimeout(() => resolve(inner.set(key, value)), 5)) };
+    const first = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    act(() => first.result.current.set('density', 100));
+    first.unmount();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(backing.has('p.density')).toBe(false);
+    const again = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    expect(again.result.current.get('density')).toBe(100);
+    await settle();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(again.result.current.closed).toBe(false);
+    expect(again.result.current.get('density')).toBe(100);
+    again.unmount();
+    await settle();
+  });
+
   it('closes a store opened by a render that never mounted', async () => {
     const { storage, seen } = counted();
     const Throws = (): never => {

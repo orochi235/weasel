@@ -20,7 +20,7 @@ export function createDefaultsSource(schema: PrefGroup): PrefsCssSource {
   const read = (path: string, selection: PrefSelection): unknown => {
     const leaf = leaves.get(path);
     if (!leaf) return undefined;
-    return selectors.has(path) ? getOwn(selection, path) : resolveHeld({}, leaf, held.get(path), selectionWeights(selection));
+    return selectors.has(path) ? getOwn(selection, path) : resolveHeld({ selectors, admitted }, leaf, held.get(path), selectionWeights(selection));
   };
 
   return {

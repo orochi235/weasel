@@ -4,7 +4,8 @@
 import { catalogUnit } from '@weasel-js/quantity';
 import { trimNumber } from '@weasel-js/geom';
 import { type PrefGroup, prefHoldsValue, prefLeaves, prefValueAt, isPrefScope, type PrefScope, type PrefOverridesLookup, type PrefSelection, type PrefEnum, type PrefLeaf, type PrefNumber, resolvePrefUnit } from '@weasel-js/prefs-schema';
-import { prefScopeOptionValue, prefOverridesLookup } from '@weasel-js/prefs-schema/internal';
+import { prefScopeOptionValue } from '@weasel-js/prefs-schema/internal';
+import { repairedOverridesOf } from './repairedOverrides';
 import { admittedSelectors, prefSelectors } from './splitCheck';
 import { unsetHeldOf } from './snapshot';
 import { compositeKey, createWarnOnce, isFiniteNumber } from '@weasel-js/registry';
@@ -172,7 +173,7 @@ export function prefsCss(store: PrefsCssSource, options: PrefsCssOptions = {}): 
     if (own) for (const option of own) declare([[path, option]], path, leaf, option);
     const held = store.scope(path);
     if (!held) continue;
-    for (const { under, value } of toldApart(held, (selector) => selectors.get(selector) ?? [], leaf.default, prefOverridesLookup(leaf))) {
+    for (const { under, value } of toldApart(held, (selector) => selectors.get(selector) ?? [], leaf.default, repairedOverridesOf(leaf))) {
       declare(under, path, leaf, value);
     }
   }

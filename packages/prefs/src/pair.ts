@@ -22,7 +22,8 @@ export function pairRuns<T>(
   const keys = leaves.map((entry) => (entry === undefined ? undefined : pairs.get(entry[0])));
   const runs: PairRun<T>[] = [];
   for (let i = 0; i < items.length; ) {
-    const pair = keys[i];
+    // A row starts at the leaf declaring it: partners next to each other without it share none.
+    const pair = keys[i] !== undefined && leaves[i]![0] === keys[i]!.key ? keys[i] : undefined;
     let j = i + 1;
     while (pair !== undefined && keys[j]?.key === pair.key) j += 1;
     runs.push(j - i > 1 ? { items: items.slice(i, j), pair } : { items: [items[i]!] });

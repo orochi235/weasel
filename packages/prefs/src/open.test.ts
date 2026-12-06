@@ -276,3 +276,51 @@ describe('openPrefsSync over localStorage', () => {
     await store.close();
   });
 });
+
+describe('a failed open', () => {
+  /** A memory adapter that counts its live subscriptions. */
+  const counted = (backing: Map<string, unknown>) => {
+    const inner = createMemoryAdapter(backing);
+    // Lists what it holds as it is, so a record that cannot be cloned reaches the migration.
+    const listSync = (prefix: string): [string, unknown][] => [...backing].filter(([key]) => key.startsWith(prefix));
+    let live = 0;
+    const storage = {
+      ...inner,
+      list: async (prefix: string) => listSync(prefix),
+      listSync,
+      subscribe: (prefix: string, on: Parameters<NonNullable<typeof inner.subscribe>>[1]) => {
+        live++;
+        const off = inner.subscribe!(prefix, on);
+        return () => {
+          live--;
+          off();
+        };
+      },
+    };
+    return { storage, live: () => live };
+  };
+  const unclonable = () => new Map<string, unknown>([['p.density', { f: () => 1 }]]);
+  const migrations = [(r: Map<string, unknown>) => r];
+
+  it('releases the cache when a migration throws, async and sync', async () => {
+    const a = counted(unclonable());
+    await expect(openPrefs(SCHEMA, { storage: a.storage, prefix: 'p.', migrations })).rejects.toThrow();
+    const b = counted(unclonable());
+    expect(() => openPrefsSync(SCHEMA, { storage: b.storage, prefix: 'p.', migrations })).toThrow();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(a.live()).toBe(0);
+    expect(b.live()).toBe(0);
+  });
+
+  it('refuses a schema it cannot walk before opening storage or migrating', async () => {
+    const bad = { name: 'T', children: { 'view.grid': { kind: 'boolean', name: 'G', description: '', default: true } } } as PrefGroup;
+    const backing = new Map<string, unknown>([['p.density', 20]]);
+    const a = counted(backing);
+    const migrate = vi.fn((r: Map<string, unknown>) => r);
+    await expect(openPrefs(bad, { storage: a.storage, prefix: 'p.', migrations: [migrate] })).rejects.toThrow('contains "."');
+    expect(() => openPrefsSync(bad, { storage: a.storage, prefix: 'p.', migrations: [migrate] })).toThrow('contains "."');
+    expect(migrate).not.toHaveBeenCalled();
+    expect(a.live()).toBe(0);
+    expect(backing.has(`p.${VERSION_RECORD}`)).toBe(false);
+  });
+});

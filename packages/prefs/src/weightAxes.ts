@@ -6,6 +6,9 @@ export interface PrefWeightAxes {
   readonly count: number;
   /** `<selector>.<option>` for each axis, so an animation naming a selector reaches every one of its options. */
   readonly names: readonly string[];
+  /** `[selector, option]` for each axis: the steps of its name, so naming a selector reaches its own options and no
+   *  other selector's, whatever dots either holds. */
+  readonly paths: readonly (readonly [string, string])[];
   to(weights: PrefWeights): number[];
   from(axes: ArrayLike<number>): PrefWeights;
 }
@@ -20,6 +23,7 @@ export function createWeightAxes(options: Readonly<Record<string, readonly strin
   return {
     count: pairs.length,
     names: pairs.map(([by, option]) => `${by}.${option}`),
+    paths: pairs.map(([by, option]) => [by, option] as const),
     to: (weights) => pairs.map(([by, option]) => getOwn(getOwn(weights, by) ?? {}, option) ?? 0),
     from: (axes) => {
       const out: Record<string, Record<string, number>> = {};

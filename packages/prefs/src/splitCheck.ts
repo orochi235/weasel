@@ -41,6 +41,19 @@ export function prefSelectors(leaves: ReadonlyMap<string, PrefLeaf>): Map<string
   return out;
 }
 
+/**
+ * The options of every leaf of `leaves` a value may be split by, whether or not
+ * a leaf declares it: what a stored scope by a selector the schema no longer
+ * names still reads by, until its first write rebuilds it.
+ */
+export function prefReadSelectors(leaves: ReadonlyMap<string, PrefLeaf>): Map<string, readonly string[]> {
+  const out = prefSelectors(leaves);
+  for (const [path, leaf] of leaves) {
+    if (!out.has(path) && !refusal(leaf)) out.set(path, (leaf as PrefEnum).options.map((option) => option.value));
+  }
+  return out;
+}
+
 /** The selectors `schema` admits: no pref of it, their options named by the app. */
 export function admittedSelectors(schema: PrefGroup): Set<string> {
   return new Set(schema.admits ?? []);

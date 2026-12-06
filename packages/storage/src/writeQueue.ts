@@ -109,7 +109,7 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
 
   async function send(): Promise<boolean> {
     if (queued.size === 0) return true;
-    if (!writable()) return false;
+    if (!writable() || closed()) return false;
     stopRetrying();
     const batch = [...queued];
     queued.clear();

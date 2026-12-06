@@ -31,6 +31,13 @@ describe('unitScopedPrefUnit', () => {
     expect(resolvePrefUnit(unit).fromDisplay(1)).toBe(1e9 + 1e-9);
   });
 
+  it('drops a display offset the scope cancels', () => {
+    const SHIFTED: UnitScope = { system: { base: 'u', units: { u: 1, v: { factor: 1, offset: 10 } } }, scale: { factor: 1, offset: -10 } };
+    const unit = unitScopedPrefUnit([INCHES, SHIFTED], { display: 'v' });
+    expect(unit.offset).toBeUndefined();
+    expect(resolvePrefUnit(unit).fromDisplay(5)).toBe(5);
+  });
+
   it('takes every unit of the innermost system as typed text', () => {
     expect(prefUnitAccepts(unitScopedPrefUnit([INCHES, MM]))).toEqual({ mm: 1, cm: 10 });
   });

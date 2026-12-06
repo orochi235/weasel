@@ -4783,3 +4783,10 @@ Calls the lanes made without a ruling:
 - 2026-12-05 (the fixer's call): a tile budget of `tiles: 0` or `ms: 0` pauses bakes: nothing missing is baked, what
   is held still draws, and a tile still wanted owes no frame while paused. Any other `ms` still lets the first bake of
   a frame run however long it takes. Documenting a floor of one tile a frame was the alternative.
+
+## Audit scour fix 225 (2026-12-05): the prefs store
+
+- 2026-12-05 (the fixer's call): a store opened over a `list` or `map` leaf that declares no `item` warns at open
+  (`"<path>" is a list with no \`item\``) and stores its value as given, encoding no infinity inside it; writing a
+  nonempty one threw. Reading one still needs a validator for its kind. Refusing the schema at open was the
+  alternative.

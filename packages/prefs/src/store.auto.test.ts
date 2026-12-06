@@ -35,6 +35,14 @@ const make = (backing = new Map<string, unknown>()) => {
 };
 
 describe('a prefs store honors auto', () => {
+  it('pins an auto value of no paint as no paint', () => {
+    const schema = { name: 'T', children: { fill: { kind: 'paint', name: 'Fill', description: '', default: '#ff0000', auto: { on: true, value: null } } } } as unknown as PrefGroup;
+    const store = createPrefsStore(schema, createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.' }));
+    store.setAuto('fill' as never, false);
+    expect(store.isAuto('fill' as never)).toBe(false);
+    expect(store.get('fill' as never)).toBeNull();
+  });
+
   it('leaves an auto mark out of stored()', () => {
     const { store } = make();
     store.setAuto('view.size', true);

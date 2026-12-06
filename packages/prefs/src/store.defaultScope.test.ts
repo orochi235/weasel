@@ -127,3 +127,39 @@ describe('a split default the leaf cannot hold', () => {
     warn.mockRestore();
   });
 });
+
+describe('isAtReset', () => {
+  it('reads a leaf holding nothing, or exactly what nothing stored reads, as at its reset', () => {
+    const { store } = make();
+    expect(store.isAtReset('gap')).toBe(true);
+    store.set('gap', byMode(4, 6) as never);
+    expect(store.isAtReset('gap')).toBe(true);
+  });
+
+  it('reads an override in a mode not selected as off its reset, though the value shown is the default', () => {
+    const { store } = make();
+    store.set('gap', 9, { at: { mode: 'light' } });
+    expect(store.get('gap')).toBe(4);
+    expect(store.isAtReset('gap')).toBe(false);
+  });
+
+  it("reads a value pinned at the unsplit default where the split default gives another as off its reset", () => {
+    const { store } = make();
+    store.set('mode', 'light');
+    store.set('gap', 4);
+    expect(store.isAtReset('gap')).toBe(false);
+    expect(store.isAtReset()).toBe(false);
+    store.reset('gap');
+    expect(store.get('gap')).toBe(6);
+    expect(store.isAtReset('gap')).toBe(true);
+  });
+
+  it('reads a leaf by its auto state against how its schema starts it', () => {
+    const schema = { name: 'T', children: { size: { kind: 'number', name: 'Size', description: '', default: 3, auto: { on: true } }, step: { kind: 'number', name: 'Step', description: '', default: 1, auto: {} } } } satisfies PrefGroup;
+    const store = createPrefsStore(schema, createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.' }));
+    expect([store.isAtReset('size'), store.isAtReset('step')]).toEqual([true, true]);
+    store.setAuto('size', false);
+    store.setAuto('step', true);
+    expect([store.isAtReset('size'), store.isAtReset('step')]).toEqual([false, false]);
+  });
+});

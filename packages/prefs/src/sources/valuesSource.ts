@@ -1,7 +1,7 @@
 import { getOwn } from '@weasel-js/registry';
 import { AUTO, prefCanAuto, type LeafReading } from '../autoReset';
 import { type PrefGroup, type PrefSection, prefLeafAt, prefValueAt, prefValueOrDefault, type PrefLeaf } from '@weasel-js/prefs-schema';
-import { sourceResetPlan, writeResetPlan } from './policy';
+import { sourceResetPlan, sourceRootAt, writeResetPlan } from './policy';
 import { FREE_LEAF_STATUS, type PrefLeafStatus, type PrefsSource } from './prefsSource';
 
 /** What a values map's owner keeps beside the values. */
@@ -20,6 +20,10 @@ export interface ValuesSourceOptions {
   stateAt?: (path: string) => PrefLeafStatus;
   /** The schema the form's aliases point into, where an alias row's leaf is found. */
   over?: PrefGroup | PrefSection;
+  /** Whether the leaf at a path already is as a reset leaves it, where the owner holds more than the values show (a
+   *  store's value under a selection not shown). Default: the value shown is its default, or it is auto as it
+   *  starts. */
+  isAtReset?: (path: string) => boolean;
 }
 
 const parentOf = (values: unknown, path: string): Record<string, unknown> | undefined => {
@@ -38,20 +42,21 @@ export function createValuesSource(
   set: (path: string, value: unknown) => void,
   options: ValuesSourceOptions = {},
 ): PrefsSource {
-  const { auto, onAutoChange, canAuto, mixed, onReset, stateAt = () => FREE_LEAF_STATUS, over } = options;
-  const leafAt = (path: string) => prefLeafAt(schema, path) ?? (over ? prefLeafAt(over, path) : undefined);
+  const { auto, onAutoChange, canAuto, mixed, onReset, stateAt = () => FREE_LEAF_STATUS, over, isAtReset } = options;
+  const leafAt = (path: string) => prefLeafAt(sourceRootAt(schema, over, path), path);
   const autoAt = (path: string): boolean | undefined => {
     const leaf = leafAt(path);
     if (!leaf || onAutoChange === undefined || !prefCanAuto(leaf) || !(canAuto?.(path) ?? true)) return undefined;
     return auto?.has(path) ?? false;
   };
   const write = (path: string, value: unknown): void => {
-    if (value === AUTO) onAutoChange?.(path, true);
-    else set(path, value);
+    if (value !== AUTO) set(path, value);
+    else if (autoAt(path) !== undefined) onAutoChange?.(path, true);
   };
   const source: PrefsSource = {
     schema,
     ...(over ? { over } : {}),
+    ...(isAtReset ? { isAtReset } : {}),
     valueAt: (path): LeafReading => {
       const leaf = leafAt(path);
       const stored = prefValueAt(get(), path);
@@ -77,7 +82,12 @@ export function createValuesSource(
     reset: (paths) => {
       const plan = sourceResetPlan(source, paths);
       if (onReset) for (const { path } of plan) onReset(path);
-      else writeResetPlan(plan, write);
+      else {
+        writeResetPlan(plan, (path, value) => {
+          if (value !== AUTO && autoAt(path) === true) onAutoChange?.(path, false);
+          write(path, value);
+        });
+      }
     },
   };
   return source;

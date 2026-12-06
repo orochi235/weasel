@@ -1,6 +1,6 @@
 import { createRecordCache, type OwnedRecordCache, type StorageAdapter, type SyncStorageAdapter } from '@weasel-js/storage';
 import { useCallback, useSyncExternalStore } from 'react';
-import type { PrefGroup } from '@weasel-js/prefs-schema';
+import { prefLeaves, type PrefGroup } from '@weasel-js/prefs-schema';
 import { openPrefsCacheSync, type PrefsOptions } from './open';
 import { createPrefsStore, type PrefsStore } from './store';
 
@@ -40,6 +40,8 @@ function heldOf(at: Shared, schema: PrefGroup): Held {
 const lent = (cache: OwnedRecordCache, storage: StorageAdapter): OwnedRecordCache => {
   let at = cache;
   const close = (): Promise<boolean> => {
+    // Closed already: the copy holds this store's own writes since, which a second copy would lose.
+    if (at !== cache) return at.close();
     const sent = cache.flush();
     at = createRecordCache({ storage, prefix: cache.prefix, initial: cache.entries(), writable: false });
     void at.close();
@@ -63,19 +65,27 @@ function closeUnheldSoon(storage: StorageAdapter, prefix: string, schema: PrefGr
     if (!at || !byPrefix) return;
     if (at.bySchema.get(schema) === entry) at.bySchema.delete(schema);
     if (at.bySchema.size > 0) return;
-    at.open?.stop();
-    // `close` sends queued writes before its first await, and a sync adapter's
-    // write lands in that call, so a cache opened next reads them.
-    void at.open?.cache.close();
-    byPrefix.delete(prefix);
+    void closeSharedOnceFlushed(byPrefix, prefix, at);
   });
+}
+
+/** Close the prefix's cache once its writes have landed, so a cache opened next lists them; a store held again
+ *  meanwhile reuses it, pending writes and all, and it stays open. */
+async function closeSharedOnceFlushed(byPrefix: Map<string, Shared>, prefix: string, at: Shared): Promise<void> {
+  await at.open?.cache.flush();
+  if (at.bySchema.size > 0 || byPrefix.get(prefix) !== at) return;
+  at.open?.stop();
+  void at.open?.cache.close();
+  byPrefix.delete(prefix);
 }
 
 function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions): PrefsStore<S> {
   const { storage, prefix } = options;
   const at = sharedAt(storage, prefix);
   const entry = heldOf(at, schema);
-  if (!entry.store) {
+  // A store a holder closed through its public `close` persists nothing more; the next to ask gets a fresh one.
+  if (!entry.store || entry.store.closed) {
+    prefLeaves(schema);
     at.open ??= openPrefsCacheSync(options);
     entry.store = createPrefsStore(
       schema,
@@ -97,7 +107,8 @@ function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions):
  * writes sent, when the component unmounts.
  *
  * Components naming the same `storage`, `prefix`, and `schema` share one
- * store, which closes when the last of them unmounts. Components naming the
+ * store, which closes when the last of them unmounts; one a component closes
+ * itself is replaced by a fresh store at each holder's next render. Components naming the
  * same `storage` and `prefix` with different schemas each get a store of
  * their own over the same records, so a write through one is read by the
  * others at once, and each hears it as a `local` change. They must pass the

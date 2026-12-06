@@ -40,6 +40,9 @@ export interface PrefsSource {
   setAuto?(path: string, next: boolean): void;
   /** What the conditions over `path` leave it. */
   stateAt(path: string): PrefLeafStatus;
+  /** Whether the leaf at `path` already is as a reset leaves it, where the owner holds more than `valueAt` shows (a
+   *  store's scoped value under another selection). Absent, the value shown decides. */
+  isAtReset?(path: string): boolean;
   /** Put each leaf or group at `paths` back as its schema starts it, as one step (`resetPlans`). */
   reset(paths: readonly string[]): void;
 }

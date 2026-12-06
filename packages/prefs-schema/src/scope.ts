@@ -105,10 +105,13 @@ export function prefScopeOptionValue(scope: PrefScope, option: string | undefine
  * Every alternative of `stored` that weighs something under `weights`, each
  * with its share: the product of the weights on the way down to it. An option
  * the scope holds nothing for reads as `absent`, and a selector `weights`
- * leaves out reads the shared value, or nothing where there is none. Members come in the order `weights`
- * lists each selector's options.
+ * leaves out reads the shared value, or nothing where there is none. Members come in the order `optionsOf`
+ * lists each selector's options where it gives them, else the order `weights` lists them.
  */
-export function weighScope(stored: unknown, weights: PrefWeights, absent: unknown, overridesOf?: PrefOverridesLookup): PrefWeighted[] {
+export function weighScope(
+  stored: unknown, weights: PrefWeights, absent: unknown, overridesOf?: PrefOverridesLookup,
+  optionsOf?: (selector: string) => readonly string[] | null | undefined,
+): PrefWeighted[] {
   const out: PrefWeighted[] = [];
   const walk = (value: unknown, weight: number): void => {
     if (!isPrefScope(value)) {
@@ -120,13 +123,18 @@ export function weighScope(stored: unknown, weights: PrefWeights, absent: unknow
       if (hasRest(value)) walk(value[PREF_ELSE], weight);
       return;
     }
-    for (const [option, share] of Object.entries(given)) {
+    for (const option of inOrder(Object.keys(given), optionsOf?.(value.$by))) {
+      const share = getOwn(given, option)!;
       if (share > 0) walk(prefScopeOptionValue(value, option, absent, overridesOf), weight * share);
     }
   };
   walk(stored, 1);
   return out;
 }
+
+/** `keys` in the order `declared` lists them, then the rest as they come: object keys put integer-like ones first. */
+const inOrder = (keys: readonly string[], declared: readonly string[] | null | undefined): readonly string[] =>
+  declared ? [...declared.filter((option) => keys.includes(option)), ...keys.filter((key) => !declared.includes(key))] : keys;
 
 /** The one value `selection` names. A selector it leaves out reads the shared value; an option the scope holds nothing for reads as `absent`. */
 export function prefScopeValue(stored: unknown, selection: PrefSelection, absent: unknown, overridesOf?: PrefOverridesLookup): unknown {
