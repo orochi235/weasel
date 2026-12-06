@@ -1,5 +1,5 @@
 import type { Contribution } from '../../../contributions/types';
-import type { Conflict } from './conflicts';
+import type { Conflict } from './conflictTies';
 import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, targetKey, typesMeet, type Platform } from './conflictKeys';
 import { buildRouteRegistry, type RegistryEntry } from './registry';
 
