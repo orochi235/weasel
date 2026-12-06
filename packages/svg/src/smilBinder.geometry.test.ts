@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { bindClip, createHostedAnimator } from '@weasel-js/animator';
+import { createScene, type NodeId, type Path, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from './index';
+
+/** `body` parsed, drafted into a scene and bound, with element `source`'s node and a seek that ticks the animator. */
+function play(body: string, source: string) {
+  let clock = 0;
+  const hosted = createHostedAnimator({ now: () => clock, requestFrame: () => {} });
+  const parsed = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`);
+  const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  let n = 0;
+  const drafts = svgNodesToKitDrafts(parsed, () => `n${++n}`);
+  for (const spec of svgDraftSpecs(drafts, { layer: 'main', composition: scene.composition as PoseComposition<SvgDraftPose> })) scene.add(spec as never);
+  const timeline = hosted.animator.timeline({ ...bindClip(parsed.clip!, svgClipBinder(scene, parsed, drafts)), autoplay: false });
+  const id = drafts.find((d) => d.source === source)!.id as NodeId;
+  const at = (ms: number) => {
+    timeline.seek(ms);
+    clock += 16;
+    hosted.tick(clock);
+  };
+  const shown = () => scene.overrides.read(id);
+  const stored = () => (scene.get(id)!.data as { path: Path }).path;
+  return { at, shown, stored };
+}
+
+/** An animation running on past the others, so a seek past them commits what they leave. */
+const LATER = '<rect id="later" width="1" height="1"><animate attributeName="x" from="0" to="1" dur="3s"/></rect>';
+
+describe('svgClipBinder on geometry SVG draws nothing for', () => {
+  it('shows and commits an empty d as nothing', () => {
+    const { at, shown, stored } = play(`<path id="p" d="M0 0L10 10" stroke="black"><set attributeName="d" to="" dur="1s" fill="freeze"/></path>${LATER}`, 'p');
+    at(500);
+    expect(shown()?.alpha).toBe(0);
+    at(1500);
+    expect(stored().kind === 'polygon' && stored().commands.length).toBe(0);
+  });
+});
