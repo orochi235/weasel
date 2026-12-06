@@ -38,4 +38,18 @@ describe('arrival window', () => {
     scene.move(asNodeId('a'), asNodeId('box'));
     expect(handler).toHaveBeenCalledTimes(1);
   });
+
+  it('hands arrivals in the order that survived the edit', () => {
+    const scene = setup();
+    const handler = vi.fn(placeAll);
+    scene.setArrivalHandler(handler);
+    const [a, b, box] = [asNodeId('a'), asNodeId('b'), asNodeId('box')];
+    scene.batch('Shuffle', () => {
+      scene.move(a, box);
+      scene.move(b, box);
+      scene.move(a, null);
+      scene.move(a, box);
+    });
+    expect(handler.mock.calls[0]![0].get(box)).toEqual([b, a]);
+  });
 });

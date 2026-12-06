@@ -178,9 +178,9 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     noteDeparture(id, from, to) {
       if (arrivals === null || from === null || from === to) return;
       changed.add(from);
-      // One that joined earlier in this edit was never there to leave.
-      if (arrivals.get(from)?.includes(id)) return;
-      noteIn(departures, from, id);
+      // One that joined earlier in this edit was never there to leave, and
+      // joins again at the end of the list if it comes back.
+      if (!takeOut(arrivals, from, id)) noteIn(departures, from, id);
     },
     noteChange(id) {
       if (arrivals !== null && id !== null) changed.add(id);
