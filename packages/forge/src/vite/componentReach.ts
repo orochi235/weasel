@@ -87,9 +87,19 @@ export async function componentsReachedFrom(
   async function walkFile(file: string, roots: readonly string[] | null): Promise<void> {
     const mod = info(file);
     if (!mod) return;
-    for (const name of localsOf(file, mod, roots)) {
+    const locals = localsOf(file, mod, roots);
+    const read = new Set<string>();
+    for (const name of roots === null ? mod.memberRefs.keys() : locals) {
+      const own = keyOf(file, name);
+      if (own === key || !byKey.has(own)) for (const ref of mod.memberRefs.get(name) ?? []) read.add(ref);
+    }
+    for (const name of locals) {
       const imp = mod.imports.get(name);
-      if (imp) await follow(file, imp);
+      if (!imp) continue;
+      // A namespace import is followed to each member read off it, or walked whole when none is.
+      const picked = imp.imported === '*' ? [...read].filter((ref) => ref.startsWith(`${name}.`)) : [];
+      for (const ref of picked) await follow(file, { spec: imp.spec, imported: ref.slice(name.length + 1) });
+      if (picked.length === 0) await follow(file, imp);
     }
     if (roots !== null) return;
     for (const exp of mod.exports.values()) if (exp.kind === 'from') await follow(file, exp);

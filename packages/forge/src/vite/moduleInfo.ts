@@ -18,6 +18,8 @@ export interface ModuleInfo {
   stars: string[];
   /** Per top-level binding, the names its declaration refers to and does not declare itself. */
   refs: Map<string, Set<string>>;
+  /** Per top-level binding, the members its declaration reads off a name it does not declare, as `Parts.Item`. */
+  memberRefs: Map<string, Set<string>>;
   /** `const a = b`: each top-level const bound to nothing but another name, to that name. */
   aliases: Map<string, string>;
   /** Per top-level binding, the members `Object.assign(x, { a: b })` or `x.a = b` give it, to the names they are. */
@@ -87,10 +89,13 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
   const aliases = new Map<string, string>();
   const picked: Pick[] = [];
   /** A merged enum or namespace, or a repeated `var`, refers to what each of its declarations does. */
+  const memberRefs = new Map<string, Set<string>>();
   const declare = (name: string, node: t.Node | null | undefined) => {
     const held = refs.get(name) ?? new Set<string>();
-    for (const ref of node ? freeNames(node) : []) held.add(ref);
+    const read = memberRefs.get(name) ?? new Set<string>();
+    for (const ref of node ? freeNames(node, read) : []) held.add(ref);
     refs.set(name, held);
+    memberRefs.set(name, read);
   };
   const members = new Map<string, Map<string, string>>();
   const assign = (expr: t.Node | null | undefined, owner?: string) => {
@@ -174,7 +179,7 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
     const ns = imports.get(from);
     if (ns?.imported === '*' && !imports.has(local)) imports.set(local, { spec: ns.spec, imported });
   }
-  return { imports, exports, stars, refs, aliases, members };
+  return { imports, exports, stars, refs, memberRefs, aliases, members };
 }
 
 /**
