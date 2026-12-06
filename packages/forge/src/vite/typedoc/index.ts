@@ -3,6 +3,7 @@ import { relative } from 'node:path';
 import { packageRootOf } from '../packageName.ts';
 import type { ApiMember, ApiProp } from '../../story/api.ts';
 import type { ReadApi } from '../apiTable.ts';
+import { collect, handleOf, membersOf, propsTypeOf } from './collect.ts';
 import { indexProject, Kind, type TdIndex, type TdReflection, type TdType, type TypedocHref } from './json.ts';
 import { descriptionOf, type Linker, signatureText, tagOf, unfenced } from './print.ts';
 
@@ -76,6 +77,7 @@ const suffixOf = (e: TdReflection, at: string): number =>
     0,
     ...(e.sources ?? []).map(({ fileName }) => {
       const tail = slashed(fileName).replace(/^(?:\.\.?\/)+/, '');
+      if (/^(?:\/|[A-Za-z]:\/)/.test(tail)) return at === tail ? tail.length : 0;
       return at.endsWith(`/${tail}`) ? tail.length : 0;
     }),
   );
@@ -97,112 +99,15 @@ function exportIn(index: TdIndex, name: string, file: string): TdReflection | un
   const pkg = packageRootOf(file);
   const named = (module: string | undefined) =>
     pkg !== null && (module === pkg.name || module?.startsWith(`${pkg.name}/`) === true);
-  if (found.length === 1) {
-    const documented = index.packageOf.get(found[0]!.id);
+  const [only] = found;
+  if (found.length === 1 && only) {
+    const documented = index.packageOf.get(only.id);
     const above = !pkg || best > slashed(relative(pkg.dir, file)).length;
-    return above || documented === undefined || named(documented) ? found[0] : undefined;
+    return above || documented === undefined || named(documented) ? only : undefined;
   }
   if (!pkg) return undefined;
   const own = found.filter((e) => named(index.exportOf.get(e.id)?.modules[0]));
   return own.length === 1 ? own[0] : undefined;
-}
-
-/**
- * A function component's first parameter; a class component's `P` in `Component<P>`; a value's type, such as
- * `forwardRef`'s exotic component.
- */
-function propsTypeOf(index: TdIndex, component: TdReflection, seen = new Set<number>()): TdType | undefined {
-  if (component.kind !== Kind.Class) return component.signatures?.[0]?.parameters?.[0]?.type ?? component.type;
-  const [base] = component.extendedTypes ?? [];
-  if (!base || seen.has(component.id)) return undefined;
-  seen.add(component.id);
-  const declared = inProject(index, base);
-  return declared ? propsTypeOf(index, declared, seen) : base.typeArguments?.[0];
-}
-
-const inProject = (index: TdIndex, type: TdType): TdReflection | undefined =>
-  type.type === 'reference' && typeof type.target === 'number' ? index.byId.get(type.target) : undefined;
-
-/**
- * Every member `type` declares, into `props`. A reference outside the project is looked through to its type
- * arguments (`ForwardRefExoticComponent<P>`, `PropsWithChildren<P>`, `MemoExoticComponent<C>`), except
- * `RefAttributes<H>`, whose `H` is the ref's handle, and `Omit` and `Pick`, which drop or take their keys. Where two
- * parts declare one name, the first is kept.
- */
-function collect(index: TdIndex, type: TdType | undefined, props: Map<string, TdReflection>, handle: TdType[], seen: Set<number>) {
-  if (!type) return;
-  if (type.type === 'intersection' || type.type === 'union') {
-    for (const part of type.types ?? []) collect(index, part, props, handle, seen);
-  } else if (type.type === 'indexedAccess') {
-    collect(index, type.objectType, props, handle, seen);
-  } else if (type.type === 'mapped') {
-    collect(index, type.templateType, props, handle, seen);
-  } else if (type.type === 'reflection') {
-    const { children, signatures } = type.declaration ?? {};
-    for (const child of children ?? []) if (!props.has(child.name)) props.set(child.name, child);
-    // A lone call signature is a function component, as `memo`'s argument is: its props are its first parameter.
-    if (!children?.length && signatures?.length === 1) collect(index, signatures[0]!.parameters?.[0]?.type, props, handle, seen);
-  } else if (type.type === 'reference') {
-    const declared = inProject(index, type);
-    if (!declared) {
-      const [base, keyType] = type.typeArguments ?? [];
-      if (type.name === 'RefAttributes' && base) handle.push(base);
-      else if ((type.name === 'Omit' || type.name === 'Pick') && base && keyType) {
-        const keys = keysOf(index, keyType);
-        const taken = new Map<string, TdReflection>();
-        collect(index, base, taken, handle, seen);
-        for (const [name, child] of taken) {
-          if (keys && keys.has(name) === (type.name === 'Omit')) continue;
-          if (!props.has(name)) props.set(name, child);
-        }
-      } else for (const argument of type.typeArguments ?? []) collect(index, argument, props, handle, seen);
-      return;
-    }
-    if (seen.has(declared.id)) return;
-    seen.add(declared.id);
-    if (declared.kind === Kind.TypeAlias) collect(index, declared.type, props, handle, seen);
-    else for (const child of declared.children ?? []) if (!props.has(child.name)) props.set(child.name, child);
-  }
-}
-
-/** The string literals `type` names, as `Omit` and `Pick` take them; undefined where it names any other type. */
-function keysOf(index: TdIndex, type: TdType): Set<string> | undefined {
-  if (type.type === 'literal') return typeof type.value === 'string' ? new Set([type.value]) : undefined;
-  if (type.type === 'union') {
-    const keys = new Set<string>();
-    for (const part of type.types ?? []) {
-      const found = keysOf(index, part);
-      if (!found) return undefined;
-      for (const key of found) keys.add(key);
-    }
-    return keys;
-  }
-  const declared = inProject(index, type);
-  return declared?.kind === Kind.TypeAlias && declared.type ? keysOf(index, declared.type) : undefined;
-}
-
-/** The project type a ref holds: `Ref<H>`, `RefObject<H | null>` and the like looked through to `H`. */
-function handleOf(index: TdIndex, type: TdType): TdType | undefined {
-  if (type.type === 'union') {
-    for (const part of type.types ?? []) {
-      const found = handleOf(index, part);
-      if (found) return found;
-    }
-    return undefined;
-  }
-  if (type.type !== 'reference') return undefined;
-  const declared = inProject(index, type);
-  if (declared && declared.kind !== Kind.TypeAlias) return type;
-  for (const argument of type.typeArguments ?? []) {
-    const found = handleOf(index, argument);
-    if (found) return found;
-  }
-  return declared ? type : undefined;
-}
-
-function membersOf(index: TdIndex, type: TdType | undefined, members: Map<string, TdReflection>, seen: Set<number>) {
-  const ignored: TdType[] = [];
-  collect(index, type, members, ignored, seen);
 }
 
 /** A prop's or member's comment: TypeDoc writes a method's on its first signature. */
@@ -221,8 +126,12 @@ function entryDocs(entry: TdReflection, comment: TdReflection['comment'], linker
   return docs;
 }
 
+/** A function type's call signatures, as a property holding a function declares them; none for any other type. */
+const callSignaturesOf = (type: TdType | undefined): TdReflection[] =>
+  type?.type === 'reflection' && !type.declaration?.children?.length ? (type.declaration?.signatures ?? []) : [];
+
 function memberDocs(member: TdReflection, linker: Linker): MemberDocs {
-  const signatures = member.kind === Kind.Method ? (member.signatures ?? []) : [];
+  const signatures = member.kind === Kind.Method ? (member.signatures ?? []) : callSignaturesOf(member.type);
   return {
     ...entryDocs(member, commentOf(member) ?? (member.getSignature ?? member.setSignature)?.comment, linker),
     signatures: signatures.map(signatureText),
@@ -238,7 +147,10 @@ export function typedocSource(file: string, href?: TypedocHref): { docs(): Typed
   return {
     docs() {
       const mtime = mtimeOf(file);
-      if (mtime === undefined) return (read = null);
+      if (mtime === undefined) {
+        read = null;
+        return null;
+      }
       if (read?.mtime !== mtime) {
         let docs: TypedocDocs | null = null;
         try {

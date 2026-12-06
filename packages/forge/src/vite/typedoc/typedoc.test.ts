@@ -187,6 +187,12 @@ describe('readTypedoc on a lone component', () => {
     expect(docs?.props.get('onSelect')?.description).toBe('Called on a pick.');
   });
 
+  it('matches a source TypeDoc wrote as an absolute path, and only that path', () => {
+    const docs = readTypedoc(lone('/repo/src/Button.tsx', [label]), 0);
+    expect(docs.component('Button', '/repo/src/Button.tsx')?.props.get('label')?.description).toBe('The label.');
+    expect(docs.component('Button', '/other/repo/src/Button.tsx')).toBeNull();
+  });
+
   it('matches a source TypeDoc wrote above its base path, with ../', () => {
     const docs = readTypedoc(lone('../other/src/Button.tsx', [label]), 0).component('Button', '/repo/other/src/Button.tsx');
     expect(docs?.props.get('label')?.description).toBe('The label.');
@@ -256,6 +262,96 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     expect([...picked.props.keys()]).toEqual(['label']);
   });
 
+  const lit = (value: string): TdType => ({ type: 'literal', value });
+
+  it('reads the props two Picks of one type each take', () => {
+    const props: TdType = { type: 'intersection', types: [react('Pick', to(100, 'ButtonProps'), lit('onClick')), react('Pick', to(100, 'ButtonProps'), lit('label'))] };
+    const picked = readTypedoc(project(fn(300, props)), 0).component('Thing', FILE)!;
+    expect(picked.props.get('onClick')).toEqual({ description: 'Fires on a click.' });
+    expect(picked.props.get('label')).toEqual({ description: 'The text.' });
+  });
+
+  it("takes what a Pick or Omit keyed by a project type's keyof keeps, and nothing where its keys are unknown", () => {
+    const visible: TdReflection = { id: 110, name: 'Visible', variant: 'declaration', kind: 256, sources, children: [prop(111, 'onClick', 'Shown.')] };
+    const keyOf = (target: TdType): TdType => ({ type: 'typeOperator', operator: 'keyof', target });
+    const own = object(311, [prop(312, 'label', 'A number.')]);
+    const picked = (keys: TdType) =>
+      readTypedoc(project(visible, fn(300, { type: 'intersection', types: [react('Pick', to(100, 'ButtonProps'), keys), own] })), 0).component('Thing', FILE)!;
+    const byKeyof = picked(keyOf(to(110, 'Visible')));
+    expect([...byKeyof.props.keys()]).toEqual(['onClick', 'label']);
+    expect(byKeyof.props.get('label')).toEqual({ description: 'A number.' });
+    const unknown = picked(keyOf(react('HTMLAttributes')));
+    expect([...unknown.props.keys()]).toEqual(['label']);
+    expect(unknown.props.get('label')).toEqual({ description: 'A number.' });
+  });
+
+  it("reads a ref handle an Omit drops as no handle of the component's", () => {
+    const focusOn = (id: number, name: string, text: string): TdReflection => ({
+      id,
+      name,
+      variant: 'declaration',
+      kind: 128,
+      sources,
+      children: [
+        {
+          id: id + 1,
+          name: 'focus',
+          variant: 'declaration',
+          kind: 2048,
+          signatures: [{ id: id + 2, name: 'focus', variant: 'signature', kind: 4096, comment: said(text), type: { type: 'intrinsic', name: 'void' } }],
+        },
+      ],
+    });
+    const forwarded: TdType = { type: 'intersection', types: [to(100, 'ButtonProps'), react('RefAttributes', to(410, 'OldHandle'))] };
+    const props: TdType = { type: 'intersection', types: [react('Omit', forwarded, lit('ref')), react('RefAttributes', to(420, 'NewHandle'))] };
+    const thing = readTypedoc(project(focusOn(410, 'OldHandle', 'Old.'), focusOn(420, 'NewHandle', 'New.'), fn(300, props)), 0).component('Thing', FILE)!;
+    expect(thing.members.get('focus')?.description).toBe('New.');
+    expect(thing.props.get('label')).toEqual({ description: 'The text.' });
+  });
+
+  it('reads an indexed-access props type from the member its key names, not the container', () => {
+    const panel = object(321, [prop(322, 'title', "The panel's title.")]);
+    const settings: TdReflection = {
+      id: 320,
+      name: 'Settings',
+      variant: 'declaration',
+      kind: 256,
+      sources,
+      children: [prop(323, 'title', "The app's title."), { ...prop(324, 'panel', 'The panel.'), type: panel }],
+    };
+    const props: TdType = { type: 'indexedAccess', objectType: to(320, 'Settings'), indexType: lit('panel') };
+    const thing = readTypedoc(project(settings, fn(300, props)), 0).component('Thing', FILE)!;
+    expect([...thing.props.keys()]).toEqual(['title']);
+    expect(thing.props.get('title')).toEqual({ description: "The panel's title." });
+    const unknown: TdType = { type: 'indexedAccess', objectType: to(320, 'Settings'), indexType: { type: 'intrinsic', name: 'string' } };
+    expect(readTypedoc(project(settings, fn(300, unknown)), 0).component('Thing', FILE)!.props.size).toBe(0);
+  });
+
+  const keyed = (parameterType: TdType, nameType?: TdType): TdType => ({
+    type: 'mapped',
+    parameter: 'K',
+    parameterType,
+    ...(nameType ? { nameType } : {}),
+    templateType: { type: 'indexedAccess', objectType: to(100, 'ButtonProps'), indexType: { type: 'reference', name: 'K', refersToTypeParameter: true } },
+  });
+  const keysOfButton: TdType = { type: 'typeOperator', operator: 'keyof', target: to(100, 'ButtonProps') };
+
+  it("reads a mapped type over a type's keys from that type's members, every key or those it maps", () => {
+    const every = readTypedoc(project(fn(300, keyed(keysOfButton))), 0).component('Thing', FILE)!;
+    expect(every.props.get('label')).toEqual({ description: 'The text.' });
+    expect([...every.props.keys()]).toEqual(['onClick', 'label']);
+    const some = readTypedoc(project(fn(300, keyed(lit('label')))), 0).component('Thing', FILE)!;
+    expect([...some.props.keys()]).toEqual(['label']);
+  });
+
+  it('takes no docs from a mapped type that renames its keys', () => {
+    const renamed = keyed(keysOfButton, { type: 'templateLiteral', head: 'data', tail: [] });
+    const props: TdType = { type: 'intersection', types: [renamed, object(331, [prop(332, 'label', 'A number.')])] };
+    const thing = readTypedoc(project(fn(300, props)), 0).component('Thing', FILE)!;
+    expect([...thing.props.keys()]).toEqual(['label']);
+    expect(thing.props.get('label')).toEqual({ description: 'A number.' });
+  });
+
   const handle: TdReflection = {
     id: 400,
     name: 'ThingHandle',
@@ -279,6 +375,42 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     expect(thing.members.get('value')).toEqual({ description: 'The current value.', signatures: [] });
   });
 
+  it("reads an inline ref handle's members", () => {
+    const focus: TdReflection = {
+      id: 511,
+      name: 'focus',
+      variant: 'declaration',
+      kind: 2048,
+      signatures: [{ id: 512, name: 'focus', variant: 'signature', kind: 4096, comment: said('Moves focus here.'), type: { type: 'intrinsic', name: 'void' } }],
+    };
+    const props: TdType = { type: 'intersection', types: [to(100, 'ButtonProps'), react('RefAttributes', object(510, [focus]))] };
+    const thing = readTypedoc(project(fn(500, props)), 0).component('Thing', FILE)!;
+    expect(thing.members.get('focus')).toEqual({ description: 'Moves focus here.', signatures: ['() => void'] });
+  });
+
+  it("reads every call signature of a ref handle's function-valued property", () => {
+    const param = (id: number, name: string, type: string): TdReflection => ({ id, name, variant: 'param', kind: 32768, type: { type: 'intrinsic', name: type } });
+    const call = (id: number, name: string, type: string): TdReflection => ({
+      id,
+      name: '__type',
+      variant: 'signature',
+      kind: 4096,
+      parameters: [param(id + 1, name, type)],
+      type: { type: 'intrinsic', name: 'void' },
+    });
+    const open: TdReflection = {
+      id: 521,
+      name: 'open',
+      variant: 'declaration',
+      kind: 1024,
+      comment: said('Opens a row.'),
+      type: { type: 'reflection', declaration: { id: 522, name: '__type', variant: 'declaration', kind: 65536, signatures: [call(523, 'id', 'string'), call(525, 'index', 'number')] } },
+    };
+    const props: TdType = { type: 'intersection', types: [to(100, 'ButtonProps'), react('RefAttributes', object(520, [open]))] };
+    const thing = readTypedoc(project(fn(500, props)), 0).component('Thing', FILE)!;
+    expect(thing.members.get('open')).toEqual({ description: 'Opens a row.', signatures: ['(id: string) => void', '(index: number) => void'] });
+  });
+
   it('reads the props and instance members of a class component', () => {
     const thing: TdReflection = {
       id: 600,
@@ -300,6 +432,33 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     const docs = readTypedoc(project(thing), 0).component('Thing', FILE)!;
     expect(docs.props.get('label')).toEqual({ description: 'The text.' });
     expect(docs.members.get('focus')).toEqual({ description: 'Moves focus here.', signatures: ['() => void'] });
+  });
+
+  it("reads a class component's props through a generic base, as the type argument it is given", () => {
+    const P: TdType = { type: 'reference', name: 'P', target: 701, refersToTypeParameter: true };
+    const base: TdReflection = {
+      id: 700,
+      name: 'Base',
+      variant: 'declaration',
+      kind: 128,
+      sources,
+      typeParameters: [{ id: 701, name: 'P', variant: 'typeParam', kind: 131072 }],
+      extendedTypes: [react('Component', P)],
+    };
+    const mid: TdReflection = {
+      id: 720,
+      name: 'Mid',
+      variant: 'declaration',
+      kind: 128,
+      sources,
+      typeParameters: [{ id: 721, name: 'Q', variant: 'typeParam', kind: 131072 }],
+      extendedTypes: [{ type: 'reference', target: 700, name: 'Base', typeArguments: [{ type: 'reference', name: 'Q', target: 721, refersToTypeParameter: true }] }],
+    };
+    const thing = (extended: TdType): TdReflection => ({ id: 710, name: 'Thing', variant: 'declaration', kind: 128, sources, extendedTypes: [extended] });
+    for (const [name, id] of [['Base', 700], ['Mid', 720]] as const) {
+      const docs = readTypedoc(project(base, mid, thing({ type: 'reference', target: id, name, typeArguments: [to(100, 'ButtonProps')] })), 0);
+      expect(docs.component('Thing', FILE)!.props.get('label')).toEqual({ description: 'The text.' });
+    }
   });
 });
 

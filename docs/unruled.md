@@ -4948,3 +4948,9 @@ Calls the lanes made without a ruling:
   then by each stored scope's own selector, declared or not, as the store does. An `object`, `map`, `union`, or
   app-defined leaf without `scopes` reads it as the value it holds. The store still reads such a value as split, so
   the two disagree on that shape until this is ruled. Reading every such shape as split was the alternative.
+## Audit scour fix 299 (2026-12-06): forge's vite plugin
+
+- 2026-12-06 (the fixer's call): forge's API panel takes no TypeDoc comments from an `Omit` or `Pick` whose keys it
+  cannot read (a `keyof` of a type outside the project, a generic `K`), so those props show their own reader's rows
+  without descriptions. It reads `keyof` of a project interface, class, or object type. Taking the whole source type,
+  as before, was the alternative, and laid a dropped prop's docs on a same-named prop of the component's own.
