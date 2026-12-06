@@ -1,7 +1,6 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { openPointerSession, swallowNextClick, type PointerSession } from '@weasel-js/routing';
 import { useKitSetting } from '@weasel-js/react';
-import { clamp } from '@weasel-js/geom';
 import type { SliderGeometry } from './sliderGeometry';
 import { resolveBounds } from './stops';
 import type { SliderProps, Thumb } from './types';
@@ -10,7 +9,7 @@ import { useLatestHandlers } from './useLatestHandlers';
 import { isPrimaryPress, pastDragThreshold } from '@weasel-js/gestures';
 import { sameThumbValues } from './tagged';
 import { stopShifted } from './thumbDragValues';
-import { snapToStep } from '@weasel-js/quantity';
+import { shiftedPair, type RegionPair } from './regionPlace';
 import { clampOrdered } from '@weasel-js/ui-input';
 
 /** What a region drag reads: the thumbs and their handlers, the span, and the map and geometry a pointer goes through. */
@@ -73,9 +72,11 @@ export function useRegionDrag<T extends Thumb>({ props, min, max, scale, geometr
         const fits = (vs: readonly number[]) => vs.every((v, j) => { const d = valueToFraction(v) - f[pair[j]!]; return d >= lo - 1e-9 && d <= hi + 1e-9; });
         return stopShifted(pair.map(i => thumbs[i].value), start.gRaw, at, snap.stops, valueToFraction, fits);
       }
-      const shift = clamp(at - start.gRaw, lo, hi);
-      if (shift === 0) return pair.map(i => thumbs[i].value);
-      return pair.map(i => clamp(snapToStep(fractionToValue(f[i] + shift), snap.step, snap.origin), fractionToValue(f[i] + lo), fractionToValue(f[i] + hi)));
+      const region: RegionPair = {
+        values: [thumbs[pair[0]].value, thumbs[pair[1]].value], f: [f[pair[0]]!, f[pair[1]]!], lo, hi,
+        toFraction: valueToFraction, toValue: fractionToValue,
+      };
+      return shiftedPair(region, at - start.gRaw, snap);
     };
     const moved = (at: number | null): T[] => {
       const values = at === null ? null : placed(at);

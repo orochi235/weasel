@@ -189,6 +189,13 @@ describe('Slider regions', () => {
     expect(values(onChange)).toEqual([40, 80]);
   });
 
+  it('keeps the span of a region whose one end sits on a stop off the step grid', () => {
+    const { region, onInput } = setup({ step: 10, stops: [47], thumbs: [{ value: 20, bounds: between }, { value: 47, bounds: between }] });
+    fireEvent.pointerDown(region(1), { clientX: 120, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 144, clientY: 12 });
+    expect(values(onInput)).toEqual([30, 57]);
+  });
+
   it('keeps a region drag on the step grid', () => {
     const { region, onInput } = setup({ step: 5 });
     fireEvent.pointerDown(region(1), { clientX: 160, clientY: 12, button: 0 });
