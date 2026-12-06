@@ -1,0 +1,155 @@
+{
+ "run": 271,
+ "area": "ui-logic",
+ "commit": "79f2ec2563207791f1666060867807d16a1aa89c",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T15:06:39.266Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "79f2ec2563207791f1666060867807d16a1aa89c",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.tsx",
+      "packages/ui/src/components/Button/Button.module.css"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/createDomMeasureEnv.ts",
+      "packages/ui-logic/src/rowList.ts",
+      "packages/ui-logic/src/menuPanel.ts",
+      "packages/ui/src/components/Button/Button.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/Menu.module.css",
+      "packages/ui/src/createDomMeasureEnv.ts",
+      "packages/ui-logic/src/measure.ts",
+      "packages/hud/src/menu/panelCommands.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui-logic/src/menuPanel.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui-logic/src/measure.ts",
+      "packages/ui/src/createDomMeasureEnv.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ItemList/ItemList.module.css",
+      "packages/ui-logic/src/measure.ts",
+      "packages/ui/src/createDomMeasureEnv.ts",
+      "packages/hud/src/widgets/list/drawList.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui-logic/src/rowList.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui-logic/src/button.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed ce5f910f8a (guided)",
+     "sha": "ce5f910f8a"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed ce5f910f8a (guided)",
+     "sha": "ce5f910f8a"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed ce5f910f8a (guided)",
+     "sha": "ce5f910f8a"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed ce5f910f8a (guided)",
+     "sha": "ce5f910f8a"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed ce5f910f8a (guided)",
+     "sha": "ce5f910f8a"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed ce5f910f8a (guided)",
+     "sha": "ce5f910f8a"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed ce5f910f8a (guided)",
+     "sha": "ce5f910f8a"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour271-ui-logic-b1",
+   "verify": {
+    "ok": true,
+    "files": 13,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1613,
+     "total": 1613
+    },
+    "gui": true,
+    "tip": "ce5f910f8a1e68d507551527ff81d46fa03a1104"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 125.15278333333333,
+   "guided": true
+  }
+ ]
+}

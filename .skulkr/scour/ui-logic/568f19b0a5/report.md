@@ -5,7 +5,7 @@ Repeated blind reviews of the area `ui-logic` (9 files, 702 lines) at the frozen
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.23. `skulkr scour report ui-logic` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.23. `skulkr scour report ui-logic` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -28,7 +28,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       11 |       23.0 |   12.0 |    23.7% |       – |
 | all sources | Chao2     |         5 |       11 |        5.0 |   12.0 |    23.7% |       – |
 
 ## Defects
