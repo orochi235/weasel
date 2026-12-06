@@ -113,7 +113,7 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
       const keys = [...new Set(early.map(([key]) => key))];
       early.length = 0;
       const values = await Promise.all(keys.map((key) => storage.get(key)));
-      keys.forEach((key, i) => records.set(key, values[i]));
+      for (const [i, key] of keys.entries()) records.set(key, values[i]);
     }
     return [...records];
   }

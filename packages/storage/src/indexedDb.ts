@@ -182,8 +182,8 @@ export function createIndexedDbAdapter({
   // What the database holds under `keys` now, read in one transaction.
   const readStored = (keys: string[]): Promise<StorageChange[]> =>
     run('readonly', (s) => {
-      const requests = keys.map((key) => s.get(key));
-      return () => keys.map((key, i): StorageChange => [key, requests[i]!.result as unknown]);
+      const requests = keys.map((key) => [key, s.get(key)] as const);
+      return () => requests.map(([key, request]): StorageChange => [key, request.result as unknown]);
     });
 
   if (typeof BroadcastChannel !== 'undefined') {
