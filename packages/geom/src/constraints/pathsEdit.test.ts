@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { polygonFromPoints } from '../paths/builder';
+import { PathBuilder, polygonFromPoints } from '../paths/builder';
 import { deleteAnchorsAt, translateAnchorBy } from '../paths/anchorEdits';
 import { editAnchorSetTracked } from '../paths/anchorOrigins';
 import type { PolygonPath } from '../path';
 import { pathAnchorPoints } from './pathConstraints';
 import { constrainPathsEdit, type PathLink } from './pathsEdit';
+import type { PathConstraint } from './types';
 
 const poly = (...pts: [number, number][]) => polygonFromPoints(pts.map(([x, y]) => ({ x, y }))) as PolygonPath;
 
@@ -132,6 +133,20 @@ describe('constrainPathsEdit', () => {
     const r = constrainPathsEdit([
       { before: path, after: edit.path, constraints: [{ kind: 'length', segment: [0, 1], length }], origins: edit.origins },
     ]);
+    expect(r.items[0].unsatisfied).toEqual([]);
+    expect(r.converged).toBe(true);
+  });
+
+  it('judges a constraint between pinned anchors far from the origin the same way after the solve as before', () => {
+    // Stored as float32, the segment is 3.1 long to within the 1.6e-3 a float32 step at 4e4 allows.
+    const path = new PathBuilder().moveTo(40000, 0).lineTo(40003.1, 0).lineTo(40003.1, 50).build() as PolygonPath;
+    const constraints: PathConstraint[] = [
+      { kind: 'fixed', anchor: 0 },
+      { kind: 'fixed', anchor: 1 },
+      { kind: 'length', segment: [0, 1], length: 3.1 },
+    ];
+    const edit = drag(path, 2, 5, 5);
+    const r = constrainPathsEdit([{ before: path, after: edit.path, constraints, origins: edit.origins }]);
     expect(r.items[0].unsatisfied).toEqual([]);
     expect(r.converged).toBe(true);
   });

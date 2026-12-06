@@ -187,7 +187,12 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     return !r || r.x !== p.x || r.y !== p.y || still(i) ? [i] : [];
   });
   const solved = solveConstraints(nowAll, kept, {
-    held, heldHandles: handlesMoved(nowAll, reference), reference, skip, axisAngles: from.map((old) => angles[old]),
+    held,
+    heldHandles: handlesMoved(nowAll, reference),
+    reference,
+    skip,
+    axisAngles: from.map((old) => angles[old]),
+    float32: true,
   });
   const failing = new Set(solved.unsatisfied);
 

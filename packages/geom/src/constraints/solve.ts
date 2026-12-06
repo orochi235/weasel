@@ -47,6 +47,11 @@ export interface SolveConstraintsOptions {
    * no tighter than {@link CONSTRAINT_TOLERANCE}, so a solve stopped short of this can still report converged.
    */
   tolerance?: number;
+  /**
+   * Whether the points are stored as float32, as a path's are: each residual is then judged with the
+   * rounding storing its coordinates can put into it, as `unsatisfiedConstraints` judges it.
+   */
+  float32?: boolean;
 }
 
 /** What {@link solveConstraints} answers. */
@@ -276,7 +281,8 @@ function solveWith(
     out = unpack(x, points);
     unsatisfied = judge(points, out, constraints, opts, judgedAt);
   }
-  const settled = [...worst.values()].every((v) => v <= judgedAt);
+  // A residual float32 storage explains, which no move of the coordinates can remove, still settles.
+  const settled = [...worst].every(([i, v]) => v <= judgedAt || (!!opts.float32 && !unsatisfied.includes(i)));
   return {
     result: { points: out, converged: settled && unsatisfied.every((i) => skip.has(i)), iterations, unsatisfied },
     settled,
@@ -291,9 +297,9 @@ function judge(
   opts: SolveConstraintsOptions,
   tolerance: number,
 ): number[] {
-  const { axisAngle, axisAngles, reference } = opts;
+  const { axisAngle, axisAngles, reference, float32 } = opts;
   return [...new Set([
-    ...unsatisfiedConstraints(out, constraints, { axisAngle, axisAngles, reference, tolerance }),
+    ...unsatisfiedConstraints(out, constraints, { axisAngle, axisAngles, reference, tolerance, float32 }),
     ...collapsedBy(points, out, constraints, new Set(opts.skip ?? [])),
   ])].sort((a, b) => a - b);
 }
