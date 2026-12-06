@@ -161,3 +161,39 @@ describe('a first read stalled in its list', () => {
     expect(live()).toBe(0);
   });
 });
+
+describe('a first read whose lasting subscription throws', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('stays unread, ends its temporary listener, and lands on a later try', async () => {
+    const inner = createMemoryAdapter(new Map([['p:a', 1]]));
+    let calls = 0;
+    let live = 0;
+    const storage: SyncStorageAdapter = {
+      ...inner,
+      subscribe: (prefix, on) => {
+        if (++calls === 2) throw new Error('one subscription at a time');
+        live++;
+        const stop = inner.subscribe!(prefix, on);
+        return () => {
+          live--;
+          stop();
+        };
+      },
+    };
+    const cache = await openRecords({ storage, prefix: 'p:' });
+    expect(cache.writable).toBe(false);
+    expect(live).toBe(0);
+    expect(await cache.read()).toBe(true);
+    expect(cache.get('a')).toBe(1);
+    expect(live).toBe(1);
+    await cache.close();
+  });
+});

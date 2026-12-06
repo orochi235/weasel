@@ -91,8 +91,14 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
       stopListening();
       return false;
     }
+    try {
+      opts.listen();
+    } catch (error) {
+      stopListening();
+      failed(error);
+      return false;
+    }
     unread = false;
-    opts.listen();
     stopListening();
     opts.take([...listed, ...early]);
     landed();
