@@ -1,0 +1,246 @@
+{
+ "run": 227,
+ "area": "ui.components.Prefs.part2",
+ "commit": "3c315f65525ee4ed36973583eb3005559027f7b3",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T01:22:11.667Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3c315f65525ee4ed36973583eb3005559027f7b3",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/entry.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/entry.ts"
+     ]
+    },
+    {
+     "id": "D42",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/objectFieldContext.ts"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/objectFieldContext.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/MapEditor.tsx",
+      "packages/ui/src/components/Prefs/ListLeaf.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/MapEditor.tsx",
+      "packages/ui/src/components/Prefs/UnionPicker.tsx",
+      "packages/ui/src/components/Prefs/ListLeaf.tsx",
+      "packages/ui/src/components/Prefs/objectFieldContext.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Prefs/ListLeaf.tsx",
+      "packages/ui/src/components/Prefs/unmatchedRenderers.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/entry.ts",
+      "packages/ui/src/components/Prefs/MapEditor.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Prefs/unmatchedRenderers.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/unmatchedRenderers.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/leafField.ts",
+      "packages/ui/src/components/Prefs/prefField.tsx"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/leafField.ts",
+      "packages/ui/src/components/Prefs/prefField.tsx"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/prefField.tsx"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/prefField.tsx"
+     ]
+    },
+    {
+     "id": "D45",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/prefField.tsx"
+     ]
+    },
+    {
+     "id": "D44",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/leafField.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 70bfa8f125 (guided)",
+     "sha": "70bfa8f125"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 70bfa8f125 (guided)",
+     "sha": "70bfa8f125"
+    },
+    {
+     "id": "D42",
+     "verdict": "fixed",
+     "line": "[D42] (scour): fixed 51ba2f1843 (guided)",
+     "sha": "51ba2f1843"
+    },
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed 1f2a96d46f (guided)",
+     "sha": "1f2a96d46f"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed b1312c3d4e (guided)",
+     "sha": "b1312c3d4e"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed acaf4c348d (guided)",
+     "sha": "acaf4c348d"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed cc6ff345ee (guided)",
+     "sha": "cc6ff345ee"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 9341d2620a (guided)",
+     "sha": "9341d2620a"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 79aa42d9b7 (guided)",
+     "sha": "79aa42d9b7"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 79aa42d9b7 (guided)",
+     "sha": "79aa42d9b7"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed e7610dea0f (guided)",
+     "sha": "e7610dea0f"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed d3646c1c7e (guided)",
+     "sha": "d3646c1c7e"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed 37ba01f3f6 (guided)",
+     "sha": "37ba01f3f6"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed e7610dea0f (guided)",
+     "sha": "e7610dea0f"
+    },
+    {
+     "id": "D45",
+     "verdict": "fixed",
+     "line": "[D45] (scour): fixed 7e23bf8f40 (guided)",
+     "sha": "7e23bf8f40"
+    },
+    {
+     "id": "D44",
+     "verdict": "fixed",
+     "line": "[D44] (scour): fixed a12b674e84 (guided)",
+     "sha": "a12b674e84"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour227-ui.components.Prefs.part2-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 21.289916666666667,
+   "guided": true
+  }
+ ]
+}
