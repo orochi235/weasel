@@ -170,7 +170,8 @@ function leafCell({ path: own, leaf, at }: BarLeafNode, surface: ControlForm, dr
   const { values, mixed, renderers, onChange, fields } = draw;
   const path = at ?? own;
   const isMixed = mixed?.has(path) === true;
-  const shown = isMixed ? undefined : prefValueOrDefault(leaf, values && getOwn(values, path));
+  // Read where the conditions read it, an entry above the path included.
+  const shown = isMixed ? undefined : prefValueOrDefault(leaf, valueAt(values, path));
   const ctx: LeafContext = {
     path,
     pref: leaf,
