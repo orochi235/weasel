@@ -15,7 +15,8 @@ export interface ButtonLabConfig {
   /** `radius` is a percentage of the height. */
   shape: { radius: number; height: number; padx: number; fontsize: number; fontweight: (typeof BUTTON_LAB_WEIGHTS)[number] };
   body: { topAlpha: number; upperAlpha: number; equator: number; equatorSpread: number; equatorTint: number; baseTint: number; blur: number; saturate: number };
-  gloss: { top: number; mid: number; bottom: number };
+  /** `end` is how far down the face the gloss reaches, as a percentage of its height. */
+  gloss: { top: number; mid: number; end: number };
   depth: {
     rim: number; dropNear: number; dropFar: number; insetHi: number; insetLo: number;
     textShadow: number; textInset: number; textInsetAngle: number; textInsetDist: number;
@@ -32,7 +33,7 @@ export const BUTTON_LAB_DEFAULTS: ButtonLabConfig = {
   accent: '#5b63c9',
   shape: { radius: 10, height: 28, padx: 12, fontsize: 15, fontweight: '350' },
   body: { topAlpha: 45, upperAlpha: 70, equator: 52, equatorSpread: 12, equatorTint: 95, baseTint: 70, blur: 6, saturate: 1.3 },
-  gloss: { top: 0.42, mid: 0.12, bottom: 50 },
+  gloss: { top: 0.42, mid: 0.12, end: 50 },
   depth: {
     rim: 0.22, dropNear: 0.3, dropFar: 0.18, insetHi: 0.42, insetLo: 0.3,
     textShadow: 0.35, textInset: 0.55, textInsetAngle: 180, textInsetDist: 1,
@@ -74,7 +75,7 @@ export function buttonVarsOf(c: ButtonLabConfig): Record<string, string> {
     '--btn-saturate': String(body.saturate),
     '--btn-gloss-top': String(gloss.top),
     '--btn-gloss-mid': String(gloss.mid),
-    '--btn-gloss-bottom': `${gloss.bottom}%`,
+    '--btn-gloss-bottom': `${100 - gloss.end}%`,
     '--btn-rim': String(depth.rim),
     '--btn-drop-near': String(depth.dropNear),
     '--btn-drop-far': String(depth.dropFar),

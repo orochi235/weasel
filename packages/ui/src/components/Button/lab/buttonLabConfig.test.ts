@@ -59,6 +59,10 @@ describe('button lab export', () => {
     expect(exportDeltas(tuned((c) => { c.target = 'button'; knobs(c); }))).toMatch(/--btn-padx/);
   });
 
+  it('ships the gloss endpoint as its inset from the bottom', () => {
+    expect(buttonVarsOf(tuned((c) => { c.gloss.end = 90; }))['--btn-gloss-bottom']).toBe('10%');
+  });
+
   it('exports no inset x offset for an angle whose sine rounds to zero', () => {
     const out = exportDeltas(tuned((c) => { c.depth.textInsetAngle = 360; }));
     expect(out).not.toMatch(/inset-x/);

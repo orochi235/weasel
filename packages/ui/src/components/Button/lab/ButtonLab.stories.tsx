@@ -34,7 +34,7 @@ export const Lab = story({
     gloss: f.group({
       top: knob(D.gloss.top, 0, 1, 0.02).label('Top α'),
       mid: knob(D.gloss.mid, 0, 1, 0.02).label('Mid α'),
-      bottom: knob(D.gloss.bottom, 0, 90, 1).suffix('%').label('Ends at'),
+      end: knob(D.gloss.end, 10, 100, 1).suffix('%').label('Ends at'),
     }).label('Specular gloss'),
     depth: f.group({
       rim: knob(D.depth.rim, 0, 0.8, 0.02).label('Rim'),
