@@ -323,7 +323,9 @@ describe('a Follow reticle while its body is resized', () => {
     act(() =>
       drag.set([
         [bodyId, wider],
-        ...follower.preview(frame, new Map()).map((n) => [asNodeId(n.id), n.pose as RectPose] as const),
+        ...follower
+          .preview(frame, new Map())
+          .map((n) => [asNodeId(n.id), n.pose as RectPose] as const),
       ]),
     );
     const factor = settingsOf(scene, lensId)!.factor;

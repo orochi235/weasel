@@ -74,7 +74,8 @@ function intoFrameBox(
     [w, h],
   ] as const;
   const t = accumulatedTransform(frame);
-  const mapped = (m: Linear) => corners.map(([cx, cy]) => [m[0] * cx + m[2] * cy, m[1] * cx + m[3] * cy]);
+  const mapped = (m: Linear) =>
+    corners.map(([cx, cy]) => [m[0] * cx + m[2] * cy, m[1] * cx + m[3] * cy]);
   const span = (m: Linear, axis: 0 | 1) => {
     const v = mapped(m).map((p) => p[axis] as number);
     return { min: Math.min(...v), size: Math.max(...v) - Math.min(...v) };

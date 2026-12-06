@@ -283,7 +283,11 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
       const held = holds.get(lensId);
       if (held) held.client = client;
       else
-        holds.set(lensId, { hold: scene.overrides.hold(), aim: settingsOf(scene, lensId)?.aim, client });
+        holds.set(lensId, {
+          hold: scene.overrides.hold(),
+          aim: settingsOf(scene, lensId)?.aim,
+          client,
+        });
       watch();
       hold(lensId);
     },
@@ -294,7 +298,9 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
       readoutStatus(readout, refs.readouts ?? false, refs.sources.current),
     // Read on each use: a host's menu ref is null while its menu is unmounted.
     get openCompareMenu() {
-      return refs.compare?.current ? (lensId: string) => refs.compare?.current?.(lensId) : undefined;
+      return refs.compare?.current
+        ? (lensId: string) => refs.compare?.current?.(lensId)
+        : undefined;
     },
     ...createLatch(
       scene,
