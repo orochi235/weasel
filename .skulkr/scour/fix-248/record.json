@@ -1,0 +1,248 @@
+{
+ "run": 248,
+ "area": "forge.shell.tree",
+ "commit": "bd0a9a2dcd223376627e3fa726f8985de38560bb",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T07:45:47.372Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "bd0a9a2dcd223376627e3fa726f8985de38560bb",
+   "defects": [
+    {
+     "id": "D42",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyLoads.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyLoads.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyLoads.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyLoads.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyLoads.ts"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyLoads.ts"
+     ]
+    },
+    {
+     "id": "D43",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyLoads.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": true,
+     "files": [
+      "packages/forge/src/shell/storyLoads.ts"
+     ]
+    },
+    {
+     "id": "D46",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyMarks.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyMarks.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyMarks.ts"
+     ]
+    },
+    {
+     "id": "D45",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyMarks.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyMarks.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyMarks.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyMarks.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/storyMarks.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D42",
+     "verdict": "fixed",
+     "line": "[D42] (scour): fixed b4acef55c9 (guided)",
+     "sha": "b4acef55c9"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 95c9109d45 (guided)",
+     "sha": "95c9109d45"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 1f5a7646bb (guided)",
+     "sha": "1f5a7646bb"
+    },
+    {
+     "id": "D20",
+     "verdict": "not fixed",
+     "line": "[D20] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 1f5a7646bb (guided)",
+     "sha": "1f5a7646bb"
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] (scour): fixed 1f5a7646bb (guided)",
+     "sha": "1f5a7646bb"
+    },
+    {
+     "id": "D43",
+     "verdict": "fixed",
+     "line": "[D43] (scour): fixed 5b4380508d (guided)",
+     "sha": "5b4380508d"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 1f5a7646bb (guided)",
+     "sha": "1f5a7646bb"
+    },
+    {
+     "id": "D46",
+     "verdict": "fixed",
+     "line": "[D46] (scour): fixed 292df0989b (guided)",
+     "sha": "292df0989b"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed e12b5a3a84 (guided)",
+     "sha": "e12b5a3a84"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed 292df0989b (guided)",
+     "sha": "292df0989b"
+    },
+    {
+     "id": "D45",
+     "verdict": "fixed",
+     "line": "[D45] (scour): fixed 533e0e6c17 (guided)",
+     "sha": "533e0e6c17"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 533e0e6c17 (guided)",
+     "sha": "533e0e6c17"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed c98f7cde0a (guided)",
+     "sha": "c98f7cde0a"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed fd8f4af624 (guided)",
+     "sha": "fd8f4af624"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 37101f9dac (guided)",
+     "sha": "37101f9dac"
+    }
+   ],
+   "commits": 10,
+   "branch": "scour248-forge.shell.tree-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 0,
+     "passed": 33,
+     "total": 33
+    },
+    "gui": true,
+    "tip": "37101f9dac5a6088a008fd78c0479d7281955762"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 23.659366666666667,
+   "guided": true
+  }
+ ]
+}
