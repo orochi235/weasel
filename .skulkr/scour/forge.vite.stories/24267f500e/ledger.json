@@ -1,0 +1,967 @@
+{
+ "area": "forge.vite.stories",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/forge/src/vite/servePages.ts",
+  "packages/forge/src/vite/shellTitle.ts",
+  "packages/forge/src/vite/storyGlob.ts",
+  "packages/forge/src/vite/storyIndex.ts",
+  "packages/forge/src/vite/storybookShims.ts",
+  "packages/forge/src/vite/titleReport.ts",
+  "packages/forge/src/vite/topLevel.ts",
+  "packages/forge/src/vite/trace.ts",
+  "packages/forge/src/vite/typeDefs.ts",
+  "packages/forge/src/vite/typedoc/index.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0167496,
+   "minutes": 0.21501666666666666,
+   "at": "2026-12-05T20:58:52.337Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3216288,
+   "minutes": 3.182833333333333,
+   "at": "2026-12-05T21:02:04.879Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 21
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.22174919999999998,
+   "minutes": 1.9554666666666665,
+   "at": "2026-12-05T21:04:02.537Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.25476000000000004,
+   "minutes": 2.30485,
+   "at": "2026-12-05T21:06:24.259Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.299814,
+   "minutes": 2.5516166666666664,
+   "at": "2026-12-05T21:08:59.409Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An older story wrapper resolution can overwrite a newer result for the same file.",
+   "where": "packages/forge/src/vite/storyIndex.ts (settle)",
+   "severity": "medium",
+   "scenario": "Two edits to the same file resolve out of order. If the older resolution finishes last, stories in the current source can be omitted or misclassified until the next reindex.",
+   "cause": "The write checks whether the file and map still exist but does not check whether the resolution is still current.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "design"
+  },
+  {
+   "id": "D2",
+   "claim": "TypeDoc enrichment can omit metadata for props selected by a second Pick of the same source type.",
+   "where": "packages/forge/src/vite/typedoc/index.ts (collect)",
+   "severity": "medium",
+   "scenario": "For `Pick<Props, 'a'> & Pick<Props, 'b'>`, the live API row for `b` remains, but its TypeDoc comments and inheritance data can disappear.",
+   "cause": "The first Pick marks the source type visited in a shared set before applying its key filter.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D3",
+   "claim": "A shell config can drop its whole capture allowlist without warning",
+   "where": "packages/forge/src/vite/shellTitle.ts:70 (shellAllowOrigins)",
+   "severity": "medium",
+   "scenario": "A config declares `capture: { allowOrigins: ['https://fonts.gstatic.com'].concat(extraOrigins) }`. The browser-side config can evaluate the array, but the server drops it and the font fails to load in captures. The callback receives no source text or warning because the unrecognized list becomes an empty array before the per-entry check.",
+   "size": "function",
+   "cause": "only elements of recognized array literals are diagnosed",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A removed shell config leaves its dropped-origin warning suppressed",
+   "where": "packages/forge/src/vite/shellTitle.ts:92 (readShellFields)",
+   "severity": "low",
+   "scenario": "Serve a config with an invalid origin, remove the config and request a page again, then restore it with the same invalid entry. The initial warning is emitted, but the restored problem is silent. The failed read returns before clearing the most recent warning set.",
+   "size": "line",
+   "cause": "early return skips warning-state update",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A newly added helper can change import resolution without re-indexing its stories",
+   "where": "packages/forge/src/vite/storyIndex.ts:117 (createStoryIndex, update)",
+   "severity": "medium",
+   "scenario": "A story imports `meta` through `./helper`, which currently resolves to `helper/index.ts`. Add a higher-priority `helper.ts` exporting a different `meta`. The story stays classified using the old helper because its previously successful resolution neither read the new path nor set `unresolved`.",
+   "size": "design",
+   "cause": "add invalidation ignores successful resolutions that a new file can shadow",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A colliding story file can later appear in the index without a loaded importer",
+   "where": "packages/forge/src/vite/storyIndex.ts:132 (createStoryIndex, update)",
+   "severity": "medium",
+   "scenario": "With the workshop open, add a file that duplicates the only story ID of an existing file and loses the duplicate tie. The deduplicated index is unchanged, so the plugin skips reloading importers even though the raw set of importable files grew. Give the added file a unique story ID in the next edit. The plugin pushes the new index but again skips reloading importers because both raw snapshots now include the file.",
+   "fix": [
+    "packages/forge/src/vite/plugin.ts"
+   ],
+   "size": "function",
+   "cause": "index equality masks an independent importer-set change",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A file discovered in an outside brace alternative can be missed when added later",
+   "where": "packages/forge/src/vite/storyGlob.ts:23 (globBase)",
+   "severity": "medium",
+   "scenario": "Configure `{../common,../extra}/**/*.stories.tsx`. Startup scans both directories, but `globBase` returns `.` because the first segment contains brace syntax. The caller therefore subscribes only to the Vite root and existing story files. A new story in either sibling directory is absent until a rescan.",
+   "fix": [
+    "packages/forge/src/vite/plugin.ts"
+   ],
+   "size": "function",
+   "cause": "watcher roots are extracted before expanding glob alternatives",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A repeated var declaration without an initializer erases its static value",
+   "where": "packages/forge/src/vite/topLevel.ts:24 (bindingsOf)",
+   "severity": "low",
+   "scenario": "A shell config contains `var title = 'Workshop'; var title; export default { title };`. The second declaration changes nothing at runtime, but its declarator replaces the initializer in the binding map, so the served HTML loses the title.",
+   "size": "function",
+   "cause": "uninitialized var redeclaration overwrites an existing initializer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Function body vars hide outer assignments in default parameter initializers",
+   "where": "packages/forge/src/vite/topLevel.ts:68 (scopeNames)",
+   "severity": "low",
+   "scenario": "In a JS config, `let title = 'Old'; function init(x = (title = 'New')) { var title; } init(); export default { title };` assigns the module variable while evaluating the default argument. The reader applies the body var's scope to the argument initializer, misses that assignment, and serves `Old`.",
+   "size": "function",
+   "cause": "function parameters and body vars share one traversal scope",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Method locals hide outer assignments in computed method names",
+   "where": "packages/forge/src/vite/topLevel.ts:114 (assignedNames)",
+   "severity": "low",
+   "scenario": "In `let title = 'Old'; const obj = { [(title = 'New')](title) {} }; export default { title };`, the computed key sets the module variable before the method can run. The walker applies the method parameter's scope to the key expression, so Forge still reads `Old`.",
+   "size": "function",
+   "cause": "method scope is applied to the enclosing key expression",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Case-local bindings hide outer assignments in the switch discriminant",
+   "where": "packages/forge/src/vite/topLevel.ts:104 (assignedNames)",
+   "severity": "low",
+   "scenario": "In `let title = 'Old'; switch (title = 'New') { default: let title; } export default { title };`, the assignment targets module scope because the switch discriminant is evaluated before entering the case block's lexical environment. Forge sees the case-local declaration while walking the discriminant and serves the old title.",
+   "size": "function",
+   "cause": "case scope is applied to the discriminant",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An ambiguous inner barrel can look like a successful export through an outer barrel",
+   "where": "packages/forge/src/vite/trace.ts:68 (createTracer, declaring)",
+   "severity": "low",
+   "scenario": "One barrel star-exports two different `meta` bindings. An outer barrel star-exports that ambiguous barrel and a third module that re-exports Forge's `meta`. JavaScript propagates the ambiguity and rejects a named import of `meta`, but the tracer treats the ambiguous branch as missing and classifies the outer barrel's `meta` as Forge's.",
+   "size": "function",
+   "cause": "missing and ambiguous exports share a null result",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A qualified project type has no API definition",
+   "where": "packages/forge/src/vite/typeDefs.ts:52 (referencedNames)",
+   "severity": "medium",
+   "scenario": "A prop uses the written type `Models.Options`, where `Models` is a namespace import and `Options` is an interface in a project file. The collector retains only `Models`. Resolving the alias yields a module symbol and the interface is never inspected, so the prop's API type definition is missing.",
+   "size": "design",
+   "cause": "qualified type references are reduced to their namespace",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/forge/src/frame/index/TypeText.tsx"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "A generic callback can pick up an unrelated API type definition",
+   "where": "packages/forge/src/vite/typeDefs.ts:55 (referencedNames)",
+   "severity": "low",
+   "scenario": "A project declares `interface T { enabled: boolean }` and a prop `onValue: <T>(value: T) => T`. Walking the printed signature collects its locally bound `T`, then looking the name up outside that signature attaches the unrelated interface as its definition.",
+   "size": "function",
+   "cause": "type references are collected without accounting for local type parameters",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Spreading a local array of literal origins drops those origins from captures",
+   "where": "packages/forge/src/vite/shellTitle.ts:72 (shellAllowOrigins)",
+   "severity": "medium",
+   "scenario": "Define `const fonts = ['https://fonts.gstatic.com'] as const` in the shell config, then write `allowOrigins: [...fonts, 'https://fonts.googleapis.com']`. The reader already supports the constant when used alone, but with a spread it drops every origin in `fonts` and diagnoses the spread as though its URL strings were unwritten. The same config's font requests succeed or fail depending on how its literal lists are assembled.",
+   "size": "function",
+   "cause": "statically readable array spreads are discarded",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A three-way ID collision is reported as a pair",
+   "where": "packages/forge/src/vite/titleReport.ts:64 (titleReport)",
+   "severity": "low",
+   "scenario": "Three story files declare the same story ID. The report finds all three files but says the ID is declared twice and advises renaming one export in the pair. Following the instruction leaves two declarations and the check still fails.",
+   "size": "line",
+   "cause": "diagnostic assumes two declarations per shared ID",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Indexed-access props can inherit a comment from an unrelated property of the container",
+   "where": "packages/forge/src/vite/typedoc/index.ts:137 (collect)",
+   "severity": "medium",
+   "scenario": "A component takes `Settings['panel']` where Settings has a top-level `title` and the selected panel has its own `title` with a different doc comment. TypeDoc collection reads Settings itself. The merge then replaces the live panel title description with the unrelated top-level description.",
+   "size": "function",
+   "cause": "indexed-access collection ignores the index type",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An inline ref handle loses its TypeDoc member documentation",
+   "where": "packages/forge/src/vite/typedoc/index.ts:193 (handleOf)",
+   "severity": "medium",
+   "scenario": "Use `forwardRef<{ focus(): void }, Props>(...)`. The live reader lists focus, and TypeDoc represents the inline handle as a reflection with a focus child. The handle reader discards that reflection before member collection, so linked descriptions and TypeDoc overloads never reach focus.",
+   "size": "function",
+   "cause": "handle discovery accepts references only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Props passed through a generic component base lose their TypeDoc metadata",
+   "where": "packages/forge/src/vite/typedoc/index.ts:120 (propsTypeOf)",
+   "severity": "medium",
+   "scenario": "Document `class Base<P> extends React.Component<P>` and `class Widget extends Base<WidgetProps>` in the same TypeDoc project. The traversal follows Base, forgets that Widget supplied WidgetProps, and returns the uninstantiated P. Live rows exist, but the TypeDoc merge has no WidgetProps descriptions, deprecations, or defaults to apply.",
+   "size": "design",
+   "cause": "recursive base traversal drops type arguments",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Overloaded function-valued ref properties lose their additional signatures",
+   "where": "packages/forge/src/vite/typedoc/index.ts:225 (memberDocs)",
+   "severity": "medium",
+   "scenario": "A handle declares `open: { (id: string): void; (index: number): void }`. The live reader treats the callable property as a method and displays its first signature, but TypeDoc places the two call signatures inside the property's reflected type. The merge drops the second overload because signature collection only accepts Method reflections.",
+   "size": "function",
+   "cause": "callable properties are excluded from TypeDoc signature collection",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Ref member deprecation disappears during TypeDoc enrichment",
+   "where": "packages/forge/src/vite/typedoc/index.ts:296 (withTypedoc)",
+   "severity": "medium",
+   "scenario": "Mark a documented handle's `reset()` with `@deprecated use clear`. The TypeDoc reader extracts the deprecation, but the merge drops it, leaving the workshop's API page to present reset without its deprecation.",
+   "fix": [
+    "packages/forge/src/story/api.ts",
+    "packages/forge/src/frame/index/IndexApi.tsx"
+   ],
+   "size": "design",
+   "cause": "member row mapping and display omit deprecation metadata",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "TypeDoc enrichment can apply documentation from an omitted ref to its replacement.",
+   "where": "packages/forge/src/vite/typedoc/index.ts:153 (collect)",
+   "severity": "medium",
+   "scenario": "A wrapper's props intersect `Omit<ForwardedProps, 'ref'>` with `RefAttributes<NewHandle>`, where ForwardedProps includes `RefAttributes<OldHandle>`. The Omit traversal adds OldHandle directly to the shared handle list before applying the key filter. A member shared by both handles can acquire the old handle's docs.",
+   "size": "function",
+   "cause": "ref handle collection bypasses utility key filtering",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "TypeDoc comments are skipped when a source filename is already absolute",
+   "where": "packages/forge/src/vite/typedoc/index.ts:79 (suffixOf)",
+   "severity": "low",
+   "scenario": "TypeDoc JSON records /repo/src/Button.tsx and Forge looks up the same file. The comparison prepends another slash and finds no match, so the component loses its TypeDoc descriptions and reference link.",
+   "size": "line",
+   "cause": "suffix matching prepends a separator to absolute paths",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Pick and Omit use the full base type for metadata when their keys are expressed with keyof.",
+   "where": "packages/forge/src/vite/typedoc/index.ts:155 (collect)",
+   "severity": "medium",
+   "scenario": "A component takes `Pick<Base, keyof Visible> & { label: number }`. Visible contains only disabled, while Base also has a documented string label. The key reader cannot resolve keyof, so Pick contributes the entire Base and the first-wins merge gives the live numeric label the unrelated string label's docs.",
+   "size": "function",
+   "cause": "unresolved key sets are treated as unrestricted for both utilities",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Mapped props retain metadata under their original keys after key remapping.",
+   "where": "packages/forge/src/vite/typedoc/index.ts:139 (collect)",
+   "severity": "low",
+   "scenario": "A component uses a mapped type to rename Base.label to dataLabel, then intersects it with its own numeric label prop. The collector walks straight into the mapped value and reads Base's original keys. TypeDoc metadata for the old string label can overwrite the live numeric label's docs, while dataLabel gets none.",
+   "size": "design",
+   "cause": "mapped type traversal ignores the key mapping",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Project types referenced through inline import types are missing from the API definitions.",
+   "where": "packages/forge/src/vite/typeDefs.ts:57 (referencedNames)",
+   "severity": "low",
+   "scenario": "A prop is written `selection: import('./model').Selection` and Selection is a project interface. Its type is an ImportTypeNode, which the collector never resolves. The API omits the Selection definition and does not record the model file as a dependency of that definition.",
+   "size": "function",
+   "cause": "reference collection has no import-type handling",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "forge.vite.part2",
+ "carried": {
+  "area": "forge.vite.part2",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1648384,
+    "minutes": 0.12353333333333333,
+    "at": "2026-11-25T21:18:33.235Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.0930604,
+    "minutes": 2.875983333333333,
+    "at": "2026-11-26T09:28:53.634Z",
+    "findings": 4
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.6656396,
+    "minutes": 3.0695833333333336,
+    "at": "2026-11-26T09:31:58.055Z",
+    "findings": 5
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.7138422,
+    "minutes": 3.280383333333333,
+    "at": "2026-11-26T09:35:15.060Z",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.6405711999999999,
+    "minutes": 2.653,
+    "at": "2026-11-26T09:37:54.402Z",
+    "findings": 7
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.6870310000000001,
+    "minutes": 3.1243,
+    "at": "2026-11-26T09:41:02.051Z",
+    "findings": 6
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.6486296,
+    "minutes": 2.9218333333333333,
+    "at": "2026-11-26T09:43:57.502Z",
+    "findings": 6
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.5679444,
+    "minutes": 2.4178666666666664,
+    "at": "2026-11-26T09:46:22.745Z",
+    "findings": 1
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.597859,
+    "minutes": 2.3140333333333336,
+    "at": "2026-11-26T09:48:41.742Z",
+    "findings": 6
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.651124,
+    "minutes": 3.0651333333333333,
+    "at": "2026-11-26T09:51:45.836Z",
+    "findings": 5
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.8079338,
+    "minutes": 3.4959,
+    "at": "2026-11-26T09:55:15.746Z",
+    "findings": 5
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.6859999999999999,
+    "minutes": 3.1054166666666663,
+    "at": "2026-11-26T09:58:22.241Z",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.6651396,
+    "minutes": 3.12695,
+    "at": "2026-11-26T10:01:30.023Z",
+    "findings": 5
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.6930259999999999,
+    "minutes": 3.3363166666666664,
+    "at": "2026-11-26T10:04:50.389Z",
+    "findings": 3
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.6310348,
+    "minutes": 2.876516666666667,
+    "at": "2026-11-26T10:07:43.149Z",
+    "findings": 6
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.9721406,
+    "minutes": 4.5363,
+    "at": "2026-11-26T10:12:15.736Z",
+    "findings": 3
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.9261132000000001,
+    "minutes": 4.016033333333334,
+    "at": "2026-11-26T10:16:16.978Z",
+    "findings": 6
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.8302284,
+    "minutes": 3.8710500000000003,
+    "at": "2026-11-26T10:20:09.474Z",
+    "findings": 5
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.7590450000000001,
+    "minutes": 3.561916666666667,
+    "at": "2026-11-26T10:23:43.389Z",
+    "findings": 6
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.6850880000000001,
+    "minutes": 3.2075333333333336,
+    "at": "2026-11-26T10:26:56.163Z",
+    "findings": 5
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.6893583999999999,
+    "minutes": 3.2648333333333337,
+    "at": "2026-11-26T10:30:12.464Z",
+    "findings": 4
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.8344482,
+    "minutes": 4.127183333333333,
+    "at": "2026-11-26T10:34:20.280Z",
+    "findings": 10
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.5881508000000001,
+    "minutes": 2.6074333333333337,
+    "at": "2026-11-26T10:36:57.193Z",
+    "findings": 5
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 0.5979874,
+    "minutes": 2.8133833333333333,
+    "at": "2026-11-26T10:39:46.241Z",
+    "findings": 4
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 0.6570159999999999,
+    "minutes": 2.87575,
+    "at": "2026-11-26T10:42:38.964Z",
+    "findings": 2
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 1.0241612000000002,
+    "minutes": 4.94645,
+    "at": "2026-11-26T10:47:35.960Z",
+    "findings": 4
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 0.9297472,
+    "minutes": 4.287983333333333,
+    "at": "2026-11-26T10:51:53.430Z",
+    "findings": 5
+   },
+   {
+    "n": 28,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/28-claude.md",
+    "costUsd": 0.7207858,
+    "minutes": 3.31745,
+    "at": "2026-11-26T10:55:12.666Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 1033,
+ "firstArea": "forge.vite.part2_2"
+}
