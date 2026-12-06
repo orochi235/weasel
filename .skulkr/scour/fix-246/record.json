@@ -1,0 +1,252 @@
+{
+ "run": 246,
+ "area": "ui.components.part6",
+ "commit": "baa96dacae18706684bc23b159b4013b540e0f54",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T07:17:00.431Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "baa96dacae18706684bc23b159b4013b540e0f54",
+   "defects": [
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PaintInput/PaintInput.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PaintField/PaintField.module.css",
+      "packages/ui/src/components/PaintInput/PaintInput.tsx",
+      "packages/ui/src/components/PaintInput/PaintInput.module.css"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PaintInput/PaintInput.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PaintInput/PaintInput.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PaintInput/PaintInput.tsx"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PaintInput/PaintInput.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PaintInput/PaintInput.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PrefsBar/PrefsBar.tsx",
+      "packages/ui/src/components/PanelCells/cells.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PrefsBar/PrefsBar.tsx",
+      "packages/ui/src/components/Bar/barMenuRoot.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Plot2D/geometry.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Plot2D/geometry.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 87e581f2f5 (guided)",
+     "sha": "87e581f2f5"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 6b5d159e0b (guided)",
+     "sha": "6b5d159e0b"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 08f168285d (guided)",
+     "sha": "08f168285d"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 8f3bca899d (guided)",
+     "sha": "8f3bca899d"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed c69565730f (guided)",
+     "sha": "c69565730f"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed a8dd652fa4 (guided)",
+     "sha": "a8dd652fa4"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 077783e4a5 (guided)",
+     "sha": "077783e4a5"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed ddc6cf3892 (guided)",
+     "sha": "ddc6cf3892"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed b4049b21ea (guided)",
+     "sha": "b4049b21ea"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 8ef53c52c5 (guided)",
+     "sha": "8ef53c52c5"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed a0eccad181 (guided)",
+     "sha": "a0eccad181"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed b6795d8b51 (guided)",
+     "sha": "b6795d8b51"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed f6e4f9cfaa (guided)",
+     "sha": "f6e4f9cfaa"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 6df08a149d (guided)",
+     "sha": "6df08a149d"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 99ec72facc (guided)",
+     "sha": "99ec72facc"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 44fc20fa10 (guided)",
+     "sha": "44fc20fa10"
+    }
+   ],
+   "commits": 20,
+   "branch": "scour246-ui.components.part6-b1",
+   "verify": {
+    "ok": true,
+    "files": 44,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1112,
+     "total": 1112
+    },
+    "gui": true,
+    "tip": "b4049b21ea26b52ceda1d24bef530db7cbc29c35"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 28.713633333333334,
+   "guided": true
+  }
+ ]
+}
