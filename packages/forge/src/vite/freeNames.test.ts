@@ -58,6 +58,11 @@ describe('freeNames', () => {
     expect(namesIn('function A() { declare enum Button { Primary } return Button.Primary; }')).toContain('Button');
   });
 
+  it('takes a quoted enum member name for the member, in a later initializer', () => {
+    const names = namesIn('enum E { "Button" = 1, Other = Button + 1 }');
+    expect(names).not.toContain('Button');
+  });
+
   it('reads the name an import alias refers to', () => {
     expect(namesIn('import Icon = Parts.Icon;')).toContain('Parts');
   });

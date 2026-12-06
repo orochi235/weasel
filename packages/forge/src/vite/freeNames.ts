@@ -66,7 +66,7 @@ function tsValues(n: t.Node, scope: Names, walk: (value: unknown, scope: Names) 
     }
     case 'TSEnumDeclaration': {
       const members = 'members' in n ? (n.members as t.TSEnumMember[]) : n.body.members;
-      const inner = plus(scope, [n.id.name, ...members.flatMap((m) => (m.id.type === 'Identifier' ? [m.id.name] : []))]);
+      const inner = plus(scope, [n.id.name, ...members.flatMap((m) => [m.id.type === 'Identifier' ? m.id.name : m.id.value])]);
       for (const m of members) walk(m.initializer, inner);
       return;
     }
