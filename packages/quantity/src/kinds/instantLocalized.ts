@@ -1,4 +1,5 @@
 import { remembered } from '../memo';
+import { latinDigits } from '../number';
 import { isValid, wallOf, type WallTime } from './instantZone';
 
 /** What an instant's text is read through: the display's own fields, zone and origin. */
@@ -18,13 +19,9 @@ interface Shape {
   /** For a field written as a word (a month, a day period, an era), its words, lowercased, to their values. */
   names: ReadonlyMap<string, ReadonlyMap<string, number>>;
   twoDigitYear: boolean;
-  /** The locale's own digits to `0`–`9`, where it writes others. */
-  digits?: ReadonlyMap<string, string>;
 }
 
-// A sample date whose every field differs from the others' and is past 12, so each field reads unambiguously.
 const SAMPLE = Date.UTC(2026, 10, 26, 14, 32, 45, 678);
-const BIDI = /[؜‎‏]/g;
 const NUMERIC = new Set(['year', 'month', 'day', 'hour', 'minute', 'second', 'fractionalSecond']);
 
 const shapes = new Map<string, Shape | undefined>();
@@ -34,9 +31,7 @@ export function localizedWall(text: string, reading: InstantReading, locale: str
   const key = JSON.stringify([locale, reading.fields, reading.timeZone ?? null]);
   const shape = remembered(shapes, key, () => shapeOf(locale, reading));
   if (shape === undefined) return undefined;
-  let t = text.replace(BIDI, '');
-  if (shape.digits) t = [...t].map((c) => shape.digits!.get(c) ?? c).join('');
-  const m = shape.pattern.exec(t);
+  const m = shape.pattern.exec(latinDigits(text, locale));
   if (!m) return undefined;
   const got = new Map<string, number>();
   for (const [i, field] of shape.groups.entries()) {
@@ -77,25 +72,24 @@ function nearestCentury(yy: number): number {
  *  the Gregorian, whose years and months this does not count. */
 function shapeOf(locale: string, reading: InstantReading): Shape | undefined {
   const f = new Intl.DateTimeFormat(locale, { ...reading.fields, timeZone: reading.timeZone });
-  const { calendar, numberingSystem } = f.resolvedOptions();
+  const { calendar } = f.resolvedOptions();
   if (calendar !== 'gregory' && calendar !== 'iso8601') return undefined;
-  const digits = numberingSystem === 'latn' ? undefined : digitsOf(locale, numberingSystem);
   // Words are read in UTC, so a sample at 03:00 is always before noon.
   const utc = new Intl.DateTimeFormat(locale, { ...reading.fields, timeZone: 'UTC' });
-  const latin = (s: string) => (digits ? [...s].map((c) => digits.get(c) ?? c).join('') : s);
+  const latin = (s: string) => latinDigits(s, locale);
   const groups: string[] = [];
   const names = new Map<string, ReadonlyMap<string, number>>();
   let source = '';
   let twoDigitYear = false;
   for (const p of f.formatToParts(SAMPLE)) {
     if (p.type === 'literal') {
-      source += literalPattern(p.value);
+      source += literalPattern(latin(p.value));
       continue;
     }
-    const words = wordsOf(utc, p.type);
+    const words = wordsOf(utc, p.type, latin);
     if (words !== undefined && !(NUMERIC.has(p.type) && /^\d+$/.test(latin(p.value)))) {
       names.set(p.type, words);
-      source += `(${[...words.keys()].sort((a, b) => b.length - a.length).map(escape).join('|')})`;
+      source += `(${[...words.keys()].sort((a, b) => b.length - a.length).map(literally).join('|')})`;
     } else if (NUMERIC.has(p.type)) {
       if (p.type === 'year') twoDigitYear = latin(p.value).length === 2;
       source += String.raw`(\d+)`;
@@ -104,18 +98,16 @@ function shapeOf(locale: string, reading: InstantReading): Shape | undefined {
     }
     groups.push(p.type);
   }
-  const shape: Shape = { pattern: new RegExp(`^${source}$`, 'iu'), groups, names, twoDigitYear };
-  if (digits) shape.digits = digits;
-  return shape;
+  return { pattern: new RegExp(`^${source}$`, 'iu'), groups, names, twoDigitYear };
 }
 
-/** Literal text as a pattern: bidi marks dropped, and any run of space matching any run of space, or none. */
+/** Literal text as a pattern, any run of space in it matching any run of space or none. */
 function literalPattern(value: string): string {
-  return value.replace(BIDI, '').split(/\s+/).map(escape).join(String.raw`\s*`);
+  return value.split(/\s+/).map(literally).join(String.raw`\s*`);
 }
 
 /** The words `utc` writes for a field it spells out, lowercased, to the value each stands for. */
-function wordsOf(utc: Intl.DateTimeFormat, type: string): ReadonlyMap<string, number> | undefined {
+function wordsOf(utc: Intl.DateTimeFormat, type: string, latin: (s: string) => string): ReadonlyMap<string, number> | undefined {
   const dates: [number, number][] = type === 'month'
     ? Array.from({ length: 12 }, (_, i) => [Date.UTC(2026, i, 15, 12), i + 1])
     : type === 'dayPeriod'
@@ -128,17 +120,13 @@ function wordsOf(utc: Intl.DateTimeFormat, type: string): ReadonlyMap<string, nu
   if (dates.length === 0) return undefined;
   const words = new Map<string, number>();
   for (const [ms, value] of dates) {
-    const word = utc.formatToParts(ms).find((p) => p.type === type)?.value.replace(BIDI, '');
-    if (word !== undefined) words.set(word.toLowerCase(), value);
+    const word = utc.formatToParts(ms).find((p) => p.type === type)?.value;
+    if (word !== undefined) words.set(latin(word).toLowerCase(), value);
   }
   return words;
 }
 
-function digitsOf(locale: string, numberingSystem: string): ReadonlyMap<string, string> {
-  const own = new Intl.NumberFormat(locale, { numberingSystem, useGrouping: false }).format(9876543210);
-  return new Map([...own].reverse().map((c, i) => [c, String(i)]));
-}
-
-function escape(s: string): string {
+/** `s` as a pattern that matches it literally. */
+function literally(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }

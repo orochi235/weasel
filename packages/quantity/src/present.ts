@@ -1,5 +1,5 @@
 import { createReflectable, type Reflection } from '@weasel-js/registry';
-import { escapeMarkup as escape, spokenSign, textOf, type DisplayKind, type FormatContext, type Part } from './kind';
+import { escapeMarkup, spokenSign, textOf, type DisplayKind, type FormatContext, type Part } from './kind';
 import { compactKind, decimalKind, integerKind } from './kinds/plain';
 import { fractionKind, multiplierKind, percentKind, ratioKind, zoomKind } from './kinds/proportion';
 import { bytesKind, currencyKind, durationKind, unitKind } from './kinds/measure';
@@ -88,14 +88,14 @@ export function contextFor(q: Quantity, options: PresentOptions | undefined): Fo
 
 /** Parts as the unstyled HTML fragment {@link Presentation.html} describes. */
 export function partsToHtml(value: number, parts: readonly Part[], tone?: ValueTone): string {
-  const toned = tone === undefined ? '' : ` data-tone="${escape(tone.name ?? String(tone.index))}"`;
-  return `<data value="${escape(String(value))}"${toned}>${partsHtml(parts)}</data>`;
+  const toned = tone === undefined ? '' : ` data-tone="${escapeMarkup(tone.name ?? String(tone.index))}"`;
+  return `<data value="${escapeMarkup(String(value))}"${toned}>${partsHtml(parts)}</data>`;
 }
 
 /** Parts as HTML with no `<data>` around them: a `<span data-part>` per named part. */
 export function partsHtml(parts: readonly Part[]): string {
   return parts
-    .map((p) => (p.type === 'literal' ? escape(p.value) : `<span data-part="${escape(p.type)}">${escape(p.value)}</span>`))
+    .map((p) => (p.type === 'literal' ? escapeMarkup(p.value) : `<span data-part="${escapeMarkup(p.type)}">${escapeMarkup(p.value)}</span>`))
     .join('');
 }
 

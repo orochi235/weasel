@@ -2,7 +2,7 @@ import { getOwn } from '@weasel-js/registry';
 import { signed, type DisplayKind, type Part } from '../kind';
 import type { Unit } from '../units';
 import { instantMsOf } from './instantParse';
-import { MAX_DATE_MS } from './instantZone';
+import { MAX_DATE_MS, wallOf } from './instantZone';
 
 /** Milliseconds in one of each time unit a value can be tagged with, by name and by symbol. */
 const MILLISECONDS: Readonly<Record<string, number>> = {
@@ -51,31 +51,24 @@ export function instant(options: Omit<InstantDisplay, 'kind'> = {}): InstantDisp
 }
 
 const DEFAULT_FIELDS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
-const ISO_FIELDS: Intl.DateTimeFormatOptions = {
-  era: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
-};
-
 function epochMs(value: number, d: InstantDisplay, unit: Unit | undefined): number {
   return (d.origin ?? 0) + value * msPer(unit);
 }
 
 /** A proleptic Gregorian year as ISO 8601 writes it: 1 BC is `0000`, and past 0–9999 a sign and six digits, as `Date` does. */
-function isoYear(yearOfEra: number, bc: boolean): string {
-  const year = bc ? 1 - yearOfEra : yearOfEra;
+function isoYear(year: number): string {
   if (year >= 0 && year <= 9999) return String(year).padStart(4, '0');
   return `${year < 0 ? '-' : '+'}${String(Math.abs(year)).padStart(6, '0')}`;
 }
 
 function isoParts(ms: number, d: InstantDisplay): Part[] {
-  const got: Record<string, string> = {};
-  for (const p of new Intl.DateTimeFormat('en-US', { ...ISO_FIELDS, timeZone: d.timeZone }).formatToParts(ms)) got[p.type] = p.value;
+  const wall = wallOf(ms, d.timeZone)!;
   const lit = (value: string): Part => ({ type: 'literal', value });
-  const parts: Part[] = [
-    { type: 'year', value: isoYear(Number(got['year']), got['era'] === 'BC') }, lit('-'), { type: 'month', value: got['month']! }, lit('-'), { type: 'day', value: got['day']! },
-  ];
+  const two = (type: string, n: number): Part => ({ type, value: String(n).padStart(2, '0') });
+  const parts: Part[] = [{ type: 'year', value: isoYear(wall.year) }, lit('-'), two('month', wall.month), lit('-'), two('day', wall.day)];
   if (d.iso === 'date') return parts;
-  parts.push(lit(' '), { type: 'hour', value: got['hour']! }, lit(':'), { type: 'minute', value: got['minute']! });
-  if (d.iso === 'second') parts.push(lit(':'), { type: 'second', value: got['second']! });
+  parts.push(lit(' '), two('hour', wall.hour), lit(':'), two('minute', wall.minute));
+  if (d.iso === 'second') parts.push(lit(':'), two('second', wall.second));
   return parts;
 }
 

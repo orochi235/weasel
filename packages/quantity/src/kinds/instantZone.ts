@@ -41,13 +41,13 @@ function zoneFormat(timeZone: string | undefined): Intl.DateTimeFormat {
 /** The wall time `ms` reads as in `timeZone` (the viewer's when undefined), to the second; undefined past a Date. */
 export function wallOf(ms: number, timeZone: string | undefined): WallTime | undefined {
   if (!(Math.abs(ms) <= MAX_DATE_MS)) return undefined;
-  const got: Record<string, string> = {};
-  for (const p of zoneFormat(timeZone).formatToParts(ms)) got[p.type] = p.value;
-  const yearOfEra = Number(got['year']);
+  const parts = zoneFormat(timeZone).formatToParts(ms);
+  const field = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  const yearOfEra = field('year');
   return {
-    year: got['era'] === 'BC' ? 1 - yearOfEra : yearOfEra,
-    month: Number(got['month']), day: Number(got['day']),
-    hour: Number(got['hour']) % 24, minute: Number(got['minute']), second: Number(got['second']), ms: 0,
+    year: parts.some((p) => p.type === 'era' && p.value === 'BC') ? 1 - yearOfEra : yearOfEra,
+    month: field('month'), day: field('day'),
+    hour: field('hour') % 24, minute: field('minute'), second: field('second'), ms: 0,
   };
 }
 
