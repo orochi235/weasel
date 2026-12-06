@@ -7,7 +7,7 @@ import { PathBuilder } from './builder';
 import { cornerAt, hasCorners, withoutCorners, type CornerSpec } from './cornerSpec';
 import { cornerShapeK, cornerShapePieces, type CornerPiece, type CornerShapeFrame } from './cornerShape';
 import {
-  decodeContours, paramAtLength, pointAt, segLength, subCubic, tangentAt,
+  decodeContours, flatIndexOf, paramAtLength, pointAt, segLength, subCubic, tangentAt,
   type Contour,
 } from './cornerSegments';
 import type { Point } from './cubicMath';
@@ -48,7 +48,9 @@ function contourCuts(path: PolygonPath, c: Contour): (AnchorCut | null)[] {
   const cuts: (AnchorCut | null)[] = c.anchors.map((a, i) => {
     const inSeg = i > 0 ? c.segs[i - 1] : c.closed ? c.segs[n - 1] : null;
     const outSeg = i < c.segs.length ? c.segs[i] : null;
-    if (!inSeg || !outSeg || inSeg === outSeg) return null;
+    // An implicit start no index numbers takes a corner only through the twin a closing line left on it.
+    const index = flatIndexOf(c, i) ?? (i === 0 ? c.twin : undefined);
+    if (!inSeg || !outSeg || inSeg === outSeg || index === undefined) return null;
     const tIn = tangentAt(inSeg, 1);
     const tOut = tangentAt(outSeg, 0);
     if (!tIn || !tOut) return null;
@@ -57,10 +59,10 @@ function contourCuts(path: PolygonPath, c: Contour): (AnchorCut | null)[] {
     const bx = tOut.x - tIn.x, by = tOut.y - tIn.y;
     const bl = Math.hypot(bx, by);
     const halfAngle = (Math.PI - turn) / 2;
-    const spec = cornerAt(path, c.first + i) ?? (i === 0 && c.twin !== undefined ? cornerAt(path, c.twin) : null);
+    const spec = cornerAt(path, index) ?? (i === 0 && c.twin !== undefined ? cornerAt(path, c.twin) : null);
     const want = spec ? spec.radius : 0;
     return {
-      frame: { index: c.first + i, x: a.x, y: a.y, bisector: { x: bx / bl, y: by / bl }, halfAngle },
+      frame: { index, x: a.x, y: a.y, bisector: { x: bx / bl, y: by / bl }, halfAngle },
       spec,
       want,
       trim: want,
@@ -83,7 +85,6 @@ function contourCuts(path: PolygonPath, c: Contour): (AnchorCut | null)[] {
  *  makes now. */
 export function cornerFrames(path: PolygonPath): CornerFrame[] {
   const contours = decodeContours(path);
-  if (!contours) return [];
   const out: CornerFrame[] = [];
   for (const c of contours) {
     const cuts = contourCuts(path, c);
@@ -173,7 +174,6 @@ class Emitter {
 
 function expand(path: PolygonPath): ResolvedCorners {
   const contours = decodeContours(path);
-  if (!contours) return { path: withoutCorners(path), anchorSources: null };
   const e = new Emitter();
   // The contours are in the path's own space; the expansion is stored measured from its origin again.
   if (path.origin) e.b.setOrigin(path.origin.x, path.origin.y);
@@ -228,7 +228,7 @@ export interface CornerCut {
 export function cornerCuts(path: PolygonPath): CornerCut[] {
   if (!hasCorners(path)) return [];
   const out: CornerCut[] = [];
-  for (const c of decodeContours(path) ?? []) {
+  for (const c of decodeContours(path)) {
     const cuts = contourCuts(path, c);
     const spans = c.segs.map((_s, k) => segSpan(c, cuts, k));
     c.segs.forEach((_seg, k) => {

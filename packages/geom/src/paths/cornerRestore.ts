@@ -9,7 +9,7 @@ import type { Path, PolygonPath } from '../path';
 import { nearestOnCubic, nearestOnSegment } from '../nearest';
 import { PathBuilder } from './builder';
 import { flatAnchorIndices } from './cornerCarry';
-import { decodeContours, type Contour, type Seg } from './cornerSegments';
+import { decodeContours, flatIndexOf, type Contour, type Seg } from './cornerSegments';
 import type { Point } from './cubicMath';
 import type { CornerPiece } from './cornerShape';
 import { compactCorners, cornerSpecAt, withoutCorners, type CornerSpec } from './cornerSpec';
@@ -281,10 +281,10 @@ function runsOn(c: Contour, traces: readonly CornerTrace[], skip: ReadonlySet<Co
  * holds are kept. A trace that fails on one contour is left expanded there alone.
  */
 export function restoreCorners(result: PolygonPath, traces: readonly CornerTrace[], tolerance = CORNER_RESTORE_TOLERANCE): PolygonPath {
+  if (traces.length === 0) return result;
   const contours = decodeContours(result);
-  if (!contours || traces.length === 0) return result;
   const specOf = (flat: number | undefined) => (flat === undefined ? null : cornerSpecAt(result, flat));
-  const specs = contours.map((c) => c.anchors.map((_a, k) => specOf(c.first + k) ?? (k === 0 ? specOf(c.twin) : null)));
+  const specs = contours.map((c) => c.anchors.map((_a, k) => specOf(flatIndexOf(c, k)) ?? (k === 0 ? specOf(c.twin) : null)));
   // Per contour, the traces that failed to fold there. Each attempt but the last adds at least one.
   const rejected = contours.map(() => new Set<CornerTrace>());
   for (let attempt = 0; attempt <= traces.length * contours.length; attempt++) {
