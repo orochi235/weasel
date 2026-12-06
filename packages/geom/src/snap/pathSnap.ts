@@ -5,18 +5,19 @@
 
 import type { Path } from '../path';
 import type { Point } from '../paths/cubicMath';
-import { evalSeg, nearestOnSeg, type Seg } from '../booleans/contourSegments';
+import { evalSeg, nearestOnSeg } from '../booleans/contourSegments';
 import { pathCrossings } from '../intersect/pathCrossings';
-import { segmentCrossings } from '../intersect/segmentIntersections';
 import { pathSegments, type PathSegment } from '../intersect/pathSegments';
 import { perpendicularTsFrom, segmentExtremaT, segmentMidT, tangentTsFrom } from './segmentFeatures';
+import { quadrantPoints } from './quadrants';
+import { pathToAnchors } from '../paths/anchors';
 import { createBvh, type Bvh } from '../bvh/bvh';
 import { createPart } from '@weasel-js/registry';
 
 /**
  * What a snap target is.
  *
- * - `anchor` — an end of a segment: a path's anchors, a box's corners.
+ * - `anchor` — a path's anchors as authored, a rounded corner's included, and a box's corners.
  * - `center` — a point a caller names as the middle of something: a text or
  *   image box's center, given to {@link createPathSnapIndex} as a target.
  * - `intersection` — where two strokes cross, or one crosses itself.
@@ -101,16 +102,8 @@ export function createPathSnapIndex(paths: readonly Path[], extra: readonly Path
     const out: PathSnapTarget[] = extra.filter((t) => t.kind === kind);
     if (kind === 'center') return out;
     if (kind === 'anchor') {
-      segments.forEach((segs, path) => {
-        const seen = new Set<string>();
-        for (const s of segs) {
-          for (const p of [s.pts[0], s.pts[s.pts.length - 1]]) {
-            const key = `${p.x},${p.y}`;
-            if (seen.has(key)) continue;
-            seen.add(key);
-            out.push({ kind: 'anchor', x: p.x, y: p.y, paths: [path] });
-          }
-        }
+      paths.forEach((p, path) => {
+        for (const a of authoredAnchors(p)) out.push({ kind: 'anchor', ...a, paths: [path] });
       });
       return out;
     }
@@ -137,50 +130,29 @@ export function createPathSnapIndex(paths: readonly Path[], extra: readonly Path
     segments,
     targets(kind) {
       let hit = cache.get(kind);
-      if (!hit) cache.set(kind, (hit = build(kind)));
+      if (!hit) {
+        hit = build(kind);
+        cache.set(kind, hit);
+      }
       return hit;
     },
   };
 }
 
-/** The box `sub`'s curves reach, not their control points': each segment's ends and its extremes. */
-function curveBox(sub: readonly PathSegment[]): { x0: number; y0: number; x1: number; y1: number } {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  const take = (p: Point) => {
-    if (p.x < x0) x0 = p.x;
-    if (p.x > x1) x1 = p.x;
-    if (p.y < y0) y0 = p.y;
-    if (p.y > y1) y1 = p.y;
-  };
-  for (const s of sub) {
-    take(s.pts[0]!);
-    take(s.pts[s.pts.length - 1]!);
-    for (const t of segmentExtremaT(s.pts)) take(evalSeg(s.pts, t));
-  }
-  return { x0, y0, x1, y1 };
-}
-
-/** The compass points of each closed subpath in `segs` about the center of the box its curves reach. */
-function quadrantPoints(segs: readonly PathSegment[]): Point[] {
+/** `path`'s anchors as drawn, once each: a rounded corner's own anchor rather than its fillet's ends, and the
+ *  point a lone `M` moves to. */
+function authoredAnchors(path: Path): Point[] {
+  const all = path.kind === 'rect'
+    ? [{ x: path.x, y: path.y }, { x: path.x + path.width, y: path.y },
+      { x: path.x + path.width, y: path.y + path.height }, { x: path.x, y: path.y + path.height }]
+    : pathToAnchors(path).anchors.flat();
+  const seen = new Set<string>();
   const out: Point[] = [];
-  const subs = new Map<number, PathSegment[]>();
-  for (const s of segs) {
-    if (!s.closed) continue;
-    const sub = subs.get(s.sub);
-    if (sub) sub.push(s);
-    else subs.set(s.sub, [s]);
-  }
-  for (const sub of subs.values()) {
-    const { x0, y0, x1, y1 } = curveBox(sub);
-    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    const across: Seg[] = [[{ x: x0 - 1, y: cy }, { x: x1 + 1, y: cy }], [{ x: cx, y: y0 - 1 }, { x: cx, y: y1 + 1 }]];
-    for (const line of across) {
-      for (const s of sub) {
-        for (const h of segmentCrossings(s.pts, line)) {
-          if (!out.some((p) => Math.hypot(p.x - h.x, p.y - h.y) < 1e-6)) out.push({ x: h.x, y: h.y });
-        }
-      }
-    }
+  for (const { x, y } of all) {
+    const key = `${x},${y}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ x, y });
   }
   return out;
 }
@@ -200,7 +172,8 @@ function targetsIn(index: PathSnapIndex, kind: StaticPathSnapKind, box: readonly
   let held = sp.targets.get(kind);
   if (held?.list !== list) {
     const tree = createBvh<number>(2, list.map((t, i) => [i, [t.x, t.y, t.x, t.y]] as const));
-    sp.targets.set(kind, (held = { list, tree }));
+    held = { list, tree };
+    sp.targets.set(kind, held);
   }
   const out: number[] = [];
   held.tree.queryBox(box, (i) => { out.push(i); });
@@ -214,10 +187,12 @@ function segmentsIn(index: PathSnapIndex, box: readonly number[]): (readonly [nu
   if (sp.segments?.list !== list) {
     const at: (readonly [number, number])[] = [];
     const entries: (readonly [number, readonly number[]])[] = [];
-    list.forEach((segs, path) => segs.forEach((seg, k) => {
-      entries.push([at.length, [seg.box.x0, seg.box.y0, seg.box.x1, seg.box.y1]]);
-      at.push([path, k]);
-    }));
+    list.forEach((segs, path) => {
+      segs.forEach((seg, k) => {
+        entries.push([at.length, [seg.box.x0, seg.box.y0, seg.box.x1, seg.box.y1]]);
+        at.push([path, k]);
+      });
+    });
     sp.segments = { list, tree: createBvh<number>(2, entries), at };
   }
   const { tree, at } = sp.segments;
@@ -280,7 +255,7 @@ export function findPathSnaps(index: PathSnapIndex, probe: Point, query: PathSna
       for (const [kind, ts] of lists) {
         for (const t of ts) {
           const p = evalSeg(s.pts, t);
-          if (metric(p.x - o.x, p.y - o.y) > r) offer(kind, p.x, p.y, [path]);
+          if (metric(p.x - o.x, p.y - o.y) >= r) offer(kind, p.x, p.y, [path]);
         }
       }
     }
@@ -288,8 +263,15 @@ export function findPathSnaps(index: PathSnapIndex, probe: Point, query: PathSna
 
   if (hits.length > 0 || !kinds.has('nearest')) return hits;
   for (const [path, k] of near) {
-    const n = nearestOnSeg(index.segments[path]![k]!.pts, probe);
+    const n = nearestInMetric(index.segments[path]![k]!.pts, probe, sx, sy);
     offer('nearest', n.x, n.y, [path]);
   }
   return hits;
+}
+
+/** The point of `pts` nearest `probe` under the distance `radius` is measured in: axes scaled by `sx` and `sy`. */
+function nearestInMetric(pts: Point[], probe: Point, sx: number, sy: number): Point {
+  if (sx === sy && sx > 0) return nearestOnSeg(pts, probe);
+  const scaled = pts.map((p) => ({ x: p.x * sx, y: p.y * sy }));
+  return evalSeg(pts, nearestOnSeg(scaled, { x: probe.x * sx, y: probe.y * sy }).t);
 }

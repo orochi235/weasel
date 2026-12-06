@@ -37,7 +37,8 @@ export function portControls(
   return [fromComps(c1), fromComps(c2)];
 }
 
-/** A port curve sampled into `samples` points, excluding its start. */
+/** A port curve sampled into `samples` points, excluding its start. Throws a `RangeError` when `samples` is
+ *  not a non-negative safe integer. */
 export function portCurvePoints(
   a: Vec3,
   b: Vec3,

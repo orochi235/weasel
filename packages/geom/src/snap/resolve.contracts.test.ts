@@ -1,0 +1,98 @@
+/** `resolveSnap` held to what `docs/snapping.md` promises of spans, the pool, fallbacks, and required candidates. */
+import { describe, it, expect } from 'vitest';
+import { resolveSnap, type Flat, type SnapCandidate, type SnapProblem, type Vec } from '../nd';
+import { pool } from './resolve';
+
+const plane2: Flat = { at: [0, 0], dirs: [[1, 0], [0, 1]] };
+const origin = { id: 'o', at: [0, 0], role: 'origin' as const };
+const vline = (x: number): Flat => ({ at: [x, 0], dirs: [[0, 1]] });
+const hline = (y: number): Flat => ({ at: [0, y], dirs: [[1, 0]] });
+const point = (x: number, y: number): Flat => ({ at: [x, y], dirs: [] });
+
+let nextOrder = 0;
+function cand(locus: Flat, extra: Partial<SnapCandidate<string>> = {}): SnapCandidate<string> {
+  return { probe: 'o', locus, source: 'test', order: nextOrder++, tier: 'target', reachPx: 8, ...extra };
+}
+
+function problem(candidates: SnapCandidate<string>[], p: Partial<SnapProblem<string>> = {}): SnapProblem<string> {
+  return { probes: [origin], input: plane2, delta0: [0, 0], candidates, toScreen: (w: Vec) => w, ...p };
+}
+
+function expectVecClose(a: Vec, b: Vec, digits = 9) {
+  expect(a.length).toBe(b.length);
+  for (let i = 0; i < a.length; i++) expect(a[i]).toBeCloseTo(b[i]!, digits);
+}
+
+describe('a span', () => {
+  it('holds its tolerance in world units, however long the locus direction', () => {
+    const long = cand({ at: [0, 0], dirs: [[1e8, 0]] }, { span: [[0, 1]] });
+    const r = resolveSnap(problem([long], { delta0: [1e8 + 50, 1] }));
+    expect(r.members).toEqual([]);
+    expectVecClose(r.delta, [1e8 + 50, 1]);
+  });
+});
+
+describe('the pool', () => {
+  it('keeps poolSize ordinary candidates beside the required ones', () => {
+    const required = cand(vline(0), { required: true });
+    const ordinary = cand(hline(1));
+    const r = resolveSnap(problem([required, ordinary], { poolSize: 1 }));
+    expectVecClose(r.delta, [0, 1]);
+    expect(r.codim).toBe(2);
+  });
+});
+
+describe('a large pool', () => {
+  it('takes more candidates for one probe than a call can take arguments', () => {
+    const c = cand(point(1, 0));
+    const live = Array.from({ length: 500_000 }, (_, i) => ({ c, probe: [0, 0], within: c.locus, px: i }));
+    expect(pool(live, live.length)).toHaveLength(live.length);
+  });
+});
+
+describe('a fallback', () => {
+  it('never takes an axis a target in reach claims, though alone it pins more', () => {
+    const target = cand(vline(1));
+    const gridPoint = cand(point(2, 0), { tier: 'fallback', reachPx: Infinity });
+    const r = resolveSnap(problem([target, gridPoint]));
+    expectVecClose(r.delta, [1, 0]);
+    expect(r.members).toEqual([target]);
+  });
+});
+
+describe('a required candidate', () => {
+  it('stays a member when an ordinary one on it implies it', () => {
+    const required = cand(vline(0), { required: true });
+    const onIt = cand(point(0, 1));
+    const r = resolveSnap(problem([required, onIt]));
+    expectVecClose(r.delta, [0, 1]);
+    expect(r.codim).toBe(2);
+    expect(new Set(r.members)).toEqual(new Set([required, onIt]));
+  });
+
+  it('is a member when the input already lies on it', () => {
+    const onInput = cand(hline(0), { required: true });
+    const r = resolveSnap(problem([onInput], { input: hline(0), delta0: [3, 0] }));
+    expectVecClose(r.delta, [3, 0]);
+    expect(r.members).toEqual([onInput]);
+    expect(r.satisfied).toEqual([onInput]);
+  });
+});
+
+describe('satisfied', () => {
+  it('leaves out a candidate whose locus the search refused as malformed', () => {
+    const broken = cand({ at: [3, 0], dirs: [[NaN, 1]] });
+    const r = resolveSnap(problem([broken], { delta0: [3, 0] }));
+    expect(r.satisfied).toEqual([]);
+  });
+
+  it('measures an incidental target\'s reach on its own locus, not where the other targets alone land', () => {
+    const x = cand(vline(1));
+    const gridY = cand(hline(5), { tier: 'fallback', reachPx: Infinity });
+    const farY = cand(hline(5), { reachPx: 2 });
+    const r = resolveSnap(problem([x, gridY, farY]));
+    expectVecClose(r.delta, [1, 5]);
+    expect(r.satisfied).not.toContain(farY);
+    expect(r.satisfied).toContain(x);
+  });
+});

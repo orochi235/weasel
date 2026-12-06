@@ -156,3 +156,34 @@ describe('findPathSnaps over many paths', () => {
     expect(c.reads()).toBeLessThan(100);
   });
 });
+
+describe('the origin\'s own radius', () => {
+  it('keeps a perpendicular foot exactly one radius from the origin', () => {
+    const wall = createPathSnapIndex([pathFromD('M8 -10 L8 10')]);
+    const hit = findPathSnap(wall, { x: 8, y: 0 }, { radius: 8, origin: { x: 0, y: 0 }, kinds: ['perpendicular'] });
+    expect(hit).toMatchObject({ kind: 'perpendicular', x: 8, y: 0 });
+  });
+});
+
+describe('the nearest point under a scale', () => {
+  it('picks the point nearest on screen, not in world units, when the axes scale apart', () => {
+    const diagonal = createPathSnapIndex([pathFromD('M0 0 L10 10')]);
+    const hit = findPathSnap(diagonal, { x: 0, y: 10 }, { radius: 10, scale: { x: 10, y: 1 }, kinds: ['nearest'] });
+    expect(hit?.kind).toBe('nearest');
+    expect(hit!.distance).toBeLessThan(10);
+    // On screen the point at t sits (100t, 10t - 10) from the probe, shortest at t = 1 / 101.
+    expect(hit!.x).toBeCloseTo(10 / 101, 9);
+  });
+});
+
+describe('anchors as authored', () => {
+  it('offers a rounded corner\'s own anchor, and a lone move-to\'s point', () => {
+    const square = pathFromD('M0 0 L40 0 L40 40 L0 40 Z M100 100');
+    const rounded = { ...square, corners: [{ shape: 'round' as const, radius: 10 }, null, null, null] };
+    const index = createPathSnapIndex([rounded]);
+    const at = index.targets('anchor').map((t) => [t.x, t.y]);
+    expect(at).toContainEqual([0, 0]);
+    expect(at).toContainEqual([100, 100]);
+    expect(findPathSnap(index, { x: 1, y: 1 }, { radius: 3, kinds: ['anchor'] })).toMatchObject({ x: 0, y: 0 });
+  });
+});
