@@ -27,6 +27,7 @@ import {
   type RectPose,
 } from '@weasel-js/core';
 import type { ExportScene } from '@weasel-js/export';
+import { multiply, poseFrameInverseOf, poseFrameOf, transformPath, type Affine } from '@weasel-js/geom';
 import {
   svgLeafFromKit,
   svgNodesFromKit,
@@ -116,6 +117,23 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
     return { path: pathInPoseBox(path, at), pose: at };
   };
 
+  /** The frame the canvas draws `node`'s derived path through: its painted box turned by its own frame alone,
+   *  where the painted pose carries its containers' turns as well. */
+  const derivedFrameOf = (node: SceneNode): Affine | null => {
+    const world = pose(node);
+    if (poseFrameOf(world) === null) return null;
+    const own = effectivePose(scene, node) as RectPose;
+    return poseFrameOf({ ...world, rotation: own.rotation, transform: own.transform });
+  };
+
+  /** `path` as a painter is handed it: in its painted pose's frame, which its commands are drawn through. */
+  const painterPath = (node: SceneNode, path: Path): Path => {
+    const undo = poseFrameInverseOf(pose(node));
+    if (undo === null) return path;
+    const redo = derivedFrameOf(node);
+    return transformPath(path, redo === null ? undo : multiply(undo, redo));
+  };
+
   /** A derived path's parts, each painted as the derived-node painter paints it. */
   const derivedNodes = (node: SceneNode, path: Path, inherited: SvgKitInherited): SvgNode[] => {
     const parts = derivedPartsOf(path) ?? [{ path, fill: INHERIT, stroke: INHERIT }];
@@ -172,11 +190,15 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
       if (marks.effect && isPathEffect(node) && derives(node)) {
         return marks.effect(node, { kind: 'group', children: path ? derivedNodes(node, path, inherited) : [] });
       }
+      // A painter of the app's own claims a node ahead of the kit's derived painter, as on the canvas.
+      const painter = painterOf(painters, node, shapes);
+      if (painter) {
+        const derived = derives(node) ? { derivedPath: path && painterPath(node, path) } : undefined;
+        return svgFromPainter(painter as NodeShapeEntry, node, kit.pose, inherited, warn, derived);
+      }
       if (path) return one(derivedNodes(node, path, inherited));
       // Deriving nothing, the canvas paints nothing; an export that marks keeps the node so it reopens.
-      if (derives(node) && !walk.marks) return null;
-      const painter = painterOf(painters, node, shapes);
-      return painter ? svgFromPainter(painter as NodeShapeEntry, node, kit.pose, inherited, warn) : undefined;
+      return derives(node) && !walk.marks ? null : undefined;
     },
   });
 }

@@ -3,9 +3,9 @@
  * `svgNodesToKitDrafts`. Each leaf is written by `svgLeafFromKit`, or by the
  * painter of the app's own that draws it.
  */
-import { clipOutline, definesFrame, nodeShapesOf, type NodeClip, type Path, type Stroke, type NodeShapes } from '@weasel-js/core';
+import { clipOutline, definesFrame, nodeShapesOf, type NodeClip, type Path, type NodeShapes } from '@weasel-js/core';
 import { groupPaintFromKit, markInherits, NO_UP_PAINT, paintBelow, resolvedData, type SvgKitInherited } from './kitInherits';
-import { painterLeafFromKit, warnOncePerCall } from './painterLeaf';
+import { painterLeafFromKit, sayVertexColors, warnOncePerCall } from './painterLeaf';
 import type { SvgKitPose } from './kitPaint';
 import type { Matrix, SvgGroupNode, SvgNode } from './types';
 import { asBooleanLeaf, booleanGroupSvg, derivedPathIn } from './booleanGroup';
@@ -155,9 +155,7 @@ export function svgNodesFromKit<TId extends string>(
     const custom = isGroup ? null : leaf?.(id, node, up);
     const painted = isGroup || custom !== undefined ? undefined : painterLeafFromKit(node, up, warn, shapes);
     const data = isGroup || painted !== undefined || custom !== undefined ? null : resolvedData(own ?? {}, up);
-    if (data && ((data as { vertexColors?: unknown }).vertexColors || (data.stroke as Stroke | null | undefined)?.vertexColors)) {
-      warn('vertexColors', 'per-anchor vertex colors are not written; the path takes its fill and stroke paint');
-    }
+    sayVertexColors(warn, data as { vertexColors?: unknown; stroke?: unknown } | null);
     const drawn = isGroup ? null : painted !== undefined ? painted : markInherits(
       custom !== undefined ? custom : svgLeafFromKit(data!, node.pose), own ?? {}, carried ? up : NO_UP_PAINT,
     );
