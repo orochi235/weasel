@@ -132,15 +132,26 @@ export function cutInto(text: string, cuts: readonly number[]): string[] {
 export async function registerPropertyFont(): Promise<void> {
   _resetFontRegistryForTests();
   const font = propertyAtlas(FIXTURE_FONT);
-  const held = { fetch: globalThis.fetch, createImageBitmap: globalThis.createImageBitmap };
-  globalThis.fetch = vi.fn().mockImplementation((url: string) => (url.endsWith('.json')
+  const restoreFetch = stubGlobal('fetch', vi.fn().mockImplementation((url: string) => (url.endsWith('.json')
     ? Promise.resolve({ ok: true, json: () => Promise.resolve(font) })
-    : Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob(['PNG'])) }))) as typeof fetch;
-  globalThis.createImageBitmap = vi.fn().mockResolvedValue({ width: 512, height: 512, close: vi.fn() } as unknown as ImageBitmap);
+    : Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob(['PNG'])) }))));
+  const restoreBitmap = stubGlobal(
+    'createImageBitmap', vi.fn().mockResolvedValue({ width: 512, height: 512, close: vi.fn() } as unknown as ImageBitmap),
+  );
   try {
     await registerFont('inter', {}, '/fonts/inter/inter.json', '/fonts/inter/inter.png');
   } finally {
-    globalThis.fetch = held.fetch;
-    globalThis.createImageBitmap = held.createImageBitmap;
+    restoreFetch();
+    restoreBitmap();
   }
+}
+
+/** Set `globalThis[key]` to `value`, returning what puts it back as it was, absent included. */
+function stubGlobal(key: 'fetch' | 'createImageBitmap', value: unknown): () => void {
+  const held = Object.getOwnPropertyDescriptor(globalThis, key);
+  Object.defineProperty(globalThis, key, { value, writable: true, configurable: true, enumerable: true });
+  return () => {
+    if (held) Object.defineProperty(globalThis, key, held);
+    else delete (globalThis as Record<string, unknown>)[key];
+  };
 }
