@@ -23,6 +23,22 @@ describe('InlineRange marks', () => {
     expect(layers(container.querySelector('input')!)).toBe(1);
   });
 
+  test('and the fill run from the right in a range right-to-left by inheritance', () => {
+    const paint = (dir: 'ltr' | 'rtl') => {
+      const { container, unmount } = render(
+        <div dir={dir}><InlineRange aria-label="Width" value={25} marks={[0.25]} onChange={() => {}} /></div>,
+      );
+      const style = getComputedStyle(container.querySelector('input')!);
+      const out = { image: style.backgroundImage, at: style.backgroundPositionX.split(',')[0].trim() };
+      unmount();
+      return out;
+    };
+    const ltr = paint('ltr');
+    const rtl = paint('rtl');
+    expect(rtl.image).not.toBe(ltr.image);
+    expect(rtl.at).not.toBe(ltr.at);
+  });
+
   test('measure the fill over the content box, where the thumb travels', () => {
     const { container } = render(<InlineRange aria-label="Width" value={40} marks={[0.5]} onChange={() => {}} />);
     expect(getComputedStyle(container.querySelector('input')!).backgroundOrigin).toBe('content-box, content-box');

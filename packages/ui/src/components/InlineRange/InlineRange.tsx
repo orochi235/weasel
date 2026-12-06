@@ -23,10 +23,12 @@ export type InlineRangeProps = Omit<
 
 const MARK = 'linear-gradient(var(--wzl-border-strong), var(--wzl-border-strong))';
 
-/** Each mark centered where the thumb's center sits at it: `t/2 + f·(W − t)` of the content box. */
+/** Each mark centered where the thumb's center sits at it: `t/2 + f·(W − t)` of the content box, from the side the
+ *  range starts on in its direction. */
 function marksStyle(marks: readonly number[]): Record<string, string> {
   // A background position's percentage runs over (W − 1px), the mark's own width taken off.
-  const place = (f: number) => `calc(${f * 100}% + ${0.5 - f} * (var(--wzl-slider-thumb-size) - 1px)) 50%`;
+  const place = (f: number) =>
+    `var(--wzl-range-start, left) calc(${f * 100}% + ${0.5 - f} * (var(--wzl-slider-thumb-size) - 1px)) top 50%`;
   return {
     '--wzl-range-stop-marks': marks.map(() => MARK).join(', '),
     '--wzl-range-stop-at': marks.map(place).join(', '),

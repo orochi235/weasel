@@ -83,6 +83,12 @@
   filter: var(--wzl-disabled-filter);
 }
 
+/* A right-to-left range starts at the right, where its native thumb does at `min`; the fill and the marks read these. */
+.range:where(:dir(rtl)) {
+  --wzl-range-start: right;
+  --wzl-range-end: left;
+}
+
 /* `marks` draws in the box's background, behind the track and the thumb; the
    component sets one layer per mark, where each sits, and its size and origin. */
 .range.marks {
@@ -106,7 +112,7 @@
 .filled {
   flex: 1;
   --wzl-range-bg: linear-gradient(
-    to right,
+    to var(--wzl-range-end, right),
     var(--wzl-accent) 0 var(--slider-fill-at, 0%),
     var(--wzl-border-strong) var(--slider-fill-at, 0%) 100%
   );
