@@ -177,6 +177,17 @@ describe('watchRecovery', () => {
     expect((await server.ssrLoadModule('/data.ts')).data).toBe(1);
   });
 
+  it('leaves an edit under half a second old to the watcher on a request, and serves it once older', async () => {
+    const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], { 'part.ts': 'export const part = 0;\n' });
+    expect(await get('/part.ts')).toContain('part = 0');
+    writeFileSync(join(root, 'part.ts'), 'export const part = 1;\n');
+    expect(await get('/part.ts')).toContain('part = 0');
+    expect(warnings).toEqual([]);
+    await new Promise((done) => setTimeout(done, 600));
+    expect(await get('/part.ts')).toContain('part = 1');
+    expect(warnings).toHaveLength(1);
+  });
+
   it('keeps checking a served file it cannot read for now, rather than calling it deleted', async () => {
     const { root, get, warnings } = await start([watchRecovery({ quietMs: QUIET_MS })], { 'lib/part.ts': 'export const part = 0;\n' });
     expect(await get('/lib/part.ts')).toContain('part = 0');

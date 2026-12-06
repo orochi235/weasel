@@ -10,9 +10,9 @@ export interface WatchRecoveryOptions {
   /**
    * How long the watcher must have reported nothing before the served files are checked for changes it missed,
    * and how often they are checked while it stays quiet, in milliseconds. Default 2000. Past what one timer holds,
-   * `Infinity` among them, the files are checked only as they are served. A change a check finds is pushed once it
-   * has gone unreported for half a second, so the watcher's own event is not replayed twice. Throws a `RangeError` for a value that
-   * is not above 0.
+   * `Infinity` among them, the files are checked only as they are served. A change a request or a check finds is
+   * replayed once it has gone unreported for half a second, so the watcher's own event is not replayed twice. Throws a
+   * `RangeError` for a value that is not above 0.
    */
   quietMs?: number;
 }
@@ -69,9 +69,11 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
     for (const [file, event] of served.sweep(now)) recover(file, event, 'pushing it to the page');
   };
 
+  /** Replays what a request finds missed; a change younger than the watcher's latency is left to the watcher. */
   const check = (file: string) => {
     const missed = served.missed(file);
-    if (missed) recover(file, missed.event, 'serving the new text');
+    if (!missed || (missed.event === 'change' && Date.now() - missed.mtime < WATCH_LATENCY_MS)) return;
+    recover(file, missed.event, 'serving the new text');
   };
 
   for (const event of ['add', 'change', 'unlink'] as const) {
