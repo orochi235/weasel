@@ -106,3 +106,17 @@ describe('animator.stagger over targets', () => {
       .toThrow(/`\.tween` needs a `target`, items that are targets, or an `onTick`/);
   });
 });
+
+describe('animator.stagger over targets: the onTick form', () => {
+  it('is not offered, since each item is moved and its values are the item\'s', () => {
+    const { animator } = mountAnimator();
+    const { held, targets } = values(0, 0);
+    const pick = (a: string, b: string, t: number): string => (t < 1 ? a : b);
+    const builder = animator.stagger(targets, 0);
+    // @ts-expect-error string values do not fit numeric target items
+    expect(() => builder.tween({ from: 'a', to: 'b', ms: 10, interpolate: pick, onTick: (v: string) => { void v; } })).toThrow();
+    // @ts-expect-error object values do not fit numeric target items
+    expect(() => builder.spring({ from: { x: 0 }, to: { x: 1 }, onTick: () => {} })).toThrow();
+    expect(held).toEqual([0, 0]);
+  });
+});

@@ -31,7 +31,8 @@ export type StaggerPerItem<T, TItem> = T | ((item: TItem, index: number) => T);
  *  `from`, `to` and `ms` may each vary by item. `cancelKey` and `label` belong
  *  to the stagger as a whole, as in {@link StaggerOptions}. */
 export interface StaggerTweenOptions<T, TItem> extends StaggerOptions {
-  /** Absent: this form hands values to `onTick`. {@link StaggerTargetTweenOptions} moves targets. */
+  /** Absent: this form hands values to `onTick`. It is not offered where the items are targets,
+   *  which are moved regardless; {@link StaggerTargetTweenOptions} moves targets. */
   target?: undefined;
   from: StaggerPerItem<T, TItem>;
   to: StaggerPerItem<T, TItem>;
@@ -47,7 +48,8 @@ export interface StaggerTweenOptions<T, TItem> extends StaggerOptions {
  *  `from`, `to` and `velocity` may each vary by item. */
 export interface StaggerSpringOptions<T, TItem> extends StaggerOptions,
   Pick<SpringOptions<T>, 'preset' | 'stiffness' | 'damping' | 'mass' | 'interpolate' | 'restThreshold'> {
-  /** Absent: this form hands values to `onTick`. {@link StaggerTargetSpringOptions} moves targets. */
+  /** Absent: this form hands values to `onTick`. It is not offered where the items are targets,
+   *  which are moved regardless; {@link StaggerTargetSpringOptions} moves targets. */
   target?: undefined;
   from: StaggerPerItem<T, TItem>;
   to: StaggerPerItem<T, TItem>;
@@ -92,6 +94,13 @@ export type StaggerItemTweenOptions<TItem> = TItem extends Target<infer T> ? Sta
 /** `.spring`'s options where the items are targets, as {@link StaggerItemTweenOptions}. */
 export type StaggerItemSpringOptions<TItem> = TItem extends Target<infer T> ? StaggerTargetSpringOptions<T, TItem> : never;
 
+/** The members of `TItem` that are targets: `never` where none is. */
+type TargetsIn<TItem> = TItem extends Target<infer T> ? Target<T> : never;
+
+/** `O` where no item can be a target, else `never`: a target item is moved by its animation, so
+ *  the `onTick` forms that type their values apart from the items' do not apply. */
+export type OffTargets<TItem, O> = [TargetsIn<TItem>] extends [never] ? O : never;
+
 /** Narrows a builder method's target options to the call that names its `target`. */
 export type Naming = { target: NonNullable<unknown> };
 
@@ -102,7 +111,7 @@ export type Naming = { target: NonNullable<unknown> };
  * `.tween` and `.spring` each take three shapes of options. Where the items are targets, each
  * item's animation moves the item: `animator.stagger(targets, 80).spring({ to: (t) => ... })`.
  * With a `target`, it moves the target that names for the item. With neither, it hands its
- * values to `onTick`.
+ * values to `onTick`; that form is not offered where the items are targets.
  */
 export interface StaggerBuilder<TItem> {
   /** Run an arbitrary per-item factory. */
@@ -110,9 +119,9 @@ export interface StaggerBuilder<TItem> {
   /** Per-item `animator.tween` with per-item-varying options. */
   tween(opts: StaggerItemTweenOptions<TItem>): AnimationHandle;
   tween<T>(opts: StaggerTargetTweenOptions<T, TItem> & Naming): AnimationHandle;
-  tween<T>(opts: StaggerTweenOptions<T, TItem>): AnimationHandle;
+  tween<T>(opts: OffTargets<TItem, StaggerTweenOptions<T, TItem>>): AnimationHandle;
   /** Per-item `animator.spring` with per-item-varying options. */
   spring(opts: StaggerItemSpringOptions<TItem>): AnimationHandle;
   spring<T>(opts: StaggerTargetSpringOptions<T, TItem> & Naming): AnimationHandle;
-  spring<T>(opts: StaggerSpringOptions<T, TItem>): AnimationHandle;
+  spring<T>(opts: OffTargets<TItem, StaggerSpringOptions<T, TItem>>): AnimationHandle;
 }
