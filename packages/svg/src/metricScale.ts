@@ -6,7 +6,7 @@
  *
  * A `{ px }` length is pinned to the screen and never scaled.
  */
-import type { MarkerRef, ScreenLength } from '@weasel-js/core';
+import type { MarkerRef, ScreenLength, Stroke } from '@weasel-js/core';
 import type { StyledRun, TextStyle } from '@weasel-js/text';
 import { scaledDash, scaleVertexWidth, type VertexWidth } from '@weasel-js/core';
 import { resolveTextStyle } from '@weasel-js/text';
@@ -24,6 +24,19 @@ interface StrokeMetrics {
   markerStart?: MarkerRef;
   markerMid?: MarkerRef;
   markerEnd?: MarkerRef;
+  trim?: Stroke['trim'];
+}
+
+type TrimEdge = NonNullable<Stroke['trim']>['start'];
+
+/** `trim` with each edge stated as a length scaled; a fraction, an anchor or a subpath follows the path by itself. */
+function scaledTrim(trim: NonNullable<Stroke['trim']>, scale: number): NonNullable<Stroke['trim']> {
+  const edge = (at: TrimEdge): TrimEdge => (typeof at === 'object' && 'length' in at ? { length: at.length * scale } : at);
+  return {
+    ...trim,
+    ...(trim.start !== undefined ? { start: edge(trim.start) } : {}),
+    ...(trim.end !== undefined ? { end: edge(trim.end) } : {}),
+  };
 }
 
 /** The heads whose size is a world length, scaled; an unsized head follows the width by itself. */
@@ -38,11 +51,12 @@ function scaledHeads(stroke: StrokeMetrics, scale: number): Pick<StrokeMetrics, 
 
 export function scaleStroke<T extends StrokeMetrics>(stroke: T, scale: number): T {
   // A screen-pinned width takes its dashes with it.
-  const { width, vertexWidths } = stroke;
+  const { width, vertexWidths, trim } = stroke;
   if (scale === 1) return stroke;
-  // Per-vertex widths and sized heads are world units on any stroke, a `{ px }` one included.
+  // Per-vertex widths, sized heads, and trim lengths are world units on any stroke, a `{ px }` one included.
   const scaledVertices = {
     ...(vertexWidths ? { vertexWidths: vertexWidths.map((n) => scaleVertexWidth(n, scale)) } : {}),
+    ...(trim ? { trim: scaledTrim(trim, scale) } : {}),
     ...scaledHeads(stroke, scale),
   };
   if (typeof width === 'object') return carryUserScale(stroke, { ...stroke, ...scaledVertices }, scale);
