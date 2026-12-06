@@ -1,0 +1,29 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PLOT_THEME } from '../theme';
+import { compileGantt } from './compile';
+import type { GanttData, GanttTask } from './types';
+
+const measure = (text: string) => ({ width: text.length * 7, height: 14 });
+const at = (date: string) => Date.parse(`${date}T00:00:00Z`);
+const day = (name: string, date: string, days = 1, tags?: GanttTask['tags']): GanttTask => ({
+  name, start: { kind: 'date', date }, end: { kind: 'duration', amount: days, unit: 'd' }, ...(tags ? { tags } : {}),
+});
+const chart = (tasks: GanttTask[], extra: Partial<GanttData> = {}): GanttData => ({
+  kind: 'gantt', dateFormat: 'YYYY-MM-DD', sections: [{ tasks }], ...extra,
+});
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(at('2026-01-07'));
+});
+afterEach(() => vi.useRealTimers());
+
+describe('compileGantt at scale', () => {
+  it('compiles a schedule of 250,000 tasks, past what one call takes as arguments', () => {
+    const tasks: GanttTask[] = Array.from({ length: 250_000 }, (_, i) => ({
+      name: `t${i}`, start: i === 0 ? { kind: 'date', date: '2026-01-05' } : { kind: 'previous' }, end: { kind: 'duration', amount: 1, unit: 'd' },
+    }));
+    const { marks } = compileGantt(chart(tasks), { width: 800, height: 400 }, PLOT_THEME, measure);
+    expect(marks.filter((m) => m.key.startsWith('task:')).length).toBe(500_000);
+  });
+});

@@ -91,14 +91,15 @@ export function compileGantt(
       }));
     }
   });
-  marks.push(...axisMarks({ ...axis, key: 'axis:time', scale: time, at: bottom, gridTo: top }));
+  // Appended one at a time: a spread into `push` overflows the stack past some hundred thousand marks.
+  for (const m of axisMarks({ ...axis, key: 'axis:time', scale: time, at: bottom, gridTo: top })) marks.push(m);
   const today = Date.now();
   const [d0, d1] = schedule.domain;
   if (data.todayMarker?.trim() !== 'off' && today >= d0 && today <= d1) {
     const x = time.position(today);
     marks.push(ruleMark({ key: 'today', from: { x, y: top }, to: { x, y: bottom }, ...todayStroke(data.todayMarker, theme) }));
   }
-  marks.push(...taskMarks(data, layout, rowHeight, theme, measure));
+  for (const m of taskMarks(data, layout, rowHeight, theme, measure)) marks.push(m);
   return { marks, layout };
 }
 
