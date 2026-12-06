@@ -309,6 +309,24 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     expect(thing.props.get('label')).toEqual({ description: 'The text.' });
   });
 
+  it('reads an indexed-access props type from the member its key names, not the container', () => {
+    const panel = object(321, [prop(322, 'title', "The panel's title.")]);
+    const settings: TdReflection = {
+      id: 320,
+      name: 'Settings',
+      variant: 'declaration',
+      kind: 256,
+      sources,
+      children: [prop(323, 'title', "The app's title."), { ...prop(324, 'panel', 'The panel.'), type: panel }],
+    };
+    const props: TdType = { type: 'indexedAccess', objectType: to(320, 'Settings'), indexType: lit('panel') };
+    const thing = readTypedoc(project(settings, fn(300, props)), 0).component('Thing', FILE)!;
+    expect([...thing.props.keys()]).toEqual(['title']);
+    expect(thing.props.get('title')).toEqual({ description: "The panel's title." });
+    const unknown: TdType = { type: 'indexedAccess', objectType: to(320, 'Settings'), indexType: { type: 'intrinsic', name: 'string' } };
+    expect(readTypedoc(project(settings, fn(300, unknown)), 0).component('Thing', FILE)!.props.size).toBe(0);
+  });
+
   const handle: TdReflection = {
     id: 400,
     name: 'ThingHandle',

@@ -27,7 +27,7 @@ export function collect(index: TdIndex, type: TdType | undefined, props: Map<str
   if (type.type === 'intersection' || type.type === 'union') {
     for (const part of type.types ?? []) collect(index, part, props, handle, seen);
   } else if (type.type === 'indexedAccess') {
-    collect(index, type.objectType, props, handle, seen);
+    for (const part of indexedParts(index, type, seen)) collect(index, part, props, handle, seen);
   } else if (type.type === 'mapped') {
     collect(index, type.templateType, props, handle, seen);
   } else if (type.type === 'reflection') {
@@ -121,4 +121,24 @@ function namesOf(index: TdIndex, type: TdType | undefined): Set<string> | undefi
   if (!declared) return undefined;
   if (declared.kind === Kind.TypeAlias) return namesOf(index, declared.type);
   return declared.kind === Kind.Interface || declared.kind === Kind.Class ? new Set((declared.children ?? []).map((child) => child.name)) : undefined;
+}
+
+/** A project type alias followed to the type it names, as far as one goes. */
+function aliased(index: TdIndex, type: TdType | undefined, depth = 0): TdType | undefined {
+  const declared = type && depth < 16 ? inProject(index, type) : undefined;
+  return declared?.kind === Kind.TypeAlias ? aliased(index, declared.type, depth + 1) : type;
+}
+
+/**
+ * The types an indexed access names: a mapped type's own, whatever key indexes it, and otherwise the types of the
+ * members its keys name; none where its keys are unknown.
+ */
+function indexedParts(index: TdIndex, type: TdType, seen: Set<number>): TdType[] {
+  const object = aliased(index, type.objectType);
+  if (object?.type === 'mapped') return [object];
+  const keys = type.indexType && keysOf(index, type.indexType);
+  if (!object || !keys) return [];
+  const members = new Map<string, TdReflection>();
+  collect(index, object, members, [], new Set(seen));
+  return [...keys].flatMap((key) => members.get(key)?.type ?? []);
 }
