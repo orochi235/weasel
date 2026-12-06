@@ -88,24 +88,36 @@ function targetOf(scene: AnyScene, node: SceneNode<unknown, string, unknown>, sc
   return found ? { ...found, stroke, fallback: resolveScreenLength(stroke.width ?? 1, scale) } : null;
 }
 
-/** The topmost stroke, and its edge nearest `(x, y)`, that `accept` takes.
- *  `scale` resolves a `{ px }` width. */
-function edgeAt(
-  scene: AnyScene, x: number, y: number, scale: number, accept: (edge: StrokeEdgeHit) => boolean,
-): { target: GirthTarget; edge: StrokeEdgeHit } | null {
+/** The scene's strokes the Girth tool can edit, topmost first. `scale` resolves a `{ px }` width. */
+function* targetsTopDown(scene: AnyScene, scale: number): Generator<GirthTarget> {
   const nodes = scene.renderOrderNodes();
   for (let i = nodes.length - 1; i >= 0; i--) {
     const target = targetOf(scene, nodes[i], scale);
-    if (!target) continue;
+    if (target) yield target;
+  }
+}
+
+/** The topmost stroke, and its edge nearest `(x, y)`, that `accept` takes. */
+function edgeAt(
+  scene: AnyScene, x: number, y: number, scale: number, accept: (edge: StrokeEdgeHit) => boolean,
+): { target: GirthTarget; edge: StrokeEdgeHit } | null {
+  for (const target of targetsTopDown(scene, scale)) {
     const edge = nearestStrokeEdge(target.path, target.stroke, x, y, { scale });
     if (edge && accept(edge)) return { target, edge };
   }
   return null;
 }
 
-/** The topmost stroke whose ink is within `reach` of `(x, y)` on screen. */
-export function widthTargetAt(scene: AnyScene, x: number, y: number, scale: number, reach: GirthReach): GirthTarget | null {
-  return edgeAt(scene, x, y, scale, (edge) => edge.gap <= 0 || gapWithin(edge, edge.gap, reach))?.target ?? null;
+/** The topmost stroke with a set width point whose line across it passes within `reach` of `(x, y)` on
+ *  screen, and that point's index: a stroke above it with none there does not hide it. */
+export function setWidthPointAt(
+  scene: AnyScene, x: number, y: number, scale: number, reach: GirthReach,
+): { target: GirthTarget; index: number } | null {
+  for (const target of targetsTopDown(scene, scale)) {
+    const index = widthPointNear(target, x, y, reach);
+    if (index >= 0) return { target, index };
+  }
+  return null;
 }
 
 /** The topmost stroke edge within `reach` of `(x, y)` on screen, and the width point a

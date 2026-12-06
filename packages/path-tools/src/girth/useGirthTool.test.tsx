@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { extractPolylines } from '@weasel-js/geom/tessellate';
-import { countPathAnchors, PathBuilder, pathDistanceToPoint, type Path } from '@weasel-js/geom';
+import { countPathAnchors, PathBuilder, pathDistanceToPoint, polylineFromPoints, type Path } from '@weasel-js/geom';
 import type { OngoingHandle } from '@weasel-js/routing';
 import { defaultPaintBounds, resolveEditablePathOf } from '@weasel-js/core';
 import { useGirthTool } from './useGirthTool';
@@ -152,6 +152,15 @@ describe('useGirthTool', () => {
     t.altClick(0, 0);
     expect(t.widths()).toEqual([NaN, { left: 1, right: 3 }]);
     t.altClick(100, 0);
+    expect(t.widths()).toBeUndefined();
+  });
+
+  it('clears a width point under a stroke drawn over it that has none there', () => {
+    const t = setup(LINE, { paint: { color: '#000' }, width: 4, vertexWidths: [NaN, 8] });
+    // A diagonal stroke on top, crossing the width point at (100, 0).
+    const path = polylineFromPoints([{ x: 50, y: -50 }, { x: 150, y: 50 }]);
+    t.scene.add({ kind: 'mark', layer: 'main', pose: { x: 50, y: -50, width: 100, height: 100 }, data: { path, stroke: { paint: { color: '#000' }, width: 4 } } });
+    t.altClick(100, 3);
     expect(t.widths()).toBeUndefined();
   });
 

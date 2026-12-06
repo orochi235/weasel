@@ -6,8 +6,8 @@ import { meanScale, pathToAnchors, type PolygonPath, type Point } from '@weasel-
 import type { VertexWidth } from '@weasel-js/paint';
 import { commitOps, reshapeTo, type AnyScene } from '@weasel-js/core';
 import {
-  anchorNormals, draggedWidth, gripAt, isWidthSet, movedSide, storedWith, widthEdgeAt, widthPointNear, widthsOf,
-  widthTargetAt, type GirthGrip, type GirthTarget,
+  anchorNormals, draggedWidth, gripAt, movedSide, setWidthPointAt, storedWith, widthEdgeAt, widthsOf,
+  type GirthGrip, type GirthTarget,
 } from './widthEdit';
 
 /** What the Girth tool's overlay shows, in world space: the anchors of the
@@ -135,11 +135,10 @@ function planClear(
   const press = params?.press;
   const at = found(deps, env);
   if (!at || !press) return null;
-  const target = widthTargetAt(at.scene, press.x, press.y, at.scale, at.reach);
-  if (!target) return null;
-  const index = widthPointNear(target, press.x, press.y, at.reach);
-  const widths = widthsOf(target, pathToAnchors(target.path).anchors.flat().length);
-  return index >= 0 && isWidthSet(widths[index]) ? { target, widths, index } : null;
+  const hit = setWidthPointAt(at.scene, press.x, press.y, at.scale, at.reach);
+  if (!hit) return null;
+  const { target, index } = hit;
+  return { target, widths: widthsOf(target, pathToAnchors(target.path).anchors.flat().length), index };
 }
 
 function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
