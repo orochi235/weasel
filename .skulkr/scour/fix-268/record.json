@@ -1,0 +1,250 @@
+{
+ "run": 268,
+ "area": "svg.properties",
+ "commit": "7fcd677f410766ce075d276b15f1a5fd315a96af",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T14:23:53.200Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7fcd677f410766ce075d276b15f1a5fd315a96af",
+   "defects": [
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/properties.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/properties.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/properties.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/properties.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/properties.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/properties.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/properties.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readClips.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readClips.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readClips.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readGradients.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readGradients.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readImage.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readImage.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/placeBox.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/color.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed dad49e82c2 (guided)",
+     "sha": "dad49e82c2"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed aa3ee0d29c (guided)",
+     "sha": "aa3ee0d29c"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 617369b689 (guided)",
+     "sha": "617369b689"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 235dfc2279 (guided)",
+     "sha": "235dfc2279"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed a78ae15b4e (guided)",
+     "sha": "a78ae15b4e"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 529abe3ba3 (guided)",
+     "sha": "529abe3ba3"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 85ee9b4607 (guided)",
+     "sha": "85ee9b4607"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed bdb8f1a90b (guided)",
+     "sha": "bdb8f1a90b"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed dd34f9e6fb (guided)",
+     "sha": "dd34f9e6fb"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 7b57dc7f3b (guided)",
+     "sha": "7b57dc7f3b"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 65ddd95faf (guided)",
+     "sha": "65ddd95faf"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 1383cff34a (guided)",
+     "sha": "1383cff34a"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 660ffa9da1 (guided)",
+     "sha": "660ffa9da1"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 271537ea44 (guided)",
+     "sha": "271537ea44"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 3ab9bc1cb9 (guided)",
+     "sha": "3ab9bc1cb9"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 3672a7c8b1 (guided)",
+     "sha": "3672a7c8b1"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour268-svg.properties-b1",
+   "verify": {
+    "ok": true,
+    "files": 35,
+    "testFiles": {
+     "failed": 0,
+     "passed": 718,
+     "total": 718
+    },
+    "gui": true,
+    "tip": "036eadc222ea71e0cd6918cdf6dab61528252201"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 45.589666666666666,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-06T15:08:02.327Z",
+ "relanded": "2026-12-06T15:09:42.308Z"
+}
