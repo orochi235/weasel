@@ -3,6 +3,7 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Track } from '@weasel-js/animator';
 import { Timeline } from '@weasel-js/ui/components/Timeline';
+import { Graph } from './Timeline.stories';
 
 afterEach(cleanup);
 
@@ -109,4 +110,13 @@ test('a key at the end of the window draws whole, focus ring included, inside th
   const lanes = key.closest('[data-lane-key]')!.parentElement!;
   const scrollportRight = lanes.getBoundingClientRect().left + lanes.clientLeft + lanes.clientWidth;
   expect(key.getBoundingClientRect().right + ring).toBeLessThanOrEqual(scrollportRight);
+});
+
+test("the Graph story's timeline fits its fixed-height frame and scrolls its lanes", () => {
+  const { getByTestId } = render(<>{Graph.render!(Graph.args!, {} as never)}</>);
+  const root = getByTestId('timeline-root');
+  const frame = root.parentElement!.getBoundingClientRect();
+  expect(root.getBoundingClientRect().bottom).toBeLessThanOrEqual(frame.bottom + 0.5);
+  const lanes = root.querySelector('[data-lane-key]')!.parentElement!;
+  expect(lanes.scrollHeight).toBeGreaterThan(lanes.clientHeight);
 });

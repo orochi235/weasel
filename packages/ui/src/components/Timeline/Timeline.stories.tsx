@@ -17,8 +17,8 @@ function Harness({ args, initial }: { args: TimelineProps; initial: Track[] }): 
   const [tracks, setTracks] = useState(initial);
   const [playhead, setPlayhead] = useState(args.playhead);
   return (
-    // Fixed height is load-bearing: <Timeline> is a flex column with a
-    // scrolling `.lanes`, so a container with no height renders as a strip.
+    // A fixed-height flex column is load-bearing: <Timeline> shrinks into it
+    // and scrolls `.lanes`, where a plain block would let it overflow.
     <div className={st.frame}>
       <Timeline
         {...args}
