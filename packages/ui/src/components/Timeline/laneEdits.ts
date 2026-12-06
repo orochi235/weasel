@@ -28,10 +28,8 @@ export function bindLaneEdits(tracks: readonly Track[], now: () => readonly Trac
     if (!path || !track) return undefined;
     return { tracks: graftTrack(list, track, path), selection: { trackPath: path, keyIndex } };
   };
-  // A key on the time it began from stays where it was among keys sharing that time, which `moveKey` would re-sort.
   const unmoved = (keyIndex: number, toMs: number): boolean => keyTime(tracks, { trackPath, keyIndex }) === Math.max(0, toMs);
   const moved = (keyIndex: number, toMs: number): KeyEdit | undefined => {
-    if (unmoved(keyIndex, toMs)) return landed(tracks, keyIndex);
     const r = moveKey(tracks, { trackPath, keyIndex }, toMs);
     return landed(r.tracks, r.selection!.keyIndex);
   };

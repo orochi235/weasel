@@ -53,6 +53,20 @@ describe('moveKey', () => {
     expect((r.tracks[0] as { events: { t: number }[] }).events[0].t).toBe(40);
   });
 
+  it('keeps a key moved onto its own time where it was among keys sharing that time', () => {
+    const tie = { kind: 'sampled', label: 'x', keys: [{ t: 100, value: 1 }, { t: 100, value: 2 }] } as Track;
+    const r = moveKey([tie], { trackPath: [0], keyIndex: 0 }, 100);
+    expect((r.tracks[0] as SampledTrack<number>).keys.map((k) => k.value)).toEqual([1, 2]);
+    expect(r.selection).toEqual({ trackPath: [0], keyIndex: 0 });
+  });
+
+  it('keeps an event moved onto its own time where it was among events sharing that time', () => {
+    const fire = [() => {}, () => {}];
+    const ev = { kind: 'event', events: [{ t: 10, fire: fire[0] }, { t: 10, fire: fire[1] }] } as unknown as Track;
+    const r = moveKey([ev], { trackPath: [0], keyIndex: 0 }, 10);
+    expect((r.tracks[0] as { events: { fire: unknown }[] }).events.map((e) => e.fire)).toEqual(fire);
+  });
+
   it('leaves a nested timeline row alone', () => {
     const n = { kind: 'timeline', at: 0, timeline: { tracks: [] } } as unknown as Track;
     const r = moveKey([n], { trackPath: [0], keyIndex: 0 }, 40);
