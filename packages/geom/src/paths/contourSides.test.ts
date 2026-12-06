@@ -18,3 +18,12 @@ describe('outsideSide', () => {
     expect(outsideSide([square(100), [cusp]], 1)).toBeNull();
   });
 });
+
+describe('outsideSide beside a nearby boundary', () => {
+  it('finds the outside of a hole thinner than its first probe', () => {
+    const outer = [lineSegment(0, 0, 2000, 0), lineSegment(2000, 0, 2000, 100), lineSegment(2000, 100, 0, 100), lineSegment(0, 100, 0, 0)];
+    const hole = [lineSegment(10, 10, 10, 10.05), lineSegment(10, 10.05, 1010, 10.05), lineSegment(1010, 10.05, 1010, 10), lineSegment(1010, 10, 10, 10)];
+    // Its longest edge runs +x along y = 10.05, so the unfilled hole lies to its right ([ty, -tx], toward y = 10).
+    expect(outsideSide([outer, hole], 1)).toBe(1);
+  });
+});
