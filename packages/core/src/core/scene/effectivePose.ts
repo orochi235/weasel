@@ -16,6 +16,7 @@ import { isDocument } from './documentOf';
 import { nodeAsShown, shownLookup } from './nodeAsShown';
 import { dropPoseKeyedMemoSlots, nodeMemo } from './nodeMemo';
 import type { Path } from '@weasel-js/geom';
+import { createPart } from '@weasel-js/registry';
 import type { DerivedDep, DerivePathFn, DerivePoseFn, Node, NodeId, PoseOverrides } from './types';
 
 /**
@@ -72,7 +73,7 @@ interface PoseMemo<TPose> extends DepRecord<TPose> {
  *  two scenes may each hold a node of one id. A dependency graph is meant to be
  *  acyclic and `dependsOn` is unvalidated, so a cycle resolves to the authored
  *  pose at whichever node closes it rather than overflowing the stack. */
-const resolving = new WeakMap<object, Set<NodeId>>();
+const resolvingIn = createPart((_scope: object) => new Set<NodeId>());
 
 /** Bumped each time the guard above fires. A derivation that closed a cycle
  *  answered from a fallback rather than from its dependencies, so its value is
@@ -110,11 +111,7 @@ function derivedPoseIn<TPose>(
   if (derive === undefined) return null;
   const ids = dependencyIdsOf(node, source.childrenOf);
   if (ids.length === 0) return null;
-  let onStack = resolving.get(source);
-  if (onStack === undefined) {
-    onStack = new Set();
-    resolving.set(source, onStack);
-  }
+  const onStack = resolvingIn(source);
   if (onStack.has(node.id)) {
     cycleHits++;
     return null;

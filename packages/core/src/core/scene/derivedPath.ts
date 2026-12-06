@@ -12,6 +12,7 @@
  * `depMemo.ts` says what else of a dependency the pull covers.
  */
 import type { Path } from '@weasel-js/geom';
+import { createPart } from '@weasel-js/registry';
 import { dependencyIdsOf } from './dependents';
 import { dropPoseKeyedMemoSlots, nodeMemo, type NodeMemoScope } from './nodeMemo';
 import { deriveRecorded, emptyDepRecord, sameDeps, type DepRecord } from './depMemo';
@@ -38,7 +39,7 @@ interface PathMemo<TPose> extends DepRecord<TPose> {
 /** Ids whose path is on the stack, by the scene they are in: two scenes may
  *  each hold a node of one id. `dependsOn` is unvalidated, so a cycle resolves
  *  to `null` at whichever node closes it rather than overflowing the stack. */
-const resolving = new WeakMap<object, Set<NodeId>>();
+const resolvingIn = createPart((_scope: object) => new Set<NodeId>());
 /** The scope of a caller that names none. */
 const UNSCOPED = {};
 
@@ -70,11 +71,7 @@ export function resolveDerivedPath<TPose>(
   if (derivePath === undefined) return null;
   const ids = dependencyIdsOf(node, childrenOf);
   if (ids.length === 0) return null;
-  let onStack = resolving.get(scope);
-  if (onStack === undefined) {
-    onStack = new Set();
-    resolving.set(scope, onStack);
-  }
+  const onStack = resolvingIn(scope);
   if (onStack.has(node.id)) {
     cycleHits++;
     return null;
