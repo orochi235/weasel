@@ -52,6 +52,9 @@ describe('recordingIO', () => {
     await expect(read({ ...sample, events: [{ type: 'keydown', key: 'a' }] })).rejects.toThrow('not a input recording');
     const kept = { ...sample, scene: { version: 2, scene: { nodes: [] }, view: { x: 0, y: 0, zoom: 1 } } };
     expect(await read(kept)).toEqual(kept);
+    const tooled = { ...sample, scene: { ...kept.scene, tool: 'rect' } };
+    expect(await read(tooled)).toEqual(tooled);
+    await expect(read({ ...sample, scene: { ...kept.scene, tool: 3 } })).rejects.toThrow('not a input recording');
   });
 
   it('deserializeRecording refuses an event whose fields replay would misread, saying which', async () => {

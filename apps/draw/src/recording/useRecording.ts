@@ -23,6 +23,8 @@ export function useRecording(target: RecordingTarget): SurfaceContribution {
       scene: { toJSON: () => live.current.scene.toJSON(), loadState: (json, opts) => live.current.scene.loadState(json, opts) },
       view: () => live.current.view(),
       setView: (view) => live.current.setView(view),
+      tool: () => live.current.tool(),
+      setTool: (id) => live.current.setTool(id),
     }),
     profile: () => drawPrefs().get('recording.profile'),
     save: downloadBlob,

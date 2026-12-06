@@ -65,6 +65,8 @@ export interface WorkspaceProps {
   recenter: () => void;
   backgroundColor: string;
   onToolsCreated: (tools: ToolsApi) => void;
+  /** The tools `onToolsCreated` handed over, or null before then. */
+  tools: ToolsApi | null;
   /** What the eyedropper samples: the layers the loupe re-renders, so both read the same picture. */
   sampleLayers: readonly RenderLayer<unknown>[];
   onCanvas: (api: SceneCanvasApi | null) => void;
@@ -116,6 +118,7 @@ export function Workspace(props: WorkspaceProps): ReactElement {
     symmetry,
     view,
     setView: onViewChange,
+    tools: props.tools,
     openPalette: props.openPalette,
   });
   const pathToolsTools = usePathToolsTools();

@@ -3,7 +3,11 @@ import { renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { asNodeId, createScene, isPageStructure, pagesOf, pathFromD } from '@weasel-js/core';
 import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from '../drawDocument';
-import { baselineOf } from './baseline';
+import { baselineOf, type RecordingTarget } from './baseline';
+
+/** A target with no tools unless `over` gives some. */
+const target = (over: Pick<RecordingTarget, 'scene' | 'view' | 'setView'> & Partial<RecordingTarget>): RecordingTarget =>
+  ({ tool: () => null, setTool: () => false, ...over });
 
 const newScene = () =>
   createScene<WeaselDrawData, WeaselDrawLayer, WeaselDrawPose>({ systemLayers: [{ id: 'default' }] });
@@ -17,7 +21,7 @@ describe('a recording baseline', () => {
       pose: { x: 0, y: 0, width: 10, height: 10 }, data: { path },
     });
     const view = { x: 7, y: 8, scale: { x: 2, y: 2 } };
-    const snapshot = baselineOf({ scene: recorded, view: () => view, setView: vi.fn() }).snapshot()!;
+    const snapshot = baselineOf(target({ scene: recorded, view: () => view, setView: vi.fn() })).snapshot()!;
     const fromFile = JSON.parse(JSON.stringify(snapshot)) as typeof snapshot;
 
     const replayed = newScene();
@@ -26,7 +30,7 @@ describe('a recording baseline', () => {
       pose: { x: 0, y: 0, width: 1, height: 1 }, data: {},
     });
     const setView = vi.fn();
-    baselineOf({ scene: replayed, view: () => view, setView }).restore(fromFile);
+    baselineOf(target({ scene: replayed, view: () => view, setView })).restore(fromFile);
 
     expect(replayed.get(asNodeId('stale'))).toBeUndefined();
     expect(replayed.get(asNodeId('tri'))!.data.path).toEqual(path);
@@ -40,7 +44,7 @@ describe('a recording baseline', () => {
       version: 2, systemLayers: [{ id: 'default' }],
       nodes: [{ id: 'g', kind: 'group', layer: 'default', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {}, layoutKey: 'gone' }],
     };
-    baselineOf({ scene: replayed, view: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), setView: vi.fn() })
+    baselineOf(target({ scene: replayed, view: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), setView: vi.fn() }))
       .restore({ version: 2, scene, view: { x: 0, y: 0, scale: { x: 1, y: 1 } } } as never);
     expect(replayed.get(asNodeId('g'))).toBeDefined();
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/"g".*layout.*"gone"/));
@@ -55,7 +59,7 @@ describe('a recording baseline', () => {
       doc: { 'core:pages': { pages: [{ id: 'p1', width: 816, height: 1056 }, { id: 'p2', width: 816, height: 1056 }] } },
     };
     const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
-    baselineOf({ scene: replayed, view: () => view, setView: vi.fn() }).restore({ version: 2, scene, view } as never);
+    baselineOf(target({ scene: replayed, view: () => view, setView: vi.fn() })).restore({ version: 2, scene, view } as never);
     expect(pagesOf(replayed)?.pages.map((p) => p.id)).toEqual(['p1', 'p2']);
     expect(replayed.get(asNodeId('m'))!.parent).toBe('p2');
     expect(replayed.roots.filter((id) => !isPageStructure(replayed.get(id)!))).toEqual([]);
@@ -66,7 +70,7 @@ describe('a recording baseline', () => {
     replayed.add({ kind: 'mark', layer: 'default', id: asNodeId('kept'), pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} });
     const setView = vi.fn();
     const scene = { version: 2, systemLayers: [{ id: 'default' }], nodes: [] };
-    const restore = baselineOf({ scene: replayed, view: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), setView }).restore;
+    const restore = baselineOf(target({ scene: replayed, view: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), setView })).restore;
     expect(() => restore({ version: 2, scene, view: { x: 0, y: 0, zoom: 2 } } as never)).toThrow("The recording's view is not one draw can show");
     expect(replayed.get(asNodeId('kept'))).toBeDefined();
     expect(setView).not.toHaveBeenCalled();
@@ -77,9 +81,33 @@ describe('a recording baseline', () => {
     const camera = renderHook(() => useState(start));
     const recorded = { x: 40, y: 30, scale: { x: 3, y: 3 } };
     const scene = { version: 2, systemLayers: [{ id: 'default' }], nodes: [] };
-    baselineOf({ scene: newScene(), view: () => camera.result.current[0], setView: camera.result.current[1] })
+    baselineOf(target({ scene: newScene(), view: () => camera.result.current[0], setView: camera.result.current[1] }))
       .restore({ version: 2, scene, view: recorded } as never);
     expect(camera.result.current[0]).toEqual(recorded);
     camera.unmount();
+  });
+
+  it('carries the active tool and makes it active again before the first event, keeping the current tool where it has none', () => {
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const snapshot = baselineOf(target({ scene: newScene(), view: () => view, setView: vi.fn(), tool: () => 'rect' })).snapshot()!;
+    expect(snapshot.tool).toBe('rect');
+
+    const setTool = vi.fn(() => true);
+    const replaying = baselineOf(target({ scene: newScene(), view: () => view, setView: vi.fn(), tool: () => 'hand', setTool }));
+    replaying.restore(JSON.parse(JSON.stringify(snapshot)) as typeof snapshot);
+    expect(setTool).toHaveBeenCalledWith('rect');
+    setTool.mockClear();
+    const { tool: _tool, ...untooled } = snapshot;
+    replaying.restore(untooled);
+    expect(setTool).not.toHaveBeenCalled();
+  });
+
+  it('says so when the tool a recording began under is not in this build', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const scene = { version: 2, systemLayers: [{ id: 'default' }], nodes: [] };
+    baselineOf(target({ scene: newScene(), view: () => view, setView: vi.fn() })).restore({ version: 2, scene, view, tool: 'gone' } as never);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/tool "gone"/));
+    warn.mockRestore();
   });
 });

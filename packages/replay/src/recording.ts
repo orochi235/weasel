@@ -9,6 +9,9 @@ export interface RecordingBaseline<TView = unknown> {
    *  through the replacer persistence uses. */
   scene: unknown;
   view: TView;
+  /** The host's active tool at `start()`, for a host whose input means something different under each tool;
+   *  its restore makes it active again. Absent, a replay runs under whatever tool is active. */
+  tool?: string;
 }
 
 /** How aggressively the recorder samples pointermove. Other event types are always captured.

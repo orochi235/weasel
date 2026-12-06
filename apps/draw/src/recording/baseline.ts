@@ -9,6 +9,10 @@ export interface RecordingTarget {
   scene: { toJSON(): unknown; loadState(json: never, opts?: typeof DRAW_LOAD_OPTIONS): void };
   view(): View;
   setView(view: View): void;
+  /** The active tool's id, or null for none. */
+  tool(): string | null;
+  /** Make `id` the active tool; false, changing nothing, for a tool this build lacks. */
+  setTool(id: string): boolean;
 }
 
 const finite = (v: unknown): boolean => Number.isFinite(v);
@@ -21,7 +25,12 @@ function requireView(view: unknown): View {
   throw new Error("The recording's view is not one draw can show: it needs a finite x, y, and scale.");
 }
 
-/** The baseline half of a {@link RecordingHost}: the scene and the camera. */
+const toolOf = (target: RecordingTarget): { tool?: string } => {
+  const tool = target.tool();
+  return tool === null ? {} : { tool };
+};
+
+/** The baseline half of a {@link RecordingHost}: the scene, the camera, and the active tool. */
 export function baselineOf(target: RecordingTarget): Pick<RecordingHost<View>, 'snapshot' | 'restore'> {
   return {
     snapshot: () => ({
@@ -29,12 +38,18 @@ export function baselineOf(target: RecordingTarget): Pick<RecordingHost<View>, '
       // Encoded, so typed-array path data survives the recording's own JSON.
       scene: encodeSnapshot(target.scene.toJSON()),
       view: target.view(),
+      ...toolOf(target),
     }),
     restore: (snapshot) => {
       const view = requireView(snapshot.view);
       target.scene.loadState(pagedDrawing(reviveSnapshot(snapshot.scene)) as never, DRAW_LOAD_OPTIONS);
       // Committed now: replay's first press hit-tests against the camera as soon as this returns.
-      flushSync(() => target.setView(view));
+      flushSync(() => {
+        target.setView(view);
+        if (snapshot.tool !== undefined && !target.setTool(snapshot.tool)) {
+          console.warn(`WeaselDraw: the recording began under the tool "${snapshot.tool}", which this build lacks; it plays under the tool now active`);
+        }
+      });
     },
   };
 }
