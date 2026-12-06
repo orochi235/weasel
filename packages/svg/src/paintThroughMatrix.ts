@@ -2,7 +2,7 @@
  * Take a paint or stroke that SVG states in user space through the matrix its
  * element's geometry was baked with, so the two stay registered.
  */
-import { isPatternPaint, type Paint, type StrokeNib } from '@weasel-js/core';
+import { isPatternPaint, type Paint, type StrokeNib, type VertexWidth } from '@weasel-js/core';
 import type { Matrix, SvgPaint, SvgStroke } from './types';
 import { applyMatrix } from './transform';
 import { scaleStroke } from './metricScale';
@@ -110,8 +110,12 @@ export function strokeThroughMatrix(stroke: SvgStroke, m: Matrix, onWarn?: (mess
     ...scaled,
     paint: paintThroughMatrix(stroke.paint, m, onWarn),
     ...(scaled.nib ? { nib: nibThroughMatrix(scaled.nib, m) } : {}),
+    ...(scaled.vertexWidths && m[0] * m[3] - m[1] * m[2] < 0 ? { vertexWidths: scaled.vertexWidths.map(mirroredWidth) } : {}),
   });
 }
+
+/** A vertex width under a mirror, which carries each edge to the path's other side. */
+const mirroredWidth = (w: VertexWidth): VertexWidth => (typeof w === 'object' && w !== null ? { left: w.right, right: w.left } : w);
 
 /** `nib` with its edge turned as `m` turns the geometry. Its angle is counterclockwise on a y-down
  *  screen, so the edge points along `(cos, -sin)`. */

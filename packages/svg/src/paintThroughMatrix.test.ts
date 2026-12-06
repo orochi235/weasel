@@ -62,4 +62,9 @@ describe('a stroke taken through a matrix', () => {
     expect(angle).toBeCloseTo(Math.PI / 2, 9);
     expect(out.nib!.ratio).toBe(0.2);
   });
+
+  it('swaps the sides of its vertex widths under a mirror', () => {
+    const out = strokeThroughMatrix({ paint: INK, width: 2, vertexWidths: [{ left: 2, right: 8 }, 3] }, [1, 0, 0, -1, 0, 0]);
+    expect(out.vertexWidths).toEqual([{ left: 8, right: 2 }, 3]);
+  });
 });
