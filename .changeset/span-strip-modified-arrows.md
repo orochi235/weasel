@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A focused `SpanStrip` leaves an arrow, Home, or End held with Alt, Ctrl, or Cmd to the browser, so shortcuts such as Alt+Left for Back still work.
+A focused `SpanStrip` leaves arrows, Home, and End held with Alt, Ctrl, or Cmd to the browser, so Alt+Left goes Back.
 
 <!-- entry: fix -->
