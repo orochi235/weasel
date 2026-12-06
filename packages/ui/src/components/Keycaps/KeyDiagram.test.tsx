@@ -32,6 +32,15 @@ describe('KeyDiagram', () => {
     expect([...container.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['⎋', 'Undo']);
   });
 
+  it('draws a row that repeats a code, and drops both when it is redrawn without them', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { container, rerender } = render(<KeyDiagram keys={[{ code: 'KeyA', label: 'one' }, { code: 'KeyA', label: 'two' }, 'KeyB']} />);
+    expect([...container.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['one', 'two', 'B']);
+    rerender(<KeyDiagram keys={['KeyB']} />);
+    expect([...container.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['B']);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
   it('draws a key at the width it is given in a row', () => {
     const { container } = render(<KeyDiagram keys={[{ code: 'Space', width: 6 }, 'KeyA']} />);
     expect(slot(container, 'Space')!.style.getPropertyValue('--w')).toBe('6');
@@ -69,6 +78,17 @@ describe('KeyDiagram', () => {
     expect(root(container).dataset.captioned).toBe('true');
   });
 
+  it('takes an icon that draws nothing as no icon', () => {
+    const root = (c: HTMLElement) => c.firstElementChild as HTMLElement;
+    const { container, rerender } = render(<KeyDiagram keys={['KeyA']} marks={{ KeyA: { icon: null } }} />);
+    expect(root(container).dataset.captioned).toBeUndefined();
+    rerender(<KeyDiagram keys={['KeyA']} marks={{ KeyA: { icon: false } }} />);
+    expect(root(container).dataset.captioned).toBeUndefined();
+    rerender(<KeyDiagram keys={['KeyA']} marks={{ KeyA: { caption: 'turn', icon: false } }} />);
+    expect(root(container).dataset.captioned).toBe('true');
+    expect(slot(container, 'KeyA')!.textContent).toBe('Aturn');
+  });
+
   it('with a linger, is up only while a key is held and that long after', () => {
     vi.useFakeTimers();
     const root = (c: HTMLElement) => c.firstElementChild as HTMLElement;
@@ -80,6 +100,48 @@ describe('KeyDiagram', () => {
     act(() => vi.advanceTimersByTime(1900));
     expect(root(container).dataset.up).toBe('true');
     act(() => vi.advanceTimersByTime(200));
+    expect(root(container).dataset.up).toBeUndefined();
+  });
+
+  it('with a linger, wakes only for a key it draws', () => {
+    vi.useFakeTimers();
+    const root = (c: HTMLElement) => c.firstElementChild as HTMLElement;
+    const keys = ['KeyW', 'KeyA'];
+    const { container, rerender } = render(<KeyDiagram layout={KEYBOARD_LAYOUTS.macos} keys={keys} linger={2} held={new Set(['KeyB'])} />);
+    expect(root(container).dataset.up).toBeUndefined();
+    rerender(<KeyDiagram layout={KEYBOARD_LAYOUTS.macos} keys={keys} linger={2} held={new Set(['KeyB', 'KeyW'])} />);
+    expect(root(container).dataset.up).toBe('true');
+    rerender(<KeyDiagram layout={KEYBOARD_LAYOUTS.macos} keys={keys} linger={2} held={new Set(['KeyB'])} />);
+    act(() => vi.advanceTimersByTime(2100));
+    expect(root(container).dataset.up).toBeUndefined();
+  });
+
+  it('takes no focus while a linger hides it', () => {
+    const root = (c: HTMLElement) => c.firstElementChild as HTMLElement;
+    const { container, rerender } = render(<KeyDiagram keys={['KeyA']} linger={2} />);
+    expect(root(container).hasAttribute('inert')).toBe(true);
+    rerender(<KeyDiagram keys={['KeyA']} linger={2} held={new Set(['KeyA'])} />);
+    expect(root(container).hasAttribute('inert')).toBe(false);
+    rerender(<KeyDiagram keys={['KeyA']} />);
+    expect(root(container).hasAttribute('inert')).toBe(false);
+  });
+
+  it('times a changed linger from the release, not from the change', () => {
+    vi.useFakeTimers();
+    const root = (c: HTMLElement) => c.firstElementChild as HTMLElement;
+    const { container, rerender } = render(<KeyDiagram keys={['KeyA']} linger={5} held={new Set(['KeyA'])} />);
+    rerender(<KeyDiagram keys={['KeyA']} linger={5} />);
+    act(() => vi.advanceTimersByTime(3000));
+    rerender(<KeyDiagram keys={['KeyA']} linger={4} />);
+    act(() => vi.advanceTimersByTime(900));
+    expect(root(container).dataset.up).toBe('true');
+    act(() => vi.advanceTimersByTime(200));
+    expect(root(container).dataset.up).toBeUndefined();
+    rerender(<KeyDiagram keys={['KeyA']} linger={5} held={new Set(['KeyA'])} />);
+    rerender(<KeyDiagram keys={['KeyA']} linger={5} />);
+    act(() => vi.advanceTimersByTime(3000));
+    rerender(<KeyDiagram keys={['KeyA']} linger={2} />);
+    act(() => vi.advanceTimersByTime(0));
     expect(root(container).dataset.up).toBeUndefined();
   });
 

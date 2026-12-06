@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { after, getOwn } from '@weasel-js/registry';
 import { detectPlatform, keyLegendFromCode, type KeyLabels, type LegendStyle, type Platform } from '@weasel-js/gestures';
 import type { ColorSource } from '@weasel-js/paint';
@@ -41,7 +41,7 @@ export interface KeyDiagramProps {
   held?: ReadonlySet<string>;
   /** Marks by code. */
   marks?: Readonly<Record<string, KeyMark>>;
-  /** Hides the diagram until a key is held, and for this many seconds after the last is let go.
+  /** Hides the diagram until a key it draws is held, and for this many seconds after the last is let go.
    *  Without it the diagram always shows. */
   linger?: number;
   /** Forwarded to every bank: lets a key print a two-line spelling, as Pg / Up. */
@@ -53,6 +53,10 @@ export interface KeyDiagramProps {
 
 const NO_KEYS: ReadonlySet<string> = new Set();
 const asKey = (key: KeyboardKey) => (typeof key === 'string' ? { code: key } : key);
+const renders = (node: ReactNode) => node !== undefined && node !== null && typeof node !== 'boolean';
+/** What a mark prints under its key: its icon where the icon draws anything, else its caption. */
+const underOf = (mark: KeyMark | undefined): ReactNode =>
+  mark && (renders(mark.icon) ? mark.icon : renders(mark.caption) ? mark.caption : undefined);
 
 /**
  * A keyboard, or the part of one a set of keys needs. Given a layout, it draws each key where the
@@ -79,14 +83,11 @@ export function KeyDiagram({
     return { ...placed, banks: placed.banks.map((bank) => ({ ...bank, keys: bank.keys.map(relabel) })) };
   }, [layout, keys]);
   const css = useColorCss();
-  const up = useLinger(held.size > 0, linger);
   const drawn = placement ? placement.banks.flatMap((bank) => bank.keys) : (keys ?? []).map(asKey);
-  const captioned = marks !== undefined && drawn.some((k) => {
-    const mark = getOwn(marks, k.code);
-    return mark?.caption !== undefined || mark?.icon !== undefined;
-  });
+  const up = useLinger(drawn.some((k) => held.has(k.code)), linger);
+  const captioned = marks !== undefined && drawn.some((k) => underOf(getOwn(marks, k.code)) !== undefined);
 
-  const slot = (key: Pick<PlacedKey, 'code' | 'label'> & { width?: number }, place?: PlacedKey) => {
+  const slot = (key: Pick<PlacedKey, 'code' | 'label'> & { width?: number }, id: string, place?: PlacedKey) => {
     const width = place?.width ?? key.width;
     const mark = marks && getOwn(marks, key.code);
     const tint = css(tintSource(mark?.tint));
@@ -95,10 +96,10 @@ export function KeyDiagram({
       ...(width !== undefined && { '--w': width }),
       ...(tint && { '--tint': tint }),
     } as CSSProperties;
-    const under = mark?.icon ?? mark?.caption;
+    const under = underOf(mark);
     return (
       <span
-        key={key.code}
+        key={id}
         className={s.slot}
         // Places and tints are the caller's data, with no static home in the stylesheet.
         style={vars}
@@ -115,12 +116,18 @@ export function KeyDiagram({
   };
 
   const root = [s.diagram, className].filter(Boolean).join(' ');
-  const state = { 'data-lingers': linger !== undefined || undefined, 'data-up': up || undefined, 'data-captioned': captioned || undefined };
+  const state = {
+    'data-lingers': linger !== undefined || undefined,
+    'data-up': up || undefined,
+    'data-captioned': captioned || undefined,
+    // Hidden by opacity alone, it would still take focus and be read out.
+    inert: !up || undefined,
+  };
 
   if (!placement) {
     return (
       <span className={[root, s.row].join(' ')} {...state}>
-        {drawn.map((k) => slot(k))}
+        {reactKeysOf(drawn).map((id, i) => slot(drawn[i]!, id))}
       </span>
     );
   }
@@ -132,11 +139,21 @@ export function KeyDiagram({
     >
       {placement.banks.map((bank) => (
         <KeyBank key={bank.id} wrap={wrap}>
-          {bank.keys.map((k) => slot(k, k))}
+          {reactKeysOf(bank.keys).map((id, i) => slot(bank.keys[i]!, id, bank.keys[i]))}
         </KeyBank>
       ))}
     </div>
   );
+}
+
+/** A React key for each of `keys`: its code, numbered past its first appearance, since a row may draw a code twice. */
+function reactKeysOf(keys: readonly { code: string }[]): string[] {
+  const seen = new Map<string, number>();
+  return keys.map(({ code }) => {
+    const n = (seen.get(code) ?? 0) + 1;
+    seen.set(code, n);
+    return n === 1 ? code : `${code}#${n}`;
+  });
 }
 
 /** Up while `busy`, and for `linger` seconds after; always up without a `linger`. */
@@ -149,9 +166,14 @@ function useLinger(busy: boolean, linger: number | undefined): boolean {
   } else if (lingering && linger === undefined) {
     setLingering(false);
   }
+  const releasedAt = useRef(0);
+  useEffect(() => {
+    if (lingering) releasedAt.current = Date.now();
+  }, [lingering]);
   useEffect(() => {
     if (!lingering || linger === undefined) return;
-    return after(linger * 1000, () => setLingering(false));
+    // Timed from the release, so a linger changed meanwhile does not start the wait again.
+    return after(Math.max(0, releasedAt.current + linger * 1000 - Date.now()), () => setLingering(false));
   }, [lingering, linger]);
   return linger === undefined || busy || lingering;
 }

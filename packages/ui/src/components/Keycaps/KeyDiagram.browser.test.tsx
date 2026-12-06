@@ -2,6 +2,8 @@ import '@weasel-js/theme/tokens.css';
 import type { CSSProperties } from 'react';
 import { afterEach, expect, it } from 'vitest';
 import { cleanup } from '@testing-library/react';
+import { cssColorLiteral } from '@weasel-js/paint';
+import { contrastOver, parseComputedColor } from '@weasel-js/theme/testing/computedColor';
 import { KeyDiagram, ansiLayout } from '@weasel-js/ui/components/Keycaps';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
@@ -25,4 +27,20 @@ it.each([true, false])('scales its keys and their legends with --key-diagram-uni
   expect(big.height).toBeCloseTo(44, 0);
   expect(big.font / base.font).toBeCloseTo(2, 1);
   expect(big.fnFont / base.fnFont).toBeCloseTo(2, 1);
+});
+
+it('centers a square key over a caption wider than it', () => {
+  const { container } = renderWithIcons(<KeyDiagram keys={['KeyA']} marks={{ KeyA: { caption: 'Move selection left' } }} />);
+  const key = container.querySelector('[data-code="KeyA"] > kbd')!.getBoundingClientRect();
+  const caption = container.querySelector('[data-code="KeyA"] > :last-child')!.getBoundingClientRect();
+  expect(caption.width).toBeGreaterThan(key.width);
+  expect(key.left + key.width / 2).toBeCloseTo(caption.left + caption.width / 2, 0);
+});
+
+it.each(['#1a1a40', '#f5e663', '#c53030'])('inks a held key tinted %s in an ink that reads on it', (tint) => {
+  const { container } = renderWithIcons(
+    <KeyDiagram keys={['KeyA']} held={new Set(['KeyA'])} marks={{ KeyA: { tint: cssColorLiteral(tint) } }} />,
+  );
+  const key = getComputedStyle(container.querySelector('[data-code="KeyA"] > kbd')!);
+  expect(contrastOver(parseComputedColor(key.color), parseComputedColor(key.backgroundColor))).toBeGreaterThanOrEqual(4.5);
 });

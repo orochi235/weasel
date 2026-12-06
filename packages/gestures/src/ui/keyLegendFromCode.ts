@@ -9,12 +9,14 @@ const MOD_CODES: Readonly<Record<string, ModifierKey>> = {
   MetaLeft: 'meta', MetaRight: 'meta',
 };
 
-/** What a US keyboard prints on keys `KeyboardEvent.code` names by position rather than by character. */
-const PRINTED: Readonly<Record<string, string>> = {
+/** The `KeyboardEvent.key` a US keyboard sends from keys `KeyboardEvent.code` names by position. */
+const PUNCTUATION: Readonly<Record<string, string>> = {
   Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\',
   Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', IntlBackslash: '§',
-  CapsLock: 'Caps', Fn: 'fn',
 };
+
+/** What a keyboard prints on keys with no legend in {@link keyLegendFromKey}'s tables. */
+const PRINTED: Readonly<Record<string, string>> = { CapsLock: 'Caps', Fn: 'fn' };
 
 /**
  * The legend of the physical key a `KeyboardEvent.code` names (`KeyA`, `ShiftLeft`, `ArrowUp`), as
@@ -30,6 +32,8 @@ export function keyLegendFromCode(code: string, opts: KeyLegendOptions = {}): Ke
   const char = /^Key([A-Z])$/.exec(code) ?? /^Digit(\d)$/.exec(code);
   if (char) return keyLegendFromKey(char[1]!, opts);
   if (code === 'NumpadEnter') return keyLegendFromKey('Enter', opts);
+  const sent = getOwn(PUNCTUATION, code);
+  if (sent !== undefined) return keyLegendFromKey(sent, opts);
   const printed = getOwn(PRINTED, code);
   return printed !== undefined ? { label: printed } : keyLegendFromKey(code, opts);
 }

@@ -7,9 +7,11 @@
   --key-font-size: var(--key-type-size);
 }
 
-/* A KeyBank's own box stays out of the layout unless a class gives it one. */
+/* A KeyBank's own box stays out of the layout unless a class gives it one. Its scale stage overrides the
+   full-size scale once a member measures; a nested bank with none would otherwise inherit its parent's. */
 :where(.bank) {
   display: contents;
+  --key-legend-scale: 1;
 }
 
 /* Function-key legends print smaller, as on a real keyboard — except in a

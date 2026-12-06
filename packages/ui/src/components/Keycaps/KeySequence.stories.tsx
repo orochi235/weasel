@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { KeySequence, type KeyLegend, type KeySequenceProps, type KeyCapVariant, KEYCAP_VARIANT_ICONS } from '@weasel-js/ui/components/Keycaps';
 import { keyLegendsFromShortcut, type LegendStyle, type Platform } from '@weasel-js/gestures';
 import { FONT_OPTIONS, resolveFont } from './keycapFonts.story';
-import { relabelKeys } from './keycapLegends.story';
+import { relabel, relabelKeys } from './keycapLegends.story';
 import s from './Keycaps.stories.module.css';
 
 const VARIANTS: KeyCapVariant[] = ['default', 'inverse'];
@@ -56,7 +56,7 @@ const meta: Meta<StoryArgs> = {
     platform: {
       control: 'inline-radio',
       options: PLATFORMS,
-      description: 'Rewrites every key\'s modifier glyph for the platform (e.g. ⌘ → Win on Windows).',
+      description: `Rewrites every key's modifier glyph for the platform (e.g. ⌘ → ${relabel('⌘', 'windows', 'auto')} on Windows).`,
     },
     legend: {
       control: 'inline-radio',
@@ -113,11 +113,16 @@ export const MultiModifier: Story = {
 };
 
 /** A kit shortcut (`{ key, mod, shift, alt }`) through `keyLegendsFromShortcut`,
- *  which spells it for the platform: this one is pinned to Windows. */
+ *  which spells it for the platform and legend controls: `Ctrl` on Windows, `⌘` on macOS. */
 export const FromShortcut: Story = {
-  args: {
-    keys: keyLegendsFromShortcut({ key: 'z', mod: true, shift: 'optional' }, { platform: 'windows' }),
-  },
+  argTypes: { keys: { table: { disable: true } } },
+  render: ({ platform = 'macos', legend = 'auto', font, ...rest }) => (
+    <KeySequence
+      {...rest}
+      keys={keyLegendsFromShortcut({ key: 'z', mod: true, shift: 'optional' }, { platform, legend })}
+      font={resolveFont(font)}
+    />
+  ),
 };
 
 /** A key inside a keymap, after the keymaps that lead to it: `formatShortcutParts`
@@ -130,10 +135,12 @@ export const InKeymap: Story = {
   },
 };
 
-/** A `then`-style separator for two-step (chord) sequences. */
+/** A `then` separator for keys pressed one after another, `G then I`. A
+ *  sequence draws one chord, its modifiers first and unjoined, so this works
+ *  only for plain keys. */
 export const CustomSeparator: Story = {
   args: {
-    keys: [{ label: '⌘' }, { label: 'K' }],
+    keys: [{ label: 'G' }, { label: 'I' }],
     separator: ' then ',
   },
 };

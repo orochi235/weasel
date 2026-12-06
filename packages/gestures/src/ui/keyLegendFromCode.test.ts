@@ -25,6 +25,11 @@ describe('keyLegendFromCode', () => {
     expect(keyLegendFromCode('Backquote')).toEqual({ label: '`' });
   });
 
+  it('takes a punctuation key\'s label by the key it sends, as it does a letter\'s', () => {
+    expect(keyLegendFromCode('BracketLeft', { labels: { '[': 'Ü' } })).toEqual({ label: 'Ü' });
+    expect(keyLegendFromCode('Semicolon', { labels: { ';': 'Ö' } })).toEqual({ label: 'Ö' });
+  });
+
   it('takes a label by code before the tables', () => {
     expect(keyLegendFromCode('KeyZ', { labels: { KeyZ: 'Y' } })).toEqual({ label: 'Y' });
     expect(keyLegendFromCode('ShiftLeft', { platform: 'macos', labels: { shift: 'Umschalt' } })).toEqual({ label: 'Umschalt' });

@@ -73,7 +73,7 @@ type Story = StoryObj<StoryArgs>;
 export const Default: Story = {};
 
 /** Modifier glyphs (⌘ ⌥ ⌃ ⇧ ⇪) auto-get a wider chip. Try the platform +
- *  legend controls to see Cmd / Win / Super / Option / Alt substitutions. */
+ *  legend controls to see Cmd / Ctrl / Option / Alt substitutions. */
 export const Modifier: Story = {
   args: { label: '⌘' },
 };

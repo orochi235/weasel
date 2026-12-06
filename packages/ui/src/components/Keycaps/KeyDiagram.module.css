@@ -60,6 +60,8 @@
 }
 
 .slot > kbd.cap {
+  /* A square key keeps its own width, so stretching leaves it at the start of a slot its caption widens. */
+  align-self: center;
   /* The key follows the unit; its legend keeps the default's ratio of type size to key height. */
   --key-h: var(--u);
   --key-type-size: calc(var(--u) * 0.59);
@@ -82,9 +84,16 @@
   transition: none;
 }
 
-/* A tint may be any color, so its held face takes dark ink rather than the accent's. */
+.cap {
+  composes: inkOn from '../inkOn.module.css';
+}
+
+/* A tint may be any color, so its held face takes black or white ink by its lightness, rather than the accent's. */
 .slot[data-tinted][data-held] > kbd.cap {
-  color: rgb(0 0 0 / 0.85);
+  --wzl-ink-ground: var(--tint);
+  color: var(--wzl-ink-on);
+  --wzl-fg-muted: color-mix(in oklab, var(--wzl-ink-on) 78%, var(--tint));
+  --wzl-fg-subtle: color-mix(in oklab, var(--wzl-ink-on) 60%, var(--tint));
 }
 
 .slot[data-dimmed] {
