@@ -135,6 +135,11 @@ describe('svg export: a path written as parts', () => {
   const BAR = { ...STROKE, markerEnd: 'bar' } as const;
   const childrenOf = (n: SvgNode) => (n as SvgGroupNode).children as SvgPathNode[];
 
+  it('gives each part the vertex widths of its own anchors', () => {
+    const out = pathAsSvgDraws(node('M0 0L10 0 M20 0L30 0', { fill: { kind: 'none' }, stroke: { ...BAR, vertexWidths: [1, 2, 10, 20] } }, 'none'));
+    expect(childrenOf(out).map((p) => p.stroke?.vertexWidths)).toEqual([[1, 2], [10, 20]]);
+  });
+
   it('places a box-relative fill on the whole path, not the part it fills', () => {
     const paint = {
       kind: 'linear-gradient', units: 'bounds', from: { x: 0, y: 0.5 }, to: { x: 1, y: 0.5 },
