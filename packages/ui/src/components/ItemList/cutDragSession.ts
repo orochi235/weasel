@@ -41,9 +41,9 @@ export interface CutDrag {
 export const sameCuts = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((c, i) => c === b[i]);
 
 /**
- * Starts dragging the cut in `slot` of the host's cuts.
+ * Starts dragging the cut in `slot` of the host's cuts. `win` hears the drag's Escape: the window the list is in.
  */
-export function startCutDrag(host: () => CutDragHost, slot: number): CutDrag {
+export function startCutDrag(host: () => CutDragHost, slot: number, win: Window): CutDrag {
   const cut = host().cuts[slot]!;
   let gap: number | null = null;
   let shown: CutPreview | null = null;
@@ -92,14 +92,14 @@ export function startCutDrag(host: () => CutDragHost, slot: number): CutDrag {
     end(how) {
       if (over) return;
       over = true;
-      window.removeEventListener('keydown', onKey, true);
+      win.removeEventListener('keydown', onKey, true);
       const next = how === 'commit' ? placed() : null;
       host().onPreview(null);
       if (next && !sameCuts(next.cuts, host().cuts)) host().onCutsChange([...next.cuts]);
     },
   };
 
-  window.addEventListener('keydown', onKey, true);
+  win.addEventListener('keydown', onKey, true);
   show();
   return drag;
 }

@@ -59,8 +59,9 @@ function Dispatch(props: CutDraggerProps): null {
         timing: 'ongoing',
         start(ctx) {
           const slot = pressed(ctx.drag?.start ?? ctx.world);
-          if (slot === null) return {};
-          const drag = startCutDrag(() => latest.current, slot);
+          const surface = latest.current.rootRef.current;
+          if (slot === null || !surface) return {};
+          const drag = startCutDrag(() => latest.current, slot, surface.ownerDocument.defaultView ?? window);
           active.current = drag;
           return {
             kind: CUT_MOVE_ACTION,

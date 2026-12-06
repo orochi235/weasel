@@ -18,7 +18,7 @@ function hostOf(over: Partial<CutDragHost> = {}) {
 describe('startCutDrag', () => {
   it('keeps a change the owner made to another cut mid-drag', () => {
     const h = hostOf();
-    const drag = startCutDrag(() => h, 0);
+    const drag = startCutDrag(() => h, 0, window);
     drag.follow(gap(3));
     h.cuts = ['c', 'f'];
     drag.sync();
@@ -28,7 +28,7 @@ describe('startCutDrag', () => {
 
   it('reads the gap against the rows shown now, not those at the press', () => {
     const h = hostOf({ cuts: ['d'] });
-    const drag = startCutDrag(() => h, 0);
+    const drag = startCutDrag(() => h, 0, window);
     h.ids = ['x', 'a', 'b', 'c', 'd', 'e', 'f'];
     h.spans = stacked(h.ids);
     drag.follow(gap(3));
@@ -38,7 +38,7 @@ describe('startCutDrag', () => {
 
   it('ends without a change when the list is held mid-drag', () => {
     const h = hostOf();
-    const drag = startCutDrag(() => h, 0);
+    const drag = startCutDrag(() => h, 0, window);
     drag.follow(gap(3));
     h.movable = false;
     drag.sync();
@@ -49,7 +49,7 @@ describe('startCutDrag', () => {
 
   it('ends without a change when its cut is removed mid-drag', () => {
     const h = hostOf();
-    const drag = startCutDrag(() => h, 0);
+    const drag = startCutDrag(() => h, 0, window);
     drag.follow(gap(3));
     h.cuts = ['e'];
     drag.sync();
@@ -61,7 +61,7 @@ describe('startCutDrag', () => {
 
   it('shows the moved cut in its own slot, and reports once at the release', () => {
     const h = hostOf();
-    const drag = startCutDrag(() => h, 1);
+    const drag = startCutDrag(() => h, 1, window);
     drag.follow(gap(5));
     expect(h.onPreview).toHaveBeenLastCalledWith({ cuts: ['c', 'f'], slot: 1 });
     expect(h.onCutsChange).not.toHaveBeenCalled();
@@ -69,4 +69,18 @@ describe('startCutDrag', () => {
     expect(h.onCutsChange).toHaveBeenCalledTimes(1);
     expect(h.onCutsChange).toHaveBeenCalledWith(['c', 'f']);
   });
+
+  it('hears Escape in the window the list is in', () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const win = frame.contentWindow!;
+    const h = hostOf();
+    const drag = startCutDrag(() => h, 0, win);
+    drag.follow(gap(3));
+    win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(drag.over).toBe(true);
+    drag.end('commit');
+    expect(h.onCutsChange).not.toHaveBeenCalled();
+    frame.remove();
+  });
+
 });
