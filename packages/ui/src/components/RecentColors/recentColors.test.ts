@@ -94,6 +94,36 @@ describe('createRecentColorsStore', () => {
     expect(b.get()).toEqual(['#00ff00ff', '#ff0000ff']);
   });
 
+  it('keeps every store on one storage and key in step, so none overwrites another\'s colors', () => {
+    const storage = memoryStorage();
+    const a = createRecentColorsStore({ storage, key: 'k' });
+    const b = createRecentColorsStore({ storage, key: 'k' });
+    const heard = vi.fn();
+    a.subscribe(heard);
+    a.record('#ff0000ff');
+    b.record('#0000ffff');
+    expect(createRecentColorsStore({ storage, key: 'k' }).get()).toEqual(['#0000ffff', '#ff0000ff']);
+    expect(a.get()).toEqual(['#0000ffff', '#ff0000ff']);
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
+  it('catches up with a store on the same key that wrote while it had no subscribers', () => {
+    const storage = memoryStorage();
+    const a = createRecentColorsStore({ storage, key: 'k' });
+    const b = createRecentColorsStore({ storage, key: 'k' });
+    b.record('#0000ffff');
+    expect(a.get()).toEqual(['#0000ffff']);
+  });
+
+  it('leaves stores on other keys alone', () => {
+    const storage = memoryStorage();
+    const a = createRecentColorsStore({ storage, key: 'a' });
+    const b = createRecentColorsStore({ storage, key: 'b' });
+    a.record('#ff0000ff');
+    b.record('#0000ffff');
+    expect(a.get()).toEqual(['#ff0000ff']);
+  });
+
   it('discards a stored value that is not a list of colors', () => {
     expect(createRecentColorsStore({ storage: memoryStorage({ k: '{"x":1}' }), key: 'k' }).get()).toEqual([]);
     expect(createRecentColorsStore({ storage: memoryStorage({ k: 'not json' }), key: 'k' }).get()).toEqual([]);
@@ -108,7 +138,8 @@ describe('createRecentColorsStore', () => {
     const store = createRecentColorsStore({ storage });
     expect(store.get()).toEqual([]);
     expect(() => store.record('#ff0000ff')).not.toThrow();
-    expect(store.get()).toEqual(['#ff0000ff']);
+    store.record('#00ff00ff');
+    expect(store.get()).toEqual(['#00ff00ff', '#ff0000ff']);
   });
 
   it('works when the localStorage accessor itself throws', () => {
@@ -167,6 +198,30 @@ describe('createRecentColorsStore', () => {
     expect(store.get()).toEqual([]);
     store.record('#00ff00ff');
     expect(JSON.parse(localStorage.getItem(key)!)).toEqual(['#00ff00ff']);
+    off();
+    localStorage.removeItem(key);
+  });
+
+  it('keeps colors recorded while storage refused writes, though storage still reads', () => {
+    const storage = memoryStorage({ k: '["#ffffffff"]' });
+    storage.setItem = () => { throw new Error('QuotaExceededError'); };
+    const store = createRecentColorsStore({ storage, key: 'k' });
+    store.record('#ff0000ff');
+    store.record('#00ff00ff');
+    const off = store.subscribe(() => {});
+    expect(store.get()).toEqual(['#00ff00ff', '#ff0000ff', '#ffffffff']);
+    off();
+  });
+
+  it('reads what another tab wrote while it had no subscribers when one subscribes again', () => {
+    const key = 'test:recent-colors-resubscribe';
+    const store = createRecentColorsStore({ key });
+    store.subscribe(() => {})();
+    localStorage.setItem(key, JSON.stringify(['#0000ffff']));
+    const off = store.subscribe(() => {});
+    expect(store.get()).toEqual(['#0000ffff']);
+    store.record('#ff0000ff');
+    expect(JSON.parse(localStorage.getItem(key)!)).toEqual(['#ff0000ff', '#0000ffff']);
     off();
     localStorage.removeItem(key);
   });

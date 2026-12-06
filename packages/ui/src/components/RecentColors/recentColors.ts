@@ -59,11 +59,16 @@ function merge(head: readonly string[], rest: readonly string[], limit: number):
   return out;
 }
 
-function read(storage: RecentColorsStorage | null, key: string, limit: number): string[] {
-  if (!storage) return [];
+/** The stored list, or `null` when storage can't be read. */
+function read(storage: RecentColorsStorage, key: string, limit: number): string[] | null {
+  let raw: string | null;
   try {
-    const raw = storage.getItem(key);
-    if (raw === null) return [];
+    raw = storage.getItem(key);
+  } catch {
+    return null;
+  }
+  if (raw === null) return [];
+  try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return merge(parsed.filter((c): c is string => typeof c === 'string'), [], limit);
@@ -72,48 +77,88 @@ function read(storage: RecentColorsStorage | null, key: string, limit: number): 
   }
 }
 
+/** The page's stores on one storage and key: a write bumps `version`, and every subscribed store re-reads. */
+interface Peers { version: number; live: Set<() => void> }
+const peersByStorage = new WeakMap<RecentColorsStorage, Map<string, Peers>>();
+
+function peersFor(storage: RecentColorsStorage, key: string): Peers {
+  let byKey = peersByStorage.get(storage);
+  if (!byKey) peersByStorage.set(storage, byKey = new Map());
+  let peers = byKey.get(key);
+  if (!peers) byKey.set(key, peers = { version: 0, live: new Set() });
+  return peers;
+}
+
 /**
  * A {@link RecentColorsStore}, persisted to `localStorage` by default. Every
  * storage access is guarded: a browser that blocks storage, throws on the
  * accessor or is out of quota gets a store that works for the session.
+ * Stores on one storage and key share their list: each records onto what is
+ * stored, and the page's other stores on that key follow its writes.
  */
 export function createRecentColorsStore(options: RecentColorsStoreOptions = {}): RecentColorsStore {
   const asked = options.limit ?? DEFAULT_LIMIT;
   const limit = Number.isFinite(asked) ? Math.max(1, Math.floor(asked)) : DEFAULT_LIMIT;
   const key = options.key ?? DEFAULT_KEY;
   const storage = options.storage === undefined ? defaultStorage() : options.storage;
+  const peers = storage ? peersFor(storage, key) : null;
   const changed = createEmitter();
-  let list: readonly string[] = read(storage, key, limit);
+  let synced = peers?.version ?? 0;
+  // Set while the list holds colors a failed write left out of storage, so a re-read doesn't drop them.
+  let unsaved = false;
+  let list: readonly string[] = (storage && read(storage, key, limit)) ?? [];
+
+  const stored = (): readonly string[] => {
+    if (!storage || unsaved) return list;
+    return read(storage, key, limit) ?? list;
+  };
 
   const set = (next: readonly string[], persist: boolean): void => {
     if (sameList(next, list)) return;
     list = next;
-    if (persist && storage) {
+    if (persist && storage && peers) {
       try {
         storage.setItem(key, JSON.stringify(list));
-      } catch { /* the in-memory list stands */ }
+        unsaved = false;
+        synced = ++peers.version;
+        for (const resync of peers.live) if (resync !== resyncSelf) resync();
+      } catch { unsaved = true; /* the in-memory list stands */ }
     }
     changed.emit();
+  };
+
+  const resyncSelf = (): void => {
+    synced = peers?.version ?? 0;
+    set(stored(), false);
   };
 
   // Another tab writing the same key, or clearing the whole storage (a `null` key). Only a real `localStorage` fires
   // these; `sessionStorage` fires them too, so the area is checked.
   const onStorage = (e: StorageEvent): void => {
-    if (e.storageArea !== storage) return;
-    if (e.key === key || e.key === null) set(read(storage, key, limit), false);
+    if (e.storageArea !== storage || !storage) return;
+    if (e.key === key || e.key === null) set(read(storage, key, limit) ?? list, false);
   };
   const watchesOtherTabs = options.storage === undefined && storage !== null && typeof window !== 'undefined';
 
   return {
-    get: () => list,
-    record: (colors) => set(merge(typeof colors === 'string' ? [colors] : colors, list, limit), true),
+    get: () => {
+      // Unsubscribed, the store hears no peer's write, so it catches up when read.
+      if (peers && synced !== peers.version && changed.size === 0) resyncSelf();
+      return list;
+    },
+    record: (colors) => set(merge(typeof colors === 'string' ? [colors] : colors, stored(), limit), true),
     clear: () => set([], true),
     subscribe: (listener) => {
-      if (changed.size === 0 && watchesOtherTabs) window.addEventListener('storage', onStorage);
+      if (changed.size === 0) {
+        peers?.live.add(resyncSelf);
+        if (watchesOtherTabs) window.addEventListener('storage', onStorage);
+      }
       const off = changed.subscribe(listener);
       return () => {
         off();
-        if (changed.size === 0 && watchesOtherTabs) window.removeEventListener('storage', onStorage);
+        if (changed.size > 0) return;
+        peers?.live.delete(resyncSelf);
+        if (watchesOtherTabs) window.removeEventListener('storage', onStorage);
       };
     },
   };
