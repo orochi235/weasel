@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A `Timeline` key just outside the visible window no longer takes presses over the label column, and a segment or nested bar stops at the window's start.
+A `Timeline` key just outside the window takes no presses over the label column, and segments and nested bars stop at its start.
 
 <!-- entry: fix -->
