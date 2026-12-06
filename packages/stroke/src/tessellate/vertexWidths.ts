@@ -52,8 +52,9 @@ export function populatePolylineWidths(
   // The anchor a closed polyline dropped as a repeat of its first point ends the closing edge at its own width.
   const close = pl.closed && n >= 2 ? pl.closeAnchor : undefined;
   const pushClose = (k: number): void => (close === undefined ? push(0, k) : push(0, k, close, close, 0));
-  let rebuilt = !!scale && segCount > 0;
-  if (!rebuilt) {
+  let rebuilt = true;
+  if (!scale || segCount === 0) {
+    rebuilt = false;
     for (let i = 0; i < n; i++) push(i, 1);
     // Where the dropped anchor's width matches the first, the closing edge needs no sample of its own.
     if (close !== undefined) {

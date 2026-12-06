@@ -77,7 +77,7 @@ describe('a nib on a trimmed loop', () => {
     });
     const atEnd: number[] = [];
     for (let i = 0; i < mesh.vertices.length / 2; i++) {
-      if (Math.hypot(mesh.vertices[i * 2], mesh.vertices[i * 2 + 1]) < 3) atEnd.push(mesh.anchorA[i], mesh.anchorB[i]);
+      if (Math.hypot(mesh.vertices[i * 2], mesh.vertices[i * 2 + 1]) < 3) atEnd.push(mesh.anchorA![i], mesh.anchorB![i]);
     }
     expect(atEnd.length).toBeGreaterThan(0);
     expect(new Set(atEnd)).toEqual(new Set([3]));
