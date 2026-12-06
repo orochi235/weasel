@@ -9,7 +9,7 @@
  * `texture` paint has no vector form and exports as nothing, with a warning.
  */
 
-import { escapeAttr } from '@weasel-js/registry';
+import { escapeAttr, getOwn, setOwn } from '@weasel-js/registry';
 import { tileGeometry } from '@weasel-js/core/patterns-builtin';
 import { tileShapeXml } from '@weasel-js/paint-kinds';
 import {
@@ -137,10 +137,10 @@ function tileSpecIn(value: unknown): TilePatternSpec | null {
   if (typeof kind !== 'string' || !isTileKind(kind) || typeof source.color !== 'string') return null;
   const spec: Record<string, unknown> = { kind, color: source.color };
   for (const [field, type] of Object.entries(TILE_FIELDS[kind])) {
-    const v = source[field];
+    const v = getOwn(source, field);
     if (v === undefined) continue;
     if (typeof v !== type || (type === 'number' && !Number.isFinite(v))) return null;
-    spec[field] = v;
+    setOwn(spec, field, v);
   }
   return spec as TilePatternSpec;
 }
