@@ -62,13 +62,8 @@ function varNames(body: t.Node | readonly t.Node[]): string[] {
   return out;
 }
 
-/** The names `n` declares for its own scope, which hide a top-level binding of the same name inside it. */
+/** The names a block-like `n` declares for its own scope, which hide a top-level binding of the same name inside it. */
 function scopeNames(n: t.Node): string[] {
-  if (FUNCTIONS.has(n.type)) {
-    const fn = n as t.Function;
-    const own = fn.type === 'FunctionExpression' && fn.id ? [fn.id.name] : [];
-    return [...own, ...fn.params.flatMap((p) => patternNames(p.type === 'TSParameterProperty' ? p.parameter : p)), ...varNames(fn.body)];
-  }
   if (n.type === 'CatchClause') return patternNames(n.param);
   if (n.type === 'ClassExpression' && n.id) return [n.id.name];
   const vars = n.type === 'StaticBlock' ? varNames(n.body) : [];
@@ -89,6 +84,27 @@ function scopeNames(n: t.Node): string[] {
   })];
 }
 
+const widened = (hidden: ReadonlySet<string>, names: string[]): ReadonlySet<string> =>
+  names.length === 0 ? hidden : new Set([...hidden, ...names]);
+
+/**
+ * `n`'s children, each with the names hidden where it is evaluated: `scope` for a block's, and for a function, its
+ * computed key and decorators outside it, its parameters beside its own name, and its body beside its `var`s too.
+ * A switch's discriminant is evaluated outside its cases' scope.
+ */
+function scopedChildren(n: t.Node, hidden: ReadonlySet<string>, scope: ReadonlySet<string>): [unknown, ReadonlySet<string>][] {
+  if (FUNCTIONS.has(n.type)) {
+    const fn = n as t.Function;
+    const own = fn.type === 'FunctionExpression' && fn.id ? [fn.id.name] : [];
+    const params = widened(hidden, [...own, ...fn.params.flatMap((p) => patternNames(p.type === 'TSParameterProperty' ? p.parameter : p))]);
+    const key = 'computed' in fn && fn.computed ? fn.key : undefined;
+    const decorators = 'decorators' in fn ? fn.decorators : undefined;
+    return [[key, hidden], [decorators, hidden], [fn.params, params], [fn.body, widened(params, varNames(fn.body))]];
+  }
+  if (n.type === 'SwitchStatement') return [[n.discriminant, hidden], [n.cases, scope]];
+  return childrenOf(n).map((child) => [child, scope]);
+}
+
 /**
  * Every top-level name `program` assigns to, `=`, `+=`, `++`, a `for…in`/`for…of` head or a `var` declared again with
  * a value below the top level, at any depth, leaving out an assignment to an inner scope's own variable of that name.
@@ -103,8 +119,7 @@ function assignedNames(program: t.Program): Set<string> {
     if (Array.isArray(value)) return value.forEach((v) => visit(v, hidden));
     if (!isNode(value)) return;
     const n = value;
-    const inner = scopeNames(n);
-    const scope = inner.length === 0 ? hidden : new Set([...hidden, ...inner]);
+    const scope = widened(hidden, scopeNames(n));
     const add = (names: string[]) => names.forEach((name) => scope.has(name) || out.add(name));
     if (n.type === 'AssignmentExpression') add(patternNames(n.left as t.LVal));
     else if (n.type === 'UpdateExpression' && n.argument.type === 'Identifier') add([n.argument.name]);
@@ -113,7 +128,7 @@ function assignedNames(program: t.Program): Set<string> {
     } else if (n.type === 'VariableDeclaration' && n.kind === 'var') {
       add(n.declarations.filter((d) => d.init && !top.has(d)).flatMap((d) => patternNames(d.id)));
     }
-    for (const child of childrenOf(n)) visit(child, scope);
+    for (const [child, within] of scopedChildren(n, hidden, scope)) visit(child, within);
   };
   visit(program, new Set());
   return out;
