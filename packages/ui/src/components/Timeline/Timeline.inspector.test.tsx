@@ -1,0 +1,66 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import type { SampledTrack, Track } from '@weasel-js/animator';
+import { renderWithIcons } from '../../testing/withIcons';
+import { Timeline, type KeyEditorCtx } from './Timeline';
+
+beforeAll(() => {
+  Element.prototype.getBoundingClientRect = function getBoundingClientRect() {
+    return { x: 0, y: 0, top: 0, left: 0, right: 500, bottom: 20, width: 500, height: 20, toJSON: () => {} } as DOMRect;
+  };
+});
+
+const tracks = (): Track[] => ([
+  { kind: 'sampled', label: 'x', keys: [{ t: 0, value: 0 }, { t: 500, value: 10 }], onTick: () => {} },
+  { kind: 'sampled', label: 'y', keys: [{ t: 100, value: 0 }], onTick: () => {} },
+] as Track[]);
+
+const base = { duration: 1000, playhead: 0, onSeek: () => {} };
+const sel = { trackPath: [0], keyIndex: 1 };
+const keyOf = (out: readonly Track[], i = 1) => (out[0] as SampledTrack<number>).keys[i]!;
+
+/** A key editor that hands its context out, so a test can call it as a consumer's editor would, late or twice. */
+function capture() {
+  const ctx: { current?: KeyEditorCtx } = {};
+  const render = (c: KeyEditorCtx) => { ctx.current = c; return <span data-testid="editor" />; };
+  return { ctx, render };
+}
+
+describe('Timeline key editor edits that arrive late', () => {
+  it('lands on the tracks as they are now, keeping an edit to another track made meanwhile', () => {
+    const onChange = vi.fn();
+    const { ctx, render } = capture();
+    const start = tracks();
+    const { rerender } = renderWithIcons(<Timeline {...base} tracks={start} selection={sel} onChange={onChange} renderKeyEditor={render} />);
+    const late = ctx.current!;
+    const moved = [start[0]!, { ...start[1]!, label: 'y2' }];
+    rerender(<Timeline {...base} tracks={moved} selection={sel} onChange={onChange} renderKeyEditor={render} />);
+    act(() => late.commit({ ...late.key, value: 7 }));
+    const out = onChange.mock.calls.at(-1)![0] as Track[];
+    expect(keyOf(out).value).toBe(7);
+    expect(out[1]!.label).toBe('y2');
+  });
+
+  it('changes nothing once the timeline is held', () => {
+    const onChange = vi.fn();
+    const { ctx, render } = capture();
+    const start = tracks();
+    const { rerender } = renderWithIcons(<Timeline {...base} tracks={start} selection={sel} onChange={onChange} renderKeyEditor={render} />);
+    const late = ctx.current!;
+    rerender(<Timeline {...base} readOnly tracks={start} selection={sel} onChange={onChange} renderKeyEditor={render} />);
+    act(() => { late.commit({ ...late.key, value: 7 }); late.setEasing('easeIn'); });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('changes nothing once its key is no longer at the place it was edited from', () => {
+    const onChange = vi.fn();
+    const { ctx, render } = capture();
+    const start = tracks();
+    const { rerender } = renderWithIcons(<Timeline {...base} tracks={start} selection={sel} onChange={onChange} renderKeyEditor={render} />);
+    const late = ctx.current!;
+    const x = start[0] as SampledTrack<number>;
+    rerender(<Timeline {...base} tracks={[{ ...x, keys: [x.keys[0]!, { t: 400, value: 3 }] } as Track, start[1]!]} selection={sel} onChange={onChange} renderKeyEditor={render} />);
+    act(() => late.commit({ ...late.key, value: 7 }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

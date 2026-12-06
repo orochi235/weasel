@@ -1,5 +1,6 @@
-import type { ReactElement, ReactNode } from 'react';
-import { isBlitsEasing, resolveKeyEasing, type SampledTrack, type Track } from '@weasel-js/animator';
+import { useRef, type ReactElement, type ReactNode } from 'react';
+import { isBlitsEasing, resolveKeyEasing, type Keyframe, type SampledTrack, type Track } from '@weasel-js/animator';
+import { useLatest } from '@weasel-js/react';
 import { deepEqual } from '@weasel-js/registry';
 import s from './Timeline.module.css';
 import { EasingPicker } from '../EasingPicker/EasingPicker';
@@ -15,9 +16,12 @@ function sampledKeyAt(tracks: readonly Track[], sel: KeySelection | null) {
   return key ? { key, track: track as SampledTrack<unknown> } : undefined;
 }
 
+type Key = Keyframe<unknown>;
+
 /**
  * The panel under the lanes: an easing picker for a selected segment, or else the consumer's editor for a selected
- * key. Edits are refused while `held`.
+ * key. An edit lands on the tracks as they are when it is made, not as they were drawn, and only while the key it was
+ * drawn for is still at its place; it is refused while `held`.
  */
 export function TimelineInspector({ tracks, selection, segmentSelection, renderKeyEditor, held, onChange }: {
   tracks: readonly Track[];
@@ -27,18 +31,31 @@ export function TimelineInspector({ tracks, selection, segmentSelection, renderK
   held: KeyEditorCtx['held'];
   onChange: (next: Track[]) => void;
 }): ReactElement | null {
-  const edits = held === undefined;
+  const now = useLatest({ tracks, held });
+  // Each key an edit here wrote, by the key it replaced, so an edit made late still knows its key once rewritten.
+  const origins = useRef(new WeakMap<Key, Key>());
+  const rootOf = (key: Key): Key => origins.current.get(key) ?? key;
+  /** Applies `write` to the key `sel` names, when that is still `drawn` and `write` changes it. */
+  const edit = (sel: KeySelection, drawn: Key, write: (tracks: readonly Track[], key: Key) => Track[] | undefined): void => {
+    if (now.current.held !== undefined) return;
+    const base = now.current.tracks;
+    const at = sampledKeyAt(base, sel);
+    if (!at || rootOf(at.key) !== rootOf(drawn)) return;
+    const next = write(base, at.key);
+    if (!next) return;
+    origins.current.set(sampledKeyAt(next, sel)!.key, rootOf(at.key));
+    onChange(next);
+  };
+  const easeTo = (sel: KeySelection, drawn: Key, easing: Parameters<typeof setKeyEasing>[2], shown = (k: Key) => k.easing): void =>
+    edit(sel, drawn, (base, key) => (deepEqual(easing, shown(key)) ? undefined : setKeyEasing(base, sel, easing)));
+
   if (segmentSelection) {
     const segment = sampledKeyAt(tracks, segmentSelection);
     if (!segment) return null;
-    const { easing } = segment.key;
-    const shown = isBlitsEasing(easing) ? resolveKeyEasing(easing) : easing;
+    const shownOf = (k: Key) => (isBlitsEasing(k.easing) ? resolveKeyEasing(k.easing) : k.easing);
     return (
       <div className={s.inspector}>
-        <EasingPicker
-          value={shown}
-          onChange={(next) => { if (edits && !deepEqual(next, shown)) onChange(setKeyEasing(tracks, segmentSelection, next)); }}
-        />
+        <EasingPicker value={shownOf(segment.key)} onChange={(next) => easeTo(segmentSelection, segment.key, next, shownOf)} />
       </div>
     );
   }
@@ -50,8 +67,9 @@ export function TimelineInspector({ tracks, selection, segmentSelection, renderK
         key: selected.key,
         track: selected.track,
         selection,
-        commit: (next) => { if (edits && !deepEqual(next.value, selected.key.value)) onChange(setKeyValue(tracks, selection, next.value)); },
-        setEasing: (easing) => { if (edits && !deepEqual(easing, selected.key.easing)) onChange(setKeyEasing(tracks, selection, easing)); },
+        commit: (next) => edit(selection, selected.key, (base, key) =>
+          (deepEqual(next.value, key.value) ? undefined : setKeyValue(base, selection, next.value))),
+        setEasing: (easing) => easeTo(selection, selected.key, easing),
         held,
       })}
     </div>
