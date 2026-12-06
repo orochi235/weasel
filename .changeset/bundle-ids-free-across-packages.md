@@ -1,9 +1,9 @@
 ---
-'@weasel-js/prefs': patch
-'@weasel-js/prefs-editor': patch
+'@weasel-js/prefs': minor
+'@weasel-js/prefs-editor': minor
 ---
 
-The Bundles editor keys a new or renamed bundle so its id is free in every package, numbering the key where another package's bundle holds it, and marks any two bundles that still share an id.
+The Bundles editor keeps a new or renamed bundle's id free across packages, and marks two bundles that share one.
 
 `freeBundleKey` gives such a key, and `BundleProblem` gains `sameId`, the sentence saying which package holds the id too.
 

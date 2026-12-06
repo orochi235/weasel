@@ -1,8 +1,8 @@
 ---
-'@weasel-js/prefs': patch
+'@weasel-js/prefs': minor
 ---
 
-The Bundles export records a bundle whose members changed order as an `order` change listing its members in their new order, so a reorder alone no longer exports nothing.
+The Bundles export records a change in the order of a bundle's members.
 
 `BundleChange` gains `{ op: 'order'; kind: 'bundle'; id; members }`, each member as `memberKey` gives it.
 

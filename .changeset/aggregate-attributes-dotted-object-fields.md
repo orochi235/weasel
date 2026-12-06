@@ -2,6 +2,6 @@
 '@weasel-js/prefs': patch
 ---
 
-`aggregateAttributes` reads a dotted field of an object attribute (`'nib.angle'`) as a nested field, so several nodes holding the same value there show it, and differing values show as mixed.
+`aggregateAttributes` reads a dotted object field such as `'nib.angle'` as a nested field, agreed or mixed.
 
 <!-- entry: fix -->
