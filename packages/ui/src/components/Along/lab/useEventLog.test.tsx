@@ -45,3 +45,16 @@ test('a root replaced under the same ref, or first set after mount, is the one l
   press(second);
   expect(hook.result.current.log).toHaveLength(2);
 });
+
+test('a claim check still waiting when the log is torn down is dropped with it', () => {
+  vi.useFakeTimers();
+  const root = document.createElement('div');
+  document.body.append(root);
+  const hook = renderHook(() => useEventLog({ current: root }, ['keys']));
+  act(() => {
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+  });
+  expect(vi.getTimerCount()).toBe(1);
+  hook.unmount();
+  expect(vi.getTimerCount()).toBe(0);
+});

@@ -65,6 +65,7 @@ export function useEventLog(root: RefObject<HTMLElement | null>, groups: readonl
   useListenOn(root, (el) => {
     start.current = start.current || performance.now();
     const types = key.split(',').flatMap((g) => LOGGED[g as LogGroup] ?? []);
+    const pending = new Set<ReturnType<typeof setTimeout>>();
     const onEvent = (e: Event): void => {
       const at = Math.round(e.timeStamp - start.current);
       const target = describe(e.target);
@@ -78,13 +79,16 @@ export function useEventLog(root: RefObject<HTMLElement | null>, groups: readonl
         setLog((prev) => [line, ...prev].slice(0, LOG_LIMIT));
       }
       // Read once every handler has run: this one sees the event on its way down, before anything has claimed it.
-      setTimeout(() => {
+      const check = setTimeout(() => {
+        pending.delete(check);
         if (e.defaultPrevented) setLog((prev) => prev.map((l) => (l.id === id ? { ...l, claimed: true } : l)));
       }, 0);
+      pending.add(check);
     };
     for (const t of types) el.addEventListener(t, onEvent, { capture: true, passive: true });
     return () => {
       for (const t of types) el.removeEventListener(t, onEvent, { capture: true });
+      for (const check of pending) clearTimeout(check);
     };
   }, key);
 
