@@ -28,6 +28,10 @@ export function Hoisted() { { var Button = 2; } return Button; }
     expect(refsOf(code, 'Loop')).toEqual(['Button']);
     expect(refsOf(code, 'Hoisted')).toEqual([]);
   });
+  it('keeps what every declaration of a merged or repeated binding refers to', () => {
+    expect(refsOf('enum Mode { A = first() }\nenum Mode { B = second() }\n', 'Mode')).toEqual(['first', 'second']);
+    expect(refsOf('var Widget = () => <Child />;\nvar Widget;\n', 'Widget')).toEqual(['Child']);
+  });
 });
 
 describe('moduleInfo exports and imports', () => {

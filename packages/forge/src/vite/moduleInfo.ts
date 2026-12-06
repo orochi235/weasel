@@ -83,7 +83,12 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
   const refs = new Map<string, Set<string>>();
   const aliases = new Map<string, string>();
   const picked: Pick[] = [];
-  const declare = (name: string, node: t.Node | null | undefined) => refs.set(name, node ? freeNames(node) : new Set());
+  /** A merged enum or namespace, or a repeated `var`, refers to what each of its declarations does. */
+  const declare = (name: string, node: t.Node | null | undefined) => {
+    const held = refs.get(name) ?? new Set<string>();
+    for (const ref of node ? freeNames(node) : []) held.add(ref);
+    refs.set(name, held);
+  };
   const members = new Map<string, Map<string, string>>();
   const assign = (expr: t.Node | null | undefined, owner?: string) => {
     const found = expr ? assignedMembers(expr) : null;
