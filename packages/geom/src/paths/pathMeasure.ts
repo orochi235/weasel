@@ -38,10 +38,26 @@ export interface PathNearestStation extends PathStation {
   distance: number;
 }
 
+/** Where a measured path jumps: a pen lift between subpaths, where its point does, or a corner `keepCorners` kept,
+ *  where its heading does. */
+export interface PathBreak {
+  /** Arc length at the break. A closed path's seam reads as its length. */
+  s: number;
+  /** The station as the path arrives, and as it leaves. */
+  before: PathStation;
+  after: PathStation;
+  /** A pen lift, rather than a corner. */
+  lift: boolean;
+}
+
 /** A measured path: its length, and the station at any distance along it. */
 export interface PathMeasure {
   /** Total arc length, every subpath counted in order. */
   readonly length: number;
+  /** Arc length at each vertex of the flattened path, its anchors among them, ascending. */
+  readonly vertices: readonly number[];
+  /** Where the path jumps, ascending. */
+  readonly breaks: readonly PathBreak[];
   /** True when the path is a single closed contour, so a distance past the
    *  end can wrap round to the start. */
   readonly closed: boolean;
@@ -94,6 +110,9 @@ export function measurePath(path: Path, opts: MeasurePathOptions = {}): PathMeas
   const oy = table.origin?.y ?? 0;
   const cornerTolerance = opts.keepCorners ? (opts.flattenTolerance ?? 0.5) : null;
   const segments: Segment[] = [];
+  // Per corner kept, the segments that meet there.
+  const corners: [Segment, Segment][] = [];
+  const cornerAt = (a: Segment, b: Segment) => corners.push([a, b]);
   let first: Point | undefined;
   let contours = 0;
   let lastClosed = false;
@@ -104,7 +123,7 @@ export function measurePath(path: Path, opts: MeasurePathOptions = {}): PathMeas
     first ??= { x: pl.points[0]! + ox, y: pl.points[1]! + oy };
     const startIndex = segments.length;
     pushChords(pl, r, table, segments);
-    smoothVertexHeadings(segments, startIndex, pl.closed, cornerTolerance);
+    smoothVertexHeadings(segments, startIndex, pl.closed, cornerTolerance, cornerAt);
   });
   if (first === undefined) return null;
   const origin = first;
@@ -113,6 +132,8 @@ export function measurePath(path: Path, opts: MeasurePathOptions = {}): PathMeas
     return {
       length: 0,
       closed,
+      vertices: [0],
+      breaks: [],
       at: () => ({ point: { ...origin }, tangent: { x: 1, y: 0 } }),
       nearest: (p) => ({
         s: 0,
@@ -133,6 +154,8 @@ export function measurePath(path: Path, opts: MeasurePathOptions = {}): PathMeas
   return {
     length: total,
     closed,
+    vertices: vertexStations(segments),
+    breaks: breaksOf(segments, corners, closed ? total : null, pointAt),
     at(s, smooth = false) {
       const target = Number.isNaN(s) ? 0 : Math.min(Math.max(s, 0), total);
       const seg = segments[segmentAt(segments, target)]!;
@@ -207,14 +230,19 @@ function pushChords(pl: Polyline, r: number, table: LengthTable, segments: Segme
 /** Give each interior vertex of one contour the mean heading of the two
  *  segments meeting there; a closed contour's seam is interior too. Given a
  *  `cornerTolerance`, a vertex turning further than a flattened curve could is left a corner. */
-function smoothVertexHeadings(segments: Segment[], from: number, closed: boolean, cornerTolerance: number | null): void {
+function smoothVertexHeadings(
+  segments: Segment[], from: number, closed: boolean, cornerTolerance: number | null, corner: (a: Segment, b: Segment) => void,
+): void {
   const n = segments.length - from;
   if (n < 2) return;
   const pairs = closed ? n : n - 1;
   for (let k = 0; k < pairs; k++) {
     const a = segments[from + k]!;
     const b = segments[from + ((k + 1) % n)]!;
-    if (cornerTolerance !== null && isCorner(a, b, cornerTolerance)) continue;
+    if (cornerTolerance !== null && isCorner(a, b, cornerTolerance)) {
+      corner(a, b);
+      continue;
+    }
     let x = a.tx + b.tx;
     let y = a.ty + b.ty;
     const l = Math.hypot(x, y);
@@ -246,4 +274,39 @@ function segmentAt(segments: readonly Segment[], s: number): number {
   }
   const prev = segments[lo - 1];
   return prev && prev.run !== segments[lo]!.run && segments[lo]!.start === s ? lo - 1 : lo;
+}
+
+/** Each chord's start and the last one's end, ascending, without repeats. */
+function vertexStations(segments: readonly Segment[]): number[] {
+  const out: number[] = [];
+  for (const seg of segments) if (out[out.length - 1] !== seg.start) out.push(seg.start);
+  const last = segments[segments.length - 1]!;
+  if (out[out.length - 1] !== last.start + last.arc) out.push(last.start + last.arc);
+  return out;
+}
+
+/** The pen lifts between runs and the `corners` kept, ascending. A corner at the seam of a path that wraps reads as
+ *  `wrap`, its length; at the seam of a closed subpath among others, travel meets a pen lift either side instead. */
+function breaksOf(
+  segments: readonly Segment[], corners: readonly [Segment, Segment][], wrap: number | null, pointAt: (seg: Segment, s: number) => Point,
+): PathBreak[] {
+  const out: PathBreak[] = [];
+  for (let k = 1; k < segments.length; k++) {
+    const a = segments[k - 1]!, b = segments[k]!;
+    if (a.run === b.run) continue;
+    const s = b.start;
+    out.push({
+      s, lift: true,
+      before: { point: pointAt(a, a.start + a.arc), tangent: { x: a.t1x, y: a.t1y } },
+      after: { point: pointAt(b, s), tangent: { x: b.t0x, y: b.t0y } },
+    });
+  }
+  for (const [a, b] of corners) {
+    const seam = b.start < a.start;
+    if (seam && wrap === null) continue;
+    const s = seam && wrap !== null ? wrap : b.start;
+    const point = pointAt(b, b.start);
+    out.push({ s, lift: false, before: { point, tangent: { x: a.t1x, y: a.t1y } }, after: { point, tangent: { x: b.t0x, y: b.t0y } } });
+  }
+  return out.sort((p, q) => p.s - q.s);
 }

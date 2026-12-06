@@ -166,6 +166,7 @@ export type {
   PathStation,
   PointAlongPathOptions,
   MeasurePathOptions,
+  PathBreak,
   PathMeasure,
   TweenPathsOptions,
   PathTween,

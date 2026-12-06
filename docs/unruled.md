@@ -910,6 +910,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## SVG and paths
 
+- 2026-12-06 (the fixer's call, scour fix 306): `bendAlongPath` bridges a shape segment across a pen lift in its
+  spine with a straight line from where the first subpath ends to where the next starts, each side fit on its own,
+  rather than lifting the pen: a closed shape contour stays one closed contour.
 - 2026-12-06 (the fixer's call, scour fix 289): the refit `simplifyPath` and `warpPath` share takes each piece as
   the prefix bisection finds, then probes past it at doubling strides without the handle search, rather than trying
   every longer prefix: a longer prefix can fit where a shorter one fails, and the exhaustive search costs a fit per
