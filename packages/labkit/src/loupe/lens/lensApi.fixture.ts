@@ -15,7 +15,10 @@ export function lensApiFixture(): LensActionApi<string> & {
   const scene = createLensScene<string>();
   let n = 0;
   let focused: string | null = null;
-  const holds = new Map<string, { hold: PoseHold<RectPose>; aim: string | undefined }>();
+  const holds = new Map<
+    string,
+    { hold: PoseHold<RectPose>; aim: string | undefined; set?: { id: string; pose: RectPose } }
+  >();
   const apply = (ops: readonly Op[]) => {
     if (ops.length > 0) sceneToAdapter(scene).applyOps([...ops], 'lens');
   };
@@ -44,8 +47,10 @@ export function lensApiFixture(): LensActionApi<string> & {
         aim: settingsOf(scene, lensId)?.aim,
       };
       holds.set(lensId, held);
+      held.set = aimed;
       held.hold.set([[aimed.id as never, aimed.pose]]);
     },
+    heldPose: (lensId: string) => holds.get(lensId)?.set ?? null,
     unfollow: (lensId: string) => {
       holds.get(lensId)?.hold.drop();
       holds.delete(lensId);

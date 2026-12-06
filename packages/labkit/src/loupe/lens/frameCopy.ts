@@ -13,10 +13,9 @@ export interface FramedRoot {
   scale: { x: number; y: number };
 }
 
-/** The document of the frame `el` at `client`, as a browser's own hit test would follow the point into it, or null
- *  where `el` is no frame or the point does not reach a document inside it. */
+/** The document of the frame `el` at `client`, as a browser's own hit test would follow the point into it through
+ *  frames and open shadow trees, or null where the point does not reach a document inside `el`. */
 export function framedRootAt(el: Element, client: LoupePoint): FramedRoot | null {
-  if (!isFrame(el)) return null;
   const p = intoFrames(el, client.x, client.y);
   const doc = p.el.ownerDocument;
   const frame = doc.defaultView?.frameElement;
@@ -26,13 +25,21 @@ export function framedRootAt(el: Element, client: LoupePoint): FramedRoot | null
 
 /** Takes out of a copy what would load or play a second time: a frame's, object's or embed's page, and autoplay. */
 export function stillLoads(copy: Element): void {
-  for (const frame of copy.querySelectorAll('iframe, frame, embed')) {
+  // The copy itself included: a root selector can match a frame.
+  const all = (selector: string) => [
+    ...(copy.matches(selector) ? [copy] : []),
+    ...copy.querySelectorAll(selector),
+  ];
+  for (const frame of all('iframe, frame, embed')) {
     frame.removeAttribute('src');
     frame.removeAttribute('srcdoc');
   }
-  for (const object of copy.querySelectorAll('object')) object.removeAttribute('data');
-  for (const media of copy.querySelectorAll('[autoplay]')) media.removeAttribute('autoplay');
+  for (const object of all('object')) object.removeAttribute('data');
+  for (const media of all('[autoplay]')) media.removeAttribute('autoplay');
 }
+
+/** A script type no browser runs. */
+const INERT_SCRIPT = 'text/x-lk-lens-copy';
 
 /** The class of the frame a lens shows a copy of a frame's document in. */
 export const COPY_FRAME_CLASS = 'lk-lens-copy__frame';
@@ -52,14 +59,27 @@ export function copyFrameDocument(box: HTMLElement, root: HTMLElement): HTMLElem
   }
   const doc = (view as HTMLIFrameElement).contentDocument;
   if (!doc) return null;
+  // A document's mode comes from its doctype as it is parsed, so the copy's is reparsed to the source's.
+  const standards = root.ownerDocument.compatMode === 'CSS1Compat';
+  if ((doc.compatMode === 'CSS1Compat') !== standards) {
+    doc.open();
+    doc.write(standards ? '<!DOCTYPE html>' : '');
+    doc.close();
+  }
   const copy = doc.importNode(root, true);
   stillLoads(copy);
-  for (const script of copy.querySelectorAll('script')) script.remove();
-  const head = copy.querySelector('head');
-  if (head && !head.querySelector('base[href]')) {
-    const base = doc.createElement('base');
-    base.href = root.ownerDocument.baseURI;
-    head.prepend(base);
+  // The copy keeps the source's elements in the source's order, which the lens's scroll and control state mirroring
+  // pairs them by: a script is made inert where it stands, and a base it lacks goes after everything else.
+  for (const script of copy.querySelectorAll('script')) script.setAttribute('type', INERT_SCRIPT);
+  // The copy's own document has another URL, so a relative base would resolve against it: give it the source's base
+  // resolved.
+  const baseURI = root.ownerDocument.baseURI;
+  const base = copy.querySelector('base[href]');
+  if (base) base.setAttribute('href', baseURI);
+  else {
+    const added = doc.createElement('base');
+    added.href = baseURI;
+    copy.append(added);
   }
   if (doc.documentElement) doc.replaceChild(copy, doc.documentElement);
   else doc.append(copy);

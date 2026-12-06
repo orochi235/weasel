@@ -98,6 +98,17 @@ describe('lens actions', () => {
     expect(factor()).toBe(1);
   });
 
+  it('steps a factor between stops to the stop beside it', () => {
+    trigger(LENS_ACTION_IDS.add);
+    api.apply(setLensOps(api.scene, 'l0', { factor: 3 }));
+    const factor = () => settingsOf(api.scene, 'l0')!.factor;
+    trigger(LENS_ACTION_IDS.zoomIn);
+    expect(factor()).toBe(4);
+    api.apply(setLensOps(api.scene, 'l0', { factor: 3 }));
+    trigger(LENS_ACTION_IDS.zoomOut);
+    expect(factor()).toBe(2);
+  });
+
   it('offers Pixels only while the source is available, giving its reason', () => {
     trigger(LENS_ACTION_IDS.add);
     expect(actionOf(LENS_ACTION_IDS.pixels).enabled!(deps)).toBe(PIXELS_MISSING);
@@ -227,6 +238,17 @@ describe('lens actions', () => {
     expect(lensClient(real.scene, other, body)?.reticle).toEqual({ x: 50, y: 50 });
   });
 
+  it('hands the pointer back to the latched lens once an undo takes the carried quick lens away', () => {
+    trigger(LENS_ACTION_IDS.add);
+    actions = createLensActions({ ...api, latched: () => 'l0' }, { opposite: () => 'dark' });
+    const release = press(LENS_ACTION_IDS.quick);
+    api.scene.history.undo();
+    expect(lensesOf(api.scene)).toHaveLength(1);
+    trigger(LENS_ACTION_IDS.followMove, { clientX: 400, clientY: 250 });
+    expect(centerOf('l0:reticle')).toEqual({ x: 400, y: 250 });
+    release();
+  });
+
   it('opens the quick lens as one undo step', () => {
     const steps = api.scene.history.undoDepth();
     press(LENS_ACTION_IDS.quick)();
@@ -279,6 +301,54 @@ describe('lens actions', () => {
     press(LENS_ACTION_IDS.quick)('cancel');
     expect(lensesOf(api.scene)).toHaveLength(1);
     expect(settingsOf(api.scene, lensId)).not.toBeNull();
+  });
+
+  it('leaves an open quick lens where it was when its carry is canceled', () => {
+    press(LENS_ACTION_IDS.quick)();
+    const lensId = api.current()!;
+    const steps = api.scene.history.undoDepth();
+    const release = press(LENS_ACTION_IDS.quick);
+    trigger(LENS_ACTION_IDS.followMove, { clientX: 300, clientY: 300 });
+    vi.advanceTimersByTime(QUICK_TAP_MS);
+    release('cancel');
+    expect(api.scene.overrides.read(`${lensId}:body` as never)).toBeUndefined();
+    expect(centerOf(`${lensId}:body`)).toEqual({ x: 100, y: 100 });
+    expect(api.scene.history.undoDepth()).toBe(steps);
+  });
+
+  it("commits none of another writer's preview when the quick key is let go", () => {
+    press(LENS_ACTION_IDS.quick)();
+    const lensId = api.current()!;
+    const bodyId = `${lensId}:body` as never;
+    const stored = api.scene.get(bodyId)!.pose;
+    const drag = api.scene.overrides.hold();
+    drag.set([[bodyId, { ...stored, x: stored.x + 50 }]]);
+    const release = press(LENS_ACTION_IDS.quick);
+    vi.advanceTimersByTime(QUICK_TAP_MS);
+    release();
+    drag.drop();
+    expect(api.scene.get(bodyId)!.pose).toEqual(stored);
+  });
+
+  it("pins a Follow lens without committing another writer's pose on its reticle", () => {
+    trigger(LENS_ACTION_IDS.add);
+    trigger(LENS_ACTION_IDS.follow);
+    const reticleId = 'l0:reticle' as never;
+    const stored = api.scene.get(reticleId)!.pose;
+    const other = api.scene.overrides.hold();
+    other.set([[reticleId, { ...stored, x: stored.x + 50 }]]);
+    trigger(LENS_ACTION_IDS.pinned);
+    other.drop();
+    expect(api.scene.get(reticleId)!.pose).toEqual(stored);
+  });
+
+  it('pins a Follow lens where it follows the pointer', () => {
+    trigger(LENS_ACTION_IDS.add);
+    trigger(LENS_ACTION_IDS.follow);
+    trigger(LENS_ACTION_IDS.followMove, { clientX: 400, clientY: 250 });
+    trigger(LENS_ACTION_IDS.pinned);
+    expect(api.scene.overrides.read('l0:reticle' as never)).toBeUndefined();
+    expect(centerOf('l0:reticle')).toEqual({ x: 400, y: 250 });
   });
 
   it('picks the open quick lens up on a long press instead of closing it', () => {

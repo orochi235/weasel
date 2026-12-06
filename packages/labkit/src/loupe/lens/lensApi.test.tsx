@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { asNodeId, effectivePose } from '@weasel-js/core';
+import { asNodeId, effectivePose, type RectPose } from '@weasel-js/core';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { LabContext, type LabContextValue } from '../../lab/LabContext';
@@ -10,11 +10,13 @@ import {
   createLensScene,
   keepHeldOps,
   lensesOf,
+  reticleAt,
   setAimOps,
   setLensOps,
   settingsOf,
 } from './lensScene';
 import { BODY_SIZE } from './lensTypes';
+import { reticleFollower } from './reticleFollower';
 import { type Remeasurable, useLensRemeasure } from './useLensRemeasure';
 
 function setup() {
@@ -44,6 +46,21 @@ describe('a host’s lens API', () => {
     });
     api.openCompareMenu?.('l0');
     expect(menu).toHaveBeenCalledWith('l0');
+  });
+
+  it('offers no compare menu while the host’s menu ref is empty', () => {
+    const compare = { current: null as ((lensId: string) => void) | null };
+    const api = createLensApi(createLensScene<null>(), {
+      body: { current: document.createElement('div') },
+      pointer: { current: null },
+      focus: { current: null },
+      sources: { current: {} },
+      compare,
+    });
+    expect(api.openCompareMenu).toBeUndefined();
+    compare.current = vi.fn();
+    api.openCompareMenu?.('l0');
+    expect(compare.current).toHaveBeenCalledWith('l0');
   });
 
   it('offers Token and Contrast only to a host that draws them, and the grid only with a Pixels source', () => {
@@ -273,6 +290,55 @@ describe('a lens API built over a scene that already holds lenses', () => {
   });
 });
 
+describe('a Follow hold beside another writer', () => {
+  it('publishes its pose even where another writer already holds the reticle there', () => {
+    const { scene, api } = setup();
+    const lensId = api.add()!;
+    act(() => api.apply(setAimOps(scene, lensId, 'follow')));
+    const reticleId = asNodeId(`${lensId}:reticle`);
+    const other = scene.overrides.hold();
+    act(() => other.set([[reticleId, reticleAt(scene, lensId, { x: 40, y: 40 })!]]));
+    act(() => api.follow({ x: 40, y: 40 }));
+    act(() => other.drop());
+    const p = effectivePose(scene, scene.get(reticleId)!);
+    expect({ x: p.x + p.width / 2, y: p.y + p.height / 2 }).toEqual({ x: 40, y: 40 });
+  });
+});
+
+describe('a Follow reticle while its body is resized', () => {
+  it('shows the patch the resized body would show, about the pointer', () => {
+    const { scene, api } = setup();
+    const lensId = api.add()!;
+    act(() => api.apply(setAimOps(scene, lensId, 'follow')));
+    act(() => api.follow({ x: 40, y: 40 }));
+    const bodyId = asNodeId(`${lensId}:body`);
+    const reticleId = asNodeId(`${lensId}:reticle`);
+    const body = scene.get(bodyId)!.pose;
+    const wider = { ...body, width: body.width * 1.5 };
+    // As a transform drag publishes its frame: the body and whatever its followers preview, in one hold.
+    const follower = reticleFollower(scene);
+    follower.begin?.();
+    const frame = new Map([[bodyId as string, wider]]);
+    const drag = scene.overrides.hold();
+    act(() =>
+      drag.set([
+        [bodyId, wider],
+        ...follower
+          .preview(frame, new Map())
+          .map((n) => [asNodeId(n.id), n.pose as RectPose] as const),
+      ]),
+    );
+    const factor = settingsOf(scene, lensId)!.factor;
+    const p = effectivePose(scene, scene.get(reticleId)!);
+    expect(p).toEqual({
+      x: 40 - wider.width / factor / 2,
+      y: 40 - wider.height / factor / 2,
+      width: wider.width / factor,
+      height: wider.height / factor,
+    });
+  });
+});
+
 describe('a lens API’s scene subscription', () => {
   it('listens only while a lens is held', () => {
     const scene = createLensScene<null>();
@@ -320,7 +386,7 @@ describe('a Follow reticle zoomed while its pointer rests', () => {
     act(() =>
       api.apply([
         ...setAimOps(scene, lensId, 'pinned'),
-        ...keepHeldOps(scene, `${lensId}:reticle`, 'pin'),
+        ...keepHeldOps(scene, api.heldPose(lensId), 'pin'),
       ]),
     );
     expect(scene.get(asNodeId(`${lensId}:reticle`))?.pose).toEqual(want);
@@ -408,5 +474,36 @@ describe('a lens API whose scene is in a host container’s px', () => {
     act(() => api.apply(setAimOps(scene, lensId, 'follow')));
     act(() => api.follow({ x: 400, y: 300 }));
     expect(center(`${lensId}:reticle`)).toEqual({ x: 245, y: 195 });
+  });
+
+  it('keeps a Follow reticle under a still pointer when the camera moves', () => {
+    const scene = createLensScene<null>();
+    const frame = boxed(10, 10, 1000, 800);
+    let view = { x: 50, y: 50, scale: { x: 2, y: 2 } };
+    const listeners = new Set<() => void>();
+    const attachment = {
+      view: () => view,
+      subscribe: (fn: () => void) => {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+    };
+    const api = createLensApi(scene, {
+      body: { current: frame },
+      attachment,
+      pointer: { current: null },
+      focus: { current: null },
+      sources: { current: {} },
+    });
+    const lensId = api.add({ x: 300, y: 250 })!;
+    act(() => api.apply(setAimOps(scene, lensId, 'follow')));
+    act(() => api.follow({ x: 400, y: 300 }));
+    view = { x: 0, y: 0, scale: { x: 4, y: 4 } };
+    act(() => {
+      for (const fn of listeners) fn();
+    });
+    expect(lensClient(scene, lensId, frame, attachment)?.reticle).toEqual({ x: 400, y: 300 });
+    act(() => api.unfollow(lensId));
+    expect(listeners.size).toBe(0);
   });
 });

@@ -15,6 +15,7 @@ import {
   key,
   type NodeId,
   type Op,
+  type RectPose,
 } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
 import { LOUPE_FACTOR_MAX, LOUPE_FACTOR_MIN, LOUPE_FACTOR_STOPS } from '@weasel-js/loupe';
@@ -55,6 +56,10 @@ export interface LensActionApi<C> {
   /** Moves a lens, the current one unless named, to the client point through `scene.overrides.hold()`: its reticle,
    *  or under Glass its body. */
   follow(client: LoupePoint, lensId?: string): void;
+  /** The pose `follow` holds the lens at, and on which node; null while it holds none. What the quick key's release
+   *  and Pinned commit, so another writer's preview is never written to history. Absent, they commit the folded
+   *  override on the lens's aimed node. */
+  heldPose?(lensId: string): { id: string; pose: RectPose } | null;
   /** Lets go of the lens's reticle that `follow` holds, leaving any other writer's override on it and every other
    *  lens's hold. */
   unfollow(lensId: string): void;
@@ -63,7 +68,7 @@ export interface LensActionApi<C> {
   /** `true`, or why the lens cannot draw the readout; a readout already on can always be turned off. Absent, every
    *  readout is offered. */
   readoutAvailable?(readout: LensReadout): true | string;
-  /** Opens the host's compare menu on a lens; a host with none leaves it out, and `loupe.compare.menu` is disabled. */
+  /** Opens the host's compare menu on a lens; absent while the host has none, and `loupe.compare.menu` is disabled. */
   openCompareMenu?(lensId: string): void;
   /** The lens latched on to follow the pointer, while it is up; absent or null, none is. */
   latched?(): string | null;
@@ -149,8 +154,15 @@ function nextDprs(dprs: readonly number[]): readonly number[] {
 const toggled = <T>(list: readonly T[], item: T): T[] =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 
-const stepped = (factor: number, by: number) =>
-  Math.min(FACTOR_MAX, Math.max(FACTOR_MIN, factor * by));
+/** The next stop past `factor` in direction `dir`, so a factor between stops steps to the one beside it rather than
+ *  off the stops; past the last stop, the end of the range. */
+function stepped(factor: number, dir: 1 | -1): number {
+  const next =
+    dir > 0
+      ? FACTOR_STOPS.find((s) => s > factor)
+      : [...FACTOR_STOPS].reverse().find((s) => s < factor);
+  return next ?? (dir > 0 ? FACTOR_MAX : FACTOR_MIN);
+}
 
 /** Source, DPR, view, comparison, readout and factor: each a write to the lens's settings. */
 function settingActions<C>(api: LensActionApi<C>, comparisons: { opposite: () => C }): Action[] {
@@ -184,17 +196,29 @@ function settingActions<C>(api: LensActionApi<C>, comparisons: { opposite: () =>
     set(ids.token, 'Readout: token', ...readout('token')),
     set(ids.contrast, 'Readout: contrast', ...readout('contrast')),
     set(ids.grid, 'Readout: grid', ...readout('grid')),
-    set(ids.zoomIn, 'Zoom in', (s) => ({ factor: stepped(s.factor, 2) })),
-    set(ids.zoomOut, 'Zoom out', (s) => ({ factor: stepped(s.factor, 0.5) })),
+    set(ids.zoomIn, 'Zoom in', (s) => ({ factor: stepped(s.factor, 1) })),
+    set(ids.zoomOut, 'Zoom out', (s) => ({ factor: stepped(s.factor, -1) })),
   ];
 }
 
+/** The pose `api`'s own hold puts a lens at (see {@link LensActionApi.heldPose}). */
+function heldPoseOf<C>(
+  api: LensActionApi<C>,
+  lensId: string,
+): { id: string; pose: RectPose } | null {
+  if (api.heldPose) return api.heldPose(lensId);
+  const id = aimedNodeOf(api.scene, lensId);
+  const pose = id === null ? undefined : api.scene.overrides.read(id as never)?.pose;
+  return id === null || pose === undefined ? null : { id, pose };
+}
+
 /** Commits a Follow reticle's held pose as one step with the switch to Pinned. */
-function pinOps<C>(scene: LensScene<C>, lensId: string, from: LensSettings<C>): Op[] {
+function pinOps<C>(api: LensActionApi<C>, lensId: string, from: LensSettings<C>): Op[] {
+  const { scene } = api;
+  const held = from.aim === 'follow' ? heldPoseOf(api, lensId) : null;
   const ops = setAimOps(scene, lensId, 'pinned');
-  const reticleId = lensIdsOf(scene, `${lensId}:body`)?.reticle;
-  if (from.aim === 'follow' && reticleId !== undefined)
-    ops.push(...keepHeldOps(scene, reticleId, 'set lens aim'));
+  if (held?.id === lensIdsOf(scene, `${lensId}:body`)?.reticle)
+    ops.push(...keepHeldOps(scene, held, 'set lens aim'));
   return ops;
 }
 
@@ -242,7 +266,7 @@ function aimActions<C>(api: LensActionApi<C>): Action[] {
     LENS_ACTION_IDS.pinned,
     'Aim: pinned',
     (lensId, s) => {
-      api.apply(pinOps(scene, lensId, s));
+      api.apply(pinOps(api, lensId, s));
       // After the write lands, or the scene answers with the old pose in between.
       if (s.aim === 'follow') api.unfollow(lensId);
     },
@@ -281,6 +305,8 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
   const close = on(LENS_ACTION_IDS.close, 'Close lens', (lensId) => closeLens(api, lensId));
   // The quick lens while its key is down: it follows the pointer whatever its aim.
   let carried: string | null = null;
+  // An undo can take the carried lens away while the key is still down; the latched lens then follows again.
+  const carriedUp = () => (carried !== null && settingsOf(scene, carried) ? carried : null);
   // `held`: the reticle keeps following through a drag, which a plain hover stands down for.
   const followMove: Action = defineAction({
     id: LENS_ACTION_IDS.followMove,
@@ -293,7 +319,7 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
       },
     ],
     enabled: () => {
-      if (carried !== null || (api.latched?.() ?? null) !== null) return true;
+      if (carriedUp() !== null || (api.latched?.() ?? null) !== null) return true;
       const lensId = api.current();
       const aim = lensId === null ? null : settingsOf(scene, lensId)?.aim;
       return aim === 'follow' ? true : ActionDisabledReason.NotApplicable;
@@ -304,7 +330,7 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
         if (params?.clientX === undefined || params.clientY === undefined) return;
         api.follow(
           { x: params.clientX, y: params.clientY },
-          carried ?? api.latched?.() ?? undefined,
+          carriedUp() ?? api.latched?.() ?? undefined,
         );
       },
     },
@@ -336,8 +362,8 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
               return;
             }
             // Where the pointer carried it, and the reticle with it under Glass.
-            const aimed = aimedNodeOf(scene, lensId);
-            if (aimed !== null) api.apply(keepHeldOps(scene, aimed, 'move quick lens'));
+            const held = reason === 'commit' ? heldPoseOf(api, lensId) : null;
+            api.apply(keepHeldOps(scene, held, 'move quick lens'));
             api.unfollow(lensId);
           },
         };
