@@ -33,7 +33,7 @@ function remoteTrial(
     return trials.filter((t) => t.id !== id);
   }
   const { order, ...rest } = value as SerializedTrial & { order?: unknown };
-  orderOf.set(id, isFiniteNumber(order) ? order : nextOrderIn(orderOf));
+  orderOf.set(id, isFiniteNumber(order) ? order : (orderOf.get(id) ?? nextOrderIn(orderOf)));
   const [replacement] = hydrateTrials([{ ...rest, id }], hooks.serializers, hooks, failed);
   // Kept, the stale trial's next edit would write over a record this tab cannot read.
   if (!replacement) return trials.filter((t) => t.id !== id);
