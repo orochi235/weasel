@@ -5,7 +5,7 @@
 
 import { constraintApplies, FLOAT32_EPSILON, pack, type ConstraintPoint } from './points';
 import { frameAt, nearestParam, residualRows, writeResiduals } from './residuals';
-import type { AnchorPair, PathConstraint } from './types';
+import { constraintSegments, type AnchorPair, type PathConstraint } from './types';
 
 /** The residual, in the path's units, under which a constraint counts as holding. */
 export const CONSTRAINT_TOLERANCE = 1e-3;
@@ -13,20 +13,6 @@ export const CONSTRAINT_TOLERANCE = 1e-3;
 /** The length of the residual `r` holds in `rows` rows from `at`: one constraint's miss as a distance, however many rows it takes. */
 export function residualSize(r: ArrayLike<number>, at: number, rows: number): number {
   return rows === 1 ? Math.abs(r[at]) : Math.hypot(r[at], r[at + 1]);
-}
-
-/** The anchor pairs `c` measures as segments. */
-function segmentsOf(c: PathConstraint): AnchorPair[] {
-  switch (c.kind) {
-    case 'fixed':
-    case 'tangent':
-    case 'coincident': return [];
-    case 'horizontal':
-    case 'vertical':
-    case 'onPath':
-    case 'length': return [c.segment];
-    default: return [...c.segments];
-  }
 }
 
 const handleLength = (p: ConstraintPoint, h: { x: number; y: number } | undefined) =>
@@ -90,7 +76,7 @@ export function collapsedBy(
       return;
     }
     const extent = c.kind === 'onPath' ? curveExtent : len;
-    if (segmentsOf(c).some((s) => !joined(s) && shrank(extent(from, s), extent(to, s)))) out.push(i);
+    if (constraintSegments(c).some((s) => !joined(s) && shrank(extent(from, s), extent(to, s)))) out.push(i);
   });
   return out;
 }

@@ -9,7 +9,7 @@ import { anchorAt, editAnchorSet } from '../paths/anchorEdits';
 import { isOneAnchorLoop, pathToAnchors } from '../paths/anchors';
 import type { ConstraintPoint } from './points';
 import { solveConstraints, type SolveConstraintsOptions, type SolveConstraintsResult } from './solve';
-import { mapConstraintAnchors, type AnchorPair, type PathConstraint } from './types';
+import { constraintSegments, mapConstraintAnchors, type AnchorPair, type PathConstraint } from './types';
 
 /** Every anchor of `path`, by flat index, with the handles it has. */
 export function pathAnchorPoints(path: PolygonPath): ConstraintPoint[] {
@@ -101,19 +101,44 @@ export function anchorsBefore(
  * `wasAnchor` — for each new anchor, the old one it is, as
  * {@link anchorsBefore} answers. A constraint naming an anchor the edit
  * removed is dropped; `from` holds each kept one's index in `constraints`.
+ * Where the edit copied an anchor (opening a closed subpath there), a
+ * constraint takes the copies that still form a segment of `after`, given,
+ * and otherwise the first.
  */
 export function remapConstraints(
   constraints: readonly PathConstraint[],
   wasAnchor: readonly (number | undefined)[],
+  after?: PolygonPath,
 ): { constraints: PathConstraint[]; from: number[] } {
-  const now = new Map<number, number>();
+  return remapConstraintsJoining(constraints, wasAnchor, after && ((a, b) => segmentBetween(after, a, b) !== null));
+}
+
+/** {@link remapConstraints}, with `joins` saying which pairs of new anchors form a segment. */
+export function remapConstraintsJoining(
+  constraints: readonly PathConstraint[],
+  wasAnchor: readonly (number | undefined)[],
+  joins: ((a: number, b: number) => boolean) | undefined,
+): { constraints: PathConstraint[]; from: number[] } {
+  const copies = new Map<number, number[]>();
   wasAnchor.forEach((old, i) => {
-    if (old !== undefined && !now.has(old)) now.set(old, i);
+    if (old === undefined) return;
+    const list = copies.get(old);
+    if (list) list.push(i);
+    else copies.set(old, [i]);
   });
   const out: PathConstraint[] = [];
   const from: number[] = [];
   constraints.forEach((c, i) => {
-    const mapped = mapConstraintAnchors(c, (a) => now.get(a));
+    const chosen = new Map<number, number>();
+    for (const [a, b] of joins ? constraintSegments(c) : []) {
+      const [as, bs] = [copies.get(a) ?? [], copies.get(b) ?? []];
+      if (as.length < 2 && bs.length < 2) continue;
+      const pair = as.flatMap((na) => bs.map((nb) => [na, nb] as const)).find(([na, nb]) => joins?.(na, nb));
+      if (!pair) continue;
+      if (!chosen.has(a)) chosen.set(a, pair[0]);
+      if (!chosen.has(b)) chosen.set(b, pair[1]);
+    }
+    const mapped = mapConstraintAnchors(c, (a) => chosen.get(a) ?? copies.get(a)?.[0]);
     if (!mapped) return;
     out.push(mapped);
     from.push(i);

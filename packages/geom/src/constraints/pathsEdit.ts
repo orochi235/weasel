@@ -8,7 +8,7 @@ import type { PolygonPath } from '../path';
 import { anchorPointIndices, type PointOrigin } from '../paths/anchorOrigins';
 import { unsatisfiedConstraints } from './check';
 import {
-  anchorsBefore, pathAnchorPoints, remapConstraints, segmentBetween, withAnchorPoints,
+  anchorsBefore, pathAnchorPoints, remapConstraintsJoining, segmentBetween, withAnchorPoints,
 } from './pathConstraints';
 import { FLOAT32_EPSILON, type ConstraintPoint, type HandleRef } from './points';
 import { solveConstraints } from './solve';
@@ -157,14 +157,18 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   const broken = new Set(unsatisfiedConstraints(wasAll, all, { axisAngles: angles, float32: true }));
   // An `onPath` whose segment the edit split or broke has no segment left to hold its anchor on;
   // one whose subpath the edit turned round reads its segment the way the path now runs it.
-  const remapped = remapConstraints(all, wasAnchor);
+  const segmentAt = (ga: number, gb: number) => {
+    const [a, b] = [itemOf(ga, nowStart), itemOf(gb, nowStart)];
+    return a.item === b.item ? segmentBetween(items[a.item].after, a.anchor, b.anchor) : null;
+  };
+  const remapped = remapConstraintsJoining(all, wasAnchor, (a, b) => segmentAt(a, b) !== null);
   const turned = items.flatMap((it, i) => anchorsTurned(it, now[i].length));
   const oriented = remapped.constraints.map((c): PathConstraint | null => {
     if (c.kind !== 'onPath') return c;
-    const [a, b] = (turned[c.segment[0]] && turned[c.segment[1]] ? [c.segment[1], c.segment[0]] : c.segment)
-      .map((g) => itemOf(g, nowStart));
-    const run = a.item === b.item ? segmentBetween(items[a.item].after, a.anchor, b.anchor) : null;
-    return run && { ...c, segment: [run[0] + nowStart[a.item], run[1] + nowStart[a.item]] };
+    const [a, b] = turned[c.segment[0]] && turned[c.segment[1]] ? [c.segment[1], c.segment[0]] : c.segment;
+    const run = segmentAt(a, b);
+    const base = nowStart[itemOf(a, nowStart).item];
+    return run && { ...c, segment: [run[0] + base, run[1] + base] };
   });
   const kept = oriented.filter((c): c is PathConstraint => c !== null);
   const from = remapped.from.filter((_, i) => oriented[i] !== null);

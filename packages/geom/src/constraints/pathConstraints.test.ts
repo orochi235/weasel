@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder, polygonFromPoints } from '../paths/builder';
-import { deleteAnchorsAt, insertAnchorOnSegment, moveHandleTo, translateAnchorBy } from '../paths/anchorEdits';
+import { deleteAnchorsAt, insertAnchorOnSegment, moveHandleTo, openSubpathAt, translateAnchorBy } from '../paths/anchorEdits';
 import { editAnchorSetTracked } from '../paths/anchorOrigins';
 import { pathToAnchors } from '../paths/anchors';
 import { reverseSubpaths } from '../paths/pathStructure';
@@ -257,5 +257,26 @@ describe('withAnchorPoints', () => {
       { x: 100, y: 10, inHandle: { x: 80, y: 30 } },
     ]);
     expect(pathAnchorPoints(bent)).toEqual(pathAnchorPoints(curved));
+  });
+});
+
+describe('remapConstraints through an edit that copies an anchor', () => {
+  it('keeps a constraint on the copy that still forms its segment', () => {
+    const before = square();
+    const edit = editAnchorSetTracked(before, (set) => { openSubpathAt(set, 1); })!;
+    const wasAnchor = anchorsBefore(before, edit.path, edit.origins);
+    expect(wasAnchor).toEqual([1, 2, 3, 0, 1]);
+    const constraints: PathConstraint[] = [
+      { kind: 'horizontal', segment: [0, 1] },
+      { kind: 'vertical', segment: [1, 2] },
+    ];
+    expect(remapConstraints(constraints, wasAnchor, edit.path).constraints).toEqual([
+      { kind: 'horizontal', segment: [3, 4] },
+      { kind: 'vertical', segment: [0, 1] },
+    ]);
+    expect(constrainPathEdit(before, edit.path, constraints, { origins: edit.origins }).constraints).toEqual([
+      { kind: 'horizontal', segment: [3, 4] },
+      { kind: 'vertical', segment: [0, 1] },
+    ]);
   });
 });
