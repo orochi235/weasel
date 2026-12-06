@@ -2,6 +2,6 @@
 '@weasel-js/svg': patch
 ---
 
-An open path that leaves its open subpaths unfilled exports with `fill="none"` even when it takes its fill from its group, so SVG no longer fills it closed.
+An open path left unfilled exports with `fill="none"` even when its group sets a fill, so SVG no longer fills it.
 
 <!-- entry: fix visual -->
