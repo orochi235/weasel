@@ -98,6 +98,17 @@ describe('lens actions', () => {
     expect(factor()).toBe(1);
   });
 
+  it('steps a factor between stops to the stop beside it', () => {
+    trigger(LENS_ACTION_IDS.add);
+    api.apply(setLensOps(api.scene, 'l0', { factor: 3 }));
+    const factor = () => settingsOf(api.scene, 'l0')!.factor;
+    trigger(LENS_ACTION_IDS.zoomIn);
+    expect(factor()).toBe(4);
+    api.apply(setLensOps(api.scene, 'l0', { factor: 3 }));
+    trigger(LENS_ACTION_IDS.zoomOut);
+    expect(factor()).toBe(2);
+  });
+
   it('offers Pixels only while the source is available, giving its reason', () => {
     trigger(LENS_ACTION_IDS.add);
     expect(actionOf(LENS_ACTION_IDS.pixels).enabled!(deps)).toBe(PIXELS_MISSING);

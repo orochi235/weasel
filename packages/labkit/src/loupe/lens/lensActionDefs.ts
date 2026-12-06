@@ -149,8 +149,15 @@ function nextDprs(dprs: readonly number[]): readonly number[] {
 const toggled = <T>(list: readonly T[], item: T): T[] =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 
-const stepped = (factor: number, by: number) =>
-  Math.min(FACTOR_MAX, Math.max(FACTOR_MIN, factor * by));
+/** The next stop past `factor` in direction `dir`, so a factor between stops steps to the one beside it rather than
+ *  off the stops; past the last stop, the end of the range. */
+function stepped(factor: number, dir: 1 | -1): number {
+  const next =
+    dir > 0
+      ? FACTOR_STOPS.find((s) => s > factor)
+      : [...FACTOR_STOPS].reverse().find((s) => s < factor);
+  return next ?? (dir > 0 ? FACTOR_MAX : FACTOR_MIN);
+}
 
 /** Source, DPR, view, comparison, readout and factor: each a write to the lens's settings. */
 function settingActions<C>(api: LensActionApi<C>, comparisons: { opposite: () => C }): Action[] {
@@ -184,8 +191,8 @@ function settingActions<C>(api: LensActionApi<C>, comparisons: { opposite: () =>
     set(ids.token, 'Readout: token', ...readout('token')),
     set(ids.contrast, 'Readout: contrast', ...readout('contrast')),
     set(ids.grid, 'Readout: grid', ...readout('grid')),
-    set(ids.zoomIn, 'Zoom in', (s) => ({ factor: stepped(s.factor, 2) })),
-    set(ids.zoomOut, 'Zoom out', (s) => ({ factor: stepped(s.factor, 0.5) })),
+    set(ids.zoomIn, 'Zoom in', (s) => ({ factor: stepped(s.factor, 1) })),
+    set(ids.zoomOut, 'Zoom out', (s) => ({ factor: stepped(s.factor, -1) })),
   ];
 }
 
