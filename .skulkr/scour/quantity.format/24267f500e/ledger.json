@@ -1,0 +1,830 @@
+{
+ "area": "quantity.format",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/quantity/src/kinds/time.ts",
+  "packages/quantity/src/localized.ts",
+  "packages/quantity/src/memo.ts",
+  "packages/quantity/src/nextChange.ts",
+  "packages/quantity/src/number.ts",
+  "packages/quantity/src/pbt.fixture.ts",
+  "packages/quantity/src/places.ts",
+  "packages/quantity/src/present.ts",
+  "packages/quantity/src/quantity.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0158216,
+   "minutes": 0.16875,
+   "at": "2026-12-05T23:21:21.764Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2510312,
+   "minutes": 2.856066666666667,
+   "at": "2026-12-05T23:24:14.227Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.23003359999999998,
+   "minutes": 2.67485,
+   "at": "2026-12-05T23:26:54.991Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 19
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2253452,
+   "minutes": 2.6243833333333333,
+   "at": "2026-12-05T23:29:32.723Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 20
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.28983,
+   "minutes": 3.2528,
+   "at": "2026-12-05T23:32:48.248Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 23
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Parsing a displayed instant can shift it by several hours.",
+   "where": "packages/quantity/src/kinds/time.ts:77",
+   "severity": "medium",
+   "scenario": "With the formatter set to UTC and the runtime set to New York, formatting and parsing an instant can shift it by five hours.",
+   "cause": "Date.parse interprets offset-free display text without applying the configured display time zone.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Formatting a finite timestamp outside the supported range throws a RangeError instead of producing the fallback display.",
+   "where": "packages/quantity/src/kinds/time.ts:71",
+   "severity": "medium",
+   "scenario": "A finite timestamp outside Intl.DateTimeFormat's supported range passes the finiteness check and throws during formatting.",
+   "cause": "The formatter checks finiteness alone.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "Localized instant text with numeric dates can fail to parse in the same locale.",
+   "where": "packages/quantity/src/kinds/time.ts:77 (instantKind.parse)",
+   "severity": "medium",
+   "scenario": "With locale `en-GB`, UTC, and fields for numeric year and two-digit month and day, 26 November 2026 displays as `26/11/2026`. Date.parse does not read this day-first form, so the kind returns NaN for its own text.",
+   "size": "design",
+   "cause": "locale-aware output uses a locale-independent parser",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "ISO instant output loses the era.",
+   "where": "packages/quantity/src/kinds/time.ts:55 (isoParts)",
+   "severity": "low",
+   "scenario": "A UTC instant in ISO year 0000 (1 BCE) displays the same date as its counterpart in year 0001 (1 CE), with an unpadded year of `1`. ISO output needs to preserve the distinction and write four year digits in this range.",
+   "size": "function",
+   "cause": "raw Gregorian year-of-era reused as the ISO year",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "ISO instant output omits required year padding.",
+   "where": "packages/quantity/src/kinds/time.ts:55 (isoParts)",
+   "severity": "low",
+   "scenario": "A UTC instant in ISO year 0000 (1 BCE) displays the same date as its counterpart in year 0001 (1 CE), with an unpadded year of `1`. ISO output needs to preserve the distinction and write four year digits in this range.",
+   "size": "function",
+   "cause": "raw Gregorian year-of-era reused as the ISO year",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Relative countdowns can wake after the displayed direction changes.",
+   "where": "packages/quantity/src/kinds/time.ts:167 (relativeKind.nextChange)",
+   "severity": "medium",
+   "scenario": "With `relative({ smallest: 'minute' })`, a value of exactly zero and rate −1 shows `in 0 min.` and returns a 60-second sleep. Any small step into the past changes the text to `0 min. ago`, so the live display should wake just after zero.",
+   "size": "function",
+   "cause": "zero treated as receding even when heading into the past",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The generic change search skips temporary changes in displayed text.",
+   "where": "packages/quantity/src/nextChange.ts:24 (searchedChange)",
+   "severity": "medium",
+   "scenario": "A registered formatter displays `on` for 2 ≤ value < 3 and `off` everywhere else. Starting at 0 with rate 1, the search samples 1 and 10 and returns Infinity, missing the change at 2.",
+   "size": "design",
+   "cause": "exponential sampling assumes the original text never recurs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/kind.ts",
+    "packages/quantity/src/nextChange.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Short exact-case unit suffixes hide longer case-insensitive matches.",
+   "where": "packages/quantity/src/number.ts:306 (unitEndingAt)",
+   "severity": "medium",
+   "scenario": "`parseNumber('2Cm', { cm: 1, m: 100 }, 'en-US')` matches the exact trailing `m` first and fails to parse `2C`. The documented longest match is `cm`, which should yield 2.",
+   "size": "function",
+   "cause": "case priority applied before suffix length",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Compound amounts fail to parse when an accepted unit spelling contains digits.",
+   "where": "packages/quantity/src/number.ts:287 (compoundValue)",
+   "severity": "medium",
+   "scenario": "`parseNumber('2m2 3cm2', { m2: 10000, cm2: 1 }, 'en-US')` successfully identifies both terms by walking backward, but the second pass collects four digit runs, including the two unit-name digits, and returns NaN instead of 20003.",
+   "size": "function",
+   "cause": "numeric spans discarded before rescanning unit text",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Localized grouped numbers with supplementary-plane digits fail to parse.",
+   "where": "packages/quantity/src/number.ts:146 (readShape)",
+   "severity": "low",
+   "scenario": "With `en-US-u-nu-mathbold`, Intl emits three digits per thousands group, each two UTF-16 code units long. The parser measures six, then transliterates to groups of three ASCII digits. The resulting shape check fails and the en-US fallback does not recognize the original digits.",
+   "size": "line",
+   "cause": "code-unit widths used as digit counts",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A missing custom display kind can make decimal fallback throw.",
+   "where": "packages/quantity/src/present.ts:97 (partsOf)",
+   "severity": "medium",
+   "scenario": "Open a document containing `{ value: 12, display: { kind: 'labelled', places: 'auto' } }` without its custom kind. Decimal fallback receives the custom option bag and passes `'auto'` to Intl as a fraction digit count. Both partsOf and present throw instead of showing the default decimal.",
+   "fix": [
+    "packages/quantity/src/nextChange.ts"
+   ],
+   "size": "function",
+   "cause": "fallback kind receives the missing kind's options",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A replacement decimal kind's wake callback is skipped for bare values.",
+   "where": "packages/quantity/src/nextChange.ts:49 (nextChangeFor)",
+   "severity": "medium",
+   "scenario": "Register a replacement decimal kind that displays `on` for values from 2 through just below 3 and supplies a nextChange callback that returns 2 at value 0 and rate 1. The replacement formats a bare value, but nextChangeFor(0, 1) skips its callback and returns Infinity. Passing an explicit decimal display calls the callback.",
+   "fix": [
+    "packages/quantity/src/present.ts"
+   ],
+   "size": "function",
+   "cause": "wake dispatch omits the implicit decimal display",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Relative countdowns wake late at fractional unit thresholds.",
+   "where": "packages/quantity/src/kinds/time.ts:132 (counted)",
+   "severity": "medium",
+   "scenario": "With a second threshold of 1.5, a value of 3 seconds and rate −1, the initial text is `in 0 min.`. It changes just below 2 seconds because the whole-second count falls from 2 to 1. The calculated wake is at 1.499 seconds, about half a second after the text changes.",
+   "size": "function",
+   "cause": "transition floor uses the raw threshold despite comparing whole counts",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A later relative threshold can erase the boundary imposed by an earlier threshold.",
+   "where": "packages/quantity/src/kinds/time.ts:132 (counted)",
+   "severity": "medium",
+   "scenario": "With thresholds `{ second: 120, minute: 1 }`, a value of 121 seconds shows `in 0 hr.`. Counting down at rate −1, seconds take over just below 120 seconds. The scheduler uses the minute threshold's 60-second floor and sleeps 61.001 seconds.",
+   "size": "line",
+   "cause": "transition floor overwritten instead of retaining the maximum",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The localized parser's API documentation promises input forms the parser deliberately rejects.",
+   "where": "packages/quantity/src/localized.ts:37 (parseNumber)",
+   "severity": "low",
+   "scenario": "The documentation says parseNumber accepts anything parseSignedNumber reads, subject to the stated exception for empty text. A caller passing `0x10` gets 16 from parseSignedNumber and NaN from parseNumber because the latter deliberately accepts only finite decimal numbers. The reference needs to state that restriction.",
+   "size": "line",
+   "cause": "documentation equates different numeric grammars",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Retagging a literal quantity preserves its old value in the return type.",
+   "where": "packages/quantity/src/quantity.ts:57 (retag)",
+   "severity": "medium",
+   "scenario": "TypeScript accepts `const one: 1 = retag(1 as const, 2)`, though the result is 2. A tagged value with a literal `value` type has the same problem. Callers can preserve custom fields and the bare or tagged shape, but the value's type has to allow the replacement.",
+   "size": "design",
+   "cause": "generic return preserves a type narrowed by the old value",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/view.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "The text change search can hang at zero.",
+   "where": "packages/quantity/src/nextChange.ts:29 (searchedChange)",
+   "severity": "high",
+   "scenario": "`searchedChange(String, 0, 1)` finds a difference at every positive step and keeps halving down to Number.MIN_VALUE. There the tolerance product and midpoint both round to zero, so neither bound moves and the loop never finishes.",
+   "size": "line",
+   "cause": "bisection assumes representable progress",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The English separator fallback discards normalization of local digits.",
+   "where": "packages/quantity/src/number.ts:86 (parseNumberIn)",
+   "severity": "medium",
+   "scenario": "In `ar-EG`, `parseNumber('١,٢٣٤', undefined, 'ar-EG')` first normalizes the digits, but the Arabic shape leaves the ASCII comma untouched. The en-US retry starts from the original Arabic digits and returns NaN, although the digits and the fallback grouping are both supported independently.",
+   "size": "line",
+   "cause": "separator fallback restarts with unnormalized digits",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Formatting millisecond-tagged instants can lose one millisecond.",
+   "where": "packages/quantity/src/kinds/time.ts:50 (epochMs)",
+   "severity": "low",
+   "scenario": "Tag `1073741824001` with `ms` and show it in UTC with three fractional-second digits. Multiplying by 0.001 and then 1000 yields approximately `1073741824000.9999`, which Intl truncates to the preceding millisecond. The shown fraction ends in `000` instead of `001`.",
+   "size": "function",
+   "cause": "round trip through fractional seconds",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The run-count override can produce an infinite test timeout.",
+   "where": "packages/quantity/src/pbt.fixture.ts:9 (runs)",
+   "severity": "low",
+   "scenario": "A deep property test started with `WEASEL_PBT_RUNS=1e309` receives an infinite run count. Its companion `timeoutFor` also returns Infinity, so the helper fails to provide a usable finite run and timeout configuration.",
+   "size": "line",
+   "cause": "positive check accepts overflowed run counts",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Currency parsing treats a trailing exponent sign as the amount's sign.",
+   "where": "packages/quantity/src/number.ts:209 (numberWithin)",
+   "severity": "medium",
+   "scenario": "Entering `$1e-` in a currency field produces −1. The exponent is incomplete, so the extraction leaves it outside the numeric run, then finds the trailing hyphen and uses it as the leading sign. Incomplete exponent text should be unreadable.",
+   "size": "function",
+   "cause": "minus signs anywhere outside the numeric run negate it",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Relative change scheduling compares two different strings for the same displayed “now” state.",
+   "where": "packages/quantity/src/kinds/time.ts:168 (relativeKind.nextChange)",
+   "severity": "low",
+   "scenario": "An English relative display using `numeric: 'auto'` at +0.5 seconds and rate −1 reads “now” on both sides of zero. The function returns 0.501 seconds even though the first visible change is at 1.5 seconds, when the display reaches one second in the past.",
+   "size": "function",
+   "cause": "sign boundary assumed visible under automatic wording",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The bisection midpoint can overflow even when the change interval is finite.",
+   "where": "packages/quantity/src/nextChange.ts:30 (searchedChange)",
+   "severity": "low",
+   "scenario": "With value `1.7e308`, rate `-1`, and text that changes below `1e307`, the bracket grows to roughly `[1.7e307, 1.7e308]`. Adding its endpoints yields Infinity, which becomes the upper bound and then the return value, though the change is about `1.6e308` time units away.",
+   "size": "line",
+   "cause": "midpoint adds large endpoints before halving",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Currency parsing silently drops a magnitude suffix separated by a space.",
+   "where": "packages/quantity/src/number.ts:206 (numberWithin)",
+   "severity": "medium",
+   "scenario": "In en-US, typing `$2.5 M` into a currency field commits 2.5. The ordinary number parser accepts `2.5 M` as 2,500,000, and the currency parser accepts the same magnitude when the suffix touches the number.",
+   "size": "line",
+   "cause": "currency extraction requires an adjacent suffix and discards the tail",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An unknown tag bypasses the registered decimal display override.",
+   "where": "packages/quantity/src/present.ts:45 (displayKindOf)",
+   "severity": "low",
+   "scenario": "An app registers a decimal replacement and opens a document carrying a display kind it does not have. Its untagged values use the replacement, while values tagged with the unknown kind use the built-in decimal implementation despite both resolving to decimal.",
+   "size": "line",
+   "cause": "fallback bypasses registered decimal resolution",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Compact formatting grows without a width bound above trillions.",
+   "where": "packages/quantity/src/number.ts:67 (formatCompactIn)",
+   "severity": "low",
+   "scenario": "In en-US a compact readout renders 1e12 as `1.00T`, 1e15 as `1,000T`, and keeps adding integer digits for larger values. The API promises a compact three-significant-figure readout that holds its width regardless of value.",
+   "fix": [
+    "packages/quantity/src/kinds/plain.ts",
+    "packages/quantity/src/localized.ts"
+   ],
+   "size": "design",
+   "cause": "Intl caps the English compact scale at trillions",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Compound parsing rejects a trailing decimal mark that single-unit parsing accepts.",
+   "where": "packages/quantity/src/number.ts:274 (termNumberEndingAt)",
+   "severity": "low",
+   "scenario": "With feet and inches accepted, `5.ft` parses as five feet, but `5.ft 3in` returns NaN as soon as the same number token is used in a compound. The single-term decimal grammar permits a trailing point, while the compound scanner requires a digit directly before the unit.",
+   "size": "function",
+   "cause": "compound terms use a narrower decimal grammar",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A negative cache capacity causes the eviction loop to hang.",
+   "where": "packages/quantity/src/memo.ts:15 (remembered)",
+   "severity": "low",
+   "scenario": "Call `remembered(new Map(), 'en-US', make, -1)`. After removing the only entry, the loop still sees size 0 greater than −1 and repeatedly deletes a nonexistent key. The helper should terminate for this capacity, whether it rejects it or treats it as zero. Current production callers use the default capacity.",
+   "size": "line",
+   "cause": "eviction loop accepts a capacity below zero",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The parser does not accept canonical unit names as spellings.",
+   "where": "packages/quantity/src/number.ts:226 (withSpellings)",
+   "severity": "low",
+   "scenario": "`parseNumber('2foot', { ft: 12 }, 'en-US')` returns NaN, although `2ft` and `2′` both return 24 and the catalog identifies `foot` as the canonical name for both. Accepting the canonical name as the table key does work in the opposite direction.",
+   "fix": [
+    "packages/quantity/src/catalog.ts"
+   ],
+   "size": "function",
+   "cause": "spelling expansion omits the catalog entry's name",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Reciprocal scaling loses representable results when the unit factor is very small.",
+   "where": "packages/quantity/src/number.ts:237 (scaled)",
+   "severity": "low",
+   "scenario": "`parseNumber('1e10 tiny', { tiny: 1e-310 }, 'en-US')` returns zero even though the converted value is about 1e-300 and representable. The precision shortcut divides by a reciprocal that has overflowed to Infinity.",
+   "size": "line",
+   "cause": "reciprocal optimization assumes the reciprocal is finite",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The README's hex display cannot parse its own formatted output.",
+   "where": "packages/quantity/src/present.ts:143 (parseAs)",
+   "severity": "low",
+   "scenario": "Register the hex kind exactly as shown in the README and format 255. It shows `0xff`, but `parseAs('0xff', { kind: 'hex' })` returns NaN because the example supplies no parser and the fallback reads decimal amounts only.",
+   "fix": [
+    "packages/quantity/README.md"
+   ],
+   "size": "line",
+   "cause": "the example omits the custom grammar's parser",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Compact formatting drops locale sign marks when it adds a magnitude suffix.",
+   "where": "packages/quantity/src/number.ts:72 (formatCompactIn)",
+   "severity": "low",
+   "scenario": "In `ar-EG`, display −999 and −2000 with `formatCompact`. The plain branch keeps the Arabic Letter Mark that Intl emits before the minus. The suffix branch formats a positive mantissa and prepends a bare minus, dropping that directional mark when a Latin suffix joins the RTL text.",
+   "size": "line",
+   "cause": "the compact branch adds the sign outside locale formatting",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "quantity",
+ "carried": {
+  "area": "quantity",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1769684,
+    "minutes": 0.21973333333333334,
+    "at": "2026-11-26T05:20:03.529Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 899,
+ "firstArea": "quantity_3"
+}
