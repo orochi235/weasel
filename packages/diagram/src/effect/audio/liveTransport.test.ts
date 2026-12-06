@@ -43,4 +43,16 @@ describe('live runner transport', () => {
     expect(() => runner.pause()).toThrow(err);
     expect(runner.state.playing).toBe(false);
   });
+
+  it('resets onto a fresh graph when the old graph\'s teardown throws, and still throws', async () => {
+    const { runner, graphs } = setup();
+    const err = new Error('dispose hook');
+    graphs[0]!.dispose = () => { throw err; };
+    expect(() => runner.reset()).toThrow(err);
+    expect(graphs).toHaveLength(2);
+    expect(graphs[1]!.applies).toHaveLength(1);
+    await runner.play();
+    expect(graphs[1]!.calls).toEqual(['start']);
+    expect(runner.state.playing).toBe(true);
+  });
 });

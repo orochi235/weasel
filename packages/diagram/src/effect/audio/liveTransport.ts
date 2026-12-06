@@ -43,11 +43,18 @@ export function reset(core: LiveCore): void {
   if (core.disposed) return;
   const { book } = core;
   core.transport.drop();
-  book.graph.dispose();
+  // A dispose hook that throws does so once the graph is torn down: the reset goes on, and its error is thrown after.
+  let failed: { error: unknown } | undefined;
+  try {
+    book.graph.dispose();
+  } catch (error) {
+    failed = { error };
+  }
   book.graph = core.engine.graph(core.bus);
   book.broken.clear();
   book.startFailed.clear();
   core.previews.restart();
   core.sync(EMPTY_PLAN);
   core.set({ playing: false });
+  if (failed) throw failed.error;
 }
