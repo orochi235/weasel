@@ -388,6 +388,11 @@ import baked, and animated geometry attributes are re-lowered each sample (`svgC
   (2026-12-03), where SMIL's loops in a nested timeline on its own period (`animations.ts`). Closes when such a
   CSS animation loops in a nested timeline as SMIL's does, checked in `cssAnimation.browser.test.ts`.
 
+- **(P3) [agent] A CSS animation with a finite iteration count is unrolled key by key** (2026-12-06), every
+  iteration laid out before import returns (`cssKeys.ts`, `laidOut`), where SMIL's finite repeats now loop one pass
+  in a nested timeline track (scour fix 240, `svg.smil` D33). Closes when a CSS animation repeated many times loops
+  as SMIL's does, checked in `cssAnimation.browser.test.ts`.
+
 - **(P3) [agent] Position tracks move in straight lines between keys** (2026-11-25). Each axis lerps on its own, so
   a curve shapes timing only. Lottie gives position keys spatial in/out tangents apart from the timing ease,
   "roving" keys retimed for constant speed, and auto-orient along the path (blits: "Keys on a vector channel
