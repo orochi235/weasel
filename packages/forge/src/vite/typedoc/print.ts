@@ -168,8 +168,12 @@ function inlineTag(part: TdPart, { index, href }: Linker): string {
   const { target } = part;
   const exported = typeof target === 'number' ? index.exportOf.get(target) : undefined;
   const to = typeof target === 'string' ? target : exported && href?.(exported);
-  return to ? `[${label}](${to})` : label;
+  return to ? `[${label}](${linkAddress(to)})` : label;
 }
+
+/** `url` with its parentheses and whitespace percent-encoded, which would otherwise end a markdown link early. */
+const linkAddress = (url: string): string =>
+  url.replace(/[()\s]/g, (c) => (c === '(' ? '%28' : c === ')' ? '%29' : encodeURIComponent(c)));
 
 /** A comment's summary, then its `@remarks`, then each `@see`: paragraphs, as the panel draws a description. */
 export function descriptionOf(comment: TdComment | undefined, linker: Linker): string | undefined {

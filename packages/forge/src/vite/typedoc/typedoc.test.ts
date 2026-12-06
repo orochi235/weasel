@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ReadApi } from '../apiTable';
 import { readTypedoc, type TypedocHref, typedocSource, withTypedoc } from './index';
 import type { TdReflection, TdType } from './json';
-import { signatureText, typeText } from './print';
+import { markdownOf, signatureText, typeText } from './print';
 
 const FIXTURE = join(import.meta.dirname, 'fixture.json');
 const project: unknown = JSON.parse(readFileSync(FIXTURE, 'utf8'));
@@ -546,5 +546,14 @@ describe('typeText', () => {
     );
     expect(typeText({ type: 'union', types: [bounded, { type: 'intrinsic', name: 'number' }] })).toBe('(infer U extends string) | number');
     expect(typeText({ type: 'array', elementType: { type: 'inferred', name: 'U' } })).toBe('(infer U)[]');
+  });
+});
+
+describe('markdownOf', () => {
+  it('encodes the parentheses and spaces in a link address, so a markdown link ends where its address does', () => {
+    const link = (target: string) => [{ kind: 'inline-tag', tag: '@linkplain', text: 'the guide', target }];
+    const linker = { index: { exportOf: new Map() }, href: undefined } as unknown as Parameters<typeof markdownOf>[1];
+    expect(markdownOf(link('https://example.com/guide)'), linker)).toBe('[the guide](https://example.com/guide%29)');
+    expect(markdownOf(link('https://example.com/a (b)'), linker)).toBe('[the guide](https://example.com/a%20%28b%29)');
   });
 });
