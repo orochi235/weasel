@@ -1,0 +1,933 @@
+{
+ "area": "ui.components.part8_2",
+ "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+ "files": [
+  "packages/ui/src/components/SpanStrip/SpanStrip.tsx",
+  "packages/ui/src/components/SpanStrip/SpanStrips.tsx",
+  "packages/ui/src/components/SpanStrip/index.ts",
+  "packages/ui/src/components/SpanStrip/spanLayout.ts",
+  "packages/ui/src/components/SpanStrip/useSpanSeek.ts",
+  "packages/ui/src/components/Spinner/Spinner.module.css",
+  "packages/ui/src/components/Spinner/Spinner.tsx",
+  "packages/ui/src/components/Spinner/index.ts",
+  "packages/ui/src/components/StatRow/StatRow.module.css",
+  "packages/ui/src/components/StatRow/StatRow.stories.tsx",
+  "packages/ui/src/components/StatRow/StatRow.tsx",
+  "packages/ui/src/components/StatRow/index.ts",
+  "packages/ui/src/components/SwatchGrid/SwatchButton.tsx",
+  "packages/ui/src/components/SwatchGrid/SwatchGrid.module.css",
+  "packages/ui/src/components/SwatchGrid/SwatchGrid.stories.tsx",
+  "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx",
+  "packages/ui/src/components/SwatchGrid/SwatchRings.tsx",
+  "packages/ui/src/components/SwatchGrid/index.ts",
+  "packages/ui/src/components/SwatchGrid/ringPlan.ts",
+  "packages/ui/src/components/Switch/Switch.module.css",
+  "packages/ui/src/components/Switch/Switch.stories.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.1211602,
+   "minutes": 3.0845166666666666,
+   "at": "2026-12-04T05:08:41.623Z",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.8352580000000001,
+   "minutes": 2.3795333333333333,
+   "at": "2026-12-04T05:11:10.367Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.342076,
+   "minutes": 2.7982833333333335,
+   "at": "2026-12-04T05:14:16.128Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.0296374,
+   "minutes": 3.1294,
+   "at": "2026-12-04T05:17:53.132Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.9455479999999999,
+   "minutes": 2.78755,
+   "at": "2026-12-04T05:20:42.328Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.0151956,
+   "minutes": 0.13195,
+   "at": "2026-12-05T17:56:14.451Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.38265000000000005,
+   "minutes": 2.5782166666666666,
+   "at": "2026-12-05T17:58:51.090Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.20345000000000002,
+   "minutes": 1.5720166666666666,
+   "at": "2026-12-05T18:00:25.874Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.277446,
+   "minutes": 2.100983333333333,
+   "at": "2026-12-05T18:02:32.348Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.23935120000000001,
+   "minutes": 1.9352333333333334,
+   "at": "2026-12-05T18:04:28.872Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A standalone `SwatchButton` with a glyph draws the glyph over an ancestor, not the swatch",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchGrid.module.css:2 (.grid > .swatch / .glyph)",
+   "severity": "medium",
+   "scenario": "`SwatchButton` is public (`SwatchGrid/index.ts` exports it, and its CHANGELOG shows it used on its own with `data-slot`). Rendered outside a `SwatchGrid` grid or ring with `option.glyph` set, the button is `position: static` (only `.grid > .swatch` and `.ring > .swatch` are positioned), so `.glyph { position: absolute; inset: 0 }` resolves against the nearest positioned ancestor and covers that box instead of the swatch. When the swatch takes keyboard focus, `.swatch:focus-visible { position: relative }` kicks in and the glyph jumps back onto it, then jumps away again on blur. The glyph should always sit centered on its own swatch.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchGrid.module.css"
+   ],
+   "size": "line",
+   "cause": "containing block given only by the parent selector, not by `.swatch` itself",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "StatRow keys stats by label, so two stats with the same word collide",
+   "where": "packages/ui/src/components/StatRow/StatRow.tsx:64 (StatRow)",
+   "severity": "low",
+   "scenario": "`stats=[{label:'fixed', value:'3'}, {label:'fixed', value:'5', accent:…}]` with no `key` (for example, one row per series that reuses a word) gives two children the key `fixed`. React warns, and when the list reorders or shrinks it can reuse the wrong `StatItem`, which carries the `--stat-accent` it set through a ref. Other lists in the package (`SpanStrips`, `SwatchGrid`) go through `repeatKeys` to tell repeated ids apart. StatRow decides the same question its own way and gets it wrong.",
+   "fix": [
+    "packages/ui/src/components/StatRow/StatRow.tsx"
+   ],
+   "size": "line",
+   "cause": "raw label used as React key instead of repeatKeys",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A `clock` stat's fixed width holds only up to five characters, so an elapsed time past an hour moves what follows it",
+   "where": "packages/ui/src/components/StatRow/StatRow.module.css:40 (.clock .value)",
+   "severity": "low",
+   "scenario": "`StatTone` 'clock' promises \"held to a fixed width so its changing digits never move what follows\". `min-width: 5ch` covers `9:41` and `59:59`. At `1:00:00` (7ch, the usual h:mm:ss form of an elapsed time) the value widens and pushes the next figures, or rewraps the row. The same happens with any clock carrying seconds and hours, such as `10:00:00`.",
+   "fix": [
+    "packages/ui/src/components/StatRow/StatRow.module.css",
+    "packages/ui/src/components/StatRow/StatRow.tsx"
+   ],
+   "size": "line",
+   "cause": "hard-coded 5ch width shorter than common clock formats",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "SpanStrip's slider keys ignore modifiers and swallow browser and OS shortcuts",
+   "where": "packages/ui/src/components/SpanStrip/useSpanSeek.ts:33 (onKeyDown)",
+   "severity": "low",
+   "scenario": "with a seekable strip focused, Alt+ArrowLeft (browser Back), Cmd+ArrowLeft and Ctrl+ArrowRight still seek and call `preventDefault()`, because `arrowMove(e.key, e.shiftKey)` reads only Shift. A modified arrow should be left to the browser.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/useSpanSeek.ts"
+   ],
+   "size": "line",
+   "cause": "no check for alt/ctrl/meta before handling arrows",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "aria-label on StatRow's <dl> names an element with no role that can carry an accessible name",
+   "where": "packages/ui/src/components/StatRow/StatRow.tsx:62 (StatRow)",
+   "severity": "low",
+   "scenario": "`<StatRow aria-label=\"At a glance\" …>` renders `<dl aria-label=\"At a glance\">`. A `<dl>` has no ARIA role that supports naming (HTML-AAM gives it none / generic), so the required `aria-label` prop is not announced by screen readers and is flagged by axe as a prohibited attribute; the row has no accessible name despite the API requiring one. A `role=\"group\"` (or a wrapping named region) would carry it.",
+   "fix": [
+    "packages/ui/src/components/StatRow/StatRow.tsx"
+   ],
+   "size": "line",
+   "cause": "name on an unnamable element",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Spreading every span into Math.max throws a RangeError on very long span lists",
+   "where": "packages/ui/src/components/SpanStrip/spanLayout.ts:77 (stripWindow), packages/ui/src/components/SpanStrip/spanLayout.ts:82 (placeSpans)",
+   "severity": "low",
+   "scenario": "`<SpanStrip spans={…150 000 spans…}>` (a long trace) → `Math.max(0, ...timed(...).map(...))` and `Math.max(1, ...spans.map(...))` pass one argument per span; past the engine's argument limit (~65k–125k in V8/JSC) this throws `RangeError: Maximum call stack size exceeded` and the strip fails to render, where a reduce would not.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/spanLayout.ts"
+   ],
+   "size": "function",
+   "cause": "argument spread over an unbounded array",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     3
+    ],
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Switch thumb sits off-center because the content-box track's 1px border pushes the 12px thumb 2px high and 2px short of the \"on\" end",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:12 (.track / .thumb)",
+   "severity": "low",
+   "scenario": "`.track` is `width: 28px; height: 16px; border: 1px solid transparent` with no `box-sizing` (no global reset exists: theme/src sets none, and other components such as Checkbox/box.module.css set `border-box` themselves). The border box is therefore 30×18 and the padding box 28×16. The thumb (12×12, `top: 1px; inset-inline-start: 1px`) lies in the padding box: 2px from the top edge of the border box but 4px from the bottom; off, 2px from the start; on (`translateX(12px)`), 4px from the end. Indeterminate (`translateX(6px)`) sits at 7..19 of 28, 1px left of center. Expected: equal gaps all round (either `box-sizing: border-box` on `.track`, or a 14px thumb / 13px translate). Switch.browser.test.tsx's `thumbAt` rounds the fraction, so it cannot see this.",
+   "size": "line",
+   "cause": "content-box track with a border",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    9
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5
+    ],
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An arrow key pressed during a SpanStrip drag reports the seek as released while the pointer is still held",
+   "where": "packages/ui/src/components/SpanStrip/useSpanSeek.ts:33 (onKeyDown)",
+   "severity": "medium",
+   "scenario": "press and drag on a seekable strip (onSeek(ms, true) per move), then press ArrowRight while the button is still down: onKeyDown calls `onSeek(x, false)`, telling the caller the hold ended (a player resumes / commits), then the next pointermove sends `held: true` again and the release sends a final `false`. The hook's doc says only letting go, a lost pointer or Escape send `held` false. The key path should be ignored (or sent held) while `session.current?.active`. The same handler also preventDefaults and acts on Alt/Ctrl/Meta+Arrow (e.g. Alt+Left, browser Back), since it never checks modifiers.",
+   "size": "line",
+   "cause": "key handler ignores an open pointer session and modifiers",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8,
+    9
+   ],
+   "sources": {
+    "claude": [
+     5
+    ],
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Removing the seek callback during a drag drops the release notification and can leave playback paused.",
+   "where": "packages/ui/src/components/SpanStrip/useSpanSeek.ts:25,58",
+   "severity": "medium",
+   "scenario": "A consumer pauses playback on a held notification, then the seek callback is removed while the pointer is still held. Cancelling the drag sends no matching release.",
+   "cause": "Cancellation tries to notify the latest callback after it has been removed.",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D10",
+   "claim": "The slider announces conflicting span names and positions outside a zoomed window.",
+   "where": "packages/ui/src/components/SpanStrip/spanLayout.ts:109 (spokenAt)",
+   "severity": "medium",
+   "scenario": "Show the window 100–200 ms with one span covering 0–100 ms and the next starting at 100 ms. An `at` of 50 ms places the playhead and ARIA numeric value at the start of the second span, but the default spoken value names the first span. The spoken label should describe the position the control exposes.",
+   "size": "line",
+   "cause": "span lookup uses the unclamped playhead",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Fractional ruler steps can freeze rendering on an epoch-based clock.",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrips.tsx:50 (rulerTicks)",
+   "severity": "low",
+   "scenario": "With a window from 1700000000000 to 1700000000000.001 ms, a 1024 px ruler, and steps of [0.0001], the initial tick index exceeds 2^53. Its computed time is within the window, but incrementing the index leaves it unchanged. Rendering keeps appending the same tick instead of returning.",
+   "size": "function",
+   "cause": "loop index exceeds integer precision",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A zero-valued stat tip is silently dropped.",
+   "where": "packages/ui/src/components/StatRow/StatRow.tsx:44 (StatItem)",
+   "severity": "low",
+   "scenario": "Pass `{ label: 'retries', value: 4, tip: 0 }`. A number is a valid ReactNode, but the truthiness check skips the tooltip and its focusable trigger. The label should still offer the tooltip containing 0.",
+   "size": "line",
+   "cause": "optional ReactNode tested for truthiness",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Stat tooltips use a trigger that emits a warning because it lacks a role.",
+   "where": "packages/ui/src/components/StatRow/StatRow.tsx:46 (StatItem)",
+   "severity": "low",
+   "scenario": "Render the Counts story in development. Its estimate tip mounts a bare span with tabIndex inside Focusable. The kit's trigger validation requires a non-native trigger to have an interactive role, so the stock example logs a warning.",
+   "size": "line",
+   "cause": "tooltip trigger lacks a required interactive role",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Swatch previews stay active after the pointer moves off the swatch.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx:117 (SwatchGridLine)",
+   "severity": "medium",
+   "scenario": "Hover a swatch in an incomplete final row, then move sideways into the blank part of the grid. The pointer has left the swatch, but the callback only clears on leaving the enclosing grid. A ring has the same problem when moving onto its lead or drag band. The caller still shows the former swatch as hovered.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx",
+    "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx"
+   ],
+   "size": "function",
+   "cause": "pointer exit is tracked at group level",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Leaving the swatch palette with one input clears a preview still held by the other.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx:115 (SwatchGridLine)",
+   "severity": "low",
+   "scenario": "Tab to a swatch, hover it, then move the pointer off the palette without moving keyboard focus. The unconditional pointer-leave callback clears the readout although the swatch still has focus. Likewise, tabbing away clears the readout with a stationary pointer over a swatch. The rendered preview should reflect the source still active.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ],
+   "size": "function",
+   "cause": "hover and focus independently clear the same callback",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Ring spacing stays stale when a palette lead resizes on its own.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:57 (useSwatchMetrics)",
+   "severity": "medium",
+   "scenario": "A lead changes its own height when an image loads or a child expands without rerendering SwatchRings. The ring's item observer measures width in the child, while the parent only reads lead height during its own commits. The next ring keeps its old depth and can overlap the now-taller lead.",
+   "size": "function",
+   "cause": "radial metrics are measured only on parent commits",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Ring arrow keys include swatches from nested palettes.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:129 (RingGroup)",
+   "severity": "medium",
+   "scenario": "Put a small SwatchGrid in a group's supported lead slot before the group's own colors. The descendant query returns the lead palette's buttons first, but ring indices count only the group's options, so arrow navigation measures the wrong centers and can focus a lead swatch.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchButton.tsx"
+   ],
+   "size": "function",
+   "cause": "descendant query crosses palette boundaries",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Arrow navigation can stall on an overflowing closed ring.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:231 (ringKeyDown)",
+   "severity": "low",
+   "scenario": "Start-align two 20 px swatches with a 4 px gap on a closed circular run of length 21 px. The first center is 10 px along the run and the second swatch starts at 24 px, wholly past the end. The second's DOM center is held at the seam, more than half a turn forward from the first center. An arrow pointing along the first swatch's forward tangent fails the screen-direction test, leaving the second swatch unreachable by that arrow even though moving focus would scroll it into view.",
+   "size": "function",
+   "cause": "directional navigation uses clipped presentation coordinates",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Switch thumbs move outside the track under CSS-only RTL direction.",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:56 (selected thumb)",
+   "severity": "low",
+   "scenario": "Give an ancestor `direction: rtl` in CSS without setting an HTML dir attribute. The thumb's logical inset anchors it to the right, but the selector `:dir(rtl)` follows document directionality and fails to reverse the transform. Turning the switch on shifts the thumb farther right instead of across the track. The mixed state has the same mismatch.",
+   "size": "function",
+   "cause": "logical inset and transform use different direction sources",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Pointer seeking is offset from the displayed playhead near the strip edges.",
+   "where": "packages/ui/src/components/SpanStrip/useSpanSeek.ts:44 (useSpanSeek)",
+   "severity": "medium",
+   "scenario": "Click at the left inside edge of a 22 px-wide strip with its default 1 px border. That edge draws the 0% playhead, but the border-box mapping seeks approximately 4.5% into the time window. The right inside edge likewise falls short of the end. Pressing the drawn edge should seek to its endpoint.",
+   "size": "line",
+   "cause": "pointer mapping uses the border box while the playhead uses the interior",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Fractional windows collapse to a single accessible slider value.",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.tsx:44 (SpanStrip)",
+   "severity": "low",
+   "scenario": "Use a 0.1–0.4 ms window with `at` equal to 0.25 ms. Pointer and keyboard seeking use the real fractional range, while all three numeric ARIA values are 0. A slider with custom value text still needs to expose the actual range and position for assistive technologies.",
+   "size": "line",
+   "cause": "numeric accessibility values round away fractional ranges",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Removing a focused swatch can leave the palette's tab stop on the wrong color.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchButton.tsx:105 (useSwatchStop)",
+   "severity": "medium",
+   "scenario": "Arrow onto the second swatch in a four-color palette, then remove that swatch while keeping the first selected. When the browser removes the focused element without a blur event, the saved index 1 stays in range and the third color takes the palette's tab stop even though focus is outside. Tab should reenter on the selected first color.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx",
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ],
+   "size": "design",
+   "cause": "focus ownership is stored as an index and cleared only on blur",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Reusing a span object lets the first occurrence's label overflow into the next occurrence.",
+   "where": "packages/ui/src/components/SpanStrip/spanLayout.ts:88 (placeSpans)",
+   "severity": "low",
+   "scenario": "Pass [entry, entry] for a repeated step with a long label and short duration. The two placements have distinct times, but the second is excluded from the first placement's open test by object identity. The first label receives overflow-visible treatment where it should be clipped at the second occurrence.",
+   "size": "line",
+   "cause": "object identity used for placement identity",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Moving from a swatch onto its ring's scroll band leaves a stale hover readout.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:148 (RingGroup)",
+   "severity": "low",
+   "scenario": "Hover an unfocused swatch on a scrollable ring, then move onto an exposed part of that ring's drag band. The band is still a hit target inside the same group, so its pointer-leave handler does not run. The caller keeps displaying the old color while the pointer is over no swatch.",
+   "size": "function",
+   "cause": "clearing hover only on exit from the group",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Inner-ring swatches can lose their only keyboard route back to the preceding ring.",
+   "where": "packages/ui/src/components/SwatchGrid/SwatchRings.tsx:209 (ringStep)",
+   "severity": "medium",
+   "scenario": "Fit two rings with three columns and seven swatches. The last ring holds indices 3 through 6. From index 6, the i-minus-columns candidate is index 3 on the same ring, so it fails the adjacent-ring test. An arrow aimed at an outer-ring swatch cannot move there from this position even when that swatch is the only candidate in the arrow's direction.",
+   "size": "function",
+   "cause": "fixed column offset on the overflow ring",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The switch's keyboard focus indicator can disappear in forced-colors mode.",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:34 (.switch[data-focus-visible] .track)",
+   "severity": "medium",
+   "scenario": "Tab to a switch in forced-colors mode with a theme whose focus-ring color matches the system Canvas color. The track opts out of forced color adjustment, so the outline stays transparent and the shadow keeps the theme color. On the Canvas background the focus state has no visible indicator.",
+   "size": "line",
+   "cause": "forced-colors opt-out preserves a transparent outline and a theme-colored focus ring",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Zero-duration spans still paint a segment.",
+   "where": "packages/ui/src/components/SpanStrip/spanLayout.ts:84 (placeSpans)",
+   "severity": "low",
+   "scenario": "Include a completed span with ms=-1 in a strip alongside positive durations. Its duration and share become zero, but it is still sent to the segment renderer. The segment's horizontal padding gives even a zero-width border box a visible painted width. A negative span is documented to count as none.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanSegments.tsx",
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+   ],
+   "size": "function",
+   "cause": "zero-duration placements still use padded segment boxes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A tight curve causes separate palette groups to overlap.",
+   "where": "packages/ui/src/components/SwatchGrid/ringPlan.ts:85 (ringsOf)",
+   "severity": "medium",
+   "scenario": "Two one-swatch groups are centered on a circular arc with radius smaller than one swatch pitch. Planning reserves one ring per group, but shifting by the second ring's depth folds the curve. Reusing the first ring puts the two equally sized, centered swatches at the same position, where the latter intercepts clicks meant for the former.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/ringPlan.ts",
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ],
+   "size": "design",
+   "cause": "folded rings reuse an occupied run without sharing its layout",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Multi-line stat labels misalign the figures within a row.",
+   "where": "packages/ui/src/components/StatRow/StatRow.module.css:12 (StatRow styles)",
+   "severity": "low",
+   "scenario": "Put a short label and a longer label that wraps under two accented figures, for example in a narrow panel. The flex items stretch to the same height, and the reversed columns pack from the bottom. The figure above the single-line label sits lower than the other figure even though their accent bars align.",
+   "size": "line",
+   "cause": "bottom packing in stretched reversed columns",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An empty conditional Switch label suppresses its enclosing Field name",
+   "where": "packages/ui/src/components/Switch/Switch.tsx:67 (Switch)",
+   "severity": "medium",
+   "scenario": "Put `<Switch>{showInnerLabel && 'Wi-Fi'}</Switch>` in a Field labeled Wi-Fi and set `showInnerLabel` to false. React renders no label text, but Switch tells the field it has its own label. The input loses the field's accessible name and the field label loses its control target. The field should supply the label while the child renders empty.",
+   "size": "line",
+   "cause": "undefined check treats empty React nodes as a label",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D2",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Mixed switches leave the native checkbox state binary",
+   "where": "packages/ui/src/components/Switch/Switch.tsx:56 (Switch)",
+   "severity": "medium",
+   "scenario": "Render a mixed switch with isSelected=false → the input is given a checkbox role and aria-checked=\"mixed\", but its native indeterminate property is false. Accessibility mappings that prioritize native checkbox state can expose it as unchecked, and native :indeterminate does not match. The native state should agree with the mixed state the component advertises.",
+   "size": "function",
+   "cause": "mixed state is written only to ARIA",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D9",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The Switch keyboard focus indicator disappears in forced-colors mode.",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:34 (focused track)",
+   "severity": "low",
+   "scenario": "Tab to a switch in a forced-colors theme → the track opts out of forced color adjustment, leaving the outline transparent and the shadow dependent on the ordinary theme token. For a theme with a focus color matching the forced palette around the control, the keyboard focus indication disappears.",
+   "size": "line",
+   "cause": "forced-colors override omits a system-color focus outline",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D15",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "React Aria SwitchContext cannot initialize or control the wrapped switch.",
+   "where": "packages/ui/src/components/Switch/Switch.tsx:73 (Switch)",
+   "severity": "medium",
+   "scenario": "A React Aria SwitchContext provider supplies isSelected=true and the wrapper has no explicit selection props → the wrapper passes its own false to RACSwitch, overriding the provider. A provider supplying defaultSelected=true also loses because RACSwitch is always controlled.",
+   "size": "function",
+   "cause": "wrapper resolves state before merging React Aria context",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D17",
+    "sightings": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.part8",
+ "lines": 1565,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+   "to": "85c5b593f15cb0b99e1dd5c006d6d97a2db0ab70",
+   "changed": true
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "85c5b593f15cb0b99e1dd5c006d6d97a2db0ab70",
+   "to": "85c5b593f15cb0b99e1dd5c006d6d97a2db0ab70",
+   "changed": false
+  }
+ ],
+ "reviewAt": "85c5b593f15cb0b99e1dd5c006d6d97a2db0ab70"
+}

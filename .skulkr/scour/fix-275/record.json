@@ -1,0 +1,253 @@
+{
+ "run": 275,
+ "area": "ui.components.part8_2",
+ "commit": "a04b6cef29579c2969e2ed8eba2ecac9fa608196",
+ "on": "main",
+ "ledgerCommit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T15:12:11.847Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a04b6cef29579c2969e2ed8eba2ecac9fa608196",
+   "defects": [
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchGrid/ringPlan.ts",
+      "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx",
+      "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchGrid/SwatchRings.tsx",
+      "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/SpanStrip/useSpanSeek.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/useSpanSeek.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/useSpanSeek.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/useSpanSeek.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Switch/Switch.module.css"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Switch/Switch.module.css"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Switch/Switch.module.css"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Switch/Switch.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed bfecef70f4 (guided)",
+     "sha": "bfecef70f4"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed d8a0477ee6 (guided)",
+     "sha": "d8a0477ee6"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 11836e1189 (guided)",
+     "sha": "11836e1189"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 11836e1189 (guided)",
+     "sha": "11836e1189"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 35f37e5307 (guided)",
+     "sha": "35f37e5307"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 11836e1189 (guided)",
+     "sha": "11836e1189"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed f599e819c1 (guided)",
+     "sha": "f599e819c1"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 6d0fc9cc09 (guided)",
+     "sha": "6d0fc9cc09"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed a5759dc530 (guided)",
+     "sha": "a5759dc530"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 0d26744789 (guided)",
+     "sha": "0d26744789"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 035b6671a7 (guided)",
+     "sha": "035b6671a7"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 2e62a1ac46 (guided)",
+     "sha": "2e62a1ac46"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed ed17bc226a (guided)",
+     "sha": "ed17bc226a"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed be3a4df632 (guided)",
+     "sha": "be3a4df632"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed be3a4df632 (guided)",
+     "sha": "be3a4df632"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed a6107bec81 (guided)",
+     "sha": "a6107bec81"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour275-ui.components.part8_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 31,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1115,
+     "total": 1115
+    },
+    "gui": true,
+    "tip": "1b205bc125a4e0472b5548ce538eb5a5901aa681"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 73.33226666666667,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-06T16:20:00.471Z",
+ "relanded": "2026-12-06T16:25:40.290Z"
+}
