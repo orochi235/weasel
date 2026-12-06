@@ -1,0 +1,66 @@
+{
+ "run": 278,
+ "area": "react.hooks",
+ "commit": "4787bd6d894b367cfc70abc90f37fa9448115836",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T17:05:16.464Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4787bd6d894b367cfc70abc90f37fa9448115836",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/watchDevicePixelRatio.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/watchResize.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed b1929aea8c (guided)",
+     "sha": "b1929aea8c"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 6a9f33528b (guided)",
+     "sha": "6a9f33528b"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour278-react.hooks-b1",
+   "verify": {
+    "ok": true,
+    "files": 3,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3669,
+     "total": 3669
+    },
+    "gui": true,
+    "tip": "6a9f33528be4e5c9cf0a4f02cf496735a9ed51eb"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 3.1797666666666666,
+   "guided": true
+  }
+ ]
+}
