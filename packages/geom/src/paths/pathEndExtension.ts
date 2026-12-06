@@ -19,7 +19,7 @@
 
 import type { Point } from './cubicMath';
 import {
-  eulerAngleAt, eulerCubicError, eulerCurvatureAt, eulerPointAt, eulerSegmentCubic, integrateEuler,
+  eulerAngleAt, eulerCubicError, eulerCurvatureAt, eulerPointAt, eulerSegmentCubic, integrateEuler, subEulerSegment,
   type EulerSegment,
 } from './eulerSpiral';
 import { flatPoints, segmentLength } from './segmentLength';
@@ -156,7 +156,7 @@ function easeSpiral(frame: PathEndFrame, length: number, turn: number): EulerSeg
 function easedPieces(frame: PathEndFrame, distance: number, turn: number): ExtensionPiece[] {
   const ease = (2 * turn) / Math.abs(frame.curvature);
   const spiral = easeSpiral(frame, ease, turn);
-  const drawn = distance < ease ? spiralPiece(spiral, 0, distance / ease) : spiral;
+  const drawn = distance < ease ? subEulerSegment(spiral, 0, distance / ease) : spiral;
   const out = fitSpiral(drawn, Math.max(FIT_FLOOR, FIT_SHARE * ease), 0);
   if (distance > ease) {
     const a = eulerAngleAt(spiral, 1);
@@ -169,26 +169,9 @@ function easedPieces(frame: PathEndFrame, distance: number, turn: number): Exten
 function fitSpiral(seg: EulerSegment, tol: number, depth: number): ExtensionPiece[] {
   const fitted = g2Cubic(seg) ?? eulerSegmentCubic(seg);
   if (depth < MAX_SPLITS && eulerCubicError(seg, fitted.c1, fitted.c2) > tol) {
-    return [...fitSpiral(spiralPiece(seg, 0, 0.5), tol, depth + 1), ...fitSpiral(spiralPiece(seg, 0.5, 1), tol, depth + 1)];
+    return [...fitSpiral(subEulerSegment(seg, 0, 0.5), tol, depth + 1), ...fitSpiral(subEulerSegment(seg, 0.5, 1), tol, depth + 1)];
   }
   return [{ pts: [seg.p0, fitted.c1, fitted.c2, seg.p1], length: seg.length }];
-}
-
-/** The stretch of the Euler spiral `seg` from fraction `s0` to `s1` of its arc
- *  length. Unlike `subEulerSegment`, which re-places the piece on its chord,
- *  this keeps the piece's length and starting angle exactly the spiral's, so
- *  neighboring pieces meet with no drift in tangent or length. */
-function spiralPiece(seg: EulerSegment, s0: number, s1: number): EulerSegment {
-  const d = s1 - s0;
-  const m = (s0 + s1) / 2 - 0.5;
-  const k0 = (seg.k0 + seg.k1 * m) * d;
-  const k1 = seg.k1 * d * d;
-  const c = integrateEuler(k0, k1);
-  return {
-    k0, k1, k2: 0, k3: 0, ratio: Math.hypot(c.x, c.y), chordAngle: Math.atan2(c.y, c.x),
-    p0: eulerPointAt(seg, s0), p1: eulerPointAt(seg, s1), length: seg.length * d,
-    rotation: eulerAngleAt(seg, s0) + k0 / 2 - k1 / 8,
-  };
 }
 
 const cross = (a: Point, b: Point): number => a.x * b.y - a.y * b.x;

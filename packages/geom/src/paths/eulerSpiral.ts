@@ -224,7 +224,9 @@ export function eulerSegmentCubic(seg: EulerSegment): { c1: Point; c2: Point } {
 }
 
 /** The stretch of `seg` from fraction `s0` to `s1` of its arc length, as a
- *  segment of its own: a piece of an Euler spiral is one. */
+ *  segment of its own: a piece of an Euler spiral is one. Its length and its
+ *  tangent at each end are exactly the spiral's there, so neighboring pieces
+ *  meet with no drift in either; its ends are the spiral's points. */
 export function subEulerSegment(seg: EulerSegment, s0: number, s1: number): EulerSegment {
   const d = s1 - s0;
   const m = (s0 + s1) / 2 - 0.5;
@@ -234,8 +236,13 @@ export function subEulerSegment(seg: EulerSegment, s0: number, s1: number): Eule
   const k2 = (seg.k2 + m * seg.k3) * d ** 3;
   const k3 = seg.k3 * d ** 4;
   const c = integrateEuler(k0, k1, 1, k2, k3);
-  const fit: EulerFit = { k0, k1, k2, k3, ratio: Math.hypot(c.x, c.y), chordAngle: Math.atan2(c.y, c.x) };
-  return placeEulerSegment(fit, eulerPointAt(seg, s0), eulerPointAt(seg, s1));
+  // The piece's own tangent angle at its start, φ at u = −½.
+  const lead = -k0 / 2 + k1 / 8 - k2 / 48 + k3 / 384;
+  return {
+    k0, k1, k2, k3, ratio: Math.hypot(c.x, c.y), chordAngle: Math.atan2(c.y, c.x),
+    p0: eulerPointAt(seg, s0), p1: eulerPointAt(seg, s1), length: seg.length * d,
+    rotation: eulerAngleAt(seg, s0) - lead,
+  };
 }
 
 /** How far the cubic `(seg.p0, c1, c2, seg.p1)` strays from `seg`, measured
