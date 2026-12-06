@@ -70,15 +70,18 @@ function cursorOverride(
  * binding hears held moves, asked once a press so a drag nothing listens to is not hit-tested on every move.
  */
 function hoverHeard(pointersHeld: () => number, ctxNow: DispatchCore['ctxNow']): { hears: () => boolean; forget: () => void } {
-  let heldHeard: boolean | null = null;
+  // Asked per view: a held pointer may move on into a view whose own bindings hear it.
+  let heldHeard: { view: string | null; heard: boolean } | null = null;
   return {
     hears: () => {
       if (pointersHeld() === 0) {
         heldHeard = null;
         return true;
       }
-      heldHeard ??= anyBinding(ctxNow(), (s) => s.kind === 'hover' && s.held !== undefined);
-      return heldHeard;
+      const ctx = ctxNow();
+      const view = ctx.viewId ?? null;
+      if (heldHeard?.view !== view) heldHeard = { view, heard: anyBinding(ctx, (s) => s.kind === 'hover' && s.held !== undefined) };
+      return heldHeard.heard;
     },
     forget: () => { heldHeard = null; },
   };
