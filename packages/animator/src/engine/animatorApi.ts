@@ -110,6 +110,7 @@ export function createAnimatorApi(host: ApiHost): Animator {
   const createSupervisor = supervisors({
     nextId: ctx.nextId,
     atEnd: ctx.atEnd,
+    ahead: ctx.ahead,
     starting: ctx.starting,
     register: table.register,
     finish: table.finish,

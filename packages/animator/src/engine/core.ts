@@ -107,6 +107,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
     targets,
     nextId: () => nextId++,
     atEnd: () => atEnd,
+    ahead: () => ahead,
     starting: (end, start, late = 0) => {
       const wasEnd = atEnd;
       const wasAhead = ahead;

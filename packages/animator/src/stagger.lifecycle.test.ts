@@ -17,7 +17,7 @@ function mountAnimator() {
       for (const cb of frameCbs.splice(0)) cb(now);
     }
   };
-  return { animator: result.current, advance };
+  return { animator: result.current, advance, now: () => now };
 }
 
 describe('animator.stagger: canceling', () => {
@@ -132,5 +132,43 @@ describe('animator.loop: changed from its own start event', () => {
     advance(96);
     expect(passes).toEqual([]);
     expect(animator.isActive()).toBe(false);
+  });
+});
+
+describe('animator.stagger: nested in a stagger that starts it late', () => {
+  it('counts its delays from when the outer item came due', () => {
+    const { animator, advance, now } = mountAnimator();
+    const starts: Record<string, number> = {};
+    const first: number[] = [];
+    animator.stagger([0, 1], (i) => i * 100, (_, i) => (i === 0
+      ? animator.tween({ from: 0, to: 1, ms: 10, onTick: () => {} })
+      : animator.stagger(['a', 'b'], (j) => j * 100, (item) => {
+        starts[item] = now();
+        return animator.tween({
+          from: 0, to: 1, ms: 100, easing: (t) => t,
+          onTick: (v) => { if (item === 'a') first.push(v); },
+        });
+      })));
+    advance(320);
+    // The outer item came due at 100 and its frame came at 112: 'a' starts 12 ms in, and 'b' is due at 200.
+    expect(starts.a).toBe(112);
+    expect(first[0]).toBeCloseTo(0.28, 5);
+    expect(starts.b).toBe(208);
+  });
+});
+
+describe('animator.loop: nested in a stagger that starts it late', () => {
+  it('starts its first pass as far in as the outer item came due before', () => {
+    const { animator, advance } = mountAnimator();
+    const first: number[] = [];
+    animator.stagger([0, 1], (i) => i * 100, (_, i) => (i === 0
+      ? animator.tween({ from: 0, to: 1, ms: 10, onTick: () => {} })
+      : animator.loop((pass, next) => animator.tween({
+        from: 0, to: 1, ms: 100, easing: (t) => t,
+        onTick: (v) => { if (pass === 0) first.push(v); }, onDone: next,
+      }), { count: 1 })));
+    advance(160);
+    // Due at 100, its frame at 112: the pass's first tick, a frame later, is 28 ms in.
+    expect(first[0]).toBeCloseTo(0.28, 5);
   });
 });

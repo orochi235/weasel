@@ -21,6 +21,9 @@ export interface Supervisor {
   rate(): number;
   /** Whether it was started at its end, to play backward. */
   readonly atEnd: boolean;
+  /** How far into its clock it was registered, in virtual ms: a composite started late, as an
+   *  outer one's item that came due between frames. Its children due by then start that late. */
+  readonly ahead: number;
   /** Runs `start`, which starts the composite's children: at their ends, given `end`, else
    *  `ahead` ms into themselves. */
   starting<T>(end: boolean, start: () => T, ahead?: number): T;
@@ -57,6 +60,8 @@ export interface SupervisorHost {
   nextId(): number;
   /** Whether an animation starting now starts at its end. */
   atEnd(): boolean;
+  /** How far into itself an animation starting now starts, in virtual ms. */
+  ahead(): number;
   /** Runs `start`, starting what it starts at its end where `end` says, else `ahead` ms in. */
   starting<T>(end: boolean, start: () => T, ahead?: number): T;
   register(seed: AnimationSeed): AnimationHandle;
@@ -77,6 +82,7 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
   return ({ kind, cancelKey, label }) => {
     const id = host.nextId();
     const atEnd = host.atEnd();
+    const ahead = host.ahead();
     let onCancelCb: (() => void) | undefined;
     let onRateCb: ((paused: boolean, timeScale: number) => void) | undefined;
     let onFrameCb: ((virtualNow: number) => void) | undefined;
@@ -112,6 +118,7 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
       isPaused: base.isPaused,
       rate: () => host.rateOf(id),
       atEnd,
+      ahead,
       starting: host.starting,
       setOnCancel: (cb) => {
         onCancelCb = cb;

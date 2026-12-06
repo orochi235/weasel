@@ -262,9 +262,10 @@ function runStagger<TItem>(
     supervisor.finish();
     return composite;
   }
-  // Started at its end, to play backward, every item starts at its end; else each at its start, once due.
-  const atEnd = supervisor.atEnd;
-  supervisor.starting(atEnd, () => entries.forEach(({ item, i, ms }) => {
+  // Started at its end, to play backward, every item starts at its end; else each at its start, once
+  // due, and one already due as it started late as far in as it came due before.
+  const { atEnd, ahead } = supervisor;
+  entries.forEach(({ item, i, ms }) => {
     const fire = (): void => {
       if (composite.ended()) return;
       let child: AnimationHandle;
@@ -280,11 +281,12 @@ function runStagger<TItem>(
       composite.addChild(child);
       watchCompletion(child.id, () => composite.noteChildDone(child));
     };
-    if (ms <= 0 || atEnd) fire();
+    if (atEnd) supervisor.starting(true, fire);
+    else if (ms <= ahead) supervisor.starting(false, fire, ahead - Math.max(ms, 0));
     else composite.schedule(ms, fire);
-  }));
+  });
   composite.opened();
-  composite.waitFrom(0);
+  composite.waitFrom(ahead);
   return composite;
 }
 

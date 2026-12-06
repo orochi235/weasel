@@ -77,6 +77,8 @@ export interface AnimationContext {
   /** Runs `start`, with `atEnd` answering `end` for whatever it starts, and what it starts
    *  forward starting `ahead` ms into itself, as though started that long ago. */
   starting<T>(end: boolean, start: () => T, ahead?: number): T;
+  /** How far into itself an animation starting now starts, in virtual ms: what `starting` set. */
+  ahead(): number;
   /** Seeds the codec's clock where `register` seeds a call's, so both charge the same wait. */
   seedClock(): void;
   register(seed: AnimationSeed): AnimationHandle;
