@@ -1,3 +1,4 @@
+import { each } from './engine/table';
 import { isTarget, type Target } from './target';
 import type { Supervisor, SupervisorFactory, WatchCompletion } from './supervisor';
 import type {
@@ -70,10 +71,10 @@ class CompositeHandle implements AnimationHandle {
     this.pending = [];
     // Snapshot children first: child.cancel() may synchronously invoke our
     // own noteChildDone path via the animator's completion listener, which
-    // would mutate this.children mid-iteration.
+    // would mutate this.children mid-iteration. Every child is canceled though one throws.
     const kids = this.children.slice();
     this.children = [];
-    for (const c of kids) c.cancel();
+    each(kids, (c) => c.cancel());
   }
 
   noteChildDone(h: AnimationHandle): void {
