@@ -1,0 +1,940 @@
+{
+ "area": "ui.components.part8_1",
+ "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+ "files": [
+  "packages/ui/src/components/Sequence/Sequence.module.css",
+  "packages/ui/src/components/Sequence/Sequence.stories.module.css",
+  "packages/ui/src/components/Sequence/Sequence.stories.tsx",
+  "packages/ui/src/components/Sequence/Sequence.tsx",
+  "packages/ui/src/components/Sequence/index.ts",
+  "packages/ui/src/components/ShortcutSheet/ShortcutSheet.module.css",
+  "packages/ui/src/components/ShortcutSheet/ShortcutSheet.stories.tsx",
+  "packages/ui/src/components/ShortcutSheet/ShortcutSheet.tsx",
+  "packages/ui/src/components/ShortcutSheet/index.ts",
+  "packages/ui/src/components/ShortcutSheet/sheetRows.ts",
+  "packages/ui/src/components/ShortcutSheet/shortcutSheetCommand.ts",
+  "packages/ui/src/components/Sidebar/Sidebar.module.css",
+  "packages/ui/src/components/Sidebar/Sidebar.stories.module.css",
+  "packages/ui/src/components/Sidebar/Sidebar.stories.tsx",
+  "packages/ui/src/components/Sidebar/Sidebar.tsx",
+  "packages/ui/src/components/Sidebar/index.ts",
+  "packages/ui/src/components/SidebarPanel/SidebarPanel.module.css",
+  "packages/ui/src/components/SidebarPanel/SidebarPanel.stories.module.css",
+  "packages/ui/src/components/SidebarPanel/SidebarPanel.stories.tsx",
+  "packages/ui/src/components/SidebarPanel/SidebarPanel.tsx",
+  "packages/ui/src/components/SidebarPanel/index.ts",
+  "packages/ui/src/components/SpanStrip/SpanMarks.tsx",
+  "packages/ui/src/components/SpanStrip/SpanSegments.tsx",
+  "packages/ui/src/components/SpanStrip/SpanStrip.module.css",
+  "packages/ui/src/components/SpanStrip/SpanStrip.stories.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.9150534,
+   "minutes": 1.6585166666666666,
+   "at": "2026-12-04T05:23:32.883Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.0252424000000002,
+   "minutes": 2.6831833333333335,
+   "at": "2026-12-04T05:26:15.762Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.912096,
+   "minutes": 2.396116666666667,
+   "at": "2026-12-04T05:28:40.206Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.516232,
+   "minutes": 1.6639,
+   "at": "2026-12-04T05:30:21.485Z",
+   "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.3975338,
+   "minutes": 1.1955166666666666,
+   "at": "2026-12-04T05:31:34.036Z",
+   "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.9179308,
+   "minutes": 2.3851166666666668,
+   "at": "2026-12-04T05:33:59.255Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.6215076,
+   "minutes": 1.6147166666666666,
+   "at": "2026-12-04T05:35:36.478Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.6146908,
+   "minutes": 1.3566833333333332,
+   "at": "2026-12-04T05:36:58.621Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.658473,
+   "minutes": 1.55685,
+   "at": "2026-12-04T05:38:32.941Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.7888276,
+   "minutes": 1.6263666666666667,
+   "at": "2026-12-04T05:40:11.128Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 0.6788262,
+   "minutes": 1.5212333333333332,
+   "at": "2026-12-04T05:41:42.819Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.0097068,
+   "minutes": 0.1569,
+   "at": "2026-12-05T17:42:31.316Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2640924,
+   "minutes": 2.2085666666666666,
+   "at": "2026-12-05T17:44:45.737Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.348704,
+   "minutes": 2.491033333333333,
+   "at": "2026-12-05T17:47:15.760Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 18
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.35308239999999996,
+   "minutes": 1.9519666666666668,
+   "at": "2026-12-05T17:49:13.466Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.35166439999999993,
+   "minutes": 2.2383333333333333,
+   "at": "2026-12-05T17:51:28.129Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An open span's label is cut short of the strip's end, and vanishes entirely while the span is narrower than its padding",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:63 (`.segment[data-open] > .label`)",
+   "severity": "medium",
+   "scenario": "`.label` is a block child of `.segment`, so its percentage `max-width` resolves against the segment's *content* box, which is `share × W − 2 × space-3` (the segment is `box-sizing: border-box` with `padding: 0 var(--wzl-space-3)`). The rule multiplies that by `(1 − from) / share` as if the box were `share × W`, so the label's room is `(1 − from) × W − (1 − from) / share × 2 × pad` instead of about `(1 − from) × W − pad`. For an active span that has just begun (the common case for an open span: the last one on its stripe, a small `share`), e.g. W = 400px, from = 0.5, share = 0.1, pad = 6px, the label gets 140px where 194px is free. Once `share × W < 2 × pad` (a span a few seconds into a long window), the content box is 0, `max-width` computes to 0 and the label disappears altogether, which is exactly when the open overflow was meant to show it. It should reach the strip's end whatever the span's own width.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css",
+    "packages/ui/src/components/SpanStrip/SpanSegments.tsx"
+   ],
+   "size": "function",
+   "cause": "percentage max-width taken against the padded content box, scaled as if it were the border box",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    6,
+    10,
+    11,
+    14,
+    16
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     6,
+     10,
+     11
+    ],
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Shortcut search matches only a key's first spelling, so `?` never finds the sheet's own Shift+/ binding",
+   "where": "packages/ui/src/components/ShortcutSheet/sheetRows.ts:15 (keyNames)",
+   "severity": "low",
+   "scenario": "`SHORTCUT_SHEET_KEY` is `{ key: ['/', '?'], mods: { shift: true } }`. `keyNames` builds a row's names through `formatShortcutParts`, which goes through `keyLegendsFromShortcut` and keeps only `key[0]` (`/`). A user types `?` in the sheet's search, which is how a US user knows the key. The query keys are `['?']`, the row's names are `{⇧, /, shift}`, so \"Keyboard shortcuts\" does not show up. The same happens with `[`/`{` and any other multi-spelling key. Every spelling a binding lists should be searchable.",
+   "fix": [
+    "packages/ui/src/components/ShortcutSheet/sheetRows.ts"
+   ],
+   "size": "function",
+   "cause": "search names built from the drawn chip only",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    14,
+    15
+   ],
+   "sources": {
+    "claude": [
+     3
+    ],
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A filled span with a NaN `fill` draws fully filled instead of empty",
+   "where": "packages/ui/src/components/SpanStrip/SpanSegments.tsx:14 (place)",
+   "severity": "low",
+   "scenario": "`span.fill` comes out NaN, for example a progress ratio `done / total` with `total = 0`. `Math.min(1, Math.max(0, NaN))` is NaN, so `--span-fill` is set to `\"NaN\"`. `.played > .segment`'s `clip-path: inset(0 calc((1 - NaN) * 100%) 0 0)` is invalid at computed-value time, so it falls back to `none` and the span shows 100% filled. It should clamp to 0, or treat NaN like an absent fill.",
+   "size": "line",
+   "cause": "clamp passes NaN through",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    8
+   ],
+   "sources": {
+    "claude": [
+     3,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A strip-layout Sequence scrolls but cannot be reached by keyboard when its cells hold nothing focusable",
+   "where": "packages/ui/src/components/Sequence/Sequence.tsx:92 (Sequence)",
+   "severity": "low",
+   "scenario": "`layout=\"strip\"` with cells that are only display (the Digits story's spans). The `<ol>` gets `overflow-x: auto` but no `tabIndex`, so a keyboard user on a browser that doesn't auto-focus scrollers (Safari) can't scroll to cells past the edge. ShortcutSheet settles the same question the other way: its scroll region takes `tabIndex={0}` \"so a keyboard can scroll a list that holds nothing focusable\".",
+   "size": "line",
+   "cause": "scroll container not focusable",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    9
+   ],
+   "sources": {
+    "claude": [
+     3,
+     9
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Sequence/Sequence.tsx",
+    "packages/ui/src/components/Sequence/Sequence.module.css"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Playhead and seam lines are offset by their centering margin in a right-to-left page",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:91 (.seam), :102 (.playhead), :150 (.stackHead::before)",
+   "severity": "low",
+   "scenario": "The lines are placed with physical `left: calc(… * 100%)` but centered with the logical `margin-inline-start: -1px`. Under `dir=\"rtl\"` that margin becomes `margin-right`, so `left` isn't shifted at all. Each 2px line then sits 1px right of its time, beside fills and clip-paths that use physical insets. Use `margin-left`, to match `left`.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+   ],
+   "size": "line",
+   "cause": "logical margin paired with physical offset",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Stacked strips overlap the neighbor's border by half a pixel instead of one, so the shared line draws doubled",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:137 (.row + .row > .strip)",
+   "severity": "low",
+   "scenario": "`SpanStrips` with two or more rows. Each strip is a grid item in a row track exactly `--span-strip-height` tall, and `.stack` sets `align-items: center`. The `margin-top: -1px` makes the strip's margin box 1px shorter than its track, so centering puts that box 0.5px down, and the border box starts at -0.5px. Neighbors then overlap by 0.5px instead of 1px: the line between rows is drawn about 1.5px thick, on a half-pixel edge, instead of the \"one border line between neighbors\" the stack promises.",
+   "size": "line",
+   "cause": "negative margin under align-items: center",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "ShortcutSheet merges every unformattable shortcut into one chip, and a row with only such shortcuts shows neither keys nor \"No key\"",
+   "where": "packages/ui/src/components/ShortcutSheet/ShortcutSheet.tsx:31 (distinctChips), :49 (Row)",
+   "severity": "low",
+   "scenario": "`formatShortcutParts` can return null for a shortcut it cannot write. `keyNames` in sheetRows.ts:17 guards against that (`parts ? … : []`), so the case is expected. `distinctChips` keys each chip by `JSON.stringify(parts)`, so every null shortcut gets the id `\"null\"` and all but the first are dropped as duplicates. `Row` checks `row.shortcuts.length === 0` before deduplicating, so a row whose only shortcuts are unformattable gets one chip that draws nothing, never the \"No key\" placeholder. Its keys cell is empty. Expected: skip shortcuts that don't format, and show \"No key\" when no chip is left.",
+   "fix": [
+    "packages/ui/src/components/ShortcutSheet/ShortcutSheet.tsx"
+   ],
+   "size": "function",
+   "cause": "null format result used as a dedup key; emptiness checked before filtering",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "claude": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Caller-supplied span content mounts twice when the played layer is shown, so effects or data loading can run twice and fixed DOM IDs can be duplicated.",
+   "where": "packages/ui/src/components/SpanStrip/SpanSegments.tsx:28 and :48",
+   "severity": "medium",
+   "scenario": "When the played layer is shown for a span whose child has effects, loads data, or renders a fixed ID, both React subtrees mount and can duplicate that work or ID.",
+   "cause": "The base segment and played layer both render the same caller-supplied child.",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "size": "design",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanSegments.tsx",
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Sequence accepts a required column value without a column sweep",
+   "where": "packages/ui/src/components/Sequence/Sequence.tsx:13 (SequenceProps)",
+   "severity": "medium",
+   "scenario": "Pass a single sweep and a renderer explicitly typed `(row: number, col: string) => col.toUpperCase()`. Type inference accepts the renderer, then rendering throws because the second argument is undefined.",
+   "size": "design",
+   "cause": "optional column sweep paired with an unconditional column type",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Sequence/Sequence.tsx"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Editing a Sequence caption can reset the corresponding cell",
+   "where": "packages/ui/src/components/Sequence/Sequence.tsx:90 (Sequence)",
+   "severity": "medium",
+   "scenario": "Interact with a stateful cell in a values sweep, then update the sweep's formatter to switch units or language while retaining the values. The cell remounts and loses its state. Grid cells also remount when either axis label changes.",
+   "size": "design",
+   "cause": "React keys derived from presentation labels",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Sequence/Sequence.tsx",
+    "packages/ui/src/repeatKeys.ts",
+    "packages/ui-input/src/sweep.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A capped Sequence grid can omit a whole column that fits",
+   "where": "packages/ui/src/components/Sequence/Sequence.tsx:42 (gridSteps)",
+   "severity": "low",
+   "scenario": "Four row steps and four column steps with cap 12 render just 3 × 3 cells. Keeping a fourth column with the three retained rows would fit all 12 cells.",
+   "size": "function",
+   "cause": "both axes rounded down to the square root",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Shortcut search drops the plus key from a displayed Mac chord",
+   "where": "packages/ui/src/components/ShortcutSheet/sheetRows.ts:32 (queryKeys)",
+   "severity": "medium",
+   "scenario": "Search for `⌘+` as displayed for Command plus the plus key. The parser removes the trailing plus and the results include all Command shortcuts, including Command Z.",
+   "size": "function",
+   "cause": "trailing separator heuristic also applied to symbol chords",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ShortcutSheet/sheetRows.ts",
+    "packages/ui/src/components/ShortcutSheet/sheetRows.test.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Shortcut rows can clip keycaps and squeeze out the action name",
+   "where": "packages/ui/src/components/ShortcutSheet/ShortcutSheet.module.css:100 (.keys)",
+   "severity": "medium",
+   "scenario": "On a narrow phone, open a sheet with a command offering several bindings or a long keymap path. The keycaps remain in a non-shrinking, non-wrapping row, leaving the label little or zero width and putting rightmost keys outside the horizontally clipped body.",
+   "size": "function",
+   "cause": "non-wrapping shortcut group inside constrained dialog",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ShortcutSheet/ShortcutSheet.module.css"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "The ShortcutSheet story advertises an opener its demo cannot dispatch",
+   "where": "packages/ui/src/components/ShortcutSheet/ShortcutSheet.stories.tsx:43 (Demo)",
+   "severity": "medium",
+   "scenario": "Start the Closed story or close the Open story, then press Shift+/ outside a text field. The displayed command has a binding but the sheet stays closed. The demo mounts an ActionsProvider, whose implementation only registers actions, without an input dispatcher.",
+   "size": "function",
+   "cause": "action registration without input dispatch",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ShortcutSheet/ShortcutSheet.stories.tsx"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Shortcut search misses the visible keymap path",
+   "where": "packages/ui/src/components/ShortcutSheet/sheetRows.ts:38 (rowMatches)",
+   "severity": "low",
+   "scenario": "A command named “Zoom in” displays “Loupe ▸ 2.” Searching for the displayed path returns no match. The search requires every token to be a key and indexes neither the leader label nor the displayed path.",
+   "size": "function",
+   "cause": "query index omits rendered leader labels",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ShortcutSheet/sheetRows.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "A null or empty SidebarPanel title leaves the fold button unnamed",
+   "where": "packages/ui/src/components/SidebarPanel/SidebarPanel.tsx:76 (SidebarPanel)",
+   "severity": "medium",
+   "scenario": "Render a collapsible panel with `title={null}` or an empty string, for example while its label loads. The button contains only an assistive-technology-hidden disclosure mark and receives no fallback name. Omitting the title gives it the “Contents” name.",
+   "size": "line",
+   "cause": "fallback only checks undefined",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/SidebarPanel/SidebarPanel.tsx"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "SidebarPanel stories show Hide buttons that do nothing",
+   "where": "packages/ui/src/components/SidebarPanel/SidebarPanel.stories.tsx:28 (Closeable)",
+   "severity": "low",
+   "scenario": "Click Hide panel in Closeable or WithActions. Each passes a no-op onHide so the panel stays in place, despite the stories showing a working fold button alongside it.",
+   "size": "function",
+   "cause": "stub hide callback without story state",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/SidebarPanel/SidebarPanel.stories.tsx"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Short spans paint wider than their duration",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:37 (.segment)",
+   "severity": "medium",
+   "scenario": "On a 300-pixel timeline, a one-percent segment should occupy 3 pixels. Its border box cannot become narrower than both horizontal paddings combined, so the tint and played fill can overpaint adjacent short segments. With a zero-duration segment the same padding can paint a band where there is no interval.",
+   "size": "function",
+   "cause": "horizontal padding on the time-proportional painted box",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "SpanStrip end seams disappear before reaching the end",
+   "where": "packages/ui/src/components/SpanStrip/SpanMarks.tsx:18 (SpanSeams)",
+   "severity": "low",
+   "scenario": "On a 2,000-pixel timeline, a span ends at 999 of 1,000 ms and another short span follows it. There is a visible boundary two pixels from the right edge but the seam is hidden.",
+   "size": "line",
+   "cause": "fixed fractional cutoff before the strip edge",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanMarks.tsx"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "SpanStrip can choose nearly invisible text on a played fill",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:82 (.played > .segment)",
+   "severity": "low",
+   "scenario": "Play a span whose color is `oklch(56.35% 0 0)` with no explicit ink. The computed ink is around `oklch(50% 0 0)`, a gray close to the fill, instead of black or white.",
+   "size": "line",
+   "cause": "continuous clamp in the lightness threshold",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The seekable SpanStrip story ignores changes to its at argument",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.stories.tsx:60 (Seeking)",
+   "severity": "low",
+   "scenario": "Change the at argument after the story mounts. The playhead remains at its old position because the local state was initialized only on mount and always overrides the argument.",
+   "size": "function",
+   "cause": "argument copied into state only on mount",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.stories.tsx"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "Sequence grids can extend beyond their container with no local scroll",
+   "where": "packages/ui/src/components/Sequence/Sequence.module.css:43 (.grid)",
+   "severity": "medium",
+   "scenario": "View the hue grid story with 12 columns in a 320-pixel panel. The swatches alone need 480 pixels before labels or spacing, so the table exceeds the available width and a clipping panel makes the last columns inaccessible. The list strip has an internal scroll path but the grid has none.",
+   "fix": [
+    "packages/ui/src/components/Sequence/Sequence.tsx",
+    "packages/ui/src/components/Sequence/Sequence.module.css"
+   ],
+   "size": "function",
+   "cause": "intrinsic-width table without an overflow container",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part7",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A long stack lead can collapse the entire timeline column",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:118 (.stack)",
+   "severity": "medium",
+   "scenario": "Show a span stack in a narrow dock with one long task name as its lead. The first column reserves the lead's full unwrapped max-content width, leaving zero width for every row's strip and ruler. The lead's own overflow rule does not constrain the grid column.",
+   "size": "line",
+   "cause": "unbounded max-content lead column",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "SidebarPanel header actions remain enabled when the panel's scope is disabled.",
+   "where": "packages/ui/src/components/SidebarPanel/SidebarPanel.tsx:98 (SidebarPanel)",
+   "severity": "medium",
+   "scenario": "A caller sets `disabled` on a panel and supplies a kit Button in its actions slot that writes a property. Body controls become disabled while the header button still invokes its action. The panel's disabled scope should cover controls supplied in its header slots as well.",
+   "fix": [
+    "packages/ui/src/components/SidebarPanel/SidebarPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "control scope wraps only the panel body",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Repeated SpanStrip IDs can transfer custom content state to a different span.",
+   "where": "packages/ui/src/components/SpanStrip/SpanSegments.tsx:35 (spanKeys)",
+   "severity": "medium",
+   "scenario": "A scrolling run displays two retry spans with the same id and custom stateful content. Dropping the first retry gives the second its earlier key, so React reuses the first instance's state. The second retry should retain its own content state.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanSegments.tsx",
+    "packages/ui/src/components/SpanStrip/spanLayout.ts"
+   ],
+   "size": "design",
+   "cause": "occurrence ordinal used to distinguish repeated span identities",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Shortcut search can match a chord by combining keys from different strokes.",
+   "where": "packages/ui/src/components/ShortcutSheet/sheetRows.ts:19 (keyNames)",
+   "severity": "low",
+   "scenario": "A row has an Alt+L leader followed by Ctrl+2. Search for Ctrl+L. The row matches because Ctrl and L occur somewhere in the sequence, although there is no Ctrl+L stroke. A chord query should match keys belonging to the same stroke.",
+   "fix": [
+    "packages/ui/src/components/ShortcutSheet/sheetRows.test.ts"
+   ],
+   "size": "function",
+   "cause": "leader and terminal strokes flattened into a single set",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A narrow open span's label extends toward the wrong end of the strip in RTL.",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.module.css:64 (.segment[data-open] > .label)",
+   "severity": "medium",
+   "scenario": "In a dir=rtl host, show a 4ms open span starting 4ms into a 400ms window with a long label. The timeline still maps time to physical left. The oversized block label follows RTL block alignment within its narrow containing box and overflows to the physical left, where the strip clips it. Its available space is calculated toward the physical right, where the label is meant to extend.",
+   "size": "line",
+   "cause": "physical timeline positioning combined with direction-dependent block alignment",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The Failed SpanStrip story renders the failed stage fully filled.",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrip.stories.tsx:24 (Failed)",
+   "severity": "low",
+   "scenario": "Open Failed. The playhead is at the sum of all four durations and the failed span has the default fill of 1, so its entire scheduled length is painted. The example says the span stopped short, but supplies no partial progress.",
+   "size": "line",
+   "cause": "failed state set without a partial fill",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.part8",
+ "lines": 1519,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+   "to": "299aa3a3f0cde495f5500b63844bbfd6a247ab86",
+   "changed": true
+  }
+ ],
+ "reviewAt": "299aa3a3f0cde495f5500b63844bbfd6a247ab86"
+}

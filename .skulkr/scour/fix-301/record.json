@@ -1,0 +1,253 @@
+{
+ "run": 301,
+ "area": "ui.components.part8_1",
+ "commit": "bb80ff7081d137fc964bba024191caeb7f7ea306",
+ "on": "main",
+ "ledgerCommit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T22:26:53.119Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "bb80ff7081d137fc964bba024191caeb7f7ea306",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/SpanSegments.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/SpanStrip/SpanSegments.tsx",
+      "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ShortcutSheet/sheetRows.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ShortcutSheet/sheetRows.test.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ShortcutSheet/sheetRows.ts",
+      "packages/ui/src/components/ShortcutSheet/sheetRows.test.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ShortcutSheet/sheetRows.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Sequence/Sequence.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Sequence/Sequence.tsx",
+      "packages/ui/src/repeatKeys.ts",
+      "packages/ui-input/src/sweep.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Sequence/Sequence.tsx",
+      "packages/ui/src/components/Sequence/Sequence.module.css"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ShortcutSheet/ShortcutSheet.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed f52787d105 (guided)",
+     "sha": "f52787d105"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 467bed2dfc (guided)",
+     "sha": "467bed2dfc"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 78b662c86a (guided)",
+     "sha": "78b662c86a"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 0b49df517e (guided)",
+     "sha": "0b49df517e"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed a92c111352 (guided)",
+     "sha": "a92c111352"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed d08fb89593 (guided)",
+     "sha": "d08fb89593"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 0befd2470a (guided)",
+     "sha": "0befd2470a"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 849d2d8dad (guided)",
+     "sha": "849d2d8dad"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed ae17f3a803 (guided)",
+     "sha": "ae17f3a803"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 5c15adc9d8 (guided)",
+     "sha": "5c15adc9d8"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed a1fd59f155 (guided)",
+     "sha": "a1fd59f155"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 906dad4d80 (guided)",
+     "sha": "906dad4d80"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 0cf5a17ce5 (guided)",
+     "sha": "0cf5a17ce5"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 14e29961df (guided)",
+     "sha": "14e29961df"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 3f1d98f79f (guided)",
+     "sha": "3f1d98f79f"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 9ba7709292 (guided)",
+     "sha": "9ba7709292"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour301-ui.components.part8_1-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 715,
+     "total": 715
+    },
+    "gui": true,
+    "tip": "beb0ec4f8ddfd8e2a85c4859105930ffe898bb05"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 20.2009,
+   "guided": true
+  }
+ ]
+}
