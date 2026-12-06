@@ -3,7 +3,7 @@ import { anchorParamsBetween, type Mesh, polylineAtCurve } from '@weasel-js/geom
 import type { StrokeTrim } from '@weasel-js/paint';
 import type { MeasuredPolyline } from '../tessellate/dash';
 import { expandPolyline, type RibbonOut } from '../tessellate/expandPolyline';
-import { emitCap, makeSeg } from '../tessellate/ribbon';
+import { emitCap, makeSeg, stepAt } from '../tessellate/ribbon';
 import { ribbonMesh } from '../tessellate/stroke';
 import { coordsOutOfMetric } from '../tessellate/metric';
 import type { ClipRibbon, ClipSubpath } from './clipRibbon';
@@ -228,7 +228,9 @@ function capAt(piece: MeasuredPolyline, s: number, atEnd: boolean, ribbon: ClipR
   if (!st) return;
   const { x, y, ux, uy } = st;
   const pos = st.w / 2 + st.o, neg = st.w / 2 - st.o;
-  const seg = atEnd ? makeSeg(x - ux, y - uy, x, y, pos, neg, pos, neg) : makeSeg(x, y, x + ux, y + uy, pos, neg, pos, neg);
+  const step = stepAt(x, y);
+  const dx = ux * step, dy = uy * step;
+  const seg = atEnd ? makeSeg(x - dx, y - dy, x, y, pos, neg, pos, neg) : makeSeg(x, y, x + dx, y + dy, pos, neg, pos, neg);
   if (!seg) return;
   const left = out.verts.length / 2;
   out.verts.push(x + seg.nxUnit * pos, y + seg.nyUnit * pos, x - seg.nxUnit * neg, y - seg.nyUnit * neg);

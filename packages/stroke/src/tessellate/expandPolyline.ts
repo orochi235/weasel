@@ -1,6 +1,6 @@
 import type { Polyline } from '@weasel-js/geom/tessellate';
 import type { Stroke } from '@weasel-js/paint';
-import { emitCap, emitJoin, makeSeg, type Seg } from './ribbon';
+import { emitCap, emitJoin, makeSeg, type Seg, stepAt } from './ribbon';
 import { meetInnerEdges } from './innerJoins';
 
 /** How a ribbon is drawn around its polyline. */
@@ -197,8 +197,7 @@ function emitDot(
   const left = verts.length / 2;
   verts.push(x - ty * pos, y + tx * pos, x + ty * neg, y - tx * neg);
   anchorA.push(a, a); anchorB.push(b, b); anchorT.push(t, t);
-  // A unit step vanishes beside a coordinate past 2^53; one scaled to it stays a fraction of it.
-  const step = Math.max(1, Math.abs(x), Math.abs(y)) * 2 ** -20;
+  const step = stepAt(x, y);
   const ahead = makeSeg(x, y, x + tx * step, y + ty * step, pos, neg, pos, neg)!;
   const behind = makeSeg(x - tx * step, y - ty * step, x, y, pos, neg, pos, neg)!;
   emitCap(ahead, left, left + 1, false, pos, neg, cap, verts, idx, anchorA, anchorB, anchorT, a, b, t);

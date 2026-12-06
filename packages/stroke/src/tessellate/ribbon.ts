@@ -105,6 +105,12 @@ export function emitCap(
   }
 }
 
+/** How far a step along a unit direction from (x, y) goes to make a segment that direction: a unit step
+ *  vanishes beside a coordinate past 2^53, and one scaled to it stays a fraction of it. */
+export function stepAt(x: number, y: number): number {
+  return Math.max(1, Math.abs(x), Math.abs(y)) * 2 ** -20;
+}
+
 export function makeSeg(
   ax: number, ay: number, bx: number, by: number,
   posA: number, negA: number, posB: number, negB: number,

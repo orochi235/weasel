@@ -5,7 +5,7 @@
  * interpolated length passes the window too.
  */
 import { describe, expect, it } from 'vitest';
-import { pathFromD, pointAlongPath, type Path } from '@weasel-js/geom';
+import { PATH_L, PATH_M, pathFromD, pointAlongPath, type Path } from '@weasel-js/geom';
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import type { Stroke, StrokeTrim } from '@weasel-js/paint';
 import { tessellateStroke } from '../tessellate/stroke';
@@ -200,6 +200,18 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
 });
 
 describe('clipRibbon on a long path', () => {
+  it('caps a cut end far from the origin', () => {
+    const path: Path = {
+      kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_L]),
+      coords: Float32Array.of(1e17, 0, 1.0001e17, 0), fillRule: 'nonzero',
+    };
+    const ribbon = clipRibbon(path, { paint: { color: '#000' }, width: 1e11, cap: 'round' });
+    const ends = clipWindow(ribbon, path, { end: 0.5 }, 1e10)!.ends!;
+    const cut = Math.fround(1e17) + (Math.fround(1.0001e17) - Math.fround(1e17)) / 2;
+    const xs = ends.vertices.filter((_, i) => i % 2 === 0);
+    expect(Math.max(...xs) - cut).toBeGreaterThan(0.4e11);
+  });
+
   it('keeps its subpaths apart in the float32 lengths a window is read in', () => {
     const ribbon = clipRibbon(pathFromD('M0 0 L40000000 0 M0 10 L10 10'), { paint: { kind: 'solid', color: '#000' }, width: 2 });
     const [a, b] = ribbon.subpaths;
