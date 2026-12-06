@@ -6,9 +6,18 @@ import { wrapLine } from '../../wrapLine';
 /** The rows of a token field: its chips, which are the container's children marked `data-token`. */
 export const TOKEN_ROW = '[data-token]';
 
+/** Whether two lists hold the same tokens in the same places. */
+function sameTokens<T>(a: readonly T[], b: readonly T[]): boolean {
+  return a.length === b.length && a.every((t, i) => Object.is(t, b[i]));
+}
+
 /**
  * How a token field's chips are dragged: along the lines they wrap onto, read in order. `onMoved` gets the whole
  * list after a drop and the index the dragged token now holds; `onPress` a press on a chip that never dragged.
+ *
+ * Tokens have no identity beyond their position, so a chip's id is its index in a generation of the list that ends
+ * whenever the tokens change. A drag whose list changes under it then drops nothing, rather than moving whichever
+ * token took the grabbed one's place. `idOf` names the chip at an index.
  */
 export function useTokenDrag<T>(
   value: readonly T[],
@@ -17,21 +26,29 @@ export function useTokenDrag<T>(
 ) {
   const container = useRef<HTMLElement | null>(null);
   const [line] = useState(() => wrapLine(() => [...(container.current?.querySelectorAll(`:scope > ${TOKEN_ROW}`) ?? [])]));
-  const items = useMemo((): ReorderItem[] => value.map((_, i) => ({ id: String(i), label: '' })), [value]);
+  const [seen, setSeen] = useState({ value, generation: 0 });
+  if (seen.value !== value && !sameTokens(seen.value, value)) setSeen({ value, generation: seen.generation + 1 });
+  const { generation } = seen;
+  const idOf = (at: number): string => `${generation}:${at}`;
+  const items = useMemo(
+    (): ReorderItem[] => value.map((_, i) => ({ id: `${generation}:${i}`, label: '' })),
+    [value, generation],
+  );
+  const indexOf = (id: string): number => items.findIndex((it) => it.id === id);
   const drag = useReorderDragList({
     items,
     selectedIds: [],
     line,
     rowSelector: TOKEN_ROW,
     onReorder: ([id], target) => {
-      const from = Number(id);
-      onMoved(moveItems(value, [from], target), movedIndex([from], target, value.length));
+      const from = indexOf(id!);
+      if (from >= 0) onMoved(moveItems(value, [from], target), movedIndex([from], target, value.length));
     },
-    onPress: (id) => onPress(Number(id)),
+    onPress: (id) => { const at = indexOf(id); if (at >= 0) onPress(at); },
   });
   const ref = (el: HTMLElement | null): void => {
     container.current = el;
     drag.containerProps.ref(el);
   };
-  return { drag, ref };
+  return { drag, ref, idOf };
 }

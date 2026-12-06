@@ -4,7 +4,7 @@ import { inlineDirection } from '../../useRovingTabIndex';
 import f from '../Field/Field.module.css';
 import { TokenChip } from './TokenChip';
 import { useTokenDrag } from './tokenDrag';
-import { TokenEditor, TokenText } from './TokenEditor';
+import { TokenEdit } from './TokenEditor';
 import { useTokenDraft } from './tokenDraft';
 import { chipKey, useTokenFocus } from './tokenFocus';
 import s from './TokenField.module.css';
@@ -84,7 +84,7 @@ export function TokenField<T>({
   const removable = !disabled && value.length > minItems;
   const editable = (at: number): boolean => !disabled && at < value.length && locked?.(at) !== true;
   const edit = (at: number): void => { if (editable(at)) setEditing(at); };
-  const { drag, ref } = useTokenDrag(value, (next, at) => { onChange(next); focus.request(at); }, edit);
+  const { drag, ref, idOf } = useTokenDrag(value, (next, at) => { onChange(next); focus.request(at); }, edit);
   const { draft, full, commit, type, composition } = useTokenDraft({ value, onChange, create, maxItems, focusChip: focus.request, held: disabled });
 
   const remove = (at: number): void => {
@@ -111,7 +111,7 @@ export function TokenField<T>({
     if (act === null) return;
     e.preventDefault();
     if (act.kind === 'remove') remove(at);
-    else if (act.kind === 'move') { if (movable && drag.nudge(String(at), at, act.by)) focus.request(at + act.by); }
+    else if (act.kind === 'move') { if (movable && drag.nudge(idOf(at), at, act.by)) focus.request(at + act.by); }
     else focus.request(at + act.by >= value.length ? 'input' : Math.max(0, at + act.by));
   };
 
@@ -134,6 +134,7 @@ export function TokenField<T>({
           text={label(token)}
           problem={problem?.(value, i)}
           tooltip={tooltip?.(token)}
+          id={idOf(i)}
           index={i}
           count={value.length}
           drag={drag.state}
@@ -142,7 +143,7 @@ export function TokenField<T>({
           onRemove={removable ? () => remove(i) : undefined}
           labelProps={{
             onKeyDown: (e) => onChipKey(e, i),
-            ...(movable && { onPointerDown: drag.rowProps(String(i), i).onPointerDown }),
+            ...(movable && { onPointerDown: drag.rowProps(idOf(i), i).onPointerDown }),
           }}
         />
       ))}
@@ -162,18 +163,16 @@ export function TokenField<T>({
         onBlur={() => commit(false)}
       />
       {open !== null && (
-        <TokenEditor
+        <TokenEdit
+          token={value[open]!}
+          index={open}
           anchor={focus.chips.current[open] ?? null}
-          title={`Edit ${label(value[open]!) || 'empty token'}`}
+          label={label}
+          create={create}
+          renderEditor={renderEditor}
+          set={(next) => set(open, next)}
           onClose={() => { setEditing(null); focus.request(open); }}
-        >
-          {renderEditor
-            ? renderEditor(value[open]!, (next) => set(open, next), open)
-            : <TokenText value={label(value[open]!)} onCommit={(text) => {
-                const next = create(text);
-                if (next !== undefined) set(open, next);
-              }} />}
-        </TokenEditor>
+        />
       )}
     </div>
   );

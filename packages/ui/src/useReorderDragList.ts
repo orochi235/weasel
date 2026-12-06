@@ -18,6 +18,7 @@ export interface ReorderItem {
 /**
  * Options for {@link useReorderDragList}. `onReorder` receives the dragged ids
  * and the index they were dropped at, measured against the pre-drag `items`.
+ * A drop is canceled when any dragged id has left `items` during the drag.
  */
 export interface UseReorderDragListOptions {
   items: ReorderItem[];
@@ -280,10 +281,12 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
         setState({ draggedIds, targetIndex: liveTarget(ev), ghost: ghostAt(ev) });
       },
       onEnd: (ev) => {
+        const { items } = optsRef.current;
+        const at = indicesOf(items, draggedIds);
+        // A dragged row the list dropped mid-drag leaves the drop aimed at rows that are no longer the ones grabbed.
+        const gone = at.length === 0 || at.length < draggedIds.length;
         const drop = computeTargetIndex(ev, sourceIndex());
-        if (!isNoopDrop(indicesOf(optsRef.current.items, draggedIds), drop, optsRef.current.items.length)) {
-          optsRef.current.onReorder(draggedIds, drop);
-        }
+        if (!gone && !isNoopDrop(at, drop, items.length)) optsRef.current.onReorder(draggedIds, drop);
         reset();
       },
       onClick: () => {

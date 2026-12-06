@@ -10,6 +10,8 @@ interface TokenChipProps {
   /** What is wrong with the token, if anything. */
   problem?: string;
   tooltip?: ReactNode;
+  /** The chip's id in the list a drag reads. */
+  id: string;
   index: number;
   count: number;
   drag: ReorderDragState;
@@ -20,7 +22,7 @@ interface TokenChipProps {
 }
 
 /** One token: a badge in a slot that shows where a dragged token would land against it. */
-export function TokenChip({ text, problem, tooltip, index, count, drag, chipRef, onEdit, onRemove, labelProps }: TokenChipProps) {
+export function TokenChip({ text, problem, tooltip, id, index, count, drag, chipRef, onEdit, onRemove, labelProps }: TokenChipProps) {
   const name = text === '' ? 'Empty' : text;
   const side = dropSide(drag.targetIndex, index, count);
   return (
@@ -29,7 +31,7 @@ export function TokenChip({ text, problem, tooltip, index, count, drag, chipRef,
       className={s.slot}
       data-drop-before={side === 'before' ? '' : undefined}
       data-drop-after={side === 'after' ? '' : undefined}
-      data-dragging={drag.draggedIds?.includes(String(index)) ? '' : undefined}
+      data-dragging={drag.draggedIds?.includes(id) ? '' : undefined}
     >
       <Badge
         ref={chipRef}

@@ -181,6 +181,48 @@ describe('TokenField', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('drops nothing when the host changes the tokens during a drag', () => {
+    const onChange = vi.fn();
+    const at = (value: string[]) => <TokenField aria-label="Tag" reorder value={value} onChange={onChange} />;
+    const { rerender } = renderWithIcons(at(['A', 'B', 'C']));
+    const group = screen.getByRole('group', { name: 'Tag' });
+    group.setPointerCapture = vi.fn();
+    group.releasePointerCapture = vi.fn();
+    // Each chip 50px wide on one line, wherever it stands now.
+    const stub = () => {
+      for (const slot of group.querySelectorAll<HTMLElement>('[data-token]')) {
+        slot.getBoundingClientRect = () => {
+          const i = [...group.querySelectorAll('[data-token]')].indexOf(slot);
+          return { x: i * 50, y: 0, left: i * 50, top: 0, right: i * 50 + 50, bottom: 20, width: 50, height: 20 } as DOMRect;
+        };
+      }
+    };
+    stub();
+    fireEvent.pointerDown(chip('B'), { pointerId: 1, button: 0, clientX: 75, clientY: 10 });
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 110, clientY: 10 });
+    rerender(at(['X', 'A', 'B', 'C']));
+    stub();
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 195, clientY: 10 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 195, clientY: 10 });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('moves a dragged chip to where it is dropped', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<TokenField aria-label="Tag" reorder value={['A', 'B', 'C']} onChange={onChange} />);
+    const group = screen.getByRole('group', { name: 'Tag' });
+    group.setPointerCapture = vi.fn();
+    group.releasePointerCapture = vi.fn();
+    group.querySelectorAll<HTMLElement>('[data-token]').forEach((slot, i) => {
+      slot.getBoundingClientRect = () => ({ x: i * 50, y: 0, left: i * 50, top: 0, right: i * 50 + 50, bottom: 20, width: 50, height: 20 } as DOMRect);
+    });
+    fireEvent.pointerDown(chip('A'), { pointerId: 1, button: 0, clientX: 25, clientY: 10 });
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 90, clientY: 10 });
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 145, clientY: 10 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 145, clientY: 10 });
+    expect(onChange).toHaveBeenLastCalledWith(['B', 'C', 'A']);
+  });
+
   it('edits a token in its popover', () => {
     const onChange = vi.fn();
     renderWithIcons(<Controlled initial={['a', 'b']} onChange={onChange} />);

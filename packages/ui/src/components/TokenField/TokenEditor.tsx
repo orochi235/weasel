@@ -54,3 +54,27 @@ export function TokenText({ value, onCommit }: { value: string; onCommit: (text:
     />
   );
 }
+
+/** The editor of the token at `index`: the caller's `renderEditor`, or else {@link TokenText} remaking it through
+ *  `create`, in its popover. */
+export function TokenEdit<T>({ token, index, anchor, label, create, renderEditor, set, onClose }: {
+  token: T;
+  index: number;
+  anchor: HTMLElement | null;
+  label: (token: T) => string;
+  create: (text: string) => T | undefined;
+  renderEditor?: (token: T, set: (next: T) => void, index: number) => ReactNode;
+  set: (next: T) => void;
+  onClose: () => void;
+}) {
+  return (
+    <TokenEditor anchor={anchor} title={`Edit ${label(token) || 'empty token'}`} onClose={onClose}>
+      {renderEditor
+        ? renderEditor(token, set, index)
+        : <TokenText value={label(token)} onCommit={(text) => {
+            const next = create(text);
+            if (next !== undefined) set(next);
+          }} />}
+    </TokenEditor>
+  );
+}

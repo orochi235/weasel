@@ -300,13 +300,14 @@ describe('useReorderDragList', () => {
     expect(latest.draggedIds).toBeNull();
   });
 
-  it('commits even though the dragged row unmounted mid-gesture', () => {
+  it('ends the drag without a drop when the dragged row leaves the list mid-gesture', () => {
     const { onReorder, row, rerender } = setup();
     press(row('d'), 112);
     move(10);
     rerender(ITEMS.filter((it) => it.id !== 'd'));
     release(10);
-    expect(onReorder).toHaveBeenCalledWith(['d'], 0);
+    expect(onReorder).not.toHaveBeenCalled();
+    expect(latest.draggedIds).toBeNull();
   });
 
   it('releases the pointer when the list unmounts mid-drag', () => {
