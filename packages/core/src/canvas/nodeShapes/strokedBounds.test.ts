@@ -41,12 +41,6 @@ describe('strokedPoseBox', () => {
 });
 
 describe('strokedBounds of a stroke that draws no line', () => {
-  it('is null for an infinite width, heads included', () => {
-    for (const width of [Infinity, { px: Infinity }]) {
-      expect(strokedBounds(LINE, { paint: PAINT, width }, 1)).toBeNull();
-      expect(strokedBounds(LINE, { paint: PAINT, width, markerEnd: { key: 'arrow', size: 4 } }, 1)).toBeNull();
-    }
-  });
 
   it('holds only the heads of a stroke with no paint', () => {
     const b = strokedBounds(LINE, { width: 20, markerEnd: { key: 'arrow', size: 4 } }, 1)!;

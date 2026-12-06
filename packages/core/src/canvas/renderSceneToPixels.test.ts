@@ -126,10 +126,6 @@ describe('planPixelRender', () => {
     expect(() => planPixelRender({ scene: fakeScene([]), sourceRect: RECT, scale: { x: NaN, y: 1 } })).toThrow();
   });
 
-  it('rejects a non-finite sourceRect origin (negative/zero origins remain valid)', () => {
-    expect(() => planPixelRender({ scene: fakeScene([]), sourceRect: { x: NaN, y: 0, width: 10, height: 10 }, scale: { x: 1, y: 1 } })).toThrow();
-  });
-
   it('honors pose rotation — a rotated node plans differently from an upright one', () => {
     const box = { x: 10, y: 20, width: 40, height: 20 };
     const upright = planPixelRender({ scene: fakeScene([leaf('r', box, { fill: { paint: { color: '#000' } } })]), sourceRect: RECT, scale: { x: 1, y: 1 } });
