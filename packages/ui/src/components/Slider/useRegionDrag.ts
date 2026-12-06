@@ -67,7 +67,8 @@ export function useRegionDrag<T extends Thumb>({ props, min, max, scale, geometr
     let latest: T[] | null = null;
     const pair = [index - 1, index] as const;
     // Each of the two lands where a dragged thumb could, held inside the reach they share.
-    const placed = (at: number): number[] => {
+    // `pull`: how near a magnetic stop pulls, as a track fraction; 0 when the pointer passes stops by.
+    const placed = (at: number, pull: number): number[] => {
       if (snap.strict) {
         const fits = (vs: readonly number[]) => vs.every((v, j) => { const d = valueToFraction(v) - f[pair[j]!]; return d >= lo - 1e-9 && d <= hi + 1e-9; });
         return stopShifted(pair.map(i => thumbs[i].value), start.gRaw, at, snap.stops, valueToFraction, fits);
@@ -76,10 +77,10 @@ export function useRegionDrag<T extends Thumb>({ props, min, max, scale, geometr
         values: [thumbs[pair[0]].value, thumbs[pair[1]].value], f: [f[pair[0]]!, f[pair[1]]!], lo, hi,
         toFraction: valueToFraction, toValue: fractionToValue,
       };
-      return shiftedPair(region, at - start.gRaw, snap);
+      return shiftedPair(region, at - start.gRaw, { ...snap, pull });
     };
-    const moved = (at: number | null): T[] => {
-      const values = at === null ? null : placed(at);
+    const moved = (at: number | null, pull = 0): T[] => {
+      const values = at === null ? null : placed(at, pull);
       return thumbs.map((t, i) => (values && (i === pair[0] || i === pair[1]) ? { ...t, value: values[i - pair[0]]! } : { ...t }));
     };
 
@@ -90,7 +91,7 @@ export function useRegionDrag<T extends Thumb>({ props, min, max, scale, geometr
         if (!latest && !pastDragThreshold(press, ev, dragPx)) return;
         const m = geometry.measure(ev.clientX, ev.clientY);
         if (!m) return;
-        latest = moved(m.gRaw);
+        latest = moved(m.gRaw, ev.altKey ? 0 : snap.pullPx / m.length);
         onInput(latest);
       },
       onEnd: () => {

@@ -196,6 +196,15 @@ describe('Slider regions', () => {
     expect(values(onInput)).toEqual([30, 57]);
   });
 
+  it('lands a region drag on a magnetic stop either thumb comes near, keeping the span, and passes it by under Alt', () => {
+    const { region, onInput } = setup({ stops: [50], thumbs: [{ value: 20, bounds: between }, { value: 40, bounds: between }] });
+    fireEvent.pointerDown(region(1), { clientX: 120, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 156, clientY: 12 });
+    expect(values(onInput)).toEqual([30, 50]);
+    fireEvent.pointerMove(document, { clientX: 156, clientY: 12, altKey: true });
+    expect(values(onInput)).toEqual([29, 49]);
+  });
+
   it('keeps a region drag on the step grid', () => {
     const { region, onInput } = setup({ step: 5 });
     fireEvent.pointerDown(region(1), { clientX: 160, clientY: 12, button: 0 });

@@ -58,7 +58,8 @@ export function useScale(span: ReturnType<typeof useSpan>, strict: boolean, step
     [fractionToValue, valueToFraction, strict, stops, step, lo, hi, min, max, stopSnapPx],
   );
 
-  const snap = useMemo(() => ({ strict, stops, step, origin: lo }), [strict, stops, step, lo]);
+  // `pullPx`: how near, in px along the track, a magnetic stop pulls a pointer.
+  const snap = useMemo(() => ({ strict, stops, step, origin: lo, pullPx: stopSnapPx }), [strict, stops, step, lo, stopSnapPx]);
 
   return { valueToFraction, fractionToValue, valueAt, snap };
 }
