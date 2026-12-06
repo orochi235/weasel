@@ -14,8 +14,8 @@ import { deriveStyle, ownProp, ownValue, setsOwn, styleValue, visibilityHides, t
 import { shiftInEms } from './properties';
 import { readStroke, isNonScalingStroke, setsOwnStroke, coreStroke, coreTextFill } from './readPaint';
 import { withOutlinedStroke } from './strokeOutlineSvg';
-import { isCharacterData, tspanStretches } from './nestedTspans';
-import { drawsRun } from './hiddenElement';
+import { isCharacterData, shownText, tspanStretches } from './nestedTspans';
+import { drawsRun, undisplayed } from './hiddenElement';
 import { tagOf } from './svgTag';
 
 /** Whether text read under `style` paints nothing: hidden there, unless `flat`, an element read as text, draws a run. */
@@ -61,6 +61,7 @@ export function readRuns(
     // into spacing by measuring together the runs it reaches.
     const styled = new ChainStyle(gradients, leafStyle, onWarn);
     const pieces = Array.from(el.childNodes).flatMap((child): (Piece & { hidden: boolean })[] => {
+      if (child.nodeType === 1 && undisplayed(child as Element)) return [];
       if (child.nodeType === 1 && tagOf((child as Element)) === 'tspan') {
         return tspanStretches(child as Element, onWarn).map(({ at, chain, text, flat }) => {
           const run = styled.run(chain, text);
@@ -70,7 +71,7 @@ export function readRuns(
       }
       if (child.nodeType === 1) onWarn(`<text> child <${(child as Element).tagName}> not supported; flattening text content`);
       else if (!isCharacterData(child)) return [];
-      const t = child.textContent ?? '';
+      const t = shownText(child);
       const flat = child.nodeType === 1 ? (child as Element) : undefined;
       return t ? [{ tspan: null, run: { text: t, ...inheritedShift }, hidden: hiddenFlat(leafStyle, flat) }] : [];
     }).map(({ tspan, run, hidden }) => ({ tspan, run: hidden ? unpainted(run) : run }));

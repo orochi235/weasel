@@ -8,6 +8,7 @@
  */
 import { holdsOnlyText, LINES_ATTR } from './tspanLines';
 import { tagOf } from './svgTag';
+import { undisplayed } from './hiddenElement';
 
 const LISTS = ['x', 'y', 'dx', 'dy', 'rotate'] as const;
 type ListName = (typeof LISTS)[number];
@@ -26,6 +27,13 @@ const glyphCount = (text: string): number => Array.from(text).length;
 
 /** Whether `node` is text: a text node or a CDATA section, which XML reads as the same characters. */
 export const isCharacterData = (node: Node): boolean => node.nodeType === 3 || node.nodeType === 4;
+
+/** The text of `node` SVG lays out: its character data, less what an element under `display: none` holds. */
+export function shownText(node: Node): string {
+  if (isCharacterData(node)) return node.textContent ?? '';
+  if (node.nodeType !== 1 || undisplayed(node as Element)) return '';
+  return Array.from(node.childNodes, shownText).join('');
+}
 
 const tokensOf = (el: Element, name: ListName): string[] => {
   const raw = el.getAttribute(name)?.trim();
@@ -84,7 +92,8 @@ function viewOf(el: Element, lists: Lists, text: string, first: boolean): Elemen
 /**
  * `sp`'s text as stretches, in order: `sp` itself whole when it holds only
  * text, otherwise each text child, and each tspan inside it read the same
- * way. Another element inside it is read as its text, and reported.
+ * way. Another element inside it is read as its text, and reported; one
+ * under `display: none` is left out.
  */
 export function tspanStretches(sp: Element, onWarn: (m: string) => void): TspanStretch[] {
   if (holdsOnlyText(sp)) return [{ at: sp, chain: [sp], text: sp.textContent ?? '' }];
@@ -92,7 +101,8 @@ export function tspanStretches(sp: Element, onWarn: (m: string) => void): TspanS
   const walk = (el: Element, chain: readonly Element[], lists: Lists): void => {
     let at = 0;
     for (const child of Array.from(el.childNodes)) {
-      const text = child.textContent ?? '';
+      if (child.nodeType === 1 && undisplayed(child as Element)) continue;
+      const text = shownText(child);
       const n = glyphCount(text);
       const isTspan = child.nodeType === 1 && tagOf((child as Element)) === 'tspan';
       if (isTspan) {
@@ -108,6 +118,6 @@ export function tspanStretches(sp: Element, onWarn: (m: string) => void): TspanS
       at += n;
     }
   };
-  walk(sp, [sp], listsOf(sp, null, glyphCount(sp.textContent ?? '')));
+  walk(sp, [sp], listsOf(sp, null, glyphCount(shownText(sp))));
   return out;
 }
