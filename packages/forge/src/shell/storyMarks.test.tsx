@@ -62,6 +62,20 @@ describe('storyMarks', () => {
     expect(before.ref.current).toBe(host);
   });
 
+  it("refuses a capture whose trial swapped stories while it waited, rather than picture the new story", async () => {
+    const hosts = createStoryHosts();
+    const old = document.createElement('div');
+    old.innerHTML = '<p>old story</p>';
+    let rendered = () => {};
+    hosts.attach('t9', old, () => new Promise((resolve) => { rendered = () => resolve(() => {}); }));
+    const base = storyMarks(hosts).targets(null, {}, { id: 't9', view: null })[0]!.base!();
+    const swapped = document.createElement('div');
+    swapped.innerHTML = '<p>new story</p>';
+    hosts.attach('t9', swapped);
+    rendered();
+    await expect(base).rejects.toThrow(/changed while its capture waited/);
+  });
+
   it('places the host in the content its scroller scrolls, which is the content box', () => {
     const hosts = createStoryHosts();
     const host = scrolled(320, 200, { width: 320, height: 900, top: 150 });

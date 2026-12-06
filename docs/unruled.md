@@ -4844,3 +4844,6 @@ Calls the lanes made without a ruling:
   stand-in, a box in the checkbox's accent color (the platform's accent where it sets none) with a short bar across
   it, since no markup asks for the platform's own mixed checkbox. The story's own `:indeterminate` rules apply over it.
   Leaving it as the plain checked or unchecked box markup would draw was the alternative.
+- 2026-12-06 (the fixer's call): an export of a story's marks whose trial swaps to another story while the capture
+  waits for the story to paint fails, `the story changed while its capture waited`, rather than capture the old story
+  (gone by then) or the new one under the old story's marks.
