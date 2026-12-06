@@ -33,6 +33,12 @@ function makeWrapper(trialId: string) {
 }
 
 describe('useTrialState', () => {
+  it('reads a trial whose id is empty', () => {
+    const { wrapper } = makeWrapper('');
+    const { result } = renderHook(() => useTrialState<TestState, TestConfig>(), { wrapper });
+    expect(result.current.state.count).toBe(0);
+  });
+
   it('returns the initial state and config', () => {
     const { wrapper } = makeWrapper('w1');
     const { result } = renderHook(() => useTrialState<TestState, TestConfig>(), { wrapper });
