@@ -126,14 +126,25 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
     if (latest.current.max <= 0 || el === null || !isPrimaryPress(e) || (latest.current.modReorders && modHeld(e)) || !el.contains(e.target as Node)) return;
     session.current?.cancel();
     const across = frame?.current ?? el;
-    const s0 = positionAt(across, latest.current.run, e);
+    let base = latest.current.run;
+    let s0 = positionAt(across, base, e);
     // A press stops a glide where it is drawn, so a drag carries the items from there rather than from its target.
     scrollTo(drawn.current, 'jump');
     const from = now();
     let scrolling = false;
     let at = s0;
+    let last = { clientX: e.clientX, clientY: e.clientY };
     const onMove = (ev: PointerEvent): void => {
-      at = positionAt(across, latest.current.run, ev, at);
+      const along = latest.current.run;
+      if (along !== base) {
+        // The run changed under the drag: its travel so far carries over, measured on from where the pointer last was.
+        const prior = positionAt(across, along, last);
+        s0 = prior - (at - s0);
+        at = prior;
+        base = along;
+      }
+      last = { clientX: ev.clientX, clientY: ev.clientY };
+      at = positionAt(across, along, ev, at);
       const travel = at - s0;
       if (!scrolling && Math.abs(travel) >= (latest.current.dragPx ?? DRAG_THRESHOLD_PX)) {
         scrolling = true;

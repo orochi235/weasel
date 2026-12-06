@@ -13,7 +13,7 @@ const lengths = [20, 20, 20, 20, 20];
 const keyOf = (el: Element): string | null => el.getAttribute('data-run-item');
 
 function mount(total: number, opts: { modReorders?: boolean; dragPx?: number; along?: TrackRun } = {}) {
-  const on = opts.along ?? run;
+  const path = { run: opts.along ?? run };
   const root = document.createElement('div');
   for (let i = 0; i < lengths.length; i++) {
     const item = document.createElement('button');
@@ -25,7 +25,7 @@ function mount(total: number, opts: { modReorders?: boolean; dragPx?: number; al
   const drawn = { offset: 0 };
   const size = { total };
   const hook = renderHook(() => {
-    const scroll = useRunScroll({ root: ref, keyOf, run: on, total: size.total, lengths, modReorders: opts.modReorders, spots: (): RunSpot[] => runPlaces(lengths, GAP, on.length, 'start', drawn.offset) });
+    const scroll = useRunScroll({ root: ref, keyOf, run: path.run, total: size.total, lengths, modReorders: opts.modReorders, spots: (): RunSpot[] => runPlaces(lengths, GAP, path.run.length, 'start', drawn.offset) });
     drawn.offset = scroll.offset;
     return scroll;
   }, opts.dragPx === undefined ? undefined : {
@@ -36,7 +36,11 @@ function mount(total: number, opts: { modReorders?: boolean; dragPx?: number; al
     size.total = next;
     hook.rerender();
   };
-  return { root, ref, items, hook, resize };
+  const reroute = (next: TrackRun) => {
+    path.run = next;
+    hook.rerender();
+  };
+  return { root, ref, items, hook, resize, reroute };
 }
 
 const wheel = (root: HTMLElement, deltaY: number, deltaMode = 0): WheelEvent => {
@@ -220,6 +224,25 @@ describe('useRunScroll', () => {
       window.dispatchEvent(new Event('blur'));
     });
     expect(held.has(1)).toBe(false);
+  });
+
+  test('a run reversed under a press measures the press from where it is on the new run', () => {
+    const { items, hook, reroute } = mount(160);
+    act(() => {
+      hook.result.current.onFocusCapture({ target: items[4]! } as unknown as ReactFocusEvent);
+    });
+    settle();
+    expect(hook.result.current.offset).toBe(60);
+    act(() => {
+      hook.result.current.onPointerDownCapture(press(items[1]!, 20));
+    });
+    reroute(trackRun(lineShape({ x: 0, y: 0 }, { x: 100, y: 0 }), 0, 1, { direction: 'rtl' }));
+    act(() => {
+      document.dispatchEvent(pointer('pointermove', 21));
+      document.dispatchEvent(pointer('pointerup', 21));
+    });
+    expect(hook.result.current.offset).toBe(60);
+    expect(clickReaches(items[1]!)).toBe(true);
   });
 
   test('a drag that starts mid-glide moves the run from where it is drawn, not from where the glide is going', () => {
