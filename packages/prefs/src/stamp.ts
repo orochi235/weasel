@@ -1,3 +1,4 @@
+import type { PrefLeaf } from '@weasel-js/prefs-schema';
 import { upgradeScope } from '@weasel-js/prefs-schema/internal';
 
 /**
@@ -42,6 +43,27 @@ export function isAutoRecord(record: unknown): record is AutoRecord {
 }
 
 /**
+ * How a clearable leaf pinned at no value is stored: a mark holding no value, stamped as a value is. No record
+ * at all reads as the leaf's schema starts it, which may be a default or Auto.
+ */
+export interface EmptyRecord {
+  $at: number;
+  $empty: true;
+}
+
+export function emptyRecord(at: number): EmptyRecord {
+  return { $at: at, $empty: true };
+}
+
+export function isEmptyRecord(record: unknown): record is EmptyRecord {
+  if (record === null || typeof record !== 'object') return false;
+  return Object.keys(record).length === 2 && (record as EmptyRecord).$empty === true && isVersion((record as EmptyRecord).$at);
+}
+
+/** Whether `leaf` may hold no value, and so be pinned empty. */
+export const isClearable = (leaf: PrefLeaf): boolean => (leaf as { clearable?: boolean }).clearable === true;
+
+/**
  * A stored record's value and the version it is in. One with no stamp was
  * written by a build from before records carried one, and is read as being
  * in `unstamped`, the version the store said it was at.
@@ -53,8 +75,9 @@ export function readRecord(record: unknown, unstamped: number): { at: number; va
 }
 
 /** A stored record's value, whatever version it is in, with any split value
- *  stored in an older shape read in the current one: the value every read and
+ *  stored in an older shape read in the current one, and nothing for an empty pin: the value every read and
  *  every write of a store starts from, so a write stores the current shape. */
 export function recordValue(record: unknown): unknown {
+  if (isEmptyRecord(record)) return undefined;
   return upgradeScope(isStampedRecord(record) ? record.value : record);
 }

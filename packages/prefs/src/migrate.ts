@@ -1,17 +1,24 @@
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import { VERSION_RECORD } from '@weasel-js/prefs-schema';
-import { autoRecord, isAutoRecord, readRecord, stampRecord } from './stamp';
+import { autoRecord, emptyRecord, isAutoRecord, isEmptyRecord, readRecord, stampRecord } from './stamp';
 
 const isVersion = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+
+/** The marks a record may be that hold no value, so a migration sees only their paths, and how each is written. */
+const MARKS = { auto: autoRecord, empty: emptyRecord } as const;
+type Mark = keyof typeof MARKS;
+const markOf = (record: unknown): Mark | undefined => (isAutoRecord(record) ? 'auto' : isEmptyRecord(record) ? 'empty' : undefined);
+const byMark = <T>(make: (mark: Mark) => T): Record<Mark, T> => ({ auto: make('auto'), empty: make('empty') });
 
 /** Takes stored values from one version to the next: rename, transform or
  *  delete entries in `records`, keyed by leaf path. It sees the values, not
  *  the stamps they are stored under, and only those at its own version.
- *  `auto` holds the paths of the leaves marked auto at its version; a
- *  migration renaming a leaf renames it there too. A path left in both is
- *  written as its value in `records`. `runPrefsMigrations` always passes
- *  `auto`; it is optional so a migration can be run on values alone. */
-export type PrefsMigration = (records: Map<string, unknown>, auto?: Set<string>) => void;
+ *  `auto` holds the paths of the leaves marked auto at its version, and
+ *  `empty` those of the clearable leaves pinned empty; a migration renaming a
+ *  leaf renames it there too. A path left in `records` is written as its value
+ *  there, and one left in both sets as auto. `runPrefsMigrations` always passes
+ *  both sets; they are optional so a migration can be run on values alone. */
+export type PrefsMigration = (records: Map<string, unknown>, auto?: Set<string>, empty?: Set<string>) => void;
 
 /**
  * Bring `cache` up to `migrations.length`, the current version. Each record
@@ -43,11 +50,10 @@ export function runPrefsMigrations(
   }
   const stored = cache.has(VERSION_RECORD) ? (raw as number) : 0;
   const entries = cache.entries().filter(([name]) => name !== VERSION_RECORD);
-  // A mark that a leaf is auto holds no value, so a migration sees only its path.
-  const marked = new Map(entries.flatMap(([name, record]) => (isAutoRecord(record) ? [[name, record.$at] as const] : [])));
-  const marks = [...marked.values()];
+  const marked = byMark((mark) => new Map(entries.flatMap(([name, record]) => (markOf(record) === mark ? [[name, (record as { $at: number }).$at] as const] : []))));
+  const marks = [...marked.auto.values(), ...marked.empty.values()];
   const held = entries
-    .filter(([, record]) => !isAutoRecord(record))
+    .filter(([, record]) => !markOf(record))
     .map(([name, record]) => ({ name, ...readRecord(record, Math.min(stored, target)) }));
   const newest = [...held.map((r) => r.at), ...marks].reduce((most, a) => Math.max(most, a), stored);
   if (newest > target) {
@@ -63,14 +69,14 @@ export function runPrefsMigrations(
   const at = new Map(held.filter((r) => r.at < target).map((r) => [r.name, r.at]));
   const current = new Set(held.filter((r) => r.at >= target).map((r) => r.name));
   const records = new Map(held.filter((r) => at.has(r.name)).map((r): [string, unknown] => [r.name, structuredClone(r.value)]));
-  const autoAt = new Map([...marked].filter(([, a]) => a < target));
-  for (let v = [...at.values(), ...autoAt.values()].reduce((least, a) => Math.min(least, a), target); v < target; v++) {
+  const markAt = byMark((mark) => new Map([...marked[mark]].filter(([, a]) => a < target)));
+  for (let v = [...at.values(), ...markAt.auto.values(), ...markAt.empty.values()].reduce((least, a) => Math.min(least, a), target); v < target; v++) {
     const due = new Map([...records].filter(([name]) => at.get(name)! <= v));
     const before = [...due.keys()];
-    const dueAuto = new Set([...autoAt].filter(([, a]) => a <= v).map(([name]) => name));
-    const autoBefore = [...dueAuto];
+    const dueMarks = byMark((mark) => new Set([...markAt[mark]].filter(([, a]) => a <= v).map(([name]) => name)));
+    const marksBefore = byMark((mark) => [...dueMarks[mark]]);
     try {
-      migrations[v]!(due, dueAuto);
+      migrations[v]!(due, dueMarks.auto, dueMarks.empty);
     } catch (error) {
       console.warn(
         `[prefs] migration ${v} → ${v + 1} for "${cache.prefix}" threw; opening read-only on the unmigrated records`,
@@ -84,8 +90,10 @@ export function runPrefsMigrations(
       records.set(name, value);
       at.set(name, v + 1);
     }
-    for (const name of autoBefore) if (!dueAuto.has(name)) autoAt.delete(name);
-    for (const name of dueAuto) autoAt.set(name, v + 1);
+    for (const mark of Object.keys(MARKS) as Mark[]) {
+      for (const name of marksBefore[mark]) if (!dueMarks[mark].has(name)) markAt[mark].delete(name);
+      for (const name of dueMarks[mark]) markAt[mark].set(name, v + 1);
+    }
   }
   let wrote = false;
   for (const r of held) {
@@ -97,16 +105,20 @@ export function runPrefsMigrations(
       wrote = true;
     }
   }
-  for (const [name, was] of marked) {
-    if (was < target && !autoAt.has(name)) {
-      cache.delete(name);
-      wrote = true;
+  for (const mark of Object.keys(MARKS) as Mark[]) {
+    for (const [name, was] of marked[mark]) {
+      if (was < target && !markAt[mark].has(name)) {
+        cache.delete(name);
+        wrote = true;
+      }
     }
   }
-  for (const name of autoAt.keys()) {
-    if (records.has(name) || current.has(name)) continue;
-    cache.set(name, autoRecord(target));
-    wrote = true;
+  for (const mark of Object.keys(MARKS) as Mark[]) {
+    for (const name of markAt[mark].keys()) {
+      if (records.has(name) || current.has(name) || (mark === 'empty' && markAt.auto.has(name))) continue;
+      cache.set(name, MARKS[mark](target));
+      wrote = true;
+    }
   }
   for (const [name, value] of records) {
     // A record already at this version is newer than anything a migration carried onto its path.

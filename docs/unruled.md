@@ -2110,7 +2110,8 @@ Calls the lanes made without a ruling:
 - A Mermaid flowchart keyword line's `;` inside double quotes doesn't end the line. Sequence participant ids hold no
   whitespace in messages, notes, and activations, as in declarations. Numbers past the double range are refused at
   read; `niceDomain` keeps an end that would overflow, and a span too fine to cut.
-- Open: a clearable number pref with a numeric default reads back as the default once cleared in a store.
+- A clearable pref set to `undefined` is pinned empty, stored as its own record, and reads `undefined` whatever its
+  default or Auto; only `reset` returns it to where its schema starts it (2026-12-06).
 - Open: negative stroke widths pass through the draw.io, DOT, and Mermaid readers unchanged.
 - A `Slider` key that cannot move its thumb sends neither `onInput` nor `onChange`, as `docs/conventions.md` ("Edit
   callbacks") has `onChange` skip an edit that changed nothing; it still keeps the key from the page (2026-11-20).
