@@ -3,7 +3,7 @@ import { serializeTrials } from './helpers';
 import { remoteState, stoppedByNewerLab } from './labRecordReads';
 import { META_RECORD, trialRecord } from './labRecords';
 import { type UnsavedState, writeStoreChanges, writeUnsaved } from './labRecordWrites';
-import { ownUndoOf } from './ownUndo';
+import { clearOwnUndo, ownUndoOf } from './ownUndo';
 import type { LabStore } from './store';
 import type { TrialRecord } from './types';
 import { onUndoSteps } from './watchTrialHistories';
@@ -48,8 +48,12 @@ export function bindLabStore(
     const prev = store.getState();
     const next = remoteState(prev, hooks, records, heard, orderOf);
     const kept = new Set(prev.trials);
+    const replaced = next.trials?.filter((t) => !kept.has(t)) ?? [];
+    for (const t of replaced) {
+      if (t.undo?.own === undefined) clearOwnUndo(store, t.id);
+    }
     const outer = remote;
-    remote = { prev, trials: new Set(next.trials?.filter((t) => !kept.has(t))) };
+    remote = { prev, trials: new Set(replaced) };
     try {
       store.setState(next);
     } finally {

@@ -90,6 +90,16 @@ export function dropParkedOwnUndo(store: object, trialId: string): void {
   if (h) unpark(h, trialId);
 }
 
+/** Empty trial `trialId`'s instrument history, as another tab wrote the trial with none: the history mounted
+ *  here cleared without telling the listeners, and the one parked dropped. */
+export function clearOwnUndo(store: object, trialId: string): void {
+  const h = byStore.get(store);
+  if (!h) return;
+  unpark(h, trialId);
+  const source = h.sources.get(trialId);
+  if (source?.clear) restoringOwnUndo(() => source.clear?.());
+}
+
 /** What trial `trialId` saves of its instrument's history: `{ data }` from a
  *  history held for it now or last, `data` undefined where that history
  *  cannot be saved; undefined where none has been held. */
