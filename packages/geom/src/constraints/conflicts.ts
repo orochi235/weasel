@@ -43,10 +43,16 @@ export function conflictingConstraints(
   if (holds(applies)) return out;
   for (const group of constraintGroups(constraints, applies)) {
     if (holds(group)) continue;
+    // Dropping one member can make another unneeded, since a `coincident` excuses a collapse the
+    // rest would otherwise conflict over, so the filter runs again until a pass drops nothing.
     const set = [...group];
-    for (const i of group) {
-      const without = set.filter((j) => j !== i);
-      if (!holds(without)) set.splice(set.indexOf(i), 1);
+    for (let dropped = true; dropped;) {
+      dropped = false;
+      for (const i of [...set]) {
+        if (holds(set.filter((j) => j !== i))) continue;
+        set.splice(set.indexOf(i), 1);
+        dropped = true;
+      }
     }
     out.push(...set);
   }
