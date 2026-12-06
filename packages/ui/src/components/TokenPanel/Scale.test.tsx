@@ -1,0 +1,51 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { renderWithIcons } from '../../testing/withIcons';
+import { TokenPanel } from './TokenPanel';
+import type { OnTokenChange, TokenEntry, TokenScale } from './tokenTypes';
+
+const px = (group: string, amounts: readonly number[], unit = 'px'): TokenEntry[] =>
+  amounts.map((n, i) => ({ name: `--${group}-${i}`, type: 'dimension', group, value: `${n}${unit}` }));
+
+const slider = (group: string, name: string) => within(screen.getByRole('group', { name: group })).getByRole('slider', { name });
+const bound = (el: HTMLElement, side: 'min' | 'max') => Number(el.getAttribute(`aria-value${side}`));
+
+/** Lay the slider's rail 1000 px wide, and answer where on it an amount sits on a log track from `lo` to `hi`. */
+function rail(thumb: HTMLElement, lo: number, hi: number) {
+  thumb.parentElement!.getBoundingClientRect = () =>
+    ({ x: 0, y: 0, left: 0, top: 0, width: 1000, height: 24, right: 1000, bottom: 24, toJSON: () => ({}) }) as DOMRect;
+  return (amount: number, extra: object = {}) => ({
+    clientX: ((Math.log2(amount) - Math.log2(lo)) / (Math.log2(hi) - Math.log2(lo))) * 1000,
+    clientY: 12,
+    pointerId: 1,
+    ...extra,
+  });
+}
+
+/** A consumer holding its tokens: a value overrides a step, and null puts back the one it started with. */
+function Live({ start, onChange }: { start: readonly TokenEntry[]; onChange?: OnTokenChange }) {
+  const [held, setHeld] = useState(start);
+  return (
+    <TokenPanel
+      tokens={held}
+      onChange={(name, value) => {
+        onChange?.(name, value);
+        setHeld((was) =>
+          was.map((t, i) => (t.name !== name ? t : value === null ? start[i]! : { ...t, value, overridden: true })),
+        );
+      }}
+    />
+  );
+}
+
+describe('Scale slider', () => {
+  it('matches its common unit however the steps spell it', () => {
+    renderWithIcons(<TokenPanel tokens={[...px('s', [4], 'PX'), ...px('s', [8, 16]).map((t, i) => ({ ...t, name: `--t-${i}` }))]} onChange={() => {}} />);
+    expect(within(screen.getByRole('group', { name: 's' })).getAllByRole('slider')).toHaveLength(3);
+  });
+});
+
+describe('Scale slider on a generated scale', () => {
+  const stock: TokenScale = { tokens: ['--f-0', '--f-1', '--f-2'], base: 10, rule: { kind: 'factors', factors: [1, 1.2, 1.8] } };
+});

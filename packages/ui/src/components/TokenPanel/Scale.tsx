@@ -228,7 +228,8 @@ export function Scale({
   onScaleChange?: (group: string, scale: TokenScale) => void;
 }) {
   const labels = useMemo(() => stepLabels(tokens.map((t) => t.name)), [tokens]);
-  const units = new Set(tokens.map((t) => splitUnit(t.value)?.unit ?? ''));
+  // CSS units are case-insensitive, so 4PX and 8px share one.
+  const units = new Set(tokens.map((t) => (splitUnit(t.value)?.unit ?? '').toLowerCase()));
   const unit = units.size === 1 ? [...units][0]! : null;
   const overridden = tokens.filter((t) => t.overridden);
   return (
