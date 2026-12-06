@@ -85,4 +85,14 @@ describe('satisfied', () => {
     const r = resolveSnap(problem([broken], { delta0: [3, 0] }));
     expect(r.satisfied).toEqual([]);
   });
+
+  it('measures an incidental target\'s reach on its own locus, not where the other targets alone land', () => {
+    const x = cand(vline(1));
+    const gridY = cand(hline(5), { tier: 'fallback', reachPx: Infinity });
+    const farY = cand(hline(5), { reachPx: 2 });
+    const r = resolveSnap(problem([x, gridY, farY]));
+    expectVecClose(r.delta, [1, 5]);
+    expect(r.satisfied).not.toContain(farY);
+    expect(r.satisfied).toContain(x);
+  });
 });

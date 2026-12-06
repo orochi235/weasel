@@ -270,15 +270,18 @@ function search<M>(candidates: Live<M>[], root: Combo<M>, delta0: Vec, m: Measur
   return best.required ?? best.any;
 }
 
+/** Every candidate the result meets and has in reach. A target's reach is measured where the winning targets and it
+ *  alone put the probe, on its own locus, as a member's is. */
 function satisfiedBy<M>(
-  problem: SnapProblem<M>, at: readonly Placed[], delta: Vec, reachAt: Vec, m: Measure,
+  problem: SnapProblem<M>, at: readonly Placed[], delta: Vec, targetFlat: Flat, m: Measure,
 ): SnapCandidate<M>[] {
   return problem.candidates.filter((c, i) => {
-    const probe = at[i]?.probe;
-    if (!probe) return false;
-    const world = plus(probe, delta);
+    const p = at[i];
+    if (!p) return false;
+    const world = plus(p.probe, delta);
     if (!(distance(nearestOnFlat(c.locus, world), world) <= m.eps)) return false;
-    return meets(m, c, probe, delta, reachAt) !== null;
+    const own = c.tier === 'target' ? intersectFlats(targetFlat, p.within, m.eps) : null;
+    return meets(m, c, p.probe, delta, own ? nearestOnFlat(own, problem.delta0) : delta) !== null;
   });
 }
 
@@ -299,7 +302,7 @@ export function resolveSnap<M>(problem: SnapProblem<M>): SnapResolution<M> {
   return {
     delta: win.delta,
     members: win.members.map((l) => l.c),
-    satisfied: satisfiedBy(problem, at, win.delta, win === root ? win.delta : nearestOnFlat(win.targetFlat, delta0), m),
+    satisfied: satisfiedBy(problem, at, win.delta, win.targetFlat, m),
     codim: win.codim,
   };
 }
