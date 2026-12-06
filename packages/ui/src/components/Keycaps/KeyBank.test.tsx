@@ -1,5 +1,7 @@
+import { resolve } from 'node:path';
 import { render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { readModuleCss } from '../../testing/readModuleCss';
 import { KeyBank } from './KeyBank';
 import { KeyCap } from './Keycap';
 
@@ -17,4 +19,11 @@ it('leaves keys on their first spelling at full size, logging nothing, where tex
   expect(container.querySelector('[data-wrapped]')).toBeNull();
   expect(container.firstElementChild?.getAttribute('style')).toBeNull();
   expect(error).not.toHaveBeenCalled();
+});
+
+it('starts a bank\'s legends at full size, so a nested bank with nothing to shrink does not take its parent\'s scale', () => {
+  // jsdom resolves no custom property, so the rule is read off the sheet; KeyBank.browser.test.tsx renders it.
+  const sheet = readModuleCss(resolve(__dirname, 'Keycaps.module.css')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const bank = /:where\(\.bank\)\s*\{([^}]*)\}/.exec(sheet)?.[1] ?? '';
+  expect(bank).toMatch(/--key-legend-scale:\s*1;/);
 });

@@ -72,3 +72,21 @@ test('with wrap off, no key prints two lines', async () => {
   expect(container.querySelector('kbd[data-wrapped]')).toBeNull();
   expect(Object.keys(sizes(container)).some((l) => l.includes('\n'))).toBe(false);
 });
+
+test('a bank nested in a shrunk one prints a key it need not shrink at full size', async () => {
+  const { container } = render(
+    <>
+      <KeyCap label="Tab" />
+      <KeyBank>
+        <KeyCap label="Insert" style={KEY} />
+        <KeyBank>
+          <KeyCap label="Tab" />
+        </KeyBank>
+      </KeyBank>
+    </>,
+  );
+  await document.fonts.ready;
+  const [loose, shrunk, nested] = [...container.querySelectorAll('kbd')].map((k) => parseFloat(getComputedStyle(k).fontSize));
+  expect(shrunk).toBeLessThan(loose!);
+  expect(nested).toBe(loose);
+});
