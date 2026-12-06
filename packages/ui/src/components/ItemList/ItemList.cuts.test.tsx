@@ -233,4 +233,9 @@ describe('ItemList cuts', () => {
     expect(cutRule('.cut')).not.toMatch(/touch-action/);
     expect(cutRule('.cut[data-movable]')).toMatch(/touch-action:\s*none/);
   });
+
+  it('strokes a cut in a system color under forced colors', () => {
+    const forced = cutCss.match(/@media \(forced-colors: active\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
+    expect(forced).toMatch(/\.line \{[^}]*forced-color-adjust:\s*none;[^}]*background:\s*CanvasText/);
+  });
 });

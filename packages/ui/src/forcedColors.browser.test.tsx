@@ -131,6 +131,13 @@ describe('a chosen row still reads as chosen', () => {
   });
 });
 
+describe('a list keeps its marks', () => {
+  test('a fixed, unlabeled cut of an item list draws its line', () => {
+    render(<ItemList rows={[{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }]} cuts={['b']} />);
+    expect(bg(part(screen.getByRole('separator'), 'line'))).not.toBe(canvas());
+  });
+});
+
 describe('a focused control shows a ring forced colors keep', () => {
   test('checkbox, switch, radio, tab, tab panel and text field', async () => {
     render(

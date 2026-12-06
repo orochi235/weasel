@@ -64,6 +64,18 @@
   background: var(--wzl-accent);
 }
 
+/* Forced colors repaint the line's fill as Canvas, which would leave an unlabeled cut a blank gap. */
+@media (forced-colors: active) {
+  .line {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .cut[data-dragging] .line {
+    background: Highlight;
+  }
+}
+
 .label {
   flex: none;
   white-space: nowrap;
