@@ -81,6 +81,14 @@ describe('growRegion', () => {
     expect(inPath(g, -1, 50)).toBe(true);
   });
 
+  it('grows each lobe of a self-crossing contour away from its own fill', () => {
+    const g = growRegion(pathFromD('M0 0 L10 10 L0 10 L10 0 Z'), 1);
+    expect(inPath(g, 5, 0.25)).toBe(true);
+    expect(inPath(g, 5, 9.75)).toBe(true);
+    expect(inPath(g, 5, -0.75)).toBe(true);
+    expect(inPath(g, 5, 10.75)).toBe(true);
+  });
+
   it('fills where two oppositely wound shapes grow into each other', () => {
     const g = growRegion(pathFromD('M0 0 H10 V10 H0 Z M12 0 V10 H22 V0 Z'), 2);
     expect(inPath(g, 11, 5)).toBe(true);
