@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { bidi } from '@weasel-js/bidi';
 import { layoutCanvasRuns } from './markdownText';
+import { registerBidi } from './layout/bidiRegistry';
 
 const tenEach = (text: string) => text.length * 10;
 
@@ -43,5 +45,43 @@ describe('layoutCanvasRuns line heights', () => {
     const hung = layoutCanvasRuns([{ text: 'Hi' }, { text: ' ', fontSize: 40 }], Infinity, 16, tenEach);
     expect(hung.lines[0].height).toBe(52);
     expect(hung.lines[0].width).toBe(20);
+  });
+});
+
+describe('layoutCanvasRuns bidi', () => {
+  let release: (() => void) | null = null;
+  afterEach(() => { release?.(); release = null; });
+
+  it('places right-to-left styled runs from the right', () => {
+    release = registerBidi(bidi);
+    const result = layoutCanvasRuns(
+      [{ text: 'שלום', bold: true }, { text: ' עולם' }], Infinity, 10, tenEach, { direction: 'rtl' },
+    );
+    const runs = result.lines[0].runs.map(({ text, x, direction }) => ({ text, x, direction }));
+    expect(runs).toEqual([
+      { text: ' עולם', x: 0, direction: 'rtl' },
+      { text: 'שלום', x: 50, direction: 'rtl' },
+    ]);
+  });
+
+  it('splits a run where its level changes and keeps a left-to-right stretch reading forward', () => {
+    release = registerBidi(bidi);
+    const result = layoutCanvasRuns([{ text: 'ab אבג' }], Infinity, 10, tenEach, { direction: 'ltr' });
+    const runs = result.lines[0].runs.map(({ text, x, direction }) => ({ text, x, direction }));
+    expect(runs).toEqual([
+      { text: 'ab ', x: 0, direction: 'ltr' },
+      { text: 'אבג', x: 30, direction: 'rtl' },
+    ]);
+  });
+
+  it('reads the base direction from the text under auto', () => {
+    release = registerBidi(bidi);
+    const result = layoutCanvasRuns([{ text: 'אבג', bold: true }, { text: ' דה' }], Infinity, 10, tenEach);
+    expect(result.lines[0].runs.map((r) => r.text)).toEqual([' דה', 'אבג']);
+  });
+
+  it('keeps logical order and states no direction without a bidi engine', () => {
+    const result = layoutCanvasRuns([{ text: 'שלום', bold: true }, { text: ' עולם' }], Infinity, 10, tenEach);
+    expect(result.lines[0].runs.map((r) => [r.text, r.x, r.direction])).toEqual([['שלום', 0, undefined], [' עולם', 40, undefined]]);
   });
 });

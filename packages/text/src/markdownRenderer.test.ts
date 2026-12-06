@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { bidi } from '@weasel-js/bidi';
 import { createMarkdownRenderer } from './markdownRenderer';
+import { registerBidi } from './layout/bidiRegistry';
 
 /** 10px a character, with the pair `AV` kerned 5px closer. */
 const kerned = (text: string): number => text.length * 10 - (text.includes('AV') ? 5 : 0);
@@ -47,5 +49,32 @@ describe('createMarkdownRenderer tabs', () => {
     r.renderer(ctx, '', 0, 0);
     r.strokeRenderer(ctx, '', 0, 0);
     expect(draws.map((d) => d.text)).toEqual(['a', 'b', 'a', 'b']);
+  });
+});
+
+describe('createMarkdownRenderer bidi', () => {
+  let release: (() => void) | null = null;
+  afterEach(() => { release?.(); release = null; });
+
+  it('paints right-to-left styled runs from the right, each under its own direction', () => {
+    release = registerBidi(bidi);
+    const { ctx, raw, draws } = recordingCtx();
+    raw.direction = 'rtl';
+    const r = createMarkdownRenderer(ctx, [{ text: 'שלום', bold: true }, { text: ' עולם' }], 10);
+    r.renderer(ctx, '', 0, 0);
+    expect(draws).toEqual([
+      { text: ' עולם', x: 0, direction: 'rtl' },
+      { text: 'שלום', x: 50, direction: 'rtl' },
+    ]);
+    expect(raw.direction).toBe('rtl');
+  });
+
+  it('paints a tracked right-to-left run a cluster at a time from the right', () => {
+    release = registerBidi(bidi);
+    const { ctx, raw, draws } = recordingCtx();
+    raw.direction = 'rtl';
+    const r = createMarkdownRenderer(ctx, [{ text: 'אב', letterSpacing: 1 }], 10);
+    r.renderer(ctx, '', 0, 0);
+    expect(draws.map((d) => [d.text, d.x])).toEqual([['ב', 0], ['א', 11]]);
   });
 });

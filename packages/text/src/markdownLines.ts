@@ -92,6 +92,7 @@ export function createLineSetter(
       runs.push({
         ...run, text: pieceText(p), x, width, y, font, lineSize: runSize, tracking,
         ...(face ? { face } : {}),
+        ...(p.direction ? { direction: p.direction } : {}),
       });
       x += width;
     }

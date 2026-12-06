@@ -3,6 +3,7 @@
  * spans of their texts a line is drawn in.
  */
 import { graphemeEnds } from './measure/graphemes';
+import type { LineOrder } from './layout/bidiLines';
 
 /** The code points of a layout's runs in one sequence. */
 export interface RunSequence {
@@ -18,8 +19,9 @@ export interface RunSequence {
 }
 
 /** A UTF-16 span of one run's text, set on a line; `hyphen` when it closes a
- *  line wrapped at the soft hyphen it ends in, which draws as U+2010. */
-export interface Piece { run: number; start: number; end: number; hyphen?: boolean }
+ *  line wrapped at the soft hyphen it ends in, which draws as U+2010, and
+ *  `direction` where a bidi engine ordered its line: the way its level reads. */
+export interface Piece { run: number; start: number; end: number; hyphen?: boolean; direction?: 'ltr' | 'rtl' }
 
 /** `runs` as one sequence. Clusters are found across the texts joined, since
  *  a run boundary can fall inside one, as `measureRuns` finds them on the GL tier. */
@@ -65,6 +67,32 @@ export function piecesOf(seq: RunSequence, from: number, to: number): Piece[] {
     } else {
       out.push({ run: runOf[k], start: startOf[k], end: endOf[k] });
     }
+  }
+  return out;
+}
+
+/**
+ * The line of code points opening at `from` that `order` orders, as spans of
+ * their runs' texts in visual order, left to right. A span holds code points
+ * of one run at one level that stand side by side in its text, so the canvas
+ * orders each one itself, read in the direction its level reads; a tab is a
+ * span of its own.
+ */
+export function visualPiecesOf(seq: RunSequence, from: number, order: LineOrder): Piece[] {
+  const { cps, runOf, startOf, endOf } = seq;
+  const out: Piece[] = [];
+  let prev = -1;
+  for (const pos of order.visual) {
+    const k = from + pos;
+    const direction = order.levels[pos] % 2 === 1 ? 'rtl' : 'ltr';
+    const last = out[out.length - 1];
+    const joins = last !== undefined && last.run === runOf[k] && last.direction === direction
+      && cps[k] !== 9 && cps[prev] !== 9
+      && (direction === 'rtl' ? endOf[k] === last.start : last.end === startOf[k]);
+    if (!joins) out.push({ run: runOf[k], start: startOf[k], end: endOf[k], direction });
+    else if (direction === 'rtl') last.start = startOf[k];
+    else last.end = endOf[k];
+    prev = k;
   }
   return out;
 }

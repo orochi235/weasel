@@ -46,18 +46,20 @@ function canvasMeasure(ctx: CanvasRenderingContext2D): CanvasMeasureFn {
   };
 }
 
-/** Paint `text` at `x` with `tracking` px after each grapheme cluster: through
+/** Paint `run` at `x` with its tracking after each grapheme cluster: through
  *  the context's own `letterSpacing` where it has one, else a cluster at a time.
  *  A `rotate` turns each cluster that many degrees clockwise about its pen on the baseline. */
 function paintTracked(
-  c: CanvasRenderingContext2D, text: string, x: number, y: number, tracking: number,
-  draw: (text: string, x: number, y: number) => void, rotate = 0,
+  c: CanvasRenderingContext2D, run: CanvasPositionedRun, x: number, y: number,
+  draw: (text: string, x: number, y: number) => void,
 ): void {
+  const { text, tracking, rotate } = run;
+  const rtl = run.direction === 'rtl';
   if (rotate) {
     if (tracksItself(c)) c.letterSpacing = '0px';
     const below = alphabeticBaselineBelow(c);
     const [cos, sin] = glyphTurn(rotate);
-    for (const [cluster, pen] of clusterPens(c, text, x, tracking)) {
+    for (const [cluster, pen] of clusterPens(c, text, x, tracking, rtl)) {
       c.save();
       c.transform(cos, sin, -sin, cos, pen, y + below);
       draw(cluster, 0, -below);
@@ -71,19 +73,23 @@ function paintTracked(
     return;
   }
   if (tracking === 0) { draw(text, x, y); return; }
-  for (const [cluster, pen] of clusterPens(c, text, x, tracking)) draw(cluster, pen, y);
+  for (const [cluster, pen] of clusterPens(c, text, x, tracking, rtl)) draw(cluster, pen, y);
 }
 
-/** `text`'s grapheme clusters, each with the pen it starts at. A cluster advances
- *  as far as it does beside the one after it, kerning included, so the pens land
- *  where measuring the whole run put its glyphs. */
-function clusterPens(c: CanvasRenderingContext2D, text: string, x: number, tracking: number): [string, number][] {
+/** `text`'s grapheme clusters left to right, each with the pen it starts at: in
+ *  reverse when `rtl`, as a run at one right-to-left level shows them. A cluster
+ *  advances as far as it does beside the one to its right, kerning included, so
+ *  the pens land where measuring the whole run put its glyphs. */
+function clusterPens(
+  c: CanvasRenderingContext2D, text: string, x: number, tracking: number, rtl: boolean,
+): [string, number][] {
   const clusters: string[] = [];
   let from = 0;
   for (const end of graphemeEnds(text)) {
     clusters.push(text.slice(from, end));
     from = end;
   }
+  if (rtl) clusters.reverse();
   const out: [string, number][] = [];
   let pen = x;
   clusters.forEach((cluster, i) => {
@@ -91,7 +97,7 @@ function clusterPens(c: CanvasRenderingContext2D, text: string, x: number, track
     const next = clusters[i + 1];
     const advance = next === undefined
       ? c.measureText(cluster).width
-      : c.measureText(cluster + next).width - c.measureText(next).width;
+      : c.measureText(rtl ? next + cluster : cluster + next).width - c.measureText(next).width;
     pen += advance + tracking;
   });
   return out;
@@ -129,7 +135,8 @@ function alignShare(ctx: CanvasRenderingContext2D): number {
  *
  * `text` is markdown, read by `markdownToRuns`, or runs already styled. The
  * block, and each line within it, is placed by the context's `textAlign`,
- * and each run by its `textBaseline`. The fill pass also paints underline, strikethrough and
+ * and each run by its `textBaseline`. Its `direction` is the base direction a
+ * registered bidi engine orders each line by, `'inherit'` read as `'auto'`. The fill pass also paints underline, strikethrough and
  * overline in their run's fill, placed by the same metrics as the GL tier;
  * the stroke pass paints no rules, as on the GL tier.
  */
@@ -142,7 +149,8 @@ export function createMarkdownRenderer(
 ): { renderer: TextRenderer; strokeRenderer: TextRenderer; width: number; height: number } {
   const parsed = typeof text === 'string' ? markdownToRuns(text) : text;
   const faceOf: FaceMetricsFn = (f) => faceMetricsFor(f.fontFamily, f.fontWeight, f.fontStyle);
-  const layout = layoutCanvasRuns(parsed, maxWidth, fontSize, canvasMeasure(ctx), { ...fontOpts, faceOf });
+  const direction = ctx.direction === 'ltr' || ctx.direction === 'rtl' ? ctx.direction : 'auto';
+  const layout = layoutCanvasRuns(parsed, maxWidth, fontSize, canvasMeasure(ctx), { ...fontOpts, faceOf, direction });
 
   /** Walk the layout, setting each run's font and handing over its
    *  left-aligned paint position and the index of its line. */
@@ -153,6 +161,7 @@ export function createMarkdownRenderer(
     drawRun: (run: CanvasPositionedRun, rx: number, ry: number, lineIndex: number) => void,
   ): void {
     const align = c.textAlign;
+    const reads = c.direction;
     const spacing = tracksItself(c) ? c.letterSpacing : null;
     const share = alignShare(c);
     const left = x - layout.width * share;
@@ -162,11 +171,13 @@ export function createMarkdownRenderer(
       const lineLeft = left + (layout.width - line.width) * share;
       for (const run of line.runs) {
         c.font = canvasFont(run.font);
+        if (run.direction) c.direction = run.direction;
         drawRun(run, lineLeft + run.x, lineY + run.y, li);
       }
       lineY += line.height;
     });
     c.textAlign = align;
+    c.direction = reads;
     if (spacing !== null) c.letterSpacing = spacing;
   }
 
@@ -199,7 +210,7 @@ export function createMarkdownRenderer(
         ?? (run.italic && !run.bold ? 'rgba(255, 255, 255, 0.7)' : '#FFFFFF');
       _ctx.fillStyle = fill;
       if (drawsGlyphs(run)) {
-        paintTracked(_ctx, run.text, rx, ry, run.tracking, (t, tx, ty) => _ctx.fillText(t, tx, ty), run.rotate);
+        paintTracked(_ctx, run, rx, ry, (t, tx, ty) => _ctx.fillText(t, tx, ty));
       }
 
       if (!(run.underline || run.strikethrough || run.overline)) {
@@ -236,7 +247,7 @@ export function createMarkdownRenderer(
   const strokeRenderer: TextRenderer = (_ctx, _text, x, y) => {
     walk(_ctx, x, y, (run, rx, ry) => {
       if (drawsGlyphs(run)) {
-        paintTracked(_ctx, run.text, rx, ry, run.tracking, (t, tx, ty) => _ctx.strokeText(t, tx, ty), run.rotate);
+        paintTracked(_ctx, run, rx, ry, (t, tx, ty) => _ctx.strokeText(t, tx, ty));
       }
     });
   };

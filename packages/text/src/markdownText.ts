@@ -2,7 +2,9 @@ import { resolveScreenLength } from '@weasel-js/paint';
 import type { StyledRun } from './runs';
 import type { FaceMetrics, FontStyle } from '@weasel-js/font';
 import { resolveRunFace, scriptMetrics } from './runs/resolveRuns';
-import { piecesOf, sequenceOf } from './markdownSequence';
+import { piecesOf, sequenceOf, visualPiecesOf, type RunSequence } from './markdownSequence';
+import { registeredBidi } from './layout/bidiRegistry';
+import { analyzeParagraphs, isParagraphSeparator, orderLine, type AnalyzedParagraphs } from './layout/bidiLines';
 import { createLineSetter, type PlacedRun } from './markdownLines';
 import { transformRunTexts } from './runs/textTransform';
 import { rejoinSplitPairs } from './runs/codePointCuts';
@@ -57,6 +59,9 @@ export interface CanvasPositionedRun extends StyledRun {
   tracking: number;
   /** The face that placed the run's script and places its rules. */
   face?: FaceMetrics;
+  /** Set where a registered bidi engine ordered its line: the way the run reads,
+   *  which the painter draws it under. A line's runs are in visual order, left to right. */
+  direction?: 'ltr' | 'rtl';
 }
 
 /**
@@ -158,13 +163,19 @@ export function layoutCanvasRuns(
     tabSize: opts.tabSize ?? DEFAULT_TAB_SIZE, fontSize, lineHeight: opts.lineHeight ?? 1.3,
   });
 
+  const bidi = registeredBidi();
+  const paragraphs = bidi
+    ? analyzeParagraphs(bidi, cps, (k) => isParagraphSeparator(cps[k]), opts.direction ?? 'auto')
+    : null;
   const wrapped = wrapLines(cps, maxWidth, setter.widthOf, setter.hyphenOf);
   const lines = wrapped.map((line, i) => {
     let end = line.end;
     // A line's trailing spaces and tabs hang past the edge, as they do in `layoutRuns`.
     while (end > line.start && hangs(cps[end - 1])) end--;
-    const pieces = piecesOf(seq, line.start, end);
-    if (endsHyphenated(cps, line.end, line.wrapped)) pieces[pieces.length - 1].hyphen = true;
+    const pieces = linePieces(seq, paragraphs, line.start, end);
+    if (endsHyphenated(cps, line.end, line.wrapped)) {
+      pieces.find((p) => p.run === seq.runOf[end - 1] && p.end === seq.endOf[end - 1])!.hyphen = true;
+    }
     return setter.setLine({ pieces, from: line.start, end, to: wrapped[i + 1]?.start ?? cps.length });
   });
 
@@ -172,6 +183,14 @@ export function layoutCanvasRuns(
   const width = lines.reduce((w, l) => Math.max(w, l.width), 0);
   const height = lines.reduce((sum, l) => sum + l.height, 0);
   return { lines, width, height };
+}
+
+/** The code points `[start, end)` of a line as the spans it is drawn in: in
+ *  visual order where a bidi engine is registered, else in logical order. */
+function linePieces(seq: RunSequence, paragraphs: AnalyzedParagraphs | null, start: number, end: number) {
+  return paragraphs === null
+    ? piecesOf(seq, start, end)
+    : visualPiecesOf(seq, start, orderLine(paragraphs, start, end - start));
 }
 
 /** A segment with its face, size, baseline offset and tracking resolved.
@@ -218,4 +237,8 @@ export interface MarkdownFontOptions {
 /** What `layoutCanvasRuns` takes beyond its runs, width, size and measure. */
 export interface LayoutCanvasRunsOptions extends Omit<MarkdownFontOptions, 'color'> {
   faceOf?: FaceMetricsFn;
+  /** The direction each paragraph reads in, which the engine `registerBidi` was given
+   *  orders its lines by; `'auto'` takes it from the paragraph's first strong
+   *  character. With no engine registered, lines keep logical order. Default `'auto'`. */
+  direction?: 'ltr' | 'rtl' | 'auto';
 }
