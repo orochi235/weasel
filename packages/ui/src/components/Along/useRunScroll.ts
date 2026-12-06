@@ -126,26 +126,13 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
     if (latest.current.max <= 0 || el === null || !isPrimaryPress(e) || (latest.current.modReorders && modHeld(e)) || !el.contains(e.target as Node)) return;
     session.current?.cancel();
     const across = frame?.current ?? el;
-    let base = latest.current.run;
-    let s0 = positionAt(across, base, e);
+    const travelOf = createTravelReader(across, latest.current.run, e);
     // A press stops a glide where it is drawn, so a drag carries the items from there rather than from its target.
     scrollTo(drawn.current, 'jump');
     const from = now();
     let scrolling = false;
-    let at = s0;
-    let last = { clientX: e.clientX, clientY: e.clientY };
     const onMove = (ev: PointerEvent): void => {
-      const along = latest.current.run;
-      if (along !== base) {
-        // The run changed under the drag: its travel so far carries over, measured on from where the pointer last was.
-        const prior = positionAt(across, along, last);
-        s0 = prior - (at - s0);
-        at = prior;
-        base = along;
-      }
-      last = { clientX: ev.clientX, clientY: ev.clientY };
-      at = positionAt(across, along, ev, at);
-      const travel = at - s0;
+      const travel = travelOf(ev, latest.current.run);
       if (!scrolling && Math.abs(travel) >= (latest.current.dragPx ?? DRAG_THRESHOLD_PX)) {
         scrolling = true;
         // Once it is a drag the root takes the pointer, so the release lands off the item and its press cancels.
@@ -181,6 +168,28 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
   };
 
   return { offset, onPointerDownCapture, onFocusCapture };
+}
+
+/**
+ * How far a drag pressed at `press` has traveled along the run, read move by move. A run that changes under the drag
+ * carries the travel so far over, measured on from where the pointer last was on the new run.
+ */
+function createTravelReader(across: Element, run: TrackRun, press: { clientX: number; clientY: number }): (ev: PointerEvent, along: TrackRun) => number {
+  let base = run;
+  let s0 = positionAt(across, base, press);
+  let at = s0;
+  let last = { clientX: press.clientX, clientY: press.clientY };
+  return (ev, along) => {
+    if (along !== base) {
+      const prior = positionAt(across, along, last);
+      s0 = prior - (at - s0);
+      at = prior;
+      base = along;
+    }
+    last = { clientX: ev.clientX, clientY: ev.clientY };
+    at = positionAt(across, along, ev, at);
+    return at - s0;
+  };
 }
 
 /**
