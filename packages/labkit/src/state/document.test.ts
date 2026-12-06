@@ -110,6 +110,13 @@ describe('readLegacyDocument', () => {
     });
   });
 
+  it('reads a theme stored as JSON text', async () => {
+    const read = reader({ [labStorageKey('lab', 'theme')]: JSON.stringify('dark') });
+    expect((await readLegacyDocument(read, 'lab', 'auto'))?.mode).toBe('dark');
+    const old = reader({ [labStorageKey('lab', 'theme')]: JSON.stringify('interstellar') });
+    expect((await readLegacyDocument(old, 'lab', 'auto'))?.mode).toBe('interstellar');
+  });
+
   it('survives one unparseable bucket without losing the others', async () => {
     const read = reader({
       [labStorageKey('lab', 'workspaces')]: '{{{not json',

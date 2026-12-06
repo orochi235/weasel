@@ -97,6 +97,11 @@ function bucketOr<T>(value: unknown, fallback: T, bucket: string, shape: 'array'
   return fallback;
 }
 
+/** A legacy theme value read as a mode, `interstellar` kept for `migrateV0toV1`. */
+function legacyMode(theme: unknown): LabMode | 'interstellar' | undefined {
+  return isColorModePreference(theme) || theme === 'interstellar' ? theme : undefined;
+}
+
 /** Assemble a version-0 document out of the four pre-document keys, or null
  *  if none of them is present. `fallbackMode` is used when the theme key is
  *  absent or holds something unrecognized; `interstellar` passes through
@@ -111,7 +116,7 @@ export async function readLegacyDocument(
   );
   if ([workspaces, saves, layout, theme].every((v) => v === undefined)) return null;
 
-  const mode = isColorModePreference(theme) || theme === 'interstellar' ? theme : fallbackMode;
+  const mode = legacyMode(theme) ?? legacyMode(parseStored(theme)) ?? fallbackMode;
 
   return {
     version: 0,
