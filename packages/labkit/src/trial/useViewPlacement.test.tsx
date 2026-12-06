@@ -107,6 +107,14 @@ describe('an orbit placed by its viewport size', () => {
     expect(result.current.view).toMatchObject({ distance: 8, yaw: 1 });
   });
 
+  it('keeps a camera whose lens has been changed, though it sits where it was placed', () => {
+    const { result } = place(null, orbiting);
+    act(() => result.current.onResize(WIDE));
+    act(() => result.current.setView({ ...(result.current.view as object), fov: 0.4 }));
+    act(() => result.current.onResize(NARROW));
+    expect(result.current.view).toMatchObject({ distance: 8, fov: 0.4 });
+  });
+
   it('keeps a camera dollied out past the default limits, inside its own', () => {
     const far: Instrument = {
       ...orbiting,

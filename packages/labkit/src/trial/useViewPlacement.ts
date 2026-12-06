@@ -16,7 +16,7 @@ function sizedInitialView(instrument: Instrument, size: ViewportSize): unknown {
 const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
 
 /** Whether `view` is still where `placed` put it — either view shape, an
- *  orbit read inside `limits`. */
+ *  orbit read inside `limits`, its lens included. */
 function sitsAt(view: unknown, placed: unknown, limits?: Partial<OrbitLimits>): boolean {
   const a2 = as2DView(view);
   const b2 = as2DView(placed);
@@ -32,7 +32,11 @@ function sitsAt(view: unknown, placed: unknown, limits?: Partial<OrbitLimits>): 
       near(a3.distance, b3.distance) &&
       near(a3.target.x, b3.target.x) &&
       near(a3.target.y, b3.target.y) &&
-      near(a3.target.z, b3.target.z)
+      near(a3.target.z, b3.target.z) &&
+      near(a3.fov, b3.fov) &&
+      near(a3.near, b3.near) &&
+      near(a3.far, b3.far) &&
+      a3.depth === b3.depth
     );
   }
   return false;
