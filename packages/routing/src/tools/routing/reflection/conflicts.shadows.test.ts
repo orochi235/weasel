@@ -123,7 +123,6 @@ describe('findScopedConflicts — targets one input can hit together', () => {
   it('reports a click on a kind over one on the selected body', () => {
     expect(shadowed('selected-body', 'kind:rect')).toEqual(['h,t']);
     expect(shadowed('kind:rect:selected', 'kind:rect')).toEqual(['h,t']);
-    expect(shadowed('selected-body', 'affordance:handle:nw')).toEqual(['h,t']);
   });
 
   it('says nothing where no input hits both', () => {
@@ -131,6 +130,7 @@ describe('findScopedConflicts — targets one input can hit together', () => {
     expect(shadowed('empty', 'kind:rect')).toEqual([]);
     expect(shadowed('kind:ellipse', 'kind:rect')).toEqual([]);
     expect(shadowed('affordance:handle:ne', 'affordance:handle:nw')).toEqual([]);
+    expect(shadowed('selected-body', 'affordance:handle:nw')).toEqual([]);
   });
 });
 

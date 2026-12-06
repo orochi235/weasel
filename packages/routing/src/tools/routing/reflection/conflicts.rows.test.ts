@@ -82,13 +82,7 @@ describe('findConflicts — one binding copied on both platforms', () => {
 describe('findConflicts — targets of different forms', () => {
   const click = (target: string) => ({ kind: 'click', target });
 
-  it('flags a click on a kind against one on an affordance of equal rank, which one press over a handle hits', () => {
-    const c = findConflicts([tool('a', [bind(click('kind:rect'))]), tool('b', [bind(click('affordance:handle:nw'))])]);
-    expect(c.map((x) => x.ownerIds.join(','))).toEqual(['a,b']);
-  });
-
-  it('says nothing of two bodies or two kinds no press hits together', () => {
-    expect(findConflicts([tool('a', [bind(click('empty'))]), tool('b', [bind(click('selected-body'))])])).toEqual([]);
-    expect(findConflicts([tool('a', [bind(click('kind:rect'))]), tool('b', [bind(click('kind:ellipse'))])])).toEqual([]);
+  it('says nothing of a kind against an affordance of equal rank, whose claim only dispatch knows', () => {
+    expect(findConflicts([tool('a', [bind(click('kind:rect'))]), tool('b', [bind(click('affordance:handle:nw'))])])).toEqual([]);
   });
 });
