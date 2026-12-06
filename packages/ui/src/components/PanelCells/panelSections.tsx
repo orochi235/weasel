@@ -42,15 +42,15 @@ const sectionOff = (section: PanelSection, scope: PanelCellScope): boolean => sc
 
 /**
  * One line of bar forms, with no heading and no row labels; a section nested in it puts its cells on the line too,
- * and a `resettable` one ends it with its reset.
+ * and a `resettable` one ends it with its reset. `hush` says a section it sits in carries the hidden mark for it.
  */
-function barSection(section: PanelSection, scope: PanelCellScope, marks: PanelMarks): DrawnSection | undefined {
+function barSection(section: PanelSection, scope: PanelCellScope, marks: PanelMarks, hush: boolean): DrawnSection | undefined {
   const cells = panelRowsOf(section).flatMap((row) => rowCells(row, scope, 'bar'));
   if (cells.length === 0) return undefined;
   const off = sectionOff(section, scope);
   const reset = sectionReset(section, scope);
   // A cell several flags share is hidden only when they all are, so it is marked by what it draws, not by its first.
-  const marked = (cell: RenderedCell): boolean => cell.hidden;
+  const marked = (cell: RenderedCell): boolean => !hush && cell.hidden;
   const bar = (
     <Bar framed overflow={section.overflow} lead={section.lead} icon={section.icon} off={off} label={section.name === '' ? undefined : section.name}>
       {cells.map((cell) => (
@@ -202,7 +202,7 @@ function sectionReset(section: PanelSection, scope: PanelCellScope): ReactNode {
 
 /** `section` as drawn, `depth` sections deep, or `undefined` when it draws nothing. */
 function drawSection(section: PanelSection, scope: PanelCellScope, marks: PanelMarks, depth: number, hush = false): DrawnSection | undefined {
-  return section.as === 'bar' ? barSection(section, scope, marks) : rowsSection(section, scope, marks, depth, hush);
+  return section.as === 'bar' ? barSection(section, scope, marks, hush) : rowsSection(section, scope, marks, depth, hush);
 }
 
 /** A row already drawn, placed among the sections beside it. */

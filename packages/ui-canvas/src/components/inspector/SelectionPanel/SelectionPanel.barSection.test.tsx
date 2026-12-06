@@ -42,4 +42,9 @@ describe('SelectionPanel bar sections', () => {
     expect(cell).not.toHaveAttribute('data-pref-hidden');
     expect(within(cell as HTMLElement).queryByText('hidden')).toBeNull();
   });
+
+  it('marks a bar in a section hidden whole only on the heading', () => {
+    setup({ outer: { name: 'Outer', showIf: on, members: { tools: { name: 'Tools', as: 'bar', members: { 'data.size': num('Size') } } } } }, { on: false }, { markHidden: true });
+    expect(screen.getAllByText('hidden')).toHaveLength(1);
+  });
 });
