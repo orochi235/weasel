@@ -495,6 +495,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] ui: clear biome's errors in CommandPalette and ActionSettings** (2026-12-06). `npx biome lint`
+  reports errors predating guided fix 292 at `CommandPalette.tsx:95` (a `ul` with role `listbox`),
+  `CommandPalette.registry.test.tsx`, `ActionSettings.test.tsx:90/92`, and `useActionStates.test.tsx:24`. Closes when
+  biome lints those files clean.
+
 - **(P3) [agent] ui ToolbarDock: clear biome's errors in its source and tests** (2026-12-06). `npx biome lint` on
   `packages/ui/src/components/ToolbarDock/` reports 8 errors predating guided fix 290: `noArrayIndexKey` at
   `ToolbarDock.tsx:105`, and `noComponentHookFactories` in `ToolbarDock.float.test.tsx`, `ToolbarDock.test.tsx`, and
