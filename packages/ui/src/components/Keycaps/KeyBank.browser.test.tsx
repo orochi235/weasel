@@ -78,7 +78,7 @@ test('a bank nested in a shrunk one prints a key it need not shrink at full size
     <>
       <KeyCap label="Tab" />
       <KeyBank>
-        <KeyCap label="Insert" style={KEY} />
+        <KeyCap label="Home" style={KEY} />
         <KeyBank>
           <KeyCap label="Tab" />
         </KeyBank>
