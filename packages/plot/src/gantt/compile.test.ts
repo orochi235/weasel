@@ -38,4 +38,12 @@ describe('the today marker', () => {
     expect(today('stroke-width:0px')!.width).toBe(0);
     expect(today('stroke-width:-1')!.width).toBe(2);
   });
+
+  it('takes opacity and stroke-opacity, as numbers or percentages', () => {
+    expect(today('stroke:#0f0,stroke-width:5px,opacity:0.5')).toMatchObject({ paint: { color: '#0f0', opacity: 0.5 }, width: 5 });
+    expect(today('stroke-opacity:50%;opacity:0.5')!.paint.opacity).toBeCloseTo(0.25);
+    expect(today('opacity:2')!.paint.opacity).toBe(1);
+    expect(today('opacity:lots')!.paint.opacity).toBeUndefined();
+    expect(today('stroke:#0f0')!.paint.opacity).toBeUndefined();
+  });
 });

@@ -44,13 +44,16 @@ export interface RuleMarkOptions {
   color: string;
   /** Default 1. */
   width?: number;
+  /** Default 1. */
+  opacity?: number;
   dash?: number[];
   datum?: PlotDatum;
 }
 
 /** A straight rule from `from` to `to`: an axis line, a tick, a grid line, a marker. */
 export function ruleMark(opts: RuleMarkOptions): PlotMark {
-  const stroke: SolidStroke = { paint: { color: opts.color }, width: opts.width ?? 1, cap: 'butt', ...(opts.dash ? { dash: opts.dash } : {}) };
+  const paint = { color: opts.color, ...(opts.opacity !== undefined ? { opacity: opts.opacity } : {}) };
+  const stroke: SolidStroke = { paint, width: opts.width ?? 1, cap: 'butt', ...(opts.dash ? { dash: opts.dash } : {}) };
   return pathMark(opts.key, pathFromD(`M ${at(opts.from)} L ${at(opts.to)}`), { plotMark: traitOf('rule', opts.datum), stroke });
 }
 
