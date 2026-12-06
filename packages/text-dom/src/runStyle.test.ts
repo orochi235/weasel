@@ -43,4 +43,12 @@ describe('styleStateFromElement, through the overlay', () => {
     runsToDom([{ text: 'a', fontFamily: '' }], el);
     expect(domToRuns(el)).toEqual([{ text: 'a', fontFamily: '' }]);
   });
+
+  it('reads small caps out of a font-variant shorthand that names more than caps', () => {
+    const el = document.createElement('div');
+    el.innerHTML = '<span style="font-variant: small-caps oldstyle-nums">abc</span><span style="font-variant: oldstyle-nums">d</span>';
+    expect(domToRuns(el)).toEqual([
+      { text: 'abc', fontVariantCaps: 'small-caps' }, { text: 'd', fontVariantCaps: 'normal' },
+    ]);
+  });
 });

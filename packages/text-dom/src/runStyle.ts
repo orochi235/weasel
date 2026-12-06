@@ -128,11 +128,18 @@ function parseLetterSpacing(raw: string): number | undefined {
 /** A small-caps piece is presentation `runsToDom` split a run into, not styling. */
 export const isSmallCapsPiece = (el: Element): boolean => el.hasAttribute('data-small-caps');
 
-/** The element's own `font-variant`, from the shorthand or the caps longhand
- *  pasted markup may carry alone. */
+/** Caps the shorthand can name that a run cannot hold. */
+const OTHER_CAPS: ReadonlySet<string> = new Set([
+  'all-small-caps', 'petite-caps', 'all-petite-caps', 'unicase', 'titling-caps', 'inherit', 'unset', 'revert', 'revert-layer',
+]);
+
+/** The element's own caps, from the caps longhand or else the `font-variant`
+ *  shorthand, which sets caps it does not name back to normal. */
 export function cssFontVariant(el: HTMLElement): FontVariantCaps | undefined {
-  const v = el.style.fontVariant || el.style.getPropertyValue('font-variant-caps');
-  return v === 'small-caps' || v === 'normal' ? v : undefined;
+  const caps = el.style.getPropertyValue('font-variant-caps').trim();
+  const tokens = (caps || el.style.fontVariant).trim().split(/\s+/).filter((t) => t !== '');
+  if (tokens.length === 0 || tokens.some((t) => OTHER_CAPS.has(t))) return undefined;
+  return tokens.includes('small-caps') ? 'small-caps' : 'normal';
 }
 
 const paintsOrNone = (v: unknown): boolean =>
