@@ -144,7 +144,8 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
         ...(node.consumesChildren ? { consumesChildren: true } : {}),
         ...(node.clip ? { clip: node.clip } : {}),
         ...(node.clipFromPose ? { clipFromPose: node.clipFromPose as SvgKitTreeNode['clipFromPose'] } : {}),
-        ...(node.copiesFromPose ? { copiesFromPose: node.copiesFromPose as SvgKitTreeNode['copiesFromPose'] } : {}),
+        // The canvas hands the callback the scene node, which a consumer's callback can read the id or layer of.
+        ...(node.copiesFromPose ? { copiesFromPose: (at: SvgKitPose) => node.copiesFromPose!(at as never, node as never) } : {}),
       };
     },
   };
