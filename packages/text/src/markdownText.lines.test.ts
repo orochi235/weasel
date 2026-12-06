@@ -11,6 +11,24 @@ describe('layoutCanvasRuns tracking', () => {
     expect(result.lines[0].runs.map((r) => r.width)).toEqual([10, 12]);
     expect(result.width).toBe(22);
   });
+
+  it('never reports a negative width when tracking is tighter than the glyphs', () => {
+    const result = layoutCanvasRuns([{ text: 'i', letterSpacing: -8 }], Infinity, 10, (t) => t.length * 3);
+    expect(result.lines[0].width).toBe(0);
+    expect(result.width).toBe(0);
+  });
+
+  it('measures a line that tracks back on itself to its farthest word end', () => {
+    // 'ab' ends at 20 - 2 * 4 = 12 and the line at 50 - 5 * 4 = 30; at -12, 'ab' ends at -4 and the line at -10.
+    const loose = layoutCanvasRuns([{ text: 'ab cd', letterSpacing: -4 }], Infinity, 10, tenEach);
+    expect(loose.width).toBe(30);
+    const tight = layoutCanvasRuns([{ text: 'ab cd', letterSpacing: -12 }], Infinity, 10, tenEach);
+    expect(tight.width).toBe(0);
+    // Narrow ' ' and 'd': 'abc' ends at 30 - 15 = 15, the line at 32 - 25 = 7.
+    const narrowTail = (t: string) => [...t].reduce((w, c) => w + (c === ' ' || c === 'd' ? 1 : 10), 0);
+    const backward = layoutCanvasRuns([{ text: 'abc d', letterSpacing: -5 }], Infinity, 10, narrowTail);
+    expect(backward.width).toBe(15);
+  });
 });
 
 describe('layoutCanvasRuns line heights', () => {

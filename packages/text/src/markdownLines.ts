@@ -6,7 +6,8 @@ import type { FaceMetrics } from '@weasel-js/font';
 import type { StyledRun } from './runs';
 import type { CanvasMeasureFn, CanvasPositionedRun, CanvasRunsLine, MarkdownFont } from './markdownText';
 import { clustersIn, piecesOf, type Piece, type RunSequence } from './markdownSequence';
-import type { HyphenWidth } from './layout/lineBreak/wrapLines';
+import { hangs, type HyphenWidth } from './layout/lineBreak/wrapLines';
+import { lineBreakOpportunities, NO_BREAK } from './layout/lineBreak/lineBreaks';
 import { tabAdvance, widthWithTabs, type TabStop } from './layout/tabStops';
 
 /** A run of the sequence with everything resolved that measuring and painting it read. */
@@ -22,10 +23,10 @@ export interface PlacedRun {
   tracking: number;
 }
 
-/** What a line of the sequence covers: its pieces in the order they are set, and
- *  the code points `[from, to)` whose sizes hold it, the white space it hangs and
- *  the hard break closing it included. */
-export interface LineSpan { pieces: Piece[]; from: number; to: number }
+/** What a line of the sequence covers: its pieces in the order they are set, its
+ *  ink `[from, end)`, and the code points `[from, to)` whose sizes hold it, the
+ *  white space it hangs and the hard break closing it included. */
+export interface LineSpan { pieces: Piece[]; from: number; end: number; to: number }
 
 /** The measures and line setting `layoutCanvasRuns` wraps with. */
 export interface LineSetter {
@@ -65,7 +66,23 @@ export function createLineSetter(
     return pieceWidth({ ...last, hyphen: true }) - pieceWidth(last);
   };
 
-  function setLine({ pieces, from, to }: LineSpan): CanvasRunsLine {
+  let breaks: Uint8Array | null = null;
+  /** The widest `[start, end)` measures to its ink before each break opportunity,
+   *  as `reachOf` finds it on the GL tier: tracking tighter than the glyphs can
+   *  carry a line's end back before a word ending earlier on it. */
+  const reachOf = (start: number, end: number): number => {
+    breaks ??= lineBreakOpportunities(seq.cps);
+    let reach = 0;
+    for (let k = start + 1; k < end; k++) {
+      if (breaks[k] === NO_BREAK) continue;
+      let ink = k;
+      while (ink > start && hangs(seq.cps[ink - 1])) ink--;
+      reach = Math.max(reach, widthOf(start, ink));
+    }
+    return reach;
+  };
+
+  function setLine({ pieces, from, end, to }: LineSpan): CanvasRunsLine {
     let x = 0;
     const runs: CanvasPositionedRun[] = [];
     for (const p of pieces) {
@@ -82,7 +99,9 @@ export function createLineSetter(
     // as the break closing it, and white space it hangs still holds it.
     let maxSize = 0;
     for (let k = from; k < to; k++) maxSize = Math.max(maxSize, placed[seq.runOf[k]].holds);
-    return { runs, width: x, height: (maxSize > 0 ? maxSize : opts.fontSize) * opts.lineHeight };
+    const dips = pieces.some((p) => placed[p.run].tracking < 0);
+    const width = Math.max(x, dips ? reachOf(from, end) : 0);
+    return { runs, width, height: (maxSize > 0 ? maxSize : opts.fontSize) * opts.lineHeight };
   }
 
   return { widthOf, hyphenOf, setLine };

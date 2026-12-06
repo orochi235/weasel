@@ -86,6 +86,8 @@ type Segment = StyledRun & { smallCaps?: true; ownSmallCaps?: true; source?: Sty
 /** A single laid-out line of text: its positioned runs, total width, and computed line height. */
 export interface CanvasRunsLine {
   runs: CanvasPositionedRun[];
+  /** How far its ink reaches: its last pen position, or farther where tracking
+   *  tighter than the glyphs carries the pen back before a word's end. Never below 0. */
   width: number;
   height: number;
 }
@@ -163,11 +165,11 @@ export function layoutCanvasRuns(
     while (end > line.start && hangs(cps[end - 1])) end--;
     const pieces = piecesOf(seq, line.start, end);
     if (endsHyphenated(cps, line.end, line.wrapped)) pieces[pieces.length - 1].hyphen = true;
-    return setter.setLine({ pieces, from: line.start, to: wrapped[i + 1]?.start ?? cps.length });
+    return setter.setLine({ pieces, from: line.start, end, to: wrapped[i + 1]?.start ?? cps.length });
   });
 
   if (lines.length === 0) return { lines: [], width: 0, height: 0 };
-  const width = lines.reduce((w, l) => Math.max(w, l.width), -Infinity);
+  const width = lines.reduce((w, l) => Math.max(w, l.width), 0);
   const height = lines.reduce((sum, l) => sum + l.height, 0);
   return { lines, width, height };
 }
