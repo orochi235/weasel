@@ -138,7 +138,7 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
       if (!scrolling && Math.abs(travel) >= (latest.current.dragPx ?? DRAG_THRESHOLD_PX)) {
         scrolling = true;
         // Once it is a drag the root takes the pointer, so the release lands off the item and its press cancels.
-        takePointer(el, ev.pointerId);
+        session.current?.capture();
       }
       if (scrolling) scrollTo(from - travel, 'jump');
     };
@@ -170,14 +170,6 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
   };
 
   return { offset, onPointerDownCapture, onFocusCapture };
-}
-
-function takePointer(el: Element, pointerId: number): void {
-  try {
-    el.setPointerCapture?.(pointerId);
-  } catch {
-    /* a pointer already gone: nothing to retarget */
-  }
 }
 
 /**

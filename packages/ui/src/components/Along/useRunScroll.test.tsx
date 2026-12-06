@@ -206,6 +206,22 @@ describe('useRunScroll', () => {
     expect(clickReaches(items[1]!)).toBe(false);
   });
 
+  test('a drag that is canceled lets go of the pointer it took', () => {
+    const { root, items, hook } = mount(160);
+    const held = new Set<number>();
+    root.setPointerCapture = (id: number) => void held.add(id);
+    root.releasePointerCapture = (id: number) => void held.delete(id);
+    act(() => {
+      hook.result.current.onPointerDownCapture(press(items[1]!, 50));
+      document.dispatchEvent(pointer('pointermove', 30));
+    });
+    expect(held.has(1)).toBe(true);
+    act(() => {
+      window.dispatchEvent(new Event('blur'));
+    });
+    expect(held.has(1)).toBe(false);
+  });
+
   test('a drag that starts mid-glide moves the run from where it is drawn, not from where the glide is going', () => {
     const { root, items, hook } = mount(160);
     wheel(root, 60);
