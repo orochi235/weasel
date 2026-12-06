@@ -68,3 +68,25 @@ describe('a stroke taken through a matrix', () => {
     expect(out.vertexWidths).toEqual([{ left: 8, right: 2 }, 3]);
   });
 });
+
+describe('a box-relative gradient under a group transform', () => {
+  const BOX_LINEAR = '<linearGradient id="g"><stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/></linearGradient>';
+
+  it('flips with a mirror', () => {
+    const { paint } = fillOf(SVG('translate(100 0) scale(-1 1)', BOX_LINEAR)).fill;
+    expect(paint).toMatchObject({ units: 'bounds', from: { x: 1, y: 0 }, to: { x: 0, y: 0 } });
+  });
+
+  it('turns with a quarter turn and stays box-relative', () => {
+    const { paint } = fillOf(SVG('rotate(90)', BOX_LINEAR)).fill;
+    expect(paint).toMatchObject({ units: 'bounds', from: { x: 1, y: 0 }, to: { x: 1, y: 1 } });
+  });
+
+  it('is placed on the element\'s box and turned with it under any other rotation', () => {
+    const { paint } = fillOf(SVG('rotate(30)', BOX_LINEAR)).fill;
+    expect(paint).toMatchObject({ units: 'local', from: { x: 0, y: 0 } });
+    const to = paint.to as { x: number; y: number };
+    expect(to.x).toBeCloseTo(10 * Math.cos(Math.PI / 6), 4);
+    expect(to.y).toBeCloseTo(10 * Math.sin(Math.PI / 6), 4);
+  });
+});

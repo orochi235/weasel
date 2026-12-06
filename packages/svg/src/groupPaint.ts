@@ -6,7 +6,7 @@
  */
 import { namesCurrentColor, setsOwn, type StyleContext } from './cascade';
 import { INHERITED_PROPERTIES } from './properties';
-import { isPlacedInCoordinates, paintThroughMatrix, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
+import { isPlacedInCoordinates, needsBox, paintThroughMatrix, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
 import { isNonScalingStroke, readPaint, readStroke } from './readPaint';
 import { isIdentity } from './transform';
 import type { GradientTable } from './readGradients';
@@ -81,8 +81,12 @@ export function groupPaint(
 ): { paint: Pick<SvgGroupNode, 'fill' | 'stroke' | 'inherits'>; children: GroupPaintFrom } {
   const children = { fill: from.fill || setsFill(el, style), stroke: from.stroke || setsStroke(el, style) };
   const paint: Pick<SvgGroupNode, 'fill' | 'stroke' | 'inherits'> = {};
-  if (children.fill) paint.fill = paintThroughMatrix(readPaint(style, 'fill', gradients, onWarn), ctm, onWarn);
+  // A box-relative paint `ctm` turns or skews lands differently in each child's box, so each keeps its own.
+  const fill = children.fill ? readPaint(style, 'fill', gradients, onWarn) : undefined;
+  if (fill?.kind === 'gradient' && needsBox(fill.paint, ctm)) children.fill = false;
+  else if (fill) paint.fill = paintThroughMatrix(fill, ctm, onWarn);
   const stroke = children.stroke ? readStroke(style, gradients, onWarn) : undefined;
-  if (stroke) paint.stroke = strokeThroughMatrix(stroke, ctm, onWarn);
+  if (stroke?.paint.kind === 'gradient' && needsBox(stroke.paint.paint, ctm)) children.stroke = false;
+  else if (stroke) paint.stroke = strokeThroughMatrix(stroke, ctm, onWarn);
   return { paint: { ...paint, ...inheritsFrom(el, from, style) }, children };
 }

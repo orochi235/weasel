@@ -26,7 +26,7 @@ import {
 } from './cascade';
 import { mediaEnvironmentFor } from './media';
 import { readProperty } from './properties';
-import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf, shapeGeometry, storable } from './lowerLeaf';
+import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf, shapeGeometry, storable, writtenBoxOf } from './lowerLeaf';
 import { type ClipTable, collectClipPaths, clipFor, clipWrapperOf, shapeOf } from './readClips';
 import { readPaint, readStroke, isNonScalingStroke } from './readPaint';
 import { isStrokeOutline, unwrapStrokeGroup, withOutlinedStroke } from './strokeOutlineSvg';
@@ -345,9 +345,10 @@ function parseLeaf(
       }
     }
   }
-  const fill = paintThroughMatrix(readPaint(leafStyle, 'fill', gradients, onWarn), baked, onWarn);
+  const box = () => writtenBoxOf(el, tag, fontSizeOf(leafStyle));
+  const fill = paintThroughMatrix(readPaint(leafStyle, 'fill', gradients, onWarn), baked, onWarn, box);
   const ownStroke = withOutlinedStroke(el, readStroke(leafStyle, gradients, onWarn, isNonScalingStroke(el)));
-  const stroke = ownStroke && strokeThroughMatrix(ownStroke, baked, onWarn);
+  const stroke = ownStroke && strokeThroughMatrix(ownStroke, baked, onWarn, box);
   if (stroke && typeof stroke.width === 'number' && isNonUniform(baked)) {
     onWarn(`<${tag}> stroke sits under a skew or non-uniform scale; its width takes the uniform part only`);
   }
