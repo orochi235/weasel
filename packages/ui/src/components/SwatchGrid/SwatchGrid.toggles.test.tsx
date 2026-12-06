@@ -76,12 +76,13 @@ describe('SwatchGrid disabled swatches', () => {
 });
 
 describe('SwatchGrid onHoverChange', () => {
-  it('reports the swatch under the pointer or focus, and null as the pointer leaves', () => {
+  it('reports the swatch under the pointer or focus, and null once neither holds one', () => {
     const onHoverChange = vi.fn();
     mount({ onHoverChange });
     fireEvent.pointerEnter(swatch('Red'));
     fireEvent.focus(swatch('Green'));
     fireEvent.pointerLeave(screen.getByRole('group', { name: 'Colors' }));
+    fireEvent.blur(swatch('Green'), { relatedTarget: null });
     expect(onHoverChange.mock.calls).toEqual([[OPTIONS[0]], [OPTIONS[1]], [null]]);
   });
 });

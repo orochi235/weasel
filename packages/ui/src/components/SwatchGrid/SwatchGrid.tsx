@@ -8,6 +8,7 @@ import {
 } from './SwatchButton';
 import { tiling } from '../../tiling';
 import { SwatchRings } from './SwatchRings';
+import { useSwatchReadout } from './swatchReadout';
 import s from './SwatchGrid.module.css';
 
 /** One swatch. `value: null` is the "no paint" swatch. */
@@ -43,8 +44,8 @@ export interface SwatchGridProps extends HoldProps {
    *  suppressed) and Shift+Enter. Drawing apps route this to the slot that
    *  isn't focused: click for fill, shift-click for stroke. */
   onAltSelect?: SwatchSelect;
-  /** The swatch under the pointer or holding focus, and `null` as the pointer leaves or focus goes: for a readout
-   *  naming it. */
+  /** The swatch under the pointer or holding focus, whichever moved last, for a readout naming it. As one lets go,
+   *  the swatch the other still holds, or `null` once neither holds one. */
   onHoverChange?: (option: SwatchGridOption | null) => void;
   /** Swatches per row; also the step for ArrowUp/ArrowDown. Read as a whole number, at least 1. Default 6. */
   columns?: number;
@@ -100,6 +101,7 @@ function SwatchGridLine(props: SwatchGridProps): ReactElement {
   const marks = swatchMarks(options, value);
   const keys = swatchKeys(options);
   const tab = useSwatchStop(marks.first, keys);
+  const readout = useSwatchReadout(hover);
   const swatches = () => swatchesIn(rootRef.current);
 
   return hold.wrap(
@@ -112,9 +114,9 @@ function SwatchGridLine(props: SwatchGridProps): ReactElement {
       data-held={hold.held}
       onBlur={(e) => {
         tab.onBlur(e);
-        if (hover && !e.currentTarget.contains(e.relatedTarget as Node | null)) hover(null);
+        readout.blur(e);
       }}
-      onPointerLeave={hover && (() => hover(null))}
+      onPointerLeave={hover && readout.leaveAll}
     >
       {options.map((o, i) => (
         <SwatchButton
@@ -128,9 +130,10 @@ function SwatchGridLine(props: SwatchGridProps): ReactElement {
           onKeyDown={swatchKeyDown(i, options, columns, apply, swatches, lastRow)}
           onFocus={() => {
             tab.focused(i);
-            hover?.(o);
+            readout.focus(o);
           }}
-          onPointerEnter={hover && (() => hover(o))}
+          onPointerEnter={hover && (() => readout.enter(o))}
+          onPointerLeave={hover && (() => readout.leave(o))}
           {...tiles.item(i)}
         />
       ))}

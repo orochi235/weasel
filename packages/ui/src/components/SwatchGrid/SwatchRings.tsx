@@ -13,6 +13,7 @@ import {
   type SwatchValue,
 } from './SwatchButton';
 import type { SwatchGridOption } from './SwatchGrid';
+import { useSwatchReadout } from './swatchReadout';
 import { fittedRingPlan, inwardSign, ringDepths, ringsOf, ringThicknesses, type SwatchRing } from './ringPlan';
 import s from './SwatchGrid.module.css';
 import { cssPx } from '../../cssPx';
@@ -127,6 +128,7 @@ function RingGroup({ group, rings, align, apply, hold, hover }: RingGroupProps):
   const marks = swatchMarks(options, value);
   const keys = swatchKeys(options);
   const tab = useSwatchStop(marks.first, keys);
+  const readout = useSwatchReadout(hover);
   const swatches = () => swatchesIn(root.current);
 
   const swatch = (i: number): RingEntry => ({
@@ -143,9 +145,10 @@ function RingGroup({ group, rings, align, apply, hold, hover }: RingGroupProps):
         onKeyDown={ringKeyDown(i, columns, rings.length, swatches, swatchKeyDown(i, options, columns, apply, swatches))}
         onFocus={() => {
           tab.focused(i);
-          hover?.(options[i]!);
+          readout.focus(options[i]!);
         }}
-        onPointerEnter={hover && (() => hover(options[i]!))}
+        onPointerEnter={hover && (() => readout.enter(options[i]!))}
+        onPointerLeave={hover && (() => readout.leave(options[i]!))}
         className={place.className}
         style={place.style}
         data-ring-item={String(i)}
@@ -166,9 +169,9 @@ function RingGroup({ group, rings, align, apply, hold, hover }: RingGroupProps):
     <div ref={root} className={group.className ? `${s.ringGroup} ${group.className}` : s.ringGroup} role="group" aria-label={group.label}
       onBlur={(e) => {
         tab.onBlur(e);
-        if (hover && !e.currentTarget.contains(e.relatedTarget as Node | null)) hover(null);
+        readout.blur(e);
       }}
-      onPointerLeave={hover && (() => hover(null))}
+      onPointerLeave={hover && readout.leaveAll}
     >
       {rings.map((ring, k) => {
         const lo = k * columns;
