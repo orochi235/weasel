@@ -238,6 +238,17 @@ describe('lens actions', () => {
     expect(lensClient(real.scene, other, body)?.reticle).toEqual({ x: 50, y: 50 });
   });
 
+  it('hands the pointer back to the latched lens once an undo takes the carried quick lens away', () => {
+    trigger(LENS_ACTION_IDS.add);
+    actions = createLensActions({ ...api, latched: () => 'l0' }, { opposite: () => 'dark' });
+    const release = press(LENS_ACTION_IDS.quick);
+    api.scene.history.undo();
+    expect(lensesOf(api.scene)).toHaveLength(1);
+    trigger(LENS_ACTION_IDS.followMove, { clientX: 400, clientY: 250 });
+    expect(centerOf('l0:reticle')).toEqual({ x: 400, y: 250 });
+    release();
+  });
+
   it('opens the quick lens as one undo step', () => {
     const steps = api.scene.history.undoDepth();
     press(LENS_ACTION_IDS.quick)();

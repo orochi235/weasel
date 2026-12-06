@@ -288,6 +288,8 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
   const close = on(LENS_ACTION_IDS.close, 'Close lens', (lensId) => closeLens(api, lensId));
   // The quick lens while its key is down: it follows the pointer whatever its aim.
   let carried: string | null = null;
+  // An undo can take the carried lens away while the key is still down; the latched lens then follows again.
+  const carriedUp = () => (carried !== null && settingsOf(scene, carried) ? carried : null);
   // `held`: the reticle keeps following through a drag, which a plain hover stands down for.
   const followMove: Action = defineAction({
     id: LENS_ACTION_IDS.followMove,
@@ -300,7 +302,7 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
       },
     ],
     enabled: () => {
-      if (carried !== null || (api.latched?.() ?? null) !== null) return true;
+      if (carriedUp() !== null || (api.latched?.() ?? null) !== null) return true;
       const lensId = api.current();
       const aim = lensId === null ? null : settingsOf(scene, lensId)?.aim;
       return aim === 'follow' ? true : ActionDisabledReason.NotApplicable;
@@ -311,7 +313,7 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
         if (params?.clientX === undefined || params.clientY === undefined) return;
         api.follow(
           { x: params.clientX, y: params.clientY },
-          carried ?? api.latched?.() ?? undefined,
+          carriedUp() ?? api.latched?.() ?? undefined,
         );
       },
     },
