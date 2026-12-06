@@ -4901,3 +4901,10 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): a pressed `link` Button stays inline text in its accent and shows its held state as
   a 2px underline, the thickness a hovered link already takes, rather than the boxed pressed surface and bevel.
   A different color or weight for a held link was the alternative.
+
+## Audit scour fix 287 (2026-12-06): forge's component graph and history
+
+- 2026-12-06 (the fixer's call): forge follows a name destructured off a namespace import (`const { Button } = ui`)
+  to `ui`'s `Button` only from a `const`. From a `let` or `var`, which a later assignment may rebind, the name is the
+  file's own binding, so a never-reassigned `let` loses the link too. Following a `let` unless the file assigns it was
+  the alternative.

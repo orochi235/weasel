@@ -57,6 +57,13 @@ describe('moduleInfo exports and imports', () => {
     expect(info.exports.get('default')).toEqual({ kind: 'local', local: 'meta' });
   });
 
+  it('records no import for a name destructured off a namespace into a let or var, which may be reassigned', () => {
+    const info = moduleInfo("import * as ui from './ui';\nlet { Button } = ui;\nvar { Badge } = ui;\nconst { Chip } = ui;\n", '/r/a.ts');
+    expect(info.imports.has('Button')).toBe(false);
+    expect(info.imports.has('Badge')).toBe(false);
+    expect(info.imports.get('Chip')).toEqual({ spec: './ui', imported: 'Chip' });
+  });
+
   it('records a computed literal key destructured off a namespace import, and no computed name', () => {
     const info = moduleInfo("import * as ns from './x';\nconst key = 'b';\nconst { ['a']: a, [`c`]: c, [key]: b } = ns;\n", '/r/a.ts');
     expect(info.imports.get('a')).toEqual({ spec: './x', imported: 'a' });

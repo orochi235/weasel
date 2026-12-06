@@ -24,7 +24,8 @@ export interface ModuleInfo {
   members: Map<string, Map<string, string>>;
 }
 
-/** `const { a: b } = ns`: a name destructured off a top-level identifier, which may be a namespace import. */
+/** `const { a: b } = ns`: a name destructured off a top-level identifier, which may be a namespace import; never a
+ *  `let` or `var`, which a later assignment may rebind. */
 interface Pick {
   local: string;
   from: string;
@@ -52,7 +53,7 @@ function declareVariables(decl: t.VariableDeclaration, to: Declarer): string[] {
     }
     const names = patternNames(d.id);
     for (const name of names) to.declare(name, d);
-    if (d.id.type === 'ObjectPattern' && d.init?.type === 'Identifier') {
+    if (decl.kind === 'const' && d.id.type === 'ObjectPattern' && d.init?.type === 'Identifier') {
       for (const p of d.id.properties) {
         if (p.type !== 'ObjectProperty' || p.value.type !== 'Identifier') continue;
         const imported = keyName(p);
