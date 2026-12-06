@@ -1,7 +1,7 @@
 /** The edits the asset editor makes to the asset it shows, and how each one leaves the selection and the open rows. */
 import type { Dispatch, SetStateAction } from 'react';
 import {
-  aliasNodes, assetOf, type AssetSet, copyNodes, editAsset, joinPath, type LinkRule, moveInAsset, NO_MOVES,
+  aliasNodes, assetOf, type AssetSet, copyNodes, editAsset, freeBundleKey, isBundleAt, joinPath, type LinkRule, moveInAsset, NO_MOVES,
   parentPath, rebasePaths, removeInAsset, renameInAsset, type SchemaRoot, type SchemaTarget,
 } from '@weasel-js/prefs/edit';
 import { setDefaults, type DefaultEdit } from './defaults';
@@ -94,11 +94,14 @@ export function createAssetEdits(
     write(next);
     select(heir === null ? [] : [heir]);
   };
-  const rename = (path: string, key: string) => {
+  const rename = (path: string, typed: string) => {
     const ws = current().assetSet;
-    const next = renameInAsset(ws, assetId, path, key);
+    const next = renameInAsset(ws, assetId, path, typed);
     if (next === ws) return;
     write(next, coalesce(attrKeyOf(current().paths)));
+    // A bundle takes the key its id is free under, which may be the typed one numbered.
+    const asset = assetOf(ws, assetId);
+    const key = asset?.kind === 'bundles' && isBundleAt(asset.root, path) ? freeBundleKey(asset.root, typed, path) : typed;
     const to = joinPath(parentPath(path), key);
     setExpanded((e) => rebasePaths(e, [[path, to]]));
     selection.rebase([[path, to]]);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { describePresets, type PresetDescription } from '@weasel-js/core';
 import * as corePresets from '@weasel-js/core/presets';
 import { FEATURE_PRESETS } from '@weasel-js/editing';
-import { aliasNodes, BUNDLE_LINKS, bundleLoads, bundleProblems, bundleTree, copyNodes, removeNodes, renameKey } from '@weasel-js/prefs/edit';
+import { addNode, aliasNodes, BUNDLE_LINKS, bundleLoads, bundleProblems, bundleTree, copyNodes, removeNodes, renameKey } from '@weasel-js/prefs/edit';
 
 const d = (id: string, more: Partial<PresetDescription> = {}): PresetDescription =>
   ({ id, label: id, package: 'pkg', atom: false, actions: [], tools: [], includes: [], ...more });
@@ -37,6 +37,14 @@ describe('bundleProblems', () => {
     const problems = bundleProblems(looped);
     expect(problems.get('pkg/draw')).toEqual({ cycle: true });
     expect(problems.get('pkg/draw/at')).toEqual({ cycle: true });
+  });
+
+  it('marks two bundles in different packages that hold one id', () => {
+    const tree = addNode(bundleTree([d('a', { package: 'p' }), d('b', { package: 'q' })]), 'q', 'a', { name: 'New bundle', description: '', children: {} });
+    const problems = bundleProblems(tree);
+    expect(problems.get('p/a')?.sameId).toBe('A bundle in q has the id a too');
+    expect(problems.get('q/a')?.sameId).toBe('A bundle in p has the id a too');
+    expect(problems.get('q/b')).toBeUndefined();
   });
 
   it('marks an id two bundles name where one bundle loads both, and not where none does', () => {

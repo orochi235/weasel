@@ -9,6 +9,8 @@ export interface BundleProblem {
   cycle?: boolean;
   /** It names something another bundle loaded with it names too: the sentence that says which. */
   twice?: string;
+  /** It is a bundle whose id another bundle holds too, which the presets cannot load: the sentence that says where. */
+  sameId?: string;
 }
 
 /** A bundle or an atom, as what it names directly and what it includes. */
@@ -80,8 +82,8 @@ function leavesIn(root: SchemaRoot): Array<{ path: string; bundle: string | unde
 }
 
 /**
- * The rows of a bundle tree to mark, by tree path: a bundle that reaches itself through what it includes, and each
- * link or atom that does it; and a leaf naming what another bundle or atom names, where some bundle loads both.
+ * The rows of a bundle tree to mark, by tree path: a bundle whose id another holds; a bundle that reaches itself
+ * through what it includes, and each link or atom that does it; and a leaf naming what another bundle or atom names, where some bundle loads both.
  */
 export function bundleProblems(root: SchemaRoot): Map<string, BundleProblem> {
   const holders = holdersOf(root);
@@ -89,7 +91,12 @@ export function bundleProblems(root: SchemaRoot): Map<string, BundleProblem> {
   const mark = (path: string, problem: BundleProblem) => out.set(path, { ...out.get(path), ...problem });
   const reached = new Map([...holders.keys()].map((id) => [id, reach(holders, id)]));
   const looped = (id: string): boolean => holders.get(id)!.includes.some((inner) => reached.get(inner)?.includes(id));
-  for (const bundle of readBundles(root)) if (looped(bundle.id)) mark(bundle.path, { cycle: true });
+  const bundles = readBundles(root);
+  for (const bundle of bundles) if (looped(bundle.id)) mark(bundle.path, { cycle: true });
+  for (const bundle of bundles) {
+    const others = bundles.filter((b) => b !== bundle && b.id === bundle.id).map((b) => b.package);
+    if (others.length > 0) mark(bundle.path, { sameId: `A bundle in ${[...new Set(others)].join(' and ')} has the id ${bundle.id} too` });
+  }
   const leaves = leavesIn(root);
   for (const leaf of leaves) {
     if ((leaf.member.kind !== 'bundle' && leaf.member.kind !== 'atom') || leaf.bundle === undefined) continue;
@@ -97,7 +104,7 @@ export function bundleProblems(root: SchemaRoot): Map<string, BundleProblem> {
   }
   // For each thing named twice, each holder that names it alongside another, with the first sentence saying so.
   const said = new Map<string, Map<string, string>>();
-  for (const bundle of readBundles(root)) {
+  for (const bundle of bundles) {
     const loaded = reached.get(bundle.id)!;
     const owners = new Map<string, string[]>();
     // An atom, like a bundle, is loaded once however many bundles include it: only an action or a tool is named twice.

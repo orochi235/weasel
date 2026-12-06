@@ -3,6 +3,7 @@ import type { PresetDescription } from '@weasel-js/prefs-schema';
 import { assetOf, bundlesAsset, type AssetSet } from './assetSet';
 import { editAsset, moveInAsset, NO_MOVES, renameInAsset } from './assetSetEdit';
 import { bundleChanges } from './bundleExport';
+import { freeBundleKey } from './bundleEdit';
 import { bundleParts, readBundles } from './bundleTree';
 import { addNode, nodeAt } from './schemaEdit';
 
@@ -26,6 +27,20 @@ describe('renameInAsset on a Bundles asset', () => {
     const back = renameInAsset(away, 'bundles', 'pkg/pick', 'toolsSelect');
     expect(readBundles(rootOf(away)).map((b) => b.id)).toEqual(['pick']);
     expect(readBundles(rootOf(back)).map((b) => b.id)).toEqual(['tools:select']);
+  });
+});
+
+describe('bundle ids across packages', () => {
+  const start = setOf([d('edit', { package: 'p' }), d('other', { package: 'q' })]);
+
+  it('numbers a key typed for a bundle where another package\'s bundle holds its id', () => {
+    const renamed = renameInAsset(start, 'bundles', 'q/other', 'edit');
+    expect(readBundles(rootOf(renamed)).map((b) => b.id)).toEqual(['edit', 'edit2']);
+  });
+
+  it('offers a new bundle a key whose id no package holds', () => {
+    expect(freeBundleKey(rootOf(start), 'edit')).toBe('edit2');
+    expect(freeBundleKey(rootOf(start), 'fresh')).toBe('fresh');
   });
 });
 
