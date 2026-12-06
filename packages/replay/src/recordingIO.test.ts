@@ -54,6 +54,18 @@ describe('recordingIO', () => {
     expect(await read(kept)).toEqual(kept);
   });
 
+  it('deserializeRecording refuses an event whose fields replay would misread, saying which', async () => {
+    const read = (event: unknown) =>
+      deserializeRecording(new Blob([JSON.stringify({ ...sample, events: [sample.events[0], event] })], { type: 'application/json' }));
+    const down = { type: 'pointerdown', t: 0, clientX: 1, clientY: 2, target: 'canvas' };
+    await expect(read({ ...down, clientX: null, clientY: null })).rejects.toThrow('its event 2 has no position');
+    await expect(read({ ...down, buttons: '1' })).rejects.toThrow('its event 2 has a buttons that is not a number');
+    await expect(read({ ...down, pointerType: 3 })).rejects.toThrow('its event 2 has a pointerType that is not text');
+    await expect(read({ ...down, target: undefined })).rejects.toThrow('its event 2 has no target');
+    await expect(read({ type: 'keyup', t: 0, target: 'document' })).rejects.toThrow('its event 2 has no key');
+    expect((await read({ type: 'keyup', t: 0, key: 'a', target: 'document' })).events).toHaveLength(2);
+  });
+
   it('deserializeRecording reads a viewport saved as w/h', async () => {
     const old = { ...sample, viewport: { w: 1200, h: 800 } };
     const back = await deserializeRecording(new Blob([JSON.stringify(old)], { type: 'application/json' }));

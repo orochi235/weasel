@@ -14,10 +14,27 @@ const EVENT_TYPES: ReadonlySet<unknown> = new Set<RecordedEvent['type']>([
   'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'keydown', 'keyup',
 ]);
 
-/** Whether `e` is an event replay can dispatch: an object naming one of the recorded types. */
-const isRecordedEvent = (e: unknown): boolean =>
-  typeof e === 'object' && e !== null && EVENT_TYPES.has((e as { type?: unknown }).type)
-  && Number.isFinite((e as { t?: unknown }).t);
+const TARGETS: ReadonlySet<unknown> = new Set<RecordedEvent['target']>(['canvas', 'document', 'other']);
+const NUMBER_FIELDS = [
+  'button', 'buttons', 'deltaX', 'deltaY', 'deltaMode', 'm', 'pointerId', 'pressure', 'tiltX', 'tiltY', 'twist',
+] as const satisfies readonly (keyof RecordedEvent)[];
+const STRING_FIELDS = ['key', 'code', 'pointerType'] as const satisfies readonly (keyof RecordedEvent)[];
+
+/** What keeps `e` from being an event replay can dispatch as recorded, or null for nothing. */
+function eventFault(e: unknown): string | null {
+  if (!isObject(e)) return 'is not an object';
+  const ev = e as Partial<Record<keyof RecordedEvent, unknown>>;
+  if (!EVENT_TYPES.has(ev.type)) return 'is not a pointer, wheel or key event';
+  if (!Number.isFinite(ev.t)) return 'has no time';
+  if (!TARGETS.has(ev.target)) return 'has no target';
+  const located = ev.type !== 'keydown' && ev.type !== 'keyup';
+  if (located && !(Number.isFinite(ev.clientX) && Number.isFinite(ev.clientY))) return 'has no position';
+  if (!located && typeof ev.key !== 'string') return 'has no key';
+  const number = NUMBER_FIELDS.find((k) => ev[k] !== undefined && !Number.isFinite(ev[k]));
+  if (number) return `has a ${number} that is not a number`;
+  const string = STRING_FIELDS.find((k) => ev[k] !== undefined && typeof ev[k] !== 'string');
+  return string ? `has a ${string} that is not text` : null;
+}
 
 const isObject = (v: unknown): boolean => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -127,8 +144,10 @@ function asRecording(text: string): Recording {
   const rec = json as Partial<Record<keyof Recording, unknown>>;
   if (rec.version !== 1) throw missing('version 1 marker');
   if (!Array.isArray(rec.events)) throw missing('events list');
-  const bad = rec.events.findIndex((e) => !isRecordedEvent(e));
-  if (bad >= 0) throw new Error(`This file is not a input recording: its event ${bad + 1} is not a pointer, wheel or key event.`);
+  for (const [i, e] of rec.events.entries()) {
+    const fault = eventFault(e);
+    if (fault !== null) throw new Error(`This file is not a input recording: its event ${i + 1} ${fault}.`);
+  }
   if (rec.scene === undefined || !isSceneSnapshot(rec.scene)) throw missing('scene a replay can restore');
   return { ...(json as Recording), viewport: viewportOf(rec.viewport) };
 }
