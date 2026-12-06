@@ -1,6 +1,7 @@
 import { mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { Logger } from 'vite';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createStoryIndex } from './storyIndex.ts';
 
@@ -15,14 +16,38 @@ describe('createStoryIndex', () => {
     dir = realpathSync(mkdtempSync(join(tmpdir(), 'forge-story-index-')));
     for (const [name, code] of Object.entries(files)) writeFileSync(join(dir, name), code);
     const errors: unknown[] = [];
+    const warnings: string[] = [];
+    const logger = { warn: (message: string) => warnings.push(message) } as unknown as Logger;
     const index = createStoryIndex({
       stories: ['*.stories.tsx'],
       root: () => dir,
-      logger: () => undefined,
+      logger: () => logger,
       logError: (err) => errors.push(err),
     });
-    return { index, errors };
+    return { index, errors, warnings };
   };
+
+  it('warns once per change of a story file whose stories export * re-exports', async () => {
+    const code = `export default { title: 'ui/A' };\nexport * from './examples';\n`;
+    const { index, warnings } = indexIn({ 'a.stories.tsx': code, 'b.stories.tsx': story('ui/B', 'Plain') });
+    index.index();
+    await index.settleAll(resolveImport);
+    expect(warnings).toEqual(['[forge] a.stories.tsx: stories re-exported by export * are not listed; export them by name']);
+    const file = join(dir, 'a.stories.tsx');
+    await index.update(file, 'change', resolveImport);
+    expect(warnings).toHaveLength(1);
+    writeFileSync(file, `${code}export const Own = {};\n`);
+    await index.update(file, 'change', resolveImport);
+    expect(warnings).toHaveLength(2);
+  });
+
+  it('warns of a story file whose meta is re-exported from another module', () => {
+    const { index, warnings } = indexIn({ 'a.stories.tsx': `export { default } from './settings';\nexport const Primary = {};\n` });
+    index.index();
+    expect(warnings).toEqual([
+      '[forge] a.stories.tsx: its meta is re-exported, so its title, includeStories and excludeStories are not read; declare the meta in this file',
+    ]);
+  });
 
   it('indexes a story file added while it failed to parse once an edit fixes it', async () => {
     const { index, errors } = indexIn({ 'a.stories.tsx': story('ui/A', 'First') });

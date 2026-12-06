@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { IndexEntry } from '../story/types.ts';
 import { autoTitle } from './autoTitle.ts';
 import type { ResolveImport } from './componentGraph.ts';
-import { foreignCallees, indexFile } from './indexFile.ts';
+import { foreignCallees, indexFile, type UnreadExport } from './indexFile.ts';
 import { foreignFrom } from './nativeExports.ts';
 import { createWrapperResolver, type WrapperResolution } from './wrappers.ts';
 
@@ -22,9 +22,10 @@ export function indexStory(
   file: string,
   source: StorySource,
   resolved?: Pick<WrapperResolution, 'wrappers' | 'foreign'>,
+  unread?: (what: UnreadExport) => void,
 ): IndexEntry[] {
   const foreign = resolved ? foreignFrom(resolved.foreign) : undefined;
-  return indexFile(code, file, autoTitle(file, source.root, source.stories), resolved?.wrappers, foreign);
+  return indexFile(code, file, autoTitle(file, source.root, source.stories), resolved?.wrappers, foreign, unread);
 }
 
 /**
@@ -39,6 +40,6 @@ export async function indexStoryResolved(
   resolve: ResolveImport,
   decide = createWrapperResolver((path) => readFileSync(path, 'utf8')),
 ): Promise<{ entries: IndexEntry[]; resolution: WrapperResolution }> {
-  const resolution = await decide(file, foreignCallees(code, file), resolve);
+  const resolution = await decide(file, foreignCallees(code, file), resolve, code);
   return { entries: indexStory(code, file, source, resolution), resolution };
 }

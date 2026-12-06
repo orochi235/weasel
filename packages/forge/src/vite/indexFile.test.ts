@@ -47,6 +47,11 @@ export const S = {};
     expect(indexFile(code, FILE, 'ui/Auto').map((e) => e.componentName)).toEqual(['Tabs.Panel']);
   });
 
+  it('names a component written through a cast', () => {
+    const code = `import { TextInput } from './TextInput';\nexport default { title: 'Inputs/Text Field', component: (TextInput as Props)! };\nexport const A = {};\n`;
+    expect(indexFile(code, FILE, 'ui/Auto').map((e) => e.componentName)).toEqual(['TextInput']);
+  });
+
   it('reads a file importing forge as a namespace as native', () => {
     const code = `
 import * as forge from '@weasel-js/forge';
@@ -93,6 +98,7 @@ export { Other, table } from './other';
       value: (name: string) => ({ Shared: true, LIMIT: false })[name],
       call: (name: string) => ({ sized: true, rowsOf: false })[name],
       reexport: (name: string) => ({ Other: true, table: false })[name],
+      spec: () => undefined,
     };
     expect(indexFile(code, FILE, 'ui/Auto', new Map(), foreign).map((e) => e.exportName)).toEqual(['Shared', 'Unknown', 'Small', 'Other']);
   });
@@ -109,7 +115,7 @@ export const settings = (() => 4)();
 export { Taken };
 `;
     expect(indexFile(code, FILE, 'ui/Auto').map((e) => e.exportName)).toEqual(['Made', 'Curried', 'Inline', 'Taken']);
-    const foreign = { value: () => undefined, call: () => undefined, reexport: () => undefined };
+    const foreign = { value: () => undefined, call: () => undefined, reexport: () => undefined, spec: () => undefined };
     expect(indexFile(code, FILE, 'ui/Auto', new Map(), foreign).map((e) => e.exportName)).toEqual(['Made', 'Curried', 'Inline', 'Taken']);
   });
 
@@ -236,7 +242,7 @@ export const Named = named('x');
 export const data = table();
 export const Basic = story({ render: () => null });
 `;
-    const foreign = { value: () => undefined, call: (name: string) => (name === 'makeRows' ? false : undefined), reexport: () => undefined };
+    const foreign = { value: () => undefined, call: (name: string) => (name === 'makeRows' ? false : undefined), reexport: () => undefined, spec: () => undefined };
     expect(indexFile(code, FILE, 'ui/Auto', new Map(), foreign).map((e) => [e.id, e.name])).toEqual([
       ['ui-slider--small', 'Small'],
       ['ui-slider--named', 'Named'],

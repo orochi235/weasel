@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { indexFile } from './indexFile';
+
+const FILE = '/repo/packages/ui/src/Slider.stories.tsx';
+const index = (code: string) => indexFile(code, FILE, 'ui/Auto');
+
+describe('indexFile, reading what a story file exports', () => {
+  it('reads a CSF2 annotation assigned under a string key', () => {
+    const code = `export default { title: 'ui/A' };
+export const Primary = () => null;
+Primary['storyName'] = 'Compact';
+Primary[\`parameters\`] = { forge: { isolate: 'separate document' } };
+`;
+    expect(index(code).map((e) => [e.name, e.isolate])).toEqual([['Compact', 'separate document']]);
+  });
+
+  it('leaves out a CSF export the loader skips for being a primitive', () => {
+    const code = `export default { title: 'ui/A' };
+const LIMIT = 3;
+export const DefaultCount = 3;
+export const Label = \`count\`;
+export const Limit = LIMIT;
+export const Negative = -1;
+export const Nothing = undefined;
+export const Empty = null;
+export const Primary = {};
+export const Fn = () => null;
+`;
+    expect(index(code).map((e) => e.exportName)).toEqual(['Primary', 'Fn']);
+  });
+
+  it("lets a CSF story clear its meta's isolation by replacing parameters.forge, as the loader's merge does", () => {
+    const code = `export default { title: 'ui/A', parameters: { forge: { isolate: 'sandbox' } } };
+export const Cleared = { parameters: { forge: null } };
+export const NoReason = { parameters: { forge: { isolate: null } } };
+export const Kept = { parameters: { forge: undefined } };
+export const Merged = { parameters: { forge: { timeline: true } } };
+export const Unread = { parameters: null };
+`;
+    expect(index(code).map((e) => [e.exportName, e.isolate])).toEqual([
+      ['Cleared', undefined],
+      ['NoReason', undefined],
+      ['Kept', 'sandbox'],
+      ['Merged', 'sandbox'],
+      ['Unread', 'sandbox'],
+    ]);
+  });
+
+  it("reads a native story's isolate: null as not set, as the loader falls back to the meta's", () => {
+    const code = `import { meta, story } from '@weasel-js/forge';
+export default meta({ title: 'ui/A', isolate: 'whole file' });
+export const A = story({ isolate: null, render: () => null });
+`;
+    expect(index(code).map((e) => e.isolate)).toEqual(['whole file']);
+  });
+
+  it('lists each story a declaration destructures, as the loader sees each named export', () => {
+    const code = `import { meta, story } from '@weasel-js/forge';
+export default meta({ title: 'ui/A' });
+const variants = { Primary: story({ render: () => null }), Count: 3 };
+export const { Primary, Count } = variants;
+export const [First] = [story({ render: () => null })];
+`;
+    expect(index(code).map((e) => e.exportName)).toEqual(['Primary', 'First']);
+    const csf = `export default { title: 'ui/B' };\nconst variants = { Primary: { args: {} } };\nexport const { Primary } = variants;\n`;
+    expect(index(csf).map((e) => e.exportName)).toEqual(['Primary']);
+  });
+
+  it('reads a reassigned native export as the binding it is, not by the value it was declared with', () => {
+    const code = `import { meta, story } from '@weasel-js/forge';
+export default meta({ title: 'ui/A' });
+export let Primary = null;
+Primary = story({ render: () => null });
+export const Gone = null;
+`;
+    expect(index(code).map((e) => e.exportName)).toEqual(['Primary']);
+  });
+});

@@ -35,6 +35,19 @@ export function dottedName(node: t.Node): string | undefined {
   return object === undefined ? undefined : `${object}.${node.property.name}`;
 }
 
+/** `node` with its casts, non-null assertions and parentheses taken off. */
+export function uncast(node: t.Node | undefined): t.Node | undefined {
+  let at = node;
+  while (
+    at?.type === 'TSSatisfiesExpression' ||
+    at?.type === 'TSAsExpression' ||
+    at?.type === 'TSTypeAssertion' ||
+    at?.type === 'TSNonNullExpression' ||
+    at?.type === 'ParenthesizedExpression'
+  ) at = at.expression;
+  return at;
+}
+
 /** The name `node` calls, as `calleeName` writes it, through casts and top-level `const`s. */
 export function calleeOf(node: t.Node | undefined, bindings: Bindings, depth = 0): string | undefined {
   if (!node || depth > 16) return undefined;
@@ -95,6 +108,25 @@ export function isLiteralValue(node: t.Node | undefined, bindings: Bindings, dep
     default:
       return LITERALS.has(node.type);
   }
+}
+
+const PRIMITIVES: ReadonlySet<string> = new Set([
+  'StringLiteral',
+  'NumericLiteral',
+  'BooleanLiteral',
+  'NullLiteral',
+  'BigIntLiteral',
+  'TemplateLiteral',
+  'UnaryExpression',
+  'BinaryExpression',
+  'UpdateExpression',
+]);
+
+/** Whether `node` is a primitive, written out or made by an operator, through casts and top-level `const`s. */
+export function isPrimitiveValue(node: t.Node | undefined, bindings: Bindings): boolean {
+  if (isUndefined(node, bindings)) return true;
+  const value = valueOf(node, bindings);
+  return value !== undefined && PRIMITIVES.has(value.type);
 }
 
 /** The value of a plain string literal or an expression-free template literal. */

@@ -15,7 +15,7 @@ export interface WrapperResolution {
   unresolved: boolean;
 }
 
-export const NO_FOREIGN: ForeignStories = { values: {}, calls: {}, reexports: {} };
+export const NO_FOREIGN: ForeignStories = { values: {}, calls: {}, reexports: {}, specs: {} };
 
 /** Whether two resolutions index a file the same way. */
 export function sameResolution(a: WrapperResolution | undefined, b: WrapperResolution): boolean {
@@ -28,13 +28,14 @@ export function sameResolution(a: WrapperResolution | undefined, b: WrapperResol
  * re-export to the function it names and comparing that with the one `@weasel-js/forge` exports; then, for a file
  * whose meta is forge's, what the other imports its exports rest on are. Unlike the component graph this follows
  * into `node_modules`, where a consumer's copy of forge lives. Each file is parsed once per resolver, so a fresh one
- * sees fresh source.
+ * sees fresh source. `code`, where given, is the story file's source as the caller indexes it, read in place of `read`'s.
  */
 export function createWrapperResolver(read: (file: string) => string) {
   const tracer = createTracer(read);
 
-  return async (file: string, callees: readonly ForeignCallee[], resolve: ResolveImport): Promise<WrapperResolution> => {
-    const trace = tracer(resolve);
+  return async (file: string, callees: readonly ForeignCallee[], resolve: ResolveImport, code?: string): Promise<WrapperResolution> => {
+    const trace = tracer(resolve, code === undefined ? undefined : { file, code });
+    const readFile = code === undefined ? read : (path: string) => (path === file ? code : read(path));
     const wrappers = new Map<string, 'meta' | 'story'>();
     const direct = [...(trace.info(file)?.imports.values() ?? [])].some((imp) => imp.spec === '@weasel-js/forge');
     if (callees.length === 0 && !direct) return { wrappers, foreign: NO_FOREIGN, reads: trace.reads, unresolved: false };
@@ -52,7 +53,7 @@ export function createWrapperResolver(read: (file: string) => string) {
         if (kind) wrappers.set(callee.local, kind);
       }
     }
-    const foreign = forge ? await foreignStories(file, wrappers, own, trace, read) : NO_FOREIGN;
+    const foreign = forge ? await foreignStories(file, wrappers, own, trace, readFile) : NO_FOREIGN;
     return { wrappers, foreign, reads: trace.reads, unresolved: trace.unresolved };
   };
 }

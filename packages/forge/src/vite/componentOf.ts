@@ -1,5 +1,5 @@
 import type ts from 'typescript';
-import { defaultExportOf, dottedName, objectOf, parseFile, prop } from './ast.ts';
+import { defaultExportOf, dottedName, objectOf, parseFile, prop, uncast } from './ast.ts';
 import { foreignCalleesOf, scan } from './indexFile.ts';
 
 /** The local name standing in for a component a meta does not name: its title's last segment, spaces dropped. */
@@ -63,10 +63,16 @@ function found(checker: ts.TypeChecker, source: ts.SourceFile, symbol: ts.Symbol
   // The value's own type: a meta typed `Meta` alone would otherwise give a props type of `any`.
   const type = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(symbol, source));
   const declaration = symbol.getDeclarations()?.[0];
+  const called = (signatures: readonly ts.Signature[]): FoundComponent => {
+    const param = signatures.find((call) => call.getParameters().length > 0)?.getParameters()[0];
+    return { props: param ? checker.getTypeOfSymbolAtLocation(param, source) : null, declaration };
+  };
+  // A union's own signature takes what every member accepts, the intersection of their props.
+  const whole = type.isUnion() ? type.getCallSignatures() : [];
+  if (whole.length > 0) return called(whole);
   for (const part of type.isUnion() ? type.types : [type]) {
-    const [call] = part.getCallSignatures();
-    const [param] = call?.getParameters() ?? [];
-    if (call) return { props: param ? checker.getTypeOfSymbolAtLocation(param, source) : null, declaration };
+    const calls = part.getCallSignatures();
+    if (calls.length > 0) return called(calls);
     const instance = part.getConstructSignatures()[0]?.getReturnType();
     const held = instance?.getProperty('props');
     if (held) return { props: checker.getTypeOfSymbolAtLocation(held, source), declaration };
@@ -94,7 +100,7 @@ function assigned(tsm: typeof ts, checker: ts.TypeChecker, source: ts.SourceFile
     if (kind) extra.set(callee.local, kind);
   }
   const { bindings, wrappers } = scan(program, extra);
-  const node = prop(objectOf(defaultExportOf(program, bindings), bindings, wrappers), 'component', bindings, wrappers);
+  const node = uncast(prop(objectOf(defaultExportOf(program, bindings), bindings, wrappers), 'component', bindings, wrappers));
   if (!node || dottedName(node) === undefined || node.start == null || node.end == null) return undefined;
   const at = nodeAt(tsm, source, node.start, node.end);
   const symbol = !at
@@ -138,16 +144,19 @@ function calleeKind(
     const module = resolved(tsm, checker, symbol);
     symbol = module.flags & tsm.SymbolFlags.Module ? checker.tryGetMemberInModuleExports(member, module) : undefined;
   }
-  if (!symbol) return undefined;
-  const kind = own.get(resolved(tsm, checker, symbol));
-  if (kind) return kind;
   const fromForge = (declaration: ts.Node): boolean => {
     let node: ts.Node | undefined = declaration;
     while (node && !tsm.isImportDeclaration(node) && !tsm.isExportDeclaration(node)) node = node.parent;
     const specifier = node && (node as ts.ImportDeclaration | ts.ExportDeclaration).moduleSpecifier;
     return !!specifier && tsm.isStringLiteral(specifier) && specifier.text === FORGE;
   };
-  for (let depth = 0; symbol && symbol.flags & tsm.SymbolFlags.Alias && depth < 16; depth++) {
+  for (let depth = 0; symbol && depth < 16; depth++) {
+    const kind = own.get(resolved(tsm, checker, symbol));
+    if (kind) return kind;
+    if (!(symbol.flags & tsm.SymbolFlags.Alias)) {
+      symbol = constAliasOf(tsm, checker, resolved(tsm, checker, symbol));
+      continue;
+    }
     const declaration = symbol.getDeclarations()?.[0];
     if (declaration && (tsm.isImportSpecifier(declaration) || tsm.isExportSpecifier(declaration)) && fromForge(declaration)) {
       const name = (declaration.propertyName ?? declaration.name).text;
@@ -156,6 +165,18 @@ function calleeKind(
     symbol = checker.getImmediateAliasedSymbol(symbol);
   }
   return undefined;
+}
+
+/** The symbol a `const x = y` names as `y`, through casts, as the story index's tracer follows it; else undefined. */
+function constAliasOf(tsm: typeof ts, checker: ts.TypeChecker, symbol: ts.Symbol): ts.Symbol | undefined {
+  const declaration = symbol.valueDeclaration;
+  if (!declaration || !tsm.isVariableDeclaration(declaration) || !declaration.initializer) return undefined;
+  if (!(tsm.getCombinedNodeFlags(declaration) & tsm.NodeFlags.Const)) return undefined;
+  let init: ts.Expression = declaration.initializer;
+  while (tsm.isParenthesizedExpression(init) || tsm.isAsExpression(init) || tsm.isSatisfiesExpression(init) || tsm.isNonNullExpression(init) || tsm.isTypeAssertionExpression(init)) {
+    init = init.expression;
+  }
+  return tsm.isIdentifier(init) ? checker.getSymbolAtLocation(init) : undefined;
 }
 
 /** The identifier an import in `source` binds `name` to. */

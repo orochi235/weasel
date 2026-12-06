@@ -1,5 +1,4 @@
 import type * as t from '@babel/types';
-import type { StoryViewport } from '../protocol/messages.ts';
 import { storyId, storyNameFromExport } from '../story/ids.ts';
 import type { IndexEntry } from '../story/types.ts';
 import { messageOf } from '../messageOf.ts';
@@ -11,22 +10,32 @@ import {
   docOf,
   exportedName,
   isDefaultExport,
-  isUndefined,
+  isPrimitiveValue,
   objectOf,
   parseFile,
   prop,
+  stringLiteral,
   stringOf,
   stringsOf,
   valueOf,
+  uncast,
   type Wrappers,
 } from './ast.ts';
-import { bindingsOf } from './topLevel.ts';
-import { type Foreign, mayBeStory } from './nativeExports.ts';
+import { bindingsOf, patternNames } from './topLevel.ts';
+import { combineTags, isolateOf, storyFilter, tagsOf, viewportOf } from './storySpec.ts';
+import { type Foreign, type ForeignSpec, mayBeStory } from './nativeExports.ts';
+
+/**
+ * What a story file exports that the index cannot read: `meta`, a default re-exported from another module, whose
+ * title and story filters are not read; `star`, stories an `export *` re-exports, which are not listed.
+ */
+export type UnreadExport = 'meta' | 'star';
 
 /**
  * The stories `code` declares, in source order, without running it. `file` is absolute; `autoTitle` titles a meta
  * that names none. `wrappers` adds locals known to be forge's `meta` or `story` though imported from elsewhere, and
- * `foreign` says what a native file's other imports are, where something followed them.
+ * `foreign` says what a native file's other imports are, where something followed them. `unread` hears of each
+ * export of a story file the index cannot read.
  */
 export function indexFile(
   code: string,
@@ -34,9 +43,10 @@ export function indexFile(
   autoTitle: string,
   wrappers: Wrappers = new Map(),
   foreign?: Foreign,
+  unread?: (what: UnreadExport) => void,
 ): IndexEntry[] {
   try {
-    return indexProgram(parseFile(code, file), file, autoTitle, wrappers, foreign);
+    return indexProgram(parseFile(code, file), file, autoTitle, wrappers, foreign, unread);
   } catch (err) {
     throw new Error(`${file}: ${messageOf(err)}`, { cause: err });
   }
@@ -114,7 +124,14 @@ export function scan(program: t.Program, extra: Wrappers): { bindings: Bindings;
   return { bindings: bindingsOf(program), wrappers, imports };
 }
 
-export function indexProgram(program: t.Program, file: string, autoTitle: string, extra: Wrappers, foreign?: Foreign): IndexEntry[] {
+export function indexProgram(
+  program: t.Program,
+  file: string,
+  autoTitle: string,
+  extra: Wrappers,
+  foreign?: Foreign,
+  unread?: (what: UnreadExport) => void,
+): IndexEntry[] {
   const { bindings, wrappers, imports } = scan(program, extra);
 
   const metaNode = defaultExportOf(program, bindings);
@@ -128,7 +145,7 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
     const decl = stmt.declaration;
     if (decl?.type === 'VariableDeclaration') {
       for (const d of decl.declarations) {
-        if (d.id.type === 'Identifier') exported.push({ name: d.id.name, local: d.id.name, node: d.init ?? undefined, doc: docOf(d) ?? doc });
+        for (const name of patternNames(d.id)) exported.push({ name, local: name, node: declaredValue(d, name, bindings, wrappers), doc: docOf(d) ?? doc });
       }
     } else if (decl?.type === 'FunctionDeclaration' && decl.id) {
       exported.push({ name: decl.id.name, local: decl.id.name, node: decl, doc });
@@ -145,6 +162,8 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
     }
   }
   if (!metaNode && !program.body.some(isDefaultExport)) return [];
+  if (!metaNode && program.body.some(reexportsDefault)) unread?.('meta');
+  if (program.body.some((stmt) => stmt.type === 'ExportAllDeclaration' && stmt.exportKind !== 'type')) unread?.('star');
   const assigned = assignedProps(program);
 
   const meta = objectOf(metaNode, bindings, wrappers);
@@ -152,20 +171,25 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
   const metaId = stringOf(prop(meta, 'id', bindings, wrappers), bindings) || undefined;
   const include = storyFilter(meta, 'includeStories', bindings, wrappers);
   const exclude = storyFilter(meta, 'excludeStories', bindings, wrappers);
-  const componentNode = prop(meta, 'component', bindings, wrappers);
+  const componentNode = uncast(prop(meta, 'component', bindings, wrappers));
   const componentName = componentNode && dottedName(componentNode);
-  const metaIsolate = isolateOf(meta, bindings, wrappers, 'default');
+  const metaIsolate = isolateOf(meta, bindings, wrappers, 'default') ?? undefined;
   const metaTags = tagsOf(meta, bindings, wrappers);
   const native = wrappers.has(calleeOf(metaNode, bindings) ?? '');
 
   return inNamedExportsOrder(exported, bindings)
     .filter(({ name }) => (!include || include(name)) && (!exclude || !exclude(name)))
+    // The loader takes only an object or a function from a CSF file.
+    .filter((e) => native || !isPrimitiveValue(e.node, bindings))
     .filter((e) => !native || (e.from ? (foreign?.reexport(e.name) ?? true) : mayBeStory(e.node, { bindings, wrappers, imports, foreign })))
     .map(({ name, local, node, doc, from }) => {
       const spec = withAssigned(objectOf(node, bindings, wrappers), from ? undefined : assigned.get(local));
-      const isolate = isolateOf(spec, bindings, wrappers, name) ?? metaIsolate;
-      const tags = combineTags(metaTags, tagsOf(spec, bindings, wrappers));
-      const viewport = native ? viewportOf(spec, bindings, wrappers) : undefined;
+      // A story imported or re-exported has its spec where it is declared, which following it read.
+      const borrowed = native && !spec ? foreignSpec(name, node, from, foreign) : undefined;
+      const own = borrowed ? borrowed.isolate : isolateOf(spec, bindings, wrappers, name);
+      const isolate = own === undefined ? metaIsolate : (own ?? undefined);
+      const tags = combineTags(metaTags, borrowed ? borrowed.tags : tagsOf(spec, bindings, wrappers));
+      const viewport = native ? (borrowed ? borrowed.viewport : viewportOf(spec, bindings, wrappers)) : undefined;
       return {
         id: storyId(metaId ?? title, name),
         title,
@@ -185,6 +209,34 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
         ...(tags === undefined ? {} : { tags }),
       };
     });
+}
+
+/** What following an imported or re-exported story found its declaration's spec to set. */
+function foreignSpec(name: string, node: t.Node | undefined, from: boolean | undefined, foreign: Foreign | undefined): ForeignSpec | undefined {
+  if (from) return foreign?.spec(name);
+  const bare = uncast(node);
+  return bare?.type === 'Identifier' ? foreign?.spec(bare.name) : undefined;
+}
+
+/** Whether `stmt` re-exports another module's export as this one's default. */
+const reexportsDefault = (stmt: t.Statement): boolean =>
+  stmt.type === 'ExportNamedDeclaration' &&
+  !!stmt.source &&
+  stmt.exportKind !== 'type' &&
+  stmt.specifiers.some((s) => s.type === 'ExportSpecifier' && s.exportKind !== 'type' && exportedName(s.exported) === 'default');
+
+/**
+ * What the top-level declarator `d` binds `name` to, as the bindings read it: the declarator itself for a value
+ * nothing here can read, as a reassigned `let`'s. A name destructured off an object literal reads as its property.
+ */
+function declaredValue(d: t.VariableDeclarator, name: string, bindings: Bindings, wrappers: Wrappers): t.Node | undefined {
+  const bound = bindings.get(name);
+  if (d.id.type !== 'ObjectPattern') return bound;
+  const picked = d.id.properties.find(
+    (p): p is t.ObjectProperty => p.type === 'ObjectProperty' && !p.computed && p.value.type === 'Identifier' && p.value.name === name,
+  );
+  const key = picked?.key.type === 'Identifier' ? picked.key.name : picked?.key.type === 'StringLiteral' ? picked.key.value : undefined;
+  return (key !== undefined && prop(objectOf(d.init ?? undefined, bindings, wrappers), key, bindings, wrappers)) || bound;
 }
 
 /**
@@ -210,9 +262,11 @@ function assignedProps(program: t.Program): Map<string, t.ObjectProperty[]> {
     const e = stmt.type === 'ExpressionStatement' ? stmt.expression : undefined;
     if (e?.type !== 'AssignmentExpression' || e.operator !== '=' || e.left.type !== 'MemberExpression') continue;
     const { object, property, computed } = e.left;
-    if (object.type !== 'Identifier' || computed || property.type !== 'Identifier') continue;
+    const name = computed ? stringLiteral(property) : property.type === 'Identifier' ? property.name : undefined;
+    if (object.type !== 'Identifier' || name === undefined) continue;
     const props = out.get(object.name) ?? [];
-    props.push({ type: 'ObjectProperty', key: property, value: e.right, computed: false, shorthand: false } as t.ObjectProperty);
+    const key: t.Identifier = { type: 'Identifier', name };
+    props.push({ type: 'ObjectProperty', key, value: e.right, computed: false, shorthand: false } as t.ObjectProperty);
     out.set(object.name, props);
   }
   return out;
@@ -222,60 +276,4 @@ function assignedProps(program: t.Program): Map<string, t.ObjectProperty[]> {
 function withAssigned(spec: t.ObjectExpression | null, props: readonly t.ObjectProperty[] | undefined): t.ObjectExpression | null {
   if (!props) return spec;
   return { type: 'ObjectExpression', properties: [...(spec?.properties ?? []), ...props] } as unknown as t.ObjectExpression;
-}
-
-/**
- * The reason `obj` isolates its story: `isolate` on a native meta or story, `parameters.forge.isolate` in CSF.
- * `undefined` there sets none.
- * It must be a string literal, inline or in a top-level `const`, because the shell reads it without importing the module.
- */
-function isolateOf(obj: t.ObjectExpression | null, bindings: Bindings, wrappers: Wrappers, exportName: string): string | undefined {
-  const parameters = objectOf(prop(obj, 'parameters', bindings, wrappers), bindings, wrappers);
-  const forge = objectOf(prop(parameters, 'forge', bindings, wrappers), bindings, wrappers);
-  const value = prop(obj, 'isolate', bindings, wrappers) ?? prop(forge, 'isolate', bindings, wrappers);
-  if (value === undefined || isUndefined(value, bindings)) return undefined;
-  const literal = stringOf(value, bindings);
-  if (literal === undefined) throw new Error(`${exportName}: isolate must be a string literal`);
-  return literal;
-}
-
-/** A native story's `viewport`, when both sides are number literals. */
-function viewportOf(obj: t.ObjectExpression | null, bindings: Bindings, wrappers: Wrappers): StoryViewport | undefined {
-  const value = objectOf(prop(obj, 'viewport', bindings, wrappers), bindings, wrappers);
-  const width = valueOf(prop(value, 'width', bindings, wrappers), bindings);
-  const height = valueOf(prop(value, 'height', bindings, wrappers), bindings);
-  return width?.type === 'NumericLiteral' && height?.type === 'NumericLiteral'
-    ? { width: width.value, height: height.value }
-    : undefined;
-}
-
-/** `obj`'s `tags`: the string literals of an array literal. */
-function tagsOf(obj: t.ObjectExpression | null, bindings: Bindings, wrappers: Wrappers): string[] | undefined {
-  return stringsOf(valueOf(prop(obj, 'tags', bindings, wrappers), bindings), bindings)?.flatMap((tag) => tag ?? []);
-}
-
-/** A story's tags as Storybook combines them: the meta's, then its own, where `!tag` at either level removes `tag`. */
-function combineTags(meta: string[] | undefined, own: string[] | undefined): string[] | undefined {
-  if (meta === undefined && own === undefined) return undefined;
-  const out = new Set<string>();
-  for (const tag of [...(meta ?? []), ...(own ?? [])]) {
-    if (tag.startsWith('!')) out.delete(tag.slice(1));
-    else out.add(tag);
-  }
-  return [...out];
-}
-
-/** `includeStories`/`excludeStories` as a predicate, when written as an array of strings or a regex literal. */
-function storyFilter(obj: t.ObjectExpression | null, key: string, bindings: Bindings, wrappers: Wrappers): ((name: string) => boolean) | null {
-  const value = valueOf(prop(obj, key, bindings, wrappers), bindings);
-  if (value?.type === 'RegExpLiteral') {
-    const re = new RegExp(value.pattern, value.flags.replace(/[gy]/g, ''));
-    return (name) => re.test(name);
-  }
-  const names = stringsOf(value, bindings);
-  if (names?.every((n) => n !== undefined)) {
-    const set = new Set(names);
-    return (name) => set.has(name);
-  }
-  return null;
 }

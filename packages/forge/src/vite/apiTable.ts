@@ -40,7 +40,7 @@ export function apiTable(reading: ApiReading, declaration: ts.Declaration | unde
   const defs = createTypeDefs();
   const define = (symbol: ts.Symbol, text: string) =>
     addTypeDefs(reading, symbol.getDeclarations()?.[0] ?? reading.at, text, defs);
-  for (const { symbol: prop, shared } of props ? propsOf(checker, props) : []) {
+  for (const { symbol: prop, symbols, shared } of props ? propsOf(checker, props) : []) {
     const name = prop.getName();
     if (name === 'ref') ref = refOf(reading, prop, record, define, (symbol) => addTypeDef(reading, symbol, defs));
     if (RESERVED.has(name)) continue;
@@ -55,9 +55,12 @@ export function apiTable(reading: ApiReading, declaration: ts.Declaration | unde
     }
     const entry = propEntry(reading, prop, defaults.get(name));
     if (!shared) entry.required = false;
+    if (symbols.length > 1) entry.type = [...new Set(symbols.map((symbol) => writtenType(reading, symbol)))].join(' | ');
     listed.push(entry);
-    define(prop, entry.type);
-    record(prop);
+    for (const symbol of symbols) {
+      define(symbol, writtenType(reading, symbol));
+      record(symbol);
+    }
   }
   return {
     props: listed,
