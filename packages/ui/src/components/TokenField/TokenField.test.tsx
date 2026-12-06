@@ -210,6 +210,36 @@ describe('TokenField', () => {
     expect(onChange).toHaveBeenLastCalledWith([{ value: 'a', label: 'Apple' }, { value: 'v', label: 'Avocado' }]);
   });
 
+  it('closes an open editor once the field is held or the token locked, and keeps it closed', () => {
+    const onChange = vi.fn();
+    const at = (props: { readOnly?: boolean; disabled?: boolean; locked?: (i: number) => boolean }) => (
+      <TokenField aria-label="Tag" value={['a', 'b']} onChange={onChange} {...props} />
+    );
+    for (const held of [{ readOnly: true }, { disabled: true }, { locked: () => true }]) {
+      const { rerender, unmount } = renderWithIcons(at({}));
+      fireEvent.click(chip('b'));
+      expect(screen.getByRole('dialog', { name: 'Edit b' })).toBeTruthy();
+      rerender(at(held));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      rerender(at({}));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      unmount();
+    }
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('forgets the editor of a token the host removes, so a later token does not open it', () => {
+    const at = (value: string[]) => <TokenField aria-label="Tag" value={value} onChange={() => {}} />;
+    const { rerender } = renderWithIcons(at(['a', 'b']));
+    fireEvent.click(chip('b'));
+    rerender(at(['a']));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    rerender(at(['a', 'c']));
+    // A second render, as any later one would, reads the new chip's ref as the editor's anchor.
+    rerender(at(['a', 'c']));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('stops removing at minItems and adding at maxItems', () => {
     renderWithIcons(<TokenField aria-label="Tag" value={['a', 'b']} onChange={() => {}} minItems={2} maxItems={2} />);
     expect(screen.queryByRole('button', { name: 'Remove a' })).toBeNull();

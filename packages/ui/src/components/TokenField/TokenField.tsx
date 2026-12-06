@@ -79,7 +79,8 @@ export function TokenField<T>({
   const focus = useTokenFocus();
   const movable = reorder && !disabled;
   const removable = !disabled && value.length > minItems;
-  const edit = (at: number): void => { if (!disabled && locked?.(at) !== true) setEditing(at); };
+  const editable = (at: number): boolean => !disabled && at < value.length && locked?.(at) !== true;
+  const edit = (at: number): void => { if (editable(at)) setEditing(at); };
   const { drag, ref } = useTokenDrag(value, (next, at) => { onChange(next); focus.request(at); }, edit);
   const { draft, full, commit, type, composition } = useTokenDraft({ value, onChange, create, maxItems, focusChip: focus.request });
 
@@ -88,7 +89,7 @@ export function TokenField<T>({
     onChange(value.filter((_, i) => i !== at));
     focus.request(value.length === 1 ? 'input' : Math.max(0, at - 1));
   };
-  const set = (at: number, next: T): void => onChange(value.map((v, i) => (i === at ? next : v)));
+  const set = (at: number, next: T): void => { if (editable(at)) onChange(value.map((v, i) => (i === at ? next : v))); };
 
   const onInputKey = (e: KeyboardEvent<HTMLInputElement>): void => {
     if (imeKey(e.nativeEvent)) return;
@@ -111,7 +112,9 @@ export function TokenField<T>({
     else focus.request(at + act.by >= value.length ? 'input' : Math.max(0, at + act.by));
   };
 
-  const open = editing !== null && editing < value.length ? editing : null;
+  // The current hold, lock, and list govern an open editor: one they no longer allow closes and stays closed.
+  const open = editing !== null && editable(editing) ? editing : null;
+  if (editing !== null && open === null) setEditing(null);
   return (
     <div
       ref={ref}
