@@ -20,12 +20,24 @@ function matchingClose(tokens: readonly string[], open: number): number {
 
 /**
  * Indent the compact XML `serializeSvg` writes, one element per line. An
- * element whose content is, or begins with, character data is written whole,
- * and so is `<text>`: whitespace added inside either would be read as content.
+ * element with direct character data, an empty element, or `<text>` is written
+ * whole because added whitespace would be read as content.
  * Expects double-quoted attribute values and no whitespace between elements.
  */
 export function prettyXml(xml: string): string {
   const tokens = xml.match(TOKEN) ?? [];
+  const open: number[] = [];
+  const characterData = new Set<number>();
+  for (const [i, token] of tokens.entries()) {
+    if (!isTag(token)) {
+      const parent = open.at(-1);
+      if (parent !== undefined) characterData.add(parent);
+    } else if (isClose(token)) {
+      open.pop();
+    } else if (!isSelfClosing(token)) {
+      open.push(i);
+    }
+  }
   const lines: string[] = [];
   let depth = 0;
   for (let i = 0; i < tokens.length; i++) {
@@ -35,7 +47,7 @@ export function prettyXml(xml: string): string {
     } else if (isClose(t)) {
       depth--;
       lines.push('  '.repeat(depth) + t);
-    } else if (tagName(t) === 'text' || !isTag(tokens[i + 1])) {
+    } else if (tagName(t) === 'text' || characterData.has(i) || isClose(tokens[i + 1] ?? '')) {
       const close = matchingClose(tokens, i);
       lines.push('  '.repeat(depth) + tokens.slice(i, close + 1).join(''));
       i = close;
