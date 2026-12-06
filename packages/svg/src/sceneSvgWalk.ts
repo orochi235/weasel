@@ -136,7 +136,7 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
       const node = scene.get(id as never);
       if (!node) return undefined;
       return {
-        kind: node.kind, data: node.data, pose: poseOf(pose(node)),
+        kind: node.kind, data: node.data, pose: poseOf(pose(node)), parent: node.parent ?? null,
         ...(node.hidden ? { hidden: true } : {}),
         ...(node.consumesChildren ? { consumesChildren: true } : {}),
         ...(node.clip ? { clip: node.clip } : {}),

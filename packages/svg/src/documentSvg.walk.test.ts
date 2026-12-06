@@ -124,3 +124,14 @@ describe('exportDocumentSvg on poses', () => {
     expect(boundsOfPath(a!.path)).toMatchObject({ x: 0, y: 0, width: 10, height: 10 });
   });
 });
+
+describe('exportDocumentSvg on a selection under a group', () => {
+  it('writes a selected child with the paint it inherits from its group', async () => {
+    const scene = pagedScene(PAGES, [
+      { id: id('g'), kind: 'group', layer: 'main', parent: null, pose: { x: 0, y: 0, width: 10, height: 10 }, data: { fill: solidFill('#ff0000') } },
+      box('a', 0, 0, { parent: id('g'), data: { path: rectPath(0, 0, 10, 10), fill: 'inherit' } }),
+    ]);
+    const [path] = pathsIn(await saved(scene, { roots: ['a'] }));
+    expect(path.fill).toMatchObject({ kind: 'solid', color: '#ff0000' });
+  });
+});
