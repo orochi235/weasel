@@ -1,11 +1,11 @@
 import { createRequire } from 'node:module';
-import { dirname } from 'node:path';
 import type ts from 'typescript';
 import { setOwn } from './ownKeys.ts';
 import type { ArgShape, ArgType } from '../csf/argsToSchema.ts';
 import { apiTable, type ReadApi } from './apiTable.ts';
 import { componentOf, metaComponentOf } from './componentOf.ts';
 import { propsOf } from './componentProps.ts';
+import { createProjectConfigs, type ProjectConfig } from './tsProjects.ts';
 
 /** What a story file's component takes, as argTypes, and the files its props are declared in. */
 export interface PropTable {
@@ -39,8 +39,9 @@ export interface PropControlsOptions {
 const requireTypeScript = () => createRequire(import.meta.url)('typescript') as typeof ts;
 
 /**
- * Reads component props through the project's own TypeScript, so a prop's type is what the compiler resolves it to.
- * `stories` are the program's roots, named up front so the program is built once. Null without `typescript`, or
+ * Reads component props through the project's own TypeScript, so a prop's type is what the compiler resolves it to,
+ * under the tsconfig tsserver would open the story in. `stories` are the programs' roots, beside the declaration files
+ * each config includes, named up front so each program is built once. Null without `typescript`, or
  * with TypeScript 7, which has no compiler API.
  */
 export async function createPropReader(
@@ -59,47 +60,53 @@ export async function createPropReader(
   }
   if (typeof tsm.createLanguageService !== 'function') return null;
   const { sys } = tsm;
-  const configFile = tsm.findConfigFile(root, sys.fileExists);
-  const read = configFile ? tsm.readConfigFile(configFile, sys.readFile) : undefined;
-  const parsed = read?.config
-    ? tsm.parseJsonConfigFileContent(read.config, { ...sys, readDirectory: () => [] }, dirname(configFile!))
-    : undefined;
-  const options: ts.CompilerOptions = {
+  const configs = createProjectConfigs(tsm, root, (configured) => ({
     jsx: tsm.JsxEmit.ReactJSX,
     moduleResolution: tsm.ModuleResolutionKind.Bundler,
     module: tsm.ModuleKind.ESNext,
     target: tsm.ScriptTarget.ESNext,
     strict: true,
-    ...parsed?.options,
+    ...configured,
     allowJs: true,
     noEmit: true,
     skipLibCheck: true,
+  }));
+  const registry = tsm.createDocumentRegistry();
+  /** One language service per config, as tsserver keeps one per project; dropped when a config changes. */
+  const services = new Map<ProjectConfig, ts.LanguageService>();
+  const serviceFor = (config: ProjectConfig): ts.LanguageService => {
+    const held = services.get(config);
+    if (held) return held;
+    const host: ts.LanguageServiceHost = {
+      getScriptFileNames: () => [...stories().filter((story) => configs.configFor(story) === config), ...config.declarations],
+      getScriptVersion: (file) => String(sys.getModifiedTime?.(file)?.getTime() ?? 0),
+      getScriptSnapshot: (file) => {
+        const text = sys.readFile(file);
+        return text === undefined ? undefined : tsm.ScriptSnapshot.fromString(text);
+      },
+      getCurrentDirectory: () => root,
+      getCompilationSettings: () => config.options,
+      getDefaultLibFileName: tsm.getDefaultLibFilePath,
+      fileExists: sys.fileExists,
+      readFile: sys.readFile,
+      readDirectory: sys.readDirectory,
+      directoryExists: sys.directoryExists,
+      getDirectories: sys.getDirectories,
+    };
+    const service = tsm.createLanguageService(host, registry);
+    services.set(config, service);
+    return service;
   };
-  const host: ts.LanguageServiceHost = {
-    getScriptFileNames: () => [...stories()],
-    getScriptVersion: (file) => String(sys.getModifiedTime?.(file)?.getTime() ?? 0),
-    getScriptSnapshot: (file) => {
-      const text = sys.readFile(file);
-      return text === undefined ? undefined : tsm.ScriptSnapshot.fromString(text);
-    },
-    getCurrentDirectory: () => root,
-    getCompilationSettings: () => options,
-    getDefaultLibFileName: tsm.getDefaultLibFilePath,
-    fileExists: sys.fileExists,
-    readFile: sys.readFile,
-    readDirectory: sys.readDirectory,
-    directoryExists: sys.directoryExists,
-    getDirectories: sys.getDirectories,
-  };
-  const service = tsm.createLanguageService(host, tsm.createDocumentRegistry());
 
   const sourceOf = (file: string) => {
-    const program = service.getProgram();
+    if (configs.refresh()) services.clear();
+    const config = configs.configFor(file);
+    const program = serviceFor(config).getProgram();
     const source = program?.getSourceFile(file);
     if (!program || !source) return null;
     const checker = program.getTypeChecker();
     // The module forge's own `meta` and `story` are read from, so a callee re-exporting them can be matched to them.
-    const forgeFile = tsm.resolveModuleName('@weasel-js/forge', file, options, sys).resolvedModule?.resolvedFileName;
+    const forgeFile = tsm.resolveModuleName('@weasel-js/forge', file, config.options, sys).resolvedModule?.resolvedFileName;
     const forgeSource = forgeFile ? program.getSourceFile(forgeFile) : undefined;
     return { checker, source, forge: forgeSource && checker.getSymbolAtLocation(forgeSource) };
   };

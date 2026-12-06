@@ -1,0 +1,109 @@
+import { dirname } from 'node:path';
+import type ts from 'typescript';
+
+/** A tsconfig as the prop reader compiles under it. */
+export interface ProjectConfig {
+  readonly options: ts.CompilerOptions;
+  /** The declaration files the config includes, whose globals a file may use without importing them. */
+  readonly declarations: readonly string[];
+}
+
+/** The tsconfigs a vite root's files compile under, read again once one changes on disk. */
+export interface ProjectConfigs {
+  /** Reads the configs again when one was edited, added, or deleted since the last read; true when it did. */
+  refresh(): boolean;
+  /**
+   * The config `file` compiles under, as tsserver picks it: the root's, unless the root includes no such file and one
+   * of the projects it references does.
+   */
+  configFor(file: string): ProjectConfig;
+}
+
+interface Project {
+  config: { options: ts.CompilerOptions; declarations: string[] };
+  /** Every file the config includes. */
+  names: Set<string>;
+  file: string;
+}
+
+interface Reading {
+  stamp: string;
+  top: Project | null;
+  references: Project[];
+  /** Files no referenced project included when last asked, so a file added since is looked for once more, not every time. */
+  missed: Set<string>;
+}
+
+const DECLARATION = /\.d\.[cm]?ts$/;
+
+/** Reads the tsconfig `findConfigFile` finds from `root`, and the projects it references; `optionsOf` completes each one's options. */
+export function createProjectConfigs(
+  tsm: typeof ts,
+  root: string,
+  optionsOf: (configured: ts.CompilerOptions) => ts.CompilerOptions,
+): ProjectConfigs {
+  const { sys } = tsm;
+  const none: ProjectConfig = { options: optionsOf({}), declarations: [] };
+
+  /** The included files of the config at `file`, globbed afresh, with the files `watched` is to stamp. */
+  const parse = (file: string, watched: string[]) => {
+    const source = tsm.readJsonConfigFile(file, sys.readFile);
+    const parsed = tsm.parseJsonSourceFileConfigFileContent(source, sys, dirname(file), undefined, file);
+    watched.push(...(source.extendedSourceFiles ?? []));
+    return parsed;
+  };
+  const projectAt = (file: string, watched: string[]): { project: Project; references: string[] } | null => {
+    watched.push(file);
+    if (!sys.fileExists(file)) return null;
+    const parsed = parse(file, watched);
+    const project: Project = {
+      config: { options: optionsOf(parsed.options), declarations: parsed.fileNames.filter((name) => DECLARATION.test(name)) },
+      names: new Set(parsed.fileNames),
+      file,
+    };
+    return { project, references: (parsed.projectReferences ?? []).map((ref) => tsm.resolveProjectReferencePath(ref)) };
+  };
+  const stampOf = (configFile: string | undefined, watched: readonly string[]) =>
+    [configFile, ...watched.map((file) => `${file}@${sys.getModifiedTime?.(file)?.getTime() ?? -1}`)].join('\n');
+
+  let watchedFiles: string[] = [];
+  const read = (): Reading => {
+    const watched: string[] = [];
+    const configFile = tsm.findConfigFile(root, sys.fileExists);
+    const top = configFile ? projectAt(configFile, watched) : null;
+    const references = (top?.references ?? []).flatMap((file) => projectAt(file, watched)?.project ?? []);
+    watchedFiles = watched;
+    return { stamp: stampOf(configFile, watched), top: top?.project ?? null, references, missed: new Set() };
+  };
+  let reading = read();
+
+  /** Globs each referenced project's files again, keeping its config, so a service built for it stays. */
+  const reglob = () => {
+    for (const project of reading.references) {
+      const parsed = parse(project.file, []);
+      project.names = new Set(parsed.fileNames);
+      project.config.declarations = parsed.fileNames.filter((name) => DECLARATION.test(name));
+    }
+  };
+  const including = (file: string) => reading.references.find((project) => project.names.has(file));
+
+  return {
+    refresh() {
+      if (stampOf(tsm.findConfigFile(root, sys.fileExists), watchedFiles) === reading.stamp) return false;
+      reading = read();
+      return true;
+    },
+    configFor(file) {
+      const { top, references, missed } = reading;
+      if (!top) return none;
+      if (references.length === 0 || top.names.has(file)) return top.config;
+      let found = including(file);
+      if (!found && !missed.has(file)) {
+        reglob();
+        found = including(file);
+        if (!found) missed.add(file);
+      }
+      return (found ?? top).config;
+    },
+  };
+}
