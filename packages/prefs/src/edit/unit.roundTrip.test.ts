@@ -136,4 +136,16 @@ describe('a draft saved while a unit named its places precision', () => {
     writeAsBefore(storage, 'k:sent');
     expect(codec.openSent('k', storage)).toEqual(codec.packSent(edited, SCHEMA));
   });
+
+  it('leaves data a leaf holds under a `unit` key of its own as it is', () => {
+    const codec = schemaCodec<PrefGroup>(NO_TYPES);
+    const storage = memory();
+    const mine = setAttribute(edited, 'page/plain', 'meta', { unit: { precision: 3 } });
+    codec.saveDraft('k', mine, SCHEMA, NO_STEPS, 1, storage);
+    writeAsBefore(storage, 'k');
+    expect(nodeAt(codec.openDraft('k', SCHEMA, storage)!.value, 'page/plain')).toEqual(nodeAt(mine, 'page/plain'));
+    codec.saveSent('k', codec.packSent(mine, SCHEMA), storage);
+    writeAsBefore(storage, 'k:sent');
+    expect(codec.openSent('k', storage)).toEqual(codec.packSent(mine, SCHEMA));
+  });
 });
