@@ -72,7 +72,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
     // Members are in declaration order, and a pair led by a binding that yields is ordered on purpose.
     const ties = (i: number, j: number): boolean => i !== j && !members[Math.min(i, j)]!.yields && tie(members[i]!, members[j]!);
     for (const component of tieCliques(members.length, ties)) {
-      addConflict(conflicts, foldPlatformCopies(component.map((i) => members[i]!)), platform, arg, (e) => rowIds.get(e)!);
+      addConflict(conflicts, foldPlatformCopies(component.map((i) => members[i]!), platform), platform, arg, (e) => rowIds.get(e)!);
     }
   }
   return [...conflicts]
@@ -128,6 +128,14 @@ function platformBound(e: RegistryEntry): boolean {
   return modifierTieKeys(e, 'mac').join() !== modifierTieKeys(e, 'other').join();
 }
 
+/** Whether two entries of one bucket share a modifier state and rank on `platform`. */
+function tieOn(e: RegistryEntry, f: RegistryEntry, platform: Platform): boolean {
+  const mac = platform === 'mac';
+  if (specificity(e.spec, mac).join() !== specificity(f.spec, mac).join()) return false;
+  const theirs = modifierTieKeys(f, platform);
+  return modifierTieKeys(e, platform).some((k) => theirs.includes(k));
+}
+
 /** The largest sets of indices `0..n-1` that all tie with each other, each in order and the sets ordered by their
  *  members; a lone index is left out. Ties need not be transitive (a view each shares with a third), so a set is
  *  never joined through a member. */
@@ -163,10 +171,12 @@ function tieCliques(n: number, ties: (i: number, j: number) => boolean): number[
  * ctrl+wheel bindings would otherwise both be named beside a binding they
  * collide with, and the conflict would read as a second one per platform.
  */
-function foldPlatformCopies(bucket: RegistryEntry[]): RegistryEntry[] {
+function foldPlatformCopies(bucket: RegistryEntry[], platform: Platform): RegistryEntry[] {
+  const elsewhere: Platform = platform === 'mac' ? 'other' : 'mac';
   const out: RegistryEntry[] = [];
   for (const e of bucket) {
-    const i = out.findIndex((k) => sameOutcome([k, e]) && platformBound(k) !== platformBound(e));
+    // Copies that tie on both platforms are a plain duplicate, not a platform's copy.
+    const i = out.findIndex((k) => sameOutcome([k, e]) && platformBound(k) !== platformBound(e) && !tieOn(k, e, elsewhere));
     if (i === -1) out.push(e);
     else if (platformBound(out[i]!)) out[i] = e;
   }

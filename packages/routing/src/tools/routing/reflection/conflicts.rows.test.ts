@@ -71,3 +71,10 @@ describe('findConflicts — the press a conflict names', () => {
     expect(c.map((x) => x.arg)).toEqual(['Backspace']);
   });
 });
+
+describe('findConflicts — one binding copied on both platforms', () => {
+  it('flags bare K beside Mod-optional K for one action and params, which tie on both platforms', () => {
+    const c = findConflicts([tool('a', [bind({ kind: 'key', key: 'k' }, 'go'), bind({ kind: 'key', key: 'k', mods: { mod: 'optional' } }, 'go')])]);
+    expect(c.map((x) => x.ownerIds.join(','))).toEqual(['a,a']);
+  });
+});
