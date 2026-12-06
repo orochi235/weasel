@@ -33,10 +33,23 @@ export function useLabSettles(): Settles {
   return useParamsPolicy('lab').settles;
 }
 
+/** `leaf` with no `encoding`, for asking what control it draws without reading a value it does not hold:
+ *  an encoding's reader may expect the stored shape. */
+function unread(leaf: PrefLeaf): PrefLeaf {
+  if (!isEncodedLeaf(leaf)) return leaf;
+  const { encoding: _encoding, ...rest } = leaf as PrefLeaf & { encoding?: unknown };
+  return rest as PrefLeaf;
+}
+
+/** The control `leaf` draws, built from no value: what kind it is and how it lays out, never what it shows. */
+export function probeField(leaf: PrefLeaf): PropertyControlProps | null {
+  return labField(unread(leaf), { value: undefined, write: unwritten, fields: [] });
+}
+
 /** Whether this leaf draws as a slider, the one control whose value cannot be
  *  read off the control itself. */
 export function isSliderLeaf(leaf: PrefLeaf): boolean {
-  const field = prefFieldProps(leaf, { value: undefined, setValue: unwritten }, 'lab');
+  const field = prefFieldProps(unread(leaf), { value: undefined, setValue: unwritten }, 'lab');
   return field?.kind === 'number' && field.control === 'slider';
 }
 
@@ -124,7 +137,7 @@ export function labField(given: PrefLeaf, input: LabFieldInput): PropertyControl
 /** Whether a pair holding `leaf` takes the whole row under `pack`, as `leaf`'s own row would ({@link spansGrid}),
  *  for the control its {@link BareControl} draws: a number there is always a typed input. */
 export function bareSpans(leaf: PrefLeaf, pack: ControlPack): boolean {
-  const field = labField(leaf, { value: undefined, write: unwritten, fields: [] });
+  const field = probeField(leaf);
   if (field === null) return false;
   return spansGrid(field.kind === 'number' ? { ...field, control: 'input' } : field, pack);
 }

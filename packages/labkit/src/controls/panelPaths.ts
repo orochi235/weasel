@@ -1,12 +1,8 @@
 import { isPrefLeaf, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
-import type { PrefFieldChoice } from '@weasel-js/ui/components/Prefs';
 import { drawsOwn } from '../config/drawsOwn';
 import { schemaNodeAt } from '../config/path';
 import type { LeafRenderer, ResolvedConfig } from '../config/types';
-import { isSliderLeaf, labField } from './fields';
-
-const NO_CHOICES: readonly PrefFieldChoice[] = [];
-const unwritten = (): void => {};
+import { isSliderLeaf, probeField } from './fields';
 
 /** Whether anything at `path` draws: a visible leaf, or a group with one inside it. */
 export function drawsAnyAt(
@@ -44,10 +40,6 @@ export function pairableAt(
   if (!visible(path)) return undefined;
   if (drawsOwn(resolved, renderers, path, found)) return undefined;
   // A cell is one bare control, so a leaf with no one field keeps its row.
-  if (
-    isSliderLeaf(found) ||
-    labField(found, { value: undefined, write: unwritten, fields: NO_CHOICES }) === null
-  )
-    return undefined;
+  if (isSliderLeaf(found) || probeField(found) === null) return undefined;
   return [path, found];
 }
