@@ -53,6 +53,16 @@ describe('storiesOf', () => {
     expect(seen[1]).toMatchObject({ globals: { theme: 'light' }, name: 'No Name Tag' });
   });
 
+  it('leaves out an arg a story overrides with undefined, in its args and its context', () => {
+    const seen: Ctx[] = [];
+    const mod = {
+      default: { args: { label: 'Go', size: 2 } },
+      S: { args: { label: undefined }, render: (args: Ctx, ctx: Ctx) => (seen.push(args, ctx.args as Ctx), null) },
+    };
+    render(createElement(storiesOf(mod)[0]![1]));
+    for (const args of seen) expect(Object.keys(args)).toEqual(['size']);
+  });
+
   describe('parameters', () => {
     const parametersOf = (meta: Ctx, story: Ctx): Ctx => {
       let seen: Ctx = {};

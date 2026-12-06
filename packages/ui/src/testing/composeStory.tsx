@@ -60,11 +60,14 @@ const storyName = (exportName: string): string =>
     .replace(/ +/g, ' ')
     .trim();
 
+/** Storybook's `deleteUndefined`, which forge applies to a story's args. */
+const withoutUndefined = (args: Ctx): Ctx => Object.fromEntries(Object.entries(args).filter(([, value]) => value !== undefined));
+
 const asArray = <T,>(v: T | T[] | undefined): T[] => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 
 /** A CSF story as forge draws it: its render (or the meta's component) inside its decorators, then the meta's. */
 function csf(meta: Csf, spec: Csf, exportName: string): ComponentType | null {
-  const args = { ...meta.args, ...spec.args };
+  const args = withoutUndefined({ ...meta.args, ...spec.args });
   const name = spec.name || spec.storyName || storyName(exportName);
   const globals = { ...meta.globals, ...spec.globals };
   const parameters = combine(meta.parameters, spec.parameters);
