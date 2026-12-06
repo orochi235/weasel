@@ -64,18 +64,18 @@ export interface RunRow {
 export function useRunRow({ root, keyOf, itemsOf, run, lengths, gap, align, overflow = 'scroll', modReorders }: RunRowArgs): RunRow {
   const band = useRef<SVGSVGElement>(null);
   const full = runLength(lengths, gap);
-  const scrolling = overflow === 'scroll' && full - run.length > RUN_SLACK;
+  // A zero-length run has no direction to carry items along: they all sit at its one point, and scrolling moves none.
+  const flat = run.length <= 0;
+  const scrolling = overflow === 'scroll' && !flat && full - run.length > RUN_SLACK;
   const total = scrolling ? full : 0;
   let spots: RunPlace[] = [];
   const scroll = useRunScroll({ root, keyOf, itemsOf, frame: band, run, total, spots: () => spots, lengths, modReorders });
   useRunText(root, run, band);
   spots = placeAlongRun(run, lengths, { gap, align, offset: scrolling ? scroll.offset : Math.max(0, (full - run.length) / 2), past: 'hold' });
-  // A zero-length run has no direction to carry items along: they all sit at its one point.
-  const flat = run.length <= 0;
   const place = (i: number): RunItemPlace => {
     const spot = spots[i]!;
     const style: CSSProperties = placeStyle(flat ? run.at(0.5) : spot);
-    if (scrolling && !flat) Object.assign(style, { '--along-shown': shownOf(spot.center, lengths[i] ?? 0, run.length) });
+    if (scrolling) Object.assign(style, { '--along-shown': shownOf(spot.center, lengths[i] ?? 0, run.length) });
     return { className: s.item!, style, clipped: scrolling ? spot.clipped : undefined, at: flat ? 0.5 : spot.center / run.length };
   };
   const scrolls = total > run.length;

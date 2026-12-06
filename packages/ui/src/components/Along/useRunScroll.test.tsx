@@ -324,6 +324,13 @@ describe('useRunScroll', () => {
     expect(clickReaches(items[1]!)).toBe(true);
   });
 
+  test('a run of no length never scrolls, however long its items', () => {
+    const { root, hook } = mount(160, { along: trackRun(lineShape({ x: 50, y: 0 }, { x: 50, y: 0 })) });
+    const e = wheel(root, 30);
+    expect(hook.result.current.offset).toBe(0);
+    expect(e.defaultPrevented).toBe(false);
+  });
+
   test('a drag across the seam of a closed run reads on past it rather than jumping a whole length', () => {
     const circle = trackRun(arcShape({ center: { x: 50, y: 50 }, radius: 50, start: 0, end: 0 }));
     const frame = document.createElement('div');

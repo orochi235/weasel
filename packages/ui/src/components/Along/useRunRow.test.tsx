@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { useRef } from 'react';
-import { lineShape, trackRun } from '@weasel-js/geom';
+import { lineShape, trackRun, type TrackRun } from '@weasel-js/geom';
 import { RunBand, RunEnds, shownOf, useRunRow, type RunOverflow } from './useRunRow';
 
 afterEach(() => {
@@ -14,9 +14,9 @@ const run = trackRun(shape);
 const keyOf = (el: Element): string | null => el.getAttribute('data-chip');
 
 /** A row that is not a bar: chips 20 long, 10 apart, keyed by an attribute of its own. */
-function Chips({ count, overflow, length = 20 }: { count: number; overflow?: RunOverflow; length?: number }) {
+function Chips({ count, overflow, length = 20, on = run }: { count: number; overflow?: RunOverflow; length?: number; on?: TrackRun }) {
   const root = useRef<HTMLDivElement>(null);
-  const row = useRunRow({ root, keyOf, run, lengths: Array.from({ length: count }, () => length), gap: 10, align: 'start', overflow });
+  const row = useRunRow({ root, keyOf, run: on, lengths: Array.from({ length: count }, () => length), gap: 10, align: 'start', overflow });
   return (
     <div ref={root} data-testid="row" {...row.rootProps}>
       <RunBand row={row} shape={shape} />
@@ -43,6 +43,18 @@ describe('useRunRow', () => {
     const band = getByTestId('row').querySelector(':scope > svg');
     expect(band).not.toBeNull();
     expect(band!.querySelector('path')).toBeNull();
+  });
+
+  test('a row on a run of no length does not scroll, nor take the wheel', () => {
+    const point = trackRun(lineShape({ x: 50, y: 0 }, { x: 50, y: 0 }));
+    const { getByTestId } = render(<Chips count={5} on={point} />);
+    const root = getByTestId('row');
+    expect(root).not.toHaveAttribute('data-scrolls');
+    const e = new WheelEvent('wheel', { deltaY: 30, bubbles: true, cancelable: true });
+    act(() => {
+      root.dispatchEvent(e);
+    });
+    expect(e.defaultPrevented).toBe(false);
   });
 
   test('a row too long for its run scrolls it on the wheel, and marks the end it runs past', () => {

@@ -51,7 +51,7 @@ export interface RunScroll {
  * prefers reduced motion gets every move at once.
  */
 export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, lengths, modReorders = false }: RunScrollArgs): RunScroll {
-  const max = Math.max(0, total - run.length);
+  const max = run.length > 0 ? Math.max(0, total - run.length) : 0;
   const [shown, setShown] = useState(0);
   const offset = clamp(shown, 0, max);
   const dragPx = useKitSetting('gestures.dragPx');
