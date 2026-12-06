@@ -255,6 +255,18 @@ describe('InlineRange edit protocol', () => {
     frame.remove();
   });
 
+  it('a blur mid-drag leaves the drag to commit once, at its release', () => {
+    const onChange = vi.fn();
+    render(<Previewing onChange={onChange} />);
+    press();
+    slide(8);
+    fireEvent.blur(range());
+    slide(10);
+    release();
+    settle();
+    expect(onChange.mock.calls).toEqual([[10]]);
+  });
+
   it('unmounting mid-drag cancels the edit', () => {
     const onCancel = vi.fn();
     const onChange = vi.fn();

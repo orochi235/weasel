@@ -122,7 +122,9 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
       ev.stopPropagation();
       cancel(edit);
     };
+    // A blur through a pointer drag (focus moved by a script) leaves the drag to end at its release.
     const onBlur = () => {
+      if (pointer !== null) return;
       if (edit?.canceled) edit = null;
       else commit();
     };
