@@ -49,11 +49,12 @@
   background: var(--wzl-fg);
   border-radius: 50%;
   box-shadow: var(--wzl-bevel-raised, none);
-  transition: transform var(--wzl-motion-fast);
+  /* Moved by its logical inset, not a transform, so it follows the direction CSS gives the track. */
+  transition: inset-inline-start var(--wzl-motion-fast);
 }
 
 .switch[data-selected] .thumb {
-  transform: translateX(12px);
+  inset-inline-start: 13px;
   background: var(--wzl-fg-on-accent);
 }
 
@@ -62,16 +63,8 @@
 }
 
 .switch[data-indeterminate] .thumb {
-  transform: translateX(6px);
+  inset-inline-start: 7px;
   background: var(--wzl-fg);
-}
-
-.switch[data-selected]:dir(rtl) .thumb {
-  transform: translateX(-12px);
-}
-
-.switch[data-indeterminate]:dir(rtl) .thumb {
-  transform: translateX(-6px);
 }
 
 .label {
