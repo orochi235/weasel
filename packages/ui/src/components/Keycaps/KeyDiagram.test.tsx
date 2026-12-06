@@ -83,6 +83,19 @@ describe('KeyDiagram', () => {
     expect(root(container).dataset.up).toBeUndefined();
   });
 
+  it('with a linger, wakes only for a key it draws', () => {
+    vi.useFakeTimers();
+    const root = (c: HTMLElement) => c.firstElementChild as HTMLElement;
+    const keys = ['KeyW', 'KeyA'];
+    const { container, rerender } = render(<KeyDiagram layout={KEYBOARD_LAYOUTS.macos} keys={keys} linger={2} held={new Set(['KeyB'])} />);
+    expect(root(container).dataset.up).toBeUndefined();
+    rerender(<KeyDiagram layout={KEYBOARD_LAYOUTS.macos} keys={keys} linger={2} held={new Set(['KeyB', 'KeyW'])} />);
+    expect(root(container).dataset.up).toBe('true');
+    rerender(<KeyDiagram layout={KEYBOARD_LAYOUTS.macos} keys={keys} linger={2} held={new Set(['KeyB'])} />);
+    act(() => vi.advanceTimersByTime(2100));
+    expect(root(container).dataset.up).toBeUndefined();
+  });
+
   it('takes no focus while a linger hides it', () => {
     const root = (c: HTMLElement) => c.firstElementChild as HTMLElement;
     const { container, rerender } = render(<KeyDiagram keys={['KeyA']} linger={2} />);

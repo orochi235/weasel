@@ -41,7 +41,7 @@ export interface KeyDiagramProps {
   held?: ReadonlySet<string>;
   /** Marks by code. */
   marks?: Readonly<Record<string, KeyMark>>;
-  /** Hides the diagram until a key is held, and for this many seconds after the last is let go.
+  /** Hides the diagram until a key it draws is held, and for this many seconds after the last is let go.
    *  Without it the diagram always shows. */
   linger?: number;
   /** Forwarded to every bank: lets a key print a two-line spelling, as Pg / Up. */
@@ -79,8 +79,8 @@ export function KeyDiagram({
     return { ...placed, banks: placed.banks.map((bank) => ({ ...bank, keys: bank.keys.map(relabel) })) };
   }, [layout, keys]);
   const css = useColorCss();
-  const up = useLinger(held.size > 0, linger);
   const drawn = placement ? placement.banks.flatMap((bank) => bank.keys) : (keys ?? []).map(asKey);
+  const up = useLinger(drawn.some((k) => held.has(k.code)), linger);
   const captioned = marks !== undefined && drawn.some((k) => {
     const mark = getOwn(marks, k.code);
     return mark?.caption !== undefined || mark?.icon !== undefined;
