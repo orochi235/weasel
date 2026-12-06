@@ -34,10 +34,12 @@ export function formatCompact(value: number, places = 0, locale = defaultLocale(
 }
 
 /**
- * Reads a typed number: anything {@link parseSignedNumber} reads, plus the
- * locale's group and decimal separators (`40,000` and `2.5` in `en-US`,
- * `40.000` and `2,5` in `de-DE`) and a `k`/`m`/`b`/`t` suffix in either case
- * (`2.5m` is 2,500,000). Empty text is NaN rather than zero.
+ * Reads a typed number: a finite decimal with an optional sign (either minus)
+ * and exponent (`−2.5e3`), the locale's group and decimal separators (`40,000`
+ * and `2.5` in `en-US`, `40.000` and `2,5` in `de-DE`), and a `k`/`m`/`b`/`t`
+ * suffix in either case (`2.5m` is 2,500,000). Narrower than
+ * {@link parseSignedNumber}: `0x10`, `0b11`, `Infinity`, and a number past the
+ * double range (`1e400`) are NaN, and so is empty text.
  *
  * Text the locale's form does not read is tried as `en-US`, so `1.5` is still
  * one and a half in `de-DE`; where both read, the locale wins. A locale that
