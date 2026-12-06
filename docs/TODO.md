@@ -122,6 +122,20 @@ Owner tags, after the priority (2026-10-26):
 
 ## Paths & booleans
 
+- **(P3) [agent] A trimmed ribbon's clip loses float32 precision on very long ribbons** (ruled 2026-12-06).
+  `clipRibbon` (`packages/stroke`) tags each vertex with its absolute cumulative length in a float32, so past tens of
+  millions of units a short subpath's stations round together and a trim inside it draws the whole run. Needs lengths
+  relative to each subpath and a per-subpath window: the tag layout in stroke, and the trimmed-ribbon shader and draw
+  in renderer. Scour defect stroke_4 D6. Closes when a trim on a subpath 1e8 units along draws only its window, with a
+  test.
+
+- **(P3) [agent] Imported SVG markers have no lifetime owner** (ruled 2026-12-06). `svgNodesToKitDrafts` registers
+  each custom marker in stroke's process-global `registerMarker` registry (`packages/stroke/src/strokeMarkers.ts`)
+  and drops the disposer, and scenes name markers only by key, so every distinct marker ever imported stays
+  registered. Needs a scene-scoped or reference-counted registration across stroke, core, and svg, deciding what
+  keeps a marker alive for undo history and copies. Scour defect svg.part3 D50. Closes when closing the scenes that
+  use an imported marker releases it, with a test.
+
 - **(P3) [agent] Carry path edit's anchor selection in undo history** (2026-12-05). Scour path-tools.part1_2 D16, ruled
   filed: path edit's anchor selection lives outside undo history, so every anchor command that adds or removes anchors
   (Add Extremes here) leaves the selected indices pointing at different anchors after Undo or Redo. Carry the anchor
@@ -850,6 +864,14 @@ only story runner in the repo.
 ---
 
 ## Text & fonts
+
+- **(P3) [agent] The edit overlay can't show a small-caps character the canvas expands differently** (ruled
+  2026-12-06). The overlay keeps one DOM character per source character (`packages/text-dom/src/overlayBreaks.ts`),
+  so `ẞ` under `lowercase` shows as one capital where the canvas draws small-cap `SS`, and `ß` or `ﬁ` under
+  `capitalize` shows as two small capitals where the canvas draws a full capital and a small one
+  (`overlaySmallCaps.ts`). Needs a stand-in that shows text other than its source. Scour defects text-dom_3 D6 and
+  D16. Closes when both cases open in the overlay looking as the canvas draws them, with tests beside
+  `overlaySmallCaps`.
 
 - **(P3) [agent] A variable font's named instance kerns and embeds as its default instance.** The default outline
   parser draws a named instance at its `fvar` coordinates (ruled 2026-12-02, scour defect font.outline.parser D3), its
