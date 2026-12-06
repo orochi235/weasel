@@ -62,8 +62,9 @@ interface RangeSession {
 /** The edit state and listeners of one input, read through `live` so they outlive the render that made them. */
 function createRangeSession(el: HTMLInputElement, live: { readonly current: Live }): RangeSession {
   let edit: OpenEdit | null = null;
-  // What a release committed, so the `change` a browser fires after it is not a second edit.
-  let released: number | null = null;
+  // Whether a release or a lost pointer just ended an edit, so the `change` a browser fires after it, with no input
+  // between, is that drag's echo and not an edit of its own, whatever value the input holds by then.
+  let released = false;
   const read = () => Number(el.value);
   const open = (): OpenEdit => (edit ??= { from: live.current.draft.shown, last: live.current.draft.shown, canceled: false });
   const cancel = (e: OpenEdit) => {
@@ -83,7 +84,7 @@ function createRangeSession(el: HTMLInputElement, live: { readonly current: Live
   };
   const onInput = () => {
     if (live.current.refuses) return;
-    released = null;
+    released = false;
     const e = open();
     if (e.canceled) return;
     e.last = read();
@@ -92,10 +93,9 @@ function createRangeSession(el: HTMLInputElement, live: { readonly current: Live
   const onChange = () => {
     if (live.current.refuses || edit?.canceled) return;
     if (edit === null) {
-      const at = read();
-      const echo = at === released;
-      released = null;
-      if (echo || at === live.current.thumb(live.current.draft.shown)) return;
+      const echo = released;
+      released = false;
+      if (echo || read() === live.current.thumb(live.current.draft.shown)) return;
       onInput();
     }
     commit();
@@ -111,13 +111,11 @@ function createRangeSession(el: HTMLInputElement, live: { readonly current: Live
     doc.removeEventListener('pointercancel', onLost);
     doc.defaultView?.removeEventListener('keydown', onKey, true);
   };
-  // A canceled drag the native range moved on after leaves its value as the echo, so a trailing `change` commits nothing.
   const onRelease = (ev?: Event) => {
     if (!ours(ev)) return;
-    if (edit?.canceled) {
-      released = read();
-      edit = null;
-    } else released = commit()?.last ?? released;
+    if (edit) released = true;
+    if (edit?.canceled) edit = null;
+    else commit();
     unlisten();
   };
   // A pointer the browser took (a scroll, a pinch) or whose capture went elsewhere cancels; the `change` that may
@@ -125,7 +123,7 @@ function createRangeSession(el: HTMLInputElement, live: { readonly current: Live
   const onLost = (ev?: Event) => {
     if (!ours(ev)) return;
     if (edit && !edit.canceled) cancel(edit);
-    if (edit) released = read();
+    if (edit) released = true;
     edit = null;
     unlisten();
   };
