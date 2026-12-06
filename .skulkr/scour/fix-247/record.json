@@ -1,0 +1,253 @@
+{
+ "run": 247,
+ "area": "routing.interactions.dispatcher.channels",
+ "commit": "bd0a9a2dcd223376627e3fa726f8985de38560bb",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T07:28:46.808Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "bd0a9a2dcd223376627e3fa726f8985de38560bb",
+   "defects": [
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/paste.ts",
+      "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/attachInput.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/attachInput.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/attachInput.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/attachInput.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+      "packages/routing/src/interactions/dispatcher/attachInput.ts",
+      "packages/gestures/src/recognizer/pointerRecognizer.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/attachInput.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/attachInput.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/contextMenu.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 52b5884012 (guided)",
+     "sha": "52b5884012"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed a4ef8eb65e (guided)",
+     "sha": "a4ef8eb65e"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed a4ef8eb65e (guided)",
+     "sha": "a4ef8eb65e"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 7d7a4c09f9 (guided)",
+     "sha": "7d7a4c09f9"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 168b9cace1 (guided)",
+     "sha": "168b9cace1"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 32f8ebb66b (guided)",
+     "sha": "32f8ebb66b"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 8c64aa9504 (guided)",
+     "sha": "8c64aa9504"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 8c64aa9504 (guided)",
+     "sha": "8c64aa9504"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 2354abf7bd (guided)",
+     "sha": "2354abf7bd"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 5af3ebd02d (guided)",
+     "sha": "5af3ebd02d"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed f64af0e7b2 (guided)",
+     "sha": "f64af0e7b2"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 691626e1a9 (guided)",
+     "sha": "691626e1a9"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed a9a2cd3880 (guided)",
+     "sha": "a9a2cd3880"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed be88ae0aca (guided)",
+     "sha": "be88ae0aca"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 7f9ec2e8c7 (guided)",
+     "sha": "7f9ec2e8c7"
+    },
+    {
+     "id": "D10",
+     "verdict": "not fixed",
+     "line": "[D10] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 15,
+   "branch": "scour247-routing.interactions.dispatcher.channels-b1",
+   "verify": {
+    "ok": true,
+    "files": 39,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3851,
+     "total": 3851
+    },
+    "gui": true,
+    "tip": "f8f6cce443868ce9a214f2aa1604a2b25804b0b1"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 45.109516666666664,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-06T08:11:45.822Z",
+ "relanded": "2026-12-06T08:13:59.521Z"
+}
