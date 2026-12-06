@@ -21,3 +21,16 @@ describe('TilePyramid prefetch with no room', () => {
     expect(asked).toContain(parent);
   });
 });
+
+describe('TilePyramid prefetch on a cold cache', () => {
+  it('bakes no more of the ring than its byte bound holds when it has no tile size to go by', () => {
+    let made = 0;
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme, maxBytes: 4, bytesOf: () => 1, release: () => {}, floor: () => [], fadeMs: 0,
+    });
+    const frame = pyramid.run({ box: [10, 10, 20, 20], pxPerUnit: 1, ring: 1 }, 0, () => ++made, { ...budget, tiles: 100 });
+    expect(made).toBe(4);
+    expect(pyramid.cache.bytes).toBeLessThanOrEqual(4);
+    expect(frame.pending).toBe(0);
+  });
+});

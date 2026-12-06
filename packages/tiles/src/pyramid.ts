@@ -123,18 +123,28 @@ export class TilePyramid<K, V, P> {
     const room = (missing: number): number => (size === undefined || !Number.isFinite(max)
       ? reserved
       : Math.min(reserved, Math.max(0, Math.floor((max - this.cache.bytes) / size) - missing)));
-    const { order, waiting } = this.bakeOrder(floor, onScreen, ring, level, view, frame, room);
-    let baked = 0, unfinished = 0;
+    const { order, must, waiting } = this.bakeOrder(floor, onScreen, ring, level, view, frame, room);
+    // A cold cache has no size to price room by: a prefetch stops once the next tile would pass the bound.
+    const full = () => {
+      const c = this.cache.count;
+      return Number.isFinite(max) && c > 0 && this.cache.bytes + (per ?? this.cache.bytes / c) > max;
+    };
+    let baked = 0, unfinished = 0, skipped = 0;
     const start = budget.clock();
-    for (const key of order) {
+    for (let i = 0; i < order.length; i++) {
       if (baked >= budget.tiles || (baked > 0 && budget.clock() - start >= budget.ms)) break;
+      const key = order[i]!;
+      if (i >= must && full() && this.cache.get(scheme.idOf(key)) === undefined) {
+        skipped++;
+        continue;
+      }
       this.bakes.ask(scheme.idOf(key), key, frame);
       const payload = bake(key);
       baked++;
       if (payload === null) unfinished++;
       else if (this.arrive(key, payload, frame, now)) unfinished++;
     }
-    const pending = order.length - baked + unfinished + waiting;
+    const pending = order.length - baked - skipped + unfinished + waiting;
 
     const floorLevel = Math.min(...floor.map((k) => scheme.levelOf(k)));
     const { draws, fading, stale } = this.drawsFor(onScreen, frame, now, floor, floorLevel);
@@ -174,7 +184,7 @@ export class TilePyramid<K, V, P> {
   private bakeOrder(
     floor: readonly K[], onScreen: readonly K[], ring: readonly K[], level: number, view: V, frame: number,
     room: (missing: number) => number,
-  ): { order: K[]; waiting: number } {
+  ): { order: K[]; must: number; waiting: number } {
     const { scheme } = this.opts;
     const seen = new Set<string>();
     const out: K[] = [];
@@ -195,11 +205,12 @@ export class TilePyramid<K, V, P> {
     // A scheme with a top has no level above it to prefetch.
     const above = onScreen.some((k) => scheme.parentOf(k) === null) ? null : wantedOrNull(scheme, view, level - 1);
     const extra = [...(above ?? []).filter((w) => !w.ring).map((w) => w.key), ...ring];
+    const must = out.length;
     // Only a missing tile takes room: a stale one rebakes in the place it holds.
     const left = room(missing);
     const before = missing;
     for (const k of extra) take(k, missing - before < left ? 'either' : 'stale');
-    return { order: out, waiting };
+    return { order: out, must, waiting };
   }
 
   private drawsFor(onScreen: readonly K[], frame: number, now: number, floor: readonly K[], floorLevel: number) {
