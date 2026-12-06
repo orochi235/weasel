@@ -11,7 +11,7 @@ import type { MenuColorEntry, MenuEntry, MenuTextEntry } from '@weasel-js/menu';
 import { draftText, runs, tally } from '../pbt.fixture';
 import { menuTheme } from './menu.fixture';
 import { DEFAULT_MENU_PALETTE, hexColor, withColorPickers } from './colorPicker';
-import { clusterStops } from './textEdit';
+import { clusterStops } from './segments';
 import { caretAt, chipAt, numberChips } from './valueRows';
 
 const RUNS = 300;

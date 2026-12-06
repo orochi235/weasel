@@ -2,6 +2,7 @@ import type { MenuController, MenuEntry, MenuTextEntry } from '@weasel-js/menu';
 import { isApplePlatform, modHeld, textOwnsChord } from '@weasel-js/gestures';
 import { editEnd } from '@weasel-js/ui-input';
 import { getOwn } from '@weasel-js/registry';
+import { clusterStops, wordSpans } from './segments';
 
 /** A text row being typed into in a HUD menu: which row, what has been typed so far, and the caret and the other
  *  end of the selection, as code-point offsets into `draft`. `anchor` equals `caret` when nothing is selected.
@@ -36,23 +37,6 @@ export function editMods(
 }
 
 const WORD = /[\p{L}\p{N}\p{M}_]/u;
-let words: Intl.Segmenter | null | undefined;
-
-/** The words of `chars` as code-point spans `[start, end)`, by the platform's word segmenter, which splits Chinese,
- *  Japanese, and Thai written without spaces into words; null where the platform has none. */
-function wordSpans(chars: readonly string[]): Array<[number, number]> | null {
-  words ??= typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'word' }) : null;
-  if (!words) return null;
-  const out: Array<[number, number]> = [];
-  let at = 0;
-  for (const { segment, isWordLike } of words.segment(chars.join(''))) {
-    const end = at + Array.from(segment).length;
-    if (isWordLike) out.push([at, end]);
-    at = end;
-  }
-  return out;
-}
-
 /** The start of the word before `from` (dir -1) or the end of the word after it (dir 1), skipping what lies between.
  *  Words are the platform's word segments; without a segmenter, runs of letters, digits, and marks, widened to the
  *  cluster boundary past them, so a cluster mixing word and other code points is never split. */
@@ -78,20 +62,6 @@ export function wordStop(chars: readonly string[], from: number, dir: -1 | 1): n
   }
   for (const stop of stops) if (stop >= i) return stop;
   return chars.length;
-}
-
-let segmenter: Intl.Segmenter | null | undefined;
-
-/** Code-point offsets into `draft` that start a grapheme cluster, its end included: where a caret can stand.
- *  Every offset, where the platform has no `Intl.Segmenter`. */
-export function clusterStops(draft: string): number[] {
-  segmenter ??= typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
-  const n = Array.from(draft).length;
-  if (!segmenter) return Array.from({ length: n + 1 }, (_, i) => i);
-  const stops = [0];
-  let at = 0;
-  for (const { segment } of segmenter.segment(draft)) stops.push((at += Array.from(segment).length));
-  return stops;
 }
 
 /** The cluster boundary one cluster before `from` (dir -1) or after it (dir 1), clamped to the draft. */

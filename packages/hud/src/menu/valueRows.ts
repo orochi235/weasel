@@ -3,7 +3,8 @@ import { pathFromD, textCommandFromRuns } from '@weasel-js/core';
 import { menuNumberCanStep, menuNumberText, type MenuColorEntry, type MenuEntry, type MenuNumberEntry } from '@weasel-js/menu';
 import type { WidgetBounds } from '../widget';
 import type { MenuPanelMetrics } from '@weasel-js/ui-logic';
-import { clusterStops, selectionOf, shownEdit, type HudTextEdit } from './textEdit';
+import { selectionOf, shownEdit, type HudTextEdit } from './textEdit';
+import { clusterStops } from './segments';
 import { typedLine, type TypedLine } from './typedLine';
 import { solidFill } from '@weasel-js/paint';
 

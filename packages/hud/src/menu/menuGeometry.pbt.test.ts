@@ -10,7 +10,8 @@ import { chipUnder, levelAt } from './chipRepeat';
 import { menuRowSpans } from '@weasel-js/ui-logic';
 import { measurePanel, rowAt } from './panelCommands';
 import { envOf, menuTheme } from './menu.fixture';
-import { clusterStops, startEdit, type HudTextEdit } from './textEdit';
+import { startEdit, type HudTextEdit } from './textEdit';
+import { clusterStops } from './segments';
 import { caretAt, caretX, chipAt, numberChips, typingCommands } from './valueRows';
 
 const RUNS = 300;

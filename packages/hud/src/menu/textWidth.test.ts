@@ -96,6 +96,22 @@ describe('ellipsize', () => {
     expect(ellipsize('Abc', w('…') - 1, 10, face)).toBe('');
   });
 
+  it('takes the longest prefix that fits, where kerning against the ellipsis lets a longer one fit than a shorter', async () => {
+    const glyph = (ch: string, xadvance: number) => ({
+      id: ch.codePointAt(0)!, x: 0, y: 0, width: xadvance, height: 28, xoffset: 0, yoffset: 4, xadvance, page: 0,
+    });
+    const font = {
+      ...FIXTURE_FONT,
+      chars: [glyph('A', 8), glyph('B', 8), glyph('C', 2), glyph('D', 8), glyph('E', 8), glyph('…', 14)],
+      kernings: [{ first: 'C'.codePointAt(0)!, second: 0x2026, amount: -5 }],
+    };
+    global.fetch = vi.fn(async (url: string) => (url.endsWith('.json')
+      ? { ok: true, json: async () => font }
+      : { ok: true, blob: async () => new Blob(['PNG'], { type: 'image/png' }) })) as never;
+    await registerFont('Kerned', {}, '/kerned.json', '/kerned.png');
+    expect(ellipsize('ABCDE', 29, SIZE, 'Kerned')).toBe('ABC…');
+  });
+
   it('cuts between grapheme clusters, never inside one', () => {
     const cut = ellipsize('e\u0301e\u0301e\u0301e\u0301', w('e\u0301…'), 10, face);
     expect(cut).toBe('e\u0301…');

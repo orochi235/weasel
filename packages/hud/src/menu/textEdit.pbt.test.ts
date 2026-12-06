@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import type { MenuTextEntry } from '@weasel-js/menu';
 import { grapheme, draftText, runs, tally, timeoutFor } from '../pbt.fixture';
-import { clusterStops, createTextEditor, editMods, shownEdit, type EditMods } from './textEdit';
+import { createTextEditor, editMods, shownEdit, type EditMods } from './textEdit';
+import { clusterStops } from './segments';
 
 const RUNS = 200;
 
