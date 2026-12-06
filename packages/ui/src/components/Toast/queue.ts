@@ -72,15 +72,16 @@ const RAC_QUEUES = new WeakMap<ToastQueue, UNSTABLE_ToastQueue<ToastContent>>();
 // By queue: the default-ttl reader of each mounted `ToastRegion`, the latest last.
 const REGIONS = new WeakMap<ToastQueue, Array<() => number | undefined>>();
 const warnedTwice = new WeakSet<ToastQueue>();
-const warnedTtls = new Set<string>();
+// By queue: the last bad `toast.ttlMs` warned of, so a value that keeps changing holds one entry, not one per value.
+const warnedTtl = new WeakMap<ToastQueue, number>();
 
 /** What the latest region on `queue` reads for `toast.ttlMs`, or the constant where it reads nothing usable. */
 function defaultTtl(queue: ToastQueue): number {
   const read = REGIONS.get(queue)?.at(-1)?.();
   if (read === undefined) return DEFAULT_TTL_MS;
   if (read > 0) return read;
-  if (isDev() && !warnedTtls.has(String(read))) {
-    warnedTtls.add(String(read));
+  if (isDev() && !Object.is(warnedTtl.get(queue), read)) {
+    warnedTtl.set(queue, read);
     console.warn(`weasel: the toast.ttlMs kit setting is ${read}, but a toast's delay must be above 0; timing toasts by ${DEFAULT_TTL_MS} ms instead.`);
   }
   return DEFAULT_TTL_MS;

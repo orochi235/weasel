@@ -83,4 +83,23 @@ describe('ToastRegion kit settings', () => {
     expect(warn.mock.calls[0]![0]).toContain('toast.ttlMs kit setting is -5');
     warn.mockRestore();
   });
+
+  it('remembers only the last bad toast.ttlMs it warned of on a queue, so storage stays bounded', () => {
+    // A proxy: a value warned of before warns again once another has displaced it, which a store of every value
+    // warned of would not do.
+    const q = createToastQueue();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const at = (ttlMs: number) => (
+      <KitSettingsProvider value={{ toast: { ttlMs } }}>
+        <ToastRegion queue={q} />
+      </KitSettingsProvider>
+    );
+    const { rerender } = renderWithIcons(at(-1));
+    for (const ttl of [-1, -1, -2, -1]) {
+      rerender(at(ttl));
+      act(() => q.add('info', 'Again'));
+    }
+    expect(warn.mock.calls.map((args) => String(args[0]).match(/is (-\d)/)?.[1])).toEqual(['-1', '-2', '-1']);
+    warn.mockRestore();
+  });
 });
