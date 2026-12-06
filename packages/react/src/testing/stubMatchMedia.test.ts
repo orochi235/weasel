@@ -16,4 +16,13 @@ describe('stubMatchMedia', () => {
     set('dark');
     expect(seen).toHaveBeenCalledTimes(1);
   });
+
+  it('hands each listener an event carrying the answer of its own list', () => {
+    const set = stubColorScheme('light');
+    const seen: { matches: boolean; media: string }[] = [];
+    const listener = (event: MediaQueryListEvent) => seen.push({ matches: event.matches, media: event.media });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', listener);
+    set('dark');
+    expect(seen).toEqual([{ matches: true, media: '(prefers-color-scheme: dark)' }]);
+  });
 });

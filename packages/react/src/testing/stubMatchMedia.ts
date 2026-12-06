@@ -4,10 +4,10 @@ import type { ColorScheme } from '../colorScheme';
 /** One `change` listener on one stubbed list. */
 export interface MediaSubscription {
   readonly media: string;
-  readonly listener: () => void;
+  readonly listener: (event: MediaQueryListEvent) => void;
 }
 
-/** Changes what the stubbed media queries answer and fires `change` on every list handed out; `listeners` holds the subscriptions open. */
+/** Changes what the stubbed media queries answer and fires `change`, with the list's answer, on every list handed out; `listeners` holds the subscriptions open. */
 export type MediaSetter<T> = ((next: T) => void) & { listeners: Set<MediaSubscription> };
 
 /**
@@ -18,17 +18,17 @@ export function stubMatchMedia<T>(initial: T, matches: (query: string, value: T)
   let current = initial;
   const listeners = new Set<MediaSubscription>();
   vi.stubGlobal('matchMedia', (query: string) => {
-    const own = new Map<() => void, MediaSubscription>();
+    const own = new Map<MediaSubscription['listener'], MediaSubscription>();
     return {
       media: query,
       get matches() { return matches(query, current); },
-      addEventListener: (_: 'change', listener: () => void) => {
+      addEventListener: (_: 'change', listener: MediaSubscription['listener']) => {
         if (own.has(listener)) return;
         const subscription = { media: query, listener };
         own.set(listener, subscription);
         listeners.add(subscription);
       },
-      removeEventListener: (_: 'change', listener: () => void) => {
+      removeEventListener: (_: 'change', listener: MediaSubscription['listener']) => {
         const subscription = own.get(listener);
         if (!subscription) return;
         own.delete(listener);
@@ -39,7 +39,9 @@ export function stubMatchMedia<T>(initial: T, matches: (query: string, value: T)
   const set = (next: T) => {
     current = next;
     for (const subscription of [...listeners]) {
-      if (listeners.has(subscription)) subscription.listener();
+      if (!listeners.has(subscription)) continue;
+      const { media } = subscription;
+      subscription.listener(Object.assign(new Event('change'), { media, matches: matches(media, current) }) as MediaQueryListEvent);
     }
   };
   return Object.assign(set, { listeners });
