@@ -210,6 +210,12 @@ describe('ringStep', () => {
     expect(ringStep(D, 2, 3, 2, rings)).toBe(5);
   });
 
+  test('across rings an arrow keeps its column, though another swatch there lies nearer', () => {
+    const shifted = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 0 }, { x: 6, y: 10 }, { x: 16, y: 10 }, { x: 26, y: 10 }];
+    expect(ringStep(D, 1, 3, 2, shifted)).toBe(4);
+    expect(ringStep(U, 4, 3, 2, shifted)).toBe(1);
+  });
+
   test('a swatch held at its ring\'s end is reached by the ring\'s own way, not where it is drawn', () => {
     // A closed ring too short for two: the second is wholly past its end, drawn at the seam behind the first.
     const held = [{ x: 10, y: 0, ahead: { x: 1, y: 0 } }, { x: 0, y: 0, past: true }];

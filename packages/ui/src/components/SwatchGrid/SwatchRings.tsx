@@ -189,9 +189,9 @@ export interface RingSpot {
   past?: boolean;
 }
 
-/** Where an arrow moves focus from swatch `i` on rings: whichever of its neighbors along the ring, or of the nearest
- *  swatch on the ring in and the ring out, lies most nearly the arrow's way on screen, so Down goes down on a bottom arc
- *  and Left goes in on a right one. -1 where none lies that way. A neighbor along the ring held past its end lies the
+/** Where an arrow moves focus from swatch `i` on rings: whichever of its neighbors along the ring, or of the swatch in
+ *  its column on the ring in and the ring out (the nearest there, where the last ring runs past the columns), lies most
+ *  nearly the arrow's way on screen, so Down goes down on a bottom arc and Left goes in on a right one. -1 where none lies that way. A neighbor along the ring held past its end lies the
  *  ring's own way, not where it is drawn. */
 export function ringStep(arrow: { x: number; y: number }, i: number, columns: number, rings: number, centers: readonly (RingSpot | undefined)[]): number {
   const from = centers[i];
@@ -200,9 +200,11 @@ export function ringStep(arrow: { x: number; y: number }, i: number, columns: nu
   const ringOf = (j: number): number => Math.min(Math.floor(j / columns), rings - 1);
   const ring = ringOf(i);
   const steps: number[] = [i - 1, i + 1].filter((j) => j >= 0 && j < centers.length && ringOf(j) === ring);
-  for (const r of [ring - 1, ring + 1]) {
-    const near = nearestOnRing(from, r * columns, r === rings - 1 ? centers.length : (r + 1) * columns, centers);
-    if (r >= 0 && r < rings && near >= 0) steps.push(near);
+  // Across, the same column on the next ring; from past the columns on the last ring, the nearest swatch there.
+  for (const [r, j] of [[ring - 1, i - columns], [ring + 1, i + columns]] as const) {
+    if (r < 0 || r >= rings) continue;
+    const across = j >= 0 && j < centers.length && ringOf(j) === r ? j : nearestOnRing(from, r * columns, r === rings - 1 ? centers.length : (r + 1) * columns, centers);
+    if (across >= 0) steps.push(across);
   }
   let best = -1;
   let bestAlign = MIN_ALIGN;
