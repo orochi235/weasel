@@ -71,6 +71,8 @@ export interface AnimationContext {
   readonly codec: Codec;
   readonly targets: TargetBook;
   nextId(): number;
+  /** Whether `nextId` has answered `id`: an id this animator never issued names another's animation. */
+  issued(id: number): boolean;
   /** Whether an animation starting now starts at its end, to play backward: a loop run back
    *  is starting the pass before. One with no end starts at its start all the same. */
   atEnd(): boolean;

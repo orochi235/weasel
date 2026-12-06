@@ -277,6 +277,10 @@ function runStagger<TItem>(
         composite.cancel();
         throw err;
       }
+      if (!supervisor.owns(child)) {
+        composite.cancel();
+        throw new Error(`animator.stagger: item ${i}'s factory returned another animator's animation; start each item on the stagger's own animator`);
+      }
       // Added before it is watched: a child that has already left is heard done at once.
       composite.addChild(child);
       watchCompletion(child.id, () => composite.noteChildDone(child));

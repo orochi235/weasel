@@ -109,6 +109,7 @@ export function createAnimatorApi(host: ApiHost): Animator {
   const { animations } = table;
   const createSupervisor = supervisors({
     nextId: ctx.nextId,
+    issued: ctx.issued,
     atEnd: ctx.atEnd,
     ahead: ctx.ahead,
     starting: ctx.starting,

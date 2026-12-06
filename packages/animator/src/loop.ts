@@ -101,6 +101,9 @@ export function createLoop(
       const started = supervisor.starting(back, () => factory(i, next), late);
       // A factory that advanced the loop before returning, or ended it, has already tracked what runs.
       if (start === starts && !canceled) {
+        if (!supervisor.owns(started)) {
+          throw new Error(`animator.loop: pass ${i}'s factory returned another animator's animation; start each pass on the loop's own animator`);
+        }
         current = started;
         watchPass(started);
       }

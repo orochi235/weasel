@@ -172,3 +172,28 @@ describe('animator.loop: nested in a stagger that starts it late', () => {
     expect(first[0]).toBeCloseTo(0.28, 5);
   });
 });
+
+describe('composites: another animator\'s animation', () => {
+  /** A tween on `other` whose id `animator` has never issued. */
+  const foreign = (other: ReturnType<typeof mountAnimator>['animator']) => {
+    for (let k = 0; k < 4; k++) other.tween({ from: 0, to: 1, ms: 10, onTick: () => {} });
+    return other.tween({ from: 0, to: 1, ms: 100, onTick: () => {} });
+  };
+
+  it('refuses one a stagger item returns, naming the item, and ends the stagger', () => {
+    const { animator } = mountAnimator();
+    const { animator: other } = mountAnimator();
+    expect(() => animator.stagger([0, 1], 0, (_, i) => (i === 0
+      ? animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} })
+      : foreign(other)), { cancelKey: 's' })).toThrow(/item 1's factory returned another animator's animation/);
+    expect(animator.isActive()).toBe(false);
+  });
+
+  it('refuses one a loop pass returns', () => {
+    const { animator } = mountAnimator();
+    const { animator: other } = mountAnimator();
+    expect(() => animator.loop(() => foreign(other), { cancelKey: 'l' }))
+      .toThrow(/pass 0's factory returned another animator's animation/);
+    expect(animator.isActive()).toBe(false);
+  });
+});
