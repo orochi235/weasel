@@ -11,7 +11,9 @@
  * other rides with its anchor, as an offset nothing changes.
  */
 
-import { CONSTRAINT_TOLERANCE, collapsedBy, residualSize, unsatisfiedConstraints } from './check';
+import {
+  CONSTRAINT_TOLERANCE, collapsedBy, residualSize, unsatisfiedConstraints, type UnsatisfiedConstraintsOptions,
+} from './check';
 import { constraintApplies, pack, unpack, type ConstraintPoint, type HandleRef } from './points';
 import {
   frameAt, handleAt, nearestParam, residualRows, spaceSize, writeResiduals, type ResidualSpace,
@@ -52,6 +54,8 @@ export interface SolveConstraintsOptions {
    * rounding storing its coordinates can put into it, as `unsatisfiedConstraints` judges it.
    */
   float32?: boolean;
+  /** See {@link UnsatisfiedConstraintsOptions.storedFrom}. */
+  storedFrom?: readonly ({ x: number; y: number } | undefined)[];
 }
 
 /** What {@link solveConstraints} answers. */
@@ -297,9 +301,10 @@ function judge(
   opts: SolveConstraintsOptions,
   tolerance: number,
 ): number[] {
-  const { axisAngle, axisAngles, reference, float32 } = opts;
+  const { axisAngle, axisAngles, reference, float32, storedFrom } = opts;
+  const judging: UnsatisfiedConstraintsOptions = { axisAngle, axisAngles, reference, tolerance, float32, storedFrom };
   return [...new Set([
-    ...unsatisfiedConstraints(out, constraints, { axisAngle, axisAngles, reference, tolerance, float32 }),
+    ...unsatisfiedConstraints(out, constraints, judging),
     ...collapsedBy(points, out, constraints, new Set(opts.skip ?? [])),
   ])].sort((a, b) => a - b);
 }

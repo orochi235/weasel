@@ -125,9 +125,10 @@ describe('constrainPathsEdit', () => {
     expect(r.items[1].unsatisfied).toEqual([0]);
   });
   it('takes a constraint that held to the precision a path stores, far from the origin', () => {
-    const path = poly([100000.1, 100000.2], [100030.3, 100040.9], [100060, 100000]);
+    const path = new PathBuilder().moveTo(100000.1, 100000.2).lineTo(100030.3, 100040.9).lineTo(100060, 100000)
+      .build() as PolygonPath;
     const [a, b] = pathAnchorPoints(path);
-    // Off by less than a float32 step at 1e5, as a length solved exactly and then stored would be.
+    // Off by less than a float32 step at 1e5, as a length solved exactly and then stored with no origin would be.
     const length = Math.hypot(b.x - a.x, b.y - a.y) + 0.003;
     const edit = drag(path, 2, 5, 5);
     const r = constrainPathsEdit([
@@ -149,5 +150,18 @@ describe('constrainPathsEdit', () => {
     const r = constrainPathsEdit([{ before: path, after: edit.path, constraints, origins: edit.origins }]);
     expect(r.items[0].unsatisfied).toEqual([]);
     expect(r.converged).toBe(true);
+  });
+
+  it('leaves a constraint that was broken in a path stored far from the origin out of the solve', () => {
+    const path = new PathBuilder().setOrigin(100000000, 100000000)
+      .moveTo(100000000, 100000000).lineTo(100000010, 100000001).build() as PolygonPath;
+    const constraints: PathConstraint[] = [
+      { kind: 'fixed', anchor: 0 },
+      { kind: 'horizontal', segment: [0, 1] },
+    ];
+    const edit = drag(path, 1, 5, 0);
+    const r = constrainPathsEdit([{ before: path, after: edit.path, constraints, origins: edit.origins }]);
+    expect(r.items[0].unsatisfied).toEqual([1]);
+    expect(pathAnchorPoints(r.items[0].path)[1].y).toBe(100000001);
   });
 });

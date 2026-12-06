@@ -95,6 +95,11 @@ export interface UnsatisfiedConstraintsOptions {
    * rounding that storing its coordinates can put into it, which passes the tolerance far from the origin.
    */
   float32?: boolean;
+  /**
+   * Where each anchor's stored coordinates are measured from: its path's `origin`. With `float32`, the
+   * rounding is sized from the offset stored rather than the coordinate it decodes to. Absent, `(0, 0)`.
+   */
+  storedFrom?: readonly ({ x: number; y: number } | undefined)[];
 }
 
 /**
@@ -118,10 +123,14 @@ export function unsatisfiedConstraints(
   const slack = new Float64Array(2);
   const n = points.length;
   // How far storing coordinate `v` as a float32 can move it: a handle's offset rounds with its anchor.
+  const from = (anchor: number) => {
+    const o = opts.storedFrom?.[anchor >> 1];
+    return o ? (anchor % 2 === 0 ? o.x : o.y) : 0;
+  };
   const magnitude = (v: number) => {
-    if (v < 2 * n) return Math.abs(x[v]);
+    if (v < 2 * n) return Math.abs(x[v] - from(v));
     const anchor = 2 * Math.floor((v - 2 * n) / 4) + (v % 2);
-    return Math.abs(x[anchor]) + Math.abs(x[anchor] + x[v]);
+    return Math.abs(x[anchor] - from(anchor)) + Math.abs(x[anchor] + x[v] - from(anchor));
   };
   const rounding = opts.float32 && param > 0
     ? (k: number, v: number, d: number) => { if (v < param) slack[k] += Math.abs(d) * magnitude(v) * FLOAT32_EPSILON / 2; }

@@ -154,7 +154,8 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
 
   const wasAll = was.flat();
   const nowAll = now.flat();
-  const broken = new Set(unsatisfiedConstraints(wasAll, all, { axisAngles: angles, float32: true }));
+  const wasFrom = items.flatMap((it, i) => was[i].map(() => it.before.origin));
+  const broken = new Set(unsatisfiedConstraints(wasAll, all, { axisAngles: angles, float32: true, storedFrom: wasFrom }));
   // An `onPath` whose segment the edit split or broke has no segment left to hold its anchor on;
   // one whose subpath the edit turned round reads its segment the way the path now runs it.
   const segmentAt = (ga: number, gb: number) => {
@@ -193,6 +194,11 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     skip,
     axisAngles: from.map((old) => angles[old]),
     float32: true,
+    // An anchor the edit kept still carries the rounding its path stored into it before.
+    storedFrom: items.flatMap((it, i) => now[i].map((_, j) => {
+      const old = wasAnchor[nowStart[i] + j];
+      return old === undefined ? it.after.origin : wasFrom[old];
+    })),
   });
   const failing = new Set(solved.unsatisfied);
 
