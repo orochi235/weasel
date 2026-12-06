@@ -22,9 +22,9 @@ export interface PenDraftAnchor {
   y: number;
   outHandle?: { x: number; y: number };
   inHandle?: { x: number; y: number };
-  /** True once Alt is held during the placement drag: from then on the
-   *  in-handle stays where it is, and an anchor dragged with Alt down from
-   *  the start gets none. */
+  /** True once Alt is held during the anchor's latest handle drag: from then
+   *  on that drag leaves the in-handle where it is, and an anchor dragged with
+   *  Alt down from the start gets none. */
   altBroken?: boolean;
 }
 
