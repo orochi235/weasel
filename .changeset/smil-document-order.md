@@ -2,6 +2,6 @@
 '@weasel-js/svg': patch
 ---
 
-`parseSvg` orders a document's SMIL animations as the document does, so where a `<set>` and an `<animate>` of one attribute overlap, the later one in the document wins.
+`parseSvg` orders SMIL animations as the document does, so the later of an overlapping `<set>` and `<animate>` wins.
 
 <!-- entry: fix -->

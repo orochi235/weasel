@@ -2,6 +2,8 @@
 '@weasel-js/svg': patch
 ---
 
-`parseSvg` imports nothing for a SMIL animation whose `end` falls at or before its `begin`, and ends one listing several ends at the first at or after its begin.
+`parseSvg` imports nothing for a SMIL animation whose `end` is at or before its `begin`.
+
+Of several ends, it takes the first at or after the begin.
 
 <!-- entry: fix -->

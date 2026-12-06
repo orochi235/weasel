@@ -2,6 +2,6 @@
 '@weasel-js/svg': patch
 ---
 
-`parseSvg` leaves out, with a warning, a SMIL animation whose `href` names an element in another document, rather than animating the element it sits in.
+`parseSvg` warns and leaves out a SMIL animation whose `href` names another document, rather than animating its parent.
 
 <!-- entry: fix -->

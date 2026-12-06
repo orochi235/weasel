@@ -2,6 +2,6 @@
 '@weasel-js/svg': patch
 ---
 
-`parseSvg` imports an `<animateTransform>` given only `to`, starting it from the element's own transform where that is one function of the animated type, or none.
+`parseSvg` starts an `<animateTransform>` given only `to` from the element's own transform of that type.
 
 <!-- entry: fix -->
