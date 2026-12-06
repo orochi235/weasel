@@ -2,6 +2,6 @@
 '@weasel-js/stroke': patch
 ---
 
-`populatePolylineWidths` called again with symmetric widths centers the ribbon, rather than keeping the sideways offset of the widths it had before.
+`populatePolylineWidths` called again with symmetric widths centers the ribbon, dropping the earlier widths' sideways offset.
 
 <!-- entry: fix visual -->
