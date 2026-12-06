@@ -3,12 +3,11 @@
  * in one element, and the stroke traces only the span it draws in another, cut
  * where the canvas cuts it, so markers land at the window's ends.
  */
-import { paintToLocalUnits } from '@weasel-js/core';
 import {
-  boundsOfPath, lengthAtCurve, pathLengthTable, type Path,
+  lengthAtCurve, pathLengthTable, type Path,
 } from '@weasel-js/geom';
 import { trimSpan, trimmedPath, trimmedRuns, type TrimmedPath } from '@weasel-js/stroke';
-import { drawsAsGroup, withoutEndMarkers } from './openSubpathFill';
+import { drawsAsGroup, paintOnWhole, withoutEndMarkers } from './openSubpathFill';
 import type { SvgGroupNode, SvgNode, SvgPathNode, SvgStroke } from './types';
 import { writesOutline } from './strokeOutlineSvg';
 
@@ -26,9 +25,7 @@ export function withTrimDrawn(node: SvgPathNode): SvgPathNode | SvgGroupNode | n
   if (!stroke || stroke.trim === undefined || writesOutline(stroke)) return node;
   const { trim, ...own } = stroke;
   // A run's own box is not the node's: a box-relative paint is placed on the whole path first.
-  const bare = own.paint.kind === 'gradient'
-    ? { ...own, paint: { ...own.paint, paint: paintToLocalUnits(own.paint.paint, boundsOfPath(node.path)) } }
-    : own;
+  const bare = { ...own, paint: paintOnWhole(own.paint, node.path) };
   const cut = trimmedPath(node.path, trim);
   const children: SvgPathNode[] = [
     ...(node.fill.kind === 'none' ? [] : [{ kind: 'path', path: node.path, fill: node.fill } as const]),

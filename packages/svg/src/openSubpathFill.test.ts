@@ -135,6 +135,15 @@ describe('svg export: a path written as parts', () => {
   const BAR = { ...STROKE, markerEnd: 'bar' } as const;
   const childrenOf = (n: SvgNode) => (n as SvgGroupNode).children as SvgPathNode[];
 
+  it('places a box-relative fill on the whole path, not the part it fills', () => {
+    const paint = {
+      kind: 'linear-gradient', units: 'bounds', from: { x: 0, y: 0.5 }, to: { x: 1, y: 0.5 },
+      stops: [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff' }],
+    } as const;
+    const out = pathAsSvgDraws(node('M0 0L20 0L20 20Z M80 0L100 0', { fill: { kind: 'gradient', paint } }, 'none')) as SvgPathNode;
+    expect(out.fill).toMatchObject({ kind: 'gradient', paint: { units: 'local', from: { x: 0 }, to: { x: 100 } } });
+  });
+
   it('writes a trimmed path\'s id on the group it becomes', () => {
     const out = serializeSvg([node('M0 0L10 0L10 10Z', { id: 'named', stroke: { ...STROKE, trim: { end: 0.5 } } })]);
     expect(out).toMatch(/<g id="named"/);

@@ -4,7 +4,8 @@
  * them by subpath.
  */
 
-import { fillsOpenSubpaths, rotateAboutPoint, splitByClosure, splitSubpaths, worldCoords, type PolygonPath } from '@weasel-js/geom';
+import { paintToLocalUnits } from '@weasel-js/core';
+import { boundsOfPath, fillsOpenSubpaths, rotateAboutPoint, splitByClosure, splitSubpaths, worldCoords, type Path, type PolygonPath } from '@weasel-js/geom';
 import { pathBounds } from './serializeBounds';
 import { withoutInherited } from './resolvedDashes';
 import type { SvgGroupNode, SvgPaint, SvgPathNode, SvgStroke } from './types';
@@ -84,7 +85,7 @@ export function pathAsSvgDraws(node: SvgPathNode): SvgPathNode | SvgGroupNode {
   const filled = fill.kind === 'none' ? null : fillsOpenSubpaths(path) ? path : closed;
   // With no stroke to trace them, open subpaths the fill leaves empty draw nothing.
   const parts = filled && !stroke ? [] : strokeParts(path, stroke, filled, closed, open);
-  const pieces = filled ? withFill(parts, filled, fill) : parts;
+  const pieces = (filled ? withFill(parts, filled, fill) : parts).map((p) => (p.path === path ? p : framedOn(p, path)));
   if (pieces.length === 1) {
     const only = pieces[0];
     if (only.path === path && only.fill === fill && only.stroke === stroke) return node;
@@ -117,6 +118,21 @@ export function drawsAsGroup(node: SvgPathNode, children: SvgPathNode[]): SvgGro
   if (node.id !== undefined) group.id = node.id;
   if (node.meta) group.meta = node.meta;
   return group;
+}
+
+/** `paint` with a box-relative gradient or pattern placed on `whole`'s box, so a part of `whole` it
+ *  paints keeps the frame `whole` gives it; any other paint as it is. */
+export function paintOnWhole(paint: SvgPaint, whole: Path): SvgPaint {
+  if (paint.kind !== 'gradient') return paint;
+  const placed = paintToLocalUnits(paint.paint, boundsOfPath(whole));
+  return placed === paint.paint ? paint : { ...paint, paint: placed };
+}
+
+/** `piece`, a part of `whole`, with its paints placed on `whole`'s box. */
+function framedOn(piece: Piece, whole: Path): Piece {
+  const { fill, stroke } = piece;
+  const strokePaint = stroke && paintOnWhole(stroke.paint, whole);
+  return { ...piece, fill: paintOnWhole(fill, whole), stroke: stroke && strokePaint !== stroke.paint ? { ...stroke, paint: strokePaint! } : stroke };
 }
 
 /** `parts` with `fill` on `filled`, first so it lies under every stroke. */
