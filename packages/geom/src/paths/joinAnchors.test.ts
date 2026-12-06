@@ -174,3 +174,11 @@ describe('joinSubpathEnds with a tension', () => {
     expect(flat.anchors[0].every((a) => !a.inHandle && !a.outHandle)).toBe(true);
   });
 });
+
+describe('joinSubpathEnds on degenerate runs', () => {
+  it('refuses a join with an empty subpath, leaving the set as it was', () => {
+    const set: AnchorSet = { anchors: [[pt(0, 0), pt(10, 0)], []], closed: [false, false] };
+    expect(joinSubpathEnds(set, { sub: 0, end: 'first' }, { sub: 1, end: 'last' })).toBe(false);
+    expect(set).toEqual({ anchors: [[pt(0, 0), pt(10, 0)], []], closed: [false, false] });
+  });
+});

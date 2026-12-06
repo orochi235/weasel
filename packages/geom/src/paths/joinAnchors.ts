@@ -76,7 +76,7 @@ export function subpathEndAt(set: AnchorSet, flatIndex: number): SubpathEnd | nu
 export function joinSubpathEnds(set: AnchorSet, a: SubpathEnd, b: SubpathEnd, options: JoinOptions = {}): boolean {
   const subA = set.anchors[a.sub];
   const subB = set.anchors[b.sub];
-  if (!subA || !subB || set.closed[a.sub] || set.closed[b.sub]) return false;
+  if (!subA?.length || !subB?.length || set.closed[a.sub] || set.closed[b.sub]) return false;
   if (a.sub === b.sub) {
     if (a.end === b.end || subA.length < 2) return false;
     const first = subA[0];
