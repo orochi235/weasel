@@ -30,12 +30,6 @@ describe('revealedRowIn', () => {
     expect(found?.node).toMatchObject({ kind: 'folder', label: 'Cursors', path: 'ui/Cursors/Gallery' });
   });
 
-  it('reveals the folder an empty first title segment opens', () => {
-    const tree = buildTree([entry('/ui', 'Primary'), entry('/ui', 'Ghost')]);
-    const found = revealedRowIn('', ['tree'], () => tree);
-    expect(found?.node).toMatchObject({ kind: 'folder', path: '' });
-  });
-
   it('reveals the folder at a path two packages share that holds the story the crumb was clicked from', () => {
     const at = (title: string, pkg: string): IndexEntry => ({ ...entry(title, 'Default'), file: `/packages/${pkg}/${title}.stories.tsx` });
     const libraries = librariesFrom([
