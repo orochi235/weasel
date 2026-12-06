@@ -4,7 +4,8 @@ import type { SchemaRoot } from './schemaEdit';
 import { pairNodes, type OriginOf } from './schemaExport';
 
 /** One edit to the presets, against the ones the editor opened on. Ids are the edited ones, but a `remove`'s and a `rename`'s own. A
- *  `repackage`'s `from` and `to` are packages; a `move`'s are bundles, for a bundle included in one as for any other member. */
+ *  `repackage`'s `from` and `to` are packages; a `move`'s are bundles, for a bundle included in one as for any other member. An
+ *  `order` lists every member of a bundle whose members it kept changed order, by {@link memberKey}, as edited. */
 export type BundleChange =
   | { op: 'create'; kind: 'bundle'; id: string; package: string; label: string }
   | { op: 'remove'; kind: 'bundle'; id: string }
@@ -12,7 +13,8 @@ export type BundleChange =
   | { op: 'repackage'; kind: 'bundle'; id: string; from: string; to: string }
   | { op: 'move'; kind: BundleMember['kind']; id: string; from: string; to: string }
   | { op: 'include'; kind: BundleMember['kind']; id: string; bundle: string }
-  | { op: 'exclude'; kind: BundleMember['kind']; id: string; bundle: string };
+  | { op: 'exclude'; kind: BundleMember['kind']; id: string; bundle: string }
+  | { op: 'order'; kind: 'bundle'; id: string; members: string[] };
 
 /** What the Bundles asset exports, for an agent to apply to the preset source and check against `describePresets`. */
 export interface BundlesDocument {
@@ -98,7 +100,23 @@ export function bundleChanges(baseRoot: SchemaRoot, root: SchemaRoot, originOf?:
     for (const b of joined.slice(moves)) out.push({ op: 'include', kind: member.kind, id: member.id, bundle: b });
     for (const b of left.slice(moves)) if (!gone.has(b)) out.push({ op: 'exclude', kind: member.kind, id: member.id, bundle: b });
   }
+  out.push(...reorders(before, now, renamed));
   for (const id of gone) out.push({ op: 'remove', kind: 'bundle', id });
+  return out;
+}
+
+/** An `order` for each bundle of `before` whose members held on both sides stand in another order in its edited `now`. */
+function reorders(before: ReadonlyArray<Bundle>, now: ReadonlyMap<string, Bundle>, renamed: (id: string) => string): BundleChange[] {
+  const out: BundleChange[] = [];
+  for (const b of before) {
+    const to = now.get(b.id);
+    if (!to) continue;
+    const was = b.members.map((m) => memberKey(m.kind === 'bundle' ? { ...m, id: renamed(m.id) } : m));
+    const is = to.members.map(memberKey);
+    const kept = (list: string[], other: string[]) => list.filter((k) => other.includes(k));
+    const [x, y] = [kept(was, is), kept(is, was)];
+    if (x.some((k, i) => k !== y[i])) out.push({ op: 'order', kind: 'bundle', id: to.id, members: is });
+  }
   return out;
 }
 

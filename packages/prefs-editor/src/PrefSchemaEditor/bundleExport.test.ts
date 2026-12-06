@@ -43,6 +43,15 @@ describe('bundlesDocument', () => {
     expect(doc.bundles.map((b) => b.id).sort()).toEqual(['a1', 'a2', 'inc']);
   });
 
+  it('says a bundle whose members only changed order was reordered, and lists its package', () => {
+    const all = [d('x'), d('y'), d('top', { includes: ['x', 'y'] })];
+    const tree = bundleTree(all);
+    const moved = moveNodes(tree, ['pkg/top/y'], { parentPath: 'pkg/top', index: 0 }).root;
+    const doc = bundlesDocument(all, tree, moved);
+    expect(doc.changes).toEqual([{ op: 'order', kind: 'bundle', id: 'top', members: ['bundle:y', 'bundle:x'] }]);
+    expect(doc.bundles.map((b) => b.id)).toEqual(['x', 'y', 'top']);
+  });
+
   it('hashes the descriptions it was made from, and another set to another hash', () => {
     expect(presetsHash(CORE)).toMatch(/^[0-9a-f]{16}$/);
     expect(presetsHash(CORE.slice(1))).not.toBe(presetsHash(CORE));
