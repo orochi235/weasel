@@ -91,6 +91,16 @@ describe("text: 'outline'", () => {
     expect(written.y).toBeGreaterThanOrEqual(node.y);
   });
 
+  it('frames outlines that run past a narrow box', async () => {
+    registerFontOutlines('svg-inter', {}, interBytes());
+    const { svg } = await warmed([text('svg-inter', { width: 20 })], 'outline');
+    const [x, , w] = /viewBox="([^"]+)"/.exec(svg)![1].split(' ').map(Number);
+    const ink = boundsOfPath(pathFromD(pathsIn(svg)[0]!));
+    expect(ink.width).toBeGreaterThan(20);
+    expect(x).toBeLessThanOrEqual(ink.x + 1e-6);
+    expect(x + w).toBeGreaterThanOrEqual(ink.x + ink.width - 1e-6);
+  });
+
   it('turns the outlines with the node', async () => {
     registerFontOutlines('svg-inter', {}, interBytes());
     const flat = boundsOfPath(pathFromD(pathsIn((await warmed([text('svg-inter')], 'outline')).svg)[0]!));

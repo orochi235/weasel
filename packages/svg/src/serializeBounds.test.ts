@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder } from '@weasel-js/geom';
 import { svgBoundsOf } from './serializeBounds';
+import { serializeSvg } from './serialize';
 import type { SvgPathNode, SvgStroke } from './types';
 
 const INK = { kind: 'solid', color: '#000000' } as const;
@@ -43,5 +44,21 @@ describe('svgBoundsOf boxes the ink', () => {
     expect(b.x).toBeCloseTo(-2);
     expect(b.y).toBeCloseTo(-2);
     expect(b.width).toBeCloseTo(14);
+  });
+});
+
+const viewBoxOf = (svg: string): number[] => /viewBox="([^"]+)"/.exec(svg)![1].split(' ').map(Number);
+
+describe('serializeSvg frames what it writes', () => {
+  it('frames a trimmed stroke as the span it draws', () => {
+    const long = new PathBuilder().moveTo(0, 0).lineTo(1000, 0).build();
+    const trimmed = pathNode(long, { paint: INK, width: 2, cap: 'butt', trim: { start: 0.99 } });
+    const short = pathNode(new PathBuilder().moveTo(990, 0).lineTo(1000, 0).build(), { paint: INK, width: 2, cap: 'butt' });
+    const [x, y, w, h] = viewBoxOf(serializeSvg([trimmed]));
+    const [ex, ey, ew, eh] = viewBoxOf(serializeSvg([short]));
+    expect(x).toBeCloseTo(ex);
+    expect(y).toBeCloseTo(ey);
+    expect(w).toBeCloseTo(ew);
+    expect(h).toBeCloseTo(eh);
   });
 });
