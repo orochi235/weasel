@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { historyKey } from '@weasel-js/gestures';
+import { undoKeyStep } from '@weasel-js/routing';
 import { deepEqual } from '@weasel-js/registry';
 import {
   Plot2D,
@@ -137,7 +137,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     // A drag in flight owns the edit until it ends; Escape reaches its session, which cancels it. A key a mark inside
     // the plot already handled is spent.
     if (busy() || e.nativeEvent.defaultPrevented) return;
-    const step = historyEnabled ? historyKey(e) : null;
+    const step = historyEnabled ? undoKeyStep(e.nativeEvent) : null;
     if (step && hold.refuses) return;
     if (step) {
       if (step === 'redo') redo();
