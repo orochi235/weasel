@@ -190,6 +190,13 @@ export function pairNodes(before: SchemaRoot, after: SchemaRoot, originOf?: Orig
   const gone = [...a.keys()].filter((p) => !b.has(p));
   const added = new Set([...b.keys()].filter((p) => !a.has(p)));
   const moved = new Map<string, string>();
+  // A destination an origin names is that node's, whichever node before it a name would also match.
+  const claimed = new Map<string, string>();
+  for (const p of added) {
+    const origin = originOf?.(b.get(p)!);
+    if (origin !== undefined && gone.includes(origin) && !claimed.has(origin)) claimed.set(origin, p);
+  }
+  const reserved = new Set(claimed.values());
   for (const from of gone.sort((x, y) => keysOf(x).length - keysOf(y).length)) {
     const via = [...moved].find(([f]) => isUnder(from, f));
     if (via) {
@@ -197,8 +204,9 @@ export function pairNodes(before: SchemaRoot, after: SchemaRoot, originOf?: Orig
       if (added.has(to)) { added.delete(to); pairs.push([from, to]); continue; }
     }
     const node = a.get(from)!;
-    const to = [...added].find((p) => originOf?.(b.get(p)!) === from)
-      ?? [...added].find((p) => kindOf(b.get(p)!) === kindOf(node) && b.get(p)!.name === node.name);
+    const mine = claimed.get(from);
+    const to = (mine !== undefined && added.has(mine) ? mine : undefined)
+      ?? [...added].find((p) => !reserved.has(p) && kindOf(b.get(p)!) === kindOf(node) && b.get(p)!.name === node.name);
     left.push([from, to]);
     if (to === undefined) continue;
     added.delete(to);

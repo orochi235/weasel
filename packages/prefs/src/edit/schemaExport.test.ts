@@ -143,6 +143,17 @@ describe('diffSchemas', () => {
     expect(diffSchemas(ROOT, next)).toEqual([{ op: 'attr', path: 'odd-key', key: 'name', from: 'B', to: 'Bee' }]);
   });
 
+  it('pairs a node with the destination its origin names before any node is matched by name', () => {
+    const size = (n: number): PrefGroup['children'][string] => ({ kind: 'number', name: 'Size', description: '', default: n });
+    const before: PrefGroup = { name: 'R', children: { a: size(1), b: size(2) } };
+    const c = size(2);
+    const after: PrefGroup = { name: 'R', children: { c } };
+    expect(diffSchemas(before, after, (n) => (n === c ? 'b' : undefined))).toEqual([
+      { op: 'remove', path: 'a', kind: 'number' },
+      { op: 'move', from: 'b', to: 'c' },
+    ]);
+  });
+
   it('formats one line per change', () => {
     expect(formatChanges([
       { op: 'add', path: 'a/n', kind: 'number' },
