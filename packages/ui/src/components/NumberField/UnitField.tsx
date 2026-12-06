@@ -106,7 +106,7 @@ export type StepperSide = 'start' | 'end';
 export const FULL_PRECISION = decimal({ maxPlaces: 20, grouping: false });
 
 /** How typed text reads in `locale`: `accepts` reads units, and the display still reads its own words, like infinity's. */
-function reader(accepts: Readonly<UnitTable> | undefined, display: Display, locale: string): (typed: string) => number {
+export function reader(accepts: Readonly<UnitTable> | undefined, display: Display, locale: string): (typed: string) => number {
   return (typed) => {
     const n = accepts ? parseNumber(typed, accepts, locale) : Number.NaN;
     return Number.isNaN(n) ? parseAs(typed, display, { locale }) : n;

@@ -6,14 +6,14 @@ import {
   useState,
 } from 'react';
 import { imeKey } from '@weasel-js/ui-input';
-import { decimal, decimalPlaces, endlessTrack, parseAs, qty, spinKey, type Display } from '@weasel-js/quantity';
+import { decimal, decimalPlaces, endlessTrack, qty, spinKey, type Display, type UnitTable } from '@weasel-js/quantity';
 import { dlog } from '../../dlog';
 import { nodeText } from '../../nodeText';
 import { useFieldLocale } from '../../useFieldLocale';
 import { useEditDraft } from '../../useEditDraft';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { UnitField } from '../NumberField';
-import { FULL_PRECISION } from '../NumberField/UnitField';
+import { FULL_PRECISION, reader } from '../NumberField/UnitField';
 import { InlineRange } from '../InlineRange';
 import type { PropertyNumberFieldProps } from './fieldTypes';
 import { PropertyRow } from './PropertyRow';
@@ -236,12 +236,14 @@ function SliderReadout(p: PropertyNumberFieldProps) {
       display={p.display ?? stepDisplay(step)}
       format={p.format}
       unit={p.unit}
+      accepts={p.accepts}
       disabled={p.disabled}
       disabledReason={p.disabledReason}
       onChange={(next) => {
         p.onInput?.(next);
         p.onChange(next);
       }}
+      onCancel={p.onCancel}
     />
   );
 }
@@ -283,9 +285,13 @@ interface EditableReadoutProps {
   display: Display;
   format?: (value: number) => ReactNode;
   unit?: ReactNode;
+  /** Units a person may type, as a typed field's `accepts`. */
+  accepts?: Readonly<UnitTable>;
   disabled?: boolean;
   disabledReason?: string;
   onChange: (next: number) => void;
+  /** A typed edit was abandoned, by Escape or by text that reads as no number. */
+  onCancel?: () => void;
 }
 
 /**
@@ -293,14 +299,14 @@ interface EditableReadoutProps {
  * cancels on Escape, and steps like the track beside it. Clicks are stopped so
  * a wrapping <label> doesn't forward focus to the slider thumb.
  */
-function EditableReadout({ named, value, min, max, step, reach, settle, toTrack, stops = [], display, format, unit, disabled, disabledReason, onChange }: EditableReadoutProps) {
+function EditableReadout({ named, value, min, max, step, reach, settle, toTrack, stops = [], display, format, unit, accepts, disabled, disabledReason, onChange, onCancel }: EditableReadoutProps) {
   // Draft is non-null only while the input is focused; the live value mirrors
   // into the input otherwise.
   const [draft, setDraft] = useState<string | null>(null);
   const hold = useNativeHold({ disabled, disabledReason, 'aria-describedby': named['aria-describedby'] });
   const locale = { locale: useFieldLocale() };
   const text = (n: number) => (format ? nodeText(format(n)) : qty(n, display, locale).text);
-  const read = (typed: string) => parseAs(typed, display, locale);
+  const read = reader(accepts, display, locale.locale);
   const displayValue = draft !== null ? draft : text(value);
   // The widest value the range can show, which the stylesheet widens the box to
   // fit: each end of the track, and the stop inside it where the end is infinity's.
@@ -314,7 +320,8 @@ function EditableReadout({ named, value, min, max, step, reach, settle, toTrack,
     // A draft still reading as the value shown writes nothing: the readout rounds, and that text is not an edit.
     if (draft !== null && !canceled.current && !hold.refuses && draft !== text(value)) {
       const n = read(draft);
-      if (!Number.isNaN(n)) onChange(settle(n));
+      if (Number.isNaN(n)) onCancel?.();
+      else onChange(settle(n));
     }
     setDraft(null);
   };
@@ -329,7 +336,7 @@ function EditableReadout({ named, value, min, max, step, reach, settle, toTrack,
         aria-valuetext={format ? text(value) : qty(value, display, locale).spoken}
         aria-valuemin={reach.min}
         aria-valuemax={reach.max}
-        inputMode="decimal"
+        inputMode={accepts ? 'text' : 'decimal'}
         className={s.readoutInput}
         style={fit as CSSProperties}
         value={displayValue}
@@ -364,6 +371,7 @@ function EditableReadout({ named, value, min, max, step, reach, settle, toTrack,
             e.currentTarget.blur();
           } else if (e.key === 'Escape') {
             canceled.current = true;
+            if (draft !== null && draft !== text(value)) onCancel?.();
             e.currentTarget.blur();
           } else {
             if (hold.refuses) return;
