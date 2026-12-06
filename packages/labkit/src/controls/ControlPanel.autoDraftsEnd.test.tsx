@@ -21,7 +21,8 @@ function Drafting({
   drafts: (path: string, value: unknown) => void;
 }) {
   const [config, set] = useState(start);
-  const write = (path: string, value: unknown) => set((prev) => withConfigValueAt(prev, path, value));
+  const write = (path: string, value: unknown) =>
+    set((prev) => withConfigValueAt(prev, path, value));
   return (
     <ControlPanel
       schema={resolveConfigSchema(schema, [])}
@@ -45,7 +46,16 @@ const edit = (name: string, value: string) => {
 describe('<ControlPanel> ending the drafts of a row it keeps auto itself', () => {
   it("ends a leaf's draft when its group is written", () => {
     const schema = f.schema({
-      g: f.group({ a: f.number(1).auto(() => 10).initial(AUTO).label('A') }).label('G').resettable(),
+      g: f
+        .group({
+          a: f
+            .number(1)
+            .auto(() => 10)
+            .initial(AUTO)
+            .label('A'),
+        })
+        .label('G')
+        .resettable(),
     });
     const drafts = vi.fn();
     render(<Drafting schema={schema} start={{ g: { a: 3 } }} drafts={drafts} />);
@@ -58,7 +68,13 @@ describe('<ControlPanel> ending the drafts of a row it keeps auto itself', () =>
   });
 
   it('ends every draft when the schema holds other leaves', () => {
-    const first = f.schema({ a: f.number(1).auto(() => 10).initial(AUTO).label('A') });
+    const first = f.schema({
+      a: f
+        .number(1)
+        .auto(() => 10)
+        .initial(AUTO)
+        .label('A'),
+    });
     const second = f.schema({
       a: f.number(1).auto().label('A'),
       b: f.number(2).label('B'),

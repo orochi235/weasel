@@ -96,12 +96,7 @@ export function useRowAuto(source: RowAutoSource) {
   // this path unpinned beside the ones that already are. Only where something
   // computes it: a leaf the instrument works out has nothing to quote until it reports.
   const computes = autoResolverOf(leaf) !== undefined || leaf.auto?.value !== undefined;
-  const unpinned = useUnpinned(
-    source,
-    canAuto,
-    computes || resolvedValue !== undefined,
-    isAutoRow,
-  );
+  const unpinned = useUnpinned(source, canAuto, computes || resolvedValue !== undefined, isAutoRow);
   const onAutoChange = canAuto && !unpinned.cycles ? setAuto : undefined;
   const autoValue = unpinned.value === undefined ? undefined : summarizeAuto(unpinned.value, leaf);
   return {

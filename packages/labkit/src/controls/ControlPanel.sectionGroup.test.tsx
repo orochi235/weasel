@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react';
+import { Subpanel } from '@weasel-js/ui/components/Properties';
 import { describe, expect, it } from 'vitest';
 import { f } from '../config/builder';
 import { resolveConfigSchema } from '../config/resolve';
 import { ControlPanel } from './ControlPanel';
 import { gridOf } from './controlPack';
-import { Subpanel } from '@weasel-js/ui/components/Properties';
 
 describe('<ControlPanel> a group drawn as a section', () => {
   it('draws its help text under its heading', () => {

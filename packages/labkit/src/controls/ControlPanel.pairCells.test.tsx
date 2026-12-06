@@ -16,7 +16,9 @@ describe('<ControlPanel> a paired row’s cells', () => {
       [],
     );
     const setConfig = vi.fn();
-    renderWithIcons(<ControlPanel schema={schema} config={{ x: 4, y: 20 }} setConfig={setConfig} />);
+    renderWithIcons(
+      <ControlPanel schema={schema} config={{ x: 4, y: 20 }} setConfig={setConfig} />,
+    );
     expect(screen.queryByRole('button', { name: 'Reset Y' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Reset X' }));
     expect(setConfig).toHaveBeenCalledWith('x', 10);
@@ -31,7 +33,8 @@ describe('<ControlPanel> a paired row’s cells', () => {
       pair: { with: 'lock', label: 'Both' },
       encoding: {
         read: (_v: unknown, siblings?: Record<string, unknown>) => siblings?.lock === 'on',
-        write: (on: boolean, siblings?: Record<string, unknown>) => `${on}:${String(siblings?.lock)}`,
+        write: (on: boolean, siblings?: Record<string, unknown>) =>
+          `${on}:${String(siblings?.lock)}`,
       },
     } as unknown as PrefLeaf;
     const lock = {

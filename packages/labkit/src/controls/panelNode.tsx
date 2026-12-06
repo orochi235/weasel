@@ -9,10 +9,10 @@ import { ControlBar } from './ControlBar';
 import { ControlRow } from './ControlRow';
 import type { Rows } from './controlPack';
 import { bareSpans } from './fields';
+import { resetCloses } from './labSource';
 import { headingActions, type liftedControl } from './panelHeadings';
 import type { PanelRowsSource } from './panelRows';
 import { ResetGroup } from './ResetGroup';
-import { resetCloses } from './labSource';
 import { controlReadingAt, rowReset } from './rowAuto';
 import { PairedRow } from './rows';
 

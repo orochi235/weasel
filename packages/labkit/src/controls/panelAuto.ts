@@ -51,8 +51,12 @@ export function usePanelWrites(
 ) {
   // Kept per schema shape: a schema of other leaves ends every draft the last one started.
   const drafts = useRef({ shape, map: new Map<string, { stored: unknown }>() });
-  if (drafts.current.shape !== shape) drafts.current = { shape, map: new Map() };
-  const drafted = drafts.current.map;
+  // Kept per schema shape, and asked for only in handlers: a schema of other leaves ends every draft the last
+  // one started.
+  const drafted = (): Map<string, { stored: unknown }> => {
+    if (drafts.current.shape !== shape) drafts.current = { shape, map: new Map() };
+    return drafts.current.map;
+  };
   const mark = (path: string, next: boolean): void =>
     setOwnAuto((prev) => {
       if (prev.has(path) === next) return prev;
@@ -78,23 +82,23 @@ export function usePanelWrites(
   const settle = pinning(writes.setConfig);
   const setConfig: Write = (path, value) => {
     // A group's write settles every leaf under it, so it ends their drafts too.
-    for (const at of [...drafted.keys()])
-      if (at === path || at.startsWith(`${path}.`)) drafted.delete(at);
+    for (const at of [...drafted().keys()])
+      if (at === path || at.startsWith(`${path}.`)) drafted().delete(at);
     settle(path, value);
   };
   const draftConfig = writes.draftConfig && draftPinning(writes.draftConfig);
   function draftPinning(write: Write): Write {
     const pin = pinning(write);
     return (path, value) => {
-      if (!drafted.has(path) && auto.has(path))
-        drafted.set(path, { stored: configValueAt(config, path) });
+      if (!drafted().has(path) && auto.has(path))
+        drafted().set(path, { stored: configValueAt(config, path) });
       pin(path, value);
     };
   }
   const cancelDraft = (path: string): void => {
-    const started = drafted.get(path);
+    const started = drafted().get(path);
     if (!started || !writes.draftConfig) return;
-    drafted.delete(path);
+    drafted().delete(path);
     mark(path, true);
     writes.draftConfig(path, started.stored);
   };
@@ -103,7 +107,7 @@ export function usePanelWrites(
       writes.setConfig(path, next ? AUTO : value);
       return;
     }
-    drafted.delete(path);
+    drafted().delete(path);
     mark(path, next);
     // Pinning keeps whatever the row was showing, the same value the controlled
     // path writes back.

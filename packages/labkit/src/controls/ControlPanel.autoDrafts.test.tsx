@@ -10,7 +10,13 @@ const pinned = (name: string) =>
 
 describe('<ControlPanel> drafting a row it keeps auto itself', () => {
   it('pins and writes a draft back through the value the edit began from', () => {
-    const schema = f.schema({ a: f.number(1).auto(() => 10).initial(AUTO).label('A') });
+    const schema = f.schema({
+      a: f
+        .number(1)
+        .auto(() => 10)
+        .initial(AUTO)
+        .label('A'),
+    });
     const draftConfig = vi.fn();
     render(
       <ControlPanel

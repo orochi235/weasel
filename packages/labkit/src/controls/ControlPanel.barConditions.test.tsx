@@ -25,7 +25,9 @@ describe('<ControlPanel> a bar under the panel’s conditions', () => {
         showHidden
       />,
     );
-    expect(within(screen.getByRole('toolbar')).getByRole('spinbutton', { name: 'Size' })).toBeTruthy();
+    expect(
+      within(screen.getByRole('toolbar')).getByRole('spinbutton', { name: 'Size' }),
+    ).toBeTruthy();
   });
 
   it('offers no button for a nested group whose condition fails', () => {
