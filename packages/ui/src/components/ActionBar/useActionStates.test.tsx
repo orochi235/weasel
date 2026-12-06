@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { DepRegistryProvider, useDepSource } from '@weasel-js/routing/react';
 import type { Action, ActionItem, DepName } from '@weasel-js/routing';
+import { ActionDisabledReason } from '@weasel-js/routing';
 import { useActionStates } from './useActionStates';
 
 const action: Action = {
@@ -40,7 +41,7 @@ it('catches up when a dep the same commit publishes changes only the reason', ()
 const placed: Action = {
   id: 'dropPin',
   label: 'Drop pin',
-  enabled: (_deps, at) => at?.x === 1 && at.y === 2,
+  enabled: (_deps, at) => (at?.x === 1 && at.y === 2) || ActionDisabledReason.NotApplicable,
   invoker: { timing: 'immediate', run: () => {} },
 };
 

@@ -1,4 +1,5 @@
 import { render, renderHook, screen } from '@testing-library/react';
+import { ActionDisabledReason } from '@weasel-js/routing';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { ActionsProvider, useAction } from '@weasel-js/routing/react';
@@ -36,7 +37,7 @@ function Placed() {
     id: 'dropPin',
     label: 'Drop pin',
     variants: [{ key: 'here', label: 'Here', params: { world: { x: 1, y: 2 } } }],
-    enabled: (_deps, at) => at?.x === 1 && at.y === 2,
+    enabled: (_deps, at) => (at?.x === 1 && at.y === 2) || ActionDisabledReason.NotApplicable,
     invoker: { timing: 'immediate' as const, run: () => {} },
   });
   return null;
