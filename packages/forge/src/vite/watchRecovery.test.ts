@@ -169,14 +169,6 @@ describe('watchRecovery', () => {
     expect(await b.get('/part.ts')).toContain('part = 2');
   });
 
-  it('pushes an unreported edit to a module only the server renders', async () => {
-    const { root, server, warnings } = await start([watchRecovery({ quietMs: QUIET_MS })], { 'data.ts': 'export const data = 0;\n' });
-    expect((await server.ssrLoadModule('/data.ts')).data).toBe(0);
-    edit(join(root, 'data.ts'), 'export const data = 1;\n');
-    await expect.poll(() => warnings, PUSHED).toEqual([expect.stringContaining('[watch] data.ts changed with no file event')]);
-    expect((await server.ssrLoadModule('/data.ts')).data).toBe(1);
-  });
-
   it('leaves an edit under half a second old to the watcher on a request, and serves it once older', async () => {
     const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], { 'part.ts': 'export const part = 0;\n' });
     expect(await get('/part.ts')).toContain('part = 0');
@@ -186,6 +178,22 @@ describe('watchRecovery', () => {
     await new Promise((done) => setTimeout(done, 600));
     expect(await get('/part.ts')).toContain('part = 1');
     expect(warnings).toHaveLength(1);
+  });
+
+  it('serves an edit to a module its page asked for by another URL', async () => {
+    const { root, get } = await start([watchRecovery({ quietMs: Infinity })], { 'entry.ts': 'export const entry = 0;\n' });
+    expect(await get('/entry')).toContain('entry = 0');
+    await new Promise((done) => setTimeout(done, 20));
+    edit(join(root, 'entry.ts'), 'export const entry = 1;\n');
+    expect(await get('/entry')).toContain('entry = 1');
+  });
+
+  it('pushes an unreported edit to a module only the server renders', async () => {
+    const { root, server, warnings } = await start([watchRecovery({ quietMs: QUIET_MS })], { 'data.ts': 'export const data = 0;\n' });
+    expect((await server.ssrLoadModule('/data.ts')).data).toBe(0);
+    edit(join(root, 'data.ts'), 'export const data = 1;\n');
+    await expect.poll(() => warnings, PUSHED).toEqual([expect.stringContaining('[watch] data.ts changed with no file event')]);
+    expect((await server.ssrLoadModule('/data.ts')).data).toBe(1);
   });
 
   it('keeps checking a served file it cannot read for now, rather than calling it deleted', async () => {

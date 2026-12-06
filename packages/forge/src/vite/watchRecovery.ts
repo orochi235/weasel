@@ -40,6 +40,8 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
   const read = pendingReads();
   const served = servedFiles();
   const cacheDir = normalizePath(server.config.cacheDir) + '/';
+  /** Request URLs that name no module, so a later request skips looking them up again. */
+  const unnamed = new Set<string>();
   let lastEvent = 0;
   let replaying = false;
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -86,17 +88,27 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
     recover(file, missed.event, 'serving the new text');
   };
 
+  /** Learns the file a request URL that is not its module's own names, once vite has served it. */
+  const learn = (url: string) => {
+    if (served.fileAt(url) !== undefined || unnamed.has(url)) return;
+    server.environments.client.moduleGraph.getModuleByUrl(url).then(
+      (mod) => (mod?.file ? served.alias(url, mod.file) : unnamed.add(url)),
+      () => unnamed.add(url),
+    );
+  };
+
   for (const event of ['add', 'change', 'unlink'] as const) {
     server.watcher.on(event, (path: string) => {
       if (replaying) return;
       lastEvent = Date.now();
       const file = normalizePath(path);
+      if (event === 'add') unnamed.clear();
       if (event === 'unlink') served.forget(file);
       else served.restamp(file);
     });
   }
   const { base } = server.config;
-  server.middlewares.use(function weaselWatchRecovery(req, _res, next) {
+  server.middlewares.use(function weaselWatchRecovery(req, res, next) {
     let url = withoutQuery(req.url ?? '');
     if (base !== '/' && url.startsWith(base)) url = url.slice(base.length - 1);
     try {
@@ -108,6 +120,7 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
     }
     const file = served.fileAt(url);
     if (file !== undefined) check(file);
+    else if (req.method === 'GET') res.once('finish', () => learn(url));
     next();
   });
   if (quietMs <= LONGEST_TIMER_MS) {
@@ -124,6 +137,7 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
       clearTimeout(recheck);
       read.clear();
       served.clear();
+      unnamed.clear();
     },
   };
 }

@@ -74,6 +74,10 @@ export function servedFiles() {
       modules.set(key, mtime);
       if (url !== undefined) fileOfUrl.set(url, file);
     },
+    /** Names `file` by another URL a request used for it, as an extensionless entry script's is. */
+    alias(url: string, file: string) {
+      if (stamps.has(file)) fileOfUrl.set(url, file);
+    },
     restamp(file: string) {
       suspects.delete(file);
       const modules = stamps.get(file);
