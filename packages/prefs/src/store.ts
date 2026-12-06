@@ -180,8 +180,11 @@ export function createPrefsStore<S extends PrefGroup>(
       }
       const now = current();
       if (now.auto.has(path) === next) return;
-      // Pinning a leaf that reads nothing while auto pins what its control shows: its default.
-      if (!next) writes.set(path, now.held.get(path) ?? leaf.default);
+      // Pinning a leaf that reads nothing while auto pins what its control shows: its default. A `null` is a value.
+      if (!next) {
+        const held = now.held.get(path);
+        writes.set(path, held === undefined ? leaf.default : held);
+      }
       else if (prefStartsAuto(leaf)) cache.delete(path);
       else cache.set(path, autoRecord(version));
     },
