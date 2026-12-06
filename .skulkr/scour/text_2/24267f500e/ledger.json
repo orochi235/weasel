@@ -1,0 +1,591 @@
+{
+ "area": "text_2",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/text/src/markdownText.ts",
+  "packages/text/src/measure/graphemes.ts",
+  "packages/text/src/measure/lineBoxes.ts",
+  "packages/text/src/measure/measureText.ts",
+  "packages/text/src/measure/measureTextBounds.ts",
+  "packages/text/src/measure/verticalAlign.ts",
+  "packages/text/src/pbt.fixture.ts",
+  "packages/text/src/pose.ts",
+  "packages/text/src/renderLabel.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0086708,
+   "minutes": 0.16205,
+   "at": "2026-12-06T02:33:23.686Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2490408,
+   "minutes": 2.0463333333333336,
+   "at": "2026-12-06T02:35:28.952Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2380208,
+   "minutes": 1.7729666666666668,
+   "at": "2026-12-06T02:37:15.750Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2840268,
+   "minutes": 2.111483333333333,
+   "at": "2026-12-06T02:39:23.034Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3405772,
+   "minutes": 2.5589833333333334,
+   "at": "2026-12-06T02:41:58.613Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "If the supplied text renderer throws, label rendering leaves the drawing context modified and a saved state on the canvas stack.",
+   "where": "packages/text/src/renderLabel.ts:40,56",
+   "severity": "medium",
+   "scenario": "The supplied text renderer throws and the caller continues drawing. Subsequent drawing can inherit the label's font, baseline, alignment, and paint, and the saved state remains on the canvas stack.",
+   "cause": "Canvas state is restored only after the callback returns normally.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Markdown tracking counts grapheme clusters split across styled runs twice.",
+   "where": "packages/text/src/markdownText.ts:179 (layoutCanvasRuns, pieceWidth)",
+   "severity": "medium",
+   "scenario": "Pass separate runs for a base `e` and its combining acute accent, with 2px tracking on both. Measuring each piece's clusters independently charges 4px for the single cluster, which can force an extra wrap. The GL layout checks cluster ends across run boundaries and charges 2px.",
+   "fix": [
+    "packages/text/src/markdownRenderer.ts"
+   ],
+   "size": "design",
+   "cause": "grapheme boundaries calculated separately per run",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Synthesized Markdown small caps separate combining accents from their letters.",
+   "where": "packages/text/src/markdownText.ts:118 (segmentsOf)",
+   "severity": "medium",
+   "scenario": "A small-caps run containing decomposed `e\\u0301` in a face without native small caps emits a small `E` piece and a separate full-size accent piece. The accent is measured and painted at a different pen position and cannot attach to the E. With tracking enabled the single cluster also gets two spacing increments. The composed spelling `é` stays together.",
+   "fix": [
+    "packages/text/src/runs/smallCaps.ts"
+   ],
+   "size": "function",
+   "cause": "synthesized size changes split grapheme clusters",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Text measurement adds canvas context tracking on top of the requested tracking.",
+   "where": "packages/text/src/measure/measureText.ts:38 (measuredWidth)",
+   "severity": "medium",
+   "scenario": "Reuse a context with its font correctly set and `ctx.letterSpacing = '2px'`, then measure with a style whose tracking is 2px. Native measurement includes the context's spacing, and the helper adds the style's spacing again. A line can wrap earlier, and a tab stop also incorporates the context spacing through the separate space measurement.",
+   "size": "function",
+   "cause": "glyph measurement inherits native canvas letter spacing",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Line-box measurement discards painted text with zero or negative net advance.",
+   "where": "packages/text/src/measure/lineBoxes.ts:42 (textLineBoxes)",
+   "severity": "medium",
+   "scenario": "Use a registered face where `A` advances 23 units, then lay out a pose containing `A` with letterSpacing of -23. The glyph still paints at its original size but its line's end equals its start. The default call drops the line before applying even an explicit picking padding. With more negative tracking, includeEmpty can produce an inverted rectangle.",
+   "fix": [
+    "packages/text/src/layout/layoutLines.ts"
+   ],
+   "size": "design",
+   "cause": "net pen advance doubles as visibility and spatial extent",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Markdown lays out right-to-left styled runs in left-to-right order.",
+   "where": "packages/text/src/markdownText.ts:205 (layoutCanvasRuns, commitLine)",
+   "severity": "medium",
+   "scenario": "Render Hebrew `שלום עולם` with the first word bold and the second plain on a canvas with RTL direction. Canvas orders glyphs within each fillText call, but layout has already assigned the first run the leftmost x and the second run the rightmost x. The styled words therefore read in reverse order, even though a single unstyled run reads correctly.",
+   "fix": [
+    "packages/text/src/markdownRenderer.ts"
+   ],
+   "size": "design",
+   "cause": "visual placement walks logical run order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Wrapping a long Markdown line repeatedly rebuilds and measures the entire line prefix.",
+   "where": "packages/text/src/markdownText.ts:227 (layoutCanvasRuns, flatWidth)",
+   "severity": "medium",
+   "scenario": "Lay out a long space-separated transcript with a finite box wide enough to accommodate most of it on one line. At each word boundary, the wrapper requests the width from the line start, and piecesOf walks and allocates across every code point seen so far. Doubling the line length quadruples this work even with a constant-time measurement callback, so long imported text can stall an interactive layout.",
+   "fix": [
+    "packages/text/src/layout/lineBreak/wrapLines.ts"
+   ],
+   "size": "design",
+   "cause": "whole-prefix reconstruction at every opportunity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Drawing a label replaces the caller's pending canvas path.",
+   "where": "packages/text/src/renderLabel.ts:50 (renderLabel)",
+   "severity": "medium",
+   "scenario": "A caller builds a line with beginPath, moveTo and lineTo, draws a label, then calls stroke on its line. The helper resets the current path and leaves its pill in that path. Canvas save and restore exclude the current path, so stroke outlines the pill and the caller's line is lost.",
+   "size": "function",
+   "cause": "pill uses the shared current path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Negative tracking can give a Markdown block a negative width.",
+   "where": "packages/text/src/markdownText.ts:245 (layoutCanvasRuns)",
+   "severity": "medium",
+   "scenario": "Set tracking to -8px and measure a single `i` with a 3px glyph advance. The visible glyph draws at the line origin, but the reported block width is -5px. That width can invert a tightly sized background or shift the glyph to the right of a centered label's anchor.",
+   "fix": [
+    "packages/text/src/markdownRenderer.ts"
+   ],
+   "size": "design",
+   "cause": "signed final pen position reported as block width",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Canvas rich-text layout produces multiple lines in its documented single-line mode.",
+   "where": "packages/text/src/markdownText.ts:131 (layoutCanvasRuns)",
+   "severity": "low",
+   "scenario": "A caller passes Infinity as documented to lay out `A\\nB` on one line. The function still emits two lines because wrapLines always honors hard breaks. The documentation should describe Infinity as disabling width-based wrapping.",
+   "size": "line",
+   "cause": "incorrect Infinity contract in documentation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Canvas rich-text lines lose the font height of their largest run when that run contains only whitespace.",
+   "where": "packages/text/src/markdownText.ts:238 (layoutCanvasRuns)",
+   "severity": "medium",
+   "scenario": "With a 16 px base size, put a newline in a 40 px run before a 16 px run containing \"Next\". The first line is 16 × lineHeight tall because its break produces no piece. GL uses the 40 px break entry to size that blank line. A large trailing space run likewise contributes no height on Canvas after hanging whitespace is removed, while GL preserves the run's vertical metrics.",
+   "size": "function",
+   "cause": "line height is derived only from paintable pieces",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Soft-hyphen fitting can measure text in a different shaping context from the painted span.",
+   "where": "packages/text/src/measure/measureText.ts:87 (measureText)",
+   "severity": "low",
+   "scenario": "Measure `a\\tb\\u00adcd` with a font whose normalized space plus suffix has a contextual position adjustment when U+2010 appears. The discretionary hyphen delta measures from the start of the line across the tab, although the fit width and the draw spans shape `b‐` independently. Near the wrap threshold, the full-line delta can accept a break that does not fit or reject one that does.",
+   "size": "function",
+   "cause": "hyphen delta ignores the last tab boundary",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Whitespace-only rows are reported as occupied text line boxes.",
+   "where": "packages/text/src/measure/lineBoxes.ts:42 (textLineBoxes)",
+   "severity": "medium",
+   "scenario": "With the default options, lay out an unadorned text pose containing `Hello\\n   \\nWorld`. The middle row gets a pickable rectangle because GL keeps advances for the three trailing spaces for caret placement. The blank row has no visible text and should be omitted under the default includeEmpty behavior.",
+   "size": "function",
+   "cause": "caret advance is used to detect blank rows",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Overlapping property-font setup calls can leave the fetch and image mocks installed.",
+   "where": "packages/text/src/pbt.fixture.ts:135 (registerPropertyFont)",
+   "severity": "low",
+   "scenario": "Two suites in one test worker invoke the helper concurrently, for example via Promise.all. The second call saves the first call's mocks as its originals. When the first returns before the second, the second's finally restores the mocks, and later tests see stubbed fetch and image decoding.",
+   "size": "function",
+   "cause": "concurrent calls snapshot and replace shared globals independently",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Blank lines lose the font size specified by their styled newline.",
+   "where": "packages/text/src/markdownText.ts:216 (layoutCanvasRuns, commitLine)",
+   "severity": "medium",
+   "scenario": "Lay out runs `[{ text: 'A\\n' }, { text: '\\n', fontSize: 40 }, { text: 'B' }]` at base size 10. The middle line is 13 px high at the default line-height multiplier and B starts too high. The only style on that empty line is its 40 px newline, which holds a 52 px line in the GL layout.",
+   "size": "function",
+   "cause": "line sizing only sees pieces that are painted",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The property font helper leaves a global property behind when that property was originally absent.",
+   "where": "packages/text/src/pbt.fixture.ts:135 (registerPropertyFont)",
+   "severity": "low",
+   "scenario": "In a Node or jsdom test environment with no `createImageBitmap` property, await `registerPropertyFont()`. The final assignment leaves an own property with value undefined, so a later feature check using `'createImageBitmap' in globalThis` changes from false to true. Restore property absence along with the property's value.",
+   "size": "function",
+   "cause": "global stubs save values without preserving property presence",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Markdown tab runs can paint the font's visible space glyph.",
+   "where": "packages/text/src/markdownText.ts:209 (layoutCanvasRuns)",
+   "severity": "low",
+   "scenario": "Render 'a\\tb' with tabSize: 0 in a font whose space glyph is visible, such as an editor font that marks whitespace. The tab is allocated zero width but its positioned text still reaches fillText, which converts it to a space and paints a glyph at the same x as 'b'. The tab should contribute only its calculated advance and any decoration over that advance.",
+   "fix": [
+    "packages/text/src/markdownRenderer.ts"
+   ],
+   "size": "line",
+   "cause": "tab advance and drawable text share one run",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Text line rectangles extend over hanging spaces and tabs.",
+   "where": "packages/text/src/measure/lineBoxes.ts:42 (textLineBoxes)",
+   "severity": "medium",
+   "scenario": "Center a text pose containing 'Title\\t' or 'Title   '. Layout centers the visible text but line.x1 still includes the trailing advances. Picking or clipping with the returned rectangle includes the empty tail, potentially several spaces wide. A line of only spaces can also produce a rectangle with includeEmpty omitted.",
+   "fix": [
+    "packages/text/src/layout/layoutLines.ts",
+    "packages/text/src/layout/layoutColumns.ts"
+   ],
+   "size": "design",
+   "cause": "caret extents reused as visible line extents",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Text bounds justify against the wrap width when the rendered command uses a different box width.",
+   "where": "packages/text/src/measure/measureTextBounds.ts:38 (measureTextBounds)",
+   "severity": "low",
+   "scenario": "Render justified text with a command maxWidth of 100 and width of 200, choosing words so the first wrapped line has two words and a gap. The renderer spreads that line to 200. The measurement can take maxWidth of 100 but has no alignment-width option, so the corresponding justified line measures 100.",
+   "size": "function",
+   "cause": "separate alignment width missing from measurement options",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Rotated Markdown runs are measured with kerning but painted at unkerned pen positions.",
+   "where": "packages/text/src/markdownText.ts:182 (layoutCanvasRuns)",
+   "severity": "medium",
+   "scenario": "Render a rotated 'AV' run followed by a differently styled 'B' in a font that kerns AV. The layout measures AV as a pair and places B using the kerned width. The rotation path places V using the standalone advance of A, so the glyphs lose their normal positions and the gap before B is too small. Rotating a glyph should keep its pen position.",
+   "fix": [
+    "packages/text/src/markdownRenderer.ts"
+   ],
+   "size": "function",
+   "cause": "whole-run shaping for layout and isolated clusters for rotation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Invisible discretionary hyphens contribute tracking to 2D wrap widths.",
+   "where": "packages/text/src/measure/measureText.ts:39 (measuredWidth)",
+   "severity": "low",
+   "scenario": "Measure 'co\\u00adoperate' with 4px tracking and enough width to leave the word intact. Even if the font gives the soft hyphen zero advance, the width includes an additional 4px compared with 'cooperate'. The same count in markdown can cause an earlier wrap or put a following run 4px farther away. An unbroken discretionary hyphen is documented to take no room.",
+   "fix": [
+    "packages/text/src/markdownText.ts",
+    "packages/text/src/layout/layoutEntries.ts"
+   ],
+   "size": "function",
+   "cause": "invisible soft hyphen counted as a tracked grapheme",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Plain canvas measurement computes line breaks from the source case instead of the requested display case.",
+   "where": "packages/text/src/measure/measureText.ts:78 (measureText)",
+   "severity": "medium",
+   "scenario": "Measure 'straße heute' with textTransform: 'uppercase' and a width between the advances of the original and 'STRASSE HEUTE' in the chosen font. The code measures and returns the lowercase source as one line, while the transformed display wraps. The paint spans and widths need to use the transformed text while lineStarts still reports source offsets.",
+   "size": "function",
+   "cause": "raw source slices passed directly to measuring and paint spans",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "text",
+ "carried": {
+  "area": "text",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2219636,
+    "minutes": 0.09078333333333333,
+    "at": "2026-11-26T23:11:21.689Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 841
+}

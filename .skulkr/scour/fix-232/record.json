@@ -1,0 +1,240 @@
+{
+ "run": 232,
+ "area": "text_2",
+ "commit": "98f3ea37c2063b1462dacc0a69bb576a91837c16",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T03:24:00.831Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "98f3ea37c2063b1462dacc0a69bb576a91837c16",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/markdownRenderer.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/markdownRenderer.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/markdownRenderer.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/markdownRenderer.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/markdownRenderer.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/markdownText.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/markdownText.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/markdownText.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/markdownText.ts",
+      "packages/text/src/layout/layoutEntries.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/measure/measureText.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/measure/measureText.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/measure/measureText.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/layoutLines.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/layoutLines.ts",
+      "packages/text/src/layout/layoutColumns.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/pbt.fixture.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/pbt.fixture.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed c5c9bdc833 (guided)",
+     "sha": "c5c9bdc833"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 8530e0c2bd (guided)",
+     "sha": "8530e0c2bd"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed f6cae4aab6 (guided)",
+     "sha": "f6cae4aab6"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed afda321cf2 (guided)",
+     "sha": "afda321cf2"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 82ba60ffcf (guided)",
+     "sha": "82ba60ffcf"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed f1925b8412 (guided)",
+     "sha": "f1925b8412"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 9913899767 (guided)",
+     "sha": "9913899767"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 9913899767 (guided)",
+     "sha": "9913899767"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 52c1d0b173 (guided)",
+     "sha": "52c1d0b173"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed e181664b92 (guided)",
+     "sha": "e181664b92"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed a340f6088e (guided)",
+     "sha": "a340f6088e"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 0eeb9b0eb5 (guided)",
+     "sha": "0eeb9b0eb5"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 9137c071da (guided)",
+     "sha": "9137c071da"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 42ae311b46 (guided)",
+     "sha": "42ae311b46"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 69c7a6f8e1 (guided)",
+     "sha": "69c7a6f8e1"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed c01eb58e01 (guided)",
+     "sha": "c01eb58e01"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour232-text_2-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 32.68226666666666,
+   "guided": true
+  }
+ ]
+}
