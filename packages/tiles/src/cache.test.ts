@@ -66,3 +66,20 @@ describe('TileCache throwing callbacks', () => {
     expect(cache.isFloor('0/0/0')).toBe(false);
   });
 });
+
+describe('TileCache trim', () => {
+  const scheme = createPlaneScheme(256);
+  const a = { z: 0, x: 0, y: 0 }, b = { z: 0, x: 1, y: 0 };
+  const setup = () => new TileCache<typeof a, string>(scheme, { bytesOf: () => 1, release: () => {}, maxBytes: 1, minCount: 1 });
+
+  it('evicts a tile that arrived this frame but was not drawn, keeping one drawn', () => {
+    const cache = setup();
+    cache.put(a, 'a', 1, 0).drawnAt = 1;
+    cache.put(b, 'b', 2, 0);
+    cache.get('0/0/0')!.drawnAt = 2;
+    cache.trim(2, 0);
+    expect(cache.get('0/0/0')).toBeDefined();
+    expect(cache.get('0/1/0')).toBeUndefined();
+  });
+
+});
