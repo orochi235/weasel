@@ -113,11 +113,16 @@ export const MultiModifier: Story = {
 };
 
 /** A kit shortcut (`{ key, mod, shift, alt }`) through `keyLegendsFromShortcut`,
- *  which spells it for the platform: this one is pinned to Windows. */
+ *  which spells it for the platform and legend controls: `Ctrl` on Windows, `⌘` on macOS. */
 export const FromShortcut: Story = {
-  args: {
-    keys: keyLegendsFromShortcut({ key: 'z', mod: true, shift: 'optional' }, { platform: 'windows' }),
-  },
+  argTypes: { keys: { table: { disable: true } } },
+  render: ({ platform = 'macos', legend = 'auto', font, ...rest }) => (
+    <KeySequence
+      {...rest}
+      keys={keyLegendsFromShortcut({ key: 'z', mod: true, shift: 'optional' }, { platform, legend })}
+      font={resolveFont(font)}
+    />
+  ),
 };
 
 /** A key inside a keymap, after the keymaps that lead to it: `formatShortcutParts`
