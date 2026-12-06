@@ -85,19 +85,20 @@ export function claimLeafKeys(node: SchemaNode, leafKeys: ChildMap, panel = fals
 }
 
 /** Why `key` cannot join `kids`, in words for the person typing it; `null` when it can. `kids` is what
- *  {@link keysTakenAt} gives for where the node goes, and `self` the key of the node being re-keyed, if one is,
- *  whose slot it gives up. `dotted`: see
+ *  {@link keysTakenAt} gives for where the node goes, and `self` the node being re-keyed, if one is: its key, whose
+ *  slot it gives up, or the node itself, which cannot tell its slot from another holding the same object. `dotted`: see
  *  {@link takesDottedKey}; such a key may not name a path inside the value of a leaf holding one, nor around it. */
-export function keyProblem(kids: ChildMap, key: string, dotted = false, self?: string): string | null {
+export function keyProblem(kids: ChildMap, key: string, dotted = false, self?: string | SchemaNode): string | null {
   const parts = dotted ? key.split('.') : [key];
   if (!parts.every(isValidKey)) {
     return `"${key}" is not a valid key: use letters, digits, _ or $, not starting with a digit${dotted ? ', with . between the steps of a path' : ''}.`;
   }
   if (parts.includes('__proto__') || getOwn(kids, key) === RESERVED) return `"${key}" is reserved.`;
-  if (key !== self && Object.hasOwn(kids, key)) return taken(key);
+  if (Object.hasOwn(kids, key)) return taken(key);
   if (!dotted) return null;
   for (const [k, kid] of Object.entries(kids)) {
-    const pair = k !== self && holdsValue(kid) ? insideOf(key, k) : undefined;
+    const own = typeof self === 'string' ? k === self : kid === self;
+    const pair = !own && holdsValue(kid) ? insideOf(key, k) : undefined;
     if (pair) return nested(...pair);
   }
   return null;
@@ -182,7 +183,7 @@ export function keyClashes(root: SchemaRoot): Map<string, string> {
   return out;
 }
 
-export function checkKey(kids: ChildMap, key: string, dotted: boolean, self?: string): void {
+export function checkKey(kids: ChildMap, key: string, dotted: boolean, self?: string | SchemaNode): void {
   const problem = keyProblem(kids, key, dotted, self);
   if (problem) throw new Error(`schemaEdit: ${problem}`);
 }

@@ -1,16 +1,7 @@
 ---
-'@weasel-js/prefs': major
+'@weasel-js/prefs': patch
 ---
 
-`keyProblem` catches a rename that nests a value inside another key whose slot holds the same leaf object as the renamed one.
+`keyProblem` catches a rename nesting a value inside a key that holds the same leaf object. Pass the renamed key as its fourth argument.
 
-Its fourth argument is now the key of the node being re-keyed rather than the node itself:
-
-```ts
-// before
-keyProblem(taken, next, dotted, nodeAt(schema, path));
-// after
-keyProblem(taken, next, dotted, keyOf(path));
-```
-
-<!-- entry: fix breaking api -->
+<!-- entry: fix -->
