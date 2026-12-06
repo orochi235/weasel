@@ -30,6 +30,14 @@ Owner tags, after the priority (2026-10-26):
 
 ## Tools & gestures
 
+- **(P3) [agent] Diagram layer handles don't claim double-click from the path edit trigger** (2026-12-06). The
+  waypoint and edge-label layers (`weasel-diagram-waypoints`, `weasel-diagram-label-drag`) bind double-click on
+  their `affordance:layer:…` targets at the same rank as `mode.edit.trigger` on `kind:path`, and claim only
+  `['pointer']`. Today no path body sits under those handles, so nothing competes (scour fix 260's conflict check
+  treats an affordance as meeting only itself). If a diagram edge's body is ever classed as `path`, a double-click on a
+  handle would hit both. Closes when the layers claim `doubleClick` too, or a test shows a handle's double-click on
+  a path-classed edge reaches only the layer.
+
 - **(P3) [agent] kernel3d line pass: cover each translucent line once (stencil), so its head seam, sharp-turn overlaps
   and self-crossings blend once** (2026-12-05). Scour kernel3d_3 D8, ruled filed: the shaft runs `HEAD_OVERDRAW` under
   the head and `LinePass` blends without depth or stencil, so a translucent arrow's seam, sharp turns and
