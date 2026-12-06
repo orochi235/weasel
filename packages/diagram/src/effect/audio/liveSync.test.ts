@@ -49,4 +49,31 @@ describe('live runner sync', () => {
     expect(graphs[0]!.has('osc')).toBe(true);
     expect(runner.state.run?.stages.osc?.error).toBe('the stage\'s factory returned a node already in the graph');
   });
+
+  it('leaves no phantom node when wiring a new node in throws, and adds a corrected one on the next sync', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let foreign = true;
+    const disposed = vi.fn();
+    const odd: AudioStageNode = {
+      settings: () => ({}),
+      levels: [],
+      build: (ctx) => {
+        const output = foreign
+          ? { connect: () => { throw new Error('InvalidAccessError: a node from another context'); }, disconnect() {} } as never as AudioNode
+          : ctx.createGain();
+        return { inputs: {}, output, params: {}, dispose: disposed };
+      },
+    };
+    const p = { stages: [{ id: 'odd', title: 'odd', type: 'odd', outputs: [{ id: 'out', type: 'audio' }] }, stage('out', 'audio.output')], wires: [wire('odd', 'out')] };
+    const { runner, graphs } = realSetup(p, { odd });
+    expect(warn).toHaveBeenCalled();
+    expect(graphs[0]!.has('odd')).toBe(false);
+    expect(runner.state.run?.stages.odd?.error).toMatch(/another context/);
+    expect(disposed).toHaveBeenCalledOnce();
+    expect(() => runner.setPreviews('scope')).not.toThrow();
+    foreign = false;
+    runner.setPipeline(p);
+    expect(graphs[0]!.has('odd')).toBe(true);
+    expect(runner.state.run?.stages.odd?.error).toBeUndefined();
+  });
 });

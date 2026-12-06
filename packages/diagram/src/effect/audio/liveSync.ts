@@ -121,13 +121,15 @@ function buildablePlan(
 /**
  * Applies the structural patches, and whether they landed: a batch the graph refuses changes nothing, and its
  * error names the stage whose id it quotes. One that passes its check lands though a source in it fails to start:
- * `broken` holds each such stage, by the error its start threw.
+ * `broken` holds each such stage, by the error its start threw. An add the graph still lacks after the apply threw
+ * did not land: `missing` holds it, with its error put in `errors`.
  */
 function applyStructure(
   graph: AudioGraph, structural: readonly GraphPatch[], errors: Record<string, string>, starts: StartSink,
-): { landed: boolean; broken: Map<string, string> } {
+): { landed: boolean; broken: Map<string, string>; missing: Set<string> } {
   const broken = new Map<string, string>();
-  if (structural.length === 0) return { landed: true, broken };
+  const missing = new Set<string>();
+  if (structural.length === 0) return { landed: true, broken, missing };
   try {
     graph.check(structural);
   } catch (err) {
@@ -135,16 +137,22 @@ function applyStructure(
     const id = failingStage(structural, message);
     if (id !== undefined) setOwn(errors, id, message);
     console.warn(`@weasel-js/diagram: audio graph edit failed: ${message}`);
-    return { landed: false, broken };
+    return { landed: false, broken, missing };
   }
   starts.clear();
   try {
     graph.apply(structural);
   } catch (err) {
-    console.warn(`@weasel-js/diagram: audio graph edit failed: ${messageOf(err)}`);
+    const message = messageOf(err);
+    console.warn(`@weasel-js/diagram: audio graph edit failed: ${message}`);
     drainStarts(starts, broken, new Set());
+    for (const p of structural) {
+      if (p.kind !== 'add' || graph.has(p.id)) continue;
+      missing.add(p.id);
+      setOwn(errors, p.id, message);
+    }
   }
-  return { landed: true, broken };
+  return { landed: true, broken, missing };
 }
 
 /** Disposes each of `defs`, every one tried past a hook that throws, which is warned of. */
@@ -181,12 +189,20 @@ export function syncGraph(
 ): { plan: LivePlan; errors: Record<string, string>; removed: string[] } {
   const { graph, ports, broken } = book;
   const merged: Record<string, string> = { ...planned.errors };
-  const { next, defs, raws } = buildablePlan(from, planned, build, book, merged);
-  const patches = diffPlans(from, next, (id) => defs.get(id)!);
+  const built = buildablePlan(from, planned, build, book, merged);
+  const { defs, raws } = built;
+  const patches = diffPlans(from, built.next, (id) => defs.get(id)!);
   const structural = patches.filter((p) => p.kind !== 'set');
   const applied = applyStructure(graph, structural, merged, book.starts);
-  const { landed } = applied;
+  const { landed, missing } = applied;
   if (!landed) releaseDefs(defs.values());
+  // An add that did not land leaves the plan, so the next sync adds it again.
+  releaseDefs([...missing].map((id) => defs.get(id)!));
+  for (const id of missing) {
+    defs.delete(id);
+    raws.delete(id);
+  }
+  const next = missing.size === 0 ? built.next : prune(built.next, missing, new Set());
   if (landed) {
     for (const id of nodesOf(structural)) broken.delete(id);
     for (const id of broken.keys()) if (!Object.hasOwn(next.nodes, id)) broken.delete(id);
