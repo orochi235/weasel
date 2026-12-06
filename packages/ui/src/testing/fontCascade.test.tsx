@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { caseStrays, exportedComponents, type Kit, settle, staleUnmounted } from './fontCascade';
@@ -64,6 +65,20 @@ describe('caseStrays', () => {
       expect(found).toEqual([expect.stringContaining('Wrong Face')]);
     } finally {
       overlay.remove();
+      sheet.remove();
+    }
+  });
+
+  it("judges a lazy story's loaded content, not its fallback", async () => {
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent = ".wrong { font-family: 'Wrong Face'; }";
+    const Loaded = () => <span className="wrong">loaded</span>;
+    const Late = lazy(() => new Promise<{ default: typeof Loaded }>((done) => setTimeout(() => done({ default: Loaded }), 150)));
+    const kit: Kit = { types: new Set([Loaded]), names: new Set(['Loaded']) };
+    try {
+      const found = await caseStrays(() => <Suspense fallback="waiting"><Late /></Suspense>, { kit, mounted: new Set() });
+      expect(found).toEqual([expect.stringContaining('"loaded"')]);
+    } finally {
       sheet.remove();
     }
   });

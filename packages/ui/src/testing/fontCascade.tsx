@@ -84,6 +84,7 @@ interface Fiber {
   child: Fiber | null;
   sibling: Fiber | null;
   stateNode: unknown;
+  memoizedState?: unknown;
   _debugOwner?: Fiber | null;
 }
 
@@ -134,10 +135,11 @@ export function strays(root: Node, kit: Kit): string[] {
   return out;
 }
 
-/** React's fiber tags for a portal and for the DOM elements and text it renders. */
+/** React's fiber tags for a portal, the DOM elements and text it renders, and a Suspense boundary. */
 const HOST_PORTAL = 4;
 const HOST_COMPONENT = 5;
 const HOST_TEXT = 6;
+const SUSPENSE = 13;
 
 /** Every fiber under the React root in `container`, portals included. */
 function* fibersUnder(container: Element): Generator<Fiber> {
@@ -203,15 +205,22 @@ const Bare = ({ children }: { children: ReactNode }) => <>{children}</>;
 
 const wait = () => act(() => new Promise<void>((done) => setTimeout(done, 50)));
 
-/** Lets effects, a lazy load and a first persisted read settle before the page is read: until the page's markup,
- *  portals included, holds still across a wait, or half a second has gone. */
-export async function settle(): Promise<void> {
+/** Whether a Suspense boundary under the React root in `container`, portals included, shows its fallback. */
+const suspended = (container: Element | undefined): boolean =>
+  !!container && [...fibersUnder(container)].some((fiber) => fiber.tag === SUSPENSE && fiber.memoizedState != null);
+
+/** Lets effects, a lazy load and a first persisted read settle before the page is read: until no Suspense boundary
+ *  under `container` shows its fallback and the page's markup, portals included, holds still across two consecutive
+ *  waits, or half a second has gone. */
+export async function settle(container?: Element): Promise<void> {
   let last: string | null = null;
+  let still = 0;
   for (let tries = 0; tries < 10; tries += 1) {
     await wait();
     const now = document.body.innerHTML;
-    if (now === last) return;
+    still = now === last ? still + 1 : 0;
     last = now;
+    if (still >= 2 && !suspended(container)) return;
   }
 }
 
@@ -226,7 +235,7 @@ export async function caseStrays(
   let view: RenderResult | null = null;
   try {
     view = render(<Wrap><Story /></Wrap>, { container: host, wrapper: withIcons });
-    await settle();
+    await settle(host);
     mountedTypes(host, mounted);
     return drawnRoots(host).flatMap((node) => strays(node, kit));
   } finally {
