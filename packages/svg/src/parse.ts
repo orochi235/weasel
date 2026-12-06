@@ -238,8 +238,9 @@ function parseElement(
     if (!drawn) return null;
     const opacity = ownValue(el, 'opacity');
     const clip = ownProp(el, 'clip-path') == null ? undefined : clipFor(el, spaceOfUse(el, ctm, style, onWarn), clips, onWarn);
-    if (opacity == null && !clip) return drawn;
-    return { kind: 'group', children: Array.isArray(drawn) ? drawn : [drawn], ...(clip ? { clip } : {}), ...(opacity != null ? { opacity } : {}) };
+    const meta = collectElementMeta(el, uriToPrefix, onWarn);
+    if (opacity == null && !clip && !meta) return drawn;
+    return { kind: 'group', children: Array.isArray(drawn) ? drawn : [drawn], ...(clip ? { clip } : {}), ...(opacity != null ? { opacity } : {}), ...(meta ? { meta } : {}) };
   }
   if (tag === 'g' || tag === 'a' || tag === 'switch') return parseGroup(el, ctm, style, from, gradients, clips, onWarn, uriToPrefix, keepHidden);
   const clipRaw = ownProp(el, 'clip-path');
@@ -266,7 +267,9 @@ function parseElement(
     const own = multiply(ctm, parseTransform(el.getAttribute('transform'), onWarn));
     const children = parseChildren(el.children, multiply(own, offset), childStyle, viewportPaintFrom(el, from, childStyle), gradients, clips, onWarn, uriToPrefix, keepHidden);
     const opacity = ownValue(el, 'opacity');
-    return opacity == null ? children : { kind: 'group', children, opacity };
+    const meta = collectElementMeta(el, uriToPrefix, onWarn);
+    if (opacity == null && !meta) return children;
+    return { kind: 'group', children, ...(opacity != null ? { opacity } : {}), ...(meta ? { meta } : {}) };
   }
   return parseLeaf(el, tag, ctm, style, from, gradients, onWarn, uriToPrefix);
 }
