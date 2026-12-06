@@ -1,0 +1,726 @@
+{
+ "area": "prefs.edit.schema",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/prefs/src/edit/oneAsset.ts",
+  "packages/prefs/src/edit/registeredActionAttrs.ts",
+  "packages/prefs/src/edit/schemaCodec.ts",
+  "packages/prefs/src/edit/schemaCopy.ts",
+  "packages/prefs/src/edit/schemaEdit.ts",
+  "packages/prefs/src/edit/schemaExport.ts",
+  "packages/prefs/src/edit/schemaKeys.ts",
+  "packages/prefs/src/edit/schemaTree.ts",
+  "packages/prefs/src/edit/sent.ts",
+  "packages/prefs/src/edit/settingAliases.ts",
+  "packages/prefs/src/edit/swaps.ts",
+  "packages/prefs/src/edit/types.ts",
+  "packages/prefs/src/edit/unplaced.ts",
+  "packages/prefs/src/edit/upgrade.ts",
+  "packages/prefs/src/edit/valuePaths.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.008494799999999999,
+   "minutes": 0.1263,
+   "at": "2026-12-05T23:09:28.374Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3368856,
+   "minutes": 2.878566666666667,
+   "at": "2026-12-05T23:12:22.329Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.39332079999999997,
+   "minutes": 3.317833333333333,
+   "at": "2026-12-05T23:15:41.706Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3328732,
+   "minutes": 2.8223833333333337,
+   "at": "2026-12-05T23:18:31.342Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2828924,
+   "minutes": 2.5631,
+   "at": "2026-12-05T23:21:05.485Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Duplicating a settings group can leave its copied controls responding to a switch in the original group.",
+   "where": "packages/prefs/src/edit/schemaCopy.ts:105",
+   "severity": "low",
+   "scenario": "When a control's condition references a setting in its group by full path, duplicating the group leaves the copied control responding to the original setting.",
+   "cause": "Group duplication leaves root-relative condition paths unchanged.",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Adding a populated section can introduce duplicate value paths",
+   "where": "packages/prefs/src/edit/schemaEdit.ts:23 (addNode)",
+   "severity": "medium",
+   "scenario": "Add a section called \"Advanced\" containing a value leaf keyed `size` to a section root that already has a `size` leaf. The outer section key passes validation and both leaves then bind to the same value. Insertion should validate the incoming member keys against the destination scope.",
+   "fix": [
+    "packages/prefs/src/edit/schemaKeys.ts"
+   ],
+   "size": "function",
+   "cause": "validation checks only the inserted node's outer key",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Copying a section can assign the same key to its new heading and a copied leaf",
+   "where": "packages/prefs/src/edit/schemaCopy.ts:104 (copyNodes)",
+   "severity": "medium",
+   "scenario": "In a section root, let the destination already contain a section keyed `sizeAlias`, and copy into it a section containing the value leaf `size` followed by a section keyed `sizeAlias` from elsewhere. The copied leaf gets `sizeAlias2`, then the second copied heading also gets `sizeAlias2`. The panel's mark key is now ambiguous. The second key allocation should see the first copy's descendant keys.",
+   "size": "function",
+   "cause": "newly generated descendant leaf keys are absent from the heading allocator",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Moving or copying a populated section can silently overwrite one of its members",
+   "where": "packages/prefs/src/edit/schemaEdit.ts:156 (shiftNodes)",
+   "severity": "medium",
+   "scenario": "Move or copy a section with leaf `size` and sibling subsection `size2` from one object to another object that already holds a leaf `size`. The incoming leaf takes `size2`, and rebuilding the incoming member map with two entries for that key drops one member. Both operations should keep the two members with distinct keys.",
+   "fix": [
+    "packages/prefs/src/edit/schemaKeys.ts",
+    "packages/prefs/src/edit/schemaCopy.ts"
+   ],
+   "size": "function",
+   "cause": "key allocation ignores subsection keys inside the moved branch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A pending lone-schema submission fails to reconcile after a catalog is introduced",
+   "where": "packages/prefs/src/edit/oneAsset.ts:59 (oneAssetCodec)",
+   "severity": "medium",
+   "scenario": "Submit an edit without a catalog, then reopen the editor with a catalog and a baseline that includes the submitted edit and a newer source change. The saved submission is a lone packed schema, but reconciliation tries to look up a `schema` asset inside it. The submitted schema stays as a local edit and can mask the newer source change. Reconciliation should read the format the submission was saved in.",
+   "size": "function",
+   "cause": "the current baseline selects the decoder for an older submission",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The schema editor accepts the reserved preferences version key",
+   "where": "packages/prefs/src/edit/schemaKeys.ts:77 (keyProblem)",
+   "severity": "medium",
+   "scenario": "Add or rename a root preference to `$version` in a preferences group. The editor accepts the key, but the preferences runtime's `prefLeaves` throws when opening that schema because it reserves `$version` for the stored version record. The editor should reject that key in the same scope.",
+   "fix": [
+    "packages/prefs/src/edit/schemaEdit.ts",
+    "packages/prefs-editor/src/PrefSchemaEditor/AddNodeDialog.tsx",
+    "packages/prefs-editor/src/PrefSchemaEditor/attributeKey.ts"
+   ],
+   "size": "function",
+   "cause": "editor key validation omits the runtime's root reservation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Renaming a leaf can miss a collision when another key uses the same leaf object",
+   "where": "packages/prefs/src/edit/schemaKeys.ts:86 (keyProblem)",
+   "severity": "medium",
+   "scenario": "Put the same reusable number leaf object at `width` and `height` in a section schema. Rename `width` to `height.min`. The check skips `height` because both keys reference the same object, leaving a scalar and a nested value competing for `height`. The exemption must identify the edited slot.",
+   "fix": [
+    "packages/prefs/src/edit/schemaEdit.ts",
+    "packages/prefs-editor/src/PrefSchemaEditor/attributeKey.ts"
+   ],
+   "size": "function",
+   "cause": "object identity substitutes for the edited key",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Export omits a required default from clearable enum literals",
+   "where": "packages/prefs/src/edit/schemaExport.ts:90 (printNode)",
+   "severity": "high",
+   "scenario": "Export a clearable enum with `default: undefined` and paste it into a typed `PrefGroup`. The printer drops `default`, so the required `PrefEnum` field is missing and the pasted schema fails type checking. Alias and action leaves also declare a required undefined default.",
+   "size": "line",
+   "cause": "the printer drops undefined for required and optional fields alike",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Name matching can claim a move already assigned to another node by its origin",
+   "where": "packages/prefs/src/edit/schemaExport.ts:184 (pairNodes)",
+   "severity": "medium",
+   "scenario": "The baseline has number leaves `a` and `b` both labeled \"Size\", in that order. Delete `a` and rename `b` to `c`, supplying the tracked origin `b` for `c`. The diff reports `a → c` and removal of `b`. It should report removal of `a` and `b → c`.",
+   "size": "function",
+   "cause": "a per-node heuristic can consume a destination before explicit origin matching reaches it",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Moving or copying an object field into a preferences group can produce an unreadable schema",
+   "where": "packages/prefs/src/edit/schemaEdit.ts:155 (shiftNodes)",
+   "severity": "medium",
+   "scenario": "Move an object field keyed `stroke.width` into a preferences group. The move keeps the dotted field key, and the preferences runtime throws because group keys must be single path segments. Copying the same field has the same failure. Both operations should reject the drop or produce a valid destination key.",
+   "fix": [
+    "packages/prefs/src/edit/schemaCopy.ts",
+    "packages/prefs/src/edit/schemaKeys.ts"
+   ],
+   "size": "function",
+   "cause": "key allocation ignores whether the destination allows dotted keys",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A slash in an authored schema key makes two different rows share one editor address",
+   "where": "packages/prefs/src/edit/schemaTree.ts:113 (joinPath)",
+   "severity": "low",
+   "scenario": "Open a preferences schema with a root leaf keyed `file/open` and a group `file` containing a leaf keyed `open`. The runtime accepts both keys, but the editor gives both rows the address `file/open`. Looking up or editing the root leaf by its row address targets the nested leaf, and diff flattening keeps only one row. Tree addresses need to distinguish literal slashes from separators.",
+   "fix": [
+    "packages/prefs/src/edit/schemaExport.ts"
+   ],
+   "size": "design",
+   "cause": "raw schema keys are joined with an unescaped separator",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Deleting or renaming a valueless row can break references to a separate dotted value",
+   "where": "packages/prefs/src/edit/valuePaths.ts:28 (valuePathsAt)",
+   "severity": "medium",
+   "scenario": "A section root has a label keyed `data`, a value leaf keyed `data.width`, and an alias to `data.width`. Removing the label also removes that alias. Renaming the label instead can rebase the alias to `newLabel.width`. Both edits should leave the alias pointing to the surviving value. Exact references to an alias may still follow edits to that alias.",
+   "fix": [
+    "packages/prefs/src/edit/schemaEdit.ts",
+    "packages/prefs/src/edit/valuePaths.ts"
+   ],
+   "size": "design",
+   "cause": "every row address is treated as the root of a value subtree",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Moving an enum leaves preferences scoped to it pointing at its old key",
+   "where": "packages/prefs/src/edit/valuePaths.ts:108 (rebasedLeaf)",
+   "severity": "medium",
+   "scenario": "A size preference declares `scopes: [{ selector: 'mode' }]` against a plain enum named `mode`. Rename the enum to `theme`. The size still declares `mode` and any scoped default still names it via `$by`. The declaration and its scoped defaults should follow the renamed selector so the split value can still use the live enum.",
+   "size": "function",
+   "cause": "schema path rebasing omits scope selectors and their scope values",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Draft migration renames ordinary user data stored under a unit key",
+   "where": "packages/prefs/src/edit/upgrade.ts:12 (upgradeStored)",
+   "severity": "medium",
+   "scenario": "Save a schema with a leaf carrying `meta: { unit: { precision: 3 } }` as consumer data, then reopen it. The migration changes the metadata key to `places`, even in a newly saved draft. Only legacy numeric unit declarations should be upgraded.",
+   "fix": [
+    "packages/prefs/src/edit/draft.ts",
+    "packages/prefs/src/edit/sent.ts"
+   ],
+   "size": "design",
+   "cause": "migration matches every unit key without checking its schema context",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Removing the catalog hides a draft that still contains schema edits",
+   "where": "packages/prefs/src/edit/oneAsset.ts:47 (oneAssetCodec)",
+   "severity": "medium",
+   "scenario": "Save an edit to the schema while the host supplies an action catalog. Reopen with the same draft key after the host removes the catalog. The codec skips the assets reader, and the lone-schema reader rejects the assets envelope. The surviving schema's draft should still open.",
+   "size": "function",
+   "cause": "the current catalog controls whether a persisted assets envelope is read",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Exported alias literals omit a required default.",
+   "where": "packages/prefs/src/edit/schemaExport.ts:90 (printNode)",
+   "severity": "high",
+   "scenario": "Add an alias or mark an enum clearable, then paste the exported literal into a TypeScript schema declaration. The undefined default is filtered out, but PrefBase requires the property and the clearable enum branch requires default: undefined. The literal fails type checking.",
+   "size": "line",
+   "cause": "the undefined filter also drops required fields",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Accepting a schema submission restores an older action catalog.",
+   "where": "packages/prefs/src/edit/oneAsset.ts:58 (oneAssetCodec)",
+   "severity": "medium",
+   "scenario": "Reorder the action catalog, edit the schema, then submit through PrefSchemaEditor. Its submission contains only the schema. When the host accepts the schema and passes taken, the codec treats the catalog snapshot as submitted too. The unchanged catalog relative to the send is replaced with the original catalog, and the editor emits that older order through onActionCatalogChange.",
+   "size": "function",
+   "cause": "the sent snapshot includes the separately managed catalog",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.tsx",
+    "packages/prefs/src/edit/assetSetCodec.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Renaming an entry field leaves conditions that read a specific entry pointing to the old field.",
+   "where": "packages/prefs/src/edit/valuePaths.ts:102 (rebased)",
+   "severity": "medium",
+   "scenario": "A root-scoped test reads phases.0.mode, and the author changes the mode field in the list's entry schema to kind. The edit emits phases.*.mode to phases.*.kind, but matching tests only literal equality and prefixes. The valid condition keeps phases.0.mode and breaks instead of following to phases.0.kind.",
+   "size": "function",
+   "cause": "path rebasing treats the entry wildcard as a literal segment",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The automatic key generator drops accented letters.",
+   "where": "packages/prefs/src/edit/schemaKeys.ts:19 (keyFromName)",
+   "severity": "low",
+   "scenario": "Enter Café mode in the add dialog and the generated key is cafMode. Enter É and the generated key is empty, so the dialog requires typing a key manually. Common Latin accents should retain their base letter when generating an ASCII identifier.",
+   "size": "line",
+   "cause": "tokenization drops accented characters before normalization",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Reordering keys that contain commas can go unreported in the change list.",
+   "where": "packages/prefs/src/edit/schemaExport.ts:215 (diffSchemas)",
+   "severity": "low",
+   "scenario": "Open a code-authored schema with sibling keys x and x,x, then reorder the two rows. Both relative orders serialize to x,x,x, so the change list reports no reorder. Existing keys that print quoted still need to be compared as distinct keys.",
+   "size": "line",
+   "cause": "order comparison uses an unescaped delimiter",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Moving two list fields together can retarget an item-relative condition to an unrelated field.",
+   "where": "packages/prefs/src/edit/valuePaths.ts:134 (rebaseValuePaths)",
+   "severity": "medium",
+   "scenario": "Move mode and detail from one list's object item to another list's item, where detail has enableIf { from: 'item', path: 'mode' } and the target already has a mode. The moved mode becomes mode2. Rebasing reads detail in the new entry and checks the new entry's mode against moves keyed by the old entry, so the condition still reads mode and tests the target's pre-existing field. The same loss occurs for group-relative conditions on a pair of leaves moved into a group with a conflicting key.",
+   "fix": [
+    "packages/prefs/src/edit/schemaEdit.ts"
+   ],
+   "size": "design",
+   "cause": "relative references are resolved using only destination scope",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Export turns bigint defaults into empty objects.",
+   "where": "packages/prefs/src/edit/schemaExport.ts:45 (printValue)",
+   "severity": "low",
+   "scenario": "Export a custom leaf with a bigint default or an object default containing a bigint. The bigint is neither a scalar nor recognized as code, and Object.entries on it produces no entries, so 42n is exported as {}. A diff from 42n to 43n also disappears because both print the same way.",
+   "size": "function",
+   "cause": "bigint falls through to the object printer",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Export drops the sign of negative zero.",
+   "where": "packages/prefs/src/edit/schemaExport.ts:49 (printValue)",
+   "severity": "low",
+   "scenario": "A numeric default of -0 is exported as 0 because String(-0) is '0'. A setting consumer using the value as a signed direction, for example through Math.atan2, can read a different result. A change between the two defaults is also omitted by the equality check.",
+   "size": "function",
+   "cause": "number printing and equality collapse signed zero",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Accepting a submission can strip callbacks from a setting moved after submission.",
+   "where": "packages/prefs/src/edit/sent.ts:37 (afterTaken)",
+   "severity": "medium",
+   "scenario": "Submit a change while a leaf has a source-defined callback. Move that leaf to another key while the submission is pending. The accepted source recreates the callback at its original key with a new function identity. Packing the live edit against the accepted source cannot match the old function by identity and emits a reference to the leaf's new key. Unpacking against the accepted source finds no leaf at that key and discards the callback. The moved leaf should keep its source callback.",
+   "fix": [
+    "packages/prefs/src/edit/draft.ts"
+   ],
+   "size": "design",
+   "cause": "post-submission code origins are recomputed against the new source after the move",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Renaming a setting leaves conditions inside named object types pointing at its old path.",
+   "where": "packages/prefs/src/edit/valuePaths.ts:90 (mapNodes)",
+   "severity": "medium",
+   "scenario": "A named object pref has a child whose enableIf reads the absolute setting path display.enabled. Rename enabled to active. The child is still part of the runtime object schema, but ownChildrenOf hides the fields of named types from the editor tree. The condition rebaser skips them too, so that field continues to read display.enabled and can become unexpectedly disabled.",
+   "size": "function",
+   "cause": "reference traversal uses the editor's visible child slots",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Moving a section out of an object can create a section-name conflict in the property panel.",
+   "where": "packages/prefs/src/edit/schemaKeys.ts:65 (claimLeafKeys)",
+   "severity": "medium",
+   "scenario": "In a property schema with a top-level `width` leaf, move an open object's section `style`, which contains a subsection `width`, to the root. The outer key is checked and leaf keys are reserved, but the nested section arrives as `width`. The edit creates a conflict that `keyClashes` reports and the panel's key list cannot distinguish. Incoming nested section names also need checking.",
+   "fix": [
+    "packages/prefs/src/edit/schemaEdit.ts"
+   ],
+   "size": "function",
+   "cause": "subtree key claiming ignores nested section names",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Export drops trailing holes from sparse arrays.",
+   "where": "packages/prefs/src/edit/schemaExport.ts:52 (printValue)",
+   "severity": "low",
+   "scenario": "Store `Array(3)` in a custom pref's plain metadata to reserve three slots. Printing and evaluating it produces an array of length two because joining the mapped holes produces only two commas. The exported array should retain its length and positions.",
+   "size": "function",
+   "cause": "array literal generation drops the trailing elision",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "prefs.edit",
+ "carried": {
+  "area": "prefs.edit",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1649284,
+    "minutes": 0.16408333333333333,
+    "at": "2026-11-26T05:19:44.251Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1400,
+ "firstArea": "prefs.edit_3"
+}

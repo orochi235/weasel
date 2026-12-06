@@ -1,0 +1,254 @@
+{
+ "run": 282,
+ "area": "prefs.edit.schema",
+ "commit": "4787bd6d894b367cfc70abc90f37fa9448115836",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T17:08:35.199Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4787bd6d894b367cfc70abc90f37fa9448115836",
+   "defects": [
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/schemaExport.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/schemaExport.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/schemaExport.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/schemaExport.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/schemaExport.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/schemaExport.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/schemaExport.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/schemaExport.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/schemaEdit.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/schemaEdit.ts",
+      "packages/prefs-editor/src/PrefSchemaEditor/AddNodeDialog.tsx",
+      "packages/prefs-editor/src/PrefSchemaEditor/attributeKey.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/schemaEdit.ts",
+      "packages/prefs-editor/src/PrefSchemaEditor/attributeKey.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/schemaEdit.ts",
+      "packages/prefs/src/edit/valuePaths.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/valuePaths.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/valuePaths.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/valuePaths.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/schemaEdit.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed db3e1e6c78 (guided)",
+     "sha": "db3e1e6c78"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed db3e1e6c78 (guided)",
+     "sha": "db3e1e6c78"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed db3e1e6c78 (guided)",
+     "sha": "db3e1e6c78"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed cc8c793483 (guided)",
+     "sha": "cc8c793483"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed cc8c793483 (guided)",
+     "sha": "cc8c793483"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed f846eb28d2 (guided)",
+     "sha": "f846eb28d2"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 3a76a45d27 (guided)",
+     "sha": "3a76a45d27"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 5c4e3acfd4 (guided)",
+     "sha": "5c4e3acfd4"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 5938f03d59 (guided)",
+     "sha": "5938f03d59"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 43f7fb3772 (guided)",
+     "sha": "43f7fb3772"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 358c059c63 (guided)",
+     "sha": "358c059c63"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 06b36dbfdf (guided)",
+     "sha": "06b36dbfdf"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 2e54911f45 (guided)",
+     "sha": "2e54911f45"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 17c8422856 (guided)",
+     "sha": "17c8422856"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 212837c789 (guided)",
+     "sha": "212837c789"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed c67921a9c2 (guided)",
+     "sha": "c67921a9c2"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour282-prefs.edit.schema-b1",
+   "verify": {
+    "ok": true,
+    "files": 31,
+    "testFiles": {
+     "failed": 0,
+     "passed": 145,
+     "total": 145
+    },
+    "gui": true,
+    "tip": "49bf32b16b4d77055de060f4700f5f5ee9bc0f34"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 57.99113333333333,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-06T18:05:08.158Z",
+ "relanded": "2026-12-06T18:06:46.000Z"
+}
