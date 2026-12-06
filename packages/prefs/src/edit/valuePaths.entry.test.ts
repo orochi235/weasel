@@ -43,6 +43,12 @@ describe('a test that reads from the entry, as the schema is edited', () => {
     expect(sizeOf(next)).toBe(sizeOf(ROOT));
   });
 
+  it('follows a renamed field of the entry from a test that reads one entry by its index', () => {
+    const root: PrefGroup = { name: 'Root', children: { look: ROOT.children.look!, pick: num('Pick', { showIf: { path: 'look.phases.0.mode' } }) } };
+    const next = rebaseValuePaths(root, [['look.phases.*.mode', 'look.phases.*.kind']]);
+    expect((next.children.pick as PrefLeaf).showIf).toEqual({ path: 'look.phases.0.kind' });
+  });
+
   it('keeps its path when the list it sits in is renamed or moved', () => {
     const renamed = renameKey(ROOT, 'look/phases', 'stages');
     const item = ((renamed.children.look as PrefGroup).children.stages as PrefList).item as PrefObject;

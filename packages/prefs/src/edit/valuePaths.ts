@@ -95,11 +95,29 @@ function mapNodes<R extends SchemaRoot>(root: R, fn: (node: SchemaNode, entry: s
   return go(root, '', undefined, '') as R;
 }
 
-/** `path` where `moves` leave it: a moved value path, or one under it, goes where that went. */
+/** The step each `*` of `from` meets in `path`, which `from` leads, or `undefined` where it does not: a moved
+ *  entry field names every entry with `*`, and a path that reads one entry names it by its own step. */
+function entryStepsOf(path: readonly string[], from: readonly string[]): string[] | undefined {
+  if (path.length < from.length) return undefined;
+  const took: string[] = [];
+  for (const [i, step] of from.entries()) {
+    if (step === PREF_ENTRY) took.push(path[i]!);
+    else if (step !== path[i]) return undefined;
+  }
+  return took;
+}
+
+/** `path` where `moves` leave it: a moved value path, or one under it, goes where that went, in the same entry. */
 function rebased(path: string, moves: ReadonlyArray<readonly [from: string, to: string]>): string {
+  const steps = path.split('.');
   for (const [from, to] of moves) {
-    if (path === from) return to;
-    if (path.startsWith(`${from}.`)) return to + path.slice(from.length);
+    const took = entryStepsOf(steps, from.split('.'));
+    if (took === undefined) continue;
+    const dest = to.split('.');
+    // A field moved into or out of an entry has no one entry to follow it to.
+    if (dest.filter((s) => s === PREF_ENTRY).length !== took.length) continue;
+    let k = 0;
+    return [...dest.map((s) => (s === PREF_ENTRY ? took[k++]! : s)), ...steps.slice(from.split('.').length)].join('.');
   }
   return path;
 }
