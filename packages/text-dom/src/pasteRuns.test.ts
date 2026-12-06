@@ -142,12 +142,17 @@ it('reads a lone CR in plain text as the line break an HTML paste of it gives', 
   expect(clipboardRuns(transfer({ 'text/plain': 'a\rb\r\nc' }))).toEqual([{ text: 'a\nb\nc' }]);
 });
 
-describe('htmlToRuns, white space', () => {
+describe('htmlToRuns, an element by its own styles', () => {
   it('collapses white space an element resets to its initial value inside a pre', () => {
     expect(htmlToRuns('<pre><span style="white-space: initial">a   b</span></pre>')).toEqual([{ text: 'a b' }]);
   });
 
   it('reads tabs as spaces where markup preserves spaces only', () => {
     expect(htmlToRuns('<span style="white-space-collapse: preserve-spaces">a\tb\nc</span>')).toEqual([{ text: 'a b c' }]);
+  });
+
+  it('leaves out a line break that is hidden, by its own visibility or its parent\'s', () => {
+    expect(htmlToRuns('a<span style="visibility:hidden">x<br></span>b')).toEqual([{ text: 'ab' }]);
+    expect(htmlToRuns('a<br style="visibility:hidden">b')).toEqual([{ text: 'ab' }]);
   });
 });

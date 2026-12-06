@@ -34,8 +34,8 @@ function visit(out: PasteWriter, node: Node, style: StyleState, mode: SpaceMode,
   }
   if (!(node instanceof HTMLElement) || UNSEEN.has(node.tagName) || isUndisplayed(node)) return;
   if (node.tagName === 'BR') {
-    // Chrome ends a copied fragment with one that stands for no text.
-    if (!node.classList.contains('Apple-interchange-newline')) out.lineBreak(style);
+    // Chrome ends a copied fragment with one that stands for no text. A hidden one is left out, as `innerText` leaves it.
+    if (!node.classList.contains('Apple-interchange-newline') && isVisible(node, visible)) out.lineBreak(style);
     return;
   }
   const block = isBlock(node);
