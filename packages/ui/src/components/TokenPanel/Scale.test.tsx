@@ -58,6 +58,25 @@ describe('Scale slider', () => {
     expect(bound(slider('s', '--s-2'), 'max')).toBe(Math.log2(48));
     fireEvent.pointerUp(document, at(45));
   });
+
+  it('lets go of its track when the window loses the drag', () => {
+    const { rerender } = renderWithIcons(<TokenPanel tokens={px('s', [8, 16, 32])} onChange={() => {}} />);
+    const at = rail(slider('s', '--s-2'), 8 / 1.5, 32 * 1.5);
+    fireEvent.pointerDown(slider('s', '--s-2'), { ...at(32), button: 0 });
+    fireEvent.pointerMove(document, at(24));
+    fireEvent.blur(window);
+    rerender(<TokenPanel tokens={px('s', [1, 2, 4])} onChange={() => {}} />);
+    expect(bound(slider('s', '--s-2'), 'max')).toBe(Math.log2(4 * 1.5));
+  });
+
+  it('refits its track when a move with no button held ends the drag', () => {
+    renderWithIcons(<Live start={px('s', [8, 16, 32])} />);
+    const at = rail(slider('s', '--s-2'), 8 / 1.5, 32 * 1.5);
+    fireEvent.pointerDown(slider('s', '--s-2'), { ...at(32), button: 0, buttons: 1 });
+    fireEvent.pointerMove(document, at(24, { buttons: 1 }));
+    fireEvent.pointerMove(document, at(24, { buttons: 0 }));
+    expect(bound(slider('s', '--s-2'), 'max')).toBe(Math.log2(24 * 1.5));
+  });
 });
 
 describe('Scale slider on a generated scale', () => {

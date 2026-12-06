@@ -125,8 +125,16 @@ export function ScaleSlider({
           </span>
         )}
         onInput={commit}
-        onChange={() => (pressed.current = null)}
-        onCancel={cancel}
+        // Every end of the Slider's drag lets go of the range, a blur or a release it inferred included; the window's
+        // pointerup and pointercancel still let go after a press that moved nothing.
+        onChange={() => {
+          pressed.current = null;
+          setHeld(null);
+        }}
+        onCancel={() => {
+          cancel();
+          setHeld(null);
+        }}
       />
     </div>
   );
