@@ -148,7 +148,7 @@ export function setGanttSetting(data: GanttData, key: 'dateFormat' | 'axisFormat
 
 /** `data` skipping `excludes` in durations counted in days, each trimmed; none drops them. */
 export function setGanttExcludes(data: GanttData, excludes: readonly string[]): GanttData {
-  const next = excludes.map((e) => e.trim()).filter((e) => e !== '');
-  if (next.join() === (data.excludes ?? []).join()) return data;
-  return withOptional(data, 'excludes', next.length > 0 ? next : undefined);
+  const kept = excludes.map((e) => e.trim()).filter((e) => e !== '');
+  const next = kept.length > 0 ? kept : undefined;
+  return deepEqual(data.excludes, next) ? data : withOptional(data, 'excludes', next);
 }

@@ -114,4 +114,9 @@ describe('gantt structure', () => {
     expect(setGanttTaskTags(tidy, 0, 0, ['crit', 'crit'])).toBe(tidy);
   });
 
+  it('sets excludes whose dates hold commas entry by entry', () => {
+    const d: GanttData = { ...CHAIN, dateFormat: 'YYYY[,]MM-DD', excludes: ['2026,01-05'] };
+    expect(setGanttExcludes(d, ['2026', '01-05']).excludes).toEqual(['2026', '01-05']);
+    expect(setGanttExcludes(d, [' 2026,01-05 '])).toBe(d);
+  });
 });
