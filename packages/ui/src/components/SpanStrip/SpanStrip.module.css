@@ -63,7 +63,10 @@
 /* Its unfilled copy is what shows past its end, over the track, so it takes the track's ink, not the span's: a span
    inked for its own fill would vanish there. The filled copy above it keeps the span's ink, clipped to the fill. */
 .strip > .segment[data-open] { color: var(--wzl-fg); }
+/* Floated left: the strip's time runs left to right in any direction, and a block wider than its box would run out
+   past its start in a right-to-left page. */
 .segment[data-open] > .label {
+  float: left;
   width: max-content;
   max-width: calc((1 - var(--span-from, 0)) * 100cqw);
 }

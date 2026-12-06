@@ -20,3 +20,17 @@ describe('a span', () => {
     expect(b).toBeCloseTo(0, 0);
   });
 });
+
+describe('in a right-to-left page', () => {
+  it("runs a narrow open span's label on toward the strip's end", () => {
+    const spans = [
+      { id: 'x', label: 'first', ms: 4, start: 0, state: 'done' as const },
+      { id: 'y', label: 'a long label on a short open span', ms: 4, start: 4, state: 'done' as const },
+    ];
+    render(<div dir="rtl" style={{ width: 402 }}><SpanStrip aria-label="s" window={{ from: 0, to: 400 }} at={400} spans={spans} /></div>);
+    const open = strip('s').querySelector<HTMLElement>(':scope > [data-open]')!;
+    const label = open.firstElementChild!.getBoundingClientRect();
+    expect(label.width).toBeGreaterThan(open.getBoundingClientRect().width);
+    expect(label.left).toBeCloseTo(open.getBoundingClientRect().left, 0);
+  });
+});
