@@ -31,8 +31,12 @@ export interface RemoteOptions {
 export interface Remote {
   apply(changes: StorageChange[]): void;
   settled(name: string): void;
+  /** Say the cache changed `name` itself, so a read-back of it on its way does not undo that. */
+  supersede(name: string): void;
   /** How many names it holds state for: a read-back, a contest, or a retry. */
   tracked(): number;
+  /** Cancel every read-back waiting to try again, for a cache that has closed or stopped writing. */
+  stop(): void;
 }
 
 export function createRemote(o: RemoteOptions): Remote {
@@ -42,13 +46,18 @@ export function createRemote(o: RemoteOptions): Remote {
   // Each read-back on its way, marked once another writer's change to its name is taken, so it does not undo that.
   const reading = new Map<string, { overtaken: boolean }>();
   const retryWait = new Map<string, number>();
+  const cancelRetry = new Map<string, () => void>();
   // Names a write of ours has reached storage for. A change heard for one may have been made before ours landed and
   // reached us after, so storage, which holds whichever landed last, is read rather than the change taken.
   const written = new Set<string>();
 
-  const take = (name: string, value: unknown, applied: RecordChange[]): void => {
+  const supersede = (name: string): void => {
     const read = reading.get(name);
     if (read) read.overtaken = true;
+  };
+
+  const take = (name: string, value: unknown, applied: RecordChange[]): void => {
+    supersede(name);
     if (value === undefined) {
       if (!o.values.has(name)) return;
       o.values.delete(name);
@@ -78,8 +87,7 @@ export function createRemote(o: RemoteOptions): Remote {
   };
 
   async function reconcile(name: string): Promise<void> {
-    const prior = reading.get(name);
-    if (prior) prior.overtaken = true;
+    supersede(name);
     const mine = { overtaken: false };
     reading.set(name, mine);
     try {
@@ -94,7 +102,8 @@ export function createRemote(o: RemoteOptions): Remote {
     try {
       value = await o.read(o.prefix + name);
     } catch {
-      retry(name);
+      // A later read-back, or a change taken since, already answers for the name.
+      if (!mine.overtaken) retry(name);
       return;
     }
     retryWait.delete(name);
@@ -121,10 +130,22 @@ export function createRemote(o: RemoteOptions): Remote {
     if (o.retryMs === false) return;
     const wait = retryWait.get(name) ?? o.retryMs;
     retryWait.set(name, Math.min(wait * 2, o.retryMaxMs));
-    after(wait, () => {
-      if (o.live()) settled(name);
-    });
+    cancelRetry.get(name)?.();
+    cancelRetry.set(
+      name,
+      after(wait, () => {
+        cancelRetry.delete(name);
+        if (o.live()) settled(name);
+      }),
+    );
   }
 
-  return { apply, settled, tracked: () => reading.size + contested.size + retryWait.size };
+  const stop = (): void => {
+    for (const cancel of cancelRetry.values()) cancel();
+    cancelRetry.clear();
+    contested.clear();
+    retryWait.clear();
+  };
+
+  return { apply, settled, supersede, stop, tracked: () => reading.size + contested.size + retryWait.size };
 }

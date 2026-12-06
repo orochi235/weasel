@@ -25,6 +25,8 @@ export interface WriteQueueOptions {
 export interface WriteQueue {
   /** How many records have a write waiting to leave. */
   readonly size: number;
+  /** Whether a write is waiting to leave or a batch is on its way. */
+  readonly busy: boolean;
   /** Whether a write to `name` is waiting to leave. */
   has(name: string): boolean;
   /** Whether a write to `name` is waiting or on its way. */
@@ -137,6 +139,9 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
   return {
     get size() {
       return queued.size;
+    },
+    get busy() {
+      return queued.size > 0 || sending !== null;
     },
     has: (name) => queued.has(name),
     owns: (name) => queued.has(name) || inFlight.has(name),

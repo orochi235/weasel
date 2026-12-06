@@ -1850,8 +1850,6 @@ Calls the round made:
 - A tiled layer's source still draws without its `effects` and without `drawOneLayer`'s throw
   guard, unlike `createParallaxLayer`'s. Left as is: running effects per copy or once over all copies
   changes how sources stack.
-- After `close()`, the storage cache's `flush()` still sends what is queued, against `close()`'s doc.
-  Left as is: it may be the intended retry path (`packages/storage/src/records.ts`).
 - `VoiceHandle.setPan` keeps the distance attenuation the voice's position last gave it. Left as is:
   dropping it matches a voice started with `pan` but jumps in loudness.
 - `createGridPreset({ snap: { origin } })` snaps from `origin`, but `createGridLayer` has no
@@ -4878,3 +4876,8 @@ Calls the lanes made without a ruling:
   at the size it had, off the `step` grid or not, rather than snapping it onto the grid. Bounds still clamp it.
 - 2026-12-06 (the fixer's call): an infinite recent-colors `limit`, either sign, reads as the default 12, as a NaN does,
   rather than throwing; a store with no bound was what `Infinity` gave before.
+## Audit scour fix 259 (2026-12-06): storage
+
+- 2026-12-06 (the fixer's call): a record cache's `close` sends a write made, or a flush asked for, while its own
+  flush is on its way, flushing again until nothing is queued or on its way, and resolves once all of it has landed.
+  Leaving such a write unsent and resolving `close` false was the alternative.

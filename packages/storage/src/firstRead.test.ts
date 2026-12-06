@@ -111,3 +111,114 @@ describe('a first read over a memory adapter', () => {
     await cache.close();
   });
 });
+
+/** A memory adapter whose `listSync` throws and whose `list` never answers, counting its live subscriptions. */
+function stalledList(backing: Map<string, unknown>) {
+  const inner = createMemoryAdapter(backing);
+  let live = 0;
+  const storage: SyncStorageAdapter = {
+    ...inner,
+    listSync: () => {
+      throw new DOMException('blocked', 'SecurityError');
+    },
+    list: () => new Promise(() => {}),
+    subscribe: (prefix, on) => {
+      live++;
+      const stop = inner.subscribe!(prefix, on);
+      return () => {
+        live--;
+        stop();
+      };
+    },
+  };
+  return { storage, live: () => live };
+}
+
+describe('a first read stalled in its list', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('stops hearing other writers when the cache closes', async () => {
+    const { storage, live } = stalledList(new Map());
+    const cache = openRecordsSync({ storage, prefix: 'p:' });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(live()).toBe(1);
+    await cache.close();
+    expect(live()).toBe(0);
+  });
+
+  it('stops hearing other writers when the cache stops writing', async () => {
+    const { storage, live } = stalledList(new Map());
+    const cache = openRecordsSync({ storage, prefix: 'p:' });
+    await vi.advanceTimersByTimeAsync(1000);
+    cache.stopWriting();
+    expect(live()).toBe(0);
+  });
+});
+
+describe('a first read whose lasting subscription throws', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('stays unread, ends its temporary listener, and lands on a later try', async () => {
+    const inner = createMemoryAdapter(new Map([['p:a', 1]]));
+    let calls = 0;
+    let live = 0;
+    const storage: SyncStorageAdapter = {
+      ...inner,
+      subscribe: (prefix, on) => {
+        if (++calls === 2) throw new Error('one subscription at a time');
+        live++;
+        const stop = inner.subscribe!(prefix, on);
+        return () => {
+          live--;
+          stop();
+        };
+      },
+    };
+    const cache = await openRecords({ storage, prefix: 'p:' });
+    expect(cache.writable).toBe(false);
+    expect(live).toBe(0);
+    expect(await cache.read()).toBe(true);
+    expect(cache.get('a')).toBe(1);
+    expect(live).toBe(1);
+    await cache.close();
+  });
+});
+
+describe('a change heard while the first read lists', () => {
+  it('is read back from storage, so a newer write the list saw stands', async () => {
+    const backing = new Map<string, unknown>();
+    const inner = createMemoryAdapter(backing);
+    let release = (): void => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const storage: SyncStorageAdapter = {
+      ...inner,
+      list: async (prefix) => {
+        await gate;
+        return inner.list(prefix);
+      },
+    };
+    const opening = openRecords({ storage, prefix: 'p:' });
+    await createMemoryAdapter(backing).set('p:x', 1);
+    await new Promise((r) => setTimeout(r, 0));
+    // Another caller on the cache's own adapter, whose notification the adapter keeps from it.
+    await storage.set('p:x', 2);
+    release();
+    const cache = await opening;
+    expect(cache.get('x')).toBe(2);
+    await cache.close();
+  });
+});

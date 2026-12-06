@@ -49,9 +49,10 @@ describeAdapterContract('localStorageAdapter', () => {
   return { adapter: localStorageAdapter, binary: false, foreign: foreignWebStorage(localStorage) };
 });
 
+// A same-origin frame in the tab shares sessionStorage, and its writes arrive as `storage` events.
 describeAdapterContract('sessionStorageAdapter', () => {
   sessionStorage.clear();
-  return { adapter: sessionStorageAdapter, binary: false };
+  return { adapter: sessionStorageAdapter, binary: false, foreign: foreignWebStorage(sessionStorage) };
 });
 
 function foreignHash() {
@@ -160,9 +161,22 @@ describe('urlHashAdapter', () => {
     }
   });
 
-  it('skips an entry that is not a stored string', async () => {
+  it('reads an object with an entry that is not stored text as a foreign fragment, leaving its records alone', async () => {
+    window.history.replaceState(null, '', '#');
+    await urlHashAdapter.set('p:a', 1);
+    const heard: unknown[] = [];
+    const stop = urlHashAdapter.subscribe!('p:', (changes) => heard.push(...changes));
+    setHash('{"page":2}');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(heard).toEqual([]);
     setHash('{"a":"1","b":{"nested":true}}');
-    expect(await urlHashAdapter.list('')).toEqual([['a', 1]]);
+    expect(await urlHashAdapter.list('')).toEqual([]);
+    await urlHashAdapter.set('p:b', 2);
+    expect(await urlHashAdapter.list('p:')).toEqual([
+      ['p:a', 1],
+      ['p:b', 2],
+    ]);
+    stop();
   });
 
   it('warns once per key when JSON would change the value, as localStorage does', async () => {
@@ -172,6 +186,16 @@ describe('urlHashAdapter', () => {
     await urlHashAdapter.set('lk:w:a', { at: new Date(1) });
     await urlHashAdapter.set('lk:w:b', { fine: [1, 'x', null] });
     expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it('warns about a deleted key again when a later value loses data', async () => {
+    window.history.replaceState(null, '', '#');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await urlHashAdapter.set('lk:w:gone', { at: new Date(0) });
+    await urlHashAdapter.delete('lk:w:gone');
+    await urlHashAdapter.set('lk:w:gone', { at: new Date(1) });
+    expect(warn).toHaveBeenCalledTimes(2);
     warn.mockRestore();
   });
 
@@ -200,6 +224,35 @@ describe('urlHashAdapter', () => {
     await urlHashAdapter.delete('p:a');
     expect(await urlHashAdapter.list('p:')).toEqual([['p:b', 2]]);
     stop();
+  });
+
+  it('still reports a change made elsewhere when a write of its own lands before the hashchange', async () => {
+    window.history.replaceState(null, '', '#');
+    await urlHashAdapter.set('p:a', 1);
+    const heard: unknown[] = [];
+    const stop = urlHashAdapter.subscribe!('p:', (changes) => heard.push(...changes));
+    setHash('{"p:a":"1","p:f":"9"}');
+    await urlHashAdapter.set('p:b', 2);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(heard).toEqual([['p:f', 9]]);
+    stop();
+  });
+
+  it('keeps the page path under a base element', async () => {
+    const path = window.location.pathname;
+    window.history.replaceState(null, '', '/editor');
+    const base = document.createElement('base');
+    base.href = '/assets/';
+    document.head.append(base);
+    try {
+      await urlHashAdapter.set('k', 1);
+      expect(window.location.pathname).toBe('/editor');
+      await urlHashAdapter.delete('k');
+      expect(window.location.pathname).toBe('/editor');
+    } finally {
+      base.remove();
+      window.history.replaceState(null, '', path);
+    }
   });
 
   it('keeps the history state a router left', async () => {

@@ -26,7 +26,7 @@ export interface FirstReadOptions {
   live(): boolean;
   /** Start hearing other writers; called as a read lands, before its records are taken. */
   listen(): void;
-  /** Take the records a read listed, and every change heard while listing them. */
+  /** Take the records a read listed, each heard changing while listing read back from storage. */
   take(changes: StorageChange[]): void;
 }
 
@@ -34,6 +34,8 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
   const { storage, prefix, retryMs, retryMaxMs } = opts;
   let unread = opts.startUnread;
   let cancelRetry: (() => void) | null = null;
+  // The pending attempt's listener, which buffers what is heard while listing.
+  let stopEarly: (() => void) | null = null;
   let retryWait = retryMs === false ? 0 : retryMs;
   let reading: Promise<boolean> | null = null;
   let warned = false;
@@ -43,9 +45,17 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
     else resolve();
   });
 
-  const stopRetrying = (): void => {
+  const cancelTimer = (): void => {
     cancelRetry?.();
     cancelRetry = null;
+  };
+  const stopListening = (): void => {
+    stopEarly?.();
+    stopEarly = null;
+  };
+  const stopRetrying = (): void => {
+    cancelTimer();
+    stopListening();
   };
 
   const failed = (error: unknown): void => {
@@ -65,29 +75,47 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
   };
 
   async function attempt(): Promise<boolean> {
-    stopRetrying();
+    cancelTimer();
     // Listen before listing, so a change landing between the two is not lost.
     const early: StorageChange[] = [];
-    let stopEarly: (() => void) | undefined;
     let listed: StorageChange[];
     try {
-      stopEarly = storage.subscribe?.(prefix, (c) => early.push(...c));
-      listed = await storage.list(prefix);
+      stopEarly = storage.subscribe?.(prefix, (c) => early.push(...c)) ?? null;
+      listed = await readHeard(await storage.list(prefix), early);
     } catch (error) {
-      stopEarly?.();
+      stopListening();
       failed(error);
       return false;
     }
     if (!opts.live()) {
-      stopEarly?.();
+      stopListening();
+      return false;
+    }
+    try {
+      opts.listen();
+    } catch (error) {
+      stopListening();
+      failed(error);
       return false;
     }
     unread = false;
-    opts.listen();
-    stopEarly?.();
+    stopListening();
     opts.take([...listed, ...early]);
     landed();
     return true;
+  }
+
+  /** `listed`, with each key heard changing while it was listed read again from storage: such a change cannot be
+   *  ordered against the list. A key heard again during that read is read once more, a few times at most. */
+  async function readHeard(listed: StorageChange[], early: StorageChange[]): Promise<StorageChange[]> {
+    const records = new Map(listed);
+    for (let round = 0; round < 3 && early.length > 0 && opts.live(); round++) {
+      const keys = [...new Set(early.map(([key]) => key))];
+      early.length = 0;
+      const values = await Promise.all(keys.map((key) => storage.get(key)));
+      for (const [i, key] of keys.entries()) records.set(key, values[i]);
+    }
+    return [...records];
   }
 
   function read(): Promise<boolean> {
