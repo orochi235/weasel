@@ -125,6 +125,15 @@ describe('skinPath', () => {
     expect(() => skinPath(line, { knee: [1, 1, 1] }, motions({}))).toThrow(/knee/);
   });
 
+  it('needs no motion for a joint that weighs no point', () => {
+    const elbow = new Map([['elbow', motions(QUARTER).get('elbow')!]]);
+    for (const gone of [[], [0, 0, 0], [0, -1, Number.NaN]]) {
+      const out = points(skinPath(line, { elbow: [0, 1, 1], oldJoint: gone }, elbow));
+      close(out[2], [100, 50]);
+    }
+    expect(() => skinPath(line, { elbow: [0, 1, 1], oldJoint: [0, 0.5] }, elbow)).toThrow(/oldJoint/);
+  });
+
   it('weighs only the skin\'s own joints, not ones it inherits', () => {
     const skin = Object.create({ shoulder: [5, 5, 5] }) as Record<string, number[]>;
     skin.elbow = [0, 1, 1];

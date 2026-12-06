@@ -53,7 +53,8 @@ export function toSkinPolygon(path: Path): PolygonPath {
 /**
  * Bend `path` by linear blend skinning: each point goes where its joints' motions since the
  * bind pose would carry it, averaged by weight. `path` is the shape at the bind pose, in the
- * space `motions` are in; it is not modified. A point no joint weighs stays where it is. A
+ * space `motions` are in; it is not modified. A point no joint weighs stays where it is. Throws
+ * for a joint that weighs some point above 0 and has no motion; one that weighs none needs none. A
  * result with no origin that lands past `ORIGIN_THRESHOLD` is measured from one `originFor` picks.
  */
 export function skinPath(path: Path, skin: Skin, motions: ReadonlyMap<string, GlMat3>): PolygonPath {
@@ -63,9 +64,13 @@ export function skinPath(path: Path, skin: Skin, motions: ReadonlyMap<string, Gl
   const sum = new Float64Array(from.length);
   const total = new Float64Array(count);
   for (const [joint, weights] of Object.entries(skin)) {
+    const n = Math.min(count, weights.length);
+    // A joint that weighs no point, as a saved skin keeps for a joint since removed, needs no motion.
+    let weighs = false;
+    for (let i = 0; i < n && !weighs; i++) weighs = weights[i]! > 0;
+    if (!weighs) continue;
     const m = motions.get(joint);
     if (!m) throw new Error(`skinPath: the skin weighs joint "${joint}", which has no motion.`);
-    const n = Math.min(count, weights.length);
     for (let i = 0; i < n; i++) {
       const w = weights[i];
       if (!(w > 0)) continue;
