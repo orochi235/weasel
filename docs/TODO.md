@@ -495,6 +495,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] ui ToolbarDock: clear biome's errors in its source and tests** (2026-12-06). `npx biome lint` on
+  `packages/ui/src/components/ToolbarDock/` reports 8 errors predating guided fix 290: `noArrayIndexKey` at
+  `ToolbarDock.tsx:105`, and `noComponentHookFactories` in `ToolbarDock.float.test.tsx`, `ToolbarDock.test.tsx`, and
+  `useDockDrag.test.tsx` (its `Nothing` helper). Closes when biome lints the folder clean.
+
 - **(P3) [agent] Move and rotate end a run the way resize did before scour 277** (2026-12-06, found fixing scour 277
   `editing.actions.resize` D13, D31, and D35). Their release calls `snap.end()` unguarded before `closeRun` (D13: a
   throwing teardown leaves the preview installed); their release resample compares only coordinates, not modifiers
