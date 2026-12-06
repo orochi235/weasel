@@ -11,9 +11,9 @@ import { commitJoin, joinable } from './penJoin';
 import { penOptionValues } from './penOptions';
 import { penReachOf } from './penPreviewLayer';
 import { anchorCount, resetScratch, startSubpath } from './penScratch';
-import { placeAt, type PenPlacement } from './penTargets';
+import { placeAt, withinCloseRadius, type PenPlacement } from './penTargets';
 import type { PenTrail } from './penTrail';
-import type { PenDraftAnchor, PenScratch } from './usePenTool';
+import type { PenDraftAnchor, PenScratch, PenSubpath } from './usePenTool';
 
 /** The tool's options as they stand when an action runs. */
 export interface PenSettings extends PenCommitSettings {
@@ -103,12 +103,13 @@ function createPlaceAnchorAction(env: PenActionEnv): Action {
   });
 }
 
-function createFinishOpenAction({ scratch, trail, settings }: PenActionEnv): Action {
+function createFinishOpenAction(env: PenActionEnv): Action {
+  const { scratch, trail, settings } = env;
   return defineAction({
     id: 'pen.finishOpen',
     label: 'Pen — finish open path',
     eligible: { capability: 'creates-paths' },
-    requires: ['editAnchors', 'insert', 'operands', 'toolOptionValues'],
+    requires: ['view', 'editAnchors', 'insert', 'operands', 'toolOptionValues'],
     // Needs a path, or a double click's own lone anchor, to take back. Declining lets a
     // ⌘-click with fewer than two anchors reach the plain-click binding.
     enabled: () => (anchorCount(scratch) >= 2 || scratch.current?.followsClose ? true : ActionDisabledReason.NotApplicable),
@@ -126,7 +127,7 @@ function createFinishOpenAction({ scratch, trail, settings }: PenActionEnv): Act
           return undefined;
         }
         if (p?.viaDoubleClick && scratch.lastPress === 'appended' && scratch.current) {
-          scratch.current.anchors.pop();
+          takeBackDoubleClick(scratch.current, deps, closePxOf(env));
           if (scratch.current.anchors.length === 0) scratch.current = null;
         }
 
@@ -136,6 +137,15 @@ function createFinishOpenAction({ scratch, trail, settings }: PenActionEnv): Act
       },
     },
   });
+}
+
+/** Drop the anchor a double click's second click appended, and the one its
+ *  first click appended too when that landed on the anchor already last. */
+function takeBackDoubleClick(sub: PenSubpath, deps: ActionDeps, closePx: number): void {
+  const { anchors } = sub;
+  anchors.pop();
+  const [before, last] = anchors.slice(-2);
+  if (before && last && withinCloseRadius(deps, before.x, before.y, last.x, last.y, closePx)) anchors.pop();
 }
 
 function createDragHandleAction(env: PenActionEnv): Action {
