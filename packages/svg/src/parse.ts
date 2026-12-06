@@ -76,12 +76,16 @@ export function parseSvg(svg: string, opts: ParseOptions = {}): ParseResult {
   }
 }
 
+/** Where a `DOMParser` puts the `<parsererror>` it reports with: Gecko and jsdom in their own
+ *  namespace, Blink and WebKit in XHTML's. One in any other namespace is the document's own. */
+const PARSE_ERROR_NAMESPACES = ['http://www.mozilla.org/newlayout/xml/parsererror.xml', 'http://www.w3.org/1999/xhtml'];
+
 function readDocument(
   doc: Document, opts: ParseOptions, warnings: string[], unreadable: (error: string) => ParseResult,
 ): ParseResult {
   const onWarn = (m: string): void => { warnings.push(m); };
   const keepHidden = opts.keepHidden === true;
-  const errEl = doc.getElementsByTagName('parsererror')[0];
+  const errEl = PARSE_ERROR_NAMESPACES.map((ns) => doc.getElementsByTagNameNS(ns, 'parsererror')[0]).find(Boolean);
   if (errEl) return unreadable(`SVG parse error: ${errEl.textContent ?? 'unknown'}`);
   const root = doc.documentElement;
   if (!root || root.tagName.toLowerCase() !== 'svg') return unreadable('root element is not <svg>');
