@@ -108,8 +108,13 @@ export function arcRun(sub: readonly PenAnchor[], from: number, to: number): Arc
   }
   const locate = (s: number, arriving: boolean): { seg: Seg; t: number } => {
     const d = Math.min(Math.max(s, 0), length);
-    let k = 0;
-    while (k < segs.length - 1 && (arriving ? segs[k].from + segs[k].len < d : segs[k].from + segs[k].len <= d)) k++;
+    // Ends never decrease along the run, so the first segment not ending before `d` is found by halving.
+    let k = 0, hi = segs.length - 1;
+    while (k < hi) {
+      const mid = (k + hi) >> 1;
+      const end = segs[mid].from + segs[mid].len;
+      if (arriving ? end < d : end <= d) k = mid + 1; else hi = mid;
+    }
     return { seg: segs[k], t: paramAt(segs[k], d - segs[k].from) };
   };
   const start: Point = { x: sub[from % n].x, y: sub[from % n].y };

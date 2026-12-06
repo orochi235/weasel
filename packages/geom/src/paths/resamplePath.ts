@@ -197,7 +197,20 @@ function fitPiece(
 function jointsIn(run: ArcRun, s0: number, s1: number): number[] {
   const span = s1 - s0;
   if (span <= 0) return [];
-  return run.joints.filter((s) => s > s0 && s < s1).map((s) => (s - s0) / span);
+  const { joints } = run;
+  const out: number[] = [];
+  for (let i = firstAbove(joints, s0); i < joints.length && joints[i] < s1; i++) out.push((joints[i] - s0) / span);
+  return out;
+}
+
+/** The index of the first of the ascending `sorted` above `s`: a piece of a long span reads only its own joints. */
+function firstAbove(sorted: readonly number[], s: number): number {
+  let lo = 0, hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (sorted[mid] > s) hi = mid; else lo = mid + 1;
+  }
+  return lo;
 }
 
 /** Whether `heading` runs along the chord `a`→`e`, so a straight piece there
