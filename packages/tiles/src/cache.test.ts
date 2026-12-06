@@ -35,3 +35,19 @@ describe('TileCache', () => {
     expect(tileMeets(scheme, key, [left - 1, 0, left, 1e-13], 0)).toBe(false);
   });
 });
+
+describe('TileCache throwing callbacks', () => {
+  const key = { z: 0, x: 0, y: 0 };
+
+  it('keeps the tile it holds when sizing its replacement throws', () => {
+    const cache = new TileCache<typeof key, { name: string }>(createPlaneScheme(256), {
+      bytesOf: (p) => { if (p.name === 'bad') throw new Error('size'); return 1; },
+      release: () => {},
+    });
+    cache.put(key, { name: 'a' }, 1, 0);
+    expect(() => cache.put(key, { name: 'bad' }, 2, 0)).toThrow('size');
+    expect(cache.get('0/0/0')?.payload.name).toBe('a');
+    expect(cache.bytes).toBe(1);
+  });
+
+});

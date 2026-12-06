@@ -86,9 +86,10 @@ export class TileCache<K, P> {
   put(key: K, payload: P, frame: number, now: number): HeldTile<K, P> {
     const id = this.scheme.idOf(key);
     const was = this.held.get(id);
+    const bytes = this.opts.bytesOf(payload);
     if (was) this.drop(was, was.payload !== payload);
     const tile: HeldTile<K, P> = {
-      key, id, payload, bytes: this.opts.bytesOf(payload), stale: false, drawnAt: frame, bornAt: was ? was.bornAt : now, dirtiedAt: -1,
+      key, id, payload, bytes, stale: false, drawnAt: frame, bornAt: was ? was.bornAt : now, dirtiedAt: -1,
     };
     this.held.set(id, tile);
     this.total += tile.bytes;
