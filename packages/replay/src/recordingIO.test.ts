@@ -66,6 +66,12 @@ describe('recordingIO', () => {
     expect((await read({ type: 'keyup', t: 0, key: 'a', target: 'document' })).events).toHaveLength(2);
   });
 
+  it('deserializeRecording reads the canvas origin, and refuses one it cannot', async () => {
+    const read = (rec: unknown) => deserializeRecording(new Blob([JSON.stringify(rec)], { type: 'application/json' }));
+    expect((await read({ ...sample, origin: { left: 4, top: 8 } })).origin).toEqual({ left: 4, top: 8 });
+    await expect(read({ ...sample, origin: { left: 4 } })).rejects.toThrow('it has no canvas origin a replay can read');
+  });
+
   it('deserializeRecording reads a viewport saved as w/h', async () => {
     const old = { ...sample, viewport: { w: 1200, h: 800 } };
     const back = await deserializeRecording(new Blob([JSON.stringify(old)], { type: 'application/json' }));

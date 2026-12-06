@@ -106,6 +106,10 @@ export interface Recording<TView = unknown> {
   /** Viewport size at record time. Replay can sanity-check that coordinates
    *  are within plausible range against the current viewport. */
   viewport: { width: number; height: number };
+  /** Where the canvas's top-left corner was in the window at record time, in client pixels. Replay moves each
+   *  event's position by how far the canvas has moved since. Absent from files saved before 2026-12-06, which
+   *  replay at their recorded positions. */
+  origin?: { left: number; top: number };
   /** Baseline scene captured at `start()`, for replay to restore before the first event.
    *  Null if the caller didn't pass a snapshot fn. */
   scene: RecordingBaseline<TView> | null;

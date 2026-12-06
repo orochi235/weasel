@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { replayRecording } from './replay';
-import type { Recording } from './recorder';
+import { createInputRecorder, type Recording } from './recorder';
 
 function makeCanvas(): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -289,5 +289,40 @@ describe('replayRecording when stopped', () => {
       { type: 'keydown', t: 0, key: 'b', target: 'canvas' },
     ]), { canvas, mode: 'realtime', signal: controller.signal, onEvent: (e) => { if (e.key === 'b') controller.abort(); } });
     expect(seen).toEqual(['a']);
+  });
+});
+
+describe('replayRecording over a canvas that has moved', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  const placeAt = (el: Element, left: number, top: number): void => {
+    el.getBoundingClientRect = () => ({ left, top, x: left, y: top, width: 100, height: 100, right: left + 100, bottom: top + 100, toJSON: () => ({}) });
+  };
+
+  it('moves each pointer and wheel position with the canvas, and leaves a file that names no origin as it was', async () => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    placeAt(canvas, 10, 20);
+    const recorder = createInputRecorder({ canvas: () => canvas });
+    recorder.start();
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 15, clientY: 25, pointerId: 1, buttons: 1 }));
+    canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 15, clientY: 25, pointerId: 1 }));
+    canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true, clientX: 30, clientY: 40, deltaY: 5 }));
+    const recording = recorder.stop();
+    expect(recording.origin).toEqual({ left: 10, top: 20 });
+
+    placeAt(canvas, 110, 70);
+    const seen: Array<[string, number, number]> = [];
+    for (const type of ['pointerdown', 'pointerup', 'wheel']) {
+      canvas.addEventListener(type, (e) => seen.push([type, (e as MouseEvent).clientX, (e as MouseEvent).clientY]));
+    }
+    await replayRecording(recording, { canvas, mode: 'realtime' });
+    expect(seen).toEqual([['pointerdown', 115, 75], ['pointerup', 115, 75], ['wheel', 130, 90]]);
+
+    seen.length = 0;
+    const { origin: _origin, ...legacy } = recording;
+    await replayRecording(legacy, { canvas, mode: 'realtime' });
+    expect(seen).toEqual([['pointerdown', 15, 25], ['pointerup', 15, 25], ['wheel', 30, 40]]);
   });
 });

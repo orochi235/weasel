@@ -55,6 +55,24 @@ function sleep(ms: number, signal: AbortSignal | undefined): Promise<void> {
   });
 }
 
+/** How far the canvas has moved in its window since the recording was made. */
+interface Shift { dx: number; dy: number }
+
+/** The canvas's move since `rec` was recorded: none for a recording that does not say where it was. */
+function shiftOf(rec: Recording, canvas: Element): Shift {
+  if (!rec.origin) return { dx: 0, dy: 0 };
+  const { left, top } = canvas.getBoundingClientRect();
+  return { dx: left - rec.origin.left, dy: top - rec.origin.top };
+}
+
+/** `rec`'s position, moved with the canvas. */
+function clientOf(rec: RecordedEvent, shift: Shift): { clientX?: number; clientY?: number } {
+  return {
+    ...(rec.clientX === undefined ? {} : { clientX: rec.clientX + shift.dx }),
+    ...(rec.clientY === undefined ? {} : { clientY: rec.clientY + shift.dy }),
+  };
+}
+
 function pickTarget(rec: RecordedEvent, canvas: Element): EventTarget {
   if (rec.target === 'document') return canvas.ownerDocument;
   // 'canvas' and 'other' both route to the canvas — 'other' may have come
@@ -67,14 +85,13 @@ function pickTarget(rec: RecordedEvent, canvas: Element): EventTarget {
  * A recorded move leaves out the fields its press already carries; `press` supplies them.
  * `primary` is whether the event's pointer is the first of those held.
  */
-function buildPointerEvent(rec: RecordedEvent, press: RecordedEvent | undefined, primary: boolean): PointerEvent {
+function buildPointerEvent(rec: RecordedEvent, press: RecordedEvent | undefined, primary: boolean, shift: Shift): PointerEvent {
   const from = rec.type === 'pointermove' && press ? press : rec;
   return new PointerEvent(rec.type, {
     bubbles: true,
     cancelable: true,
     composed: true,
-    clientX: rec.clientX,
-    clientY: rec.clientY,
+    ...clientOf(rec, shift),
     // A move changes no button unless it says which: -1, as a live one reports.
     button: rec.button ?? (rec.type === 'pointermove' ? -1 : 0),
     buttons: rec.buttons ?? from.buttons ?? 0,
@@ -136,13 +153,12 @@ class HeldKeys {
   }
 }
 
-function buildWheelEvent(rec: RecordedEvent): WheelEvent {
+function buildWheelEvent(rec: RecordedEvent, shift: Shift): WheelEvent {
   return new WheelEvent('wheel', {
     bubbles: true,
     cancelable: true,
     composed: true,
-    clientX: rec.clientX,
-    clientY: rec.clientY,
+    ...clientOf(rec, shift),
     deltaX: rec.deltaX ?? 0,
     deltaY: rec.deltaY ?? 0,
     deltaMode: rec.deltaMode ?? 0,
@@ -162,7 +178,7 @@ function buildKeyboardEvent(rec: RecordedEvent): KeyboardEvent {
   });
 }
 
-function buildEvent(rec: RecordedEvent, held: HeldPresses): Event {
+function buildEvent(rec: RecordedEvent, held: HeldPresses, shift: Shift): Event {
   switch (rec.type) {
     case 'pointerdown':
     case 'pointermove':
@@ -170,10 +186,10 @@ function buildEvent(rec: RecordedEvent, held: HeldPresses): Event {
     case 'pointercancel': {
       const press = held.of(rec);
       const pointerId = rec.pointerId ?? press?.pointerId;
-      return buildPointerEvent(rec, press, held.isPrimary(rec, pointerId));
+      return buildPointerEvent(rec, press, held.isPrimary(rec, pointerId), shift);
     }
     case 'wheel':
-      return buildWheelEvent(rec);
+      return buildWheelEvent(rec, shift);
     case 'keydown':
     case 'keyup':
       return buildKeyboardEvent(rec);
@@ -190,11 +206,12 @@ export async function replayRecording(rec: Recording, opts: ReplayOptions): Prom
     await opts.beforeFirstEvent();
   }
   let prevT = 0;
+  const shift = shiftOf(rec, opts.canvas);
   /** The presses of the gestures in flight, so their moves replay held rather than as hovers. */
   const held = new HeldPresses();
   const keys = new HeldKeys();
   const fire = (ev: RecordedEvent): void => {
-    const native = buildEvent(ev, held);
+    const native = buildEvent(ev, held, shift);
     held.track(ev);
     keys.track(ev);
     pickTarget(ev, opts.canvas).dispatchEvent(native);

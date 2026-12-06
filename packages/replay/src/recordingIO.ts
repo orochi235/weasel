@@ -43,6 +43,10 @@ const isSceneSnapshot = (s: unknown): boolean =>
   s === null || (isObject(s) && (s as { version?: unknown }).version === 2
     && isObject((s as { scene?: unknown }).scene) && isObject((s as { view?: unknown }).view));
 
+/** Whether `o` is a canvas origin: a finite `left` and `top`. */
+const isOrigin = (o: unknown): boolean =>
+  isObject(o) && Number.isFinite((o as { left?: unknown }).left) && Number.isFinite((o as { top?: unknown }).top);
+
 /** RFC 1952 gzip identification: every gzip stream starts with these bytes. */
 const GZIP_MAGIC_0 = 0x1f;
 const GZIP_MAGIC_1 = 0x8b;
@@ -149,6 +153,7 @@ function asRecording(text: string): Recording {
     if (fault !== null) throw new Error(`This file is not a input recording: its event ${i + 1} ${fault}.`);
   }
   if (rec.scene === undefined || !isSceneSnapshot(rec.scene)) throw missing('scene a replay can restore');
+  if (rec.origin !== undefined && !isOrigin(rec.origin)) throw missing('canvas origin a replay can read');
   return { ...(json as Recording), viewport: viewportOf(rec.viewport) };
 }
 
