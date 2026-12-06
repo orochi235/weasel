@@ -26,3 +26,24 @@ describe('TilePyramid level under a byte bound', () => {
     expect(Math.max(...listed)).toBe(frame.level);
   });
 });
+
+describe('TilePyramid under a scheme with a top', () => {
+  it('bakes at the top level without asking for the level above it', () => {
+    const plane = createPlaneScheme(512);
+    const topped = {
+      ...plane,
+      parentOf: (k: PlaneTileKey) => (k.z > 0 ? plane.parentOf(k) : null),
+      wanted: (v: PlaneTileView, z: number) => {
+        if (z < 0) throw new RangeError(`no level ${z}`);
+        return plane.wanted(v, z);
+      },
+      levelFor: () => 0,
+    };
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme: topped, bytesOf: () => 1, release: () => {}, floor: () => [], fadeMs: 0,
+    });
+    const frame = pyramid.run({ box: [10, 10, 20, 20], pxPerUnit: 1, ring: 0 }, 0, () => 1, { ...all, tiles: 10 });
+    expect(frame.baked).toBe(1);
+    expect(frame.draws).toHaveLength(1);
+  });
+});

@@ -5,7 +5,7 @@
  */
 import { BakeLedger } from './bakeLedger';
 import { DEFAULT_MIN_TILE_COUNT, TileCache, tileMeets, type HeldTile, type TileCacheOptions } from './cache';
-import { levelUnderBytes } from './pyramidLevel';
+import { levelUnderBytes, wantedOrNull } from './pyramidLevel';
 import { boxesMeet, type TileBox, type TileScheme, type WantedTile } from './scheme';
 
 /** One quad of a frame: draw `tile`'s payload over `at`'s bounds, sampling `source` of it, at `alpha`. */
@@ -192,7 +192,9 @@ export class TilePyramid<K, V, P> {
     for (const k of floor) take(k, 'either');
     for (const k of onScreen) take(k, 'missing');
     for (const k of onScreen) take(k, 'stale');
-    const extra = [...scheme.wanted(view, level - 1).filter((w) => !w.ring).map((w) => w.key), ...ring];
+    // A scheme with a top has no level above it to prefetch.
+    const above = onScreen.some((k) => scheme.parentOf(k) === null) ? null : wantedOrNull(scheme, view, level - 1);
+    const extra = [...(above ?? []).filter((w) => !w.ring).map((w) => w.key), ...ring];
     // A tile already held costs no room.
     const left = room(missing);
     const before = out.length + waiting;
