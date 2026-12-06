@@ -50,10 +50,21 @@ function replaceAtPath(tracks: readonly Track[], path: readonly number[], next: 
   return out;
 }
 
-/** `onto` with its track at `path` taken from `from`: an edit to one track carried onto a list changed elsewhere since. */
-export function graftTrack(onto: readonly Track[], from: readonly Track[], path: readonly number[]): Track[] {
-  const next = trackAtPath(from, path);
-  return next && trackAtPath(onto, path) ? replaceAtPath(onto, path, next) : onto.slice();
+/** `onto` with its track at `path` replaced by `next`: an edit to one track carried onto a list changed elsewhere since. */
+export function graftTrack(onto: readonly Track[], next: Track, path: readonly number[]): Track[] {
+  return replaceAtPath(onto, path, next);
+}
+
+/** The index path at which `tracks` holds `track` itself, trying `near` first; `undefined` when it holds it nowhere. */
+export function pathOfTrack(tracks: readonly Track[], track: Track, near?: readonly number[]): number[] | undefined {
+  if (near && trackAtPath(tracks, near) === track) return near.slice();
+  for (let i = 0; i < tracks.length; i++) {
+    const t = tracks[i]!;
+    if (t === track) return [i];
+    const inner = t.kind === 'timeline' ? pathOfTrack(t.timeline.tracks, track) : undefined;
+    if (inner) return [i, ...inner];
+  }
+  return undefined;
 }
 
 /** The time of the key or event crossing `sel` addresses, in its track's own time. */
@@ -68,42 +79,34 @@ export function keyTime(tracks: readonly Track[], sel: KeySelection): number | u
  *  addressed track's own time, not the ruler's — a nested track's keys are
  *  measured from its parent's `at`.
  *
- *  Re-sorts, and reports the moved entry's new index. An event track is binary-
- *  searched without sorting first, so a drag past a neighbour that left the list
- *  unsorted would skip events and raise nothing. */
+ *  Re-sorts, and reports the moved entry's new index; one moved onto its own time stays where it was among entries
+ *  sharing that time. An event track is binary-searched without sorting first, so a drag past a neighbour that left
+ *  the list unsorted would skip events and raise nothing. */
 export function moveKey(
   tracks: readonly Track[], sel: KeySelection, toMs: number,
 ): KeyEdit {
   const track = trackAtPath(tracks, sel.trackPath);
   const t = Math.max(0, toMs);
-
   if (track?.kind === 'sampled') {
-    const st = track as SampledTrack<unknown>;
-    const moved = { ...st.keys[sel.keyIndex], t };
-    const keys = st.keys.filter((_, i) => i !== sel.keyIndex);
-    const at = keys.findIndex((k) => k.t > t);
-    const keyIndex = at === -1 ? keys.length : at;
-    keys.splice(keyIndex, 0, moved);
-    return {
-      tracks: replaceAtPath(tracks, sel.trackPath, withKeys(track, keys)),
-      selection: { trackPath: sel.trackPath, keyIndex },
-    };
+    const { list, keyIndex } = retimed((track as SampledTrack<unknown>).keys, sel.keyIndex, t);
+    return { tracks: replaceAtPath(tracks, sel.trackPath, withKeys(track, list)), selection: { trackPath: sel.trackPath, keyIndex } };
   }
-
   if (track?.kind === 'event') {
-    const et = track as EventTrack;
-    const moved = { ...et.events[sel.keyIndex], t };
-    const events = et.events.filter((_, i) => i !== sel.keyIndex);
-    const at = events.findIndex((e) => e.t > t);
-    const keyIndex = at === -1 ? events.length : at;
-    events.splice(keyIndex, 0, moved);
-    return {
-      tracks: replaceAtPath(tracks, sel.trackPath, withEvents(track, events)),
-      selection: { trackPath: sel.trackPath, keyIndex },
-    };
+    const { list, keyIndex } = retimed((track as EventTrack).events, sel.keyIndex, t);
+    return { tracks: replaceAtPath(tracks, sel.trackPath, withEvents(track, list)), selection: { trackPath: sel.trackPath, keyIndex } };
   }
-
   return { tracks: tracks.slice(), selection: sel };
+}
+
+/** `list` with its entry at `i` moved to time `t`, after every entry at or before `t`, unless `t` is its own time. */
+function retimed<E extends { t: number }>(list: readonly E[], i: number, t: number): { list: E[]; keyIndex: number } {
+  const moved = { ...list[i]!, t };
+  if (list[i]!.t === t) return { list: list.map((e, j) => (j === i ? moved : e)), keyIndex: i };
+  const rest = list.filter((_, j) => j !== i);
+  const at = rest.findIndex((e) => e.t > t);
+  const keyIndex = at === -1 ? rest.length : at;
+  rest.splice(keyIndex, 0, moved);
+  return { list: rest, keyIndex };
 }
 
 /** What a key inserted on an empty sampled track takes, or `undefined` to insert none. */

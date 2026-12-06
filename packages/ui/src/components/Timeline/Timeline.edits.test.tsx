@@ -27,7 +27,7 @@ const keysOf = (out: readonly Track[]): { t: number; value: number }[] =>
   (out[0] as SampledTrack<number>).keys.map(({ t, value }) => ({ t, value }));
 
 describe('Timeline key drags echoed through onInput', () => {
-  let setOutside: (next: Track[]) => void = () => {};
+  let setOutside: (next: (now: Track[]) => Track[]) => void = () => {};
   function Echo({ onChange, onCancel, mode, renderKeyEditor }: {
     onChange?: (next: Track[]) => void;
     onCancel?: () => void;
@@ -82,7 +82,7 @@ describe('Timeline key drags echoed through onInput', () => {
     const onChange = vi.fn();
     renderWithIcons(<Echo onChange={onChange} />);
     drag(1, 250, 300);
-    act(() => setOutside([tracks()[0], { kind: 'event', label: 'step', events: [{ t: 400, fire: () => {} }] } as Track]));
+    act(() => setOutside((now) => [now[0]!, { kind: 'event', label: 'step', events: [{ t: 400, fire: () => {} }] } as Track]));
     fireEvent.pointerMove(document, { clientX: 320, clientY: 10, altKey: true });
     fireEvent.pointerUp(document, { clientX: 320, clientY: 10, altKey: true });
     const out = onChange.mock.calls[0][0] as Track[];
@@ -125,5 +125,21 @@ describe('Timeline ruler under a window held by the consumer', () => {
     renderWithIcons(<Timeline {...base} tracks={tracks()} window={{ from: 0, to: 500 }} onWindowChange={onWindowChange} />);
     expect(fireEvent.wheel(screen.getByTestId('timeline-ruler'), { deltaY: 100, clientX: 250 })).toBe(false);
     expect(onWindowChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Timeline folds under tracks removed from outside', () => {
+  it('keeps an open nested timeline open when a same-labeled one before it is removed', () => {
+    const intro = (child: string): Track => ({
+      kind: 'timeline', label: 'Intro', at: 0,
+      timeline: { tracks: [{ kind: 'sampled', label: child, keys: [{ t: 0, value: 0 }], onTick: () => {} }] },
+    }) as Track;
+    const all = [intro('a'), intro('b'), intro('c')];
+    const { rerender } = renderWithIcons(<Timeline {...base} tracks={all} />);
+    fireEvent.click(screen.getAllByTestId('timeline-disclosure')[1]!);
+    const open = () => screen.getAllByTestId('timeline-disclosure').map((el) => el.getAttribute('aria-expanded'));
+    expect(open()).toEqual(['false', 'true', 'false']);
+    rerender(<Timeline {...base} tracks={all.slice(1)} />);
+    expect(open()).toEqual(['true', 'false']);
   });
 });

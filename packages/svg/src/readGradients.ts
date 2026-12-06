@@ -19,8 +19,8 @@ export type GradientTable = Map<string, Paint>;
 /** `interpolate` off a gradient element, or `undefined` — for the field's
  *  absence and for a space this package does not model alike. */
 function readInterpolate(el: Element, elements: ElementTable): 'oklab' | 'oklch' | undefined {
-  const raw = inheritedAttr(el, elements, `${WEASEL_NS_PREFIX}:interpolate`)
-    ?? el.getAttributeNS(WEASEL_NS, 'interpolate');
+  const raw = inheritedValue(el, elements, (e) => e.getAttributeNS(WEASEL_NS, 'interpolate')
+    ?? e.getAttribute(`${WEASEL_NS_PREFIX}:interpolate`));
   if (raw === 'oklab' || raw === 'oklch') return raw;
   return undefined;
 }
@@ -85,16 +85,22 @@ function hrefTarget(el: Element, elements: ElementTable): Element | null {
   return elements.get(raw.slice(1)) ?? null;
 }
 
-/** An attribute's value on `el` or, when absent, on the gradient it inherits
- *  from. `seen` breaks a reference cycle. */
-function inheritedAttr(
-  el: Element, elements: ElementTable, name: string, seen: Set<Element> = new Set(),
+/** What `read` finds on `el` or, when it finds nothing, on the gradient `el`
+ *  inherits from. `seen` breaks a reference cycle. */
+function inheritedValue(
+  el: Element, elements: ElementTable, read: (e: Element) => string | null, seen: Set<Element> = new Set(),
 ): string | null {
-  if (el.hasAttribute(name)) return el.getAttribute(name);
+  const own = read(el);
+  if (own != null) return own;
   seen.add(el);
   const ref = hrefTarget(el, elements);
   if (!ref || seen.has(ref)) return null;
-  return inheritedAttr(ref, elements, name, seen);
+  return inheritedValue(ref, elements, read, seen);
+}
+
+/** An attribute's value on `el` or, when absent, on the gradient it inherits from. */
+function inheritedAttr(el: Element, elements: ElementTable, name: string): string | null {
+  return inheritedValue(el, elements, (e) => e.getAttribute(name));
 }
 
 /** `el`'s own stops or, when it declares none, the stops it inherits. */
@@ -169,6 +175,13 @@ function coord(
   return unresolved ? fraction : v;
 }
 
+/** `stops` as a ramp of the last one's color: what SVG paints a linear gradient of zero length or a radial one of
+ *  zero radius in. */
+function lastStopThroughout(stops: GradStop[]): GradStop[] {
+  const last = stops.at(-1);
+  return last ? [{ offset: 0, color: last.color }, { offset: 1, color: last.color }] : stops;
+}
+
 function readLinearGradient(
   el: Element, elements: ElementTable, onWarn?: (m: string) => void,
 ): Paint | null {
@@ -177,11 +190,14 @@ function readLinearGradient(
   const units = readGradientUnits(el, elements);
   const at = (name: string, axis: LengthAxis, fraction: number): number =>
     coord(el, elements, name, axis, fraction, units, onWarn);
+  const from = { x: at('x1', 'x', 0), y: at('y1', 'y', 0) };
+  const to = { x: at('x2', 'x', 1), y: at('y2', 'y', 0) };
+  const stops = inheritedStops(el, elements, onWarn);
   return {
     kind: 'linear-gradient',
-    from: { x: at('x1', 'x', 0), y: at('y1', 'y', 0) },
-    to: { x: at('x2', 'x', 1), y: at('y2', 'y', 0) },
-    stops: inheritedStops(el, elements, onWarn),
+    from,
+    to,
+    stops: from.x === to.x && from.y === to.y ? lastStopThroughout(stops) : stops,
     units,
     interpolate: readInterpolate(el, elements),
   };
@@ -195,11 +211,13 @@ function readRadialGradient(
   const units = readGradientUnits(el, elements);
   const at = (name: string, axis: LengthAxis, fraction: number): number =>
     coord(el, elements, name, axis, fraction, units, onWarn);
+  const radius = at('r', 'other', 0.5);
+  const stops = inheritedStops(el, elements, onWarn);
   return {
     kind: 'radial-gradient',
     center: { x: at('cx', 'x', 0.5), y: at('cy', 'y', 0.5) },
-    radius: at('r', 'other', 0.5),
-    stops: inheritedStops(el, elements, onWarn),
+    radius,
+    stops: radius === 0 ? lastStopThroughout(stops) : stops,
     units,
     interpolate: readInterpolate(el, elements),
   };

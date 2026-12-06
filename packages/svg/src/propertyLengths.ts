@@ -1,0 +1,121 @@
+/** The length and number readers {@link PROPERTIES} reads presentation properties through. */
+
+import { clamp01 } from '@weasel-js/geom';
+import { emsPer, fixedPx, fontSizeKeyword } from './fontSize';
+import { isLengthUnit } from './lengthUnits';
+
+export type Warn = (message: string) => void;
+
+const DIMENSION = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)([a-z%]*)$/i;
+
+export function dimension(v: string): { n: number; unit: string } | undefined {
+  const m = DIMENSION.exec(v);
+  const n = m ? Number(m[1]) : NaN;
+  return Number.isFinite(n) ? { n, unit: m![2].toLowerCase() } : undefined;
+}
+
+/** What one of `unit` is in px, a font-relative unit taken against `fontSize`. */
+function pxPer(unit: string, fontSize: number): number | undefined {
+  if (unit === '') return 1;
+  const ems = emsPer(unit);
+  return ems != null ? ems * fontSize : fixedPx(unit);
+}
+
+/**
+ * A bare number, or a length in the `native` unit. An absolute or font-relative
+ * CSS unit converts to px, and `ex` converts to em; any other CSS unit, or a
+ * percentage, is read as its number and flagged. A unit CSS does not have is no length.
+ */
+const length = (native: 'px' | 'em', coercedAs: string) =>
+  (v: string, warn: Warn, prop: string, fontSize: number): number | undefined => {
+    const d = dimension(v);
+    if (!d) return undefined;
+    const scale = native === 'px' ? pxPer(d.unit, fontSize) : emsPer(d.unit);
+    if (scale != null) return Number.isFinite(d.n * scale) ? d.n * scale : undefined;
+    if (d.unit) {
+      if (d.unit !== '%' && !isLengthUnit(d.unit)) return undefined;
+      warn(`${prop} "${v}" uses unit "${d.unit}", which is not converted; treated as ${d.n} ${coercedAs}`);
+    }
+    return d.n;
+  };
+
+export const worldLength = length('px', 'world units');
+
+/** A dimension below zero, which CSS rejects for a property that takes none. */
+export const isNegative = (v: string): boolean => (dimension(v)?.n ?? 0) < 0;
+
+export function readStrokeWidth(v: string, warn: Warn, prop: string, fontSize: number): number | undefined {
+  return isNegative(v) ? undefined : worldLength(v, warn, prop, fontSize);
+}
+
+/** `0..1` from a number or a percentage, clamped. */
+export function readRatio(v: string): number | undefined {
+  const d = dimension(v);
+  if (!d || (d.unit !== '' && d.unit !== '%')) return undefined;
+  return clamp01(d.unit === '%' ? d.n / 100 : d.n);
+}
+
+/** `null` is `none`; an odd-length list is repeated to make the pattern even, as SVG says. */
+export function readDashArray(v: string, warn: Warn, prop: string, fontSize: number): number[] | null | undefined {
+  if (v.toLowerCase() === 'none' || v === '') return null;
+  const nums: number[] = [];
+  // Commas separate entries, and CSS has no empty one: `8,,3` and a trailing comma are invalid.
+  const entries = v.split(',').map((e) => e.trim());
+  for (const t of entries.some((e) => e === '') ? [''] : entries.flatMap((e) => e.split(/\s+/))) {
+    const n = isNegative(t) ? undefined : worldLength(t, warn, prop, fontSize);
+    if (n === undefined) {
+      warn(`unrecognized stroke-dasharray: ${v}`);
+      return undefined;
+    }
+    nums.push(n);
+  }
+  return nums.length % 2 === 1 ? [...nums, ...nums] : nums;
+}
+
+export function readMiterLimit(v: string, warn: Warn): number | undefined {
+  const d = dimension(v);
+  if (d && d.unit === '' && d.n >= 1) return d.n;
+  warn(`unrecognized stroke-miterlimit: ${v}`);
+  return undefined;
+}
+
+/** A percentage, `em`, `ex`, `larger`, or `smaller` is relative to the parent's size (`fontScale`); anything else is an absolute `fontSize`. */
+export function readFontSize(
+  v: string, warn: Warn, prop: string, fontSize: number,
+): { fontSize?: number; fontScale?: number } | undefined {
+  const word = fontSizeKeyword(v);
+  if (word) return 'size' in word ? { fontSize: word.size } : { fontScale: word.scale };
+  if (isNegative(v)) return undefined;
+  const d = dimension(v);
+  if (d?.unit === '%') return { fontScale: d.n / 100 };
+  const ems = d && emsPer(d.unit);
+  if (d && ems != null) return { fontScale: d.n * ems };
+  const n = worldLength(v, warn, prop, fontSize);
+  return n == null ? undefined : { fontSize: n };
+}
+
+/** `null` is `normal`. */
+export function readLetterSpacing(v: string, warn: Warn, prop: string, fontSize: number): number | null | undefined {
+  return v.toLowerCase() === 'normal' ? null : worldLength(v, warn, prop, fontSize);
+}
+
+/**
+ * `super` and `sub` are the presets `script` names; a percentage resolves
+ * against the parent's font size, the unit `baselineShift` is already in; a
+ * bare number is ems; a length with a unit is `px`, an `em` or `ex` taken of
+ * the element's own `fontSize`, for the caller to put in ems of the parent's;
+ * `baseline` or zero is no shift.
+ */
+export function readBaselineShift(
+  v: string, warn: Warn, prop: string, fontSize: number,
+): { script?: 'super' | 'sub'; baselineShift?: number; px?: number } | undefined {
+  const k = v.toLowerCase();
+  if (k === 'super' || k === 'sub') return { script: k };
+  if (k === 'baseline') return {};
+  const d = dimension(v);
+  if (d?.unit === '%') return d.n === 0 ? {} : { baselineShift: d.n / 100 };
+  if (d?.unit === '') return d.n === 0 ? {} : { baselineShift: d.n };
+  const px = worldLength(v, warn, prop, fontSize);
+  if (px == null || !Number.isFinite(px)) return undefined;
+  return px === 0 ? {} : { px };
+}

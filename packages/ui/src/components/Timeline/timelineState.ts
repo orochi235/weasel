@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { arrowMove } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
+import { createPart } from '@weasel-js/registry';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import { openPointerSession, type PointerSession } from '@weasel-js/routing';
 import type { Track } from '@weasel-js/animator';
@@ -37,18 +38,22 @@ export function useTimeWindow(given: TimeWindow | undefined, duration: number, o
  * A timeline's selected key, held unless `given`, and its selected segment, always held here. A key and a segment are
  * one selection: taking either gives up the other, and a key selection arriving through `given` drops the segment.
  * Either is dropped once its track changes by an edit the timeline did not send through `send`, which may have moved
- * its index onto another key, and is kept while the tracks it sent over are still given, the consumer yet to apply it; a key selection so dropped is reported as `null`. `inspected` is the selection as it reads
- * in a key drag's preview, once the tracks show it: the preview can re-sort the dragged key to another index.
+ * its index onto another key; a key selection so dropped is reported as `null`, and stays dropped, the edit undone or
+ * not, until another is given. A key the timeline's own edit moved
+ * reads as it did before that edit while the consumer has yet to apply it, or declines it, and as it reads after once
+ * the tracks show the edit. `inspected` is the selection as it reads in a key drag's preview, once the tracks show it:
+ * the preview can re-sort the dragged key to another index.
  */
 export function useKeyAndSegment(
   given: KeySelection | null | undefined, tracks: readonly Track[], onSelectionChange?: (sel: KeySelection | null) => void,
 ) {
   const [held, setHeld] = useHeld<KeySelection | null>(given, null, onSelectionChange);
-  const [keyPin, setKeyPin] = useState<{ id: string; reads: string } | null>(null);
+  // How the held key's track read when it was taken or last seen, and, for one an edit moved, the selection as it read
+  // before that edit, kept until the tracks show the edit.
+  const [keyPin, setKeyPin] = useState<KeyPin | null>(null);
   const [segment, setSegment] = useState<{ sel: KeySelection; reads: string } | null>(null);
-  // The tracks this timeline last sent out, and those it sent them over: a track reading as it does in `next` changed
-  // by the timeline's own edit, and `from` still given means the consumer has not answered it yet.
-  const [sent, setSent] = useState<{ next: readonly Track[]; from: readonly Track[] } | null>(null);
+  // The tracks this timeline last sent out: a track reading as it does there changed by the timeline's own edit.
+  const [sent, setSent] = useState<readonly Track[] | null>(null);
   const [previewed, setPreviewed] = useState<KeyEdit | null>(null);
   const [givenKey, setGivenKey] = useState(selectionKey(given));
   const nextGivenKey = selectionKey(given);
@@ -59,42 +64,66 @@ export function useKeyAndSegment(
   /** How the track at `path` reads now, or `null` when something other than the timeline changed it from `reads`. */
   const readsOwn = (path: readonly number[], reads: string): string | null => {
     const now = trackReading(tracks, path);
-    return now === reads || (sent !== null && (sent.from === tracks || trackReading(sent.next, path) === now)) ? now : null;
+    return now === reads || (sent !== null && trackReading(sent, path) === now) ? now : null;
   };
 
   let stale: string | null = null;
+  let selection = held;
   if (held) {
     const id = selectionKey(held);
-    const now = keyPin?.id === id ? readsOwn(held.trackPath, keyPin.reads) : trackReading(tracks, held.trackPath);
-    if (now === null) stale = id;
-    else if (keyPin?.id !== id || keyPin.reads !== now) setKeyPin({ id, reads: now });
+    const pin = keyPin?.id === id ? keyPin : null;
+    const now = pin ? readsOwn(held.trackPath, pin.reads) : trackReading(tracks, held.trackPath);
+    if (pin?.dropped) stale = id;
+    else if (pin?.before && now !== pin.reads && trackReading(tracks, pin.before.path) === pin.before.reads) selection = pin.before.sel;
+    else if (now === null) {
+      stale = id;
+      setKeyPin({ id, reads: pin!.reads, dropped: true });
+    }
+    else if (!pin || pin.reads !== now || pin.before) setKeyPin({ id, reads: now });
   } else if (keyPin) setKeyPin(null);
+  let segmentNow = segment;
   if (segment) {
     const now = readsOwn(segment.sel.trackPath, segment.reads);
-    if (now === null) setSegment(null);
+    if (now === null) {
+      segmentNow = null;
+      setSegment(null);
+    }
     else if (now !== segment.reads) setSegment({ ...segment, reads: now });
   }
   const drop = useLatest(() => setHeld(null));
   useEffect(() => { if (stale !== null) drop.current(); }, [stale, drop]);
-  const selection = stale === null ? held : null;
+  // A segment taken while a given key stays given, its consumer not clearing it, is the selection on its own.
+  if (stale !== null || segmentNow) selection = null;
   const pv = previewed?.selection;
   const inspected = selection && pv && samePath(pv.trackPath, selection.trackPath)
     && trackReading(tracks, pv.trackPath) === trackReading(previewed.tracks, pv.trackPath) ? pv : selection;
+  const shown = useLatest({ inspected, tracks });
 
   /** Selects `sel`, as it reads in `after` when the same edit changes the tracks. */
   const selectKey = (sel: KeySelection | null, after: readonly Track[] = tracks): void => {
     setHeld(sel);
-    setKeyPin(sel ? { id: selectionKey(sel), reads: trackReading(after, sel.trackPath) } : null);
     setSegment(null);
     setPreviewed(null);
+    if (!sel) { setKeyPin(null); return; }
+    const was = shown.current;
+    const path = (was.inspected ?? sel).trackPath;
+    const before = after === tracks ? undefined : { sel: was.inspected, path, reads: trackReading(was.tracks, path) };
+    setKeyPin({ id: selectionKey(sel), reads: trackReading(after, sel.trackPath), before });
   };
   const selectSegment = (sel: KeySelection): void => {
     setSegment({ sel, reads: trackReading(tracks, sel.trackPath) });
     if (selection) setHeld(null);
   };
   const dropSegment = (): void => setSegment(null);
-  const send = (next: readonly Track[]): void => setSent({ next, from: tracks });
-  return { selection, inspected, segmentSelection: segment?.sel ?? null, selectKey, selectSegment, dropSegment, send, preview: setPreviewed };
+  return { selection, inspected, segmentSelection: segmentNow?.sel ?? null, selectKey, selectSegment, dropSegment, send: setSent, preview: setPreviewed };
+}
+
+interface KeyPin {
+  id: string;
+  reads: string;
+  before?: { sel: KeySelection | null; path: readonly number[]; reads: string };
+  /** Its track changed from outside: the selection is gone, though a selection given may still name it. */
+  dropped?: true;
 }
 
 /** Which nested rows are open, by `LaneRow.fold`. Folding one drops a key or segment selection on a row under it.
@@ -133,17 +162,35 @@ const isUnder = (rowKey: string, key: string): boolean => rowKey.startsWith(`${k
 const selectionKey = (sel: KeySelection | null | undefined): string =>
   (sel ? `${sel.trackPath.join('.')}:${sel.keyIndex}` : String(sel));
 
-/** A track's kind, label, and key or event times: what an index into it is read against. */
+/** A track's kind, label, and key or event times, with the values of keys sharing a time, which a reorder among them
+ *  would otherwise leave unseen: what an index into it is read against. */
 function trackReading(tracks: readonly Track[], path: readonly number[]): string {
   const track = trackAtPath(tracks, path);
   if (!track) return '';
-  const times = track.kind === 'sampled' ? track.keys.map((k) => k.t) : track.kind === 'event' ? track.events.map((e) => e.t) : [];
+  const times = track.kind === 'sampled'
+    ? track.keys.map((k, i, keys) => (keys[i - 1]?.t === k.t || keys[i + 1]?.t === k.t ? `${k.t}=${valueReading(k.value)}` : k.t))
+    : track.kind === 'event' ? track.events.map((e) => e.t) : [];
   return `${track.kind}:${track.label ?? ''}:${times.join(',')}`;
+}
+
+let nextValueId = 0;
+/** An id for a value that cannot be written out, so two such values still read apart. */
+const valueIdOf = createPart((_value: object): number => nextValueId++);
+
+/** A key's value as text: equal values read alike, though rebuilt each render. */
+function valueReading(value: unknown): string {
+  if (value === null || (typeof value !== 'object' && typeof value !== 'function')) return JSON.stringify(String(value));
+  try {
+    const text = JSON.stringify(value);
+    if (text !== undefined) return text;
+  } catch { /* a cycle or a BigInt: read by identity below */ }
+  return `#${valueIdOf(value)}`;
 }
 
 /**
  * Refuses key edits from the keyboard while a press on the lanes is held: the drag's release commits its track as it
- * began from, and would undo them. `onPointerDownCapture` goes on the lanes, `onKeyDownCapture` on the root. A press
+ * began from, and would undo them. `onPointerDownCapture` goes on the lanes, `onKeyDownCapture` on the root, and
+ * `pressHeld` says whether one is held, for the edits that come from elsewhere. A press
  * counts as held by the same rules as the drag it starts (a pen's eraser, a blur, a missed release), and is let go
  * once the timeline unmounts.
  */
@@ -169,7 +216,8 @@ export function useKeyEditsHeldByPress() {
     if (e.target !== e.currentTarget && !ownLaneOf(e.target as Element, e.currentTarget)) return;
     if (arrowMove(e.key, e.shiftKey) || e.key === 'Delete' || e.key === 'Backspace') e.stopPropagation();
   };
-  return { onPointerDownCapture, onKeyDownCapture };
+  const pressHeld = (): boolean => pressed.current.size > 0;
+  return { onPointerDownCapture, onKeyDownCapture, pressHeld };
 }
 
 /** Marks a timeline's root, so a timeline nested inside another (in its key editor) keeps its lanes to itself. */

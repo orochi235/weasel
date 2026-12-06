@@ -16,7 +16,7 @@ function only<T extends SvgNode>(body: string): { node: T; warnings: string[] } 
 
 function expectLinear(actual: PoseLinear | undefined, expected: PoseLinear): void {
   expect(actual).toBeDefined();
-  actual!.forEach((v, i) => expect(v).toBeCloseTo(expected[i], 9));
+  for (const [i, v] of (actual ?? []).entries()) expect(v).toBeCloseTo(expected[i], 9);
 }
 
 /** Where the node's box corners are drawn, clockwise from the top left. */
@@ -214,6 +214,13 @@ describe('an <image> element\'s own transform', () => {
     expectLinear(node.transform, [1, 0, 1, 1]);
     expect(drawnCorners(node)).toEqual([[0, 0], [20, 0], [30, 10], [10, 10]]);
   });
+
+  it('keeps a skew too small for the matrix but not for a wide box, rather than flattening the box', () => {
+    const { node } = only<SvgImageNode>('<image transform="matrix(10 -0.001 0 1 0 0)" width="1000" height="1" href="a.png"/>');
+    const want = [[0, 0], [10000, -1], [10000, 0], [0, 1]];
+    const corners = drawnCorners(node);
+    for (const [i, p] of corners.entries()) for (const [j, v] of p.entries()) expect(v).toBeCloseTo(want[i][j], 6);
+  });
 });
 
 describe('export then import', () => {
@@ -263,7 +270,8 @@ describe('export then import', () => {
       expect(second[key]).toBeCloseTo(first[key], 4);
     }
     expect(second.rotation ?? 0).toBeCloseTo(first.rotation ?? 0, 5);
-    second.transform!.forEach((v, i) => expect(v).toBeCloseTo(first.transform![i], 5));
+    expect(second.transform).toBeDefined();
+    for (const [i, v] of (second.transform ?? []).entries()) expect(v).toBeCloseTo(first.transform?.[i] ?? NaN, 5);
     expect({ ...second, x: 0, y: 0, width: 0, height: 0, rotation: 0, transform: 0 })
       .toEqual({ ...first, x: 0, y: 0, width: 0, height: 0, rotation: 0, transform: 0 });
   });
