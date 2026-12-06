@@ -65,7 +65,7 @@ export function parseGanttDate(text: string, format: string): number | null {
     const text = m[group++]!;
     const n = Number(text);
     switch (p.token) {
-      case 'X': return Number.isFinite(n * 1000) ? n * 1000 : null;
+      case 'X': { const ms = Number(shiftedDecimal(text, 3)); return Number.isFinite(ms) ? ms : null; }
       case 'x': return Number.isFinite(n) ? n : null;
       case 'YYYY': f.year = n; break;
       case 'YY': f.year = n + (n > 68 ? 1900 : 2000); break;
