@@ -2,7 +2,7 @@ import { createMemoryAdapter, type StorageAdapter } from '@weasel-js/storage';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Instrument } from '../instrument/types';
 import { CURRENT_DOCUMENT_VERSION } from './document';
-import { labPrefix, META_RECORD } from './labRecords';
+import { LAYOUT_RECORD, labPrefix, META_RECORD } from './labRecords';
 import { openLabStore } from './openLabStore';
 
 const P = labPrefix('test');
@@ -62,5 +62,30 @@ describe('bindLabStore — a first write that throws', () => {
     serialize.mockClear();
     opened.store.getState().updateTrialState('w1', { n: 2 });
     expect(serialize).not.toHaveBeenCalled();
+  });
+});
+
+describe('bindLabStore — an edit made in answer to another tab', () => {
+  it('writes and sends a change a subscriber makes while a remote write applies', async () => {
+    const backing = new Map<string, unknown>();
+    const a = await openLabStore({ storageKey: 'test', storage: createMemoryAdapter(backing) });
+    const b = await openLabStore({ storageKey: 'test', storage: createMemoryAdapter(backing) });
+    a.store.subscribe((state, prev) => {
+      if (state.trials !== prev.trials && state.trials.length > 0 && !state.layout.seen) {
+        a.store.getState().setLayout({ seen: true });
+      }
+    });
+    b.store
+      .getState()
+      .addTrial({ id: 'w1', instrumentName: 'T', config: {}, state: {}, view: VIEW });
+    await b.records.flush();
+    await wait(10);
+    expect(a.store.getState().layout).toEqual({ seen: true });
+    await a.records.flush();
+    expect(backing.get(P + LAYOUT_RECORD)).toEqual({ seen: true });
+    await wait(10);
+    expect(b.store.getState().layout).toEqual({ seen: true });
+    await a.close();
+    await b.close();
   });
 });

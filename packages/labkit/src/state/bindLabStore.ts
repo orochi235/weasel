@@ -8,6 +8,8 @@ import type { LabStore } from './store';
 import type { TrialRecord } from './types';
 import { onUndoSteps } from './watchTrialHistories';
 
+type LabState = ReturnType<LabStore['getState']>;
+
 export interface BindOptions {
   orders: Map<string, number>;
   /** What the store holds that the records do not: written once, at binding. */
@@ -22,7 +24,9 @@ export function bindLabStore(
 ): () => void {
   const orderOf = new Map(options.orders);
   const hooks = () => store.getState().instrumentHooks();
-  let applyingRemote = false;
+  // While another tab's records apply: the state they replace, and the trials they replaced. Only the
+  // notification of that one change is theirs; an edit a subscriber makes in answer is this tab's.
+  let remote: { prev: LabState; trials: ReadonlySet<TrialRecord> } | null = null;
 
   const writeTrial = (trial: TrialRecord): void => {
     const [serialized] = serializeTrials([trial], hooks().serializers, (id) =>
@@ -31,22 +35,25 @@ export function bindLabStore(
     records.set(trialRecord(trial.id), { ...serialized, order: orderOf.get(trial.id) });
   };
   const offSteps = onUndoSteps(store, (trial) => {
-    if (!applyingRemote) writeTrial(trial);
+    if (!remote?.trials.has(trial)) writeTrial(trial);
   });
 
   const offStore = store.subscribe((state, prev) => {
-    if (!applyingRemote) writeStoreChanges(records, state, prev, orderOf, writeTrial);
+    if (prev !== remote?.prev) writeStoreChanges(records, state, prev, orderOf, writeTrial);
   });
 
   const offRecords = records.subscribe((changes) => {
-    const remote = changes.filter((c) => c.origin === 'remote');
-    if (remote.length === 0) return;
-    const next = remoteState(store.getState(), hooks, records, remote, orderOf);
-    applyingRemote = true;
+    const heard = changes.filter((c) => c.origin === 'remote');
+    if (heard.length === 0) return;
+    const prev = store.getState();
+    const next = remoteState(prev, hooks, records, heard, orderOf);
+    const kept = new Set(prev.trials);
+    const outer = remote;
+    remote = { prev, trials: new Set(next.trials?.filter((t) => !kept.has(t))) };
     try {
       store.setState(next);
     } finally {
-      applyingRemote = false;
+      remote = outer;
     }
   });
 
