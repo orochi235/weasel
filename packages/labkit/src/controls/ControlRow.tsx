@@ -80,7 +80,7 @@ export function ControlRow<TC extends Record<string, unknown>>(props: ControlRow
   if (leaf.kind !== 'alias' || drawsOwn(resolved, renderers, props.path, leaf))
     return <TargetRow {...props} />;
   const alias = leaf as PrefAlias;
-  const targets = aliasTargetsOf(resolved, props.config, props.over);
+  const targets = aliasTargetsOf(resolved, props.shown, props.over);
   const target = targets.shown(alias);
   if (target) return <TargetRow {...props} {...target} inside={props.over && targets} />;
   // An alias of nothing is a wiring fault, shown where it sits and not dropped from the panel.
@@ -132,7 +132,7 @@ function TargetRow<TC extends Record<string, unknown>>(
             path={props.path}
             form="row"
             disabled={props.disabled}
-            active={activeAt(resolved, props.path, props.config, props.over, props.inside)}
+            active={activeAt(resolved, props.path, props.shown, props.over, props.inside)}
           />
         )}
       </PropertySpan>
@@ -176,6 +176,7 @@ function ActionRow({
   leaf,
   resolved,
   config,
+  shown,
   setConfig,
   layout,
   disabled,
@@ -186,7 +187,7 @@ function ActionRow({
   description,
 }: Pick<
   ControlRowProps<Record<string, unknown>>,
-  'path' | 'leaf' | 'resolved' | 'config' | 'setConfig' | 'layout' | 'error' | 'over'
+  'path' | 'leaf' | 'resolved' | 'config' | 'shown' | 'setConfig' | 'layout' | 'error' | 'over'
 > & {
   disabled: boolean;
   label: string;
@@ -208,7 +209,7 @@ function ActionRow({
           path={path}
           form="row"
           disabled={disabled}
-          active={activeAt(resolved, path, config, over, inside)}
+          active={activeAt(resolved, path, shown, over, inside)}
         />
       </PropertyRow>
     </RowScope>
@@ -281,7 +282,8 @@ function LeafRow<TC extends Record<string, unknown>>({
   if (leaf.kind === 'action')
     return (
       <ActionRow
-        {...{ path, leaf, resolved, config, setConfig, layout, disabled, error, over, inside }}
+        {...{ path, leaf, resolved, config, shown, setConfig, layout, disabled, error, over }}
+        inside={inside}
         label={label}
         description={description}
       />

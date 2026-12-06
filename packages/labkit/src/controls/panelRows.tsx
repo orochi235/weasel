@@ -65,14 +65,15 @@ export interface PanelRowsSource<TC extends Record<string, unknown>> {
   fold: (key: string, declared: boolean | undefined, grid: PropertyListPack) => FoldProps;
 }
 
-/** What the panel's conditions say of the node at a path: whether it takes input, is drawn, and is drawn pressed. */
+/** What the panel's conditions say of the node at a path: whether it takes input, is drawn, and is drawn pressed.
+ *  They read the values in effect, an auto setting's resolved one rather than the one pinned under it. */
 function conditionsAt<TC extends Record<string, unknown>>({
   resolved,
-  config,
+  shown,
   showHidden,
   over,
 }: PanelRowsSource<TC>) {
-  const values = config as Record<string, unknown>;
+  const values = shown as Record<string, unknown>;
   return {
     enabled: (path: string): boolean => isRowEnabled(resolved, path, values, over),
     visible: (path: string): boolean => isRowVisible(resolved, path, values, showHidden, over),

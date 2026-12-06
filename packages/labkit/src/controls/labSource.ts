@@ -99,10 +99,11 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
     setAuto: (path, next) => {
       if (autoAt(path) !== undefined) setRowAuto?.(path, next, valueAt(path).value);
     },
+    // Conditions read the values in effect, an auto setting's resolved one.
     stateAt: (path): PrefLeafStatus => ({
-      enabled: isRowEnabled(resolved, path, config, over),
-      shown: isRowVisible(resolved, path, config, true, over),
-      active: isRowActive(resolved, path, config, over),
+      enabled: isRowEnabled(resolved, path, shown, over),
+      shown: isRowVisible(resolved, path, shown, true, over),
+      active: isRowActive(resolved, path, shown, over),
     }),
     reset: (paths) => {
       for (const path of paths) {
