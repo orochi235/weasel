@@ -279,4 +279,18 @@ describe('recording session hosts and attachments', () => {
     const rec = await deserializeRecording(t.saved[0].blob);
     expect(rec.events.map((e) => e.type)).toEqual(['pointerdown']);
   });
+
+  it('leaves out its record key however its case differs from the key pressed, as the binding matches it', async () => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const saved: Blob[] = [];
+    const session = createRecordingSession({
+      snapshot: () => null, restore: vi.fn(), profile: () => 'gesture-only',
+      save: (blob) => { saved.push(blob); }, pick: async () => null, changed: vi.fn(), failed: vi.fn(),
+    }, { recordKey: 'f9' });
+    session.attach(() => canvas);
+    await session.toggle();
+    document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'F9' }));
+    await session.toggle();
+    expect((await deserializeRecording(saved[0])).events).toEqual([]);
+  });
 });

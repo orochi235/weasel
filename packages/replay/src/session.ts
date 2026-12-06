@@ -1,3 +1,4 @@
+import { matchKeyEvent } from '@weasel-js/gestures';
 import { createInputRecorder, type RecordingBaseline, type RecordingProfile } from './recorder';
 import { deserializeRecording, RECORDING_EXTENSION, serializeRecording } from './recordingIO';
 import { replayRecording, type ReplayOptions } from './replay';
@@ -62,7 +63,7 @@ export function createRecordingSession<TView = unknown>(
   const recorder = createInputRecorder<TView>({
     canvas: () => surface(),
     surface: () => surface(),
-    ...(recordKey === undefined ? {} : { skipKey: (e: KeyboardEvent) => e.key === recordKey }),
+    ...(recordKey === undefined ? {} : { skipKey: (e: KeyboardEvent) => matchKeyEvent(e, recordKey) }),
   });
 
   return {
