@@ -205,6 +205,24 @@ describe('usePrefsStore', () => {
     await settle();
   });
 
+  it('gives a component mounting after a holder closed the store a fresh one that persists', async () => {
+    const { storage, backing } = counted();
+    const a = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    const b = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    await act(async () => {
+      await a.result.current.close();
+    });
+    const c = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    expect(c.result.current.closed).toBe(false);
+    act(() => c.result.current.set('density', 100));
+    expect(await c.result.current.flush()).toBe(true);
+    expect(recordValue(backing.get('p.density'))).toBe(100);
+    b.rerender();
+    expect(b.result.current).toBe(c.result.current);
+    for (const each of [a, b, c]) each.unmount();
+    await settle();
+  });
+
   it('closes a store opened by a render that never mounted', async () => {
     const { storage, seen } = counted();
     const Throws = (): never => {

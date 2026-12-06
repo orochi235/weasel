@@ -75,7 +75,8 @@ function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions):
   const { storage, prefix } = options;
   const at = sharedAt(storage, prefix);
   const entry = heldOf(at, schema);
-  if (!entry.store) {
+  // A store a holder closed through its public `close` persists nothing more; the next to ask gets a fresh one.
+  if (!entry.store || entry.store.closed) {
     prefLeaves(schema);
     at.open ??= openPrefsCacheSync(options);
     entry.store = createPrefsStore(
@@ -98,7 +99,8 @@ function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions):
  * writes sent, when the component unmounts.
  *
  * Components naming the same `storage`, `prefix`, and `schema` share one
- * store, which closes when the last of them unmounts. Components naming the
+ * store, which closes when the last of them unmounts; one a component closes
+ * itself is replaced by a fresh store at each holder's next render. Components naming the
  * same `storage` and `prefix` with different schemas each get a store of
  * their own over the same records, so a write through one is read by the
  * others at once, and each hears it as a `local` change. They must pass the
