@@ -27,7 +27,7 @@ export function shadowsOf(
 }
 
 function bothMatch(a: RegistryEntry, b: RegistryEntry): boolean {
-  return a.gesture === b.gesture && targetsMeet(a, b) && viewsMeet(a.views, b.views)
+  return a.gesture === b.gesture && targetsMeet(a, b) && actionLeadsIn(a.views, b.views)
     && typesMeet(a, b) && phasesTie(a, b) && PLATFORMS.some((p) => pressesMeet(a, b, p));
 }
 
@@ -40,8 +40,11 @@ function targetsMeet(a: RegistryEntry, b: RegistryEntry): boolean {
   return ta === '' || tb === '' || ta === WILD || tb === WILD || ta === tb;
 }
 
-function viewsMeet(a: readonly (string | null)[] | undefined, b: readonly (string | null)[] | undefined): boolean {
-  return a === undefined || b === undefined || a.some((v) => b.includes(v));
+/** Whether some view has both bindings live and `a`'s ahead: a binding naming the routed view outranks every tier
+ *  (`preferViewScoped`), so one that names it beats the action's that does not. */
+function actionLeadsIn(a: readonly (string | null)[] | undefined, b: readonly (string | null)[] | undefined): boolean {
+  if (b === undefined) return a === undefined || a.length > 0;
+  return a !== undefined && a.some((v) => b.includes(v));
 }
 
 /** Each arg and modifier state a binding takes a press in on `platform`, with no regard to rank. */

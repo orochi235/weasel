@@ -81,3 +81,24 @@ describe('findScopedConflicts — every shadow between two owners', () => {
     expect(c.map((x) => [x.ownerIds.join(','), x.gesture, x.shadows ?? false])).toEqual([['t,h', 'keyDown', false], ['h,t', 'wheel', true]]);
   });
 });
+
+describe('findScopedConflicts — shadows and view-scoped bindings', () => {
+  const enter = { kind: 'key', key: 'Enter' };
+  const scoped = (id: string, views: unknown) => ({ id, eligibility: { focus: true }, bindings: [{ spec: enter, actionId: `${id}.go`, opts: { views } }] } as never);
+  const action = (views?: unknown) => ({
+    id: 'h', label: 'h', scope: 'hotkey', invoker: { timing: 'immediate', run: () => {} },
+    defaultBinding: [{ spec: enter, ...(views ? { opts: { views } } : {}) }],
+  } as never);
+
+  it('says nothing of a global action over a tool binding that names the view, which outranks it there', () => {
+    expect(shadowsOf(findScopedConflicts({ registry: [scoped('t', ['detail'])], actions: [action()] }))).toEqual([]);
+  });
+
+  it('reports an action naming the view over an unscoped binding', () => {
+    expect(shadowsOf(findScopedConflicts({ registry: [tool('t', enter)], actions: [action(['detail'])] }))).toEqual(['h,t']);
+  });
+
+  it('says nothing of an action live in no view', () => {
+    expect(shadowsOf(findScopedConflicts({ registry: [tool('t', enter)], actions: [action([])] }))).toEqual([]);
+  });
+});
