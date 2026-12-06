@@ -178,4 +178,13 @@ describe('a derivation memo — a dependency’s children', () => {
     child.path = segment(box(0, 0), box(2, 2));
     expect(sameDeps(record, [id('p')], () => parent)).toBe(false);
   });
+
+  it('notices children appearing where the derivation read none', () => {
+    const state: { kids: DerivedDep<RectPose>[] | undefined } = { kids: undefined };
+    const record = emptyDepRecord<RectPose>();
+    const parent = parentWith(state);
+    deriveRecorded(record, [parent], ([dep]) => dep!.children);
+    state.kids = [childWith({ path: segment(box(0, 0), box(1, 1)) })];
+    expect(sameDeps(record, [id('p')], () => parent)).toBe(false);
+  });
 });

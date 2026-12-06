@@ -33,8 +33,9 @@ export interface DepRecord<TPose> {
   paths: (Path | null | undefined)[];
   /** The paint each dependency inherited, {@link UNREAD} where the derivation never asked. */
   inherited: (InheritedPaint | undefined | typeof UNREAD)[];
-  /** What each dependency's children resolved to, where the derivation read them. */
-  children: (DepRecord<TPose> | undefined)[];
+  /** What each dependency's children resolved to, where the derivation read
+   *  them: `null` where they answered none, `undefined` where never read. */
+  children: (DepRecord<TPose> | null | undefined)[];
   /** The outside generation it was derived under, or `null` when it read
    *  nothing outside the scene. */
   outside: number | null;
@@ -79,7 +80,10 @@ class RecordedDep<TPose> implements DerivedDep<TPose> {
     // Read once: a second read must not clear what was read through the first.
     if (this.kids !== UNREAD) return this.kids;
     const kids = this.dep.children;
-    if (kids === undefined) return (this.kids = undefined);
+    if (kids === undefined) {
+      this.record.children[this.index] = null;
+      return (this.kids = undefined);
+    }
     const into = (this.record.children[this.index] = emptyDepRecord<TPose>());
     return (this.kids = recordDeps(into, kids));
   }
@@ -160,6 +164,7 @@ function sameDep<TPose>(record: DepRecord<TPose>, i: number, dep: DerivedDep<TPo
   const kids = record.children[i];
   if (kids === undefined) return true;
   const now = dep.children;
+  if (kids === null) return now === undefined;
   if (now === undefined || now.length !== kids.nodes.length) return false;
   return now.every((child, k) => sameDep(kids, k, child));
 }
