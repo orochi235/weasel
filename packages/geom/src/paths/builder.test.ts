@@ -98,3 +98,38 @@ describe('regularPolygonPath and starPath', () => {
     expect(regularPolygonPath({ x: 0, y: 0 }, 10, 3).commands).toHaveLength(4);
   });
 });
+
+describe('PathBuilder origins', () => {
+  const firstPoint = (p: PolygonPath) => { const w = worldCoords(p); return [w[0], w[1]]; };
+
+  it('keeps an implicit first anchor where it was when the origin changes', () => {
+    const p = new PathBuilder().lineTo(20, 0).setOrigin(10, 0).build();
+    expect(p.commands[0]).toBe(PATH_M);
+    expect(firstPoint(p)).toEqual([0, 0]);
+  });
+
+  it('starts a first command with no move at the path\'s own (0, 0) once an origin is set', () => {
+    const p = new PathBuilder().setOrigin(10, 0).lineTo(20, 0).build();
+    expect(firstPoint(p)).toEqual([0, 0]);
+  });
+
+  it('keeps an implicit first anchor at 0 under an automatic origin', () => {
+    const p = new PathBuilder().autoOrigin().lineTo(20000, 0).build();
+    expect(firstPoint(p)).toEqual([0, 0]);
+  });
+
+  it('takes an explicit origin of (0, 0) over autoOrigin', () => {
+    const p = new PathBuilder().autoOrigin().setOrigin(0, 0).moveTo(20000, 0).lineTo(20010, 0).build();
+    expect(p.origin).toBeUndefined();
+    expect(Array.from(p.coords)).toEqual([20000, 0, 20010, 0]);
+  });
+
+  it('picks the automatic origin again on each build', () => {
+    const b = new PathBuilder().autoOrigin().moveTo(32768.00075, 0);
+    b.build();
+    const whole = new PathBuilder().autoOrigin().moveTo(32768.00075, 0).lineTo(0.00075, 0).build();
+    const again = b.lineTo(0.00075, 0).build();
+    expect(again.origin).toEqual(whole.origin);
+    expect(Array.from(again.coords)).toEqual(Array.from(whole.coords));
+  });
+});
