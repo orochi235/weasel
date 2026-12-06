@@ -1,5 +1,5 @@
 import '@weasel-js/theme/tokens.css';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Switch } from '@weasel-js/ui/components/Switch';
 
@@ -8,7 +8,7 @@ import { Switch } from '@weasel-js/ui/components/Switch';
 afterEach(cleanup);
 
 function trackAndThumb(): { track: DOMRect; thumb: DOMRect } {
-  const label = screen.getByRole(/switch|checkbox/).closest('label')!;
+  const label = document.querySelector('input')!.closest('label')!;
   const track = [...label.querySelectorAll('span')].find((el) => el.firstElementChild?.tagName === 'SPAN' && !el.querySelector('input'))!;
   return { track: track.getBoundingClientRect(), thumb: track.firstElementChild!.getBoundingClientRect() };
 }
