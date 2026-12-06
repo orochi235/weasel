@@ -40,6 +40,14 @@ describe('createMarkdownRenderer pen positions', () => {
     expect(draws.map((d) => [d.text, d.x])).toEqual([['A', 0], ['V', 7]]);
     expect(r.width).toBe(19);
   });
+
+  it('steps no tracking past a soft hyphen it paints a cluster at a time', () => {
+    const { ctx, draws } = recordingCtx();
+    const r = createMarkdownRenderer(ctx, [{ text: 'a\u00adb', letterSpacing: 2 }], 10);
+    r.renderer(ctx, '', 0, 0);
+    expect(draws.map((d) => d.x)).toEqual([0, 12, 22]);
+    expect(r.width).toBe(34);
+  });
 });
 
 describe('createMarkdownRenderer tabs', () => {

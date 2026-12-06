@@ -2,7 +2,7 @@
  * The runs `layoutCanvasRuns` sets, as one sequence of code points, and the
  * spans of their texts a line is drawn in.
  */
-import { graphemeEnds } from './measure/graphemes';
+import { graphemeEnds, trackedEnd } from './measure/graphemes';
 import type { LineOrder } from './layout/bidiLines';
 
 /** The code points of a layout's runs in one sequence. */
@@ -14,7 +14,7 @@ export interface RunSequence {
   endOf: number[];
   /** Per run, where its text opens in the runs' texts joined. */
   runBase: number[];
-  /** Per UTF-16 offset into the texts joined, how many grapheme clusters close at or before it. */
+  /** Per UTF-16 offset into the texts joined, how many tracked grapheme clusters close at or before it. */
   closed: Uint32Array;
 }
 
@@ -45,15 +45,16 @@ export function sequenceOf(runs: readonly { text: string }[]): RunSequence {
     }
   });
   const closed = new Uint32Array(joined.length + 1);
-  for (const end of graphemeEnds(joined)) closed[end] = 1;
+  for (const end of graphemeEnds(joined)) if (trackedEnd(joined, end)) closed[end] = 1;
   for (let i = 1; i < closed.length; i++) closed[i] += closed[i - 1];
   return { cps, runOf, startOf, endOf, runBase, closed };
 }
 
-/** How many grapheme clusters close inside `p`: how many times its run's tracking follows it. */
+/** How many tracked grapheme clusters close inside `p`: how many times its run's
+ *  tracking follows it, the hyphen it closes on included. */
 export function clustersIn(seq: RunSequence, p: Piece): number {
   const base = seq.runBase[p.run];
-  return seq.closed[base + p.end] - seq.closed[base + p.start];
+  return seq.closed[base + p.end] - seq.closed[base + p.start] + (p.hyphen ? 1 : 0);
 }
 
 /** Code points `[from, to)` as spans of their runs' texts, a tab always a span of its own. */

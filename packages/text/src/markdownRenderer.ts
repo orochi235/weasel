@@ -6,7 +6,7 @@
 import { cssFamilyName, faceMetricsFor, type FaceMetrics } from '@weasel-js/font';
 import { markdownToRuns, type StyledRun } from './runs';
 import { fontString } from './textStyle';
-import { graphemeEnds } from './measure/graphemes';
+import { graphemeEnds, trackedEnd } from './measure/graphemes';
 import { glyphWidth } from './measure/measureText';
 import { glyphTurn } from './glyphTurn';
 import { DECORATION_KINDS, decorationRule, type DecorationKind } from './layout/decorationMetrics';
@@ -42,7 +42,7 @@ function canvasMeasure(ctx: CanvasRenderingContext2D): CanvasMeasureFn {
   };
 }
 
-/** Paint `run` at `x` with its tracking after each grapheme cluster: through
+/** Paint `run` at `x` with its tracking after each grapheme cluster but a soft hyphen: through
  *  the context's own `letterSpacing` where it has one, else a cluster at a time.
  *  A `rotate` turns each cluster that many degrees clockwise about its pen on the baseline. */
 function paintTracked(
@@ -94,7 +94,7 @@ function clusterPens(
     const advance = next === undefined
       ? c.measureText(cluster).width
       : c.measureText(rtl ? next + cluster : cluster + next).width - c.measureText(next).width;
-    pen += advance + tracking;
+    pen += advance + (trackedEnd(cluster, cluster.length) ? tracking : 0);
   });
   return out;
 }

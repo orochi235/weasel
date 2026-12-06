@@ -18,7 +18,7 @@
  */
 
 import type { ResolvedTextStyle } from '../textStyle';
-import { graphemeCount } from './graphemes';
+import { trackedClusterCount } from './graphemes';
 import { endsHyphenated, hangs, wrapLines, type HyphenWidth } from '../layout/lineBreak/wrapLines';
 import { widthWithTabs, type TabStop } from '../layout/tabStops';
 
@@ -27,7 +27,7 @@ import { widthWithTabs, type TabStop } from '../layout/tabStops';
  *
  * `ctx` measures glyphs only: its own `letterSpacing` is held at 0 while it
  * measures. `letterSpacing` is added after every grapheme cluster
- * including the last, as `layoutRuns` does — every 2D-side width has to go
+ * including the last, a soft hyphen's aside, as `layoutRuns` does — every 2D-side width has to go
  * through here or the two paths disagree about where a line breaks.
  */
 export function measuredWidth(
@@ -36,7 +36,7 @@ export function measuredWidth(
   style: ResolvedTextStyle,
 ): number {
   return glyphWidth(ctx, text)
-    + (style.letterSpacing === 0 ? 0 : graphemeCount(text) * style.letterSpacing);
+    + (style.letterSpacing === 0 ? 0 : trackedClusterCount(text) * style.letterSpacing);
 }
 
 /** `ctx`'s width of `text` with the context's own `letterSpacing` held at 0,
