@@ -61,4 +61,10 @@ describe('Bar defaults', () => {
     renderWithIcons(<PrefsBar schema={bar} over={over} values={{ pose: { x: 20 } }} />);
     expect(spin('X').value).toBe('20');
   });
+
+  it('reads a null its leaf shows at the default at that default for a condition too', () => {
+    renderWithIcons(<PrefsBar schema={schema} values={{ bold: null }} />);
+    expect(pressed('Bold')).toBe('true');
+    expect(spin('Kern').disabled).toBe(false);
+  });
 });

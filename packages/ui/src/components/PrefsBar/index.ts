@@ -1,4 +1,5 @@
-export { PrefsBar, barReader, valueAt, type PrefsBarProps } from './PrefsBar';
+export { PrefsBar, type PrefsBarProps } from './PrefsBar';
+export { barReader, valueAt } from './barValues';
 export { barCells, type BarLeafCell } from './barCells';
 export {
   barLeafName,
