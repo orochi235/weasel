@@ -42,6 +42,13 @@ describe('moduleInfo exports and imports', () => {
     expect(info.imports.get('half')).toEqual({ spec: './x', imported: '1.5' });
   });
 
+  it('records a computed literal key destructured off a namespace import, and no computed name', () => {
+    const info = moduleInfo("import * as ns from './x';\nconst key = 'b';\nconst { ['a']: a, [`c`]: c, [key]: b } = ns;\n", '/r/a.ts');
+    expect(info.imports.get('a')).toEqual({ spec: './x', imported: 'a' });
+    expect(info.imports.get('c')).toEqual({ spec: './x', imported: 'c' });
+    expect(info.imports.has('b')).toBe(false);
+  });
+
   it('records no default export for an interface or a bodiless overload, and keeps the implementation', () => {
     expect(moduleInfo('export default interface Props { a: number }\n', '/r/a.ts').exports.has('default')).toBe(false);
     expect(moduleInfo('export default function f(a: string): void;\n', '/r/a.d.ts').exports.has('default')).toBe(false);

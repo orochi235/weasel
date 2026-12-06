@@ -134,5 +134,11 @@ describe('PropReader.api, past the common cases', () => {
     expect(members?.find((m) => m.name === 'height')?.readonly).toBe(false);
   });
 
+  it('reads a default destructured from a computed literal prop name', () => {
+    const table = api('labeled');
+    expect(prop(table, 'aria-label')?.default).toBe("'Field'");
+    expect(prop(table, 'data-n')?.default).toBe('2');
+  });
+
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 });

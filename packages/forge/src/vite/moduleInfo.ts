@@ -55,10 +55,8 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
           for (const name of names) declare(name, d);
           if (d.id.type === 'ObjectPattern' && d.init?.type === 'Identifier') {
             for (const p of d.id.properties) {
-              if (p.type !== 'ObjectProperty' || p.computed || p.value.type !== 'Identifier') continue;
-              const key = p.key;
-              const imported =
-                key.type === 'Identifier' ? key.name : key.type === 'StringLiteral' || key.type === 'NumericLiteral' ? String(key.value) : null;
+              if (p.type !== 'ObjectProperty' || p.value.type !== 'Identifier') continue;
+              const imported = keyName(p);
               if (imported !== null) picked.push({ local: p.value.name, from: d.init.name, imported });
             }
           }
@@ -139,6 +137,13 @@ function bareName(expr: t.Expression): string | null {
     default:
       return null;
   }
+}
+
+/** The member a destructured property names: a plain or quoted key, or a computed one that is a literal; else null. */
+function keyName({ key, computed }: t.ObjectProperty): string | null {
+  if (key.type === 'StringLiteral' || key.type === 'NumericLiteral') return String(key.value);
+  if (key.type === 'TemplateLiteral' && key.expressions.length === 0) return key.quasis[0]?.value.cooked ?? null;
+  return key.type === 'Identifier' && !computed ? key.name : null;
 }
 
 function nameOf(node: t.Identifier | t.StringLiteral): string {

@@ -226,10 +226,15 @@ function destructuredDefaults(reading: ApiReading, declaration: ts.Declaration):
   const pattern = node.parameters[0]?.name;
   if (!pattern || !tsm.isObjectBindingPattern(pattern)) return { defaults, files: [...files] };
   for (const element of pattern.elements) {
-    const key = element.propertyName ?? element.name;
-    if (element.initializer && (tsm.isIdentifier(key) || tsm.isStringLiteral(key) || tsm.isNumericLiteral(key))) {
-      defaults.set(key.text, element.initializer.getText());
-    }
+    const name = element.initializer && propKeyOf(tsm, element.propertyName ?? element.name);
+    if (name !== undefined) defaults.set(name, element.initializer!.getText());
   }
   return { defaults, files: [...files] };
+}
+
+/** The prop a binding element names: a plain or quoted key, or a computed one that is a literal; else undefined. */
+function propKeyOf(tsm: typeof ts, key: ts.PropertyName | ts.BindingName): string | undefined {
+  const named = tsm.isComputedPropertyName(key) ? key.expression : key;
+  if (tsm.isStringLiteralLike(named) || tsm.isNumericLiteral(named)) return named.text;
+  return tsm.isIdentifier(named) && named === key ? named.text : undefined;
 }
