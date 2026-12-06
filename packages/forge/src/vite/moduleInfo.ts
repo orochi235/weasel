@@ -24,6 +24,56 @@ export interface ModuleInfo {
   members: Map<string, Map<string, string>>;
 }
 
+/** `const { a: b } = ns`: a name destructured off a top-level identifier, which may be a namespace import. */
+interface Pick {
+  local: string;
+  from: string;
+  imported: string;
+}
+
+/** What a top-level declaration records about the bindings it declares. */
+interface Declarer {
+  declare(name: string, node: t.Node | null | undefined): void;
+  /** Records the members `expr` assigns, to its target and to `owner`, the binding `expr` is the value of. */
+  assign(expr: t.Node | null | undefined, owner?: string): void;
+  aliases: Map<string, string>;
+  picked: Pick[];
+}
+
+/** Declares the names one top-level `var`, `let` or `const` binds, and answers them. */
+function declareVariables(decl: t.VariableDeclaration, to: Declarer): string[] {
+  return decl.declarations.flatMap((d) => {
+    if (d.id.type === 'Identifier') {
+      to.declare(d.id.name, d.init);
+      to.assign(d.init, d.id.name);
+      const target = decl.kind === 'const' && d.init ? bareName(d.init) : null;
+      if (target) to.aliases.set(d.id.name, target);
+      return [d.id.name];
+    }
+    const names = patternNames(d.id);
+    for (const name of names) to.declare(name, d);
+    if (d.id.type === 'ObjectPattern' && d.init?.type === 'Identifier') {
+      for (const p of d.id.properties) {
+        if (p.type !== 'ObjectProperty' || p.value.type !== 'Identifier') continue;
+        const imported = keyName(p);
+        if (imported !== null) to.picked.push({ local: p.value.name, from: d.init.name, imported });
+      }
+    }
+    return names;
+  });
+}
+
+/** Records the value bindings an import declaration makes. */
+function recordImport(stmt: t.ImportDeclaration, imports: Map<string, Import>): void {
+  if (stmt.importKind === 'type') return;
+  for (const spec of stmt.specifiers) {
+    if (spec.type === 'ImportSpecifier' && spec.importKind === 'type') continue;
+    const imported =
+      spec.type === 'ImportNamespaceSpecifier' ? '*' : spec.type === 'ImportDefaultSpecifier' ? 'default' : nameOf(spec.imported);
+    imports.set(spec.local.name, { spec: stmt.source.value, imported });
+  }
+}
+
 /** What `code`, the source of `file`, imports, exports and declares at its top level. */
 export function moduleInfo(code: string, file: string): ModuleInfo {
   const program = parse(code, { sourceType: 'module', plugins: parserPluginsFor(file) }).program;
@@ -32,11 +82,9 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
   const stars: string[] = [];
   const refs = new Map<string, Set<string>>();
   const aliases = new Map<string, string>();
-  /** `const { a: b } = ns`: each name destructured off a top-level identifier, which may be a namespace import. */
-  const picked: { local: string; from: string; imported: string }[] = [];
+  const picked: Pick[] = [];
   const declare = (name: string, node: t.Node | null | undefined) => refs.set(name, node ? freeNames(node) : new Set());
   const members = new Map<string, Map<string, string>>();
-  /** Records the members `expr` assigns, to its target and to `owner`, the binding `expr` is the value of. */
   const assign = (expr: t.Node | null | undefined, owner?: string) => {
     const found = expr ? assignedMembers(expr) : null;
     if (!found) return;
@@ -57,26 +105,7 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
         declare(decl.id.name, decl);
         return [decl.id.name];
       case 'VariableDeclaration':
-        if (decl.declare) return [];
-        return decl.declarations.flatMap((d) => {
-          if (d.id.type === 'Identifier') {
-            declare(d.id.name, d.init);
-            assign(d.init, d.id.name);
-            const target = decl.kind === 'const' && d.init ? bareName(d.init) : null;
-            if (target) aliases.set(d.id.name, target);
-            return [d.id.name];
-          }
-          const names = patternNames(d.id);
-          for (const name of names) declare(name, d);
-          if (d.id.type === 'ObjectPattern' && d.init?.type === 'Identifier') {
-            for (const p of d.id.properties) {
-              if (p.type !== 'ObjectProperty' || p.value.type !== 'Identifier') continue;
-              const imported = keyName(p);
-              if (imported !== null) picked.push({ local: p.value.name, from: d.init.name, imported });
-            }
-          }
-          return names;
-        });
+        return decl.declare ? [] : declareVariables(decl, { declare, assign, aliases, picked });
       case 'TSEnumDeclaration':
         if (decl.declare) return [];
         declare(decl.id.name, decl);
@@ -89,13 +118,7 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
   for (const stmt of program.body) {
     switch (stmt.type) {
       case 'ImportDeclaration':
-        if (stmt.importKind === 'type') break;
-        for (const spec of stmt.specifiers) {
-          if (spec.type === 'ImportSpecifier' && spec.importKind === 'type') continue;
-          const imported =
-            spec.type === 'ImportNamespaceSpecifier' ? '*' : spec.type === 'ImportDefaultSpecifier' ? 'default' : nameOf(spec.imported);
-          imports.set(spec.local.name, { spec: stmt.source.value, imported });
-        }
+        recordImport(stmt, imports);
         break;
       case 'ExportNamedDeclaration':
         if (stmt.exportKind === 'type') break;
