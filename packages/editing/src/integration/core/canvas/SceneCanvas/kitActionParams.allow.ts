@@ -48,7 +48,6 @@ export const ACTION_LITERALS: Readonly<Record<string, Readonly<Record<string, st
   'packages/path-tools/src/pathCommands/cutJoin.ts': {
     6: 'count: the coordinates a cubic command carries', 4: 'count: the coordinates a quadratic command carries',
   },
-  'packages/path-tools/src/pen/penActions.ts': { 3: 'count: the fewest anchors a closed subpath has' },
   'packages/path-tools/src/slice/slicePendingCut.ts': { 3: 'count: the fewest points a closed cut has' },
   'packages/path-tools/src/poise/poiseHandles.ts': { 10: RADIX },
   'packages/path-tools/src/constraints/anchorConstraints.ts': {
