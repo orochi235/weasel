@@ -78,7 +78,7 @@ export function rekeyed<R extends SchemaRoot>(root: R, path: string, next: strin
   const host = nodeAt(root, parentPath(path));
   const node = nodeAt(root, path);
   return editChildren(root, parentPath(path), (kids) => {
-    checkKey(keysTakenAt(root, parentPath(path), !!node && isPrefLeaf(node)), next, !!host && !!node && takesDottedKey(host, node), node);
+    checkKey(keysTakenAt(root, parentPath(path), !!node && isPrefLeaf(node)), next, !!host && !!node && takesDottedKey(host, node), key);
     return Object.fromEntries(Object.entries(kids).map(([k, v]) => [k === key ? next : k, v]));
   });
 }

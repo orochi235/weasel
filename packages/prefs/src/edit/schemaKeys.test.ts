@@ -89,6 +89,9 @@ describe('an edit that would give two leaves one value path', () => {
     const dotted = addNode(grid, null, 'grid2.size', num('Other'));
     expect(() => renameKey(dotted, 'look/grid', 'grid2')).toThrow(/"grid2\.size" would hold its value inside "grid2"'s/);
     expect(nodeAt(renameKey(grid, 'look/grid', 'grid.on'), 'look/grid.on')).toBeDefined();
+     const shared = num('Side');
+    const twice: PrefSection = { name: 'Rect', members: { width: shared, height: shared } };
+    expect(() => renameKey(twice, 'width', 'height.min')).toThrow(/"height\.min" would hold its value inside "height"'s/);
   });
 
   it('is refused where it would give a section and a leaf one name under a section root', () => {
