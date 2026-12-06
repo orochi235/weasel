@@ -12,11 +12,11 @@ export interface AnimatedShape {
 }
 
 /** For each paint property a clip animates, the element a node takes it from, and the value it
- *  takes there: what moves the node when that element's `fill`, `stroke` or their opacity moves. */
+ *  takes there: what moves the node when that element's `fill`, `stroke`, their opacity, or a stroke length moves. */
 export type SvgAnimatedFrom = Partial<Record<SvgAnimatedPaint, { id: string; value: number }>>;
 
 /** The paint properties `SvgAnimatedFrom` follows. */
-export type SvgAnimatedPaint = 'fill' | 'stroke' | 'fill-opacity' | 'stroke-opacity';
+export type SvgAnimatedPaint = 'fill' | 'stroke' | 'fill-opacity' | 'stroke-opacity' | 'stroke-width' | 'stroke-dasharray' | 'stroke-dashoffset';
 
 /** An element whose `transform` a clip animates. Its drafts are lowered through `above × own`. */
 export interface AnimatedTransform {

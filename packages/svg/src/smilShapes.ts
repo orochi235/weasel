@@ -74,7 +74,7 @@ export function takeShapes(doc: Document): { shapes?: Readonly<Record<string, An
   };
 }
 
-const PAINTS: readonly SvgAnimatedPaint[] = ['fill', 'stroke', 'fill-opacity', 'stroke-opacity'];
+const PAINTS: readonly SvgAnimatedPaint[] = ['fill', 'stroke', 'fill-opacity', 'stroke-opacity', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset'];
 
 /** For each paint property, the animated element `el` takes it from: itself, or the nearest
  *  element above it that sets it, where that one's is animated. Undefined where none is. */
@@ -87,7 +87,7 @@ export function animatedFromOf(el: Element): SvgAnimatedFrom | undefined {
       const animated = watch.elements.get(at)?.has(prop) === true;
       if (!animated && !setsOwn(at, prop)) continue;
       if (animated && at.id) {
-        const value = prop === 'fill' || prop === 'stroke' ? 1 : ownValue(at, prop) ?? 1;
+        const value = prop === 'fill-opacity' || prop === 'stroke-opacity' ? ownValue(at, prop) ?? 1 : 1;
         out ??= {};
         out[prop] = { id: at.id, value };
       }

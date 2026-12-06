@@ -4,9 +4,9 @@
  */
 import type { ClipBinder, Target } from '@weasel-js/animator';
 import { getOwn } from '@weasel-js/registry';
-import { boundsOfPath, sceneDataTarget, type NodeId, type Path } from '@weasel-js/core';
+import { boundsOfPath, type NodeId, type Path } from '@weasel-js/core';
 import type { Affine } from '@weasel-js/geom';
-import type { ParseResult } from './types';
+import type { ParseResult, SvgAnimatedPaint } from './types';
 import type { SvgSceneDraft } from './unpack';
 import { createFadeTargets, type FadedLeaf } from './smilFades';
 import { createGeometryTargets, type SvgClipScene } from './smilGeometry';
@@ -21,6 +21,7 @@ import { isCssTransformType } from './cssTransformTrack';
 export type { SvgClipScene } from './smilGeometry';
 
 const OPACITIES = new Set(['opacity', 'fill-opacity', 'stroke-opacity']);
+const STROKE_LENGTHS = new Set(['stroke-width', 'stroke-dasharray', 'stroke-dashoffset']);
 const TRIM = /^(.+)\.trim\.(start|end)$/;
 
 /** Where a binder finds the target of a stroke's trim edge: an animator's `trimOverrides` is one. */
@@ -113,8 +114,9 @@ export function svgClipBinder(
     return transforms(id, type, record, { nodes, depth: tree.depthOf(draft.id), frameOf: tree.frameOf }) as Target<unknown> | undefined;
   };
 
-  /** `fill` or `stroke` on element `id`: the color of its own draft and of every draft taking it from there. */
-  const colorOf = (name: string, id: string, attribute: 'fill' | 'stroke'): Target<unknown> | undefined => {
+  /** A paint property of element `id` (`fill`, `stroke`, or a stroke length): on its own draft and on every draft
+   *  taking it from there, each through its own scale. */
+  const spreadOf = (name: string, id: string, attribute: SvgAnimatedPaint): Target<unknown> | undefined => {
     if (spreads.has(name)) return spreads.get(name);
     const own = tree.bySource(id);
     const nodes = drafts.filter((d) => d === own || d.animatedFrom?.[attribute]?.id === id).map((d) => d.id);
@@ -151,14 +153,13 @@ export function svgClipBinder(
     const id = name.slice(0, dot);
     const attribute = name.slice(dot + 1);
     if (OPACITIES.has(attribute)) return fades(name) as Target<unknown> | undefined;
-    if (attribute === 'fill' || attribute === 'stroke') return colorOf(name, id, attribute);
+    if (attribute === 'fill' || attribute === 'stroke') return spreadOf(name, id, attribute);
     if (attribute === 'display') return displayOf(id);
     const draft = tree.bySource(id);
     if (!draft || !scene.get(draft.id as NodeId)) return undefined;
     const shape = getOwn(shapes, id);
     if (shape && Object.hasOwn(shape.geometry, attribute)) return geometry(draft.id, shape, attribute) as Target<unknown> | undefined;
-    const lens = paintLensFor(attribute, scaleOf(draft.id));
-    return lens && sceneDataTarget(scene, draft.id, lens);
+    return STROKE_LENGTHS.has(attribute) ? spreadOf(name, id, attribute as SvgAnimatedPaint) : undefined;
   };
 
   return {

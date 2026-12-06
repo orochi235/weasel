@@ -39,4 +39,11 @@ describe('svgClipBinder on paints', () => {
       + '<animate attributeName="stroke-width" from="2" to="4" dur="1s"/></path>');
     expect(dataAt('p', 500).stroke?.width).toEqual({ px: 3 });
   });
+
+  it('moves a group\'s stroke lengths on each child taking them, a translucent one included', () => {
+    const { dataAt } = play('<g id="g" stroke="black" stroke-width="2" stroke-dasharray="2 2">'
+      + '<animate attributeName="stroke-width" from="2" to="10" dur="1s"/><animate attributeName="stroke-dasharray" from="2 2" to="4 4" dur="1s"/>'
+      + '<path id="a" d="M0 0L10 0" opacity="0.5"/><path id="b" d="M0 5L20 5"/></g>');
+    for (const id of ['a', 'b']) expect(dataAt(id, 500).stroke).toMatchObject({ width: 6, dash: [3, 3] });
+  });
 });
