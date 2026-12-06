@@ -1,0 +1,249 @@
+{
+ "run": 283,
+ "area": "ui.components.Properties.fields",
+ "commit": "4787bd6d894b367cfc70abc90f37fa9448115836",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T17:17:34.582Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4787bd6d894b367cfc70abc90f37fa9448115836",
+   "defects": [
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/NumberControls.tsx"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/NumberControls.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/NumberControls.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/rowHelp.ts",
+      "packages/ui/src/components/Properties/NumberControls.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/NumberControls.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/rowHelp.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyHelp.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyHelp.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyHelp.tsx"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyHelp.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyHelp.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyControl.stories.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyGroup.stories.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyGroup.stories.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyField.stories.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyField.stories.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 9121685adf (guided)",
+     "sha": "9121685adf"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 595b6b3a6e (guided)",
+     "sha": "595b6b3a6e"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed f39bb4aca1 (guided)",
+     "sha": "f39bb4aca1"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 561bbf52b7 (guided)",
+     "sha": "561bbf52b7"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 17f998d8ae (guided)",
+     "sha": "17f998d8ae"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed fec8b926c3 (guided)",
+     "sha": "fec8b926c3"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed d1cf20684d (guided)",
+     "sha": "d1cf20684d"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 1954ef6999 (guided)",
+     "sha": "1954ef6999"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 1954ef6999 (guided)",
+     "sha": "1954ef6999"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 9a493c36e9 (guided)",
+     "sha": "9a493c36e9"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 1954ef6999 (guided)",
+     "sha": "1954ef6999"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed fd8028ce5d (guided)",
+     "sha": "fd8028ce5d"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 1c423f9d4e (guided)",
+     "sha": "1c423f9d4e"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 1c423f9d4e (guided)",
+     "sha": "1c423f9d4e"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 78d60b5015 (guided)",
+     "sha": "78d60b5015"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 78d60b5015 (guided)",
+     "sha": "78d60b5015"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour283-ui.components.Properties.fields-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1176,
+     "total": 1176
+    },
+    "gui": true,
+    "tip": "8159a4bde1b80e71019477fee005c9ff17199d72"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 31.50486666666667,
+   "guided": true
+  }
+ ]
+}

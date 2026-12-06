@@ -1,0 +1,692 @@
+{
+ "area": "ui.components.Properties.fields",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui/src/components/Properties/Properties.metrics.stories.tsx",
+  "packages/ui/src/components/Properties/Properties.module.css",
+  "packages/ui/src/components/Properties/PropertyAutoReadout.stories.tsx",
+  "packages/ui/src/components/Properties/PropertyAutoReadout.tsx",
+  "packages/ui/src/components/Properties/PropertyCaption.tsx",
+  "packages/ui/src/components/Properties/PropertyControl.stories.tsx",
+  "packages/ui/src/components/Properties/PropertyField.stories.module.css",
+  "packages/ui/src/components/Properties/PropertyField.stories.tsx",
+  "packages/ui/src/components/Properties/PropertyField.tsx",
+  "packages/ui/src/components/Properties/PropertyGroup.css",
+  "packages/ui/src/components/Properties/PropertyGroup.stories.tsx",
+  "packages/ui/src/components/Properties/PropertyGroup.tsx",
+  "packages/ui/src/components/Properties/PropertyHelp.module.css",
+  "packages/ui/src/components/Properties/PropertyHelp.stories.tsx",
+  "packages/ui/src/components/Properties/PropertyHelp.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.014341600000000001,
+   "minutes": 0.135,
+   "at": "2026-12-06T03:10:30.462Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3857612,
+   "minutes": 2.8018,
+   "at": "2026-12-06T03:13:20.487Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2975592,
+   "minutes": 1.9320166666666667,
+   "at": "2026-12-06T03:15:17.146Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3552404,
+   "minutes": 2.4466,
+   "at": "2026-12-06T03:17:44.870Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.25515,
+   "minutes": 1.8507666666666667,
+   "at": "2026-12-06T03:19:39.974Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Folding a property group hides its rows but leaves its description visible and any interactive content reachable.",
+   "where": "packages/ui/src/components/Properties/PropertyGroup.tsx:95",
+   "severity": "low",
+   "scenario": "Fold a property group that has a description. The rows disappear, but the description stays visible and any interactive content remains reachable.",
+   "cause": "The description is rendered outside the collapsible body.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   },
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Giving a field an explicit accessible name breaks its visible label's click behavior.",
+   "where": "packages/ui/src/components/Properties/PropertyField.tsx:94 (PropertyField)",
+   "severity": "medium",
+   "scenario": "Render a checkbox with label=\"Visible\" and name=\"Layer visibility\". The row's htmlFor points to a generated ID, but the checkbox's useFieldControl skips the inherited ID when given aria-label. Clicking the visible label fails to toggle the checkbox.",
+   "size": "line",
+   "cause": "explicit accessible naming suppresses the inherited control ID",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Changing a story argument resets the standalone controls to their initial values.",
+   "where": "packages/ui/src/components/Properties/PropertyControl.stories.tsx:20 (Cells.render)",
+   "severity": "low",
+   "scenario": "Edit X or toggle Bold in Cells, then change a shared argument such as disabled. The story render creates a new Line component type, remounting all the controls and discarding the edits when the argument should only update their props.",
+   "size": "function",
+   "cause": "stateful component declared inside story render",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Changing a story argument resets field values and edit counters.",
+   "where": "packages/ui/src/components/Properties/PropertyField.stories.tsx:171 (LiveAndCommitted.render)",
+   "severity": "low",
+   "scenario": "Drag Samples until both counters increment, then change a shared argument such as disabled. Split remounts and resets both counters and the value. ColorAlpha and UnitsChoicesAlpha also remount their stateful children on argument updates.",
+   "size": "function",
+   "cause": "stateful components declared inside story renders",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Changing a story argument discards the remembered collapse state.",
+   "where": "packages/ui/src/components/Properties/PropertyGroup.stories.tsx:46 (Collapsible.render)",
+   "severity": "low",
+   "scenario": "Open Bevel, then change a story argument such as spacing. The new Sections component type remounts, so Bevel closes again even though the story demonstrates the consumer remembering its sections.",
+   "size": "function",
+   "cause": "stateful component declared inside story render",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Changing group spacing changes the gaps but leaves controls at the outer list's height.",
+   "where": "packages/ui/src/components/Properties/PropertyGroup.css:22 (.groupBody)",
+   "severity": "medium",
+   "scenario": "Put a loose PropertyGroup with a string field inside a tight PropertyList. The group gets loose padding and grid gaps, but the input still uses the tight list's 18px field height instead of 24px. The list resolves --wzl-field-h and --wzl-field-pad-x on itself, and the group never resolves those aliases against its local spacing tokens.",
+   "size": "line",
+   "cause": "field sizing aliases resolve before the group's cascade override",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Mixed fields lose the row's warning state.",
+   "where": "packages/ui/src/components/Properties/PropertyField.tsx:82 (PropertyField)",
+   "severity": "low",
+   "scenario": "Render a mixed Opacity slider, or mark a changed Radius field as mixed after multiselect. The control switches to its mixed presentation but the label stays ordinary or retains the changed color. PropertyRow has a mixed prop for the warning label, which PropertyField leaves at false.",
+   "size": "line",
+   "cause": "mixed flag forwarded to the control only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Pressing Escape can close row help and immediately reopen it.",
+   "where": "packages/ui/src/components/Properties/PropertyHelp.tsx:56 (PropertyHelp)",
+   "severity": "low",
+   "scenario": "Tab to a described field, hover its label before the keyboard-help delay expires, then press Escape. The hover opens the tooltip and Escape closes it, but the pending focus timer still fires and reopens it without another hover or focus event.",
+   "fix": [
+    "packages/ui/src/components/Properties/rowHelp.ts"
+   ],
+   "size": "function",
+   "cause": "Escape dismissal leaves the pending focus-open timer armed",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "In-row help adds a portal during hydration that the server never rendered.",
+   "where": "packages/ui/src/components/Properties/PropertyHelp.tsx:73 (PropertyHelp)",
+   "severity": "medium",
+   "scenario": "Server-render a PropertyField with a description and hydrate it in the browser. The server returns no description span, while the first browser render creates a portal with one. React attempts to hydrate that span and reports a mismatch, falling back to client rendering for the affected boundary.",
+   "size": "function",
+   "cause": "browser-only portal rendered before hydration completes",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A conditionally absent group description still renders a blank paragraph.",
+   "where": "packages/ui/src/components/Properties/PropertyGroup.tsx:95 (PropertyGroup)",
+   "severity": "low",
+   "scenario": "Pass description={showHelp && 'How the light falls'} with showHelp false, or pass null. The group still renders a PropertyNote paragraph and its bottom margin, leaving a blank gap where the absent note should reserve no space.",
+   "size": "line",
+   "cause": "description guard treats empty React nodes as drawn content",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The header-slot story's Remove buttons cannot remove a group.",
+   "where": "packages/ui/src/components/Properties/PropertyGroup.stories.tsx:107 (HeaderSlots.render)",
+   "severity": "low",
+   "scenario": "Activate Remove Glow in the Effects story. The button is enabled and announces a remove action, but Glow remains because the button has no handler and the groups are rendered from a fixed array.",
+   "size": "function",
+   "cause": "remove action has no state or handler",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Changing the help story's label leaves the old visible label on screen.",
+   "where": "packages/ui/src/components/Properties/PropertyHelp.stories.tsx:15 (Default.render)",
+   "severity": "low",
+   "scenario": "Set the story's label arg to Edge softness. The button is named About Edge softness while the text beside it still reads Corner radius. The Auto story has the same hardcoded child.",
+   "size": "line",
+   "cause": "visible label ignores the label argument",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A rich group description can produce invalid paragraph nesting.",
+   "where": "packages/ui/src/components/Properties/PropertyGroup.tsx:95 (PropertyGroup)",
+   "severity": "medium",
+   "scenario": "Pass description={<ul><li>Choose a fill.</li></ul>}, which the ReactNode prop accepts. PropertyNote puts the list inside a paragraph. When rendered to HTML, the browser closes the paragraph before the list, so the parsed structure differs from the React tree and hydration can fail.",
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyList.tsx"
+   ],
+   "size": "line",
+   "cause": "arbitrary description content inserted into a phrasing-only paragraph",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The alignment story never pairs the rows whose bottom edges it claims to compare.",
+   "where": "packages/ui/src/components/Properties/Properties.metrics.stories.tsx:28 (Palette)",
+   "severity": "low",
+   "scenario": "Open Align and look for the taller alpha row beside a shorter row. Every list uses pack=\"one-up\", placing each swatch on a separate grid row. The story can show alignment within a row, but cannot show the neighboring-row bottom alignment described in its comment.",
+   "size": "line",
+   "cause": "one-up packing removes the pair under comparison",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The attached-units story's Mix slider discards edits on commit.",
+   "where": "packages/ui/src/components/Properties/PropertyField.stories.tsx:121 (AttachingUnits)",
+   "severity": "low",
+   "scenario": "Drag Mix away from 65% or type a different percentage. The slider appears editable and can preview a drag, but it returns to 65% on commit because the value is fixed and the change handler discards the edit.",
+   "size": "line",
+   "cause": "enabled example uses a constant controlled value and no-op commit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A stacked auto readout changes the case of the supplied value.",
+   "where": "packages/ui/src/components/Properties/PropertyAutoReadout.tsx:12 (PropertyAutoReadout)",
+   "severity": "low",
+   "scenario": "Use a block row with a readout value of `4px`. The readout sits inside the row label and inherits its uppercase transformation, rendering `4PX`. The same value in an inline row keeps its case. Only the word `auto` should take the label's case.",
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyRow.auto.css"
+   ],
+   "size": "line",
+   "cause": "the value inherits the label's text transformation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Explicitly spanning color fields still occupy half a default group.",
+   "where": "packages/ui/src/components/Properties/PropertyGroup.css:30 (default group packing)",
+   "severity": "low",
+   "scenario": "Render two color fields in a default PropertyGroup, with `span` on the first. Both fields occupy half a row. The default selector excludes color rows and the only group selector for `.span` requires pairs mode, so the first field's full-width request is ignored.",
+   "size": "line",
+   "cause": "explicit span selector scoped to pairs mode",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Row help loses its accessible description across document or shadow boundaries.",
+   "where": "packages/ui/src/components/Properties/PropertyHelp.tsx:75 (PropertyHelp)",
+   "severity": "low",
+   "scenario": "Mount the row inside a shadow root, or portal it into a same-origin iframe from the outer app. The control receives an `aria-describedby` ID, but the hidden description goes in the outer document body. The ID reference cannot resolve across that boundary. In the iframe case, the bare tooltip's Escape listener also listens on the outer document.",
+   "size": "function",
+   "cause": "hard-coded global document instead of the cue's root",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Multi-control fields are classified as single-control rows.",
+   "where": "packages/ui/src/components/Properties/PropertyField.tsx:127 (rowShape)",
+   "severity": "medium",
+   "scenario": "Render a normal number slider with a finite value. Its editable spinbutton and separate range input both end up in one label, which may contain only its own labeled control. The helper also returns false for a color control with an opacity track or a number control with stepper buttons, so those composite controls produce the same invalid label markup.",
+   "fix": [
+    "packages/ui/src/components/Properties/NumberControls.tsx"
+   ],
+   "size": "function",
+   "cause": "row shape ignores the editable slider readout",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A conditional slider readout can hide the editable value even when it renders nothing.",
+   "where": "packages/ui/src/components/Properties/PropertyField.tsx:99 (PropertyField)",
+   "severity": "medium",
+   "scenario": "Pass `readout={auto && 'auto'}` to a slider with a finite value. When auto becomes false, the false value passes the slider's nullish replacement check, but `PropertyRow` draws no readout for it. The slider loses the visible value and its editable spinbutton instead of restoring the default editable readout when the custom text disappears.",
+   "fix": [
+    "packages/ui/src/components/Properties/NumberControls.tsx"
+   ],
+   "size": "line",
+   "cause": "slider and row disagree on whether a React node draws a readout",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Inline sliders attach their help description to the range instead of the editable tab stop.",
+   "where": "packages/ui/src/components/Properties/PropertyField.tsx:99 (PropertyField)",
+   "severity": "medium",
+   "scenario": "Tab to a described inline slider with a finite value. The range comes first in the row's DOM, so row help adds `aria-describedby` to the range, whose tab index is -1. The editable spinbutton is the tab stop and lacks the supplied description. A stacked slider does describe its spinbutton because the readout appears earlier in the DOM there.",
+   "fix": [
+    "packages/ui/src/components/Properties/rowHelp.ts",
+    "packages/ui/src/components/Properties/NumberControls.tsx"
+   ],
+   "size": "function",
+   "cause": "description target selected by DOM order instead of tab stop",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A conditional help label can leave no hover target.",
+   "where": "packages/ui/src/components/Properties/PropertyHelp.tsx:48 (PropertyHelp)",
+   "severity": "low",
+   "scenario": "A table cell has its own label and adds `<PropertyHelp within=\"tr\" description=\"…\" children={showExtraLabel && 'Size'} />`. With `showExtraLabel` false and the default icon setting, help draws an empty span as its hover target and omits the icon. The standalone row affordance should remain available when the supplied children render nothing.",
+   "size": "line",
+   "cause": "null check treats false and empty strings as drawn labels",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Row help mounts rich auto values twice while the tooltip is open.",
+   "where": "packages/ui/src/components/Properties/PropertyHelp.tsx:80 (PropertyHelp)",
+   "severity": "low",
+   "scenario": "Pass a value component containing a stable DOM id as `autoValue` on a row. The hidden description mounts the component immediately, and hovering the help mounts it a second time in the tooltip. The document then has two elements with the same id, and any effects of the value component also run in the hidden description. The description needs the value's accessible text without mounting a second copy of its visual component.",
+   "size": "function",
+   "cause": "the description portal renders the visual React node",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Help rendered into another document listens for Escape on the host document and misses Escape in the document containing the help.",
+   "where": "packages/ui/src/components/Properties/PropertyHelp.tsx:82 (PropertyHelp)",
+   "severity": "low",
+   "scenario": "A host React app portals a properties panel into a same-origin iframe. The iframe's row control receives the help id, but the hidden description is attached to the host page's body, outside the control's document. Escape in the iframe also never reaches the host document listener registered for a bare label. Both operations need the document that owns the row.",
+   "size": "function",
+   "cause": "global document used for a DOM element owned by another document",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Sliders drop field callbacks and parsing options from their editable readout.",
+   "where": "packages/ui/src/components/Properties/PropertyField.tsx:98 (PropertyField)",
+   "severity": "medium",
+   "scenario": "Use a numeric slider with unit=\"cm\", accepts={{ cm: 1, mm: 0.1 }}, and onCancel. Typing 15mm into the readout cannot use the supplied conversion, and Escape discards the draft without notifying onCancel. NumberInput passes these options to UnitField; the slider path uses an editable readout that receives neither.",
+   "fix": [
+    "packages/ui/src/components/Properties/NumberControls.tsx"
+   ],
+   "size": "function",
+   "cause": "separate slider readout drops typed-edit props",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The auto readout story's pin button cannot pin the value.",
+   "where": "packages/ui/src/components/Properties/PropertyAutoReadout.stories.tsx:16 (Default)",
+   "severity": "low",
+   "scenario": "Activate Pin Count with Enter or a click. RowScope stays auto because it receives a hard-coded true value and an empty callback. The button never changes its pressed state.",
+   "size": "function",
+   "cause": "interactive auto toggle wired to fixed state",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Editable unset fields can display a value as if it were chosen.",
+   "where": "packages/ui/src/components/Properties/PropertyField.tsx:79 (PropertyField)",
+   "severity": "medium",
+   "scenario": "Pass a resolved fallback value of 12 with unset to a Radius field. In editable mode the input displays 12 as an ordinary value, or the slider shows it with an editable readout. Switch to readOnly with the same value and unset flag and it shows a dash. PropertyField's ordinary and slider routes forward the fallback to controls that test mixed and value but ignore unset.",
+   "fix": [
+    "packages/ui/src/components/Properties/NumberControls.tsx"
+   ],
+   "size": "function",
+   "cause": "number editors ignore the unset flag when deciding whether a value is known",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.Properties.part1",
+ "carried": {
+  "area": "ui.components.Properties.part1",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.21479959999999998,
+    "minutes": 0.3731333333333333,
+    "at": "2026-11-27T00:33:15.600Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1373,
+ "firstArea": "ui.components.Properties.part1_2"
+}
