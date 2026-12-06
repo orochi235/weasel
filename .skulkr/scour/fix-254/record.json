@@ -1,0 +1,250 @@
+{
+ "run": 254,
+ "area": "ui.components.part7",
+ "commit": "0b00cdf6f4597e5103af159c687c79d581ac565b",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T09:04:04.551Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0b00cdf6f4597e5103af159c687c79d581ac565b",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ResizeHandle/ResizeHandle.tsx"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ResizeHandle/ResizeHandle.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ResizeHandle/ResizeHandle.tsx"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ResizeHandle/ResizeHandle.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ResizeHandle/ResizeHandle.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ResizeHandle/ResizeHandle.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/RecentColors/recentColors.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/RecentColors/recentColors.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/RecentColors/recentColors.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/RecentColors/recentColors.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Ruler/Ruler.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Ruler/Ruler.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Ruler/Ruler.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Ruler/Ruler.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Ruler/Ruler.module.css"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Ruler/Ruler.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 927ada4842 (guided)",
+     "sha": "927ada4842"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 04c05d5dca (guided)",
+     "sha": "04c05d5dca"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 6c872d3b3d (guided)",
+     "sha": "6c872d3b3d"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 71be1fddd0 (guided)",
+     "sha": "71be1fddd0"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed ee714ff970 (guided)",
+     "sha": "ee714ff970"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed dd392c0cc5 (guided)",
+     "sha": "dd392c0cc5"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed c20a677cc3 (guided)",
+     "sha": "c20a677cc3"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed d225d90b2c (guided)",
+     "sha": "d225d90b2c"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 154f49528d (guided)",
+     "sha": "154f49528d"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 6b4de371b5 (guided)",
+     "sha": "6b4de371b5"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed f05aa169c2 (guided)",
+     "sha": "f05aa169c2"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 60467f61b6 (guided)",
+     "sha": "60467f61b6"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 940a79bbfa (guided)",
+     "sha": "940a79bbfa"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed db869ecf5b (guided)",
+     "sha": "db869ecf5b"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 3b8b20a26a (guided)",
+     "sha": "3b8b20a26a"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 08cb381cf8 (guided)",
+     "sha": "08cb381cf8"
+    }
+   ],
+   "commits": 20,
+   "branch": "scour254-ui.components.part7-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1165,
+     "total": 1165
+    },
+    "gui": true,
+    "tip": "e1610f37ae1f758a9fbfe80c0aada82ead2fd88c"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 37.15525,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-06T09:35:39.133Z",
+ "relanded": "2026-12-06T09:41:20.877Z"
+}

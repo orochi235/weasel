@@ -1,0 +1,866 @@
+{
+ "area": "ui.components.part7",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/Pressable/Pressable.stories.tsx",
+  "packages/ui/src/components/Pressable/Pressable.tsx",
+  "packages/ui/src/components/Pressable/index.ts",
+  "packages/ui/src/components/QuantityText/QuantityText.module.css",
+  "packages/ui/src/components/QuantityText/QuantityText.stories.tsx",
+  "packages/ui/src/components/QuantityText/QuantityText.tsx",
+  "packages/ui/src/components/QuantityText/index.ts",
+  "packages/ui/src/components/RadioGroup/RadioGroup.module.css",
+  "packages/ui/src/components/RadioGroup/RadioGroup.stories.tsx",
+  "packages/ui/src/components/RadioGroup/RadioGroup.tsx",
+  "packages/ui/src/components/RadioGroup/RadioGroupAlong.tsx",
+  "packages/ui/src/components/RadioGroup/index.ts",
+  "packages/ui/src/components/RadioGroup/lab/RadioArc.stories.module.css",
+  "packages/ui/src/components/RadioGroup/lab/RadioArc.stories.tsx",
+  "packages/ui/src/components/RadioGroup/lab/RadioArcView.tsx",
+  "packages/ui/src/components/RailList/RailList.module.css",
+  "packages/ui/src/components/RailList/RailList.stories.module.css",
+  "packages/ui/src/components/RailList/RailList.stories.tsx",
+  "packages/ui/src/components/RailList/RailList.tsx",
+  "packages/ui/src/components/RailList/RailListBox.tsx",
+  "packages/ui/src/components/RailList/index.ts",
+  "packages/ui/src/components/RailList/railClass.ts",
+  "packages/ui/src/components/RampSwatch/RampSwatch.module.css",
+  "packages/ui/src/components/RampSwatch/RampSwatch.stories.tsx",
+  "packages/ui/src/components/RampSwatch/RampSwatch.tsx",
+  "packages/ui/src/components/RampSwatch/index.ts",
+  "packages/ui/src/components/RecentColors/RecentColorsProvider.tsx",
+  "packages/ui/src/components/RecentColors/index.ts",
+  "packages/ui/src/components/RecentColors/recentColors.ts",
+  "packages/ui/src/components/ReorderHandle/ReorderHandle.module.css",
+  "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx",
+  "packages/ui/src/components/ResizeHandle/ResizeHandle.module.css",
+  "packages/ui/src/components/ResizeHandle/ResizeHandle.stories.module.css",
+  "packages/ui/src/components/ResizeHandle/ResizeHandle.stories.tsx",
+  "packages/ui/src/components/ResizeHandle/ResizeHandle.tsx",
+  "packages/ui/src/components/ResizeHandle/index.ts",
+  "packages/ui/src/components/Ruler/Ruler.module.css",
+  "packages/ui/src/components/Ruler/Ruler.stories.module.css",
+  "packages/ui/src/components/Ruler/Ruler.stories.tsx",
+  "packages/ui/src/components/Ruler/Ruler.tsx",
+  "packages/ui/src/components/Ruler/index.ts",
+  "packages/ui/src/components/Ruler/thinLabels.ts",
+  "packages/ui/src/components/Run/index.ts",
+  "packages/ui/src/components/Run/run.tsx",
+  "packages/ui/src/components/ScaleBar/ScaleBar.module.css",
+  "packages/ui/src/components/ScaleBar/ScaleBar.stories.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0082708,
+   "minutes": 0.15021666666666667,
+   "at": "2026-12-06T03:49:14.053Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3255364,
+   "minutes": 2.6421166666666664,
+   "at": "2026-12-06T03:51:55.085Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 19
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3402752,
+   "minutes": 2.6989,
+   "at": "2026-12-06T03:54:40.460Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.29463239999999996,
+   "minutes": 2.4046333333333334,
+   "at": "2026-12-06T03:57:05.294Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.24508120000000003,
+   "minutes": 2.1055166666666665,
+   "at": "2026-12-06T03:59:14.095Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 19
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Keyboard resizing fires both callbacks when clamping leaves the size unchanged.",
+   "where": "packages/ui/src/components/ResizeHandle/ResizeHandle.tsx:150",
+   "severity": "low",
+   "scenario": "Repeatedly pressing an arrow key toward an already reached size limit can generate redundant resize commits.",
+   "cause": "Both callbacks run unconditionally after clamping.",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Muted quantities still expose their visible text to screen readers",
+   "where": "packages/ui/src/components/QuantityText/QuantityText.tsx:80 (QuantityText)",
+   "severity": "medium",
+   "scenario": "Render the Muted story or put a muted quantity inside a control with its own spoken value. Mute suppresses the replacement spoken span but also leaves the visible markup exposed to accessibility APIs. The unit-only return likewise ignores mute. The quantity should be hidden from assistive technology in both cases.",
+   "fix": [
+    "packages/ui/src/components/QuantityText/QuantityText.tsx"
+   ],
+   "size": "function",
+   "cause": "accessibility hiding depends only on spoken replacement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Hanging composite quantities overlap their suffixes",
+   "where": "packages/ui/src/components/QuantityText/QuantityText.module.css:18 (.quantity[data-hang])",
+   "severity": "medium",
+   "scenario": "Render a vector of two percentages with hang enabled. Both percent signs are positioned at 100% of the same positioned quantity wrapper and overlap, leaving the first member without its sign. Each sign should remain associated with its own number. A mixed-unit vector whose first unit attaches also sends every unit out of flow.",
+   "fix": [
+    "packages/ui/src/components/QuantityText/QuantityText.tsx"
+   ],
+   "size": "function",
+   "cause": "composite-wide suffix positioning and attachment flag",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Empty labels still occupy the label slot on curved radio groups",
+   "where": "packages/ui/src/components/RadioGroup/RadioGroupAlong.tsx:47 (RadioGroupAlong)",
+   "severity": "medium",
+   "scenario": "Pass label={null} to a radio group inside a Field and switch its Along from line to arc. The line omits the label, while the arc mounts an empty Label and supplies an empty lead to the run even though field naming treats the slot as absent.",
+   "fix": [
+    "packages/ui/src/components/RadioGroup/RadioGroupAlong.tsx"
+   ],
+   "size": "line",
+   "cause": "undefined check differs from shared slot visibility check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A radio value can collide with its curved group's label slot",
+   "where": "packages/ui/src/components/RadioGroup/RadioGroupAlong.tsx:23 (RadioGroupAlong)",
+   "severity": "low",
+   "scenario": "Use a radio value of '\\u0000lead' in a labeled curved group. The label and that radio request the same run key and share placement instead of getting independent positions. Radio values are unrestricted strings.",
+   "fix": [
+    "packages/ui/src/components/RadioGroup/RadioGroup.tsx",
+    "packages/ui/src/components/RadioGroup/RadioGroupAlong.tsx"
+   ],
+   "size": "function",
+   "cause": "reserved string in caller-controlled key space",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Recent colors miss cross-tab updates made between subscriptions",
+   "where": "packages/ui/src/components/RecentColors/recentColors.ts:109 (createRecentColorsStore)",
+   "severity": "medium",
+   "scenario": "Tab A mounts and then unmounts its only recents consumer while keeping the store. Tab B records blue while A has no subscribers. Remounting A's consumer attaches the storage listener again but keeps the stale list. A subsequent record can overwrite B's blue.",
+   "fix": [
+    "packages/ui/src/components/RecentColors/recentColors.ts"
+   ],
+   "size": "function",
+   "cause": "listener reattachment skips storage reconciliation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An infinite recent-color limit removes the bound",
+   "where": "packages/ui/src/components/RecentColors/recentColors.ts:82 (createRecentColorsStore)",
+   "severity": "low",
+   "scenario": "Pass limit={Infinity} as the store option and repeatedly record distinct colors. The list grows throughout the session and each record serializes the entire list. The option promises a whole-number cap.",
+   "fix": [
+    "packages/ui/src/components/RecentColors/recentColors.ts"
+   ],
+   "size": "line",
+   "cause": "limit normalization accepts positive infinity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Persisted recent colors can break hydration",
+   "where": "packages/ui/src/components/RecentColors/RecentColorsProvider.tsx:42 (useRecentColors)",
+   "severity": "medium",
+   "scenario": "Server-render a provider with a visible, open recents consumer, then hydrate in a browser with a saved color. The server renders an empty list, while the hydration snapshot already contains the saved color, so markup that depends on the list mismatches.",
+   "fix": [
+    "packages/ui/src/components/RecentColors/RecentColorsProvider.tsx"
+   ],
+   "size": "function",
+   "cause": "hydration snapshot reads browser-backed store",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Home and End can miss the resize bounds",
+   "where": "packages/ui/src/components/ResizeHandle/ResizeHandle.tsx:150 (ResizeHandle)",
+   "severity": "medium",
+   "scenario": "With min=206, max=304 and step=10, Home emits 210 and End emits 300. Both keys should go to the exact bounds advertised by the component and its ARIA attributes.",
+   "fix": [
+    "packages/ui/src/components/ResizeHandle/ResizeHandle.tsx"
+   ],
+   "size": "line",
+   "cause": "bound jumps pass through grid snapping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Escape can emit a size outside the active resize bounds",
+   "where": "packages/ui/src/components/ResizeHandle/ResizeHandle.tsx:132 (ResizeHandle)",
+   "severity": "medium",
+   "scenario": "Begin at 260, drag to 350, then raise min to 300 during the drag and press Escape. Both callbacks get the original 260 despite the new minimum and the onInput clamping contract.",
+   "fix": [
+    "packages/ui/src/components/ResizeHandle/ResizeHandle.tsx"
+   ],
+   "size": "function",
+   "cause": "rollback uses unchecked drag-start size",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Pressing and releasing a resize handle can resize without movement",
+   "where": "packages/ui/src/components/ResizeHandle/ResizeHandle.tsx:123 (ResizeHandle)",
+   "severity": "medium",
+   "scenario": "A pane opens at a saved width of 253 with step=10. A user presses and releases at the same point, and the handle emits 250 as the live and committed size. A zero-distance press should preserve the pane size.",
+   "fix": [
+    "packages/ui/src/components/ResizeHandle/ResizeHandle.tsx"
+   ],
+   "size": "function",
+   "cause": "release always snaps even with no drag",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Reorder handle sends pointer clicks to the keyboard activation callback",
+   "where": "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx:80 (ReorderHandle)",
+   "severity": "medium",
+   "scenario": "A caller wires its drag press and keyboard onClick to toggle the same item, as the prop docs describe. A pointer click on the native button can reach both callbacks, toggling twice. Pointer clicks should be handled through the drag owner's press callback alone.",
+   "fix": [
+    "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx"
+   ],
+   "size": "line",
+   "cause": "native click is forwarded regardless of input source",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Reorder handle advertises shortcuts it does not implement",
+   "where": "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx:73 (ReorderHandle)",
+   "severity": "low",
+   "scenario": "Render an enabled handle with no onNudge and no ancestor handling Alt+Arrow. Assistive technology advertises those shortcuts even though the handle has no key handler. Advertise them when the handle can act on them.",
+   "fix": [
+    "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx"
+   ],
+   "size": "line",
+   "cause": "unconditional shortcut metadata",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Recent-color providers in one page can overwrite each other's saved history",
+   "where": "packages/ui/src/components/RecentColors/recentColors.ts:107 (createRecentColorsStore)",
+   "severity": "medium",
+   "scenario": "Mount two default providers in one document with an initially empty history, apply red under the first and blue under the second, then reload. Each store writes from its own snapshot and the writing document receives no storage event, so the saved history has only blue. The two writers sharing the default key should preserve both records.",
+   "fix": [
+    "packages/ui/src/components/RecentColors/recentColors.ts"
+   ],
+   "size": "design",
+   "cause": "independent in-memory writers share one persistence key",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The ruler drops callback-ref cleanup",
+   "where": "packages/ui/src/components/Ruler/Ruler.tsx:104 (Ruler)",
+   "severity": "medium",
+   "scenario": "Give the ruler a React callback ref that attaches a native listener and returns its cleanup. On unmount React calls the wrapper with null because the wrapper discarded the cleanup return value. The listener cleanup supplied by the caller never runs.",
+   "fix": [
+    "packages/ui/src/components/Ruler/Ruler.tsx"
+   ],
+   "size": "function",
+   "cause": "forwarded ref return value discarded",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Ruler thinning can hide a real label beside an empty label",
+   "where": "packages/ui/src/components/Ruler/Ruler.tsx:119 (Ruler)",
+   "severity": "medium",
+   "scenario": "Return null from the spaced-tick formatter for every other tick, or supply a mark with label={null}. An empty label span still provides a point that reserves the collision gap, so a neighboring real label can disappear even though nothing is drawn in the competing slot.",
+   "fix": [
+    "packages/ui/src/components/Ruler/Ruler.tsx"
+   ],
+   "size": "function",
+   "cause": "empty label slots participate in collision detection",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Unlabeled ticks disappear in the ruler's line style",
+   "where": "packages/ui/src/components/Ruler/Ruler.module.css:63 (.line .tick)",
+   "severity": "medium",
+   "scenario": "Supply ticks with at values and omit some labels with look=\"line\". Those absolutely positioned ticks have no content and no explicit height, so their left border is zero pixels tall. The ruler should still draw a line at every tick.",
+   "fix": [
+    "packages/ui/src/components/Ruler/Ruler.module.css"
+   ],
+   "size": "line",
+   "cause": "line height depends on optional label content",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Ruler label collisions go stale when fonts change without a ruler resize",
+   "where": "packages/ui/src/components/Ruler/Ruler.tsx:109 (Ruler)",
+   "severity": "medium",
+   "scenario": "Render the 480px fixed-width ruler with a loaded-later numeric face. If adjacent labels fit in the fallback but overlap after the face loads, the ruler box has the same width and height and the layout effect does not run again. Collision decisions should reflect the final label geometry.",
+   "fix": [
+    "packages/ui/src/components/Ruler/Ruler.tsx"
+   ],
+   "size": "function",
+   "cause": "label geometry observed only on ruler renders",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Scale bar rule is wider than its calibrated length with default box sizing",
+   "where": "packages/ui/src/components/ScaleBar/ScaleBar.module.css:10 (.rule)",
+   "severity": "medium",
+   "scenario": "Use ScaleBar on a page with default content-box sizing. A length calculated as 100 screen pixels gets a 100px content box plus one pixel of border at each end, so the measured rule spans 102px and can likewise exceed maxPx. The visible rule should span the computed length.",
+   "fix": [
+    "packages/ui/src/components/ScaleBar/ScaleBar.module.css"
+   ],
+   "size": "line",
+   "cause": "end borders add to calibrated content width",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "End-mark labels extend outward in the ruler's line style",
+   "where": "packages/ui/src/components/Ruler/Ruler.module.css:57 (.mark[data-side='end'] .label)",
+   "severity": "medium",
+   "scenario": "Put a label on a mark at 1 with side=\"end\" on a line-style ruler spanning 0 to 1. The label is a static block in this style, so right: 0 has no effect and the label extends outside the ruler. Its documented side should make it hang inward.",
+   "fix": [
+    "packages/ui/src/components/Ruler/Ruler.module.css"
+   ],
+   "size": "line",
+   "cause": "inward positioning only works on absolutely positioned labels",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Session storage events can roll back the local recent-colors list.",
+   "where": "packages/ui/src/components/RecentColors/recentColors.ts:100 (onStorage)",
+   "severity": "low",
+   "scenario": "When localStorage writes fail but reads still work, recording a color updates the in-memory list. A same-origin iframe clearing sessionStorage then sends a storage event with a null key, causing the store to reload stale localStorage values and discard the new color.",
+   "size": "line",
+   "cause": "storage events are filtered by key but not storage area",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A radio disabled with a reason cannot receive focus to announce that reason.",
+   "where": "packages/ui/src/components/RadioGroup/RadioGroup.tsx:81 (Radio)",
+   "severity": "medium",
+   "scenario": "Give one choice disabled and disabledReason=\"Requires a license\" in an enabled group. Radio passes native isDisabled even with the reason, so keyboard traversal skips the choice and its description. The shared disabled-with-reason contract keeps the control reachable and refuses selection.",
+   "size": "design",
+   "cause": "per-choice hold ignores the reachable access state",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Reordering can steal focus from an input focused by the owner.",
+   "where": "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx:43 (ReorderHandle)",
+   "severity": "medium",
+   "scenario": "In onNudge, move the row, focus an error or editor input, and return true. A render of the handle runs its layout effect and focuses the grip even though the input already has focus. The timer path checks for this before restoring focus.",
+   "size": "line",
+   "cause": "layout effect restores focus unconditionally",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Stacked quantity text drops the value's tone.",
+   "where": "packages/ui/src/components/QuantityText/QuantityText.tsx:92 (QuantityText)",
+   "severity": "low",
+   "scenario": "Give a stacked fraction display a tone for its value and style that tone with a data-tone selector. Inline fractions keep the marker emitted by the quantity package, but switching to stacked leaves the rebuilt data element unmarked and loses the tone style.",
+   "size": "line",
+   "cause": "MathML branch rebuilds the data element without its presentation metadata",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Hanging the first attached unit also displaces later nonattaching units.",
+   "where": "packages/ui/src/components/QuantityText/QuantityText.tsx:83 (QuantityText)",
+   "severity": "medium",
+   "scenario": "Render a vector containing 90 degrees and 2 feet with `hang`. The degrees token makes the whole vector use `data-hang=\"unit\"`, so the CSS moves both ° and ft to the same spot after the vector. The feet unit should stay next to 2 in flow.",
+   "fix": [
+    "packages/ui/src/components/QuantityText/QuantityText.module.css"
+   ],
+   "size": "function",
+   "cause": "first unit controls every unit in the composite",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The radio arc story restores an old selection when its choices return.",
+   "where": "packages/ui/src/components/RadioGroup/lab/RadioArcView.tsx:42 (RadioArcView)",
+   "severity": "low",
+   "scenario": "Offer four choices and select Huge, reduce the knob to three, then raise it to four. The group visibly moves to Large on removal but jumps to Huge when it comes back without a new selection. The readout and radio show the fallback only while the original choice is absent.",
+   "size": "function",
+   "cause": "fallback selection is only derived for display",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Collision detection skips wrapped ruler marks.",
+   "where": "packages/ui/src/components/Ruler/Ruler.tsx:73 (thinTickLabels)",
+   "severity": "medium",
+   "scenario": "Put an always-shown RulerMark inside a display-contents span, with a tick label at the same position. The mark renders and positions normally through scale context, but the direct-child selector never measures its label. The tick label stays visible over it.",
+   "size": "function",
+   "cause": "rendered marks are found only among direct DOM children",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A locally disabled radio can appear enabled in a read-only group.",
+   "where": "packages/ui/src/components/RadioGroup/RadioGroup.tsx:80 (Radio)",
+   "severity": "medium",
+   "scenario": "In a read-only group with an existing selection, wrap one other choice in Disabled with a reason. That choice is treated like all other read-only options, stays in radio navigation, and loses its disabled note. The local disabled scope should still disable and describe that choice, as the explicit disabled prop does.",
+   "size": "function",
+   "cause": "group state suppresses inner scope state",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A one-color swatch can show a rainbow.",
+   "where": "packages/ui/src/components/RampSwatch/RampSwatch.tsx:13 (RampSwatch)",
+   "severity": "low",
+   "scenario": "Pass a ramp with colors ['red'], space 'hsl', and hue 'longer'. The gradient helper duplicates the stop and requests longer-hue interpolation, which takes a full turn between identical hues. A single supplied color should fill the strip uniformly.",
+   "fix": [
+    "packages/paint/src/ramp.ts"
+   ],
+   "size": "line",
+   "cause": "single-stop duplication retains longer hue",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Pressing a resize divider does not focus it.",
+   "where": "packages/ui/src/components/ResizeHandle/ResizeHandle.tsx:136 (onPointerDown)",
+   "severity": "medium",
+   "scenario": "Click a splitter with focus previously on a neighboring text field, then press an arrow to fine-tune the size. The prevented pointerdown suppresses native focus transfer and the component never focuses the separator, so the arrow still goes to the prior control.",
+   "size": "line",
+   "cause": "canceled default focus with no explicit focus",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Keyboard input during a resize drag can leave the saved and displayed sizes different.",
+   "where": "packages/ui/src/components/ResizeHandle/ResizeHandle.tsx:124 (onPointerDown)",
+   "severity": "medium",
+   "scenario": "Tab to the splitter, start dragging, and move to 300px. With the pointer held still, use an arrow to reach 301px. Release at the last pointer coordinate. The release skips onInput because 300px equals the last pointer sample, then commits 300px while the displayed pane stays at 301px.",
+   "size": "function",
+   "cause": "keyboard and pointer handlers settle independently",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Stacked fraction displays are dropped inside quantity vectors.",
+   "where": "packages/ui/src/components/QuantityText/QuantityText.tsx:81 (QuantityText)",
+   "severity": "medium",
+   "scenario": "Render a vector of 1/2 and 3/4 with a stacked fraction display. The component always uses plain HTML for the vector because there is no single value prop, so the fractions render inline despite the requested display.",
+   "fix": [
+    "packages/quantity/src/composite.ts"
+   ],
+   "size": "design",
+   "cause": "MathML rendering only supports the single-value branch",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "lines": 2019
+}
