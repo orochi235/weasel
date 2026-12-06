@@ -134,8 +134,9 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   }, [busy, start, makeCtx, snapshot, settleEdit, layers]);
 
   const onSvgKeyDown = useCallback((e: ReactKeyboardEvent<SVGSVGElement>) => {
-    // A drag in flight owns the edit until it ends; Escape reaches its session, which cancels it.
-    if (busy()) return;
+    // A drag in flight owns the edit until it ends; Escape reaches its session, which cancels it. A key a mark inside
+    // the plot already handled is spent.
+    if (busy() || e.nativeEvent.defaultPrevented) return;
     const step = historyEnabled ? historyKey(e) : null;
     if (step && hold.refuses) return;
     if (step) {
