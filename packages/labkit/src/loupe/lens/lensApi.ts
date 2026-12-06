@@ -187,7 +187,13 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
   // Each held lens, and the aim it was held under: the hold is on the node that aim moves.
   const holds = new Map<
     string,
-    { hold: PoseHold<RectPose>; aim: string | undefined; at: LoupePoint }
+    {
+      hold: PoseHold<RectPose>;
+      aim: string | undefined;
+      at: LoupePoint;
+      /** The pose this hold last published, and on which node. */
+      set?: { id: string; pose: RectPose };
+    }
   >();
   // Subscribed only while a lens is held, so an api a host drops leaves no listener on a scene that outlives it.
   let unsubscribe: (() => void) | null = null;
@@ -214,8 +220,9 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
     const aimed = held && aimAt(scene, lensId, at);
     if (!held || !aimed) return;
     held.at = at;
-    const was = scene.overrides.read(aimed.id as never)?.pose;
-    if (was && samePose(was, aimed.pose)) return;
+    // Against this hold's own pose, not the folded one: another writer's matching pose would leave it unpublished.
+    if (held.set?.id === aimed.id && samePose(held.set.pose, aimed.pose)) return;
+    held.set = aimed;
     held.hold.set([[aimed.id as never, aimed.pose]]);
   };
   const frameOf = () => refs.frame?.current ?? refs.body.current;

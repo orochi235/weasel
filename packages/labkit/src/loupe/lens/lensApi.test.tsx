@@ -10,6 +10,7 @@ import {
   createLensScene,
   keepHeldOps,
   lensesOf,
+  reticleAt,
   setAimOps,
   setLensOps,
   settingsOf,
@@ -270,6 +271,21 @@ describe('a lens API built over a scene that already holds lenses', () => {
     const second = again.add();
     expect(second).not.toBe(first);
     expect(lensesOf(scene).map((l) => l.lensId)).toEqual([first, second]);
+  });
+});
+
+describe('a Follow hold beside another writer', () => {
+  it('publishes its pose even where another writer already holds the reticle there', () => {
+    const { scene, api } = setup();
+    const lensId = api.add()!;
+    act(() => api.apply(setAimOps(scene, lensId, 'follow')));
+    const reticleId = asNodeId(`${lensId}:reticle`);
+    const other = scene.overrides.hold();
+    act(() => other.set([[reticleId, reticleAt(scene, lensId, { x: 40, y: 40 })!]]));
+    act(() => api.follow({ x: 40, y: 40 }));
+    act(() => other.drop());
+    const p = effectivePose(scene, scene.get(reticleId)!);
+    expect({ x: p.x + p.width / 2, y: p.y + p.height / 2 }).toEqual({ x: 40, y: 40 });
   });
 });
 
