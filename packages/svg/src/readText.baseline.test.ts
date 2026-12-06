@@ -32,11 +32,13 @@ describe('a <text> placed by a <use> that sizes it', () => {
     textIn(parseSvg(`<svg xmlns="http://www.w3.org/2000/svg"><defs><text id="t" ${attrs}>${text}</text></defs><use href="#t" font-size="30"/></svg>`).nodes[0]);
 
   it('reads its y in ems of the size the use gives it', () => {
-    expect(used('y="2em"')?.y).toBeCloseTo(30);
+    const n = used('y="2em"');
+    expect(n?.kind === 'text' ? n.y : undefined).toBeCloseTo(30);
   });
 
   it('reads its dx in ems of the size the use gives it', () => {
-    expect(used('dx="1em"')?.x).toBeCloseTo(30);
+    const n = used('dx="1em"');
+    expect(n?.kind === 'text' ? n.x : undefined).toBeCloseTo(30);
   });
 
   it('moves its glyphs by a dy list in ems of the size the use gives it', () => {
