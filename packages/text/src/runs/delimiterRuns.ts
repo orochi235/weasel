@@ -65,6 +65,27 @@ function readRun(markers: readonly RunMarker[], count: number): Set<RunFlag> | n
   return on;
 }
 
+/**
+ * Each reading a run of one delimiter can have, as a flag mask, with the fewest delimiters that read so. A run
+ * longer than twice the longest marker reads as one shorter by twice that, so those lengths cover every reading;
+ * each is read from the shorter one its longest marker leaves, once.
+ */
+function runReadings(markers: readonly RunMarker[]): Map<number, number> {
+  const masks = markers.map((m) => maskOf(m.flags));
+  const longest = markers[0]?.repeat ?? 0;
+  const reading: (number | null)[] = [0];
+  const out = new Map<number, number>();
+  let m = markers.length;
+  for (let count = 1; count <= longest * 2; count++) {
+    while (m > 0 && markers[m - 1]!.repeat <= count) m--;
+    const rest = m < markers.length ? reading[count - markers[m]!.repeat]! : null;
+    const read = rest === null ? null : rest ^ masks[m]!;
+    reading.push(read);
+    if (read !== null && !out.has(read)) out.set(read, count);
+  }
+  return out;
+}
+
 const key = (flags: ReadonlySet<RunFlag>): string => [...flags].sort().join('+');
 
 /** Delimiters written in a row: their reading, or `null` when some are left over as text. */
@@ -94,10 +115,8 @@ const MAX_RUNS = 6;
 export function toggleSpellings(byDelimiter: ReadonlyMap<string, readonly RunMarker[]>): Map<string, { flags: Set<RunFlag>; text: string }> {
   const words: { delimiter: string; text: string; flags: Set<RunFlag> }[] = [];
   for (const [delimiter, markers] of byDelimiter) {
-    const longest = markers[0]?.repeat ?? 0;
-    for (let count = 1; count <= longest * 2; count++) {
-      const flags = readRun(markers, count);
-      if (flags && flags.size > 0) words.push({ delimiter, text: delimiter.repeat(count), flags });
+    for (const [mask, count] of runReadings(markers)) {
+      if (mask !== 0) words.push({ delimiter, text: delimiter.repeat(count), flags: flagsOfMask(mask) });
     }
   }
   const found = new Map<string, { flags: Set<RunFlag>; text: string }>([['', { flags: new Set(), text: '' }]]);
