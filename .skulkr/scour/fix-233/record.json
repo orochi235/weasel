@@ -1,0 +1,214 @@
+{
+ "run": 233,
+ "area": "stroke_4",
+ "commit": "98f3ea37c2063b1462dacc0a69bb576a91837c16",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T03:30:56.284Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "98f3ea37c2063b1462dacc0a69bb576a91837c16",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/trim/clipWindow.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/trim/clipWindow.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/trim/clipWindow.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/trim/clipWindow.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/trim/windowPolylines.ts",
+      "packages/stroke/src/tessellate/expandPolyline.ts",
+      "packages/stroke/src/tessellate/dash.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/trim/windowPolylines.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/wideStrokeUnion.bench.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/wideStrokeUnion.bench.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/tessellate/vertexWidths.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/tessellate/trim.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/clippedTrim.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/trim/clipRibbon.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/tessellate/ribbon.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/stroke/src/trim/trimmedPath.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed ca613c580e (guided)",
+     "sha": "ca613c580e"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed e0e2c6de85 (guided)",
+     "sha": "e0e2c6de85"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 04cea80ea5 (guided)",
+     "sha": "04cea80ea5"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed be54829c26 (guided)",
+     "sha": "be54829c26"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed f3aaeada92 (guided)",
+     "sha": "f3aaeada92"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed f3aaeada92 (guided)",
+     "sha": "f3aaeada92"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 59dc374c4d (guided)",
+     "sha": "59dc374c4d"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 59dc374c4d (guided)",
+     "sha": "59dc374c4d"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 2dcbb912f4 (guided)",
+     "sha": "2dcbb912f4"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 3c572a8dcd (guided)",
+     "sha": "3c572a8dcd"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 8d2b3df75e (guided)",
+     "sha": "8d2b3df75e"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 5da49c5341 (guided)",
+     "sha": "5da49c5341"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 79ff546929 (guided)",
+     "sha": "79ff546929"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 585904bb7c (guided)",
+     "sha": "585904bb7c"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour233-stroke_4-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 25.490933333333334,
+   "guided": true
+  }
+ ]
+}
