@@ -43,3 +43,27 @@ describe('a <tspan> reading a CSS-wide keyword', () => {
     expect(runWith(node, 'B')?.script).toBeUndefined();
   });
 });
+
+describe('a <tspan> inside a sized <tspan>', () => {
+  it('takes a relative font size of the tspan around it', () => {
+    const node = textOf('<text font-size="20">A<tspan font-size="40">B<tspan font-size="50%">C</tspan></tspan></text>');
+    const c = runWith(node, 'C');
+    expect(c?.fontSize).toBeUndefined();
+    expect(c?.fontScale).toBeCloseTo(1);
+  });
+
+  it('keeps a relative font size of the text as it is', () => {
+    const node = textOf('<text font-size="20">A<tspan font-size="50%">B</tspan></text>');
+    expect(runWith(node, 'B')?.fontScale).toBe(0.5);
+  });
+
+  it('holds an absolute baseline shift in ems of the text\'s size', () => {
+    const node = textOf('<text font-size="20">A<tspan font-size="40">B<tspan baseline-shift="10px">C</tspan></tspan></text>');
+    expect(runWith(node, 'C')?.baselineShift).toBeCloseTo(0.5);
+  });
+
+  it('holds a relative baseline shift in ems of the text\'s size', () => {
+    const node = textOf('<text font-size="20">A<tspan font-size="40">B<tspan baseline-shift="50%">C</tspan></tspan></text>');
+    expect(runWith(node, 'C')?.baselineShift).toBeCloseTo(1);
+  });
+});

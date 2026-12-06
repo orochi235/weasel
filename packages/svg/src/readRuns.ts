@@ -161,7 +161,7 @@ class ChainStyle {
     chain.forEach((e, i) => {
       let own = this.runs.get(e);
       if (own === undefined) {
-        own = readTspanRun(e, this.gradients, this.style(chain.slice(0, i)), this.onWarn);
+        own = readTspanRun(e, this.gradients, this.style(chain.slice(0, i)), fontSizeOf(this.leafStyle), this.onWarn);
         this.runs.set(e, own);
       }
       overlay(out, own);
@@ -197,6 +197,7 @@ function readTspanRun(
   el: Element,
   gradients: GradientTable,
   style: StyleContext,
+  rootSize: number,
   onWarn: (m: string) => void,
 ): StyledRun {
   const run: StyledRun = { text: '' };
@@ -214,15 +215,18 @@ function readTspanRun(
   if (ff) run.fontFamily = ff;
   const size = ownRead(el, 'font-size', onWarn);
   if (size?.fontSize != null) run.fontSize = size.fontSize;
-  if (size?.fontScale != null) run.fontScale = size.fontScale;
+  // A run's scale and shift are of the text's size, which an outer tspan may have changed.
+  const parentSize = fontSizeOf(style);
+  const ofRoot = (ems: number): number => (parentSize === rootSize ? ems : (ems * parentSize) / rootSize);
+  if (size?.fontScale != null) run.fontScale = ofRoot(size.fontScale);
   const ls = ownRead(el, 'letter-spacing', onWarn, fontSizeOf(tspanStyle));
   // `normal` (read as null) resets tracking the text or an outer tspan set.
   if (ls != null) run.letterSpacing = ls;
   else if (ls === null && styleValue(style, 'letter-spacing')) run.letterSpacing = 0;
   const read = ownRead(el, 'baseline-shift', onWarn, fontSizeOf(tspanStyle));
-  const shift = read && shiftInEms(read, fontSizeOf(style));
+  const shift = read && shiftInEms(read, parentSize);
   if (shift?.script != null) run.script = shift.script;
-  if (shift?.baselineShift != null) run.baselineShift = shift.baselineShift;
+  if (shift?.baselineShift != null) run.baselineShift = ofRoot(shift.baselineShift);
   const decoration = ownValue(el, 'text-decoration', onWarn);
   if (decoration?.underline) run.underline = true;
   if (decoration?.strikethrough) run.strikethrough = true;
