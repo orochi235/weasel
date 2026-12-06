@@ -31,7 +31,7 @@ function documentOf(surface: EventTarget): Document {
 
 interface CaptureBinding {
   on: EventTarget;
-  type: RecordedEvent['type'];
+  type: RecordedEvent['type'] | 'blur';
   fn: (e: Event) => void;
 }
 
@@ -92,8 +92,22 @@ export function createInputRecorder<TView = unknown>(opts: {
       events.push(moveRecordOf(pe, t, classifyTarget(pe.target), { latest: moves.latest(), held: moves.held.has(pe.pointerId), chord }));
       return;
     }
-    moves.track(type, pe.pointerId, pe.buttons);
-    events.push(pressRecordOf(type, pe, now(), classifyTarget(pe.target)));
+    recordPress(pressRecordOf(type, pe, now(), classifyTarget(pe.target)));
+  };
+  /** The recorded press of each pointer still held. */
+  const presses = new Map<number, RecordedEvent>();
+  const recordPress = (rec: RecordedEvent): void => {
+    const id = rec.pointerId ?? 1;
+    moves.track(rec.type, id, rec.buttons ?? 0);
+    if (rec.type === 'pointerdown') presses.set(id, rec);
+    else presses.delete(id);
+    events.push(rec);
+  };
+  // As a live drag cancels when its window loses focus, so replay ends the gesture there rather than at a later release.
+  const handleBlur = (e: Event): void => {
+    if (e.target !== doc.defaultView) return;
+    const t = now();
+    for (const press of [...presses.values()]) recordPress({ ...press, type: 'pointercancel', t, buttons: 0 });
   };
   const handleWheel = (e: Event): void => {
     events.push(wheelRecordOf(e as WheelEvent, now(), classifyTarget(e.target)));
@@ -129,6 +143,7 @@ export function createInputRecorder<TView = unknown>(opts: {
         ...POINTER_TYPES.map((type) => ({ on: surface, type, fn: handlePointer(type) })),
         { on: surface, type: 'wheel', fn: handleWheel },
         ...KEY_TYPES.map((type) => ({ on: doc.defaultView ?? doc, type, fn: handleKey(type) })),
+        ...(doc.defaultView ? [{ on: doc.defaultView, type: 'blur' as const, fn: handleBlur }] : []),
       ]);
     },
     stop() {
@@ -137,6 +152,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       unlisten = null;
       moves.clear();
       keysDown.clear();
+      presses.clear();
       const out: Recording<TView> = { version: 1, startedAt, profile, viewport, scene, events };
       scene = null;
       events = [];

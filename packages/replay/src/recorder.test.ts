@@ -415,6 +415,19 @@ describe('createInputRecorder', () => {
     expect(heard).toEqual(['k']);
   });
 
+  it('cancels each held press when the window loses focus, as a live drag cancels', () => {
+    const rec = createInputRecorder({ canvas: () => canvas, surface: () => canvas });
+    rec.start({ throttleMs: 0 });
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse', buttons: 1 }));
+    const field = document.body.appendChild(document.createElement('input'));
+    field.dispatchEvent(new FocusEvent('blur'));
+    window.dispatchEvent(new FocusEvent('blur'));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, pointerType: 'mouse', buttons: 1 }));
+    const out = rec.stop();
+    expect(out.events.map((e) => e.type)).toEqual(['pointerdown', 'pointercancel']);
+    expect(out.events[1]).toMatchObject({ pointerId: 1, pointerType: 'mouse', buttons: 0, target: 'canvas' });
+  });
+
   it('leaves out keys a focused control or an open menu owns, which the canvas never heard', () => {
     const button = document.createElement('button');
     const menu = document.createElement('div');
