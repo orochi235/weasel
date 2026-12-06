@@ -67,6 +67,15 @@ describe('parseInline', () => {
     ]);
   });
 
+  it('closes strong or strikethrough text at the end of a longer run, leaving the rest to a mark inside', () => {
+    expect(parseInline('**bold *em***')).toEqual([
+      { type: 'strong', children: [{ type: 'text', text: 'bold ' }, { type: 'em', children: [{ type: 'text', text: 'em' }] }] },
+    ]);
+    expect(parseInline('~~a ~~b~~~~')).toEqual([
+      { type: 'del', children: [{ type: 'text', text: 'a ' }, { type: 'del', children: [{ type: 'text', text: 'b' }] }] },
+    ]);
+  });
+
   it('reads a run of marks that never close in time linear in its length', () => {
     const fastest = (src: string): number => {
       let best = Infinity;

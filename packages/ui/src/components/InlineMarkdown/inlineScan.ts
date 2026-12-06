@@ -12,16 +12,18 @@ export type InlineMatch =
   | { kind: 'code' | 'keys' | 'both' | 'strong' | 'em' | 'del' | 'escaped'; start: number; end: number; body: string }
   | { kind: 'link'; start: number; end: number; body: string; href: string };
 
-/** How a mark's text reads: the characters it stops at, and the mark that closes it. */
+/** How a mark's text reads: the characters it stops at, and the mark that closes it. `last` closes it at the end of
+ *  a longer run of its character, so `**bold *em***` gives its third star to the emphasis inside. */
 interface Body {
   readonly stop: string;
   readonly close: string;
+  readonly last?: boolean;
 }
 
 const BOTH: Body = { stop: '', close: '***' };
-const STRONG: Body = { stop: '', close: '**' };
+const STRONG: Body = { stop: '', close: '**', last: true };
 const EM: Body = { stop: '*', close: '*' };
-const DEL: Body = { stop: '', close: '~~' };
+const DEL: Body = { stop: '', close: '~~', last: true };
 const LABEL: Body = { stop: ']', close: '' };
 
 const SPACE = /\s/;
@@ -168,7 +170,7 @@ export class InlineScan {
       }
       passed.push(i);
       if (body.close && this.src.startsWith(body.close, i) && !SPACE.test(this.src[i - 1])) {
-        answer = i;
+        answer = body.last ? this.runEnd(i) - body.close.length : i;
         break;
       }
       const next = this.unitEnd(i, body);
@@ -180,6 +182,13 @@ export class InlineScan {
     }
     for (const at of passed) memo.set(at, answer);
     return answer;
+  }
+
+  /** Where the run of the character at `i` ends. */
+  private runEnd(i: number): number {
+    let j = i;
+    while (this.src[j] === this.src[i]) j++;
+    return j;
   }
 
   /** Where a link address starting at `h` ends, at its closing parenthesis, or -1. It may hold one level of
