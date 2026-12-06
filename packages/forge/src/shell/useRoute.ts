@@ -6,6 +6,8 @@ import { formatRoute, parseRoute } from '../route/url';
 export interface RouteEntry {
   step: number;
   inPlace: boolean;
+  /** How many entries from the session's first up to this one, itself included, swapped a trial's story in place. */
+  swaps?: number;
   /** Set until the knobs first sync: the entry was written for a trial already showing the story, whose config stands. */
   fromTrial?: boolean;
 }
@@ -39,9 +41,13 @@ export function readRouteEntry(): RouteEntry | null {
   return typeof entry?.step === 'number' ? entry : null;
 }
 
-/** Whether moving between two entries crosses an in-place swap: back off one, or forward onto one. */
+/**
+ * Whether moving between two entries crosses an in-place swap: whether their swap counts differ, or for an entry
+ * written without one, back off one, or forward onto one.
+ */
 export function crossesInPlace(from: RouteEntry | null, to: RouteEntry | null): boolean {
   if (!from || !to || from.step === to.step) return false;
+  if (from.swaps !== undefined && to.swaps !== undefined) return from.swaps !== to.swaps;
   return to.step < from.step ? from.inPlace : to.inPlace;
 }
 
@@ -62,19 +68,22 @@ export function setRoute(id: string, options: { inPlace?: boolean; fromTrial?: b
     return;
   }
   const hash = formatRoute({ story: id, params: {} });
-  const from = readRouteEntry() ?? { step: 0, inPlace: false };
+  const from = readRouteEntry() ?? { step: 0, inPlace: false, swaps: 0 };
   stamp(from, location.hash);
   // The story the URL names is unchanged, so there is no hash change to announce; the entry is still a new one.
   if (same) history.pushState(null, '', hash);
   else location.hash = hash;
-  stamp({ step: from.step + 1, inPlace: options.inPlace ?? false, ...(options.fromTrial ? { fromTrial: true } : {}) }, hash);
+  const inPlace = options.inPlace ?? false;
+  const swaps = from.swaps === undefined ? {} : { swaps: from.swaps + (inPlace ? 1 : 0) };
+  stamp({ step: from.step + 1, inPlace, ...swaps, ...(options.fromTrial ? { fromTrial: true } : {}) }, hash);
 }
 
 /** Whether the current entry was written for a trial already showing its story; asking clears it, so it answers yes once. */
 export function takeRouteFromTrial(): boolean {
   const entry = readRouteEntry();
   if (!entry?.fromTrial) return false;
-  stamp({ step: entry.step, inPlace: entry.inPlace }, location.hash);
+  const { fromTrial: _taken, ...rest } = entry;
+  stamp(rest, location.hash);
   return true;
 }
 
