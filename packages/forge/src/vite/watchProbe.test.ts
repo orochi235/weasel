@@ -82,6 +82,22 @@ describe('fileEventsArrive', () => {
     expect(closed).toBe(1);
   });
 
+  it('answers, and removes its directory, when the watch it is handed throws as it stops', async () => {
+    let dir = '';
+    let report = () => {};
+    const watch: WatchDir = (d, onEvent) => {
+      dir = d;
+      report = onEvent;
+      return () => {
+        throw new Error('already closed');
+      };
+    };
+    const arrived = fileEventsArrive({ watch, waitMs: 5000 });
+    expect(() => report()).not.toThrow();
+    await expect(arrived).resolves.toBe(true);
+    expect(existsSync(dir)).toBe(false);
+  });
+
   it('rejects a wait that is not a number of milliseconds, leaving no watch or directory behind', async () => {
     for (const waitMs of [Number.NaN, -1]) {
       const { state, watch } = fakeWatch();

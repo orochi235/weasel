@@ -50,12 +50,19 @@ export function fileEventsArrive({ waitMs = WAIT_MS, watch = watchDir }: FileEve
     let stop: (() => void) | undefined;
     let rewrite: ReturnType<typeof setInterval> | undefined;
     let deadline: ReturnType<typeof setTimeout> | undefined;
+    const stopWatch = () => {
+      try {
+        stop?.();
+      } catch {
+        // A watch that fails to stop has still answered; the probe settles regardless.
+      }
+    };
     const settle = (end: () => void) => {
       if (settled) return;
       settled = true;
       clearInterval(rewrite);
       clearTimeout(deadline);
-      stop?.();
+      stopWatch();
       try {
         rmSync(dir, { recursive: true, force: true });
       } catch {
@@ -73,7 +80,7 @@ export function fileEventsArrive({ waitMs = WAIT_MS, watch = watchDir }: FileEve
     try {
       stop = watch(dir, () => settle(() => resolve(true)));
       // A watch that reported before returning had no stopper yet for settle to call.
-      if (settled) stop();
+      if (settled) stopWatch();
     } catch {
       settle(() => resolve(false));
       return;
