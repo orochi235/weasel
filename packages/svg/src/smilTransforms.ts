@@ -14,6 +14,7 @@ import { cssTransformMatrix, cssTransformRest, isCssTransformType } from './cssT
 import type { AnimatedTransform } from './types';
 import type { SvgDraftPose } from './draftPose';
 import type { SvgClipScene } from './smilGeometry';
+import { NEUTRAL } from './smilValues';
 
 /** A leaf transforms reach: its pose as the import left it, the map from the document's
  *  coordinates into its frame, its one ply, and the elements reaching it, outermost first. */
@@ -34,9 +35,6 @@ interface Element {
   readonly shown: Map<string, number[]>;
   readonly leaves: Leaf[];
 }
-
-/** The values of each type that leave a point where it is. */
-const NEUTRAL: Readonly<Record<string, number[]>> = { translate: [0, 0], scale: [1, 1], rotate: [0, 0, 0], skewX: [0], skewY: [0] };
 
 const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
 
@@ -133,7 +131,7 @@ export function createTransformTargets(scene: SvgClipScene): (element: string, t
     if (held) return held;
     const css = isCssTransformType(type);
     if (!css && !Object.hasOwn(NEUTRAL, type)) return undefined;
-    const neutral = css ? cssTransformRest(type, record.own) : getOwn(NEUTRAL, type)!;
+    const neutral = css ? cssTransformRest(type, record.own) : [...getOwn(NEUTRAL, type)!];
     let e = elements.get(element);
     if (!e) {
       e = { record, depth: reach.depth, committed: new Map(), shown: new Map(), leaves: [] };

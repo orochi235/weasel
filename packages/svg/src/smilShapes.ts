@@ -9,7 +9,7 @@ import { ownValue, setsOwn } from './cascade';
 import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint } from './types';
 import { taggedIn } from './svgTag';
 import { insideUse } from './use';
-import { smilTargetOf } from './smilElement';
+import { addsOf, smilTargetOf } from './smilElement';
 
 interface Watch {
   /** Each animated element, with the attributes animated on it (`transform` for an `<animateTransform>`). */
@@ -58,7 +58,7 @@ function stackOf(el: Element): { type: string; sum: boolean }[] {
     if (smilTargetOf(a) !== el) continue;
     const type = a.getAttribute('type') ?? 'translate';
     byType.delete(type);
-    byType.set(type, a.getAttribute('additive') === 'sum');
+    byType.set(type, addsOf(a).sum);
   }
   return [...byType].map(([type, sum]) => ({ type, sum }));
 }

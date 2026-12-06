@@ -5,10 +5,11 @@
  */
 import { sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type ClipTimelineTrack, type SampledTrack } from '@weasel-js/animator';
 import { clockValue, timeList, type TimeRef } from './smilTime';
-import { addScaled, addValues, distance, sameShape, smilKind, smilValue, transformValue, type SmilKind, type SmilValue } from './smilValues';
+import { addScaled, addValues, distance, NEUTRAL, ownTransformValue, sameShape, smilKind, smilValue, transformValue, type SmilKind, type SmilValue } from './smilValues';
 import { underlyingValueOf } from './underlyingValue';
 import { tagOf } from './svgTag';
-import { hrefOf, smilTargetOf } from './smilElement';
+import { addsOf, hrefOf, smilTargetOf } from './smilElement';
+import { getOwn } from '@weasel-js/registry';
 
 const TAGS = ['animate', 'set', 'animatetransform', 'animatecolor', 'animatemotion'];
 
@@ -114,9 +115,13 @@ function passValues(el: Element, read: (raw: string) => SmilValue | null, base: 
   const given = attr('from');
   const to = attr('to');
   const by = attr('by');
-  const from = given === undefined ? base : given;
-  if (from === null || to === null || by === null) {
+  if (given === null || to === null || by === null) {
     warn(`${nameOf(el)} animates from or to a value it cannot read`);
+    return null;
+  }
+  const from = given ?? base;
+  if (from === null) {
+    warn(`${nameOf(el)} starts from its target's own value, which the import cannot read`);
     return null;
   }
   if (to !== undefined) return from === undefined ? null : [from, to];
@@ -190,15 +195,6 @@ function baseOf(target: Element, attribute: string, read: (raw: string) => SmilV
   return own === null ? null : read(own);
 }
 
-/** How an animation adds to what is under it: `sum` onto the underlying value, and `accumulate` each repeat onto the
- *  last's end, both ignored for a `set` and a `to` animation, as SMIL ignores them. */
-function addsOf(el: Element): { sum: boolean; accumulate: boolean; byOnly: boolean } {
-  const has = (name: string) => el.hasAttribute(name);
-  const free = tagOf(el) !== 'set' && !(has('to') && !has('values') && !has('from'));
-  const byOnly = has('by') && !has('values') && !has('from') && !has('to');
-  return { sum: free && el.getAttribute('additive') === 'sum', accumulate: free && el.getAttribute('accumulate') === 'sum', byOnly };
-}
-
 /**
  * The track one animation element makes, or null, warned, where it makes none. `under` says
  * whether another animation of the same attribute of the target comes before it.
@@ -213,11 +209,12 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, war
     warn(`${nameOf(el)} names no attributeName`);
     return null;
   }
-  const base = transform ? null : baseOf(target, attribute, read);
+  const adds = addsOf(el);
+  // A transform's by animation adds onto the element's own, so it starts from the type's neutral values.
+  const base = !transform ? baseOf(target, attribute, read) : adds.byOnly ? [...getOwn(NEUTRAL, type) ?? []] : ownTransformValue(type, underlyingValueOf(target, 'transform'));
   let values = passValues(el, read, base, warn);
   if (!values) return null;
   const steps = kind === 'string' || kind === 'display' || !sameShape(values);
-  const adds = addsOf(el);
   const sums = adds.sum && !steps && kind !== 'path';
   if (adds.sum && !sums) warn(`${nameOf(el)} adds to the value under it, which ${attribute} cannot be added to; it is imported replacing it`);
   if (sums && under && !transform) warn(`${nameOf(el)} adds to another animation of ${attribute || 'transform'} under it, which a clip cannot compose; it is imported adding to the attribute`);
@@ -235,8 +232,9 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, war
   const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;
   const keys = laidOut(pass, at, !steps && kind !== 'path', el, warn, step);
   if (el.getAttribute('fill') !== 'freeze' && Number.isFinite(at.end)) {
-    if (base === null) warn(`${nameOf(el)} lets go at its end, and its target has no ${attribute || 'transform'} of its own to go back to; it holds its last value`);
-    else keys.push({ t: at.end, value: base, easing: STEP });
+    const rest = transform ? null : base;
+    if (rest === null) warn(`${nameOf(el)} lets go at its end, and its target has no ${attribute || 'transform'} of its own to go back to; it holds its last value`);
+    else keys.push({ t: at.end, value: rest, easing: STEP });
   }
   const track: ClipSampledTrack = { kind: 'sampled', label: nameOf(el), target: `${target.id}.${transform ? `transform.${type}` : attribute}`, keys };
   if (kind === 'path' && !steps) track.interpolate = 'svg-path';

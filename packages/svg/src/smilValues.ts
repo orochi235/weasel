@@ -3,6 +3,7 @@
  * lists, colors as RGBA in 0..1, path data, and strings that only step.
  */
 import { tryParseColor } from '@weasel-js/paint';
+import { getOwn } from '@weasel-js/registry';
 
 /** A value a SMIL animation takes, as a clip key holds it. */
 export type SmilValue = number | number[] | string;
@@ -92,4 +93,16 @@ export function transformValue(type: string, raw: string): number[] | null {
     case 'skewX': case 'skewY': return n.length === 1 ? n : null;
     default: return null;
   }
+}
+
+/** The `<animateTransform>` values of each type that leave a point where it is. */
+export const NEUTRAL: Readonly<Record<string, readonly number[]>> = { translate: [0, 0], scale: [1, 1], rotate: [0, 0, 0], skewX: [0], skewY: [0] };
+
+/** An element's own `transform`, `raw`, as the values of a `type` animation of it: the type's neutral values where it
+ *  has none, and null where it is anything but one function of that type. */
+export function ownTransformValue(type: string, raw: string | null): number[] | null {
+  const neutral = Object.hasOwn(NEUTRAL, type) ? [...getOwn(NEUTRAL, type)!] : null;
+  if (raw === null || /^\s*(none)?\s*$/i.test(raw)) return neutral;
+  const one = /^\s*([a-zA-Z]+)\s*\(([^()]*)\)\s*$/.exec(raw);
+  return one && one[1] === type ? transformValue(type, one[2]) : null;
 }
