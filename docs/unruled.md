@@ -910,6 +910,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## SVG and paths
 
+- 2026-12-06 (the fixer's call, scour fix 289): the refit `simplifyPath` and `warpPath` share takes each piece as
+  the prefix bisection finds, then probes past it at doubling strides, rather than trying every longer prefix: a
+  longer prefix can fit where a shorter one fails, and the exhaustive search costs a fit per sample per piece.
 - Ruled 2026-11-20 (my call, audit round 49): `circlePath` throws a `RangeError` for `segments` that is not a
   whole number of at least 3, and `roundRectPath` for `cornerSamples` that is not a whole number of at least 1,
   rather than clamping; they built NaN coordinates or a bare `Z`.

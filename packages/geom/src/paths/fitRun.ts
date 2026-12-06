@@ -46,24 +46,35 @@ export function fitPointRun(pts: Point[], tStart: Point, tEnd: Point, tol: numbe
 type Seg = { c1?: Point; c2?: Point; end: Point };
 
 /**
- * Each piece is the longest prefix of what is left that one cubic holds,
- * found by bisecting on its end sample. Splitting at the worst sample instead
- * cuts where a poor first fit strays most, which is rarely where a piece has
- * to end: it refit a pin-warped bar with twice the anchors it needed.
+ * Each piece is a long prefix of what is left that one cubic holds, found by
+ * bisecting on its end sample, then probing past the first failure at
+ * doubling strides, since a longer prefix can fit where a shorter one does
+ * not. Splitting at the worst sample instead cuts where a poor first fit
+ * strays most, which is rarely where a piece has to end: it refit a
+ * pin-warped bar with twice the anchors it needed.
  */
 function fitGreedy(pts: Point[], tStart: Point, tEnd: Point, tol: number, out: Seg[]): void {
   let from = 0;
   let tIn = tStart;
+  const prefix = (to: number) => fitOne(pts.slice(from, to + 1), tIn, neg(tangentAt(pts, to)), tol);
   for (;;) {
     const whole = fitOne(pts.slice(from), tIn, tEnd, tol);
     if (whole) { out.push(whole); return; }
-    let lo = from + 1, hi = pts.length - 1;
+    let lo = from + 1;
     // Two samples always fit, held to the tangent the next piece starts along.
-    let piece = fitOne(pts.slice(from, lo + 1), tIn, neg(tangentAt(pts, lo)), tol)!;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      const fit = fitOne(pts.slice(from, mid + 1), tIn, neg(tangentAt(pts, mid)), tol);
-      if (fit) { lo = mid; piece = fit; } else hi = mid;
+    let piece = prefix(lo)!;
+    for (let found = true; found;) {
+      let hi = pts.length - 1;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        const fit = prefix(mid);
+        if (fit) { lo = mid; piece = fit; } else hi = mid;
+      }
+      found = false;
+      for (let step = 2; lo + step < pts.length - 1 && !found; step *= 2) {
+        const fit = prefix(lo + step);
+        if (fit) { lo += step; piece = fit; found = true; }
+      }
     }
     out.push(piece);
     tIn = tangentAt(pts, lo);
