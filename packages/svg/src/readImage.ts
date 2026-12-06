@@ -7,6 +7,7 @@ import { readLength } from './lengths';
 import { ownValue } from './cascade';
 import { parseViewBoxAttr } from './viewBox';
 import { tagOf } from './svgTag';
+import { IGNORED_TAGS } from './lowerLeaf';
 
 const XLINK_NS = 'http://www.w3.org/1999/xlink';
 
@@ -73,16 +74,16 @@ function imageNodeAt(
 /**
  * Read back the cropped image form `serialize.ts` writes for a source rect or
  * a flip: `<g data-weasel-image>` → `<svg viewBox>` → unit-square `<image>`.
- * `null` when the group does not have that shape, so the caller parses it as
- * an ordinary group.
+ * `null` when the group does not have that shape, artwork beside the viewport
+ * or the image included, so the caller parses it as an ordinary group.
  */
 export function parseCroppedImage(
   g: Element,
   ctm: Matrix,
   onWarn: (m: string) => void,
 ): SvgImageNode | null {
-  const viewport = [...g.children].find((c) => tagOf(c) === 'svg');
-  const img = viewport && [...viewport.children].find((c) => tagOf(c) === 'image');
+  const viewport = soleDrawn(g, 'svg');
+  const img = viewport && soleDrawn(viewport, 'image');
   const href = img && imageHref(img);
   const source = viewport && parseViewBoxAttr(viewport.getAttribute('viewBox'));
   if (!img || !href || !source) return null;
@@ -96,6 +97,13 @@ export function parseCroppedImage(
   if (flip[0] < 0) toggle(node, 'flipX');
   if (flip[3] < 0) toggle(node, 'flipY');
   return node;
+}
+
+/** `parent`'s one child, a `<tag>`, beside nothing that draws: only metadata, in SVG's own tags or another
+ *  namespace's. Undefined when anything else is there. */
+function soleDrawn(parent: Element, tag: string): Element | undefined {
+  const drawn = [...parent.children].filter((c) => !tagOf(c).includes(':') && !IGNORED_TAGS.has(tagOf(c)));
+  return drawn.length === 1 && tagOf(drawn[0]) === tag ? drawn[0] : undefined;
 }
 
 function toggle(node: SvgImageNode, key: 'flipX' | 'flipY'): void {

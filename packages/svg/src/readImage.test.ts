@@ -18,3 +18,30 @@ describe('an <image> with a negative size', () => {
     expect(nodes.filter((n) => n.kind === 'image')).toEqual([]);
   });
 });
+
+describe('the cropped image form', () => {
+  const VIEWPORT = '<svg x="0" y="0" width="10" height="10" viewBox="0 0 0.5 1" preserveAspectRatio="none">'
+    + '<image href="a.png" x="0" y="0" width="1" height="1" preserveAspectRatio="none"/></svg>';
+
+  it('reads back as one image', () => {
+    const { nodes } = parse(`<g data-weasel-image="true">${VIEWPORT}</g>`);
+    expect(nodes).toMatchObject([{ kind: 'image', source: { width: 0.5 } }]);
+  });
+
+  it('reads as an ordinary group once artwork sits beside the viewport', () => {
+    const { nodes } = parse(`<g data-weasel-image="true">${VIEWPORT}<rect width="4" height="4"/></g>`);
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0].kind).toBe('group');
+    expect(JSON.stringify(nodes[0])).toContain('"kind":"path"');
+  });
+
+  it('reads as an ordinary group once artwork sits beside the image in the viewport', () => {
+    const { nodes } = parse(`<g data-weasel-image="true">${VIEWPORT.replace('</svg>', '<rect width="4" height="4"/></svg>')}</g>`);
+    expect(JSON.stringify(nodes)).toContain('"kind":"path"');
+  });
+
+  it('still reads back as one image beside a <title> or foreign metadata', () => {
+    const { nodes } = parse(`<g data-weasel-image="true" xmlns:m="urn:x"><title>t</title>${VIEWPORT}<m:note/></g>`);
+    expect(nodes).toMatchObject([{ kind: 'image' }]);
+  });
+});
