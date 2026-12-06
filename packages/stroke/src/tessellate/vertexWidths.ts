@@ -77,6 +77,7 @@ export function populatePolylineWidths(
   }
   pl.widths = Float32Array.from(ws);
   if (sided) pl.offsets = Float32Array.from(os);
+  else delete pl.offsets;
 }
 
 /** The widest a stroke of `width` draws: twice the farthest any edge sits
