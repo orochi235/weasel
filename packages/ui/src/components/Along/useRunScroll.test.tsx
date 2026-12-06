@@ -118,6 +118,17 @@ describe('useRunScroll', () => {
     expect(hook.result.current.offset).toBe(30);
   });
 
+  test('a pinch, a Ctrl+wheel, is left to the browser', () => {
+    const { root, hook } = mount(160);
+    const e = new WheelEvent('wheel', { deltaY: 30, ctrlKey: true, bubbles: true, cancelable: true });
+    act(() => {
+      root.dispatchEvent(e);
+    });
+    settle();
+    expect(hook.result.current.offset).toBe(0);
+    expect(e.defaultPrevented).toBe(false);
+  });
+
   test('a line-mode wheel moves 16 px a line, and a page-mode one a run length a page', () => {
     const { root, hook } = mount(400);
     wheel(root, 1, WheelEvent.DOM_DELTA_LINE);
