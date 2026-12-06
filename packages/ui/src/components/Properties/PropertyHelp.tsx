@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useHover } from 'react-aria';
 import { useKitSetting } from '@weasel-js/react';
@@ -43,15 +43,21 @@ export interface PropertyHelpProps {
 export function PropertyHelp({ label, description, autoValue, disabledReason, within, children }: PropertyHelpProps) {
   const name = typeof label === 'string' ? label : 'this setting';
   const cue = useRef<HTMLElement | null>(null);
+  // Held as state too, so the hidden text is added once the cue is mounted: a server render has no place for it.
+  const [cueEl, setCueEl] = useState<HTMLElement | null>(null);
+  const attach = useCallback((el: HTMLElement | null) => {
+    cue.current = el;
+    setCueEl(el);
+  }, []);
   const help = useRowHelp(cue, within);
   const inRow = within !== undefined;
   const icon = useKitSetting('help.icon') ?? HELP_ICON;
   const { hoverProps } = useHover({ onHoverChange: help.setOpen });
   const bare = inRow && drawn(children) && !icon;
   const { open, setOpen } = help;
-  const host = useTextHost(cue, inRow, bare);
+  const host = inRow && cueEl ? textHostOf(cueEl) : null;
   useEffect(() => {
-    const doc = cue.current?.ownerDocument;
+    const doc = cueEl?.ownerDocument;
     if (!bare || !open || !doc) return;
     // React Aria dismisses on Escape only for a trigger it holds a ref to, and the label is not one.
     const onKeyDown = (e: KeyboardEvent): void => {
@@ -61,7 +67,7 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
     };
     doc.addEventListener('keydown', onKeyDown, true);
     return () => doc.removeEventListener('keydown', onKeyDown, true);
-  }, [bare, open, setOpen]);
+  }, [bare, open, setOpen, cueEl]);
   const tip = (
     <Tooltip {...(bare ? { triggerRef: cue } : {})}>
       {description}
@@ -90,7 +96,7 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
     // help through the row's control, which the text describes.
     return (
       <TooltipTrigger delay={0} open={help.open} onOpenChange={help.setOpen} keepEscape>
-        <span ref={cue} className={s.label} {...hoverProps}>
+        <span ref={attach} className={s.label} {...hoverProps}>
           {children}
         </span>
         {text}
@@ -111,7 +117,7 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
           // Not a <button>: that is a labelable element, and as the first one in a row's <label> it would be
           // the control the label names, in place of the row's own.
           <span
-            ref={cue}
+            ref={attach}
             role="img"
             aria-hidden
             className={s.help}
@@ -142,17 +148,9 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
   );
 }
 
-/**
- * Where in-row help puts its hidden text: the shadow root or the body of the document the cue is in, so the
- * control's `aria-describedby` reaches it. Null until mounted, since a server render has no such place.
- */
-function useTextHost(cue: RefObject<HTMLElement | null>, inRow: boolean, bare: boolean): Element | DocumentFragment | null {
-  const [host, setHost] = useState<Element | DocumentFragment | null>(null);
-  useEffect(() => {
-    const el = cue.current;
-    const root = inRow ? el?.getRootNode() : undefined;
-    if (!el || !root) setHost(null);
-    else setHost(root.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? (root as DocumentFragment) : el.ownerDocument.body);
-  }, [cue, inRow, bare]);
-  return host;
+/** Where in-row help puts its hidden text: the shadow root or the body of the document `cue` is in, so the
+ *  control's `aria-describedby` reaches it. */
+function textHostOf(cue: HTMLElement): Element | DocumentFragment {
+  const root = cue.getRootNode();
+  return root.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? (root as DocumentFragment) : cue.ownerDocument.body;
 }
