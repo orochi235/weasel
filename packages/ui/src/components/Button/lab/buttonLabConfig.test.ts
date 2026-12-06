@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TOKEN_MANIFEST } from '@weasel-js/theme';
-import { BUTTON_LAB_DEFAULTS as D, buttonVarsOf, exportDeltas, type ButtonLabConfig } from './buttonLabConfig';
+import { BUTTON_LAB_DEFAULTS as D, buttonVarsOf, type ButtonLabConfig } from './buttonLabConfig';
+import { exportDeltas } from './buttonLabExport';
 
 const css = readFileSync(resolve(__dirname, '../Button.module.css'), 'utf8');
 /** Each literal `--btn-*` value the stylesheet's `.button` rule ships. */
@@ -42,6 +43,7 @@ describe('button lab export', () => {
       c.target = 'button'; c.shape.height = 40; c.shape.fontsize = 16; c.shape.radius = 20; c.accent = '#ff0000';
     }));
     expect(out).toBe([
+      '/* packages/ui/src/components/Button/Button.module.css */',
       '.button {',
       '  --btn-radius: var(--wzl-button-radius, calc(var(--btn-height) * 0.2));',
       '}',
@@ -51,6 +53,19 @@ describe('button lab export', () => {
       '}',
     ].join('\n'));
     expect(out).not.toMatch(/^\s*--wzl-/m);
+  });
+
+  it('exports a segmented bar to its own stylesheet, naming no Button rule', () => {
+    const out = exportDeltas(tuned((c) => { c.shape.height = 40; c.shape.fontsize = 16; c.body.topAlpha = 60; }));
+    expect(out).toBe([
+      '/* packages/ui/src/components/Segmented/segmentedControl.module.css */',
+      '.root {',
+      '  --btn-fontsize: 16px;',
+      '  --btn-top-alpha: 60%;',
+      '  height: var(--tb-h, 40px);',
+      '}',
+    ].join('\n'));
+    expect(out).not.toMatch(/\.button|\.size_md|Button\.module/);
   });
 
   it('exports no shape a segmented bar does not read', () => {

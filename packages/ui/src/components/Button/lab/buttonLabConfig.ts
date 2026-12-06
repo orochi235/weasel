@@ -106,32 +106,14 @@ export function knobReads(c: ButtonLabConfig, path: string): boolean {
   return !UNREAD[look].some((u) => path === u || path.startsWith(`${u}.`));
 }
 
-/** Where a shape hook's tuned value ships. Set on `.button`, the hook would size every button at the md size the lab
- *  tunes and override the theme's own hook, so it ships as md's `--btn-*` value with the hook still read first. */
-const SHIPS_AS: Record<string, { rule: '.button' | '.size_md'; prop: string; hooked: boolean }> = {
-  '--wzl-button-radius': { rule: '.button', prop: '--btn-radius', hooked: true },
-  '--wzl-button-font-weight': { rule: '.button', prop: '--btn-fontweight', hooked: true },
-  '--wzl-button-h': { rule: '.size_md', prop: '--btn-height', hooked: true },
-  '--wzl-button-pad-x': { rule: '.size_md', prop: '--btn-padx', hooked: true },
-  '--wzl-field-font-size': { rule: '.size_md', prop: '--btn-fontsize', hooked: false },
-};
-
-/** The declarations to change in `Button.module.css` to ship the tuned look: each property that differs from what
- *  ships and the previewed look reads, under the rule it goes in, replacing the declaration of that name there. The accent
- *  is the theme's, previewed but not exported. */
-export function exportDeltas(c: ButtonLabConfig): string {
+/** Each custom property the lab sets that differs from what ships, the previewed look reads, and the theme does not
+ *  own, with its tuned value. */
+export function knobDeltas(c: ButtonLabConfig): [prop: string, value: string][] {
   const now = buttonVarsOf(c);
   const was = buttonVarsOf(BUTTON_LAB_DEFAULTS);
-  const rules: Record<'.button' | '.size_md', string[]> = { '.button': [], '.size_md': [] };
-  for (const { path, prop: k } of KNOB_VARS) {
-    if (PREVIEW_ONLY.has(k) || now[k] === getOwn(was, k) || !knobReads(c, path)) continue;
-    const to = getOwn(SHIPS_AS, k);
-    const value = to?.hooked ? `var(${k}, ${now[k]})` : now[k];
-    rules[to?.rule ?? '.button'].push(`  ${to?.prop ?? k}: ${value};`);
-  }
-  const blocks = Object.entries(rules).filter(([, lines]) => lines.length > 0)
-    .map(([rule, lines]) => `${rule} {\n${lines.sort().join('\n')}\n}`);
-  return blocks.length === 0 ? '/* No deltas: every knob is at what ships. */' : blocks.join('\n');
+  return KNOB_VARS
+    .filter(({ path, prop }) => !PREVIEW_ONLY.has(prop) && now[prop] !== getOwn(was, prop) && knobReads(c, path))
+    .map(({ prop }) => [prop, now[prop]!]);
 }
 
 /** The vars as a style: they are knob values, which no class can hold. */
