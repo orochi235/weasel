@@ -1,16 +1,46 @@
 import { Kind, type TdIndex, type TdReflection, type TdType } from './json.ts';
 
 /**
- * A function component's first parameter; a class component's `P` in `Component<P>`; a value's type, such as
+ * A function component's first parameter; a class component's `P` in `Component<P>`, through any project base
+ * classes, each generic one's parameters bound to the arguments its subclass gives; a value's type, such as
  * `forwardRef`'s exotic component.
  */
-export function propsTypeOf(index: TdIndex, component: TdReflection, seen = new Set<number>()): TdType | undefined {
+export function propsTypeOf(
+  index: TdIndex,
+  component: TdReflection,
+  seen = new Set<number>(),
+  bound: ReadonlyMap<string, TdType> = new Map(),
+): TdType | undefined {
   if (component.kind !== Kind.Class) return component.signatures?.[0]?.parameters?.[0]?.type ?? component.type;
   const [base] = component.extendedTypes ?? [];
   if (!base || seen.has(component.id)) return undefined;
   seen.add(component.id);
+  const args = (base.typeArguments ?? []).map((argument) => boundIn(index, argument, bound));
   const declared = inProject(index, base);
-  return declared ? propsTypeOf(index, declared, seen) : base.typeArguments?.[0];
+  if (!declared) return args[0];
+  const params = new Map<string, TdType>();
+  for (const [i, param] of (declared.typeParameters ?? []).entries()) {
+    const given = args[i] ?? param.default;
+    if (given) params.set(param.name, given);
+  }
+  return propsTypeOf(index, declared, seen, params);
+}
+
+/** `type` with each type parameter `bound` names replaced by the type it is bound to. */
+function boundIn(index: TdIndex, type: TdType, bound: ReadonlyMap<string, TdType>): TdType {
+  if (bound.size === 0) return type;
+  const target = typeof type.target === 'number' ? index.byId.get(type.target) : undefined;
+  const parameter = type.refersToTypeParameter === true || target?.kind === Kind.TypeParameter;
+  if (type.type === 'reference' && parameter && type.name !== undefined) {
+    const found = bound.get(type.name);
+    if (found) return found;
+  }
+  const parts = (list: TdType[] | undefined) => list?.map((part) => boundIn(index, part, bound));
+  return {
+    ...type,
+    ...(type.types ? { types: parts(type.types) } : {}),
+    ...(type.typeArguments ? { typeArguments: parts(type.typeArguments) } : {}),
+  };
 }
 
 const inProject = (index: TdIndex, type: TdType): TdReflection | undefined =>

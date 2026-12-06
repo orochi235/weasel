@@ -433,6 +433,33 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     expect(docs.props.get('label')).toEqual({ description: 'The text.' });
     expect(docs.members.get('focus')).toEqual({ description: 'Moves focus here.', signatures: ['() => void'] });
   });
+
+  it("reads a class component's props through a generic base, as the type argument it is given", () => {
+    const P: TdType = { type: 'reference', name: 'P', target: 701, refersToTypeParameter: true };
+    const base: TdReflection = {
+      id: 700,
+      name: 'Base',
+      variant: 'declaration',
+      kind: 128,
+      sources,
+      typeParameters: [{ id: 701, name: 'P', variant: 'typeParam', kind: 131072 }],
+      extendedTypes: [react('Component', P)],
+    };
+    const mid: TdReflection = {
+      id: 720,
+      name: 'Mid',
+      variant: 'declaration',
+      kind: 128,
+      sources,
+      typeParameters: [{ id: 721, name: 'Q', variant: 'typeParam', kind: 131072 }],
+      extendedTypes: [{ type: 'reference', target: 700, name: 'Base', typeArguments: [{ type: 'reference', name: 'Q', target: 721, refersToTypeParameter: true }] }],
+    };
+    const thing = (extended: TdType): TdReflection => ({ id: 710, name: 'Thing', variant: 'declaration', kind: 128, sources, extendedTypes: [extended] });
+    for (const [name, id] of [['Base', 700], ['Mid', 720]] as const) {
+      const docs = readTypedoc(project(base, mid, thing({ type: 'reference', target: id, name, typeArguments: [to(100, 'ButtonProps')] })), 0);
+      expect(docs.component('Thing', FILE)!.props.get('label')).toEqual({ description: 'The text.' });
+    }
+  });
 });
 
 describe('withTypedoc', () => {

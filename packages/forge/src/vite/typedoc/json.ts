@@ -13,6 +13,7 @@ export const Kind = {
   Interface: 256,
   Method: 2048,
   ConstructorSignature: 16384,
+  TypeParameter: 131072,
   TypeAlias: 2097152,
 } as const;
 
