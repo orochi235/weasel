@@ -13,6 +13,12 @@ export const GANTT_PAGE = { width: 1000, height: 500 } as const;
 /** Statements read and dropped: what a chart does not hold. */
 const DROPPED = new Set(['click', 'call', 'inclusiveEndDates', 'topAxis', 'tickInterval', 'weekday', 'displayMode', 'weekend', 'vert', 'includes']);
 
+/** A statement's opening word and the trimmed text after it. */
+function statementOf(text: string): { keyword: string; rest: string } {
+  const m = /^(\S+)(?:\s+(.*))?$/s.exec(text)!;
+  return { keyword: m[1]!, rest: m[2]?.trim() ?? '' };
+}
+
 /** Reads a Mermaid `gantt`. Throws, naming the line, on text that is not one. */
 export function readMermaidGantt(text: string): ImportResult {
   const src = statementsOf(text);
@@ -20,9 +26,13 @@ export function readMermaidGantt(text: string): ImportResult {
   if (src.header.text !== 'gantt') throw lineError('Mermaid', src.header.line, `"${src.header.text}" is not a gantt header`);
   const settings: { title?: string; dateFormat?: string; axisFormat?: string; excludes?: string[]; todayMarker?: string } = {};
   const sections: { name?: string; tasks: GanttTask[] }[] = [{ tasks: [] }];
+  // A task's end reads in the file's dateFormat wherever its line stands.
+  const dateFormat = src.body.reduce<string | undefined>((at, s) => {
+    const { keyword, rest } = statementOf(s.text);
+    return keyword === 'dateFormat' ? rest || undefined : at;
+  }, undefined);
   for (const s of src.body) {
-    const m = /^(\S+)(?:\s+(.*))?$/s.exec(s.text)!;
-    const [keyword, rest = ''] = [m[1]!, m[2]?.trim()];
+    const { keyword, rest } = statementOf(s.text);
     // A colon makes the line a task named for the word, except after `click` and `call`, whose links hold colons.
     if (DROPPED.has(keyword) && (keyword === 'click' || keyword === 'call' || !s.text.includes(':'))) {
       warnings.list('Mermaid gantt statements were dropped', keyword);
@@ -36,7 +46,7 @@ export function readMermaidGantt(text: string): ImportResult {
       case 'todayMarker': settings.todayMarker = rest; continue;
       case 'section': sections.push({ name: numberedText(rest), tasks: [] }); continue;
     }
-    const task = parseGanttTask(s.text, s.line);
+    const task = parseGanttTask(s.text, s.line, dateFormat);
     if (task === 'vert') warnings.add('Mermaid gantt vertical markers were dropped.');
     else sections[sections.length - 1]!.tasks.push(task);
   }

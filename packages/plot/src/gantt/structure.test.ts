@@ -132,4 +132,12 @@ describe('gantt structure', () => {
     const end = ganttSchema.tables[0]!.children![0]!.columns(CHAIN, [0]).find((c) => c.key === 'end')!;
     expect(end.set(CHAIN, [0], 0, huge)).toBe(CHAIN);
   });
+
+  it('reads an end that is a date in the chart\'s format as that date before trying a duration', () => {
+    expect(parseGanttEnd('2027d', 'YYYY[d]')).toEqual({ kind: 'date', date: '2027d' });
+    expect(parseGanttEnd('5d', 'YYYY[d]')).toEqual({ kind: 'duration', amount: 5, unit: 'd' });
+    const d: GanttData = { ...CHAIN, dateFormat: 'YYYY[d]' };
+    const end = ganttSchema.tables[0]!.children![0]!.columns(d, [0]).find((c) => c.key === 'end')!;
+    expect(end.set(d, [0], 0, '2027d').sections[0]!.tasks[0]!.end).toEqual({ kind: 'date', date: '2027d' });
+  });
 });

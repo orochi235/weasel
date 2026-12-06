@@ -1,4 +1,5 @@
 /** A task's start and end as written in Mermaid: `after a b`, `until a b`, a duration (`3d`, `1.5h`), or a date. */
+import { GANTT_DATE_FORMAT, parseGanttDate } from './dates';
 import { plainDecimal } from './decimal';
 import type { GanttEnd, GanttStart, GanttUnit } from './types';
 
@@ -24,12 +25,14 @@ export function formatGanttEnd(end: GanttEnd): string {
   return `${plainDecimal(end.amount)}${end.unit}`;
 }
 
-/** Text read as an end: `until a b` as its ids, a duration as its amount and unit, anything else as a date, a
- *  duration whose amount is too large for a number included. */
-export function parseGanttEnd(text: string): GanttEnd {
+/** Text read as an end: `until a b` as its ids, text that reads in Day.js `format` (the chart's `dateFormat`) as a
+ *  date, a duration as its amount and unit, and anything else as a date, a duration whose amount is too large for a
+ *  number included. */
+export function parseGanttEnd(text: string, format = GANTT_DATE_FORMAT): GanttEnd {
   const t = text.trim();
   const until = /^until\s+(.+)$/.exec(t);
   if (until !== null) return { kind: 'until', ids: ids(until[1]!) };
+  if (parseGanttDate(t, format) !== null) return { kind: 'date', date: t };
   const d = DURATION.exec(t);
   const amount = Number(d?.[1]);
   return d !== null && Number.isFinite(amount) ? { kind: 'duration', amount, unit: d[2] as GanttUnit } : { kind: 'date', date: t };

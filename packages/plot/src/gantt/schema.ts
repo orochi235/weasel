@@ -76,7 +76,7 @@ const TASK_COLUMNS: readonly PlotColumn<GanttData>[] = [
     set: (d, s, r, v) => {
       const text = textOf(v)?.trim();
       if (!text) return d;
-      const end = parseGanttEnd(text);
+      const end = parseGanttEnd(text, dateFormatOf(d));
       return reads(d, end) ? setGanttTaskEnd(d, s[0]!, r, end) : d;
     },
   },
