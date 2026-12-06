@@ -75,12 +75,17 @@ function endAfter(start: number, amount: number, unit: GanttUnit, excluded: Gant
   return addWorkdays(start, unit === 'w' ? n * 7 : n, excluded);
 }
 
-/** How many whole `unit`s run from `start` to `end`, counted as {@link addGanttDuration} counts them. */
+/** The whole number of `unit`s from `start` whose end by {@link addGanttDuration} falls nearest `end`. */
 export function ganttDurationBetween(start: number, end: number, unit: GanttUnit, excluded: GanttExcludes): number {
   const fixed = FIXED[unit];
   if (fixed !== undefined) return Math.round((end - start) / fixed);
   if (unit === 'M' || unit === 'y') return monthsBetween(start, end, unit === 'y' ? 12 : 1);
-  return Math.round(workdaysBetween(start, end, excluded) / (unit === 'w' ? 7 : 1));
+  const counted = workdaysBetween(start, end, excluded) / (unit === 'w' ? 7 : 1);
+  // An end in an excluded gap lies between the two counts around it, and either end can be the nearer.
+  const near = Math.round(counted);
+  const other = near > counted ? near - 1 : near + 1;
+  const off = (n: number) => Math.abs(addGanttDuration(start, n, unit, excluded) - end);
+  return off(other) < off(near) ? other : near;
 }
 
 /** The whole number of `per`-month steps from `start` whose end by {@link addMonths} falls nearest `end`. */

@@ -41,6 +41,11 @@ describe('ganttDurationBetween', () => {
     expect(ganttDurationBetween(start, addGanttDuration(start, 10, 'd', weekends), 'd', weekends)).toBe(10);
   });
 
+  it('takes the count whose end falls nearest a pointer in an excluded gap', () => {
+    expect(ganttDurationBetween(at('2026-01-09'), at('2026-01-12'), 'd', weekends)).toBe(2);
+    expect(ganttDurationBetween(at('2026-01-09'), at('2026-01-11'), 'd', weekends)).toBe(1);
+  });
+
   it('runs a timed day duration past excluded days from the hour it starts', () => {
     expect(addGanttDuration(Date.UTC(2026, 0, 9, 12), 1, 'd', weekends)).toBe(Date.UTC(2026, 0, 12, 12));
     expect(ganttDurationBetween(Date.UTC(2026, 0, 9, 12), Date.UTC(2026, 0, 12, 12), 'd', weekends)).toBe(1);
