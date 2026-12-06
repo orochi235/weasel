@@ -6,9 +6,9 @@ import { boundAt } from '@weasel-js/ui/components/PanelCells';
 import { declaredField, nodeRoot } from './declaredFields';
 import { nodeLeafValue, setAtPath, type PanelLeaf, type PanelPaintAbove, type PanelRecord } from '@weasel-js/ui/components/PanelCells';
 import { nodeValueAt, type AnyNode } from './nodeModel';
-import type { LeafWrites } from '@weasel-js/ui/components/PanelCells';
+import type { LeafNext, LeafWrites } from '@weasel-js/ui/components/PanelCells';
 
-type Next = (prev: unknown) => unknown;
+type Next = LeafNext;
 
 /** The `settle` of the properties entry a node is edited under, if it has one. */
 export type SettleOf = (node: AnyNode) => NodePropertiesEntry['settle'];
@@ -35,7 +35,7 @@ function writeLeaf<TData, TLayer extends string, TPose>(
     const node = scene.get(id);
     if (!node) continue;
     const held = nodeValueAt(node as AnyNode, leaf.path);
-    const value = boundAt(leaf.leaf, nodeRecord(node as AnyNode), next(nodeLeafValue(leaf.leaf, held)), held);
+    const value = boundAt(leaf.leaf, nodeRecord(node as AnyNode), next(nodeLeafValue(leaf.leaf, held), siblingsOf(node as AnyNode, leaf.path)), held);
     const declared = declaredField(head);
     if (declared) {
       const field = nodeRoot(node as AnyNode, head);
@@ -63,6 +63,15 @@ function writeLeaf<TData, TLayer extends string, TPose>(
     if (written.pose !== prev.pose) scene.setPose(id, written.pose as TPose);
     if (written.data !== prev.data) scene.update(id, { data: written.data as TData });
   }
+}
+
+/** The object the value at `path` is a field of in `node`: none for a field a path's first segment names. */
+function siblingsOf(node: AnyNode, path: string): Record<string, unknown> | undefined {
+  const dot = path.lastIndexOf('.');
+  if (dot === -1) return undefined;
+  const at = path.slice(0, dot);
+  const parent = at.includes('.') ? nodeValueAt(node, at) : nodeRoot(node, at);
+  return typeof parent === 'object' && parent !== null ? (parent as Record<string, unknown>) : undefined;
 }
 
 const warnedPartial = new Set<string>();

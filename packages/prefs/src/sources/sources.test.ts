@@ -124,6 +124,14 @@ describe('createSelectionSource', () => {
     expect(write.mock.calls[0]![2]).toEqual({ draft: true });
   });
 
+  it('hands an update both arguments, so each target derives its value from its own fields', () => {
+    const { source, write } = targets([1]);
+    const fn = vi.fn((prev: unknown, siblings?: Record<string, unknown>) => (siblings?.width as number) ?? prev);
+    source.update('size', fn);
+    expect(write.mock.calls[0]![1](1, { width: 30 })).toBe(30);
+    expect(fn).toHaveBeenLastCalledWith(1, { width: 30 });
+  });
+
   it('resets only what is not at its reset, under the leaf name', () => {
     const at = targets([12, 12]);
     at.source.reset(['size']);

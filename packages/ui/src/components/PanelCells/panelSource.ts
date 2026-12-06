@@ -2,12 +2,16 @@ import type { SelectionApi } from '@weasel-js/routing';
 import { createSelectionSource, type PrefLeafStatus, type SelectionSource } from '@weasel-js/prefs';
 import { nodeLeafValue, panelLeafKey, type PanelLeaf, type PanelRecord } from './model';
 
+/** What an edit writes into one record, from the value it shows at the leaf and the object that value is a field of. */
+export type LeafNext = (prev: unknown, siblings?: Record<string, unknown>) => unknown;
+
 /** A panel's writes into the selected records. */
 export interface LeafWrites {
-  /** The value an edit settles on: one undo step, from where each record was before any draft of it. */
-  commit(selection: Pick<SelectionApi, 'current'>, leaf: PanelLeaf, next: (prev: unknown) => unknown): void;
+  /** The value an edit settles on: one undo step, from where each record was before any draft of it. `next` is
+   *  handed each record's value at the leaf and the object that value is a field of there. */
+  commit(selection: Pick<SelectionApi, 'current'>, leaf: PanelLeaf, next: LeafNext): void;
   /** A value on the way there, as a slider's drag passes through: written, and kept out of undo. */
-  draft(selection: Pick<SelectionApi, 'current'>, leaf: PanelLeaf, next: (prev: unknown) => unknown): void;
+  draft(selection: Pick<SelectionApi, 'current'>, leaf: PanelLeaf, next: LeafNext): void;
   /** What the drafts of `leaf`'s edit in flight wrote over, put back and kept out of undo: the edit was canceled. */
   cancel?(leaf: PanelLeaf): void;
   /** Each of `leaves` back as its schema says (`prefStoredReset`), in every selected record, as one undo step. */

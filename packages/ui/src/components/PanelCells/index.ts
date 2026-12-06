@@ -23,7 +23,7 @@ export {
   type PanelShown,
 } from './model';
 export { conditionedSections, selectionJudge } from './conditions';
-export { panelSource, type LeafWrites, type PanelSourceInput } from './panelSource';
+export { panelSource, type LeafNext, type LeafWrites, type PanelSourceInput } from './panelSource';
 export { panelSections } from './panelSections';
 export type { PanelCellScope } from './panelCells';
 export { PanelMarksContext, panelMarkedPaths, type PanelMarks } from './selection';
