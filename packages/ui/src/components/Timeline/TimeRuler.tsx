@@ -21,8 +21,9 @@ export interface TimeRulerProps {
   bounds: TimeWindow;
   /** Where the playhead line sits, in ms. */
   playhead: number;
-  /** Called with the time under the pointer while the ruler is pressed or dragged. */
-  onSeek: (t: number) => void;
+  /** Called with the time under the pointer while the ruler is pressed or dragged. Omitted, a press scrubs nothing,
+   *  and a scrub in flight when it goes ends where it is. */
+  onSeek?: (t: number) => void;
   /** Called with the new window when the wheel pans, or Ctrl+wheel zooms, within `bounds`. Omitted, the wheel is
    *  left to the page. */
   onWindowChange?: (w: TimeWindow) => void;
@@ -40,6 +41,8 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const sessionRef = useRef<PointerSession | null>(null);
   useEffect(() => () => { sessionRef.current?.cancel(); }, []);
+  const seeks = onSeek !== undefined;
+  useEffect(() => { if (!seeks) sessionRef.current?.cancel(); }, [seeks]);
 
   const locale = useFieldLocale();
   const ticks = useMemo((): RulerSpacing => ({ minSpacing: TICK_SPACING_PX, format: (ms, set) => formatMs(ms, set, locale) }), [locale]);
@@ -52,13 +55,14 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
   };
 
   // Read as the pointer moves: the window may change under a scrub.
-  const scrubTo = useLatest((clientX: number): void => onSeek(msAt(clientX)));
+  const scrubTo = useLatest((clientX: number): void => onSeek?.(msAt(clientX)));
+  const seekTo = useLatest((t: number): void => onSeek?.(t));
 
   // `capture: false`: the session tracks the pointer off the ruler on its own,
   // and capture would retarget pointerup and kill the click on non-native
   // children of the scrubbed track.
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
-    if (!isPrimaryPress(e) || sessionRef.current?.active) return;
+    if (!onSeek || !isPrimaryPress(e) || sessionRef.current?.active) return;
     const before = playhead;
     onSeek(msAt(e.clientX));
 
@@ -68,7 +72,7 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
       onEnd: end,
       onCancel: (reason) => {
         end();
-        if (reason === 'escape') onSeek(before);
+        if (reason === 'escape') seekTo.current(before);
       },
     }, { capture: false });
   };

@@ -149,7 +149,7 @@ export function Timeline(props: TimelineProps): ReactElement {
             window={win}
             bounds={bounds}
             playhead={playhead}
-            onSeek={edits ? onSeek : ignore}
+            onSeek={edits ? onSeek : undefined}
             onWindowChange={hold.disabled ? undefined : setWindow}
           />
         </div>
@@ -193,8 +193,6 @@ export function Timeline(props: TimelineProps): ReactElement {
     </div>,
   ));
 }
-
-const ignore = (): void => {};
 
 /** A press on the root or its own lanes, not on the transport, the Graph switch, or the inspector beside them. */
 const onTimeline = (e: ReactKeyboardEvent): boolean =>

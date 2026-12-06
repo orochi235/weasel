@@ -143,6 +143,31 @@ describe('Timeline held', () => {
   });
 });
 
+describe('Timeline ruler under a hold that changes mid-press', () => {
+  const props = { tracks: TRACKS, duration: 1000, playhead: 0, onChange: () => {} };
+  const ruler = () => screen.getByTestId('timeline-ruler');
+
+  it('scrubs nothing from a press made while read-only once the hold lifts', () => {
+    const onSeek = vi.fn();
+    const { rerender } = renderWithIcons(<Timeline {...props} onSeek={onSeek} readOnly />);
+    fireEvent.pointerDown(ruler(), { clientX: 250, clientY: 5, button: 0 });
+    rerender(<Timeline {...props} onSeek={onSeek} />);
+    fireEvent.pointerMove(document, { clientX: 300, clientY: 5 });
+    fireEvent.pointerUp(document, { clientX: 300, clientY: 5 });
+    expect(onSeek).not.toHaveBeenCalled();
+  });
+
+  it('seeks nothing on Escape after a hold starts mid-scrub', () => {
+    const onSeek = vi.fn();
+    const { rerender } = renderWithIcons(<Timeline {...props} onSeek={onSeek} />);
+    fireEvent.pointerDown(ruler(), { clientX: 250, clientY: 5, button: 0 });
+    rerender(<Timeline {...props} onSeek={onSeek} readOnly />);
+    onSeek.mockClear();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onSeek).not.toHaveBeenCalled();
+  });
+});
+
 describe('Timeline held, in graph mode', () => {
   const graph = () => document.querySelector<SVGSVGElement>('svg[role="group"]')!;
   const graphKey = () => document.querySelectorAll<SVGElement>('[data-keyframe-index]')[1]!;
