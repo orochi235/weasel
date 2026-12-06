@@ -85,8 +85,11 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
                 }
               } else runBehaviorCancel(session.constraints, session.gestureCtx);
             } finally {
-              session.snap.end();
-              closeRun({ hold, previews: frame.previews, behaviors: session.constraints, ctx: session.gestureCtx, lifecycle: session.lifecycle }, committed);
+              try {
+                session.snap.end();
+              } finally {
+                closeRun({ hold, previews: frame.previews, behaviors: session.constraints, ctx: session.gestureCtx, lifecycle: session.lifecycle }, committed);
+              }
             }
           },
           previewIds: preview.previewIds,

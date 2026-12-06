@@ -80,3 +80,20 @@ describe('resize — a start that throws', () => {
     expect(log).toEqual(['snap begin', 'snap end']);
   });
 });
+
+describe('resize — a snap session whose end throws', () => {
+  for (const reason of ['commit', 'cancel'] as const) {
+    it(`drops the preview, settles the constraints, and ends the run on ${reason}`, () => {
+      const log: string[] = [];
+      const onRunEnd = (committed: boolean) => { log.push(`run end ${committed}`); };
+      const snap = loggedSnap(log, { end: () => { throw new Error('no end'); } });
+      const r = rig({ constraints: [loggedConstraint(log)] as never, onRunEnd }, snap);
+      const handle = r.start();
+      handle.onMove?.(r.at(150, 150));
+      expect(r.scene.overrides.has(r.a)).toBe(true);
+      expect(() => handle.onEnd?.(r.at(150, 150), reason)).toThrow('no end');
+      expect(r.scene.overrides.has(r.a)).toBe(false);
+      expect(log.slice(-2)).toEqual([`settled ${reason === 'commit'}`, `run end ${reason === 'commit'}`]);
+    });
+  }
+});
