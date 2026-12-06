@@ -143,8 +143,9 @@ export function useConfigWrites({
 
   const write = useCallback(
     (path: string, value: unknown, draft: boolean): void => {
+      const before = lastWriteRef.current;
       apply(path, value, draft);
-      lastWriteRef.current = settledGesture(lastWriteRef.current, path, draft);
+      lastWriteRef.current = settledGesture(lastWriteRef.current, before, path, draft);
     },
     [apply, lastWriteRef],
   );
