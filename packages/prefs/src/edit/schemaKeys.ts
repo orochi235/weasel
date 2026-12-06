@@ -14,6 +14,12 @@ export function takesDottedKey(parent: SchemaNode, node: SchemaNode): boolean {
   return isPrefLeaf(node) && branchUnder(parent) === 'section';
 }
 
+/** `key` as one `node` can take under `parent`: each `.` of a dotted key written `_` where {@link takesDottedKey}
+ *  says it cannot be a path, so a field moved or copied out of a section's scope stays one step. */
+export function keyFor(parent: SchemaNode, node: SchemaNode, key: string): string {
+  return key.includes('.') && !takesDottedKey(parent, node) ? key.replaceAll('.', '_') : key;
+}
+
 /** `name` as a camelCase key: `'Line width'` gives `'lineWidth'`. Empty when the name holds no letter or digit;
  *  prefixed with `_` when it would start with a digit. */
 export function keyFromName(name: string): string {

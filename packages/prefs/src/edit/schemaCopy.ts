@@ -1,6 +1,6 @@
 import { setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, type PrefAlias } from '../index';
-import { claimSectionKey, claimTopSectionKey, keysTakenAt, panelScopeAt, rekeyMembers, uniqueKey, uniqueLeafKey } from './schemaKeys';
+import { claimSectionKey, claimTopSectionKey, keyFor, keysTakenAt, panelScopeAt, rekeyMembers, uniqueKey, uniqueLeafKey } from './schemaKeys';
 import {
   checkFits, childrenOf, editChildren, insertAt, joinPath, keyOf, keysOf, nodeAt, outermost, pathOf,
   type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
@@ -56,7 +56,7 @@ export function aliasNodes<R extends SchemaRoot>(root: R, paths: readonly string
   const next = editChildren(root, dest, (kids) => {
     const taken: ChildMap = { ...keysTakenAt(root, dest, true) };
     const entries: Array<[string, SchemaNode]> = made.map((m) => {
-      const key = uniqueLeafKey(taken, aliasKey(root, m.key));
+      const key = uniqueLeafKey(taken, keyFor(destNode, m.alias, aliasKey(root, m.key)));
       setOwn(taken, key, m.alias);
       out.push(joinPath(dest, key));
       return [key, m.alias];
@@ -101,7 +101,8 @@ export function copyNodes<R extends SchemaRoot>(root: R, paths: readonly string[
     const copyOf = (path: string, node: SchemaNode, top: boolean, siblings: ChildMap = {}): [string, SchemaNode] => {
       if (isPrefLeaf(node)) {
         const shown = aliasing && prefHoldsValue(node) && canAlias(root, path) ? aliasOf(root, path) : node;
-        return [leafKey(shown === node ? keyOf(path) : aliasKey(root, keyOf(path)), shown, siblings), shown];
+        const key = shown === node ? keyOf(path) : aliasKey(root, keyOf(path));
+        return [leafKey(top ? keyFor(destNode, shown, key) : key, shown, siblings), shown];
       }
       if (!isPrefSection(node)) return [top ? uniqueKey(taken, keyOf(path)) : keyOf(path), node];
       const key = top ? claimTopSectionKey(taken, leafKeys, keyOf(path), node, panel) : claimSectionKey(leafKeys, keyOf(path), node, panel, siblings);

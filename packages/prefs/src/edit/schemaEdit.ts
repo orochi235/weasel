@@ -1,6 +1,6 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, type PrefAlias } from '../index';
-import { checkKey, checkMemberKeys, claimLeafKeys, claimTopSectionKey, keysTakenAt, panelScopeAt, takesDottedKey, uniqueKey, uniqueLeafKey } from './schemaKeys';
+import { checkKey, checkMemberKeys, claimLeafKeys, claimTopSectionKey, keyFor, keysTakenAt, panelScopeAt, takesDottedKey, uniqueKey, uniqueLeafKey } from './schemaKeys';
 import {
   checkFits, childrenOf, editChildren, insertAt, isUnder, joinPath, keyOf, nodeAt, outermost, parentPath,
   type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
@@ -155,7 +155,7 @@ export function shiftNodes<R extends SchemaRoot>(
     const leafKeys: ChildMap = { ...keysTakenAt(lifted, dest, true) };
     const panel = panelScopeAt(lifted, dest);
     const entries: Array<[string, SchemaNode]> = moving.map((m) => {
-      const key = isPrefLeaf(m.node) ? uniqueLeafKey(leafKeys, m.key) : claimTopSectionKey(taken, leafKeys, m.key, m.node, panel);
+      const key = isPrefLeaf(m.node) ? uniqueLeafKey(leafKeys, keyFor(destNode, m.node, m.key)) : claimTopSectionKey(taken, leafKeys, m.key, m.node, panel);
       const node = claimLeafKeys(m.node, leafKeys, panel);
       setOwn(taken, key, node);
       setOwn(leafKeys, key, node);

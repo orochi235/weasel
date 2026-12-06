@@ -97,6 +97,15 @@ describe('the key a copied leaf takes', () => {
     expect(copyNodes(root, ['b/stroke.width'], { parentPath: 'a', index: 1 }).paths).toEqual(['a/stroke2.width']);
   });
 
+  it('is one step where it lands in a group, whose keys are never paths', () => {
+    const root: PrefGroup = { name: 'R', children: { a: box({ 'stroke.width': num('Width') }), g: { name: 'G', children: { stroke_width: num('Taken') } } } };
+    for (const edit of [shiftNodes, copyNodes]) {
+      const { root: next, paths } = edit(root, ['a/stroke.width'], { parentPath: 'g', index: 0 });
+      expect(paths).toEqual(['g/stroke_width2']);
+      expect(keyClashes(next).size).toBe(0);
+    }
+  });
+
   it('is numbered where a value leaf already there would hold its value inside it', () => {
     const label = { kind: 'label', name: 'Stroke', description: '', default: undefined } as PrefLeaf;
     const root: PrefGroup = { name: 'R', children: { a: box({ 'stroke.width': num('Width') }), b: box({ stroke: label }) } };
