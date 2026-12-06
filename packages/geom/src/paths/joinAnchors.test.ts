@@ -181,4 +181,10 @@ describe('joinSubpathEnds on degenerate runs', () => {
     expect(joinSubpathEnds(set, { sub: 0, end: 'first' }, { sub: 1, end: 'last' })).toBe(false);
     expect(set).toEqual({ anchors: [[pt(0, 0), pt(10, 0)], []], closed: [false, false] });
   });
+
+  it('merges the coincident ends of a two-anchor run into one anchor when closing it', () => {
+    const set: AnchorSet = { anchors: [[{ x: 0, y: 0, outHandle: pt(5, -5) }, { x: 0, y: 0, inHandle: pt(-5, -5) }]], closed: [false] };
+    expect(joinSubpathEnds(set, { sub: 0, end: 'last' }, { sub: 0, end: 'first' })).toBe(true);
+    expect(set).toEqual({ anchors: [[{ x: 0, y: 0, outHandle: pt(5, -5), inHandle: pt(-5, -5) }]], closed: [true] });
+  });
 });

@@ -81,7 +81,7 @@ export function joinSubpathEnds(set: AnchorSet, a: SubpathEnd, b: SubpathEnd, op
     if (a.end === b.end || subA.length < 2) return false;
     const first = subA[0];
     const last = subA[subA.length - 1];
-    if (coincide(first, last) && subA.length > 2) {
+    if (coincide(first, last)) {
       if (last.inHandle) first.inHandle = last.inHandle;
       subA.pop();
     } else if (options.tension !== undefined) {
