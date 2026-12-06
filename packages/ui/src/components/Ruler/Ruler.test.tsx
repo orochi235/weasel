@@ -67,6 +67,25 @@ describe('Ruler', () => {
     expect(ticksOf(container).map((t) => t.firstElementChild!.hasAttribute('data-crowded'))).toEqual([true, false]);
   });
 
+  it('keeps tick labels clear of a mark wrapped in another element', () => {
+    const { container } = render(
+      <Ruler scale={scale} ticks={[{ at: 0, label: '0' }, { at: 50, label: '50' }]}>
+        <span><RulerMark at={2} label="lo" side="start" /></span>
+      </Ruler>,
+    );
+    expect(ticksOf(container).map((t) => t.firstElementChild!.hasAttribute('data-crowded'))).toEqual([true, false]);
+  });
+
+  it('leaves a nested ruler\'s marks to that ruler', () => {
+    const inner = linearScale({ domain: [0, 100], range: [0, 1] });
+    const { container } = render(
+      <Ruler scale={scale} ticks={[{ at: 0, label: '0' }]}>
+        <Ruler scale={inner}><RulerMark at={2} label="lo" /></Ruler>
+      </Ruler>,
+    );
+    expect(ticksOf(container)[0]!.firstElementChild!.hasAttribute('data-crowded')).toBe(false);
+  });
+
   it('passes a mark’s own attributes through', () => {
     const { getByTestId } = render(<Ruler scale={scale}><RulerMark at={30} cursor data-testid="head" /></Ruler>);
     expect(getByTestId('head').style.left).toBe('30%');

@@ -70,7 +70,9 @@ function labelBox(el: Element, rank: number, at: number): LabelBox {
 /** Hides every tick label that would crowd a mark's label or a label that outranks it; the notch stays. */
 function thinTickLabels(root: HTMLElement): void {
   const labels: { el: Element; box: LabelBox }[] = [];
-  for (const mark of root.querySelectorAll<HTMLElement>(':scope > [data-ruler-mark] > [data-ruler-label]')) {
+  // A mark may sit inside any wrapper the consumer renders, so it is found at any depth, short of a nested ruler.
+  for (const mark of root.querySelectorAll<HTMLElement>('[data-ruler-mark] > [data-ruler-label]')) {
+    if (mark.closest('[data-ruler]') !== root) continue;
     labels.push({ el: mark, box: labelBox(mark, -Infinity, Number(mark.parentElement!.dataset.rulerMark)) });
   }
   for (const tick of root.querySelectorAll<HTMLElement>(':scope > [data-tick-at]')) {
@@ -113,7 +115,7 @@ export const Ruler = forwardRef<HTMLDivElement, RulerProps>(function Ruler(props
   const shown = ticks === undefined ? [] : isList(ticks) ? ticks : spacedTicks(scale, width, ticks);
 
   return (
-    <div {...rest} ref={setRoot} className={[s.ruler, s[look], className].filter(Boolean).join(' ')}>
+    <div {...rest} ref={setRoot} data-ruler="" className={[s.ruler, s[look], className].filter(Boolean).join(' ')}>
       {shown.map((tick, i) => (
         <span key={i} className={s.tick} data-tick-at={tick.at} data-tick-level={tick.level} style={{ left: place(scale, tick.at) }}>
           {tick.label !== undefined && <span className={s.label}>{tick.label}</span>}
