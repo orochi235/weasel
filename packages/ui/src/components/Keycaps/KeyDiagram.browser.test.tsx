@@ -26,3 +26,11 @@ it.each([true, false])('scales its keys and their legends with --key-diagram-uni
   expect(big.font / base.font).toBeCloseTo(2, 1);
   expect(big.fnFont / base.fnFont).toBeCloseTo(2, 1);
 });
+
+it('centers a square key over a caption wider than it', () => {
+  const { container } = renderWithIcons(<KeyDiagram keys={['KeyA']} marks={{ KeyA: { caption: 'Move selection left' } }} />);
+  const key = container.querySelector('[data-code="KeyA"] > kbd')!.getBoundingClientRect();
+  const caption = container.querySelector('[data-code="KeyA"] > :last-child')!.getBoundingClientRect();
+  expect(caption.width).toBeGreaterThan(key.width);
+  expect(key.left + key.width / 2).toBeCloseTo(caption.left + caption.width / 2, 0);
+});

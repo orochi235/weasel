@@ -60,6 +60,8 @@
 }
 
 .slot > kbd.cap {
+  /* A square key keeps its own width, so stretching leaves it at the start of a slot its caption widens. */
+  align-self: center;
   /* The key follows the unit; its legend keeps the default's ratio of type size to key height. */
   --key-h: var(--u);
   --key-type-size: calc(var(--u) * 0.59);
