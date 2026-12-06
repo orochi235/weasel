@@ -6,7 +6,9 @@
 import { setOwn } from '@weasel-js/registry';
 import { invert, type Path } from '@weasel-js/geom';
 import type { ShapeGeometry } from './lowerLeaf';
-import { ownValue, setsOwn } from './cascade';
+import { setsOwn } from './cascade';
+import { readProperty } from './properties';
+import { underlyingValueOf } from './underlyingValue';
 import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint } from './types';
 import { insideUse } from './use';
 
@@ -87,7 +89,7 @@ export function animatedFromOf(el: Element): SvgAnimatedFrom | undefined {
       const animated = watch.elements.get(at)?.has(prop) === true;
       if (!animated && !setsOwn(at, prop)) continue;
       if (animated && at.id) {
-        const value = prop === 'fill-opacity' || prop === 'stroke-opacity' ? ownValue(at, prop) ?? 1 : 1;
+        const value = prop === 'fill-opacity' || prop === 'stroke-opacity' ? readProperty(prop, underlyingValueOf(at, prop)) ?? 1 : 1;
         out ??= {};
         out[prop] = { id: at.id, value };
       }

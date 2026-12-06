@@ -4,7 +4,7 @@ import { dashPattern } from '@weasel-js/paint';
 import { createScene, nodeAsShown, type NodeId, type PoseComposition, type RectPose } from '@weasel-js/core';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from './index';
 
-type Shown = { fill?: { paint?: { color?: string } } | null; stroke?: { paint?: { color?: string }; width?: unknown; dash?: number[] } };
+type Shown = { fill?: { paint?: { color?: string; opacity?: number } } | null; stroke?: { paint?: { color?: string }; width?: unknown; dash?: number[] } };
 
 /** `body` parsed, drafted into a scene and bound; `dataAt(source, ms)` is what element `source`'s node shows there. */
 function play(body: string) {
@@ -46,6 +46,13 @@ describe('svgClipBinder on paints', () => {
       + '<animate attributeName="stroke-width" from="2" to="10" dur="1s"/><animate attributeName="stroke-dasharray" from="2 2" to="4 4" dur="1s"/>'
       + '<path id="a" d="M0 0L10 0" opacity="0.5"/><path id="b" d="M0 5L20 5"/></g>');
     for (const id of ['a', 'b']) expect(dataAt(id, 500).stroke).toMatchObject({ width: 6, dash: [3, 3] });
+  });
+
+  it('ends an inherited fill opacity\'s animation at the opacity it names', () => {
+    const { dataAt } = play('<g fill-opacity="0.5"><rect id="r" width="5" height="5" fill="red">'
+      + '<animate attributeName="fill-opacity" from="0.5" to="1" dur="1s" fill="freeze"/></rect></g>');
+    expect(dataAt('r', 0).fill?.paint?.opacity ?? 1).toBeCloseTo(0.5, 5);
+    expect(dataAt('r', 1500).fill?.paint?.opacity ?? 1).toBeCloseTo(1, 5);
   });
 
   it('draws a solid stroke solid again once its dash animation lets go', () => {
