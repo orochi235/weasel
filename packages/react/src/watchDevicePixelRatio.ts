@@ -26,8 +26,15 @@ export function watchDevicePixelRatio(
   function arm(): void {
     stop();
     const mq = win.matchMedia(`(resolution: ${density()}dppx)`);
-    mq?.addEventListener?.('change', onDensity);
-    stop = () => mq?.removeEventListener?.('change', onDensity);
+    if (!mq) return;
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', onDensity);
+      stop = () => mq.removeEventListener('change', onDensity);
+    } else if (typeof mq.addListener === 'function') {
+      // Lists from older engines and embedders carry only the deprecated listener API.
+      mq.addListener(onDensity);
+      stop = () => mq.removeListener(onDensity);
+    }
   }
   arm();
   return () => {
