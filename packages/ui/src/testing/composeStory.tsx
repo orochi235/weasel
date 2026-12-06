@@ -55,16 +55,15 @@ const withoutUndefined = (args: Ctx): Ctx => Object.fromEntries(Object.entries(a
 
 const asArray = <T,>(v: T | T[] | undefined): T[] => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 
-/** A CSF story as forge draws it: its render (or the meta's component) inside its decorators, then the meta's. */
-function csf(meta: Csf, spec: Csf, exportName: string): ComponentType | null {
+/** A CSF story as forge draws it: its render (or the meta's component, or nothing) inside its decorators, then the meta's. */
+function csf(meta: Csf, spec: Csf, exportName: string): ComponentType {
   const args = withoutUndefined({ ...meta.args, ...spec.args });
   const name = spec.name || spec.storyName || storyName(exportName);
   const globals = { ...meta.globals, ...spec.globals };
   const parameters = combine(meta.parameters, spec.parameters);
   const ctx = { args, globals, parameters, title: meta.title ?? '', name, id: storyId(meta.id ?? meta.title ?? '', exportName), viewMode: 'story' };
   const component = meta.component;
-  const draw = spec.render ?? meta.render ?? (component ? (a: Ctx) => createElement(component, a) : null);
-  if (!draw) return null;
+  const draw = spec.render ?? meta.render ?? (component ? (a: Ctx) => createElement(component, a) : () => null);
   let inner: ComponentType = () => draw(args, ctx);
   for (const decorate of [...asArray(spec.decorators), ...asArray(meta.decorators)]) {
     const wrapped = inner;
@@ -108,8 +107,7 @@ export function storiesOf(mod: Record<string, unknown>): [string, ComponentType]
     if (typeof value !== 'function' && typeof value !== 'object') continue;
     // A CSF 2 function export hoists its annotations onto itself.
     const spec: Csf = typeof value === 'function' ? { ...value, render: value as CsfRender } : (value as Csf);
-    const story = csf(meta, spec, name);
-    if (story) out.push([name, story]);
+    out.push([name, csf(meta, spec, name)]);
   }
   return out;
 }

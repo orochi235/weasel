@@ -74,6 +74,12 @@ describe('storiesOf', () => {
     expect(ids).toEqual(['ui-button--primary', 'ui-button--with-icon-2', 'kit-button--primary']);
   });
 
+  it('keeps a story with no render, drawing its decorators around nothing', () => {
+    const frame = (Story: ComponentType): ReactNode => createElement('i', null, 'fixture', createElement(Story));
+    const [[, story]] = storiesOf({ default: {}, Bare: { decorators: [frame] } });
+    expect(text(story)).toBe('fixture');
+  });
+
   describe('parameters', () => {
     const parametersOf = (meta: Ctx, story: Ctx): Ctx => {
       let seen: Ctx = {};
