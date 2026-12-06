@@ -69,7 +69,7 @@ function settle(n: number, min: number, max: number, step: number): number {
  * usable for flex, grid, and absolutely-positioned layouts alike.
  *
  * Keyboard-operable as a matter of course: it's focusable, arrows step by
- * `step` (Shift for a coarse step), Home/End jump to the bounds. A splitter
+ * `step` (Shift for a coarse step), Home/End jump to the bounds, on the grid or not. A splitter
  * that only responds to a pointer drag strands anyone who can't make one.
  */
 export function ResizeHandle(props: ResizeHandleProps) {
@@ -147,14 +147,13 @@ export function ResizeHandle(props: ResizeHandleProps) {
     const grow = orientation === 'vertical' ? 'ArrowRight' : 'ArrowDown';
     const shrink = orientation === 'vertical' ? 'ArrowLeft' : 'ArrowUp';
     const amount = step * (e.shiftKey ? COARSE_STEPS : 1) * (invert ? -1 : 1);
-    let next: number | undefined;
-    if (e.key === grow) next = value + amount;
-    else if (e.key === shrink) next = value - amount;
-    else if (e.key === 'Home') next = min;
-    else if (e.key === 'End') next = max;
-    if (next === undefined) return;
+    let settled: number | undefined;
+    if (e.key === grow) settled = settle(value + amount, min, max, step);
+    else if (e.key === shrink) settled = settle(value - amount, min, max, step);
+    else if (e.key === 'Home') settled = min;
+    else if (e.key === 'End') settled = max;
+    if (settled === undefined) return;
     e.preventDefault();
-    const settled = settle(next, min, max, step);
     onInput(settled);
     onChange?.(settled);
   }, [invert, max, min, onInput, onChange, orientation, step, value]);

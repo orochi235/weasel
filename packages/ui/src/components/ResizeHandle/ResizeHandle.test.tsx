@@ -176,6 +176,14 @@ describe('ResizeHandle', () => {
     expect(onInput).toHaveBeenLastCalledWith(600);
   });
 
+  it('jumps to bounds that are off the step grid exactly with Home and End', () => {
+    const { handle, onInput } = setup({ min: 206, max: 304, step: 10 });
+    fireEvent.keyDown(handle, { key: 'Home' });
+    expect(onInput).toHaveBeenLastCalledWith(206);
+    fireEvent.keyDown(handle, { key: 'End' });
+    expect(onInput).toHaveBeenLastCalledWith(304);
+  });
+
   it('gives Home the smallest pane and End the largest when inverted too', () => {
     const { handle, onInput } = setup({ invert: true });
     fireEvent.keyDown(handle, { key: 'Home' });
