@@ -210,8 +210,9 @@ const keysFor = (edge: DockEdge | undefined, rtl: boolean) => {
  * of the row's start bars on, or the first of its end bars back, across the gap to the other end; for Up and Down the
  * previous or next row of its dock at the same place in the same end, and past its dock's first or last row the
  * previous or next dock it may enter: after the start bars of that dock's last row going back, of its first row going
- * on. A left or right dock turns this a quarter: Up and Down move along the column, Left and Right across columns and
- * docks. With `rtl`, Left and Right swap, following the rows and columns as they are drawn. Null where it has nowhere to go.
+ * on. `layout` holds only drawn bars, so a row left empty is passed over, as it takes no room. A left or right dock
+ * turns this a quarter: Up and Down move along the column, Left and Right across columns and docks. With `rtl`, Left
+ * and Right swap, following the rows and columns as they are drawn. Null where it has nowhere to go.
  */
 export function keyTarget(layout: ToolbarLayout, docks: readonly DockSpec[], bar: DockBar, key: string, rtl = false): BarTarget | null {
   const at = locateBar(layout, bar.id);
@@ -220,19 +221,22 @@ export function keyTarget(layout: ToolbarLayout, docks: readonly DockSpec[], bar
   const [alongBack, alongOn, acrossBack] = keysFor(docks.find((d) => d.id === at.dock)?.edge, rtl);
   if (key === alongBack || key === alongOn) return alongTarget(layout, at, key === alongOn);
   const step = key === acrossBack ? -1 : 1;
-  const row = rows[at.row + step];
+  let to = at.row + step;
+  while (rows[to]?.length === 0) to += step;
+  const row = rows[to];
   if (row) {
     const starts = startCount(layout, row);
     const index = at.end
       ? starts + Math.min(at.index - startCount(layout, rows[at.row]!), row.length - starts)
       : Math.min(at.index, starts);
-    return { dock: at.dock, row: at.row + step, index, ...(at.end ? { end: true } : {}) };
+    return { dock: at.dock, row: to, index, ...(at.end ? { end: true } : {}) };
   }
   const allowed = docks.filter((d) => canEnter(bar, d)).map((d) => d.id);
   const dock = allowed[allowed.indexOf(at.dock) + step];
   if (dock === undefined) return null;
   const into = dockRows(layout, dock) ?? [];
-  const entry = step < 0 ? Math.max(0, into.length - 1) : 0;
+  const drawnRows = into.flatMap((r, i) => (r.length ? [i] : []));
+  const entry = (step < 0 ? drawnRows.at(-1) : drawnRows[0]) ?? (step < 0 ? Math.max(0, into.length - 1) : 0);
   return { dock, row: entry, index: into[entry] ? startCount(layout, into[entry]) : 0 };
 }
 
