@@ -102,6 +102,6 @@ describe('trimPolyline at an end it does not cut', () => {
   it('keeps a first chord too short to sample along', () => {
     const pl = hooked();
     pl.points = [10, 1e-10, 10, 0, 0, 0];
-    expect(trimPolyline(pl, 0, 7)!.points).toEqual([10, 1e-10, 10, 0, 3, 0]);
+    expect(trimPolyline(pl, 0, 7)!.points).toEqual([10, 1e-10, 10, 0, 7, 0]);
   });
 });

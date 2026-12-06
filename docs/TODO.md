@@ -135,6 +135,12 @@ Owner tags, after the priority (2026-10-26):
   in renderer. Scour defect stroke_4 D6. Closes when a trim on a subpath 1e8 units along draws only its window, with a
   test.
 
+- **(P3) [agent] A clipped trim's whole rebuilt end drops a sub-noise last chord's corner** (filed 2026-12-05).
+  On `M0 0 L10 0 L10 0.0000000001`, round caps, width 8, `{ start: 0.7 }`, `clipWindow` with a seam of 9 (one that
+  rebuilds the whole kept run) draws no miter corner at (10, 0), where `tessellateStroke` draws one as the untrimmed
+  stroke does; seams of 0, 1.5, and 2 agree. Found by scour fix 233 (stroke_4) once the trimmed stroke kept that chord.
+  Closes when `clipRibbon.test.ts`'s sub-EPS test compares every seam, with `disagreements`.
+
 - **(P3) [agent] Imported SVG markers have no lifetime owner** (ruled 2026-12-06). `svgNodesToKitDrafts` registers
   each custom marker in stroke's process-global `registerMarker` registry (`packages/stroke/src/strokeMarkers.ts`)
   and drops the disposer, and scenes name markers only by key, so every distinct marker ever imported stays

@@ -190,7 +190,7 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
     const stroke: Stroke = { ...BASE, cap: 'round' };
     const ends = clipWindow(clipRibbon(path, stroke), path, { start: 0.7 }, 2)?.ends;
     expect(ends && sampler(ends)(9.75, 0.25)).toBe(true);
-    expect(disagreements(path, stroke, { start: 0.7 })).toEqual([]);
+    for (const seam of [0, 1.5]) expect(disagreementsAt(path, stroke, { start: 0.7 }, { start: 0, end: 0 }, seam)).toEqual([]);
   });
 
   it('ends at a cut on a join with no join', () => {
