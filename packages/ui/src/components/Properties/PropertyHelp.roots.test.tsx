@@ -4,6 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { PropertyField } from './PropertyField';
 import { PropertyRow } from './PropertyRow';
+import { RowScope } from './rowScope';
 
 const hosts: HTMLElement[] = [];
 afterEach(() => {
@@ -43,5 +44,27 @@ it('puts a row\'s help text in the shadow root the row is in', async () => {
   );
   const id = shadow.querySelector('input')!.getAttribute('aria-describedby')!;
   expect(shadow.getElementById(id)?.textContent).toBe('How see-through the shape is.');
+  act(() => root.unmount());
+});
+
+it('describes a row by its auto value\'s text without mounting the value a second time', async () => {
+  const mounts = vi.fn();
+  function Swatch() {
+    mounts();
+    return <b id="swatch">red</b>;
+  }
+  const host = mountPoint();
+  const root = createRoot(host);
+  await act(async () =>
+    root.render(
+      <RowScope auto autoValue={<span>red <Swatch /></span>}>
+        <PropertyRow label="Fill">
+          <input type="text" defaultValue="x" />
+        </PropertyRow>
+      </RowScope>,
+    ),
+  );
+  expect(host.querySelector('input')).toHaveAccessibleDescription('auto red');
+  expect(mounts).not.toHaveBeenCalled();
   act(() => root.unmount());
 });
