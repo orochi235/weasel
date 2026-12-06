@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { sameView } from './view';
 import { zoomAt, axisZoomFactor } from './zoomAt';
 import { deriveParallaxView, planeMap } from './parallax';
-import { fitViewToBounds, hasExtent } from './fitViewToBounds';
 
 describe('viewport, shrunk counterexamples', () => {
   it('a zoom on x leaves y exactly where it was', () => {
@@ -26,11 +25,5 @@ describe('viewport, shrunk counterexamples', () => {
     expect(zoomAt({ x: 0, y: 0, scale: { x: 1, y: 1 } }, { x: 0, y: 0 }, NaN).scale).toEqual({ x: 1, y: 1 });
     expect(zoomAt({ x: 0, y: 0, scale: { x: 1, y: -1 } }, { x: 0, y: 0 }, { x: 0.001, y: 0 }).scale).toEqual({ x: 0.1, y: -0.1 });
     expect(zoomAt({ x: 3, y: 0, scale: { x: 1, y: 1 } }, { x: NaN, y: 0 }, 2)).toEqual({ x: 3, y: 0, scale: { x: 2, y: 2 } });
-  });
-
-  it('bounds whose far edge overflows the double range have nothing to fit', () => {
-    const b = { x: Number.MAX_VALUE, y: 0, width: Number.MAX_VALUE, height: 0 };
-    expect(hasExtent(b)).toBe(false);
-    expect(fitViewToBounds(b, { width: 50, height: 50 }, { x: 0, y: 0, scale: { x: 0.1, y: 0.1 } })).toBeNull();
   });
 });

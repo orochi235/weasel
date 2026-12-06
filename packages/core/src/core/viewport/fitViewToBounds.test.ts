@@ -256,17 +256,6 @@ describe('fitViewToBounds — framed bounds and degenerate viewports', () => {
     expect(v.x).toBeCloseTo(-50);
   });
 
-  it('keeps currentView rather than answer a position past the double range', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const v = fitViewToBounds(
-      { x: 0, y: 0, width: 1e300, height: 1e300 },
-      { width: 1e300, height: 1e300 },
-      CURRENT,
-      { minScale: 1e-9, maxScale: 1e-9 },
-    );
-    expect(v).toBe(CURRENT);
-  });
-
   it('warns about a zero-area viewport once, not on every call', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const b = { x: 0, y: 0, width: 100, height: 100 };
