@@ -191,7 +191,7 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   // A path the edit left alone gives way only when the edited ones cannot, but an anchor held
   // on a segment still follows the segment.
   const sliding = new Set(kept.flatMap((c, i) => (c.kind === 'onPath' && !skip.includes(i) ? [c.anchor] : [])));
-  const still = (i: number) => {
+  const isStill = (i: number) => {
     const { item } = itemOf(i, nowStart);
     const it = items[item];
     return items.length > 1 && it.before === it.after && !it.yields && !sliding.has(i);
@@ -202,10 +202,11 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   const keptFrom = nowFrom.map((o, i) => (wasAnchor[i] === undefined ? o : referenceFrom[i]));
   const held = nowAll.flatMap((p, i) => {
     const r = reference[i];
-    return !r || r.x !== p.x || r.y !== p.y || still(i) ? [i] : [];
+    return !r || r.x !== p.x || r.y !== p.y ? [i] : [];
   });
   const solved = solveConstraints(nowAll, kept, {
     held,
+    still: nowAll.flatMap((_, i) => (isStill(i) ? [i] : [])),
     heldHandles: handlesMoved(nowAll, reference, nowFrom, referenceFrom),
     reference,
     skip,

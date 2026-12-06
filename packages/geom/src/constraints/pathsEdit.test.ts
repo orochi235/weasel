@@ -178,4 +178,20 @@ describe('constrainPathsEdit', () => {
     expect(anchor.outHandle).toEqual({ x: o + 10, y: o + 1 });
     expect(anchor.inHandle!.y).toBeLessThan(o);
   });
+
+  it('keeps a path the edit left alone nearly in place when a link pulls a dragged one to it', () => {
+    const sq = square();
+    const moved = poly([10, 20], [110, 20], [110, 120], [10, 120]);
+    const other = poly([0, 0], [-50, 0], [-50, -50]);
+    const link: PathLink = { constraint: { kind: 'coincident', anchors: [0, 4] }, paths: [0, 1] };
+    const r = constrainPathsEdit([
+      { before: sq, after: moved, constraints: [] },
+      { before: other, after: other, constraints: [] },
+    ], [link]);
+    expect(r.converged).toBe(true);
+    const [b] = pathAnchorPoints(r.items[1].path);
+    expect(Math.hypot(b.x, b.y)).toBeLessThan(0.1);
+    const [a] = pathAnchorPoints(r.items[0].path);
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(1e-3);
+  });
 });
