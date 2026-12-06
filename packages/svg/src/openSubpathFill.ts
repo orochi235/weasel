@@ -6,6 +6,7 @@
 
 import { fillsOpenSubpaths, rotateAboutPoint, splitByClosure, splitSubpaths, worldCoords, type PolygonPath } from '@weasel-js/geom';
 import { pathBounds } from './serializeBounds';
+import { withoutInherited } from './resolvedDashes';
 import type { SvgGroupNode, SvgPaint, SvgPathNode, SvgStroke } from './types';
 
 const capsEnds = (stroke: SvgStroke | undefined): boolean =>
@@ -72,7 +73,12 @@ function strokeParts(
  */
 export function pathAsSvgDraws(node: SvgPathNode): SvgPathNode | SvgGroupNode {
   const { path, fill, stroke } = node;
-  if (path.kind !== 'polygon') return capsEnds(stroke) ? { ...node, stroke: closedStroke(stroke) } : node;
+  if (path.kind !== 'polygon') {
+    if (!capsEnds(stroke)) return node;
+    const { inherits, ...rest } = node;
+    const kept = withoutInherited(inherits, 'stroke');
+    return { ...rest, stroke: closedStroke(stroke), ...(kept ? { inherits: kept } : {}) };
+  }
   if (path.commands.length === 0) return node;
   const { closed, open } = splitByClosure(path);
   const filled = fill.kind === 'none' ? null : fillsOpenSubpaths(path) ? path : closed;
@@ -85,8 +91,11 @@ export function pathAsSvgDraws(node: SvgPathNode): SvgPathNode | SvgGroupNode {
     // A node turns about its own path's center, which a part of it does not share.
     const turned = node.rotation != null && node.rotation !== 0;
     if (only.path === path || !turned) {
-      const { stroke: _stroke, ...rest } = node;
-      return { ...rest, path: only.path, fill: only.fill, ...(only.stroke ? { stroke: only.stroke } : {}) };
+      const { stroke: _stroke, inherits, ...rest } = node;
+      // A paint the part restates is its own, not the group's.
+      let kept = only.fill === fill ? inherits : withoutInherited(inherits, 'fill');
+      if (only.stroke !== stroke) kept = withoutInherited(kept, 'stroke');
+      return { ...rest, path: only.path, fill: only.fill, ...(only.stroke ? { stroke: only.stroke } : {}), ...(kept ? { inherits: kept } : {}) };
     }
   }
   return drawsAsGroup(

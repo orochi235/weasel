@@ -140,4 +140,10 @@ describe('svg export: a path written as parts', () => {
     expect(out).toMatch(/<g id="named"/);
   });
 
+  it('writes an inherited fill the path drops as none', () => {
+    const out = pathAsSvgDraws(node(OPEN, { stroke: STROKE, inherits: { fill: true } }, 'none'));
+    expect(out).toMatchObject({ fill: { kind: 'none' } });
+    expect((out as SvgPathNode).inherits?.fill).toBeUndefined();
+    expect(serializeSvg([node(OPEN, { stroke: STROKE, inherits: { fill: true } }, 'none')])).toContain('fill="none"');
+  });
 });
