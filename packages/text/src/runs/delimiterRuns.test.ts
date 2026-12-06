@@ -17,4 +17,16 @@ describe('runsToMarkdown in a grammar whose markers fuse', () => {
     expect(performance.now() - t).toBeLessThan(2000);
     expect(back.map((r) => r.text).join('')).toBe('ab');
   });
+
+  it('keeps a change apart with a delimiter that toggles nothing', () => {
+    // `*` then `**` fuse into `***`, underline; the neutral `~` between them keeps them apart.
+    const g: RunGrammar = { markers: [
+      { delimiter: '*', repeat: 3, flags: ['underline'] },
+      { delimiter: '*', repeat: 2, flags: ['bold'] },
+      { delimiter: '*', repeat: 1, flags: ['italic'] },
+      { delimiter: '~', repeat: 1, flags: [] },
+    ] };
+    const runs = [{ text: 'a', italic: true }, { text: 'b', bold: true }];
+    expect(roundTrip(runs, g)).toEqual(runs);
+  });
 });

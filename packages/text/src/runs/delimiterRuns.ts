@@ -116,7 +116,7 @@ export function toggleSpellings(byDelimiter: ReadonlyMap<string, readonly RunMar
   const words: { delimiter: string; text: string; flags: Set<RunFlag> }[] = [];
   for (const [delimiter, markers] of byDelimiter) {
     for (const [mask, count] of runReadings(markers)) {
-      if (mask !== 0) words.push({ delimiter, text: delimiter.repeat(count), flags: flagsOfMask(mask) });
+      words.push({ delimiter, text: delimiter.repeat(count), flags: flagsOfMask(mask) });
     }
   }
   const found = new Map<string, { flags: Set<RunFlag>; text: string }>([['', { flags: new Set(), text: '' }]]);
