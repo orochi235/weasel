@@ -64,24 +64,33 @@ function barSection(section: PanelSection, scope: PanelCellScope, marks: PanelMa
   return { section, content: bar, off, allHidden: cells.every((cell) => cell.hidden) };
 }
 
+/** The reset of a row drawn without a {@link LabeledRow}, as one offers it: while a reset would change its leaves. */
+function ownReset(leaves: PanelRow['leaves'], name: string, scope: PanelCellScope, disabled: boolean): ReactNode {
+  const due = panelResets(leaves, scope);
+  return due.length > 0 && <ResetControl name={name} disabled={disabled} onReset={() => scope.source.resetAs(due, name)} />;
+}
+
 /**
  * A `block` leaf brings its own chrome — it spans the section instead of
  * sitting in a labeled row's control cell. Under a headless section nothing
  * else names it, so it heads itself; an object leaf already renders its own
  * heading.
  */
-function blockRow(row: PanelRow, control: RenderedCell, headless: boolean, marks: PanelMarks, marked: boolean): ReactNode {
+function blockRow(row: PanelRow, control: RenderedCell, headless: boolean, marks: PanelMarks, marked: boolean, scope: PanelCellScope): ReactNode {
   const [only] = row.leaves;
+  const titled = headless && only.leaf.kind !== 'object' && !prefDrawsNoControl(only.leaf) && !prefDrawsActionRow(only.leaf);
+  const reset = ownReset(row.leaves, only.leaf.name, scope, control.disabled);
+  const title = titled && (
+    <h4 className={s.sectionTitle} title={only.leaf.description}>
+      {only.leaf.name}
+    </h4>
+  );
   return (
     // An object leaf ends in rows of its own, each with the gap a row leaves under it.
     <div key={panelLeafKey(only)} className={only.leaf.kind === 'object' ? undefined : s.blockRow}
       {...selectionAttrs(panelLeafKey(only), marks, true)}>
       {marked && <HiddenBadge lead />}
-      {headless && only.leaf.kind !== 'object' && !prefDrawsNoControl(only.leaf) && !prefDrawsActionRow(only.leaf) && (
-        <h4 className={s.sectionTitle} title={only.leaf.description}>
-          {only.leaf.name}
-        </h4>
-      )}
+      {title && reset ? <div className={s.sectionHead}>{title}{reset}</div> : title || reset}
       {control.content}
     </div>
   );
@@ -163,6 +172,7 @@ function rowsSection(section: PanelSection, scope: PanelCellScope, marks: PanelM
     <span className={s.headingControl} {...selectionAttrs(panelLeafKey(only!), rowMarks, true)}>
       {headControl.content}
       {!quiet && headControl.hidden && <HiddenBadge />}
+      {ownReset(lifted!.leaves, section.name, scope, headControl.disabled)}
     </span>
   );
   const control = lead || reset ? <>{lead}{reset}</> : undefined;
@@ -171,7 +181,7 @@ function rowsSection(section: PanelSection, scope: PanelCellScope, marks: PanelM
     const { row, controls } = part;
     if (controls.length === 0) return undefined;
     const node = row.leaves.length === 1 && controls[0].block
-      ? blockRow(row, controls[0], section.name === '', rowMarks, marked(controls))
+      ? blockRow(row, controls[0], section.name === '', rowMarks, marked(controls), scope)
       : labeledRow(row, controls, rowMarks, marked(controls), scope);
     return { node };
   }), marks, depth + 1);
