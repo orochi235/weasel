@@ -48,8 +48,9 @@ export function viewNodesFor(index: readonly IndexEntry[], table: Libraries, hid
 }
 
 /**
- * The packages to turn back on to show the folder at `path`, each mapped to `false` for `hidden`: those of its stories
- * when every one of them is hidden, else none.
+ * The packages to turn back on to show the folder at `path`, each mapped to `false` for `hidden`: when the component
+ * titled `path` has stories and every one is hidden, theirs, though another package's stories below it are shown;
+ * else, when every story under `path` is hidden, theirs; else none.
  */
 export function unhiddenFor(
   path: string,
@@ -57,7 +58,8 @@ export function unhiddenFor(
   table: Libraries,
   hidden: Readonly<Record<string, boolean>>,
 ): Record<string, false> | undefined {
-  const under = index.filter((entry) => entry.title === path || entry.title.startsWith(`${path}/`));
+  const own = index.filter((entry) => entry.title === path);
+  const under = own.length > 0 ? own : index.filter((entry) => entry.title.startsWith(`${path}/`));
   if (under.length === 0 || under.some((entry) => !getOwn(hidden, table.of(entry)))) return undefined;
   return Object.fromEntries(under.map((entry) => [table.of(entry), false]));
 }
