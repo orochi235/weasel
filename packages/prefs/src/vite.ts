@@ -56,20 +56,25 @@ export function weaselPrefsCss(options: WeaselPrefsCssOptions): Plugin {
     },
     async load(id) {
       if (id !== RESOLVED) return undefined;
-      const pending = (sheet ??= start());
-      try {
-        const css = await pending.css;
-        watch(this, pending.read);
-        return css;
-      } catch (error) {
-        if (sheet === pending) sheet = null;
-        // Watch what it read before it failed, so fixing it rebuilds the sheet.
-        watch(this, pending.read);
-        throw error;
+      for (;;) {
+        const pending = (sheet ??= start());
+        try {
+          const css = await pending.css;
+          // A file it read changed while it built: build again rather than serve and keep the earlier value.
+          if (sheet !== pending) continue;
+          watch(this, pending.read);
+          return css;
+        } catch (error) {
+          if (sheet !== pending) continue;
+          sheet = null;
+          // Watch what it read before it failed, so fixing it rebuilds the sheet.
+          watch(this, pending.read);
+          throw error;
+        }
       }
     },
     watchChange(id) {
-      if (files.has(id)) sheet = null;
+      if (files.has(id) || sheet?.read.has(id)) sheet = null;
     },
   };
 }

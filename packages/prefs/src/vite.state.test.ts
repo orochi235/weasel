@@ -63,4 +63,19 @@ describe('weaselPrefsCss across loads', () => {
     plugin.change(file);
     expect(await plugin.load()).toContain('--gap: 6;');
   });
+
+  it('builds again when a file it already read changes before it finishes', async () => {
+    const [first, second, look] = [join('/a', 'one.ts'), join('/a', 'two.ts'), join('/a', 'look.ts')];
+    modules.set(first, { module: schemaWith(4), dependencies: [look] });
+    modules.set(second, { module: { SCHEMA: pref.group('More', { pad: pref.number('Pad', 1) }) }, dependencies: [] });
+    const plugin = loader(weaselPrefsCss({ schemas: { './one.ts': 'SCHEMA', './two.ts': 'SCHEMA' } }));
+    plugin.configure('/a');
+    onImport = (file) => {
+      if (file !== second) return;
+      onImport = () => {};
+      modules.set(first, { module: schemaWith(7), dependencies: [look] });
+      plugin.change(look);
+    };
+    expect(await plugin.load()).toContain('--gap: 7;');
+  });
 });
