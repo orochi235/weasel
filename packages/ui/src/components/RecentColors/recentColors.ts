@@ -1,4 +1,4 @@
-import { createEmitter, createPart, sameList } from '@weasel-js/registry';
+import { createEmitter, createPart, sameList, type Emitter } from '@weasel-js/registry';
 import { toHex8 } from '@weasel-js/paint';
 import { pageLocalStorage } from '@weasel-js/react';
 
@@ -77,15 +77,16 @@ function read(storage: RecentColorsStorage, key: string, limit: number): string[
   }
 }
 
-/** The page's stores on one storage and key: a write bumps `version`, and every subscribed store re-reads. */
-interface Peers { version: number; live: Set<() => void> }
+/** The page's stores on one storage and key: a write bumps `version` and emits its writer, and every other
+ *  subscribed store re-reads. */
+interface Peers { version: number; wrote: Emitter<[writer: () => void]> }
 const peersByKeyOf = createPart((_storage: RecentColorsStorage) => new Map<string, Peers>());
 
 function peersFor(storage: RecentColorsStorage, key: string): Peers {
   const byKey = peersByKeyOf(storage);
   let peers = byKey.get(key);
   if (!peers) {
-    peers = { version: 0, live: new Set() };
+    peers = { version: 0, wrote: createEmitter<[writer: () => void]>() };
     byKey.set(key, peers);
   }
   return peers;
@@ -123,7 +124,7 @@ export function createRecentColorsStore(options: RecentColorsStoreOptions = {}):
         storage.setItem(key, JSON.stringify(list));
         unsaved = false;
         synced = ++peers.version;
-        for (const resync of peers.live) if (resync !== resyncSelf) resync();
+        peers.wrote.emit(resyncSelf);
       } catch { unsaved = true; /* the in-memory list stands */ }
     }
     changed.emit();
@@ -133,6 +134,8 @@ export function createRecentColorsStore(options: RecentColorsStoreOptions = {}):
     synced = peers?.version ?? 0;
     set(stored(), false);
   };
+  const onPeerWrote = (writer: () => void): void => { if (writer !== resyncSelf) resyncSelf(); };
+  let unwatchPeers = (): void => {};
 
   // Another tab writing the same key, or clearing the whole storage (a `null` key). Only a real `localStorage` fires
   // these; `sessionStorage` fires them too, so the area is checked.
@@ -154,14 +157,14 @@ export function createRecentColorsStore(options: RecentColorsStoreOptions = {}):
       if (changed.size === 0) {
         // Unwatched until now, so another tab may have written meanwhile.
         resyncSelf();
-        peers?.live.add(resyncSelf);
+        if (peers) unwatchPeers = peers.wrote.subscribe(onPeerWrote);
         if (watchesOtherTabs) window.addEventListener('storage', onStorage);
       }
       const off = changed.subscribe(listener);
       return () => {
         off();
         if (changed.size > 0) return;
-        peers?.live.delete(resyncSelf);
+        unwatchPeers();
         if (watchesOtherTabs) window.removeEventListener('storage', onStorage);
       };
     },
