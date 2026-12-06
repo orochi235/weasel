@@ -48,4 +48,21 @@ describe('RimContour story', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(labels()).toEqual(before);
   });
+
+  it('holds the seam between interior anchors nearer it than the sliver', () => {
+    const story = (initialB: number): ReactNode => RimContour.render!({ initialB, width: 600 }, {} as never);
+    const { rerender } = render(story(0.4));
+    const svg = document.querySelector('svg')!;
+    const drag = (from: number, to: number): void => {
+      fireEvent.pointerDown(svg, { clientX: from, clientY: 162, button: 0, pointerId: 1 });
+      fireEvent.pointerMove(document, { clientX: to, clientY: 162, pointerId: 1, buttons: 1 });
+      fireEvent.pointerUp(document, { clientX: to, clientY: 162, pointerId: 1 });
+    };
+    // The interior anchors at y 0.55 go to x 0.397 and 0.403, either side of the seam and under a sliver from it.
+    drag(60, 238.2);
+    drag(300, 241.8);
+    rerender(story(0.3));
+    expect(seam('spline', 'first')).toBe('at 0.4, 0.78');
+    expect(seam('bevel', 'last')).toBe('at 0.4, 0.78');
+  });
 });

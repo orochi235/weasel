@@ -130,13 +130,15 @@ const SPLINE: readonly ControlPoint[] = [{ x: 0.25, y: 0.78 }, { x: 0.5, y: 0.55
 
 /**
  * Where the seam may sit: inside the plot's margin, and a sliver past each curve's nearest interior anchor, so moving
- * it never stacks an anchor on the seam's.
+ * it never stacks an anchor on the seam's. Anchors already nearer the seam than the sliver hold it where it is on
+ * their side, so it never passes them.
  */
 function seamBounds(bevel: readonly ControlPoint[], spline: readonly ControlPoint[]): readonly [number, number] {
   const sliver = HALF_WIDTH / 100;
+  const seam = bevel[bevel.length - 1].x;
   return [
-    Math.max(HALF_WIDTH * 0.05, bevel[bevel.length - 2].x + sliver),
-    Math.min(HALF_WIDTH * 0.95, spline[1].x - sliver),
+    Math.min(seam, Math.max(HALF_WIDTH * 0.05, bevel[bevel.length - 2].x + sliver)),
+    Math.max(seam, Math.min(HALF_WIDTH * 0.95, spline[1].x - sliver)),
   ];
 }
 
