@@ -1,7 +1,7 @@
 import { getOwn } from '@weasel-js/registry';
 import { AUTO, prefCanAuto, type LeafReading } from '../autoReset';
 import { type PrefGroup, type PrefSection, prefLeafAt, prefValueAt, prefValueOrDefault, type PrefLeaf } from '@weasel-js/prefs-schema';
-import { sourceResetPlan, writeResetPlan } from './policy';
+import { sourceResetPlan, sourceRootAt, writeResetPlan } from './policy';
 import { FREE_LEAF_STATUS, type PrefLeafStatus, type PrefsSource } from './prefsSource';
 
 /** What a values map's owner keeps beside the values. */
@@ -39,7 +39,7 @@ export function createValuesSource(
   options: ValuesSourceOptions = {},
 ): PrefsSource {
   const { auto, onAutoChange, canAuto, mixed, onReset, stateAt = () => FREE_LEAF_STATUS, over } = options;
-  const leafAt = (path: string) => prefLeafAt(schema, path) ?? (over ? prefLeafAt(over, path) : undefined);
+  const leafAt = (path: string) => prefLeafAt(sourceRootAt(schema, over, path), path);
   const autoAt = (path: string): boolean | undefined => {
     const leaf = leafAt(path);
     if (!leaf || onAutoChange === undefined || !prefCanAuto(leaf) || !(canAuto?.(path) ?? true)) return undefined;

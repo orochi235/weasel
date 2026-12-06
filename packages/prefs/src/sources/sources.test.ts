@@ -134,4 +134,15 @@ describe('createValuesSource over another schema', () => {
     source.reset(['view.grid']);
     expect(onChange.mock.calls).toEqual([['view.grid', true]]);
   });
+
+  it('finds the target through `over` when the alias sits at its own path', () => {
+    const OVER = { name: 'Settings', children: { grid: { kind: 'boolean', name: 'Grid', description: '', default: true, auto: {} } } } as unknown as PrefGroup;
+    const SAME = { name: 'Layout', children: { grid: { kind: 'alias', name: '', description: '', default: undefined, of: 'grid' } } } as unknown as PrefGroup;
+    const onChange = vi.fn();
+    const onAutoChange = vi.fn();
+    const source = createValuesSource(SAME, () => ({ grid: false }), onChange, { over: OVER, auto: new Set(), onAutoChange });
+    expect(source.autoAt('grid')).toBe(false);
+    source.reset(['grid']);
+    expect(onChange.mock.calls).toEqual([['grid', true]]);
+  });
 });

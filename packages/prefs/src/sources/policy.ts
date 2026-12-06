@@ -2,7 +2,7 @@
 // `resetPlans` says what the reset writes; a source says what it reads.
 
 import { prefNodeAt, readingIsAtReset, resetPlans, type LeafReading, type ResetWrite } from '../autoReset';
-import type { PrefLeaf } from '@weasel-js/prefs-schema';
+import { isPrefLeaf, type PrefGroup, type PrefLeaf, type PrefSection } from '@weasel-js/prefs-schema';
 import type { PrefsSource } from './prefsSource';
 
 /** What a reset reads of `source`: nothing for a leaf an `enableIf` disables, which no reset reaches. */
@@ -10,11 +10,19 @@ export function resetReader(source: Pick<PrefsSource, 'stateAt' | 'valueAt'>): (
   return (path) => (!source.stateAt(path).enabled ? undefined : source.valueAt(path));
 }
 
+/** The schema a source finds the node at `path` in: `over` where `schema` holds nothing there or only an alias,
+ *  which holds no value, so an alias sitting at its target's own path does not shadow the target. */
+export function sourceRootAt(schema: PrefGroup | PrefSection, over: PrefGroup | PrefSection | undefined, path: string): PrefGroup | PrefSection {
+  if (!over) return schema;
+  const own = prefNodeAt(schema, path);
+  return own === undefined || (isPrefLeaf(own) && own.kind === 'alias') ? over : schema;
+}
+
 /** The writes a reset of the leaves and groups at `paths` makes in `source`, one per leaf where the paths overlap. */
 export function sourceResetPlan(source: Pick<PrefsSource, 'schema' | 'over' | 'stateAt' | 'valueAt'>, paths: readonly string[]): ResetWrite[] {
   const { schema, over } = source;
   const read = resetReader(source);
-  const plan = paths.flatMap((path) => resetPlans(over && !prefNodeAt(schema, path) ? over : schema, [path], read));
+  const plan = paths.flatMap((path) => resetPlans(sourceRootAt(schema, over, path), [path], read));
   const seen = new Set<string>();
   return plan.filter(({ path }) => !seen.has(path) && seen.add(path));
 }
