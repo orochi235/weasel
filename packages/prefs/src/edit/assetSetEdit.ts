@@ -6,6 +6,7 @@ import {
 } from './schemaEdit';
 import { assetOf, type Asset, type AssetSet } from './assetSet';
 import { renameBundle } from './bundleEdit';
+import { breaksBundleShape } from './bundleShape';
 
 /** What an edit that renames and moves nothing passes {@link editAsset}: an attribute set, an add, a copy, a removal. */
 export const NO_MOVES: readonly ValueMove[] = [];
@@ -27,8 +28,9 @@ function following(layout: SchemaRoot, before: SchemaRoot, after: SchemaRoot, mo
 }
 
 /**
- * `assetSet` with the asset `id` holding `next`; `assetSet` itself when that asset is read-only, or is a layout and
- * `next` would give it a setting of its own. Every layout over an edited dialog follows, read-only ones included.
+ * `assetSet` with the asset `id` holding `next`; `assetSet` itself when that asset is read-only, is a layout and
+ * `next` would give it a setting of its own, or is a Bundles asset and `next` would place a node where no bundle
+ * reads it (`bundleTakes`). Every layout over an edited dialog follows, read-only ones included.
  *
  * A `next` in which a setting was renamed or moved must come with `moves`, each from the value path it had to the
  * one it has, a `null` for a node that has none. Nothing is worked out from the two roots, so a pointer to a setting
@@ -39,6 +41,7 @@ export function editAsset(assetSet: AssetSet, id: string, next: SchemaRoot, move
   const asset = assetOf(assetSet, id);
   if (!asset || asset.readOnly || asset.root === next) return assetSet;
   if (asset.kind === 'layout' && gainsSetting(asset.root, next)) return assetSet;
+  if (asset.kind === 'bundles' && breaksBundleShape(asset.root, next)) return assetSet;
   // The first move to match a path is the one it follows, and a setting's own outranks that of a group above it.
   const ordered = moves.filter((m) => m !== null).sort((a, b) => b[0].length - a[0].length);
   return {

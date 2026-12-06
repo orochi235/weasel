@@ -18,7 +18,7 @@ import { treeTakesNew } from './previewDrop';
 import { ShelfLists } from './Shelf';
 import { StoredArea } from './StoredArea';
 import { StructureTools } from './StructureTools';
-import { treeDropRulesFor } from './treeDropRules';
+import { treeDropRulesFor, type ShapeRule } from './treeDropRules';
 import { UnplacedTree } from './UnplacedTree';
 import { useNodeAdder } from './useNodeAdder';
 import { usePaletteDrop } from './usePaletteDrop';
@@ -77,6 +77,8 @@ export interface StructurePaneProps {
   links?: LinkRule;
   /** Leaves listed in the shelf, to be dragged into the tree as copies. */
   parts?: PartsCatalog;
+  /** What the tree's own shape takes where, beyond how deep groups nest. Default: anything. */
+  fits?: ShapeRule;
   /** What a host draws on a node's row before its kind, by the node's path in this tree. */
   rowMark?: (path: string) => ReactNode;
   /** Remove the selected nodes. */
@@ -110,7 +112,7 @@ function aliasTargetOf(schema: SchemaRoot, selected: readonly string[], lead: st
   return { parentPath: parent, index: sibs.indexOf(keyOf(lead)) + 1 };
 }
 
-export function StructurePane({ schema, onChange, selected, lead, onPick, onSelect, changed, kinds, custom, renderers, types, expanded, onExpandedChange, toolSlot, shelfSlot, unplaced, actions, outside, outsideDraws = false, onMove: move, onCopy: copy, onAlias: alias, onRemove, maxDepth, rowMark, readOnly = false, over, pageless = over !== undefined, palette, links = VALUE_LINKS, parts }: StructurePaneProps) {
+export function StructurePane({ schema, onChange, selected, lead, onPick, onSelect, changed, kinds, custom, renderers, types, expanded, onExpandedChange, toolSlot, shelfSlot, unplaced, actions, outside, outsideDraws = false, onMove: move, onCopy: copy, onAlias: alias, onRemove, maxDepth, rowMark, readOnly = false, over, pageless = over !== undefined, palette, links = VALUE_LINKS, parts, fits }: StructurePaneProps) {
   // What a group root holds on no page waits with the unplaced, and the tree lists the pages.
   const [nodes, looseNodes] = useMemo(() => {
     const all = toTreeNodes(schema, null, changed, rowMark, over, actions?.actions);
@@ -135,7 +137,7 @@ export function StructurePane({ schema, onChange, selected, lead, onPick, onSele
   const adder = useNodeAdder(schema, lead, pageless, { kinds, types, custom }, { onChange, onExpandedChange, onSelect });
   const { branch } = adder;
 
-  const rules = treeDropRulesFor(schema, links, maxDepth, pageless);
+  const rules = treeDropRulesFor(schema, links, maxDepth, pageless, fits);
   const { unplacedArea, unplacing, onDragOutside, onDropOutside } = useTreeDragOut(schema, pageless, readOnly, rules, outside, { move, copy, link: alias });
   const aliasAt = readOnly ? null : aliasTargetOf(schema, selected, lead, maxDepth, pageless, links);
   const palettes = usePaletteDrop(schema, pageless, outside, { onChange, move, onExpandedChange, onSelect });

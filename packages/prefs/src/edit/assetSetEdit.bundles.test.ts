@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { PresetDescription } from '@weasel-js/prefs-schema';
 import { assetOf, bundlesAsset, type AssetSet } from './assetSet';
-import { renameInAsset } from './assetSetEdit';
+import { editAsset, moveInAsset, NO_MOVES, renameInAsset } from './assetSetEdit';
 import { bundleChanges } from './bundleExport';
-import { readBundles } from './bundleTree';
+import { bundleParts, readBundles } from './bundleTree';
+import { addNode, nodeAt } from './schemaEdit';
 
 const d = (id: string, more: Partial<PresetDescription> = {}): PresetDescription =>
   ({ id, label: id, package: 'pkg', atom: false, actions: [], tools: [], includes: [], ...more });
@@ -25,5 +26,27 @@ describe('renameInAsset on a Bundles asset', () => {
     const back = renameInAsset(away, 'bundles', 'pkg/pick', 'toolsSelect');
     expect(readBundles(rootOf(away)).map((b) => b.id)).toEqual(['pick']);
     expect(readBundles(rootOf(back)).map((b) => b.id)).toEqual(['tools:select']);
+  });
+});
+
+describe('the shape a Bundles asset keeps', () => {
+  const presets = [d('inner', { package: 'p', actions: ['x'] }), d('outer', { package: 'p', includes: ['inner'] }), d('tools', { package: 'q', tools: ['rect'] })];
+  const start = setOf(presets);
+
+  it('refuses a bundle moved to the root, where the export would read it as a package and lose it', () => {
+    expect(moveInAsset(start, 'bundles', ['p/inner'], { parentPath: null, index: 0 }).assetSet).toBe(start);
+    const moved = moveInAsset(start, 'bundles', ['p/inner'], { parentPath: 'q', index: 0 }).assetSet;
+    expect(readBundles(rootOf(moved)).map((b) => b.id)).toContain('inner');
+  });
+
+  it('refuses a tool or an action set down outside a bundle, and takes one in a bundle', () => {
+    const rect = nodeAt(bundleParts(presets), 'tools/rect')!;
+    expect(editAsset(start, 'bundles', addNode(rootOf(start), 'p', 'rect', rect), NO_MOVES)).toBe(start);
+    expect(editAsset(start, 'bundles', addNode(rootOf(start), 'p/outer', 'rect', rect), NO_MOVES)).not.toBe(start);
+  });
+
+  it('still takes a link set down beside a bundle, to be dragged into one', () => {
+    const link = nodeAt(rootOf(start), 'p/outer/inner')!;
+    expect(editAsset(start, 'bundles', addNode(rootOf(start), 'p', 'link', link), NO_MOVES)).not.toBe(start);
   });
 });

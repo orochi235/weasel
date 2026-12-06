@@ -2,11 +2,12 @@ import { useMemo, type ReactNode } from 'react';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { BundlePreview } from './BundlePreview';
 import {
-  BUNDLE_KINDS, BUNDLE_LINKS, bundleParts, type CustomKinds, isAtomLeaf, type LinkRule, memberKey, memberOf,
+  BUNDLE_KINDS, BUNDLE_LINKS, bundleParts, bundleTakes, type CustomKinds, isAtomLeaf, type LinkRule, memberKey, memberOf,
   membership, nodeAt, type SchemaNode, type ShownAsset,
 } from '@weasel-js/prefs/edit';
 import { GROUP_ICON, type PaletteItem } from './Palette';
 import type { PartsCatalog } from './PartsList';
+import type { ShapeRule } from './treeDropRules';
 
 const group = (name: string, as?: PrefGroup['as']): PrefGroup => ({ name, description: '', ...(as ? { as } : {}), children: {} });
 
@@ -20,7 +21,7 @@ const BUNDLE_PALETTE: readonly PaletteItem[] = [
 export interface BundleView {
   /** The host's kinds, and the bundle tree's. */
   kinds: CustomKinds;
-  structure: { pageless: true; palette: readonly PaletteItem[]; links: LinkRule; parts: PartsCatalog };
+  structure: { pageless: true; palette: readonly PaletteItem[]; links: LinkRule; parts: PartsCatalog; fits: ShapeRule };
   /** Whether every node at `paths` is an atom, which takes no edit. */
   locked(paths: readonly string[]): boolean;
   /** What the preview shows: what a canvas loading the bundle around `lead` gets. */
@@ -42,7 +43,7 @@ export function useBundleView(asset: ShownAsset, kinds: CustomKinds): BundleView
     };
     return {
       kinds: merged,
-      structure: { pageless: true, palette: BUNDLE_PALETTE, links: BUNDLE_LINKS, parts: { root: partsRoot, where } },
+      structure: { pageless: true, palette: BUNDLE_PALETTE, links: BUNDLE_LINKS, parts: { root: partsRoot, where }, fits: bundleTakes },
       locked: (paths) => paths.length > 0 && paths.every((p) => isAtomLeaf(nodeAt(root, p))),
       preview: (lead) => <BundlePreview root={root} lead={lead} />,
     };
