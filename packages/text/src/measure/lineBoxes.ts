@@ -54,19 +54,27 @@ export function textLineBoxes(pose: TextPose, opts: TextLineBoxesOptions = {}): 
   return out;
 }
 
-/** Where `line`'s cells reach, leaving out the spaces and tabs it hangs at its
- *  end, which alignment does not place it by; null when nothing else is on it. */
+/** Where `line`'s cells and the glyphs it inks reach, leaving out the spaces
+ *  and tabs it hangs at its end, which alignment does not place it by; null
+ *  when it inks nothing. A glyph counts at its own advance, since tracking
+ *  tighter than it can carry the pen back over what it painted. */
 function spanOf(line: LaidOutLineBox): [number, number] | null {
-  const { cells } = line;
+  const { cells, glyphs } = line;
   let end = cells.length;
   while (end > 0 && hangs(cells[end - 1].cp)) end--;
-  if (end === 0) return null;
   let lo = Infinity;
   let hi = -Infinity;
   for (let i = 0; i < end; i++) {
     const { x, advance } = cells[i];
-    lo = Math.min(lo, x, x + advance);
-    hi = Math.max(hi, x, x + advance);
+    lo = Math.min(lo, x);
+    hi = Math.max(hi, x + Math.max(advance, 0));
   }
-  return [lo, hi];
+  let inks = false;
+  for (const g of glyphs) {
+    if (g.cell >= end || !cells[g.cell].drawsInk) continue;
+    inks = true;
+    lo = Math.min(lo, g.x);
+    hi = Math.max(hi, g.x + g.advance);
+  }
+  return inks ? [lo, hi] : null;
 }
