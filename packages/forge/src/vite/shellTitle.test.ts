@@ -47,11 +47,30 @@ describe('shellAllowOrigins', () => {
     expect(shellAllowOrigins(`export default {`, FILE)).toEqual([]);
   });
 
+  it('reads the origins a spread of a readable list adds', () => {
+    const code = `const fonts = ['https://fonts.gstatic.com'] as const;\nexport default defineShellConfig({ capture: { allowOrigins: [...fonts, 'https://fonts.googleapis.com'] } });\n`;
+    const dropped = vi.fn();
+    expect(shellAllowOrigins(code, FILE, dropped)).toEqual(['https://fonts.gstatic.com', 'https://fonts.googleapis.com']);
+    expect(dropped).not.toHaveBeenCalled();
+  });
+
+  it('hands a list it cannot read to `dropped` whole, as its source text', () => {
+    const dropped = vi.fn();
+    const code = `export default defineShellConfig({ capture: { allowOrigins: ['https://fonts.gstatic.com'].concat(extra) } });\n`;
+    expect(shellAllowOrigins(code, FILE, dropped)).toEqual([]);
+    expect(dropped.mock.calls).toEqual([["['https://fonts.gstatic.com'].concat(extra)", true]]);
+    const spread = vi.fn();
+    expect(shellAllowOrigins(`export default { capture: { allowOrigins: [...extra, 'https://ok.example'] } };\n`, FILE, spread)).toEqual([
+      'https://ok.example',
+    ]);
+    expect(spread.mock.calls).toEqual([['extra', true]]);
+  });
+
   it('hands each entry it leaves out to `dropped`, as its source text', () => {
     const dropped = vi.fn();
     const code = `export default defineShellConfig({ capture: { allowOrigins: [host(), 'fonts.gstatic.com', 'https://ok.example'] } });\n`;
     expect(shellAllowOrigins(code, FILE, dropped)).toEqual(['https://ok.example']);
-    expect(dropped.mock.calls).toEqual([['host()'], ["'fonts.gstatic.com'"]]);
+    expect(dropped.mock.calls).toEqual([['host()', false], ["'fonts.gstatic.com'", false]]);
   });
 });
 
