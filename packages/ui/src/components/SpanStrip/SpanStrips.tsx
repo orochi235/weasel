@@ -17,7 +17,7 @@ const TICK_SPACING_PX = 64;
 /** One row of a `SpanStrips` stack: a strip on the stack's clock, and what sits before it. */
 export interface SpanStripsRow extends Omit<SpanStripProps, 'className' | 'window' | 'at' | 'onSeek'> {
   id: string;
-  /** Before the strip, in a column as wide as the widest. */
+  /** Before the strip, in a column as wide as the widest, up to 40% of the stack: a longer one is cut short. */
   lead?: ReactNode;
   /** On the row. */
   className?: string;

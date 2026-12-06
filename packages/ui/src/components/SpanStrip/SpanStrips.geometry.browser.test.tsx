@@ -62,3 +62,11 @@ describe('in a right-to-left page', () => {
     expect(label.left).toBeCloseTo(open.getBoundingClientRect().left, 0);
   });
 });
+
+describe('a stack', () => {
+  it('keeps room for its strips beside a lead too long for it', () => {
+    const lead = 'a task name far too long to sit beside its strip in a dock this narrow';
+    render(<div style={{ width: 240 }}><SpanStrips window={{ from: 0, to: 10 }} rows={[{ id: 'r', 'aria-label': 'r', lead, spans: [{ id: 'a', label: 'a', ms: 10 }] }]} /></div>);
+    expect(strip('r').getBoundingClientRect().width).toBeGreaterThan(120);
+  });
+});

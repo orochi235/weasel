@@ -123,7 +123,8 @@
    down every row, and the ruler under them. `--rows` is set from its ref. */
 .stack {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  /* The leads' column is as wide as the widest, up to 40% of the stack, so a long one cannot take the strips' room. */
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
   grid-template-rows: repeat(var(--rows, 1), var(--span-strip-height, 22px));
   align-items: center;
   column-gap: var(--wzl-space-4);
@@ -138,6 +139,7 @@
   min-width: 0;
   max-height: 100%;
   overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
