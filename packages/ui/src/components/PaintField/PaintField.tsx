@@ -7,9 +7,10 @@ import { usePaintKind } from '@weasel-js/paint-kinds/react';
 import type { PaintKind } from '@weasel-js/paint-kinds';
 import type { PaintInherit } from '../PaintInput';
 import { useOverlayPortal, type OverlayPortalProps } from '../../overlays/portalHost';
-import { paintPreviewCss, INHERIT, type Inherit, type Paint } from '@weasel-js/paint';
+import { INHERIT, type Inherit, type Paint } from '@weasel-js/paint';
 import { PaintEditorPopover } from './PaintEditorPopover';
 import { ownPaint } from '../PaintInput/PaintInput';
+import { paintSwatchStyle } from '../PaintInput/paintSwatch';
 import { MIXED_HINT } from '../Field/mixedHint';
 import s from './PaintField.module.css';
 import type { HoldProps } from '../Disabled';
@@ -74,7 +75,7 @@ export function PaintField(props: PaintFieldProps): ReactElement {
   const held = hold.access.state !== 'enabled';
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
   const shown = value === INHERIT ? props.inherit?.paint : value;
-  const preview = mixed ? undefined : paintPreviewCss(shown);
+  const preview = mixed ? undefined : paintSwatchStyle(shown);
   const label = usePaintKind(ownPaint(value)?.kind)?.label;
 
   return hold.wrap(
@@ -92,7 +93,7 @@ export function PaintField(props: PaintFieldProps): ReactElement {
         <span
           className={s.swatch}
           aria-hidden="true"
-          {...(preview ? { style: { background: preview } } : { 'data-empty': '' })}
+          {...(preview ? { style: preview } : { 'data-empty': '' })}
         />
         <span className={s.label}>{kindLabel(value, mixed, label)}</span>
       </RACButton>

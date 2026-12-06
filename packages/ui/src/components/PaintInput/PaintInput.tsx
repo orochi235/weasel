@@ -9,8 +9,9 @@ import { OpacityRange } from '../OpacityRange/OpacityRange';
 import { GradientEditor } from '../GradientEditor';
 import { paintKindEditor } from './paintKindEditor';
 import { PatternPicker } from '../PatternPicker';
-import { paintPreviewCss, solidColorOf, hexAlpha, paintAlpha, paintWithAlpha, solid, toHex8, withAlpha01, isPatternPaint, INHERIT, type Inherit, type Paint } from '@weasel-js/paint';
+import { solidColorOf, hexAlpha, paintAlpha, paintWithAlpha, solid, toHex8, withAlpha01, isPatternPaint, INHERIT, type Inherit, type Paint } from '@weasel-js/paint';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
+import { paintSwatchStyle } from './paintSwatch';
 import s from './PaintInput.module.css';
 
 /** What a kind with no color of its own seeds from. */
@@ -332,7 +333,7 @@ function PaintBody(props: PaintBodyProps): ReactElement | null {
 
 /** What an inheriting paint shows: the container's paint, which is edited there. */
 function InheritedSwatch({ paint }: { paint: Paint | null | undefined }): ReactElement {
-  const preview = paintPreviewCss(paint);
+  const preview = paintSwatchStyle(paint);
   const name = paint === undefined ? 'Inherits mixed paints'
     : paint === null ? 'Inherits no paint'
       : `Inherits ${solidColorOf(paint) ?? paint.kind}`;
@@ -342,7 +343,7 @@ function InheritedSwatch({ paint }: { paint: Paint | null | undefined }): ReactE
       role="img"
       aria-label={name}
       title={name}
-      {...(preview ? { style: { background: preview } } : { 'data-empty': '' })}
+      {...(preview ? { style: preview } : { 'data-empty': '' })}
     />
   );
 }

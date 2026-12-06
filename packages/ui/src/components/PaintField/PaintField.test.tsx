@@ -75,6 +75,14 @@ describe('PaintField', () => {
     expect(screen.getByRole('button', { name: /Fill/ })).toHaveTextContent('Mixed');
   });
 
+  it('lays a translucent paint over the swatch checker rather than in place of it', () => {
+    const { container } = renderWithIcons(<PaintField value={{ color: '#ff0000', opacity: 0.5 }} onChange={() => {}} aria-label="Fill" />);
+    const swatch = container.querySelector<HTMLElement>('[aria-hidden="true"]')!;
+    // A proxy: the stylesheet lays this property over the checker, which only a browser can show (PaintField.browser.test.tsx).
+    expect(swatch.style.background).toBe('');
+    expect(swatch.style.getPropertyValue('--paint-swatch')).toContain('linear-gradient(color-mix(in srgb, #ff0000 50%, transparent)');
+  });
+
   it('says so when there is no paint at all', () => {
     renderWithIcons(<PaintField value={null} onChange={() => {}} aria-label="Fill" />);
     expect(screen.getByRole('button', { name: /Fill/ })).toHaveTextContent('None');
