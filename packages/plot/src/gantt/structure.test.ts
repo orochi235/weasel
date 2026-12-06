@@ -125,4 +125,11 @@ describe('gantt structure', () => {
     for (const v of [false, 3]) expect(start.set(CHAIN, [1], 0, v)).toBe(CHAIN);
     expect(start.set(CHAIN, [1], 0, '').sections[1]!.tasks[0]!.start).toEqual({ kind: 'previous' });
   });
+
+  it('refuses an end whose amount is too large for a number', () => {
+    const huge = `${'9'.repeat(309)}d`;
+    expect(parseGanttEnd(huge).kind).not.toBe('duration');
+    const end = ganttSchema.tables[0]!.children![0]!.columns(CHAIN, [0]).find((c) => c.key === 'end')!;
+    expect(end.set(CHAIN, [0], 0, huge)).toBe(CHAIN);
+  });
 });

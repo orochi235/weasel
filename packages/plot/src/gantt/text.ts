@@ -24,11 +24,13 @@ export function formatGanttEnd(end: GanttEnd): string {
   return `${plainDecimal(end.amount)}${end.unit}`;
 }
 
-/** Text read as an end: `until a b` as its ids, a duration as its amount and unit, anything else as a date. */
+/** Text read as an end: `until a b` as its ids, a duration as its amount and unit, anything else as a date, a
+ *  duration whose amount is too large for a number included. */
 export function parseGanttEnd(text: string): GanttEnd {
   const t = text.trim();
   const until = /^until\s+(.+)$/.exec(t);
   if (until !== null) return { kind: 'until', ids: ids(until[1]!) };
   const d = DURATION.exec(t);
-  return d !== null ? { kind: 'duration', amount: Number(d[1]), unit: d[2] as GanttUnit } : { kind: 'date', date: t };
+  const amount = Number(d?.[1]);
+  return d !== null && Number.isFinite(amount) ? { kind: 'duration', amount, unit: d[2] as GanttUnit } : { kind: 'date', date: t };
 }
