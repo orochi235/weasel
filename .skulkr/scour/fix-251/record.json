@@ -1,0 +1,250 @@
+{
+ "run": 251,
+ "area": "ui.components.Along.textRuns",
+ "commit": "657628b6d283013ff0d368c3204f176f5ed53f79",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T08:20:17.590Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "657628b6d283013ff0d368c3204f176f5ed53f79",
+   "defects": [
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/useRunScroll.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/useRunScroll.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/useRunScroll.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/useRunScroll.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/useRunScroll.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/useRunScroll.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/useRunScroll.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/useRunScroll.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/useRunScroll.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/lab/useEventLog.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/lab/useEventLog.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/lab/useEventLog.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/lab/useEventLog.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/useItemLengths.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/useItemLengths.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/useItemLengths.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 88e6e4b726 (guided)",
+     "sha": "88e6e4b726"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 63021d0824 (guided)",
+     "sha": "63021d0824"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 2e151a85e6 (guided)",
+     "sha": "2e151a85e6"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 3508a0b4de (guided)",
+     "sha": "3508a0b4de"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed ce2657f32b (guided)",
+     "sha": "ce2657f32b"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 7490edb6db (guided)",
+     "sha": "7490edb6db"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed a56292d783 (guided)",
+     "sha": "a56292d783"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 66229a4fa4 (guided)",
+     "sha": "66229a4fa4"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 05be398494 (guided)",
+     "sha": "05be398494"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 7e2c416ed2 (guided)",
+     "sha": "7e2c416ed2"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 0b25494170 (guided)",
+     "sha": "0b25494170"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed ce2657f32b (guided)",
+     "sha": "ce2657f32b"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed aa97a28a6f (guided)",
+     "sha": "aa97a28a6f"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 91449106f8 (guided)",
+     "sha": "91449106f8"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed b47ed5430c (guided)",
+     "sha": "b47ed5430c"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 62d839c46e (guided)",
+     "sha": "62d839c46e"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour251-ui.components.Along.textRuns-b1",
+   "verify": {
+    "ok": true,
+    "files": 27,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1225,
+     "total": 1225
+    },
+    "gui": true,
+    "tip": "78a4ea44a8cd3906c3b6be9eb2934a1e397b2b8c"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 37.64308333333334,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-06T08:55:45.279Z",
+ "relanded": "2026-12-06T08:58:01.800Z"
+}
