@@ -24,6 +24,10 @@ export type TextRenderer = (
 /** Whether `ctx` tracks text itself (`CanvasRenderingContext2D.letterSpacing`). */
 const tracksItself = (ctx: CanvasRenderingContext2D): boolean => typeof ctx.letterSpacing === 'string';
 
+/** Whether a positioned run draws glyphs: a tab is a run of its own that only advances,
+ *  where `fillText` would draw the font's space glyph for it. */
+const drawsGlyphs = (run: CanvasPositionedRun): boolean => run.text !== '\t';
+
 /** `font` as the canvas `font` shorthand, naming small caps where the face draws its own. */
 function canvasFont(font: MarkdownFont): string {
   if (!font.fontVariantCaps) return fontString(font);
@@ -183,7 +187,9 @@ export function createMarkdownRenderer(
       const fill = fontOpts.color
         ?? (run.italic && !run.bold ? 'rgba(255, 255, 255, 0.7)' : '#FFFFFF');
       _ctx.fillStyle = fill;
-      paintTracked(_ctx, run.text, rx, ry, run.tracking, (t, tx, ty) => _ctx.fillText(t, tx, ty), run.rotate);
+      if (drawsGlyphs(run)) {
+        paintTracked(_ctx, run.text, rx, ry, run.tracking, (t, tx, ty) => _ctx.fillText(t, tx, ty), run.rotate);
+      }
 
       if (!(run.underline || run.strikethrough || run.overline)) {
         flush();
@@ -217,8 +223,11 @@ export function createMarkdownRenderer(
   };
 
   const strokeRenderer: TextRenderer = (_ctx, _text, x, y) => {
-    walk(_ctx, x, y, (run, rx, ry) =>
-      paintTracked(_ctx, run.text, rx, ry, run.tracking, (t, tx, ty) => _ctx.strokeText(t, tx, ty), run.rotate));
+    walk(_ctx, x, y, (run, rx, ry) => {
+      if (drawsGlyphs(run)) {
+        paintTracked(_ctx, run.text, rx, ry, run.tracking, (t, tx, ty) => _ctx.strokeText(t, tx, ty), run.rotate);
+      }
+    });
   };
 
   return { renderer, strokeRenderer, width: layout.width, height: layout.height };
