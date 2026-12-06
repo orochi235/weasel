@@ -45,6 +45,7 @@ export {
   prefBoundedNumber,
   prefObjectBase,
   prefObjectField,
+  prefObjectOf,
   prefObjectWithField,
   prefOverrideOptions,
   prefOverridesOf,

@@ -1,9 +1,6 @@
-import { prefObjectBase, prefObjectField, prefObjectWithField, sharedReading, type PrefLeaf, type PrefObject } from '@weasel-js/prefs';
+import { prefObjectBase, prefObjectField, prefObjectOf, prefObjectWithField, sharedReading, type PrefLeaf, type PrefObject } from '@weasel-js/prefs';
 import type { LeafContext } from '../PrefsSource/types';
 import { leafAtValues } from './leafAtValues';
-
-const asObject = (v: unknown): Record<string, unknown> | undefined =>
-  (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : undefined);
 
 /**
  * The context of the field `key` of the object leaf `ctx` draws, on any params surface. A field reads as the
@@ -21,8 +18,9 @@ export function objectFieldContext(
 ): LeafContext {
   const pref = ctx.pref as PrefObject;
   const path = `${ctx.path}.${key}`;
-  const held = asObject(ctx.value);
-  const eachObject = ctx.each.map(asObject);
+  // A held scalar reads as the object an edit to a field would lift it to.
+  const held = prefObjectOf(pref, ctx.value);
+  const eachObject = ctx.each.map((v) => prefObjectOf(pref, v));
   // A field of an object the target does not hold has nothing behind it, whatever the field says absence means.
   const fieldOf = (o: Record<string, unknown> | undefined): unknown => (o === undefined ? undefined : shown(child, prefObjectField(o, key)));
   const each = eachObject.map(fieldOf);

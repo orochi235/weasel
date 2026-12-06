@@ -81,7 +81,7 @@ export { pref, type PrefLeafRest } from './build';
 export { prefSchemaHolding } from './holding';
 export { prefAliasedLeaf, prefAliasName, prefAliasTarget, type PrefAlias } from './alias';
 export type { PrefLabel, PrefSeparator } from './label';
-export { prefObjectBase, prefObjectField, prefObjectWithField } from './object';
+export { prefObjectBase, prefObjectField, prefObjectOf, prefObjectWithField } from './object';
 export type { PrefList, PrefListControl } from './list';
 export type { PrefMap } from './map';
 export { prefVariantDefault, prefVariantOf, type PrefUnion } from './union';

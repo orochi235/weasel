@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { prefDrawsAsBox, prefValueOrDefault, type PrefLeaf, type PrefObject } from '@weasel-js/prefs';
+import { prefDrawsAsBox, prefObjectOf, prefValueOrDefault, type PrefLeaf, type PrefObject } from '@weasel-js/prefs';
 import type { ControlForm } from '../ActionButton/controlForm';
 import { MotifFrame } from '../MotifFrame';
 import { PropertyRow } from '../Properties/PropertyRow';
@@ -31,9 +31,7 @@ export function ObjectLeaf({
   rowWidth?: (leaf: PrefLeaf, path: string) => RowWidth;
 }) {
   const pref = ctx.pref as PrefObject;
-  const held = typeof ctx.value === 'object' && ctx.value !== null
-    ? (ctx.value as Record<string, unknown>)
-    : undefined;
+  const held = prefObjectOf(pref, ctx.value);
   const off = (path: string): boolean => (ctx.disabledAt ? ctx.disabledAt(path) : ctx.disabled === true);
   const parts: ObjectLeafParts<{ key: string; child: PrefLeaf; field: LeafContext }> = {
     path: ctx.path,
