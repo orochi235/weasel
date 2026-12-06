@@ -1,0 +1,726 @@
+{
+ "area": "geom.paths.fairing",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/geom/src/paths/eulerSpiral.ts",
+  "packages/geom/src/paths/extremaAnchors.ts",
+  "packages/geom/src/paths/fairing.ts",
+  "packages/geom/src/paths/fitHandles.ts",
+  "packages/geom/src/paths/fitRun.ts",
+  "packages/geom/src/paths/growRegion.ts",
+  "packages/geom/src/paths/handleEdits.ts",
+  "packages/geom/src/paths/joinAnchors.ts",
+  "packages/geom/src/paths/kneadPath.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0128976,
+   "minutes": 0.1402,
+   "at": "2026-12-05T21:19:51.778Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2586796,
+   "minutes": 2.1409833333333332,
+   "at": "2026-12-05T21:22:01.329Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.24377759999999998,
+   "minutes": 2.397066666666667,
+   "at": "2026-12-05T21:24:26.217Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2628076,
+   "minutes": 2.443233333333333,
+   "at": "2026-12-05T21:26:53.101Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2774156,
+   "minutes": 2.6094166666666667,
+   "at": "2026-12-05T21:29:29.991Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Fair Anchors can discard visible handle adjustments on paths far from the world origin.",
+   "where": "packages/geom/src/paths/fairing.ts (movedFar)",
+   "severity": "medium",
+   "scenario": "At a world coordinate of one million, a path stored as float32 offsets from a local origin can retain fine local precision, but Fair Anchors restores the original handles if every adjustment falls below roughly 7.6 units. The same curve near zero would be faired.",
+   "fix": [
+    "packages/geom/src/paths/fairing.ts"
+   ],
+   "cause": "The no-op tolerance uses absolute world coordinates to estimate float32 rounding instead of the precision of the stored local offsets.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D2",
+   "claim": "A straight join can curve using handles from deleted segments",
+   "where": "packages/geom/src/paths/joinAnchors.ts:91 (joinSubpathEnds)",
+   "severity": "medium",
+   "scenario": "Delete the curved last segment's endpoint from an open subpath with at least three anchors. The new last anchor retains its old outgoing control. Join it across a gap with default options or zero tension and the retained control shapes the bridge, which should be straight. Closing an open subpath can expose the same unused controls.",
+   "size": "function",
+   "cause": "join reuses controls from the unused sides of open endpoints",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Joining an empty subpath throws",
+   "where": "packages/geom/src/paths/joinAnchors.ts:79 (joinSubpathEnds)",
+   "severity": "low",
+   "scenario": "Pass first and last descriptors for two distinct open subpaths in an AnchorSet where one subpath array is empty. The empty array passes validation, any required reversal runs, and coincide reads coordinates of an undefined endpoint. The operation should return false and leave the set untouched.",
+   "size": "line",
+   "cause": "subpath existence checked without endpoint existence",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Extrema insertion skips a closed one-anchor cubic loop",
+   "where": "packages/geom/src/paths/extremaAnchors.ts:45 (addExtremaAnchors)",
+   "severity": "medium",
+   "scenario": "Decode M0 0 C100 100 -100 100 0 0 Z. The closing cubic folds into one anchor with two handles. The loop has interior x and y extremes, but addExtremaAnchors visits zero segments and inserts nothing.",
+   "fix": [
+    "packages/geom/src/paths/anchors.ts",
+    "packages/geom/src/paths/anchorEdits.ts"
+   ],
+   "size": "function",
+   "cause": "singleton subpaths are assumed to have no drawable closing segment",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The cubic fit checker can reject a run that lies exactly on the cubic",
+   "where": "packages/geom/src/paths/fitHandles.ts:133 (worstFromPolyline)",
+   "severity": "medium",
+   "scenario": "Check samples (0,0), (90,0), (120,0) against the cubic with those endpoints and controls (40,0), (80,0), with tolerance 1. The flat cubic has eight edges and the first interior sample can only search the first four, ending at x=60. cubicWithin rejects identical geometry. In a refit, uneven sample spacing can therefore force unnecessary splitting.",
+   "size": "function",
+   "cause": "fixed forward search window assumes similar sampling density",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A greedy split can lose the tangent at the new join",
+   "where": "packages/geom/src/paths/fitRun.ts:54 (fitGreedy)",
+   "severity": "medium",
+   "scenario": "When the fit must split a strongly bending run down to its first sample interval, that interval becomes a line along the first chord. The next fit uses the centered tangent through the sample before and after the split. On a bend those directions differ, so the refit can introduce a corner inside a run meant to be smooth. The same mismatch can occur when fitOne accepts a longer prefix as a line.",
+   "size": "function",
+   "cause": "line fits ignore the tangent shared with the next piece",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Oppositely wound disjoint shapes cancel where their growth meets",
+   "where": "packages/geom/src/paths/growRegion.ts:71 (growRegion)",
+   "severity": "high",
+   "scenario": "Grow M0 0 H10 V10 H0 Z M12 0 V10 H22 V0 Z by 2 with default options. Both squares expand outward, but the contours retain opposite winding. Their overlap, including (11,5), has winding zero and drops out of the fill even though it is within 2 units of both original squares.",
+   "size": "design",
+   "cause": "independently offset exterior contours retain incompatible winding signs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A curved hole can reopen after growth passes its center",
+   "where": "packages/geom/src/paths/growRegion.ts:272 (offsetSeg)",
+   "severity": "medium",
+   "scenario": "Grow a positive outer contour with a negatively wound, cubic-approximated circular hole of radius 5 by 10. Its inward offset passes the center, so points on the hole move to the opposite side. Clamping handle scales and subdividing still traces an inverted loop with the hole's original winding, cancelling the outer fill at the center. The hole should stay filled once growth reaches its inradius.",
+   "size": "design",
+   "cause": "inward offsets continue through curvature collapse without removing the collapsed hole",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The brush cannot grab the body of a closed one-anchor loop",
+   "where": "packages/geom/src/paths/kneadPath.ts:77 (refine)",
+   "severity": "medium",
+   "scenario": "Dab with radius 10 at (0,75) on M0 0 C100 100 -100 100 0 0 Z. The curve passes through the brush center, but decoding folds the closing cubic into one anchor at (0,0), segmentEnds rejects that singleton segment, and the anchor lies outside the brush. The dab returns the original path.",
+   "fix": [
+    "packages/geom/src/paths/anchors.ts",
+    "packages/geom/src/paths/anchorEdits.ts"
+   ],
+   "size": "function",
+   "cause": "segment lookup omits drawable singleton closing curves",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Extrema insertion adds an anchor where a coordinate stalls without turning",
+   "where": "packages/geom/src/paths/extremaAnchors.ts:24 (segmentExtremaTs)",
+   "severity": "low",
+   "scenario": "Request x extrema for M0 0 C1 1 0 2 1 3. Its x derivative is 3(2t − 1)², positive on both sides of t=0.5, so x never turns. The double root is kept once and addExtremaAnchors splits the curve there anyway.",
+   "size": "function",
+   "cause": "stationary roots are accepted without checking for a sign change",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Round joins can exceed the requested growth tolerance",
+   "where": "packages/geom/src/paths/growRegion.ts:240 (arc)",
+   "severity": "medium",
+   "scenario": "Grow a square by 100 with round joins and tolerance 0.001. Each 90-degree join uses one standard cubic approximation of a circle for any tolerance. At cubic parameter 0.2, its distance from the corner is about 100.027 instead of 100, exceeding the requested tolerance.",
+   "size": "function",
+   "cause": "round arc subdivision ignores tolerance and radius",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A shallow curve can enter the brush while its chord misses",
+   "where": "packages/geom/src/paths/kneadPath.ts:112 (cubicUnder)",
+   "severity": "medium",
+   "scenario": "Dab on M-10 0 C-10 0.04 10 0.04 10 0 with radius 10 and center (0,10.01). The midpoint at (0,0.03) is inside the brush. The control polygon exceeds the chord by only 0.08, so the flatness test uses the chord alone, misses the intersection, and never adds the midpoint anchor to move.",
+   "size": "function",
+   "cause": "chord approximation is used as an exact hit test near the brush rim",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Fairing can change a handle's direction while changing its length",
+   "where": "packages/geom/src/paths/fairing.ts:97 (fairOne)",
+   "severity": "low",
+   "scenario": "At (0,0), give a smooth-classified anchor an outgoing handle at (10,0) and an incoming handle at (−10,0.005). The normalized cross product is about 0.0005, inside the smoothness threshold. Put the neighboring controls at (−20,1) and (20,4) to make fairing change the lengths. The incoming control is rebuilt on y=0, rotating the incoming tangent despite the operation's promise to keep each handle's direction.",
+   "size": "function",
+   "cause": "both handles are rebuilt from the outgoing unit vector",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Merging coincident ends can bend an existing straight segment.",
+   "where": "packages/geom/src/paths/joinAnchors.ts:99 (joinSubpathEnds)",
+   "severity": "medium",
+   "scenario": "Join an open run whose tail has an unused outgoing handle to a coincident head that leaves along a line. The head has no outgoing handle, so the stale tail handle becomes a control of the existing line. When closing a run by merging coincident ends, an unused first incoming handle similarly survives if the last incoming handle is absent.",
+   "size": "function",
+   "cause": "conditional copying treats an absent handle as a request to retain the old one",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Add Extrema marks a cusp anchor as smooth even though its handles collapse.",
+   "where": "packages/geom/src/paths/extremaAnchors.ts:54 (addExtremaAnchors)",
+   "severity": "low",
+   "scenario": "Split the cubic with endpoints both at (0,0) and controls both at (100,0). At its x extremum t=0.5 the curve reverses direction, and both split handles are exactly at the new anchor (75,0). The smoothness predicate rejects both collapsed handles and the path has a cusp there, contrary to the documented guarantee that each added anchor is smooth. Smoothing it would require changing the shape, so the guarantee needs to account for cusps.",
+   "size": "line",
+   "cause": "the smooth-anchor guarantee assumes nonzero derivative at the extremum",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Fitting a near-complete circular turn changes the requested endpoint tangents.",
+   "where": "packages/geom/src/paths/eulerSpiral.ts:65 (fitEulerSegment)",
+   "severity": "low",
+   "scenario": "Fit chord-relative end angles of −175° and +175° with zero higher terms. A constant-curvature circular arc turning 350° fits exactly and has a nonzero chord. The fitter clamps to −171° and +171° before solving, silently returning a different tangent at both ends.",
+   "size": "function",
+   "cause": "a fixed angle clamp excludes valid circular solutions",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Retracting a small nonzero handle can silently discard the edit.",
+   "where": "packages/geom/src/paths/handleEdits.ts:19 (retractHandles)",
+   "severity": "low",
+   "scenario": "Retract a cubic's control at (0, 5e-10) on an anchor at (0,0), using path coordinates at that scale. The control is deleted from the anchor model, but the absolute comparison treats it as already retracted and returns false. The editAnchorSet caller then discards the change and the encoded control remains off the anchor.",
+   "size": "function",
+   "cause": "absolute comparison threshold masks a nonzero displacement",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Growing a self-crossing contour can shrink one of its filled lobes.",
+   "where": "packages/geom/src/paths/growRegion.ts:50 (growRegion)",
+   "severity": "medium",
+   "scenario": "Grow the closed bow tie M0 0 L10 10 L0 10 L10 0 Z by 1. Under nonzero fill both lobes are filled, but their signed areas cancel, so the sole contour uses sigma +1 on every edge. The horizontal edge at y=0 is moved to y=1, into its filled lobe. Near its midpoint (5,0.25) the grown result loses points from the original fill.",
+   "size": "design",
+   "cause": "a single winding sign is applied to edges with different inside sides",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Joining a two-anchor run back onto itself leaves two coincident anchors.",
+   "where": "packages/geom/src/paths/joinAnchors.ts:84 (joinSubpathEnds)",
+   "severity": "low",
+   "scenario": "Join the first and last anchors of `M0 0 L0 0` → the function reports success and closes the run, but the result still contains two anchors at (0, 0). The join contract says coincident ends merge into a single anchor.",
+   "size": "function",
+   "cause": "coincidence merge requires three anchors",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Small miter offsets skew the straight sides of a square.",
+   "where": "packages/geom/src/paths/growRegion.ts:117 (joinPieces)",
+   "severity": "medium",
+   "scenario": "Grow `M0 0 L10 0 L10 10 L0 10 Z` by 0.05 with default options → the corner gap is about 0.071, so every join snaps before the miter calculation. The first offset edge starts at (−0.05, 0) and ends at (10, −0.05), where the requested miter should carry it from (−0.05, −0.05) to (10.05, −0.05).",
+   "size": "function",
+   "cause": "curve fitting tolerance bypasses straight-edge join construction",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Growing two exactly canceling contours creates a filled region.",
+   "where": "packages/geom/src/paths/growRegion.ts:71 (growRegion)",
+   "severity": "low",
+   "scenario": "Grow `M0 0 H10 V10 H0 Z M0 0 V10 H10 V0 Z` by 1. The source has zero winding everywhere, so neither contour borders any fill. Side detection returns null for both and the fallback offsets one square outward and the other inward, producing a filled band that includes (−0.5, 5).",
+   "fix": [
+    "packages/geom/src/paths/contourSides.ts"
+   ],
+   "size": "design",
+   "cause": "ambiguous side result conflates absent fill with degenerate contours",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Subdividing a spiral changes its arc length",
+   "where": "packages/geom/src/paths/eulerSpiral.ts:238 (subEulerSegment)",
+   "severity": "low",
+   "scenario": "Fit the circular segment with endpoint angles -2 and 2, then take its first half. The endpoints used to place the half come from the parent's 24-step integration over that interval, while the half's normalized chord comes from 48 steps over the same interval. The chord-to-arc conversion therefore gives a length different from half the original. For varying curvature, the same independent integrations can also rotate adjacent pieces away from their shared tangent.",
+   "size": "function",
+   "cause": "re-estimating the transform from independently integrated chords",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A rejected prefix can hide a longer prefix that already fits",
+   "where": "packages/geom/src/paths/fitRun.ts:55 (fitGreedy)",
+   "severity": "low",
+   "scenario": "Fit collinear points with x coordinates 0, 10, 0, 20, 0 at tolerance 0.1. The full run fails and the first midpoint prefix ends back at 0, so bisection discards every longer prefix. The next prefix instead ends at 20 and passes the fitter's own straight-line check for the entire stretch.",
+   "size": "function",
+   "cause": "assuming fit acceptance is monotone in prefix length",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Refit shortcuts discard the requested endpoint tangents",
+   "where": "packages/geom/src/paths/fitRun.ts:72 (fitOne)",
+   "severity": "medium",
+   "scenario": "Refit samples (0,0), (10,0.1), (20,0) with tolerance 0.2 and end tangents taken from the first and last sample edges. The tolerance shortcut emits the horizontal chord, so it loses both nonhorizontal endpoint directions. A two-point piece also bypasses the requested tangents, including at a split where adjacent pieces are meant to share a tangent.",
+   "size": "function",
+   "cause": "accepting lines without checking endpoint directions",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Growth leaves an internal turnaround without an outward cap",
+   "where": "packages/geom/src/paths/growRegion.ts:293 (offsetSeg)",
+   "severity": "medium",
+   "scenario": "Grow the retraced curve `M0 0 C100 0 100 0 0 0 Z` by 1 with a round join. At the turnaround at (75,0), the split pieces' offset endpoints lie at (75,-1) and (75,1). They are concatenated with no join, and emission starts the second cubic at the first piece's endpoint. The result lacks the round cap that should reach x=76, as it would if the turnaround were an explicit segment boundary.",
+   "size": "function",
+   "cause": "subdivision assumes matching normals across a stationary point",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A short nonzero end handle can turn a tangent join by 90 degrees",
+   "where": "packages/geom/src/paths/joinAnchors.ts:159 (unit)",
+   "severity": "low",
+   "scenario": "Join a cubic ending at (10,0) with incoming control (10,-0.0000005) and preceding control (6,0) to a path starting at (20,0), with tension 0.5. Its actual end tangent is vertical, but the heading lookup rejects the short handle and bridges horizontally with a five-unit handle, producing a visible tangent break. The position tolerance for merging endpoints should not erase a defined tangent.",
+   "size": "function",
+   "cause": "using the endpoint coincidence threshold for tangent normalization",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A grazing knead dab can finish refinement with no anchor under the brush",
+   "where": "packages/geom/src/paths/kneadPath.ts:78 (refine)",
+   "severity": "low",
+   "scenario": "Dab a radius-1 brush with default detail on the line from (0,0) to (100,0), centered at (50.09765625,0.999). The brush hits an interval about 0.089 units wide, centered between the dyadic anchors at 50 and 50.1953125. Refinement stops at that spacing because it is below radius/3, and no anchor receives any displacement, so the edit returns the original path.",
+   "size": "function",
+   "cause": "length cutoff independent of the span actually under the brush",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "geom.paths.part1",
+ "carried": {
+  "area": "geom.paths.part1",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1678634,
+    "minutes": 0.13768333333333332,
+    "at": "2026-11-25T21:18:50.499Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.9741027999999998,
+    "minutes": 3.6587666666666667,
+    "at": "2026-11-26T17:39:53.935Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.985687,
+    "minutes": 3.8448166666666665,
+    "at": "2026-11-26T17:43:44.843Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 2.0808258,
+    "minutes": 4.59345,
+    "at": "2026-11-26T17:48:20.612Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 2.2992912,
+    "minutes": 4.489116666666667,
+    "at": "2026-11-26T22:56:43.659Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   }
+  ]
+ },
+ "lines": 1499,
+ "firstArea": "geom.paths.part1_4"
+}
