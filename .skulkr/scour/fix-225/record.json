@@ -1,0 +1,492 @@
+{
+ "run": 225,
+ "area": "prefs_2",
+ "commit": "7ffd32c09ff4da9df31b098fc875b9e85b59f0b4",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 34,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T00:28:42.014Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7ffd32c09ff4da9df31b098fc875b9e85b59f0b4",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/storeWrites.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/prefs/src/usePrefsStore.ts",
+      "packages/prefs/src/open.ts",
+      "packages/prefs/src/migrate.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/prefs/src/order.ts",
+      "apps/draw/src/surfaces/SchemaSurfaces.tsx",
+      "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/prefs/src/scopedUnit.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "packages/prefs/src/sources/valuesSource.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "packages/prefs/src/prefBindings.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/prefBindings.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/records.ts",
+      "packages/storage/src/writeQueue.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/PanelCells/panelSource.ts",
+      "packages/prefs/src/sources/selectionSource.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": true,
+     "files": [
+      "packages/prefs/src/store.ts",
+      "packages/prefs/src/snapshot.ts",
+      "packages/prefs/src/splitCheck.ts",
+      "packages/prefs/src/storeWrites.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": true,
+     "files": [
+      "packages/prefs/src/store.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/usePrefsStore.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": true,
+     "files": [
+      "packages/prefs/src/weightAxes.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/vite.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/sources/policy.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/prefBindings.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/usePrefsStore.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/storeWrites.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/store.ts",
+      "packages/prefs/src/usePrefsStore.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/storeWrites.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/prefs-schema/src/scope.ts",
+      "packages/prefs/src/snapshot.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/pair.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/vite.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/open.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/vite.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/sources/policy.ts",
+      "packages/prefs/src/sources/prefsSource.ts",
+      "packages/prefs/src/sources/valuesSource.ts",
+      "packages/ui/src/components/Prefs/PrefsForm.tsx"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/snapshot.ts",
+      "packages/prefs-schema/src/scope.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/sources/policy.ts",
+      "packages/prefs/src/sources/valuesSource.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/sources/valuesSource.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/sources/policy.ts",
+      "packages/prefs/src/sources/valuesSource.ts",
+      "packages/prefs/src/hooks.ts",
+      "packages/ui/src/components/PrefsSource/hooks.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/vite.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/snapshot.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/prefBindings.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/storeWrites.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 238413b772 (guided)",
+     "sha": "238413b772"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 72f2b198f5 (guided)",
+     "sha": "72f2b198f5"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 475f4232fd (guided)",
+     "sha": "475f4232fd"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 28d660876d (guided)",
+     "sha": "28d660876d"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed f740217aac (guided)",
+     "sha": "f740217aac"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed ee87bc7d01 (guided)",
+     "sha": "ee87bc7d01"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed a48caebd74 (guided)",
+     "sha": "a48caebd74"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 8e17160535 (guided)",
+     "sha": "8e17160535"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 251221acbe (guided)",
+     "sha": "251221acbe"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 35b3cb3acf (guided)",
+     "sha": "35b3cb3acf"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 809da76179 (guided)",
+     "sha": "809da76179"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed de2cdaa6e5 (guided)",
+     "sha": "de2cdaa6e5"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed c2e0b438a9 (guided)",
+     "sha": "c2e0b438a9"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed fd4ce6d583 (guided)",
+     "sha": "fd4ce6d583"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 85abf5dda5 (guided)",
+     "sha": "85abf5dda5"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 80a59c777c (guided)",
+     "sha": "80a59c777c"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed a15e8e375c (guided)",
+     "sha": "a15e8e375c"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed bbc5ea1a20 (guided)",
+     "sha": "bbc5ea1a20"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 4e2af9861b (guided)",
+     "sha": "4e2af9861b"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 7a163def57 (guided)",
+     "sha": "7a163def57"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 17e0b56a32 (guided)",
+     "sha": "17e0b56a32"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 7d963c469b (guided)",
+     "sha": "7d963c469b"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 782f0535de (guided)",
+     "sha": "782f0535de"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 4c62af4f34 (guided)",
+     "sha": "4c62af4f34"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 58f6986fa9 (guided)",
+     "sha": "58f6986fa9"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed a1d4bc84ed (guided)",
+     "sha": "a1d4bc84ed"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 2ba159a703 (guided)",
+     "sha": "2ba159a703"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed f4b30cab9d (guided)",
+     "sha": "f4b30cab9d"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 08d1f3b4b5 (guided)",
+     "sha": "08d1f3b4b5"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed a1d4bc84ed (guided)",
+     "sha": "a1d4bc84ed"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed de707ae03c (guided)",
+     "sha": "de707ae03c"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 77e6e6aac0 (guided)",
+     "sha": "77e6e6aac0"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed a48caebd74 (guided)",
+     "sha": "a48caebd74"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 39bc798e65 (guided)",
+     "sha": "39bc798e65"
+    }
+   ],
+   "commits": 36,
+   "branch": "scour225-prefs_2-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 95.07913333333333,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-06T02:03:51.142Z"
+}
