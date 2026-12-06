@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { useState, type KeyboardEvent } from 'react';
+import { useId, useState, type KeyboardEvent } from 'react';
 import { Button } from '@weasel-js/ui/components/Button';
 import s from './Button.native.stories.module.css';
 
@@ -16,12 +16,13 @@ export const DisclosureTrigger: Story = {
   render: () => {
     function Section() {
       const [open, setOpen] = useState(false);
+      const details = useId();
       return (
         <div className={s.stack}>
-          <Button variant="ghost" aria-expanded={open} aria-controls="native-details" onClick={() => setOpen(!open)}>
+          <Button variant="ghost" aria-expanded={open} aria-controls={details} onClick={() => setOpen(!open)}>
             {open ? 'Hide details' : 'Show details'}
           </Button>
-          <div id="native-details" hidden={!open}>The panel the button controls.</div>
+          <div id={details} hidden={!open}>The panel the button controls.</div>
         </div>
       );
     }
@@ -39,6 +40,7 @@ export const RovingToolbar: Story = {
       const rove = (i: number) => (e: KeyboardEvent<HTMLButtonElement>) => {
         const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
         if (step === 0) return;
+        e.preventDefault();
         const next = (i + step + ALIGN.length) % ALIGN.length;
         (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
       };
@@ -59,10 +61,11 @@ export const FormSubmitter: Story = {
   render: () => {
     function Order() {
       const [sent, setSent] = useState<string>('nothing yet');
+      const order = useId();
       return (
         <div className={s.stack}>
           <form
-            id="native-order"
+            id={order}
             onSubmit={(e) => {
               e.preventDefault();
               const by = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
@@ -70,8 +73,8 @@ export const FormSubmitter: Story = {
             }}
           />
           <div className={s.row}>
-            <Button type="submit" form="native-order" name="intent" value="save">Save</Button>
-            <Button type="submit" form="native-order" name="intent" value="discard" variant="ghost">Discard</Button>
+            <Button type="submit" form={order} name="intent" value="save">Save</Button>
+            <Button type="submit" form={order} name="intent" value="discard" variant="ghost">Discard</Button>
           </div>
           <span>Submitted: {sent}</span>
         </div>
