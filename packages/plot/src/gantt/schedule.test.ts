@@ -47,4 +47,18 @@ describe('scheduleGantt', () => {
     const { spans } = scheduleGantt({ kind: 'gantt', sections: [{ tasks }] });
     expect(spans[0]![0]!.start).toBe(at('2024-01-01') + (n - 1) * 3_600_000);
   });
+
+  it('breaks a dependency cycle on a dependency, keeping each task its duration and its followers after it', () => {
+    const day = (id: string, after: string): GanttTask => ({
+      name: id, id, start: { kind: 'after', ids: [after] }, end: { kind: 'duration', amount: 1, unit: 'd' },
+    });
+    const { spans } = scheduleGantt({
+      kind: 'gantt',
+      sections: [{ tasks: [day('a', 'b'), day('b', 'a'), day('c', 'a'), { name: 'anchor', start: { kind: 'date', date: '2024-01-01' }, end: { kind: 'duration', amount: 1, unit: 'd' } }] }],
+    });
+    const [a, b, c] = spans[0]!;
+    expect(b).toEqual({ start: at('2024-01-01'), end: at('2024-01-02') });
+    expect(a).toEqual({ start: at('2024-01-02'), end: at('2024-01-03') });
+    expect(c!.start).toBe(a!.end);
+  });
 });

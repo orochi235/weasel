@@ -111,9 +111,10 @@ function monthsBetween(start: number, end: number, per: number): number {
 }
 
 /**
- * Every node's value, each node's dependencies resolved before it, in the order `depsOf` lists them, from node 0 up. A
- * dependency still being resolved, the far end of a cycle, takes `cycle`. Walked with a stack of its own, so a long
- * chain of dependencies does not overflow the call stack.
+ * Every node's value, each node's dependencies resolved before it, in the order `depsOf` lists them, from node 0 up.
+ * Node 2i + 1 depends first on node 2i. A dependency still being resolved, the far end of a cycle, takes `cycle`, and so
+ * does an odd node whose even partner is still being resolved, so a cycle never breaks the edge between the two.
+ * Walked with a stack of its own, so a long chain of dependencies does not overflow the call stack.
  */
 function resolveNodes(
   count: number, depsOf: (n: number) => readonly (number | null)[], combine: (n: number, values: readonly number[]) => number,
@@ -133,7 +134,7 @@ function resolveNodes(
       const f = frames.at(-1)!;
       if (f.got.length < f.deps.length) {
         const d = f.deps[f.got.length]!;
-        if (d === null || busy[d] === 1) f.got.push(cycle);
+        if (d === null || busy[d] === 1 || (d % 2 === 1 && busy[d - 1] === 1)) f.got.push(cycle);
         else if (values[d] !== undefined) f.got.push(values[d]!);
         else enter(d);
         continue;
@@ -202,8 +203,7 @@ export function scheduleGantt(data: GanttData, today = Date.now()): GanttSchedul
   const starts = resolved.filter((_, n) => n % 2 === 0);
   const ends = resolved.filter((_, n) => n % 2 === 1);
   const spans = data.sections.map(() => [] as GanttSpan[]);
-  // A task inside a cycle may cache its end before its own start settles.
-  flat.forEach(({ section }, i) => spans[section]!.push({ start: starts[i]!, end: Math.max(starts[i]!, ends[i]!) }));
+  flat.forEach(({ section }, i) => spans[section]!.push({ start: starts[i]!, end: ends[i]! }));
   const all = spans.flat();
   const lo = all.length > 0 ? minOf(all, (s) => s.start) : first;
   const hi = all.length > 0 ? maxOf(all, (s) => s.end) : first;
