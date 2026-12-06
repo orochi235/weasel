@@ -30,7 +30,7 @@ export interface Conflict {
  * predicate target prints as one token), so `findScopedConflicts` dedupes on the bindings.
  */
 export function findConflictsKeyed(entries: readonly Contribution<unknown>[], opts: TieOptions): Keyed[] {
-  const { rules, modes, reorderable, heldOn } = opts;
+  const { rules, modes, reorderable, heldOn, together } = opts;
   // Only actions carry a rule, so a tool's or contribution's bindings count as eligible always.
   const rows: RegistryEntry[] = [];
   const rowRules = new Map<RegistryEntry, Rule>();
@@ -72,8 +72,13 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
     }
   }
   const ruleOf = (entry: RegistryEntry): Rule => rowRules.get(entry)!;
-  const tie = (e: RegistryEntry, f: RegistryEntry): boolean =>
-    viewsTie(e.views, f.views) && phasesTie(e, f) && typesMeet(e, f) && rulesCanHoldTogether(ruleOf(e), ruleOf(f), modes);
+  const ownersLive = (e: RegistryEntry, f: RegistryEntry): boolean => {
+    const a = rowOwners.get(e)!;
+    const b = rowOwners.get(f)!;
+    return a === b || together === undefined || together(a, b);
+  };
+  const tie = (e: RegistryEntry, f: RegistryEntry): boolean => viewsTie(e.views, f.views) && phasesTie(e, f)
+    && typesMeet(e, f) && rulesCanHoldTogether(ruleOf(e), ruleOf(f), modes) && ownersLive(e, f);
   // Members are in declaration order, and a pair led by a binding that yields is ordered on purpose, unless the
   // dispatcher can walk the two owners either way round: then only a pair that both yield is.
   const swappable = (e: RegistryEntry, f: RegistryEntry): boolean => {
@@ -119,6 +124,8 @@ export interface TieOptions {
   /** Entries held on a modifier key, by the key: their bindings take it as the dispatcher reads them while held
    *  (`withHeldModifier`), and only a press with it down reaches them. */
   heldOn?: ReadonlyMap<Contribution<unknown>, HeldModifier>;
+  /** Whether two entries of the pass can be live for one input; absent, any two can. */
+  together?: (a: Contribution<unknown>, b: Contribution<unknown>) => boolean;
   /** Entries the dispatcher walks in no fixed order among themselves (held tools, newest hold first), so a
    *  binding of one that yields excuses a tie with another only when that one yields too. */
   reorderable?: ReadonlySet<Contribution<unknown>>;

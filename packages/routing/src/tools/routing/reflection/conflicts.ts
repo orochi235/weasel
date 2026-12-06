@@ -10,6 +10,7 @@ import { findConflictsKeyed, type Conflict, type Keyed } from './conflictTies';
 import { shadowOf } from './shadows';
 import { heldModifierOf } from '../../../contributions/heldModifier';
 import type { HotkeyTrigger } from '../../../contributions/types';
+import { ownsAffordance } from '../../../contributions/eligibility';
 
 export type { Conflict } from './conflictTies';
 
@@ -75,6 +76,16 @@ export interface ToolScopes {
 
 const KIT_MODES: readonly ActiveMode[] = DEFAULT_MODES.map(activeModeOf);
 
+/** Whether two ambient entries can both be live for one input. One that is live only through `claimed` takes only
+ *  input that hit its own affordances, and a hit has one owner, so two such entries meet only on an owner both claim. */
+function claimsMeet(a: Contribution<unknown>, b: Contribution<unknown>): boolean {
+  const claimOnly = (e: Contribution<unknown>) => (e.eligibility?.always ? undefined : e.eligibility?.claimed);
+  const ca = claimOnly(a);
+  const cb = claimOnly(b);
+  if (!ca || !cb) return true;
+  return [a.id, ...(ca === true ? [] : ca)].some((owner) => ownsAffordance(b.id, cb, owner));
+}
+
 /** An action's `defaultBinding`s in the shape the route registry reads, so a
  *  tool-vs-action collision buckets with the tool-vs-tool ones. */
 function actionAsEntry(action: Action): Contribution<unknown> {
@@ -96,7 +107,8 @@ function eligibleRule(action: Action): Rule | undefined {
  * never both be in the active slot. What this reports:
  *  - a single tool colliding with **itself**;
  *  - two **ambient** tools, which are all live at once and ordered only by
- *    registration;
+ *    registration, but for two live only through `claimed`, which meet only on
+ *    a hit both claim;
  *  - two **hotkey-capable** tools, which can stack in either order, so a binding
  *    of one that yields excuses the pair only when the other's yields too;
  *  - a **hotkey-tier action** over a registry tool or an ambient entry, flagged
@@ -162,7 +174,7 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
     add(findConflictsKeyed([tool], { rules, modes }));
   }
   // Ambient tools and ungated ambient actions are all live together.
-  if (ambient.length > 1) add(findConflictsKeyed(ambient, { rules, modes }));
+  if (ambient.length > 1) add(findConflictsKeyed(ambient, { rules, modes, together: claimsMeet }));
   if (gatedActions.length > 1) add(findConflictsKeyed(gatedActions, { rules, modes }));
   if (gatedHotkey.length > 1) add(findConflictsKeyed(gatedHotkey, { rules, modes }));
   // Hotkey-capable tools can stack on each other. An entry declares the

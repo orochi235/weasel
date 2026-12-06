@@ -52,3 +52,20 @@ describe('findScopedConflicts — capability-gated tools', () => {
     expect(owners(c)).toEqual(['pen,hand']);
   });
 });
+
+describe('findScopedConflicts — claimed entries', () => {
+  const layer = (id: string, claimed: unknown) => entry(id, { claimed }, [bind({ kind: 'drag' }, `${id}.drag`)]);
+
+  it('says nothing of two that claim no affordance in common, since a hit has one owner', () => {
+    expect(findScopedConflicts({ registry: [], ambient: [layer('a', true), layer('b', true)] })).toEqual([]);
+  });
+
+  it('reports two that claim one owner', () => {
+    expect(owners(findScopedConflicts({ registry: [], ambient: [layer('a', ['handles']), layer('b', ['handles'])] }))).toEqual(['a,b']);
+  });
+
+  it('reports one beside an always-on entry', () => {
+    const always = entry('c', { always: true }, [bind({ kind: 'drag' }, 'c.drag')]);
+    expect(owners(findScopedConflicts({ registry: [], ambient: [layer('a', true), always] }))).toEqual(['a,c']);
+  });
+});
