@@ -1,9 +1,12 @@
 import { createLatest, type Latest } from '@weasel-js/registry';
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
-/** A {@link Latest} for one component, dropped when it unmounts: an answer that lands after is no one's. */
+/**
+ * A {@link Latest} for one component, dropped when it unmounts: an answer that lands after is no one's. It is
+ * dropped in the commit that removes the component, before any layout effect of that commit runs.
+ */
 export function useLatestOnly(): Latest {
   const [latest] = useState(createLatest);
-  useEffect(() => latest.drop, [latest]);
+  useLayoutEffect(() => latest.drop, [latest]);
   return latest;
 }
