@@ -185,6 +185,11 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
     }
   });
 
+  it('rebuilds an end whose last chord is shorter than any length it measures', () => {
+    const path = pathFromD('M0 0 L10 0 L10 0.0000000001');
+    expect(disagreements(path, { ...BASE, cap: 'round' }, { start: 0.7 })).toEqual([]);
+  });
+
   it('draws nothing for an empty window', () => {
     expect(clipWindow(clipRibbon(ZIGZAG, BASE), ZIGZAG, { start: 0.6, end: 0.4 })).toBeNull();
   });

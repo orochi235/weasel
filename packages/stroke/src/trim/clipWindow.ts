@@ -153,13 +153,15 @@ function firstPieceAfter(pieces: readonly MeasuredPolyline[], s: number): number
 
 interface Station { x: number; y: number; w: number; o: number; ux: number; uy: number; a: number; b: number; t: number }
 
-/** Where `piece` is at length `s`, and the chord it is on: the one arriving there, or with `leaving` the one leaving. */
+/** Where `piece` is at length `s`, and the chord it is on: the one arriving there, or with `leaving` the one
+ *  leaving, past any of no length, or the last before them where none with length follows. */
 function stationAt(piece: MeasuredPolyline, s: number, leaving: boolean, width: number): Station | null {
   const L = piece.lengths!;
   const p = piece.points;
   let i = 0;
   while (i < L.length - 2 && (leaving ? L[i + 1] <= s : L[i + 1] < s)) i++;
   while (i < L.length - 2 && L[i + 1] - L[i] <= EPS) i++;
+  while (i > 0 && L[i + 1] - L[i] <= EPS) i--;
   const span = L[i + 1] - L[i];
   if (!(span > EPS)) return null;
   const f = Math.min(Math.max((s - L[i]) / span, 0), 1);
