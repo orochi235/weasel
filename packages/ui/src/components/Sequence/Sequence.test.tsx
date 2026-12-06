@@ -43,6 +43,13 @@ describe('Sequence', () => {
     expect(screen.getByText('Showing the first 4 steps.')).toBeInTheDocument();
   });
 
+  it('lets Tab reach a strip, so a keyboard can scroll cells that hold nothing focusable', () => {
+    const { rerender } = render(<Sequence aria-label="Digits" layout="strip" sweep={valuesSweep([1, 2])}>{(d) => d}</Sequence>);
+    expect(screen.getByRole('list', { name: 'Digits' })).toHaveAttribute('tabindex', '0');
+    rerender(<Sequence aria-label="Digits" sweep={valuesSweep([1, 2])}>{(d) => d}</Sequence>);
+    expect(screen.getByRole('list', { name: 'Digits' })).not.toHaveAttribute('tabindex');
+  });
+
   it('ends where `sweepUntil` says, with no cap note', () => {
     render(
       <Sequence aria-label="Squares" sweep={sweepUntil(rangeSweep({ from: 0, to: 9, step: 1 }), (n) => n * n > 10)}>

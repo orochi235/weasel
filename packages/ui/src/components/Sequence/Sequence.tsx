@@ -99,7 +99,8 @@ export function Sequence<A, B = undefined>(props: SequenceProps<A, B>): ReactEle
   const keys = stepKeysFor(rows.steps, sweep);
   return (
     <div className={[s.sequence, className].filter(Boolean).join(' ')}>
-      <ol className={s.cells} data-layout={layout} aria-label={label}>
+      {/* A strip is focusable, so a keyboard can scroll cells that hold nothing focusable. */}
+      <ol className={s.cells} data-layout={layout} aria-label={label} tabIndex={layout === 'strip' ? 0 : undefined}>
         {rows.steps.map((value, i) => (
           <li key={keys[i]} className={s.item}>
             <figure className={s.cell}>
