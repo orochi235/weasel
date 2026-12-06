@@ -36,3 +36,21 @@ describe('animator.stagger: canceling', () => {
     expect(animator.isActive()).toBe(false);
   });
 });
+
+describe('animator.stagger: pausing from an item', () => {
+  it('holds the rest of a frame\'s due items once an item pauses the stagger', () => {
+    const { animator, advance } = mountAnimator();
+    const started: number[] = [];
+    let handle: ReturnType<typeof animator.stagger> | null = null;
+    handle = animator.stagger([0, 1], () => 50, (_, i) => {
+      started.push(i);
+      if (i === 0) handle!.pause();
+      return animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} });
+    });
+    advance(64);
+    expect(started).toEqual([0]);
+    handle.resume();
+    advance(16);
+    expect(started).toEqual([0, 1]);
+  });
+});

@@ -133,9 +133,15 @@ class CompositeHandle implements AnimationHandle {
     if (this.finished || this.pending.length === 0) return;
     const due = this.pending.filter((p) => p.at <= virtualNow).sort((a, b) => a.at - b.at);
     this.pending = this.pending.filter((p) => p.at > virtualNow);
-    // Each starts as far in as it came due before this frame.
-    for (const p of due) {
+    // Each starts as far in as it came due before this frame. One an earlier item's start paused
+    // the stagger waits again, for the resume.
+    for (let k = 0; k < due.length; k++) {
       if (this.canceled) return;
+      if (this.paused_) {
+        this.pending.push(...due.slice(k));
+        break;
+      }
+      const p = due[k]!;
       this.supervisor.starting(false, p.fire, virtualNow - p.at);
     }
     this.waitFrom(virtualNow);
