@@ -1,0 +1,23 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setup } from './liveRunner.fixture';
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('live runner transport', () => {
+  it('resolves a play a pause overtook when its unlock then fails', async () => {
+    const { runner, engine } = setup();
+    let refuse = (_: unknown) => {};
+    vi.mocked(engine.unlock).mockImplementation(() => new Promise<void>((_, r) => { refuse = r; }));
+    const played = runner.play();
+    runner.pause();
+    refuse(new Error('not allowed'));
+    await expect(played).resolves.toBeUndefined();
+  });
+
+  it('rejects a play whose own unlock fails', async () => {
+    const { runner, engine } = setup();
+    const err = new Error('not allowed');
+    vi.mocked(engine.unlock).mockRejectedValue(err);
+    await expect(runner.play()).rejects.toBe(err);
+  });
+});

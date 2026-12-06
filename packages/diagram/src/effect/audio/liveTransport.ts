@@ -7,8 +7,14 @@ import { EMPTY_PLAN } from './plan';
 export async function play(core: LiveCore): Promise<void> {
   if (core.disposed) return;
   const newest = core.transport.take();
-  await core.engine.unlock();
-  if (core.disposed || !newest()) return;
+  const current = () => !core.disposed && newest();
+  try {
+    await core.engine.unlock();
+  } catch (err) {
+    if (current()) throw err;
+    return;
+  }
+  if (!current()) return;
   const { book } = core;
   const stale = book.startFailed.size > 0;
   for (const id of book.startFailed) book.broken.delete(id);
