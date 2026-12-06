@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { tessellateStroke } from './stroke';
-import { PATH_M, PATH_L, PathBuilder, type PolygonPath } from '@weasel-js/geom';
+import { PATH_M, PATH_L, PathBuilder, pathFromD, type PolygonPath } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
 
 const LINE: PolygonPath = {
@@ -118,5 +118,15 @@ describe('a trimmed stroke with a dot at its start', () => {
     const top = (mesh: { vertices: Float32Array }) => Math.max(...Array.from(mesh.vertices).filter((_, i) => i % 2 === 1));
     expect(top(tessellateStroke(LEAD, { ...round, trim: { end: 0.5 } }))).toBeCloseTo(51, 4);
     expect(top(tessellateStroke(LEAD, { ...round, trim: { start: 0.25 } }))).toBeCloseTo(1, 4);
+  });
+});
+
+describe('a trim on a path whose last chord is shorter than float noise', () => {
+  it('keeps that chord\'s corner and cap, as the untrimmed stroke does', () => {
+    const path = pathFromD('M0 0 L10 0 L10 0.0000000001');
+    const stroke: Stroke = { ...BASE, cap: 'butt', join: 'miter' };
+    const whole = spanX(tessellateStroke(path, stroke))[1];
+    expect(whole).toBeCloseTo(11, 5);
+    for (const start of [0.7, 0.0001]) expect(spanX(tessellateStroke(path, { ...stroke, trim: { start } }))[1]).toBeCloseTo(whole, 5);
   });
 });

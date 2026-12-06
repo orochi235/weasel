@@ -190,8 +190,7 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
     const stroke: Stroke = { ...BASE, cap: 'round' };
     const ends = clipWindow(clipRibbon(path, stroke), path, { start: 0.7 }, 2)?.ends;
     expect(ends && sampler(ends)(9.75, 0.25)).toBe(true);
-    // A shorter seam leaves that end to the ribbon, whose sub-EPS last chord the tessellated trim drops.
-    expect(disagreementsAt(path, stroke, { start: 0.7 }, { start: 0, end: 0 }, 9)).toEqual([]);
+    expect(disagreements(path, stroke, { start: 0.7 })).toEqual([]);
   });
 
   it('ends at a cut on a join with no join', () => {

@@ -47,6 +47,14 @@ function sampleAt(
   return { x: lerp(px, qx, f), y: lerp(py, qy, f), a, b, t, w, o, next: i };
 }
 
+/** Point `i` of `pl` as a sample, less where it falls among the points. */
+function vertexSample(
+  pl: Polyline, A: Uint32Array, B: Uint32Array, T: Float32Array, W: Float32Array | undefined, O: Float32Array | undefined,
+  i: number,
+): Omit<Sample, 'next'> {
+  return { x: pl.points[i * 2], y: pl.points[i * 2 + 1], a: A[i], b: B[i], t: T[i], w: W ? W[i] : 0, o: O ? O[i] : 0 };
+}
+
 /** Float32 rounding at a coordinate's magnitude, with headroom: what points stored as
  *  `Float32Array` and lengths summed in doubles can disagree by. */
 const ROUNDING = 4 * 2 ** -23;
@@ -94,13 +102,15 @@ export function trimPolyline(
   const cutB = total - to;
   if (cutB - cutA <= EPS) return null;
 
-  const head = sampleAt(pl, cum, A, B, T, W, O, cutA, true);
-  const tail = sampleAt(pl, cum, A, B, T, W, O, cutB, false);
+  // An end not cut keeps every point to it, a last chord too short to sample along included.
+  const head = from > 0 ? sampleAt(pl, cum, A, B, T, W, O, cutA, true) : { ...vertexSample(pl, A, B, T, W, O, 0), next: 0 };
+  const tail = to > 0 ? sampleAt(pl, cum, A, B, T, W, O, cutB, false) : { ...vertexSample(pl, A, B, T, W, O, n - 1), next: n };
   // A cut within float rounding of a kept vertex is that vertex: the sliver
   // between them has a direction made of noise, which skews a cap or a head.
   const interior = tail.next - head.next;
-  const headOnVertex = interior > 0 && nearVertex(pl, head, head.next);
-  const tailOnVertex = interior > 0 && nearVertex(pl, tail, tail.next - 1) && interior + (headOnVertex ? 0 : 1) >= 2;
+  const headOnVertex = from <= 0 || (interior > 0 && nearVertex(pl, head, head.next));
+  const tailOnVertex = to <= 0
+    || (interior > 0 && nearVertex(pl, tail, tail.next - 1) && interior + (headOnVertex ? 0 : 1) >= 2);
 
   const points: number[] = [];
   const aOut: number[] = [];

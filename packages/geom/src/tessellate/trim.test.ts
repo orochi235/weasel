@@ -86,3 +86,22 @@ describe('trimPolyline', () => {
     expect(out.widths![0]).toBeCloseTo(2.5, 5);
   });
 });
+
+describe('trimPolyline at an end it does not cut', () => {
+  const hooked = (): Polyline => ({
+    points: [0, 0, 10, 0, 10, 1e-10], closed: false,
+    anchorA: Uint32Array.of(0, 1, 2), anchorB: Uint32Array.of(0, 1, 2), anchorT: new Float32Array(3),
+  });
+
+  it('keeps a last chord too short to sample along', () => {
+    const out = trimPolyline(hooked(), 7, 0)!;
+    expect(out.points).toEqual([7, 0, 10, 0, 10, 1e-10]);
+    expect(Array.from(out.anchorA!)).toEqual([0, 1, 2]);
+  });
+
+  it('keeps a first chord too short to sample along', () => {
+    const pl = hooked();
+    pl.points = [10, 1e-10, 10, 0, 0, 0];
+    expect(trimPolyline(pl, 0, 7)!.points).toEqual([10, 1e-10, 10, 0, 3, 0]);
+  });
+});
