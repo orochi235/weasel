@@ -1,0 +1,246 @@
+{
+ "run": 293,
+ "area": "routing.interactions.dispatcher.matching",
+ "commit": "96252ee7179a35f3f07c12403f47f87c8239d68c",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 15,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T20:40:13.916Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "96252ee7179a35f3f07c12403f47f87c8239d68c",
+   "defects": [
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/inFlightGestures.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/uiOngoing.ts",
+      "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+      "packages/routing/src/interactions/dispatcher/inFlightGestures.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/inFlightGestures.ts",
+      "packages/routing/src/interactions/dispatcher/uiOngoing.ts",
+      "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/invocationCtx.ts",
+      "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/keymapRoute.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/keymapRoute.ts",
+      "packages/routing/src/interactions/dispatcher/dispatcher.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/keymapRoute.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/recognizer/samples.ts",
+      "packages/gestures/src/recognizer/pressFacts.ts",
+      "packages/gestures/src/ui/inputEvent.ts",
+      "packages/routing/src/interactions/dispatcher/keymapRoute.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/keymapRoute.ts",
+      "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/matcher.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/walk.ts",
+      "packages/routing/src/interactions/dispatcher/dispatcher.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/ingest.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/useKeyLease.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 3a878470c7 (guided)",
+     "sha": "3a878470c7"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed a725bbc0a7 (guided)",
+     "sha": "a725bbc0a7"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed a725bbc0a7 (guided)",
+     "sha": "a725bbc0a7"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed faed7446b4 (guided)",
+     "sha": "faed7446b4"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed dfb93af004 (guided)",
+     "sha": "dfb93af004"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed c926fcc84b (guided)",
+     "sha": "c926fcc84b"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 828e4a8932 (guided)",
+     "sha": "828e4a8932"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 3999f17b55 (guided)",
+     "sha": "3999f17b55"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 7545bdd0f3 (guided)",
+     "sha": "7545bdd0f3"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed c3231e3222 (guided)",
+     "sha": "c3231e3222"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed cee020287e (guided)",
+     "sha": "cee020287e"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed eb6aab2a47 (guided)",
+     "sha": "eb6aab2a47"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 3540ff5e35 (guided)",
+     "sha": "3540ff5e35"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 0bd315ef91 (guided)",
+     "sha": "0bd315ef91"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 2a9686c2d4 (guided)",
+     "sha": "2a9686c2d4"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour293-routing.interactions.dispatcher.matching-b1",
+   "verify": {
+    "ok": true,
+    "files": 43,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3894,
+     "total": 3894
+    },
+    "gui": true,
+    "tip": "2984b4743e4b2510a5b9f7fd75012ada21c60e0f"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 34.27311666666667,
+   "guided": true
+  }
+ ]
+}
