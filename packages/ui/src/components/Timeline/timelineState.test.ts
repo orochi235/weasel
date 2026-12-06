@@ -109,4 +109,18 @@ describe('useKeyAndSegment against tracks changed from outside', () => {
     rerender({ tracks: edited });
     expect(result.current.selection).toEqual({ trackPath: [0], keyIndex: 2 });
   });
+
+  it('keeps a given key selection dropped by an outside edit dropped once that edit is undone, until another is given', () => {
+    const sel = { trackPath: [0], keyIndex: 1 };
+    const { result, rerender } = renderHook(
+      ({ given, tracks }) => useKeyAndSegment(given, tracks),
+      { initialProps: { given: sel, tracks: start } },
+    );
+    rerender({ given: sel, tracks: [sampled('x', [0, 50, 100, 200]), start[1]] });
+    expect(result.current.selection).toBeNull();
+    rerender({ given: sel, tracks: start });
+    expect(result.current.selection).toBeNull();
+    rerender({ given: { trackPath: [0], keyIndex: 2 }, tracks: start });
+    expect(result.current.selection).toEqual({ trackPath: [0], keyIndex: 2 });
+  });
 });

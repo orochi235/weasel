@@ -37,7 +37,8 @@ export function useTimeWindow(given: TimeWindow | undefined, duration: number, o
  * A timeline's selected key, held unless `given`, and its selected segment, always held here. A key and a segment are
  * one selection: taking either gives up the other, and a key selection arriving through `given` drops the segment.
  * Either is dropped once its track changes by an edit the timeline did not send through `send`, which may have moved
- * its index onto another key; a key selection so dropped is reported as `null`. A key the timeline's own edit moved
+ * its index onto another key; a key selection so dropped is reported as `null`, and stays dropped, the edit undone or
+ * not, until another is given. A key the timeline's own edit moved
  * reads as it did before that edit while the consumer has yet to apply it, or declines it, and as it reads after once
  * the tracks show the edit. `inspected` is the selection as it reads in a key drag's preview, once the tracks show it:
  * the preview can re-sort the dragged key to another index.
@@ -71,8 +72,12 @@ export function useKeyAndSegment(
     const id = selectionKey(held);
     const pin = keyPin?.id === id ? keyPin : null;
     const now = pin ? readsOwn(held.trackPath, pin.reads) : trackReading(tracks, held.trackPath);
-    if (pin?.before && now !== pin.reads && trackReading(tracks, pin.before.path) === pin.before.reads) selection = pin.before.sel;
-    else if (now === null) stale = id;
+    if (pin?.dropped) stale = id;
+    else if (pin?.before && now !== pin.reads && trackReading(tracks, pin.before.path) === pin.before.reads) selection = pin.before.sel;
+    else if (now === null) {
+      stale = id;
+      setKeyPin({ id, reads: pin!.reads, dropped: true });
+    }
     else if (!pin || pin.reads !== now || pin.before) setKeyPin({ id, reads: now });
   } else if (keyPin) setKeyPin(null);
   if (segment) {
@@ -111,6 +116,8 @@ interface KeyPin {
   id: string;
   reads: string;
   before?: { sel: KeySelection | null; path: readonly number[]; reads: string };
+  /** Its track changed from outside: the selection is gone, though a selection given may still name it. */
+  dropped?: true;
 }
 
 /** Which nested rows are open, by `LaneRow.fold`. Folding one drops a key or segment selection on a row under it.
