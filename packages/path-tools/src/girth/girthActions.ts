@@ -2,7 +2,7 @@ import type { Action, ActionDeps, ImmediateParams, OngoingInvoker } from '@wease
 import { ActionDisabledReason, defineAction, resolveParams } from '@weasel-js/routing';
 import { pref, PX_UNIT } from '@weasel-js/prefs-schema';
 import { isFiniteNumber } from '@weasel-js/registry';
-import { meanScale, pathToAnchors, pxReach, type PolygonPath, type Point } from '@weasel-js/geom';
+import { meanScale, pathToAnchors, type PolygonPath, type Point } from '@weasel-js/geom';
 import type { VertexWidth } from '@weasel-js/paint';
 import { commitOps, reshapeTo, type AnyScene } from '@weasel-js/core';
 import {
@@ -72,7 +72,7 @@ const viewScaleOf = (deps: ActionDeps): Point => deps.view?.get().scale ?? { x: 
 const found = (deps: ActionDeps, env: GirthEnv, reachPx = env.reachPx(), s = viewScaleOf(deps)) => {
   const scene = deps.scene as AnyScene | undefined;
   if (!scene) return null;
-  return { scene, scale: meanScale(s), reach: pxReach(reachPx, s) };
+  return { scene, scale: meanScale(s), reach: { px: reachPx, scale: s } };
 };
 
 const focusOf = (path: PolygonPath, widths: readonly VertexWidth[], fallback: number, grab?: GirthFocus['grab']): GirthFocus => ({

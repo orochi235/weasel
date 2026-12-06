@@ -4,7 +4,7 @@
  * between two — and the per-vertex widths a drag leaves behind.
  */
 import {
-  editAnchorSetTracked, insertAnchorOnSegment, nearestSegmentT, pathToAnchors, type PolygonPath, type Point,
+  editAnchorSetTracked, insertAnchorOnSegment, nearestSegmentT, pathToAnchors, scaleDelta, type PolygonPath, type Point,
 } from '@weasel-js/geom';
 import {
   type HalfWidths, type Stroke, type VertexWidth, vertexHalfWidths, vertexWidthFromSides,
@@ -53,6 +53,22 @@ export interface GirthGrip {
   factor: number;
 }
 
+/** A reach in screen px, and the view's zoom on each axis that lands a world distance on screen. */
+export interface GirthReach {
+  px: number;
+  scale: Point;
+}
+
+/** How far a world-space delta runs on screen. */
+function screenLength(dx: number, dy: number, reach: GirthReach): number {
+  const s = scaleDelta(dx, dy, reach.scale);
+  return Math.hypot(s.x, s.y);
+}
+
+/** Whether an edge's gap, measured along its normal, lands within the reach on screen. */
+const gapWithin = (edge: StrokeEdgeHit, gap: number, reach: GirthReach): boolean =>
+  screenLength(edge.nx * gap, edge.ny * gap, reach) <= reach.px;
+
 function anchorPoints(path: PolygonPath): Point[] {
   return pathToAnchors(path).anchors.flat().map((a) => ({ x: a.x, y: a.y }));
 }
@@ -87,22 +103,22 @@ function edgeAt(
   return null;
 }
 
-/** The topmost stroke whose ink is within `reach` of `(x, y)`. */
-export function widthTargetAt(scene: AnyScene, x: number, y: number, scale: number, reach: number): GirthTarget | null {
-  return edgeAt(scene, x, y, scale, (edge) => edge.gap <= reach)?.target ?? null;
+/** The topmost stroke whose ink is within `reach` of `(x, y)` on screen. */
+export function widthTargetAt(scene: AnyScene, x: number, y: number, scale: number, reach: GirthReach): GirthTarget | null {
+  return edgeAt(scene, x, y, scale, (edge) => edge.gap <= 0 || gapWithin(edge, edge.gap, reach))?.target ?? null;
 }
 
-/** The topmost stroke edge within `reach` of `(x, y)`, and the width point a
+/** The topmost stroke edge within `reach` of `(x, y)` on screen, and the width point a
  *  press there moves: the anchor within `reach` along the path, or a new one. */
-export function widthEdgeAt(scene: AnyScene, x: number, y: number, scale: number, reach: number): GirthEdgeHit | null {
-  const found = edgeAt(scene, x, y, scale, (edge) => Math.abs(edge.gap) <= reach);
+export function widthEdgeAt(scene: AnyScene, x: number, y: number, scale: number, reach: GirthReach): GirthEdgeHit | null {
+  const found = edgeAt(scene, x, y, scale, (edge) => gapWithin(edge, Math.abs(edge.gap), reach));
   if (!found) return null;
   const { edge } = found;
   let index: number | null = null;
-  let bestD = reach;
+  let bestD = reach.px;
   const anchors = anchorPoints(found.target.path);
   anchors.forEach((p, i) => {
-    const d = Math.hypot(p.x - edge.x, p.y - edge.y);
+    const d = screenLength(p.x - edge.x, p.y - edge.y, reach);
     if (d <= bestD) { bestD = d; index = i; }
   });
   return { ...found, index, at: index === null ? { x: edge.x, y: edge.y } : anchors[index] };
@@ -138,20 +154,20 @@ export function anchorNormals(path: PolygonPath): Point[] {
 }
 
 /** The index of the set width point whose line across the stroke passes
- *  within `reach` of `(x, y)`, nearest first, or -1. */
-export function widthPointNear(target: GirthTarget, x: number, y: number, reach: number): number {
+ *  within `reach` of `(x, y)` on screen, nearest first, or -1. */
+export function widthPointNear(target: GirthTarget, x: number, y: number, reach: GirthReach): number {
   const anchors = anchorPoints(target.path);
   const normals = anchorNormals(target.path);
   const widths = widthsOf(target, anchors.length);
   let best = -1;
-  let bestD = reach;
+  let bestD = reach.px;
   anchors.forEach((a, i) => {
     if (!isWidthSet(widths[i])) return;
     const { left, right } = vertexHalfWidths(widths[i], target.fallback);
     const n = normals[i];
     // Along the normal, clamped to the line from the left edge to the right.
     const along = Math.min(right, Math.max(-left, (x - a.x) * n.x + (y - a.y) * n.y));
-    const d = Math.hypot(x - (a.x + n.x * along), y - (a.y + n.y * along));
+    const d = screenLength(x - (a.x + n.x * along), y - (a.y + n.y * along), reach);
     if (d <= bestD) { bestD = d; best = i; }
   });
   return best;
