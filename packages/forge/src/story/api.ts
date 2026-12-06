@@ -22,7 +22,7 @@ export interface ApiMember {
   signature: string;
   readonly: boolean;
   description?: string;
-  /** A method's further overloads, arrow style, where TypeDoc's output lists them. */
+  /** A method's further overloads, arrow style. */
   overloads?: string[];
   /** The type it is inherited from, where TypeDoc's output says. */
   inheritedFrom?: string;

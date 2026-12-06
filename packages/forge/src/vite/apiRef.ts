@@ -44,7 +44,7 @@ function targetOf(
   const members = checker.getPropertiesOfType(held).filter((member) => own(member) && reachable(tsm, member)).map((member) => {
     record(member);
     const entry = memberEntry(reading, member);
-    define(member, entry.signature);
+    define(member, [entry.signature, ...(entry.overloads ?? [])].join('\n'));
     return entry;
   });
   return { type: name, members };
@@ -53,16 +53,17 @@ function targetOf(
 function memberEntry(reading: ApiReading, member: ts.Symbol): ApiMember {
   const { tsm, checker, at } = reading;
   const type = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(member, at));
-  const [call] = type.getCallSignatures();
+  const [call, ...overloads] = type.getCallSignatures();
+  const written = (signature: ts.Signature) =>
+    checker.signatureToString(signature, undefined, tsm.TypeFormatFlags.WriteArrowStyleSignature | tsm.TypeFormatFlags.NoTruncation);
   const declarations = member.getDeclarations() ?? [];
   const entry: ApiMember = {
     name: member.getName(),
     kind: call ? 'method' : 'property',
-    signature: call
-      ? checker.signatureToString(call, undefined, tsm.TypeFormatFlags.WriteArrowStyleSignature | tsm.TypeFormatFlags.NoTruncation)
-      : checker.typeToString(type, undefined, tsm.TypeFormatFlags.NoTruncation),
+    signature: call ? written(call) : checker.typeToString(type, undefined, tsm.TypeFormatFlags.NoTruncation),
     readonly: declarations.some((d) => (tsm.getCombinedModifierFlags(d) & tsm.ModifierFlags.Readonly) !== 0),
   };
+  if (overloads.length > 0) entry.overloads = overloads.map(written);
   const description = docOf(reading, member);
   if (description) entry.description = description;
   return entry;

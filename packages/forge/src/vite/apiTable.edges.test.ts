@@ -121,5 +121,12 @@ describe('PropReader.api, past the common cases', () => {
     expect(api('either')?.ref).toEqual({ type: 'HTMLInputElement | HTMLTextAreaElement', members: [] });
   });
 
+  it("lists a ref method's further overloads", () => {
+    expect(api('gauge')?.ref?.members.find((m) => m.name === 'focus')).toMatchObject({
+      signature: '(id: string) => void',
+      overloads: ['(index: number) => void'],
+    });
+  });
+
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 });
