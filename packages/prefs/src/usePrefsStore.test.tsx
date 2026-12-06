@@ -247,6 +247,30 @@ describe('usePrefsStore', () => {
     await settle();
   });
 
+  it('reuses the cache, and its pending write, on a remount while the close waits for that write to land', async () => {
+    const backing = new Map<string, unknown>();
+    const inner = counted(backing).storage;
+    // A write lands a tick after it is made.
+    const storage: SyncStorageAdapter = { ...inner, set: (key, value) => new Promise((resolve) => setTimeout(() => resolve(inner.set(key, value)), 5)) };
+    const first = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    act(() => first.result.current.set('density', 100));
+    first.unmount();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(backing.has('p.density')).toBe(false);
+    const again = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    expect(again.result.current.get('density')).toBe(100);
+    await settle();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(again.result.current.closed).toBe(false);
+    expect(again.result.current.get('density')).toBe(100);
+    again.unmount();
+    await settle();
+  });
+
   it('closes a store opened by a render that never mounted', async () => {
     const { storage, seen } = counted();
     const Throws = (): never => {

@@ -65,12 +65,18 @@ function closeUnheldSoon(storage: StorageAdapter, prefix: string, schema: PrefGr
     if (!at || !byPrefix) return;
     if (at.bySchema.get(schema) === entry) at.bySchema.delete(schema);
     if (at.bySchema.size > 0) return;
-    at.open?.stop();
-    // `close` sends queued writes before its first await, and a sync adapter's
-    // write lands in that call, so a cache opened next reads them.
-    void at.open?.cache.close();
-    byPrefix.delete(prefix);
+    void closeSharedOnceFlushed(byPrefix, prefix, at);
   });
+}
+
+/** Close the prefix's cache once its writes have landed, so a cache opened next lists them; a store held again
+ *  meanwhile reuses it, pending writes and all, and it stays open. */
+async function closeSharedOnceFlushed(byPrefix: Map<string, Shared>, prefix: string, at: Shared): Promise<void> {
+  await at.open?.cache.flush();
+  if (at.bySchema.size > 0 || byPrefix.get(prefix) !== at) return;
+  at.open?.stop();
+  void at.open?.cache.close();
+  byPrefix.delete(prefix);
 }
 
 function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions): PrefsStore<S> {
