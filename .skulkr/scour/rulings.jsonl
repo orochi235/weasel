@@ -1219,3 +1219,4 @@
 {"area":"apps.draw.src.replay","commit":"c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2","id":"D14","ruling":"fixed","why":"The paint migration leaves the 'inherit' sentinel alone.","in":"dcca46a970","date":"2026-12-06T15:38:57.887Z"}
 {"area":"apps.draw.src.replay","commit":"c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2","id":"D19","ruling":"fixed","why":"deltaMode is recorded and replayed.","in":"987527a233","date":"2026-12-06T15:39:04.691Z"}
 {"area":"forge.shell.tree","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D18","ruling":"dismiss","why":"already fixed by 1f5a7646bb: guarded's holds check drops a settle for an id whose source changed or left the index","date":"2026-12-06T15:46:50.801Z"}
+{"area":"forge.shell.tree","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D17","ruling":"dismiss","why":"already fixed by 329976e3dd: reload bumps the generation of every entry it drops, index pages included","date":"2026-12-06T15:47:02.696Z"}
