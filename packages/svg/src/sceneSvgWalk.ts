@@ -38,7 +38,7 @@ import {
   type SvgKitTreeNode,
   type SvgNodesFromKitOptions,
 } from './fromKit';
-import { svgFromPainter, warnOncePerCall } from './painterLeaf';
+import { sayVertexColors, svgFromPainter, warnOncePerCall } from './painterLeaf';
 import type { SvgGroupNode, SvgNode } from './types';
 
 /** A node of an export's document. */
@@ -136,11 +136,15 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
 
   /** A derived path's parts, each painted as the derived-node painter paints it. */
   const derivedNodes = (node: SceneNode, path: Path, inherited: SvgKitInherited): SvgNode[] => {
-    const parts = derivedPartsOf(path) ?? [{ path, fill: INHERIT, stroke: INHERIT }];
+    const split = derivedPartsOf(path);
+    // The canvas colors a whole derived path's anchors by the node's vertex colors, which SVG cannot.
+    if (!split) sayVertexColors(warn, node.data as SvgKitLeafData | undefined);
+    const parts = split ?? [{ path, fill: INHERIT, stroke: INHERIT }];
     const effect = isPathEffect(node);
     const drawn = parts.flatMap((part) => {
       const at = effect ? placed(node, part.path) : { path: part.path, pose: boundsOfPath(part.path) };
       const paint = resolvePartPaint(part, node.data as SvgKitLeafData, inherited as InheritedPaint);
+      sayVertexColors(warn, { stroke: paint.stroke });
       return svgLeafFromKit({ path: at.path, ...paint }, at.pose) ?? [];
     });
     const frame = derivedFrameOf(node);
