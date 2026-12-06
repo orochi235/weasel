@@ -1,0 +1,443 @@
+{
+ "area": "ui.components.Keycaps_1",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui/src/components/Keycaps/KeyBank.stories.tsx",
+  "packages/ui/src/components/Keycaps/KeyBank.tsx",
+  "packages/ui/src/components/Keycaps/KeyDiagram.module.css",
+  "packages/ui/src/components/Keycaps/KeyDiagram.stories.tsx",
+  "packages/ui/src/components/Keycaps/KeyDiagram.tsx",
+  "packages/ui/src/components/Keycaps/KeySequence.stories.tsx",
+  "packages/ui/src/components/Keycaps/KeyboardLayout.stories.tsx",
+  "packages/ui/src/components/Keycaps/Keycap.stories.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0089108,
+   "minutes": 0.1341,
+   "at": "2026-12-06T03:04:14.305Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.20474759999999997,
+   "minutes": 1.8817333333333335,
+   "at": "2026-12-06T03:06:08.970Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.217722,
+   "minutes": 1.5930000000000002,
+   "at": "2026-12-06T03:07:44.995Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.1814004,
+   "minutes": 1.1761833333333334,
+   "at": "2026-12-06T03:08:56.042Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.1865572,
+   "minutes": 1.2668333333333333,
+   "at": "2026-12-06T03:10:12.616Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A dark tint can make the held key’s legend unreadable.",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.module.css:77,87 (tinted held face); packages/ui/src/components/Keycaps/KeyDiagram.tsx:18 (tint source)",
+   "severity": "medium",
+   "scenario": "When the user holds a key with a dark tint, the dark legend ink blends into the tinted background.",
+   "cause": "Tinted held faces always use dark legend ink.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeyDiagram.module.css",
+    "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "The Ungrouped story ignores its linger control.",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.stories.tsx:82 (Ungrouped)",
+   "severity": "low",
+   "scenario": "Set the shared linger slider to two seconds in Ungrouped → the diagram stays visible before any keypress and after release, while the same setting makes the other stories hide it.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeyDiagram.stories.tsx"
+   ],
+   "size": "line",
+   "cause": "linger argument dropped by the story renderer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An invisible diagram can receive keyboard focus.",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.module.css:15 (linger visibility)",
+   "severity": "medium",
+   "scenario": "Supply an icon containing a focusable link or button and enable linger → before any key is held or after the fade ends, Tab can land on the invisible control. The diagram also remains available to assistive technology while hidden.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeyDiagram.module.css",
+    "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+   ],
+   "size": "function",
+   "cause": "opacity alone controls visibility",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Repeated codes in a row can leave a stale keycap after an update.",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.tsx:101 (KeyDiagram slot)",
+   "severity": "medium",
+   "scenario": "Render a row for A, A, B using two KeyA entries with distinct labels, then replace it with a row for B → both KeyA slots have the same React key. When React maps the old children after the first mismatch, the second KeyA overwrites the first in the map, so the first can escape deletion. The row should contain only B.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+   ],
+   "size": "function",
+   "cause": "React identity uses code alone",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Changing linger restarts the countdown from the edit.",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.tsx:152 (useLinger)",
+   "severity": "low",
+   "scenario": "Release a key with linger set to five seconds, wait three seconds, and change linger to two seconds → the diagram stays up for another two seconds even though the new duration measured from release has already elapsed.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+   ],
+   "size": "function",
+   "cause": "timer restarts on prop changes without retaining release time",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An empty nested bank inherits its parent bank's shrink.",
+   "where": "packages/ui/src/components/Keycaps/KeyBank.tsx:39 (KeyBank)",
+   "severity": "low",
+   "scenario": "Put a bank with a fixed key that shrinks to 0.6 around a nested bank containing only a naturally sized `Tab` key → the inner stage has no shared measurements and writes no scale, so its Tab inherits 0.6. The inner bank has no key that requires shrinking.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycaps.module.css",
+    "packages/ui/src/components/FitLabel/fitScale.ts"
+   ],
+   "size": "function",
+   "cause": "bank wrapper leaves the inherited scale unset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The FromShortcut story only partly applies its platform and legend controls.",
+   "where": "packages/ui/src/components/Keycaps/KeySequence.stories.tsx:119 (FromShortcut)",
+   "severity": "low",
+   "scenario": "Select macOS and text in FromShortcut → the optional Shift legend changes to Shift, but the primary modifier remains Ctrl. The displayed shortcut should either follow the controls as a whole or have the platform fixed and the corresponding control disabled.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeySequence.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "modifier choices are preformatted for Windows before the shared renderer applies the controls to recognized glyphs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The KeySequence platform control describes the wrong Windows modifier.",
+   "where": "packages/ui/src/components/Keycaps/KeySequence.stories.tsx:59 (meta)",
+   "severity": "low",
+   "scenario": "Open the default Cmd+K example and select Windows → the chip reads Ctrl, although the control help says the ⌘ input becomes Win. The shortcut's logical modifier is correctly rendered as Ctrl on Windows and the control help should say so.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeySequence.stories.tsx",
+    "packages/ui/src/components/Keycaps/Keycap.stories.tsx"
+   ],
+   "size": "line",
+   "cause": "control help conflates the platform shortcut modifier with physical Meta",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The CustomSeparator story passes a single chord as a two-step example.",
+   "where": "packages/ui/src/components/Keycaps/KeySequence.stories.tsx:133 (CustomSeparator)",
+   "severity": "low",
+   "scenario": "Follow the story as an example of two successive keystrokes → its props contain Cmd and K as the two members of one Cmd+K chord, so the custom separator misleadingly renders it as Cmd then K.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeySequence.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "story treats the separator as a boundary between chords",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A null icon reserves caption space without rendering a caption.",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.tsx:86 (KeyDiagram caption detection)",
+   "severity": "low",
+   "scenario": "Provide `marks={{ KeyA: { icon: null } }}` for an otherwise uncaptioned layout, as when a conditional icon is absent → every row gains a caption gutter even though the slot renders no caption. Omitting the icon property keeps the rows compact.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+   ],
+   "size": "line",
+   "cause": "caption detection treats null as content while slot rendering falls back to the absent caption",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Punctuation legends ignore overrides keyed by the event key.",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.tsx:111 (KeyDiagram)",
+   "severity": "medium",
+   "scenario": "Render a layout with `BracketLeft` and pass `labels={{ '[': 'Ü' }}` to show a German key legend. The diagram prints '[' because the code helper returns the US punctuation directly. The documented event-key override should apply, as it does for letters.",
+   "fix": [
+    "packages/gestures/src/ui/keyLegendFromCode.ts"
+   ],
+   "size": "line",
+   "cause": "physical punctuation table bypasses event-key override lookup",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A conditional caption icon can suppress the fallback text.",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.tsx:98 (KeyDiagram)",
+   "severity": "low",
+   "scenario": "Pass `{ caption: 'turn', icon: showIcons && <TurnIcon /> }` for a key, then turn icons off. React renders false as nothing, but it wins the nullish fallback and leaves the caption blank. If there is no caption at all, the same false icon still triggers caption spacing across the board.",
+   "size": "function",
+   "cause": "caption presence checks treat non-rendering boolean nodes as content",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A diagram configured for selected keys becomes visible when an unrelated key is pressed.",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.tsx:82 (KeyDiagram)",
+   "severity": "medium",
+   "scenario": "Open the Marked camera-controls story and press B or Space. The hidden diagram appears and lingers even though none of its displayed controls light up. The selected-key overlay should wake when one of its own keys is held and start timing out when the last displayed key is released.",
+   "size": "line",
+   "cause": "visibility uses the entire held set",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A caption can be horizontally off-center relative to its square keycap.",
+   "where": "packages/ui/src/components/Keycaps/KeyDiagram.module.css:38 (slot rule)",
+   "severity": "low",
+   "scenario": "Render an ungrouped KeyA with the caption “Move selection left”. The caption participates in the slot's intrinsic width and is centered across the widened slot, while the square key has an explicit width and stays at the slot's start edge. The caption should be centered under its key.",
+   "size": "line",
+   "cause": "stretching cannot center an explicitly sized flex child",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.Keycaps",
+ "carried": {
+  "area": "ui.components.Keycaps",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2194196,
+    "minutes": 0.22091666666666668,
+    "at": "2026-11-27T00:26:11.558Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 926
+}

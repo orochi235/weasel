@@ -1,0 +1,216 @@
+{
+ "run": 235,
+ "area": "ui.components.Keycaps_1",
+ "commit": "98f3ea37c2063b1462dacc0a69bb576a91837c16",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T03:32:48.506Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "98f3ea37c2063b1462dacc0a69bb576a91837c16",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/KeyDiagram.module.css",
+      "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/KeyDiagram.module.css"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Keycaps/KeyDiagram.module.css",
+      "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/KeyDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/KeySequence.stories.tsx",
+      "packages/ui/src/components/Keycaps/Keycap.stories.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/KeySequence.stories.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/KeySequence.stories.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/Keycaps.module.css",
+      "packages/ui/src/components/FitLabel/fitScale.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Keycaps/KeyDiagram.stories.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/keyLegendFromCode.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 1697c8400b (guided)",
+     "sha": "1697c8400b"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 8c2b7b91f4 (guided)",
+     "sha": "8c2b7b91f4"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 689c2efa54 (guided)",
+     "sha": "689c2efa54"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 8ed981463b (guided)",
+     "sha": "8ed981463b"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed aa4228e009 (guided)",
+     "sha": "aa4228e009"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed aa4228e009 (guided)",
+     "sha": "aa4228e009"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 8702529f72 (guided)",
+     "sha": "8702529f72"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 18d0300d35 (guided)",
+     "sha": "18d0300d35"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 02d083c703 (guided)",
+     "sha": "02d083c703"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 32d8c63a49 (guided)",
+     "sha": "32d8c63a49"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 9d62550ec4 (guided)",
+     "sha": "9d62550ec4"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 9b43e90149 (guided)",
+     "sha": "9b43e90149"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed d42df3112e (guided)",
+     "sha": "d42df3112e"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed c003396bb0 (guided)",
+     "sha": "c003396bb0"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour235-ui.components.Keycaps_1-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 12.910933333333332,
+   "guided": true
+  }
+ ]
+}
