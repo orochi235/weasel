@@ -4,7 +4,8 @@ import {
   DIAGRAM_THEME_KEY, DIAGRAM_TYPE_DOC_KEY, diagramScene, edgeLabelIdOf, withDiagramRegistry,
   type DiagramData, type DiagramEdge, type DiagramLabel, type DiagramTypeDoc,
 } from '@weasel-js/diagram';
-import type { DiagramDocument, GraphPage, ImportResult } from './document';
+import type { DiagramDocument, GraphPage, ImportResult, PageEmbed } from './document';
+import { embedGroupIdOf } from './embeds';
 import { documentFromScene } from './fromScene';
 import { DIAGRAM_JSON } from './jsonFormat';
 import { documentSpecs } from './toScene';
@@ -81,5 +82,44 @@ describe('a diagram type its notation cannot tell, through Diagram JSON', () => 
     expect(typeOf(doc)).toBeUndefined();
     const back = documentFromScene(drawnScene(documentSpecs(throughJson(doc), { measure: MEASURE }))).pages as GraphPage[];
     expect(back.map((p) => [p.id, p.type, p.notation])).toEqual([['n', 'network', undefined], ['c', undefined, 'class']]);
+  });
+});
+
+describe('a plot and a sequence nested on a graph page, through Diagram JSON', () => {
+  const pie: PageEmbed = {
+    kind: 'plot', id: 'pie', container: 'k', box: { x: 200, y: 100, width: 200, height: 150 },
+    data: { kind: 'pie', slices: [{ label: 'A', value: 1 }] },
+  };
+  const seq: PageEmbed = {
+    kind: 'sequence', id: 'seq', box: { x: 650, y: 100, width: 10, height: 10 },
+    data: { participants: [{ id: 'p' }, { id: 'q' }], steps: [] },
+  };
+  const DOC: DiagramDocument = {
+    pages: [{
+      kind: 'graph', id: 'g', width: 1000, height: 700, embeds: [pie, seq],
+      data: {
+        nodes: [{ id: 'a', lines: ['A'], at: { x: 40, y: 40 } }], edges: [],
+        containers: [{ id: 'k', role: 'container', label: 'Box', members: ['a'], box: { x: 20, y: 20, width: 600, height: 400 } }],
+      },
+    }],
+  };
+  const reopened = (doc: DiagramDocument) => drawnScene(documentSpecs(throughJson(doc), { measure: MEASURE }));
+
+  it('draws the plot in its container and the sequence in a group of its own', () => {
+    const scene = reopened(DOC);
+    expect(scene.get('pie' as NodeId)!.parent).toBe('k');
+    expect(scene.get('seq' as NodeId)!.parent).toBe(embedGroupIdOf('seq'));
+    expect(worldPoses(scene, 'document')('pie' as NodeId)).toMatchObject(pie.box);
+  });
+
+  it('keeps both on their graph page, where they were', () => {
+    const warnings: string[] = [];
+    const back = documentFromScene(reopened(DOC), { warn: (m) => warnings.push(m) });
+    expect(warnings).toEqual([]);
+    const page = back.pages[0] as GraphPage;
+    expect(page.kind).toBe('graph');
+    expect(page.data.nodes.map((n) => n.id)).toEqual(['a']);
+    expect(page.embeds).toEqual([pie, { ...seq, box: { ...seq.box, width: expect.any(Number), height: expect.any(Number) } }]);
+    expect(documentFromScene(reopened(back))).toEqual(back);
   });
 });

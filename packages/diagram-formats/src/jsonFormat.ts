@@ -1,13 +1,14 @@
 /** The native format: a {@link DiagramDocument} written out as JSON, which carries everything the model holds. */
 import { layoutPages } from '@weasel-js/core';
 import { diagramThemeErrors, type DataEdge } from '@weasel-js/diagram';
-import { plotDataProblem, sequenceDataProblem } from './jsonPageData';
+import { embedProblem, plotDataProblem, sequenceDataProblem } from './jsonPageData';
 import { itemIdsOf, shiftEdge } from './shiftData';
 import type { DiagramDocument, DiagramFormat, DocumentPage, ExportResult, ImportResult, PageKind } from './document';
 
 const FORMAT = 'weasel-diagram';
 /** 2 renamed a graph page's `groups` to `clusters` and its grid's `groupColumns` to `clusterColumns`. 3 measures a
- *  cross-page edge's waypoints, route, and label point from the page holding its `from` end, not from the world. */
+ *  cross-page edge's waypoints, route, and label point from the page holding its `from` end, not from the world, and
+ *  lets a graph page hold `embeds`. */
 const VERSION = 3;
 const KINDS: readonly PageKind[] = ['graph', 'sequence', 'plot'];
 
@@ -66,6 +67,12 @@ function pageProblem(page: Record<string, unknown>, kind: PageKind, version: num
       if (!Array.isArray(lanes) || !lanes.every(hasId)) return `${label}whose ${JSON.stringify(c.id)} has lanes that are not a list of items with string ids`;
       const lane = (lanes as Record<string, unknown>[]).find((l) => !isIdList(l.members, false));
       if (lane !== undefined) return `${label}whose ${JSON.stringify(lane.id)} has no list of member ids`;
+    }
+    const embeds = page.embeds;
+    if (embeds !== undefined && !Array.isArray(embeds)) return `${label}whose embeds is not a list`;
+    for (const e of (embeds ?? []) as unknown[]) {
+      const problem = embedProblem(e, label);
+      if (problem !== null) return problem;
     }
   }
   return null;
@@ -131,7 +138,7 @@ function repeatedId(pages: readonly Record<string, unknown>[], version: number, 
     const containers = Array.isArray(d.containers) ? d.containers : [];
     return [
       ...ids(d.nodes), ...ids(d.edges), ...ids(containers), ...ids(d[version < 2 ? 'groups' : 'clusters']),
-      ...containers.flatMap((c) => (isRecord(c) ? ids(c.lanes) : [])),
+      ...containers.flatMap((c) => (isRecord(c) ? ids(c.lanes) : [])), ...ids(page.embeds),
     ];
   });
   return firstRepeat(pages.map((p) => p.id)) ?? firstRepeat([...items, ...ids(crossPageEdges)]);

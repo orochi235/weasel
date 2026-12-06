@@ -117,6 +117,7 @@ export function graphOut(
   if ((doc.crossPageEdges ?? []).some((e) => onPage(e.from) || onPage(e.to))) {
     warnings.add(`${format} holds one page; connectors to other pages were dropped.`);
   }
+  if ((page.embeds ?? []).length > 0) warnings.add(`${format} holds no charts or sequences among shapes; those on the page were left out.`);
   for (const n of page.data.nodes) {
     if (n.outline !== undefined && typeof n.outline !== 'string') warnings.add(`${format} has no drawn outlines; those shapes were written as rectangles.`);
     if (n.marks !== undefined && n.marks.length > 0) warnings.add(`${format} has no marks; the marks drawn over shapes were dropped.`);

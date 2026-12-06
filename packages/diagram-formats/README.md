@@ -25,7 +25,8 @@ from the page's top-left corner, and may name its `notation` (`'class'`,
 page holds a `SequenceData` (see `@weasel-js/diagram`), which carries no places:
 it is laid out whenever it is drawn, and its `name` is the diagram's title. A
 `'plot'` page holds one chart, a `PlotData` from `@weasel-js/plot`, which fills
-the page. Ids share one namespace across the document. Every format lists the
+the page. A graph page may also hold `embeds`: plots and sequences drawn among its
+shapes, each with its `box` from the page's corner and the `container` or lane it sits in, if any. Ids share one namespace across the document. Every format lists the
 page `kinds` it holds; a writer of the whole document leaves out a page of
 another kind with a warning, a one-page writer throws on one, and `formatFits` says whether a format can write a whole document.
 `scenePageKinds(scene)` says which kinds a scene would export as from its
@@ -62,7 +63,10 @@ layout's. An edge's end labels read back as `endLabels`, and a `field` row as
 a field while its text still starts with its label. `theme` is what colors are
 compared against when the scene names none. A page holding a plot root (one
 `plotSpecs` made) is a plot page of the spec the root holds, edits included;
-anything else on that page is left out. A graph page takes the `notation`, `layout`, and
+anything else on that page is left out. A plot or sequence root below the top of a graph page, in a group or a
+container, is one of its `embeds`; `documentSpecs` draws one back in the container it names, else in a group of its
+own (`<id>/group`), so the page stays a graph page. One below the top of a plot or sequence page is left out, with a
+`warn`. A graph page takes the `notation`, `layout`, and
 `direction` its page node keeps under `meta['diagram:graph']`
 (`GRAPH_PAGE_META_KEY`, read with `graphPageSettingsOf`), where `documentSpecs`
 writes them.

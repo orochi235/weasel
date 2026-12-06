@@ -5,6 +5,7 @@
  * once for a chart and for a data-backed host alike.
  */
 import type { DataEdge, DiagramData, DiagramTheme, LayoutDirection, LayoutOptions, SequenceData } from '@weasel-js/diagram';
+import type { Rect } from '@weasel-js/geom';
 import type { PlotData } from '@weasel-js/plot';
 
 /** What every page has: its sheet size. Ids share one namespace across the whole document. */
@@ -29,7 +30,20 @@ export interface GraphPage extends PageBase {
   /** The diagram type the page was drawn as, by id (`'network'`), where its `notation` cannot tell it: set only when
    *  the type that claims the notation is another. Unset, the type the notation names. */
   type?: string;
+  /** The plots and sequences drawn among its shapes, rather than filling a page of their own. */
+  embeds?: readonly PageEmbed[];
 }
+
+/** What every embed has: its id, its box from the page's corner, and the container or lane it sits in, by id. A
+ *  sequence's box is the size its layout gave it, which it takes again when drawn. */
+export interface EmbedBase {
+  id: string;
+  box: Rect;
+  container?: string;
+}
+
+/** A plot or sequence drawn on a graph page; `kind` says what its `data` is. */
+export type PageEmbed = (EmbedBase & { kind: 'plot'; data: PlotData }) | (EmbedBase & { kind: 'sequence'; data: SequenceData });
 
 /** A layout by its name in `@weasel-js/diagram`'s `LAYOUTS`, and the options a file can carry for it. */
 export interface PageLayout {

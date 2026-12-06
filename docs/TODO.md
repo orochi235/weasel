@@ -1142,9 +1142,6 @@ these entries are what is left of them.
   fields, has nowhere in the scene that holds it, and `readShape` (`diagram-formats/src/sceneReaders.ts`) cannot read
   it back; expanding the shape after a round trip shows the theme's text color. Needs the trait to carry the own text
   color (as `folded` carries hidden rows). Closes when `documentFromScene` returns `colors.text` for such a shape.
-- **(P2) [agent] A graph page can't hold a plot or sequence nested in a group or container** (ruled 2026-11-28 a
-  format change of its own). Export leaves one out and says so through `documentFromScene`'s `warn`. Closes when a
-  Diagram JSON graph page round-trips a nested plot and a nested sequence, in a test beside `toScene.ts`.
 - **(P3) [maintainer] Check `@weasel-js/rig`'s and `@weasel-js/diagram-formats`' trusted-publisher
   registration.** Both are on the registry at 1.11.1 under `latest` and `pre` (`npm view`,
   2026-10-21); whether each is registered as a trusted publisher (`docs/releasing.md`, "Setting up a

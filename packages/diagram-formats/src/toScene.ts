@@ -9,6 +9,7 @@ import {
 } from '@weasel-js/diagram';
 import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, DocumentPage, GraphPage } from './document';
+import { embedSpecs } from './embeds';
 import { graphPageMeta } from './graphPageMeta';
 import { laidOutPage, needsLayout } from './pageLayout';
 import { plotPageSpecs } from './plotPages';
@@ -70,6 +71,8 @@ function graphSpecs(pages: readonly { page: GraphPage; at: PlacedPage }[], cross
  * to hold the result). A sequence page is drawn from its data, one root holding it, and
  * grows to hold its layout. A plot page is one plot root filling its page, its
  * marks under it (`plotSpecs`), drawn in the theme's colors. A graph page's
+ * `embeds`, each a plot or sequence root at its box, go in the container or lane each names, else in a group of
+ * its own, so that the page stays a graph page. A graph page's
  * notation, layout, and direction go on its page's `meta`, under
  * `meta['diagram:graph']`, where `documentFromScene` reads them back, and so does its `type`. When
  * every graph page is of one diagram type, its own `type` or the one its notation names, the scene opens as
@@ -108,8 +111,10 @@ function placedSpecs<TLayer extends string>(
 ): DiagramSpec<TLayer>[] {
   const layer = (layerIn ?? 'main') as TLayer;
   const graphs = pages.flatMap(({ page, at }) => (page.kind === 'graph' ? [{ page, at }] : []));
+  const drawn = graphSpecs(graphs, crossPageEdges, draw);
   const specs = [
-    ...graphSpecs(graphs, crossPageEdges, draw),
+    ...drawn,
+    ...embedSpecs(graphs, drawn, draw),
     ...pages.flatMap(({ page, at }) => (page.kind === 'sequence' ? sequencePageSpecs(page, at, draw) : [])),
   ].map((s) => ({ ...s, layer })) as DiagramSpec<TLayer>[];
   // A plot root's scene data is the plot package's, which a diagram scene carries as it carries any node's.

@@ -1,4 +1,5 @@
-/** What keeps a sequence or plot page's data from being drawn, checked as deep as the Diagram JSON reader checks a graph's. */
+/** What keeps a sequence or plot page's data, or a graph page's embed, from being drawn, checked as deep as the Diagram
+ *  JSON reader checks a graph's. */
 import type { PlotData, PlotKind } from '@weasel-js/plot';
 import { getOwn } from '@weasel-js/registry';
 
@@ -60,4 +61,19 @@ export function plotDataProblem(d: Record<string, unknown>, label: string): stri
     if (!Array.isArray(list) || !list.every(isRecord)) return `${label}whose ${kind} data has no ${key} list`;
   }
   return null;
+}
+
+const BOX_KEYS = ['x', 'y', 'width', 'height'] as const;
+
+/** What keeps graph page embed `e` from being drawn, as the end of a sentence after the page's `label`, or `null` for
+ *  none: a string id, a kind, a finite box, a container named by a string when named, and data of its kind. */
+export function embedProblem(e: unknown, label: string): string | null {
+  if (!isRecord(e) || typeof e.id !== 'string') return `${label}with an embed that has no string id`;
+  const name = `${label}with embed ${JSON.stringify(e.id)} `;
+  if (e.kind !== 'plot' && e.kind !== 'sequence') return `${name}that is neither a plot nor a sequence`;
+  const box = e.box;
+  if (!isRecord(box) || !BOX_KEYS.every((k) => typeof box[k] === 'number' && Number.isFinite(box[k]))) return `${name}that has no finite box`;
+  if (e.container !== undefined && typeof e.container !== 'string') return `${name}whose container is not a string id`;
+  if (!isRecord(e.data)) return `${name}with no data object`;
+  return e.kind === 'plot' ? plotDataProblem(e.data, name) : sequenceDataProblem(e.data, name);
 }

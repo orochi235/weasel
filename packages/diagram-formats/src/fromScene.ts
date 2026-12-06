@@ -7,7 +7,8 @@ import {
   DIAGRAM_THEME_KEY, DIAGRAM_THEMES, FLOWCHART_NOTATION, diagramLabelOf, diagramNotationOf, diagramTypeOf, diagramTypeOfNotation, endLabelIdOf, diagramThemeFrom, sequenceRootOf, type DataContainer,
   type DataEdge, type DataCluster, type DataNode, type DiagramTheme, type SequenceData,
 } from '@weasel-js/diagram';
-import type { DiagramDocument, DocumentPage, GraphPage, PlotPage } from './document';
+import type { DiagramDocument, DocumentPage, GraphPage, PageEmbed, PlotPage } from './document';
+import { embedOf } from './embeds';
 import { plotRootOf } from '@weasel-js/plot';
 import { getOwn } from '@weasel-js/registry';
 import { graphPageSettingsOf } from './graphPageMeta';
@@ -30,7 +31,7 @@ type AnyScene = ReadScene & {
 };
 
 interface PageBucket {
-  nodes: DataNode[]; edges: DataEdge[]; clusters: DataCluster[]; containers: DataContainer[];
+  nodes: DataNode[]; edges: DataEdge[]; clusters: DataCluster[]; containers: DataContainer[]; embeds: PageEmbed[];
   /** The sequence `pageRootsOf` names for the page, which makes it a sequence page. */
   sequence?: SequenceData;
 }
@@ -61,7 +62,9 @@ function contentPage(scene: AnyScene): PlacedPage {
  * where the scene's theme would not give them: the author's own, and any a
  * theme never set. A page holding a sequence's root is a sequence page holding
  * its data; the parts drawn from it, and anything else on that page, are not read.
- * A plot or sequence that is not its page's root is left out, with a `warn`.
+ * A plot or sequence below the top of a graph page, in a group or container, is one of its `embeds`, its box from
+ * the page's corner and the container or lane holding it named; one on a plot or sequence page is left out, with a
+ * `warn`.
  * A graph page takes the notation, layout, and direction its scene page keeps; with no notation there, the one the
  * scene's diagram type writes (`diagramNotationOf`). Where that notation does not name the page's diagram type (a
  * network's, a BPMN diagram's, an org chart's), the page records the type as `type`: the one its scene page keeps,
@@ -75,7 +78,7 @@ export function documentFromScene<TData, TLayer extends string>(
   const theme = diagramThemeFrom(themeValue, opts.theme);
   const placed = placedPagesOf(scene);
   const pages = placed.length > 0 ? placed : [contentPage(s)];
-  const buckets = new Map(pages.map((p) => [p.id, { nodes: [], edges: [], clusters: [], containers: [] } as PageBucket]));
+  const buckets = new Map(pages.map((p) => [p.id, { nodes: [], edges: [], clusters: [], containers: [], embeds: [] } as PageBucket]));
   const byId = new Map(pages.map((p) => [p.id, p]));
   const onPage = (id: string): string | null => pageIdOf(scene as never, id as NodeId);
   const pageCache = new Map<string, PlacedPage>();
@@ -92,13 +95,18 @@ export function documentFromScene<TData, TLayer extends string>(
   }
 
   const topLevel = new Set<string>(contentRoots(scene));
-  const warnLeftOut = (node: ReadNode, kind: 'plot' | 'sequence') => {
+  /** A plot or sequence that is not its page's root: an embed of a graph page, else left out with a warning. */
+  const embedOrWarn = (node: ReadNode, kind: 'plot' | 'sequence') => {
     const page = pageOf(node);
-    if (roots.get(page.id)?.id === node.id) return;
-    const where = `on page "${page.name ?? page.id}"`;
-    opts.warn?.(topLevel.has(node.id)
-      ? `The ${kind} "${node.id}" ${where} was left out: its page exports another plot or sequence.`
-      : `The ${kind} "${node.id}" inside a group or container ${where} was left out: only one at a page's top level exports.`);
+    const root = roots.get(page.id);
+    if (root?.id === node.id) return;
+    if (root === undefined) {
+      const parent = node.parent === null ? undefined : s.get(node.parent as never);
+      buckets.get(page.id)!.embeds.push(embedOf(node, parent, page)!);
+      return;
+    }
+    const where = topLevel.has(node.id) ? `on page "${page.name ?? page.id}"` : `inside a group or container on page "${page.name ?? page.id}"`;
+    opts.warn?.(`The ${kind} "${node.id}" ${where} was left out: its page exports another plot or sequence.`);
   };
 
   const labels = new Map<string, ReadNode>();
@@ -107,8 +115,8 @@ export function documentFromScene<TData, TLayer extends string>(
   const itemPage = new Map<string, PlacedPage>();
   for (const node of s.renderOrderNodes()) {
     const kind = kindOf(node);
-    if (plotRootOf(node) !== null) warnLeftOut(node, 'plot');
-    else if (sequenceRootOf(node) !== null) warnLeftOut(node, 'sequence');
+    if (plotRootOf(node) !== null) embedOrWarn(node, 'plot');
+    else if (sequenceRootOf(node) !== null) embedOrWarn(node, 'sequence');
     if (kind === null) {
       const deps = node.dependsOn;
       if (diagramLabelOf(node) === null || !Array.isArray(deps) || deps.length !== 1) continue;
@@ -135,7 +143,7 @@ export function documentFromScene<TData, TLayer extends string>(
   }
 
   const crossPageEdges: DataEdge[] = [];
-  const holdsGraph = (page: PlacedPage) => !plots.has(page.id) && buckets.get(page.id)!.sequence === undefined;
+  const holdsGraph = (page: PlacedPage) => !roots.has(page.id);
   for (const node of edges) {
     const [from, to] = Array.isArray(node.dependsOn) ? node.dependsOn : [];
     const fromPage = itemPage.get(from ?? '');
@@ -154,7 +162,7 @@ export function documentFromScene<TData, TLayer extends string>(
     pages: pages.map((p): DocumentPage => {
       const plot = plots.get(p.id);
       if (plot !== undefined) return plot;
-      const { nodes, edges: pageEdges, clusters, containers, sequence } = buckets.get(p.id)!;
+      const { nodes, edges: pageEdges, clusters, containers, embeds, sequence } = buckets.get(p.id)!;
       const base = { id: p.id, ...(p.name !== undefined ? { name: p.name } : {}), width: p.width, height: p.height };
       if (sequence !== undefined) return { kind: 'sequence', ...base, data: sequence };
       const { notation: own, type: ownType, ...settings } = graphPageSettingsOf(p);
@@ -167,6 +175,7 @@ export function documentFromScene<TData, TLayer extends string>(
         ...(notation !== FLOWCHART_NOTATION ? { notation } : {}),
         ...(type !== undefined && type !== diagramTypeOfNotation(notation)?.id ? { type } : {}),
         data: { nodes, edges: pageEdges, ...(clusters.length > 0 ? { clusters } : {}), ...(containers.length > 0 ? { containers } : {}) },
+        ...(embeds.length > 0 ? { embeds } : {}),
       } satisfies GraphPage;
     }),
     ...(crossPageEdges.length > 0 ? { crossPageEdges } : {}),
