@@ -20,7 +20,7 @@ export function useContextMenu(
 
 /** Whether a `contextmenu` came from Shift+F10 or the ContextMenu key: Chromium fires it as a pointer event of no
  *  pointer type, Firefox marks its input source as the keyboard (6). */
-function fromKeyboard(e: Event): boolean {
+export function fromKeyboard(e: Event): boolean {
   const n = e as Event & { pointerType?: string; mozInputSource?: number };
   return n.pointerType === '' || n.mozInputSource === 6;
 }

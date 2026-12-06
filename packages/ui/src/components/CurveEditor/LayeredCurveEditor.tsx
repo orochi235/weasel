@@ -17,6 +17,7 @@ import {
   type TickSettings,
 } from '../Plot2D';
 import { dlog } from '../../dlog';
+import { fromKeyboard } from '../Menu/useContextMenu';
 import s from './CurveEditor.module.css';
 import { dispatchContextMenu, dispatchKey, dispatchPress, type LayerEdit, type LayerPoint } from './layerDispatch';
 import { LayerHostContext, settleLayer, useLayerRegistry, type LayerHost } from './layerHost';
@@ -63,6 +64,19 @@ export interface LayeredCurveEditorProps extends HoldProps {
   'aria-label'?: string;
   className?: string;
   style?: CSSProperties;
+}
+
+/**
+ * Where a context menu points: the pointer's place, or, for one raised from the keyboard, whose point the browser
+ * puts at a corner of the focused element or at zero, the middle of the mark focused in the plot. Null for a keyboard
+ * menu on the plot itself, which points at no mark.
+ */
+function menuPoint(e: ReactMouseEvent<SVGSVGElement>, pointer: LayerPoint, plot: Plot2DHandle | null): LayerPoint | null {
+  if (!fromKeyboard(e.nativeEvent)) return pointer;
+  if (!plot || !(e.target instanceof Element) || e.target === e.currentTarget) return null;
+  const r = e.target.getBoundingClientRect();
+  const at = plot.clientToPlot({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
+  return { plot: at, model: plot.plotToModel(at) };
 }
 
 /**
@@ -161,8 +175,10 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   ) => {
     // A long press opens a menu after its pointerdown has started a drag; the menu wins, as from where the drag began.
     if (busy()) flushSync(cancel);
+    const at = menuPoint(e, coords, plotRef.current);
+    if (!at) return;
     const before = snapshot();
-    const edit = dispatchContextMenu(layers(), coords, e.nativeEvent, makeCtx(readModifiers(e)));
+    const edit = dispatchContextMenu(layers(), at, e.nativeEvent, makeCtx(readModifiers(e)));
     if (edit) settleEdit(before, edit);
   }, [busy, cancel, makeCtx, snapshot, settleEdit, layers]);
 
