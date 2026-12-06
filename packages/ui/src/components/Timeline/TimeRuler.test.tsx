@@ -26,6 +26,11 @@ const ruler = (): HTMLElement => screen.getByTestId('timeline-ruler');
 const tickLabels = (): (string | null)[] => [...ruler().querySelectorAll('[data-tick-at]')].map((el) => el.textContent);
 
 describe('TimeRuler', () => {
+  it('draws the playhead at its start in an empty window, where a lane draws a key at that time', () => {
+    render(<TimeRuler {...props} window={{ from: 0, to: 0 }} bounds={{ from: 0, to: 0 }} playhead={0} />);
+    expect(screen.getByTestId('timeline-playhead').style.left).toBe('0%');
+  });
+
   it('seeks through the window on screen when it changes mid-scrub', () => {
     const onSeek = vi.fn();
     const { rerender } = render(<TimeRuler {...props} onSeek={onSeek} />);

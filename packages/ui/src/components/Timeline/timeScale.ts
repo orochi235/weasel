@@ -10,9 +10,11 @@ export type TimeWindow = Span;
  *  the keys it sits between stop being separable at any sane track width. */
 export const MIN_SPAN_MS = 1;
 
-/** The window laid across a track `widthPx` wide: ms to px along it, and back. */
+/** The window laid across a track `widthPx` wide: ms to px along it, and back. An empty window puts every time at the
+ *  track's start, as {@link spanFraction} places the lanes' keys. */
 export function windowScale(window: TimeWindow, widthPx: number): LinearScale {
-  return linearScale({ domain: [window.from, window.to], range: [0, widthPx] });
+  const scale = linearScale({ domain: [window.from, window.to], range: [0, widthPx] });
+  return window.to - window.from === 0 ? { ...scale, position: () => 0 } : scale;
 }
 
 /** Where `ms` sits in the window, as a fraction, and a duration as a fraction of it. */

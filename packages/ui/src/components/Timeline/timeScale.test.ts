@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { markTimeText, spanShare, spanPercent, spanFraction, toPercent, windowScale } from './timeScale';
 
 describe('windowScale', () => {
+  it('puts every time at the track\'s start in an empty window, as spanFraction does', () => {
+    const s = windowScale({ from: 0, to: 0 }, 500);
+    expect(s.position(0)).toBe(spanFraction({ from: 0, to: 0 }, 0) * 500);
+  });
+
   it('maps the window ends to the track ends', () => {
     const s = windowScale({ from: 0, to: 1000 }, 500);
     expect(s.position(0)).toBe(0);
