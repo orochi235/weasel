@@ -127,3 +127,42 @@ describe('watchElementMove and a retired observer', () => {
     stop();
   });
 });
+
+describe('watchElementMove on a box with no area', () => {
+  /** An element measured as `size` square, with observers that never report: a transform resizes no layout box. */
+  function scaled() {
+    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+    const element = document.createElement('div');
+    let size = 0;
+    element.getBoundingClientRect = () => ({ left: 10, top: 10, width: size, height: size, right: 10 + size, bottom: 10 + size, x: 10, y: 10 }) as DOMRect;
+    return { element, grow: () => { size = 20; } };
+  }
+
+  it('arms once a transform gives it an area, when its transition ends', () => {
+    const { element, grow } = scaled();
+    const onMove = vi.fn();
+    const stop = watchElementMove(element, onMove);
+    grow();
+    element.dispatchEvent(new Event('transitionend'));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it('arms once a transform gives it an area with no event to say so, on its next look', () => {
+    vi.useFakeTimers();
+    try {
+      const { element, grow } = scaled();
+      const onMove = vi.fn();
+      const stop = watchElementMove(element, onMove);
+      vi.advanceTimersByTime(1000);
+      expect(onMove).not.toHaveBeenCalled();
+      grow();
+      vi.advanceTimersByTime(1000);
+      expect(onMove).toHaveBeenCalledTimes(1);
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

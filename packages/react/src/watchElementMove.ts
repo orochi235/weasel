@@ -92,13 +92,32 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
     unwatchSize = undefined;
   };
 
-  /** A box with no area cannot be framed, so wait for it to have one. */
+  /**
+   * A box with no area cannot be framed, so wait for it to have one. A transform (an opening `scale(0)`) gives it
+   * one without resizing its layout box, so a transition or animation ending, and a look every second, check too.
+   */
   const awaitSize = (): void => {
-    unwatchSize = watchResize(element, () => {
+    const check = (): void => {
       const box = element.getBoundingClientRect();
-      if (box.width === 0 || box.height === 0) return;
+      if (box.width === 0 || box.height === 0) {
+        retry = setTimeout(check, 1000);
+        return;
+      }
       if (report()) frame(1);
-    });
+    };
+    const onEnd = (): void => {
+      clearTimeout(retry);
+      check();
+    };
+    const unwatchResize = watchResize(element, onEnd);
+    element.addEventListener('transitionend', onEnd);
+    element.addEventListener('animationend', onEnd);
+    retry = setTimeout(check, 1000);
+    unwatchSize = () => {
+      unwatchResize();
+      element.removeEventListener('transitionend', onEnd);
+      element.removeEventListener('animationend', onEnd);
+    };
   };
 
   /**
