@@ -43,7 +43,9 @@ describe("SelectionPanel marks on a union's fields", () => {
 
   const selectedFor = (held: readonly unknown[]): Array<string | null> => {
     const scene = createScene<unknown, 'default', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
-    held.forEach((g, i) => scene.add({ id: asNodeId(`n${i}`), kind: 'mark', layer: 'default', pose: {}, data: { gradient: g } }));
+    held.forEach((g, i) => {
+      scene.add({ id: asNodeId(`n${i}`), kind: 'mark', layer: 'default', pose: {}, data: { gradient: g } });
+    });
     const { container } = render(
       <SelectionPanel scene={scene} selection={{ current: held.map((_, i) => asNodeId(`n${i}`)) }} properties={properties} routing={routing}
         marked={['data.gradient.angle']} />,
