@@ -35,7 +35,10 @@ function viewportOf(el: Element): Viewport | undefined {
     if (tag === 'symbol') continue;
     if (!hasSvgAbove(e)) return orUndefined(outerViewportOf(e));
     let outer: Viewport | undefined | null = null;
-    const around = (): Viewport | undefined => (outer === null ? (outer = viewportOf(e)) : outer);
+    const around = (): Viewport | undefined => {
+      if (outer === null) outer = viewportOf(e);
+      return outer;
+    };
     return orUndefined({ width: viewportSide(e, 'width', around), height: viewportSide(e, 'height', around) });
   }
   return undefined;
