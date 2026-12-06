@@ -124,7 +124,8 @@ export class ToastQueue {
       this,
       new UNSTABLE_ToastQueue<ToastContent>({
         maxVisibleToasts: 5,
-        wrapUpdate: viewTransitionWrapUpdate,
+        // With no region drawing the queue there is nothing to animate, and a transition would skip any other one.
+        wrapUpdate: (fn) => ((REGIONS.get(this)?.length ?? 0) > 0 ? viewTransitionWrapUpdate(fn) : fn()),
       }),
     );
   }
