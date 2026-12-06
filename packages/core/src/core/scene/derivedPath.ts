@@ -35,10 +35,12 @@ interface PathMemo<TPose> extends DepRecord<TPose> {
   path: Path | null;
 }
 
-/** Ids whose path is on the stack. `dependsOn` is unvalidated, so a cycle
- *  resolves to `null` at whichever node closes it rather than overflowing
- *  the stack. */
-const resolving = new Set<NodeId>();
+/** Ids whose path is on the stack, by the scene they are in: two scenes may
+ *  each hold a node of one id. `dependsOn` is unvalidated, so a cycle resolves
+ *  to `null` at whichever node closes it rather than overflowing the stack. */
+const resolving = new WeakMap<object, Set<NodeId>>();
+/** The scope of a caller that names none. */
+const UNSCOPED = {};
 
 /** Bumped each time the guard above fires, so a value computed from a
  *  fallback is not cached — it is an artifact of which node was asked first. */
@@ -53,23 +55,28 @@ let cycleHits = 0;
  * `childrenOf` answers a node whose `dependsOn` is `'children'`.
  *
  * `memoSlot` separates a `depOf` that answers different poses than the scene's
- * own — the memo key cannot see which lookup filled it.
+ * own — the memo key cannot see which lookup filled it. `scope` is the scene
+ * or lookup `node` is read from, so a derivation reading a node of the same id
+ * from another scene is not taken for a cycle.
  */
 export function resolveDerivedPath<TPose>(
   node: PathDerivingNode<TPose>,
   depOf: (id: NodeId) => DerivedDep<TPose> | undefined,
   childrenOf: (id: NodeId) => readonly NodeId[],
   memoSlot: string | NodeMemoScope = SLOT,
+  scope: object = UNSCOPED,
 ): Path | null {
   const derivePath = node.derivePath;
   if (derivePath === undefined) return null;
   const ids = dependencyIdsOf(node, childrenOf);
   if (ids.length === 0) return null;
-  if (resolving.has(node.id)) {
+  let onStack = resolving.get(scope);
+  if (onStack === undefined) resolving.set(scope, (onStack = new Set()));
+  if (onStack.has(node.id)) {
     cycleHits++;
     return null;
   }
-  resolving.add(node.id);
+  onStack.add(node.id);
   const hitsBefore = cycleHits;
   try {
     let computed = false;
@@ -85,7 +92,7 @@ export function resolveDerivedPath<TPose>(
     if (cycleHits !== hitsBefore) dropPoseKeyedMemoSlots(node);
     return record.path;
   } finally {
-    resolving.delete(node.id);
+    onStack.delete(node.id);
   }
 }
 

@@ -178,7 +178,7 @@ class SlotDep<TPose> implements DerivedDep<TPose> {
     const shown = this.ctx.shown(this.node);
     if (shown !== undefined) return pathAsPainted(shown, this.ctx.local(this.node), this.pose);
     return resolveDerivedPath(
-      this.node as never, this.ctx.lookup, this.ctx.childrenOf, this.ctx.slot,
+      this.node as never, this.ctx.lookup, this.ctx.childrenOf, this.ctx.slot, this.ctx.source,
     );
   }
 
@@ -218,7 +218,7 @@ export function sceneDerivedPathOf<TData, TLayer extends string, TPose>(
   const slot = memoSlotFor(toPose, composesFrames(scene.composition));
   const childrenOf = (id: NodeId): readonly NodeId[] => scene.childrenOf(id);
   const derived = (node: Node<TData, TLayer, TPose>): Path | null =>
-    resolveDerivedPath(node, depOf, childrenOf, slot);
+    resolveDerivedPath(node, depOf, childrenOf, slot, scene);
   const overridePathAt = sceneOverridePathAt(scene, toPose);
   return (node, pose) => overridePathAt(node, pose) ?? derived(node);
 }

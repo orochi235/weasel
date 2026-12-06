@@ -68,10 +68,11 @@ interface PoseMemo<TPose> extends DepRecord<TPose> {
   value: TPose | null;
 }
 
-/** Ids whose derivation is on the stack. A dependency graph is meant to be
+/** Ids whose derivation is on the stack, by the source they are read from:
+ *  two scenes may each hold a node of one id. A dependency graph is meant to be
  *  acyclic and `dependsOn` is unvalidated, so a cycle resolves to the authored
  *  pose at whichever node closes it rather than overflowing the stack. */
-const resolving = new Set<NodeId>();
+const resolving = new WeakMap<object, Set<NodeId>>();
 
 /** Bumped each time the guard above fires. A derivation that closed a cycle
  *  answered from a fallback rather than from its dependencies, so its value is
@@ -109,11 +110,13 @@ function derivedPoseIn<TPose>(
   if (derive === undefined) return null;
   const ids = dependencyIdsOf(node, source.childrenOf);
   if (ids.length === 0) return null;
-  if (resolving.has(node.id)) {
+  let onStack = resolving.get(source);
+  if (onStack === undefined) resolving.set(source, (onStack = new Set()));
+  if (onStack.has(node.id)) {
     cycleHits++;
     return null;
   }
-  resolving.add(node.id);
+  onStack.add(node.id);
   const hitsBefore = cycleHits;
   try {
     const depOf = depsAsRead(source, node, reading);
@@ -133,7 +136,7 @@ function derivedPoseIn<TPose>(
     if (cycleHits !== hitsBefore) dropPoseKeyedMemoSlots(node);
     return record.value;
   } finally {
-    resolving.delete(node.id);
+    onStack.delete(node.id);
   }
 }
 
@@ -286,6 +289,7 @@ class SceneDep<TPose> implements DerivedDep<TPose> {
       depsAsRead(source, this.posed, reading),
       (depId) => source.childrenOf(depId),
       PATH_SLOT[reading],
+      source,
     );
   }
 

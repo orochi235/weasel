@@ -283,3 +283,22 @@ describe('derived pose — a scene whose poses are not rects', () => {
     expect(mixed).toBeNull();
   });
 });
+
+describe('derived pose — reading another scene', () => {
+  it('resolves a node of the same id in another scene rather than taking it for a cycle', () => {
+    const make = () => createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
+    const other = make();
+    other.add({ kind: 'mark', id: asNodeId('a'), layer: 'main', pose: box(7, 0), data: {} });
+    other.add({
+      kind: 'mark', id: asNodeId('r'), layer: 'main', pose: box(0, 0), data: {},
+      dependsOn: [asNodeId('a')], derivePose: (_n: unknown, [a]: readonly ({ pose: RectPose } | undefined)[]) => a!.pose,
+    });
+    const scene = make();
+    scene.add({ kind: 'mark', id: asNodeId('a'), layer: 'main', pose: box(1, 0), data: {} });
+    scene.add({
+      kind: 'mark', id: asNodeId('r'), layer: 'main', pose: box(0, 0), data: {},
+      dependsOn: [asNodeId('a')], derivePose: () => poseOf(other, asNodeId('r')),
+    });
+    expect(poseOf(scene, asNodeId('r'))).toEqual(box(7, 0));
+  });
+});

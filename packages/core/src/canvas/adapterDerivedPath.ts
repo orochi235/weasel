@@ -48,7 +48,7 @@ export function adapterDerivedPathOf<TPose>(
   const pathOf = (id: string): Path | null => {
     const node = adapter.getNode(id) as PathDerivingNode<TPose> | undefined | null;
     if (!node || node.dependsOn === undefined || node.derivePath === undefined) return null;
-    return resolveDerivedPath(node, depOf, childrenOf, slot);
+    return resolveDerivedPath(node, depOf, childrenOf, slot, adapter);
   };
   return pathOf;
 }
