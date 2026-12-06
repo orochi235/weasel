@@ -193,7 +193,7 @@ describe('SMIL as a clip', () => {
     const { tracks, warnings } = read(
       '<rect id="r" width="1" height="1"/>'
       + '<animate id="e" href="#r" attributeName="x" from="0" to="1" dur="1s" begin="click"/>'
-      + '<animate href="#r" attributeName="x" from="0" to="1em" dur="1s"/>'
+      + '<animate href="#r" attributeName="x" from="0" to="wide" dur="1s"/>'
       + '<animateMotion href="#r" path="M0 0L1 1" dur="1s"/>',
     );
     expect(tracks).toHaveLength(0);

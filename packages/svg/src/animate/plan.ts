@@ -142,7 +142,7 @@ export function planClip(
   for (const track of sampled) {
     const target = track.target;
     if (target === undefined || track.keys.length === 0) continue;
-    if (/\.transform\.[^.]+$/.test(target)) {
+    if (/\.transform\.[^.]+(\.\d+)?$/.test(target)) {
       warn(`${target} moves a transform, which this writer does not write yet; it is skipped`);
       continue;
     }

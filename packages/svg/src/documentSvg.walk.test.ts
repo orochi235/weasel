@@ -1,7 +1,7 @@
 /** What `exportDocumentSvg` walks, and where it writes each node: layers, a selection's roots, and poses. */
 import { describe, expect, it } from 'vitest';
 import {
-  addOnPages, boundsOfPath, createPageRun, createScene, IDENTITY_POSE_COMPOSITION, rectPath,
+  addOnPages, boundsOfPath, pathFromD, createPageRun, createScene, IDENTITY_POSE_COMPOSITION, rectPath,
   type AddNodeSpec, type DerivePathFn, type DerivePoseFn, type NodeId, type PoseComposition, type RectPose,
 } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
@@ -63,6 +63,15 @@ describe('exportDocumentSvg on a selection', () => {
 
   it('fits the view to the union of its roots', async () => {
     expect(viewBoxOf(await saved(scene(), { roots: ['a', 'b'] }))).toEqual({ x: 0, y: 0, width: 30, height: 10 });
+  });
+
+  it('fits the view to the span a trimmed stroke draws', async () => {
+    const trimmed = box('t', 0, 0, {
+      data: { path: pathFromD('M0 0 L100 0'), stroke: { paint: { kind: 'solid', color: '#000000' }, width: 2, cap: 'butt', trim: { start: 0.5 } } },
+    }, 100, 0);
+    const view = viewBoxOf(await saved(pagedScene(PAGES, [trimmed]), { roots: ['t'] }));
+    expect(view.x).toBeCloseTo(50);
+    expect(view.width).toBeCloseTo(50);
   });
 
   it('writes a selected group with its id, holding its members and nothing else', async () => {

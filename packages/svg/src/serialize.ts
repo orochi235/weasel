@@ -13,7 +13,7 @@ import type {
   SvgGroupNode, SvgInherits,
   SvgNode, SvgImageNode, SvgPathNode, SvgTextNode,
 } from './types';
-import { pathAsSvgDraws, withoutEndMarkers } from './openSubpathFill';
+import { paintOnWhole, pathAsSvgDraws, withoutEndMarkers } from './openSubpathFill';
 import { formatMatrix, trimNumber } from './transform';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import { PaintServerRegistry } from './paintServers';
@@ -59,7 +59,8 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
   const nodes = withTrimsDrawn(withDashesResolved(text.nodes));
   registerPaintServers(nodes, registry);
 
-  const bounds = opts.viewBox ?? svgBoundsOf(given);
+  // Measured on what is written: a trim cuts a stroke short, and outlined text is its glyphs.
+  const bounds = opts.viewBox ?? svgBoundsOf(nodes, opts.textLayout);
   const vb = `${trimNumber(bounds.x)} ${trimNumber(bounds.y)} ${trimNumber(bounds.width)} ${trimNumber(bounds.height)}`;
   const namespaces = opts.namespaces ?? {};
   if (holdsNonXmlChar(stringsIn([given, opts.title, opts.documentMeta]))) {
@@ -93,7 +94,7 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
     ? `<title>${escapeText(opts.title)}</title>`
     : '';
 
-  const styleXml = opts.decorate?.style ? `<style>${opts.decorate.style.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</style>` : '';
+  const styleXml = opts.decorate?.style ? `<style>${opts.decorate.style.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/]]>/g, ']]&gt;')}</style>` : '';
 
   const xml = `<svg ${rootAttrs.join(' ')}>${titleXml}${styleXml}${fontFacesXml(text.faces)}${defsXml}${docMetaXml}${bodyXml}</svg>`;
   return opts.pretty ? prettyXml(xml) : xml;
@@ -163,17 +164,22 @@ function nodeXml(
   const leaf = node.kind === 'path' || node.kind === 'text' ? fitLeafXml(kind, leafInherits(node, drawn), painted) : kind;
   const { id } = node;
   const named = id === undefined ? leaf : leaf.replace(/^<[\w:]+/, (open) => `${open} id="${escapeAttr(id)}"`);
-  let xml = named;
-  if (id !== undefined && decorate) {
-    const attrs = decorate.attrsOf?.(id);
-    const children = decorate.childrenOf?.(id);
-    if ((attrs || children) && writesSiblings(named)) {
-      warn(`the decoration of node "${id}" reaches only its first element; the node is written as more than one`);
-    }
-    xml = withDecoration(named, attrs, children);
+  // Hidden before it is decorated, so a decoration's `display` replaces the hidden one rather than doubling it.
+  const shown = node.hidden ? hiddenXml(named) : named;
+  if (id === undefined || !decorate) return shown;
+  const { id: renamed, ...attrs } = decorate.attrsOf?.(id) ?? {};
+  if (renamed !== undefined && renamed !== id) {
+    warn(`the decoration of node "${id}" sets its id to "${renamed}"; the id stays, as what refers to the node names it`);
   }
-  if (!node.hidden) return xml;
-  // An outlined stroke's outline, or a cut shaft's mid markers, follow its path, and hide with it.
+  const children = decorate.childrenOf?.(id);
+  if ((Object.keys(attrs).length > 0 || children) && writesSiblings(shown)) {
+    warn(`the decoration of node "${id}" reaches only its first element; the node is written as more than one`);
+  }
+  return withDecoration(shown, attrs, children);
+}
+
+/** `xml` hidden: its first element, and an outlined stroke's outline or a cut shaft's mid markers, which follow its path. */
+function hiddenXml(xml: string): string {
   return xml.replace(/^<[\w:]+/, (open) => `${open} display="none"`)
     .replace(/<path (?=[^>]*:role="stroke-(?:outline|marks)")/, '<path display="none" ');
 }
@@ -329,7 +335,9 @@ function pathXml(
   const xml = metaEls
     ? `<path ${attrs.join(' ')}${metaAttrs}>${metaEls}</path>`
     : `<path ${attrs.join(' ')}${metaAttrs}/>`;
-  const after = outlined ? strokeOutlineXml(node.path, node.stroke!, strokePaintAsFillAttrs(node.stroke!, registry), transform)
+  // The outline's box is wider than the path's, which a box-relative paint is placed on.
+  const onPath = () => ({ ...node.stroke!, paint: paintOnWhole(node.stroke!.paint, node.path) });
+  const after = outlined ? strokeOutlineXml(node.path, node.stroke!, strokePaintAsFillAttrs(onPath(), registry), transform)
     : midApart ? strokeMarksXml(node.seat!.authored, strokeAttrsFor(withoutEndMarkers(node.stroke!), registry, () => {}), transform)
     : '';
   if (!after) return xml;

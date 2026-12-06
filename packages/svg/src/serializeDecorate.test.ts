@@ -35,6 +35,12 @@ describe('serializeSvg decorate', () => {
     expect(out).toContain('<title>T</title><style>a>b{x:1}c&lt;d&amp;e</style>');
   });
 
+  it('escapes a CDATA terminator in the style, so the document parses', () => {
+    const out = serializeSvg([path()], { decorate: { style: '[data-x="]]>"]{fill:red}' } });
+    expect(new DOMParser().parseFromString(out, 'image/svg+xml').querySelector('parsererror')).toBeNull();
+    expect(out).toContain('<style>[data-x="]]&gt;"]{fill:red}</style>');
+  });
+
   it('replaces an attribute the element already has, rather than writing it twice', () => {
     const out = serializeSvg([path({ id: 'a' })], { decorate: { attrsOf: () => ({ 'stroke-width': '5' }) } });
     expect(out.match(/stroke-width=/g)).toHaveLength(1);
@@ -76,5 +82,35 @@ describe('serializeSvg decorate', () => {
     const warnings: string[] = [];
     serializeSvg([path({ id: 'a' })], { decorate: { attrsOf: () => ({ 'data-d': '1' }) }, onWarn: (m) => warnings.push(m) });
     expect(warnings.filter((m) => m.includes('decoration'))).toEqual([]);
+  });
+});
+
+describe('serializeSvg decorate on a hidden node', () => {
+  it('writes one display, the decoration\'s, so the document parses', () => {
+    const out = serializeSvg([path({ id: 'a', hidden: true })], { decorate: { attrsOf: () => ({ display: 'none' }) } });
+    expect(out.match(/display=/g)).toHaveLength(1);
+    expect(new DOMParser().parseFromString(out, 'image/svg+xml').querySelector('parsererror')).toBeNull();
+  });
+
+  it('still hides a hidden node a decoration gives other attributes', () => {
+    const out = serializeSvg([path({ id: 'a', hidden: true })], { decorate: { attrsOf: () => ({ 'data-d': '1' }) } });
+    expect(out).toMatch(/<path [^>]*display="none"[^>]*data-d="1"/);
+  });
+});
+
+describe('serializeSvg decorate and the node id', () => {
+  it('keeps the node\'s id, warning, when a decoration names another', () => {
+    const warnings: string[] = [];
+    const out = serializeSvg([path({ id: 'shape' })], { decorate: { attrsOf: () => ({ id: 'other', 'data-d': '1' }) }, onWarn: (m) => warnings.push(m) });
+    expect(out).toMatch(/<path id="shape" [^>]*data-d="1"/);
+    expect(out).not.toContain('other');
+    expect(warnings.filter((m) => m.includes('"shape"') && m.includes('"other"'))).toHaveLength(1);
+  });
+
+  it('says nothing when a decoration restates the id', () => {
+    const warnings: string[] = [];
+    const out = serializeSvg([path({ id: 'shape' })], { decorate: { attrsOf: () => ({ id: 'shape' }) }, onWarn: (m) => warnings.push(m) });
+    expect(out.match(/id="shape"/g)).toHaveLength(1);
+    expect(warnings).toEqual([]);
   });
 });

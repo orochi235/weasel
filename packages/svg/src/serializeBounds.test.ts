@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder } from '@weasel-js/geom';
 import { svgBoundsOf } from './serializeBounds';
-import type { SvgPathNode, SvgStroke } from './types';
+import { serializeSvg } from './serialize';
+import type { SvgPathNode, SvgStroke, SvgTextNode } from './types';
 
 const INK = { kind: 'solid', color: '#000000' } as const;
 const RECT = new PathBuilder().moveTo(0, 0).lineTo(10, 0).lineTo(10, 10).lineTo(0, 10).close().build();
@@ -43,5 +44,41 @@ describe('svgBoundsOf boxes the ink', () => {
     expect(b.x).toBeCloseTo(-2);
     expect(b.y).toBeCloseTo(-2);
     expect(b.width).toBeCloseTo(14);
+  });
+});
+
+const viewBoxOf = (svg: string): number[] => /viewBox="([^"]+)"/.exec(svg)![1].split(' ').map(Number);
+
+describe('serializeSvg frames what it writes', () => {
+  it('frames a trimmed stroke as the span it draws', () => {
+    const long = new PathBuilder().moveTo(0, 0).lineTo(1000, 0).build();
+    const trimmed = pathNode(long, { paint: INK, width: 2, cap: 'butt', trim: { start: 0.99 } });
+    const short = pathNode(new PathBuilder().moveTo(990, 0).lineTo(1000, 0).build(), { paint: INK, width: 2, cap: 'butt' });
+    const [x, y, w, h] = viewBoxOf(serializeSvg([trimmed]));
+    const [ex, ey, ew, eh] = viewBoxOf(serializeSvg([short]));
+    expect(x).toBeCloseTo(ex);
+    expect(y).toBeCloseTo(ey);
+    expect(w).toBeCloseTo(ew);
+    expect(h).toBeCloseTo(eh);
+  });
+});
+
+describe('svgBoundsOf boxes live text', () => {
+  const text = (extra: Partial<SvgTextNode> = {}): SvgTextNode => ({ kind: 'text', x: 0, y: 0, width: 50, height: 20, text: 'Hi', ...extra });
+
+  it('grows the box by the reach of a round-joined outline', () => {
+    expect(svgBoundsOf([text({ stroke: { paint: INK, width: 6, join: 'round' } })]))
+      .toEqual({ x: -3, y: -3, width: 56, height: 26 });
+  });
+
+  it('grows it to the miter limit of a mitered outline, and not for an unpainted one', () => {
+    expect(svgBoundsOf([text({ stroke: { paint: INK, width: 2, miterLimit: 3 } })]))
+      .toEqual({ x: -3, y: -3, width: 56, height: 26 });
+    expect(svgBoundsOf([text({ stroke: { width: 6 } })])).toEqual({ x: 0, y: 0, width: 50, height: 20 });
+  });
+
+  it('takes the widest stroke among its runs', () => {
+    const runs = [{ text: 'H' }, { text: 'i', stroke: { paint: INK, width: 4, join: 'bevel' as const } }];
+    expect(svgBoundsOf([text({ runs })])).toEqual({ x: -2, y: -2, width: 54, height: 24 });
   });
 });

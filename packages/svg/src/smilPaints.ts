@@ -55,11 +55,20 @@ function strokeNumberLens(key: string, field: 'width' | 'dashOffset', scale: num
   };
 }
 
-function dashLens(scale: number): DataLens<Data, number[]> {
+/** The stroke's dash, as long as `length` at least: a solid stroke's none as zeros, as its track writes it, and
+ *  written back with no dash where every entry is 0. */
+function dashLens(scale: number, length: number): DataLens<Data, number[]> {
   return {
     key: 'svg:stroke-dasharray',
-    get: (data) => ((data.stroke as Stroke | undefined)?.dash ?? []).map((d) => d / scale),
-    with: (data, v) => (typeof data.stroke === 'object' && data.stroke ? { ...data, stroke: { ...(data.stroke as Stroke), dash: v.map((d) => d * scale) } } : data),
+    get(data) {
+      const dash = ((data.stroke as Stroke | undefined)?.dash ?? []).map((d) => d / scale);
+      return dash.length > 0 || length === 0 ? dash : new Array<number>(length).fill(0);
+    },
+    with(data, v) {
+      if (typeof data.stroke !== 'object' || !data.stroke) return data;
+      const { dash: _dash, ...stroke } = data.stroke as Stroke;
+      return { ...data, stroke: v.some((d) => d !== 0) ? { ...stroke, dash: v.map((d) => d * scale) } : stroke };
+    },
   };
 }
 
@@ -94,14 +103,15 @@ export function createSpreadTarget<T>(scene: SvgClipScene, nodes: readonly strin
   return target;
 }
 
-/** The lens for paint attribute `attribute`, its lengths scaled by `scale`; undefined for one that is not a paint attribute. */
+/** The lens for paint attribute `attribute`, its lengths scaled by `scale`, and a dash array as long as `dashes` at
+ *  least; undefined for one that is not a paint attribute. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function paintLensFor(attribute: string, scale: number): DataLens<Data, any> | undefined {
+export function paintLensFor(attribute: string, scale: number, dashes = 0): DataLens<Data, any> | undefined {
   switch (attribute) {
     case 'fill': case 'stroke': return colorLens(attribute, scale);
     case 'stroke-width': return strokeNumberLens('svg:stroke-width', 'width', scale);
     case 'stroke-dashoffset': return strokeNumberLens('svg:stroke-dashoffset', 'dashOffset', scale);
-    case 'stroke-dasharray': return dashLens(scale);
+    case 'stroke-dasharray': return dashLens(scale, dashes);
     default: return undefined;
   }
 }

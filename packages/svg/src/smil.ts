@@ -1,14 +1,19 @@
 /**
  * SMIL animation as a clip: each `<animate>`, `<set>` and `<animateTransform>` becomes a sampled
- * track named for what it moves, `<id>.<attribute>` or `<id>.transform.<type>`, placed on the clip's
- * clock by `smilLayout`. What it cannot carry is reported, never dropped silently.
+ * track named for what it moves, `<id>.<attribute>` or `<id>.transform.<type>` (`<type>.<n>` for an element's `n`th
+ * of a type past its first), placed on the clip's clock by `smilLayout`. What it cannot carry is reported, never dropped silently.
  */
 type Warn = (message: string) => void;
 import type { Clip, ClipKey, ClipSampledTrack, ClipTimelineTrack, ClipTrack } from '@weasel-js/animator';
 import { createTimes, type Interval } from './smilTime';
 import { placed } from './smilLayout';
-import { addScaled, addValues, distance, neutralOf, ownTransformValue, sameShape, smilKind, smilValue, transformValue, type SmilKind, type SmilValue } from './smilValues';
+import {
+  addScaled, addValues, distance, neutralOf, ownTransformValue, sameShape, smilKind, transformKeyOf, transformValue, withNoneAsZeros,
+  type SmilKind, type SmilValue,
+} from './smilValues';
 import { underlyingValueOf } from './underlyingValue';
+import { attributeReader } from './attributeValue';
+import type { TransformStack } from './smilShapes';
 import { lerpPathData } from './smilPathData';
 import { tagOf } from './svgTag';
 import { addsOf, hrefOf, nameOf, SMIL_TAGS, smilTargetOf } from './smilElement';
@@ -100,12 +105,12 @@ function baseOf(target: Element, attribute: string, read: (raw: string) => SmilV
  * The tracks one animation element makes, or null, warned, where it makes none. `under` says
  * whether another animation of the same attribute of the target comes before it.
  */
-function trackOf(el: Element, target: Element, at: Interval, under: boolean, warn: Warn): ClipTrack[] | null {
+function trackOf(el: Element, target: Element, at: Interval, under: boolean, key: string, warn: Warn): ClipTrack[] | null {
   const transform = tagOf(el) === 'animatetransform';
   const attribute = el.getAttribute('attributeName') ?? '';
   const type = el.getAttribute('type') ?? 'translate';
   const kind: SmilKind = transform ? 'list' : smilKind(attribute);
-  const read = (raw: string): SmilValue | null => (transform ? transformValue(type, raw) : smilValue(kind, raw));
+  const read = transform ? (raw: string): SmilValue | null => transformValue(type, raw) : attributeReader(target, attribute);
   if (!transform && attribute === '') {
     warn(`${nameOf(el)} names no attributeName`);
     return null;
@@ -128,16 +133,17 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, war
     if (base === null) warn(`${nameOf(el)} adds to a ${attribute} the import cannot read; it is imported replacing it`);
     else values = values.map((v) => addScaled(kind, base, v) ?? v);
   }
-  const keys = passKeys(el, values, at.pass, steps, warn);
-  if (!keys) return null;
-  const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;
   let rest: SmilValue | null = null;
   if (el.getAttribute('fill') !== 'freeze' && Number.isFinite(at.end)) {
     // A transform lets go to the element's own: an added one adds nothing, and an empty list unsets a replacing one.
     rest = !transform ? base : sums ? neutralOf(type) : [];
     if (rest === null) warn(`${nameOf(el)} lets go at its end, and its target has no ${attribute} of its own to go back to; it holds its last value`);
   }
-  const track: Omit<ClipSampledTrack, 'keys'> = { kind: 'sampled', label: nameOf(el), target: `${target.id}.${transform ? `transform.${type}` : attribute}` };
+  if (kind === 'dashes') ({ values, rest } = withNoneAsZeros(values, rest));
+  const keys = passKeys(el, values, at.pass, steps, warn);
+  if (!keys) return null;
+  const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;
+  const track: Omit<ClipSampledTrack, 'keys'> = { kind: 'sampled', label: nameOf(el), target: `${target.id}.${transform ? `transform.${key}` : attribute}` };
   if (kind === 'path' && !steps) track.interpolate = 'svg-path';
   return placed(track, { keys, lerps: !steps, interpolate: kind === 'path' ? lerpPathData : undefined, step, rest }, at, nameOf(el), warn);
 }
@@ -145,11 +151,14 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, war
 /**
  * The document's SMIL as a clip, or undefined where it has none. An animated element without an
  * `id` is given one, `smil-1` and on, so its node and its tracks name each other; read this before
- * the nodes are. Each element a track moves is entered in `targets` with what it moves: an attribute, or `transform`.
+ * the nodes are. Each element a track moves is entered in `targets` with what it moves: an attribute, or `transform`,
+ * and in `stacks` with the `<animateTransform>`s of it the clip takes, in document order.
  * Where every animation repeats forever from 0 on one period, the clip loops on it; otherwise each
  * that repeats forever is a nested timeline looping its own pass, and the clip plays for good.
  */
-export function readSmil(root: Element, warn: Warn, targets?: Map<Element, Set<string>>): Clip | undefined {
+export function readSmil(
+  root: Element, warn: Warn, targets?: Map<Element, Set<string>>, stacks = new Map<Element, TransformStack>(),
+): Clip | undefined {
   const doc = root.ownerDocument;
   const elements = Array.from(root.getElementsByTagName('*')).filter((el) => SMIL_TAGS.includes(tagOf(el)));
   if (elements.length === 0) return undefined;
@@ -172,11 +181,16 @@ export function readSmil(root: Element, warn: Warn, targets?: Map<Element, Set<s
     }
     const at = times(el);
     if (!at) continue;
-    const moves = `${target.id}\u0000${tagOf(el) === 'animatetransform' ? 'transform' : el.getAttribute('attributeName')}`;
-    const tracks = trackOf(el, target, at, animated.has(moves), warn);
+    const transform = tagOf(el) === 'animatetransform';
+    const moves = `${target.id}\u0000${transform ? 'transform' : el.getAttribute('attributeName')}`;
+    const type = el.getAttribute('type') ?? 'translate';
+    const stack = stacks.get(target) ?? [];
+    const key = transformKeyOf(type, stack.filter((e) => e.type === type).length + 1);
+    const tracks = trackOf(el, target, at, animated.has(moves), key, warn);
     animated.add(moves);
     if (!tracks) continue;
     made.push({ tracks, at });
+    if (transform) stacks.set(target, [...stack, { type, sum: addsOf(el).sum }]);
     if (targets) targets.set(target, (targets.get(target) ?? new Set<string>()).add(tagOf(el) === 'animatetransform' ? 'transform' : el.getAttribute('attributeName') ?? ''));
   }
   if (made.length === 0) return undefined;

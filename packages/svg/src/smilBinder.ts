@@ -2,7 +2,7 @@
  * The clip binder for an imported SVG: what turns `ParseResult.clip`'s track names into targets
  * over the scene nodes `svgNodesToKitDrafts` drafted from the same parse.
  */
-import type { ClipBinder, Target } from '@weasel-js/animator';
+import type { ClipBinder, ClipTrack, Target } from '@weasel-js/animator';
 import { getOwn } from '@weasel-js/registry';
 import { boundsOfPath, type NodeId, type Path } from '@weasel-js/core';
 import type { Affine } from '@weasel-js/geom';
@@ -15,7 +15,7 @@ import { createSpreadTarget, paintLensFor } from './smilPaints';
 import { createDisplayTarget } from './smilDisplay';
 import { createDraftTree } from './smilReach';
 import { createTransformTargets } from './smilTransforms';
-import { NEUTRAL } from './smilValues';
+import { NEUTRAL, transformTypeOf } from './smilValues';
 import { isCssTransformType } from './cssTransformTrack';
 
 export type { SvgClipScene } from './smilGeometry';
@@ -38,13 +38,28 @@ export interface SvgClipBinderOptions {
   trims?: SvgTrimTargets;
 }
 
-/** `<id>.transform.<type>` split where `<type>` is one a transform target takes, as an id may hold dots, `.transform.` included. */
+/** `<id>.transform.<type>` split where `<type>` is one a transform target takes, or such a type's `<type>.<n>`, as an
+ *  id may hold dots, `.transform.` included. */
 function transformSplit(name: string): { id: string; type: string } | null {
   for (let at = name.lastIndexOf('.transform.'); at > 0; at = name.lastIndexOf('.transform.', at - 1)) {
     const type = name.slice(at + 11);
-    if (Object.hasOwn(NEUTRAL, type) || isCssTransformType(type)) return { id: name.slice(0, at), type };
+    const base = transformTypeOf(type);
+    const smil = Object.hasOwn(NEUTRAL, base) && (base === type || Number(type.slice(base.length + 1)) >= 2);
+    if (smil || isCssTransformType(type)) return { id: name.slice(0, at), type };
   }
   return null;
+}
+
+/** The longest list a key of a track moving `name` holds, at any depth of `tracks`. */
+function longestKeyIn(tracks: readonly ClipTrack[], name: string): number {
+  let n = 0;
+  for (const t of tracks) {
+    if (t.kind === 'timeline') n = Math.max(n, longestKeyIn(t.timeline.tracks, name));
+    else if (t.kind === 'sampled' && t.target === name) {
+      for (const k of t.keys) if (Array.isArray(k.value)) n = Math.max(n, k.value.length);
+    }
+  }
+  return n;
 }
 
 /** How much a shape's lengths grew on their way into node `id`: the parse's matrix, then the placing of its box. */
@@ -67,7 +82,8 @@ function lengthScale(scene: SvgClipScene, id: string, matrix: Affine | undefined
  * `stroke-opacity`, `stroke-width`, `stroke-dasharray`, `stroke-dashoffset` and a shape's
  * geometry (`r`, `cx`, `width`, `points`, `d`, …) move that shape; `fill` and `stroke` set a
  * solid color on the element and every node taking that paint from it; `<id>.transform.<type>`
- * moves the pose of every leaf the element's transform reaches, a text's and an image's included;
+ * (and `<id>.transform.<type>.<n>`, the element's `n`th of a type) moves the pose of every leaf the element's
+ * transform reaches, a text's and an image's included;
  * `<id>.display` shows the element at 1 and hides it, every leaf under it, at 0, as a timeline
  * track's `shown` does; and with `options.trims`, `<id>.trim.start` and `<id>.trim.end` move the
  * edges of the element's stroke trim, as fractions of its path. It also gives the `svg-path`
@@ -120,7 +136,8 @@ export function svgClipBinder(
     if (spreads.has(name)) return spreads.get(name);
     const own = tree.bySource(id);
     const nodes = drafts.filter((d) => d === own || d.animatedFrom?.[attribute]?.id === id).map((d) => d.id);
-    const target = createSpreadTarget(scene, nodes, (node) => paintLensFor(attribute, scaleOf(node))!) as Target<unknown> | undefined;
+    const dashes = attribute === 'stroke-dasharray' ? longestKeyIn(parsed.clip?.tracks ?? [], name) : 0;
+    const target = createSpreadTarget(scene, nodes, (node) => paintLensFor(attribute, scaleOf(node), dashes)!) as Target<unknown> | undefined;
     spreads.set(name, target);
     return target;
   };

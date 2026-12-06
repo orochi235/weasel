@@ -8,22 +8,26 @@ import { invert, type Path } from '@weasel-js/geom';
 import type { ShapeGeometry } from './lowerLeaf';
 import { ownValue, setsOwn } from './cascade';
 import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint } from './types';
-import { taggedIn } from './svgTag';
 import { insideUse } from './use';
-import { addsOf, smilTargetOf } from './smilElement';
 
 interface Watch {
   /** Each animated element, with the attributes animated on it (`transform` for an `<animateTransform>`). */
   readonly elements: ReadonlyMap<Element, ReadonlySet<string>>;
   readonly shapes: Record<string, AnimatedShape>;
   readonly transforms: Record<string, AnimatedTransform>;
+  /** Each element's `<animateTransform>`s the clip took, in document order, each with whether it adds. */
+  readonly stacks: ReadonlyMap<Element, TransformStack>;
 }
+
+/** An element's `<animateTransform>`s a clip took, in document order, each with whether it adds. */
+export type TransformStack = readonly { type: string; sum: boolean }[];
 
 const watches = new WeakMap<Document, Watch>();
 
-/** Records the elements of `elements` as `noteShape` and `noteTransform` reach them in `doc`. */
-export function watchShapes(doc: Document, elements: ReadonlyMap<Element, ReadonlySet<string>>): void {
-  if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {} });
+/** Records the elements of `elements` as `noteShape` and `noteTransform` reach them in `doc`, an element's transform
+ *  with its stack in `stacks`. */
+export function watchShapes(doc: Document, elements: ReadonlyMap<Element, ReadonlySet<string>>, stacks: ReadonlyMap<Element, TransformStack> = new Map()): void {
+  if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {}, stacks });
 }
 
 /** Whether SMIL animates `el`'s `attribute` (`transform` for an `<animateTransform>`). */
@@ -54,17 +58,9 @@ export function noteTransform(el: Element, above: Matrix, own: Matrix, shape?: P
   setOwn(watch.transforms, el.id, record);
 }
 
-/** `el`'s `<animateTransform>` types in document order, each once at its last, with whether it adds. */
+/** `el`'s `<animateTransform>`s the clip took, as `watchShapes` was given them. */
 function stackOf(el: Element): { type: string; sum: boolean }[] {
-  const doc = el.ownerDocument;
-  const byType = new Map<string, boolean>();
-  for (const a of taggedIn(doc, 'animatetransform')) {
-    if (smilTargetOf(a) !== el) continue;
-    const type = a.getAttribute('type') ?? 'translate';
-    byType.delete(type);
-    byType.set(type, addsOf(a).sum);
-  }
-  return [...byType].map(([type, sum]) => ({ type, sum }));
+  return [...(watches.get(el.ownerDocument)?.stacks.get(el) ?? [])];
 }
 
 /** What was recorded in `doc`, which stops watching it. */

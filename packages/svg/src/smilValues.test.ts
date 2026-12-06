@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { numberList, smilKind, smilValue, transformValue } from './smilValues';
+import { parseSvg } from './index';
+
+describe('SMIL values', () => {
+  it('reads no number past the finite range', () => {
+    expect(smilValue('number', '1e999')).toBeNull();
+    expect(smilValue('number', '-1e999px')).toBeNull();
+    expect(numberList('4 1e999')).toBeNull();
+    expect(numberList('4-1e999')).toBeNull();
+    expect(transformValue('translate', '1e999 0')).toBeNull();
+    expect(smilValue('number', '1e300')).toBe(1e300);
+  });
+
+  it('drops a radius animation with an infinite value, warning', () => {
+    const result = parseSvg(
+      '<svg xmlns="http://www.w3.org/2000/svg"><circle r="5"><animate attributeName="r" values="10;1e999" dur="1s"/></circle></svg>',
+    );
+    expect(result.clip).toBeUndefined();
+    expect(result.warnings.some((w) => w.includes('1e999'))).toBe(true);
+  });
+
+  it('reads an opacity as a number or a percentage', () => {
+    expect(smilKind('fill-opacity')).toBe('opacity');
+    expect(['0.5', '50%', ' 100% ', '0'].map((v) => smilValue(smilKind('opacity'), v))).toEqual([0.5, 0.5, 1, 0]);
+    expect(smilValue('opacity', '%')).toBeNull();
+  });
+
+  it('animates opacity between percentages', () => {
+    const { clip } = parseSvg(
+      '<svg xmlns="http://www.w3.org/2000/svg"><rect width="5" height="5"><animate attributeName="opacity" values="0%;100%" dur="1s" fill="freeze"/></rect></svg>',
+    );
+    const track = clip?.tracks[0] as { keys: { value: unknown }[] } | undefined;
+    expect(track?.keys.map((k) => k.value)).toEqual([0, 1]);
+  });
+
+  it('lets a dash animation of a solid stroke go back to solid', () => {
+    const { clip } = parseSvg(
+      '<svg xmlns="http://www.w3.org/2000/svg"><path id="p" d="M0 0L10 0" stroke="#000">'
+      + '<animate attributeName="stroke-dasharray" from="4 4" to="8 8" dur="1s"/></path></svg>',
+    );
+    const track = clip?.tracks[0] as { keys: { t: number; value: unknown }[] } | undefined;
+    expect(track?.keys.at(-1)).toMatchObject({ t: 1000, value: [0, 0] });
+    expect(smilValue('dashes', ' none ')).toEqual([]);
+    expect(smilValue('list', 'none')).toBeNull();
+  });
+});
+
+describe('SMIL shape lengths', () => {
+  const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">${body}</svg>`;
+  const keysOf = (body: string) => (parseSvg(svg(body)).clip?.tracks[0] as { keys: { value: unknown }[] } | undefined)?.keys.map((k) => k.value);
+
+  it('starts a to animation from a percentage width, resolved as the shape resolves it', () => {
+    expect(keysOf('<rect width="50%" height="10"><animate attributeName="width" to="150" dur="1s" fill="freeze"/></rect>')).toEqual([100, 150]);
+  });
+
+  it('reads percentages and units in the values themselves', () => {
+    expect(keysOf('<circle r="5"><animate attributeName="cx" values="10%;1in" dur="1s" fill="freeze"/></circle>')).toEqual([20, 96]);
+  });
+});

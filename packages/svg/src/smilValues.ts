@@ -9,22 +9,26 @@ import { PATH_NUMBERS } from './smilPathData';
 /** A value a SMIL animation takes, as a clip key holds it. */
 export type SmilValue = number | number[] | string;
 
-/** How an attribute's values are read and whether they interpolate: `display` as 1 where it shows and 0 at `none`,
- *  as its clip target takes it, stepping. */
-export type SmilKind = 'number' | 'list' | 'color' | 'path' | 'display' | 'string';
+/** How an attribute's values are read and whether they interpolate: an `opacity` as a number or a percentage of 1,
+ *  `dashes` as a list where `none` is the empty one, and `display` as 1 where it shows and 0 at `none`, as its clip
+ *  target takes it, stepping. */
+export type SmilKind = 'number' | 'opacity' | 'list' | 'dashes' | 'color' | 'path' | 'display' | 'string';
 
+const OPACITIES = new Set(['opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity', 'flood-opacity']);
 const NUMBERS = new Set([
-  'opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity', 'flood-opacity', 'stroke-width', 'stroke-dashoffset',
+  'stroke-width', 'stroke-dashoffset',
   'stroke-miterlimit', 'r', 'rx', 'ry', 'cx', 'cy', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'width', 'height', 'font-size',
   'offset', 'pathLength', 'stdDeviation',
 ]);
 const COLORS = new Set(['fill', 'stroke', 'stop-color', 'color', 'flood-color', 'lighting-color']);
-const LISTS = new Set(['stroke-dasharray', 'points', 'viewBox']);
+const LISTS = new Set(['points', 'viewBox']);
 
 export function smilKind(attribute: string): SmilKind {
   if (NUMBERS.has(attribute)) return 'number';
+  if (OPACITIES.has(attribute)) return 'opacity';
   if (COLORS.has(attribute)) return 'color';
   if (LISTS.has(attribute)) return 'list';
+  if (attribute === 'stroke-dasharray') return 'dashes';
   return attribute === 'd' ? 'path' : attribute === 'display' ? 'display' : 'string';
 }
 
@@ -32,7 +36,8 @@ const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
 
 function number(raw: string): number | null {
   const s = raw.trim().replace(/px$/i, '');
-  return NUMBER.test(s) ? Number(s) : null;
+  const n = NUMBER.test(s) ? Number(s) : NaN;
+  return Number.isFinite(n) ? n : null;
 }
 
 /** A list of numbers, as `points` and `stroke-dasharray` write one: a sign or a second decimal point starts the
@@ -46,8 +51,9 @@ export function numberList(raw: string): number[] | null {
       continue;
     }
     const run = token.match(PATH_NUMBERS);
-    if (!run || run.join('') !== token) return null;
-    out.push(...run.map(Number));
+    const ns = run?.join('') === token ? run.map(Number) : [];
+    if (ns.length === 0 || !ns.every(Number.isFinite)) return null;
+    out.push(...ns);
   }
   return out.length > 0 ? out : null;
 }
@@ -57,7 +63,13 @@ export function numberList(raw: string): number[] | null {
 export function smilValue(kind: SmilKind, raw: string): SmilValue | null {
   switch (kind) {
     case 'number': return number(raw);
+    case 'opacity': {
+      const percent = /^\s*(.*)%\s*$/.exec(raw);
+      const n = number(percent ? percent[1] : raw);
+      return n !== null && percent ? n / 100 : n;
+    }
     case 'list': return numberList(raw);
+    case 'dashes': return raw.trim() === 'none' ? [] : numberList(raw);
     case 'color': {
       if (/^\s*currentcolor\s*$/i.test(raw)) return null;
       const rgba = tryParseColor(raw.trim());
@@ -66,6 +78,14 @@ export function smilValue(kind: SmilKind, raw: string): SmilValue | null {
     case 'display': return raw.trim() === 'none' ? 0 : 1;
     default: return raw.trim();
   }
+}
+
+/** A dash track's `none`, the empty list, as zeros as long as its longest pattern: a pattern summing to 0 draws solid,
+ *  and every key of a track holds one shape. */
+export function withNoneAsZeros(values: SmilValue[], rest: SmilValue | null): { values: SmilValue[]; rest: SmilValue | null } {
+  const n = Math.max(0, ...values.map((v) => (Array.isArray(v) ? v.length : 0)));
+  const fill = (v: SmilValue): SmilValue => (Array.isArray(v) && v.length === 0 && n > 0 ? new Array<number>(n).fill(0) : v);
+  return { values: values.map(fill), rest: rest === null ? null : fill(rest) };
 }
 
 /** A value plus `by`, for a `by` animation: numbers and lists of one length add. */
@@ -108,6 +128,13 @@ export function transformValue(type: string, raw: string): number[] | null {
     default: return null;
   }
 }
+
+/** The name an element's `n`th `<animateTransform>` of `type` moves under, counting from 1: the type for the first,
+ *  `<type>.<n>` for each after it. */
+export const transformKeyOf = (type: string, n: number): string => (n <= 1 ? type : `${type}.${n}`);
+
+/** The type a {@link transformKeyOf} name moves. */
+export const transformTypeOf = (key: string): string => key.replace(/\.\d+$/, '');
 
 /** The `<animateTransform>` values of each type that leave a point where it is. */
 export const NEUTRAL: Readonly<Record<string, readonly number[]>> = { translate: [0, 0], scale: [1, 1], rotate: [0, 0, 0], skewX: [0], skewY: [0] };

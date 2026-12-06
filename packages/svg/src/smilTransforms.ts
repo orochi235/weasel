@@ -1,5 +1,5 @@
 /**
- * An element's `transform` as clip targets, one per `<animateTransform>` type. The import bakes
+ * An element's `transform` as clip targets, one per `<animateTransform>`. The import bakes
  * the document's transform into each leaf, so an animated one moves every leaf it reaches by the
  * change from that baked transform, carried in the leaf's pose: its box moved and its `transform`
  * turned, scaled or skewed about the box's center. Where several animated transforms reach one
@@ -13,7 +13,7 @@ import { cssTransformMatrix, cssTransformRest, isCssTransformType } from './cssT
 import type { AnimatedTransform } from './types';
 import type { SvgDraftPose } from './draftPose';
 import type { SvgClipScene } from './smilGeometry';
-import { NEUTRAL, neutralOf } from './smilValues';
+import { NEUTRAL, neutralOf, transformKeyOf, transformTypeOf } from './smilValues';
 
 /** A leaf transforms reach: its pose as the import left it, the map from the document's
  *  coordinates into its frame, its one ply, and the elements reaching it, outermost first. */
@@ -69,13 +69,17 @@ function poseMovedBy(rest: SvgDraftPose, by: Affine): SvgDraftPose {
 const matrixOf = (type: string, v: number[]): Affine =>
   (isCssTransformType(type) ? cssTransformMatrix(type, v) : parseTransform(`${type}(${v.join(' ')})`, quiet));
 
-/** `record`'s transform under `values`: each type in its stack added onto what comes before it or replacing it. */
+/** `record`'s transform under `values`, keyed by {@link transformKeyOf}: each animation in its stack added onto what
+ *  comes before it or replacing it. */
 function transformUnder(record: AnimatedTransform, values: ReadonlyMap<string, number[]>): Affine {
-  if (!record.stack) return [...values].reduce<Affine>((m, [type, v]) => (v.length > 0 ? multiply(m, matrixOf(type, v)) : m), IDENTITY);
+  if (!record.stack) return [...values].reduce<Affine>((m, [key, v]) => (v.length > 0 ? multiply(m, matrixOf(transformTypeOf(key), v)) : m), IDENTITY);
   let m = record.own;
+  const seen = new Map<string, number>();
   for (const { type, sum } of record.stack) {
-    // An empty list is the animation let go: the type stands as the element's own transform has it.
-    const v = values.get(type);
+    const n = (seen.get(type) ?? 0) + 1;
+    seen.set(type, n);
+    // An empty list is the animation let go: the element's transform stands as what comes before it has it.
+    const v = values.get(transformKeyOf(type, n));
     if (v && v.length > 0) m = sum ? multiply(m, matrixOf(type, v)) : matrixOf(type, v);
   }
   return m;
@@ -104,8 +108,9 @@ export interface TransformReach {
 }
 
 /**
- * A maker of transform targets: `target(element, type, record, reach)` is the target of one
- * `<animateTransform>` type of `element` (`translate`, `scale`, `rotate`, `skewX`, `skewY`), or a CSS
+ * A maker of transform targets: `target(element, name, record, reach)` is the target of one
+ * `<animateTransform>` of `element`, named by its type (`translate`, `scale`, `rotate`, `skewX`, `skewY`) and, past
+ * the first of that type, its place (`translate.2`), or a CSS
  * animation's whole transform (a `css:` type, `cssTransformTrack`),
  * moving the leaves `reach` names. Undefined where none of them is still in the scene.
  */
@@ -142,14 +147,15 @@ export function createTransformTargets(scene: SvgClipScene): (element: string, t
   };
   /** `leaf`'s pose under `by`, a change in the document's coordinates. */
   const poseOf = (leaf: Leaf, by: Affine): SvgDraftPose => poseMovedBy(leaf.rest, multiply(leaf.frame, multiply(by, leaf.frameInverse)));
-  /** Commits `leaf` under `by`: its pose, or an unbaked leaf's path and the box it fills. */
+  /** Commits `leaf` under `by`: its pose, or an unbaked leaf's path and the box it fills. A leaf deleted since is passed by. */
   const commit = (leaf: Leaf, by: Affine | null): void => {
+    const n = scene.get(leaf.node);
+    if (!n) return;
     if (!leaf.unbaked) {
       scene.setPose(leaf.node, by ? poseOf(leaf, by) : leaf.rest);
       return;
     }
-    const n = scene.get(leaf.node);
-    if (!n || !by) return;
+    if (!by) return;
     const path = transformPath(leaf.unbaked, by);
     const box = boundsOfPath(transformPath(path, leaf.frame));
     scene.update(leaf.node, { data: { ...n.data, path } });
@@ -158,11 +164,12 @@ export function createTransformTargets(scene: SvgClipScene): (element: string, t
   const committedOf = (e: Element): ReadonlyMap<string, number[]> => e.committed;
   const nowOf = (e: Element): ReadonlyMap<string, number[]> => (e.shown.size === 0 ? e.committed : new Map([...e.committed, ...e.shown]));
 
-  return (element, type, record, reach) => {
-    const key = `${element}\u0000${type}`;
+  return (element, name, record, reach) => {
+    const key = `${element}\u0000${name}`;
     const held = targets.get(key);
     if (held) return held;
-    const css = isCssTransformType(type);
+    const css = isCssTransformType(name);
+    const type = css ? name : transformTypeOf(name);
     if (!css && !Object.hasOwn(NEUTRAL, type)) return undefined;
     const neutral = css ? cssTransformRest(type, record.own) : neutralOf(type);
     let e = elements.get(element);
@@ -182,20 +189,20 @@ export function createTransformTargets(scene: SvgClipScene): (element: string, t
     if (el.leaves.length === 0) return undefined;
     const target: Target<number[]> = createTarget<number[]>({
       ...(css ? {} : { axes: letGoAxes(neutral) }),
-      get: () => el.committed.get(type) ?? neutral,
+      get: () => el.committed.get(name) ?? neutral,
       set(value) {
-        if (value.length > 0) el.committed.set(type, value);
-        else el.committed.delete(type);
+        if (value.length > 0) el.committed.set(name, value);
+        else el.committed.delete(name);
         scene.untracked(() => {
           for (const leaf of el.leaves) commit(leaf, changeAt(leaf, committedOf));
         });
       },
       show(value) {
-        if (target.active) el.shown.set(type, value);
-        else el.shown.delete(type);
+        if (target.active) el.shown.set(name, value);
+        else el.shown.delete(name);
         for (const leaf of el.leaves) {
           const live = leaf.elements.some((x) => x.shown.size > 0);
-          const by = live ? changeAt(leaf, nowOf) : null;
+          const by = live && scene.get(leaf.node) ? changeAt(leaf, nowOf) : null;
           if (!by) {
             scene.overrides.clear(leaf.node, leaf.ply);
             continue;

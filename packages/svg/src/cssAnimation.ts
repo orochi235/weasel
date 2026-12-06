@@ -14,7 +14,8 @@ import { keysOf, periodOf, type Stop } from './cssKeys';
 import { accumulated, added, transformListOf, type TransformFn } from './cssTransformList';
 import { aboutOrigin, cssTransformRest, transformValuesOf } from './cssTransformTrack';
 import { transformOriginOf } from './cssTransformBox';
-import { smilKind, smilValue, type SmilValue } from './smilValues';
+import { sameShape, smilKind, withNoneAsZeros, type SmilValue } from './smilValues';
+import { attributeReader } from './attributeValue';
 
 type Warn = (message: string) => void;
 
@@ -61,10 +62,11 @@ function withEnds(stops: Stop[], under: string | null): Stop[] {
 /** A property other than `transform`: its values read as SMIL's are, added onto the element's own where `a` composites. */
 function valuesMoved(el: Element, id: string, a: CssAnimation, prop: string, given: Stop[], warn: Warn): Moved | null {
   const kind = smilKind(prop);
+  const value = attributeReader(el, prop);
   const computed = underlyingValueOf(el, prop);
-  const under = computed !== null ? smilValue(kind, computed) : null;
+  const under = computed !== null ? value(computed) : null;
   const stops = withEnds(given, under === null ? null : computed);
-  const read = stops.map((s) => smilValue(kind, s.raw));
+  const read = stops.map((s) => value(s.raw));
   if (kind === 'string' || read.some((v) => v === null)) {
     warn(`#${id}'s "${a.name}" moves ${prop}, which the import does not carry`);
     return null;
@@ -73,14 +75,16 @@ function valuesMoved(el: Element, id: string, a: CssAnimation, prop: string, giv
   if (a.composition !== 'replace') {
     const sum = (v: SmilValue): SmilValue | null => {
       if (typeof v === 'number' && typeof under === 'number') return v + under;
-      if (kind === 'list' && Array.isArray(v) && Array.isArray(under) && v.length === under.length) return v.map((x, i) => x + under[i]);
+      if ((kind === 'list' || kind === 'dashes') && Array.isArray(v) && Array.isArray(under) && v.length === under.length) return v.map((x, i) => x + under[i]);
       return null;
     };
     const summed = values.map((v, i) => (stops[i].under ? v : sum(v)));
     if (summed.some((v) => v === null)) warn(`#${id}'s "${a.name}" composites ${prop} by ${a.composition}, which the import carries for numbers alone; it replaces the element's own`);
     else values = summed as SmilValue[];
   }
-  return { target: `${id}.${prop}`, values, stops, rest: under, lerps: kind !== 'path' };
+  const lerps = kind !== 'path' && sameShape(values);
+  const dashes = kind === 'dashes' ? withNoneAsZeros(values, under) : { values, rest: under };
+  return { target: `${id}.${prop}`, values: dashes.values, stops, rest: dashes.rest, lerps };
 }
 
 /** `transform`: every keyframe's list about the element's origin, as one target's numbers. */

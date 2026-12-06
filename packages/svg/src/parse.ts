@@ -41,7 +41,7 @@ import { groupBoxAttrOf } from './groupBox';
 import { conditionsHold, drawnChildren } from './conditional';
 import { insideUse, parseUse, spaceOfUse } from './use';
 import { readAnimations } from './animations';
-import { animatedFromOf, isTransformAnimated, noteShape, noteTransform, takeShapes, watchShapes } from './smilShapes';
+import { animatedFromOf, isTransformAnimated, noteShape, noteTransform, takeShapes, watchShapes, type TransformStack } from './smilShapes';
 import { collectDocumentMeta, collectElementMeta } from './readMeta';
 import { SCENE_META_NAMESPACES } from './sceneMeta';
 import { rootFactsOf, wrapRoot } from './rootElement';
@@ -108,8 +108,9 @@ function readDocument(
   const rootStyle = deriveStyle(EMPTY_STYLE, root);
   const clips = collectClipPaths(root, onWarn);
   const animated = new Map<Element, Set<string>>();
-  const clip = readAnimations(root, onWarn, animated);
-  watchShapes(doc, animated);
+  const stacks = new Map<Element, TransformStack>();
+  const clip = readAnimations(root, onWarn, animated, stacks);
+  watchShapes(doc, animated, stacks);
   let nodes: SvgNode[];
   let markers: ReturnType<typeof ingestMarkers>;
   // The root is no child of anything, so readChild's display check is made here.
