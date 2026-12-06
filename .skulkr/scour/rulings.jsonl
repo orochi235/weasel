@@ -1213,3 +1213,4 @@
 {"area":"ui.components.Timeline.view","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D2","ruling":"fixed","why":"Same cause as Timeline.state D1, fixed in guided round 269.","in":"843d211e14","date":"2026-12-06T15:11:36.021Z"}
 {"area":"ui.components.Timeline.view","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D17","ruling":"fixed","why":"Same cause as Timeline.state D22, fixed in guided round 269.","in":"b24669367d","date":"2026-12-06T15:11:42.692Z"}
 {"area":"apps.draw.src.replay","commit":"c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2","id":"D1","ruling":"fixed","why":"The loader refuses an event without a finite t.","in":"a642d82e17","date":"2026-12-06T15:38:31.652Z"}
+{"area":"apps.draw.src.replay","commit":"c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2","id":"D3","ruling":"fixed","why":"The recorder names a hovering pointer's type and id, and replay uses them.","in":"7ae5ba3f4d","date":"2026-12-06T15:38:38.009Z"}
