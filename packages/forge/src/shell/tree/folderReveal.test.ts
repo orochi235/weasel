@@ -36,6 +36,19 @@ describe('revealedRowIn', () => {
     expect(found?.node).toMatchObject({ kind: 'folder', path: '' });
   });
 
+  it('reveals the folder at a path two packages share that holds the story the crumb was clicked from', () => {
+    const at = (title: string, pkg: string): IndexEntry => ({ ...entry(title, 'Default'), file: `/packages/${pkg}/${title}.stories.tsx` });
+    const libraries = librariesFrom([
+      { path: '/packages/a/', label: 'a' },
+      { path: '/packages/b/', label: 'b' },
+    ]);
+    const [inA, inB] = [at('ui/X', 'a'), at('ui/Gallery', 'b')];
+    const nodes = componentNodes(buildComponents([inA, at('X', 'a'), inB, at('Gallery', 'b')], libraries));
+    for (const [story, scope] of [[inA, 'a'], [inB, 'b']] as const) {
+      expect(revealedRowIn('ui', ['components'], () => nodes, story.id)?.node).toMatchObject({ kind: 'folder', path: 'ui', scope });
+    }
+  });
+
   it('reveals a folder by its folder row', () => {
     const tree = buildTree([entry('ui/Button', 'Primary'), entry('ui/Button', 'Ghost')]);
     const found = revealedRowIn('ui/Button', ['tree'], () => tree);
