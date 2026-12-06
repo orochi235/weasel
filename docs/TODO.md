@@ -408,6 +408,10 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   move with different easings and the length rises mid-span.
 - **(P3) [agent] Two inlined exports collide.** Their keyframe names and `#id` selectors are global to the page.
 
+- **(P3) [maintainer] Should a paused svgClipBinder timeline at its end commit its end state?** Spot fix batch 1
+  (`38a0f22e70`, 2026-11-30, scour D11) holds a paused timeline at its end until it plays, and changed three
+  svgClipBinder tests to resume first. Closes on a ruling, with another fix of D11 if it should commit.
+
 ## Timing on blits
 
 - **(P3) [agent] blits' `passAt` counts an infinite pass past the double range.** For an endless run whose
@@ -767,6 +771,12 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   delete it.
 
 ---
+
+- **(P3) [maintainer] Which modifier-click on a Tree twisty folds more than one row?** Proposed (2026-12-01, not
+  confirmed): Option-click folds that branch at every level, as Finder, Xcode, and DevTools do; Cmd/Ctrl-click folds
+  every branch in the tree. Today `TreeRowLead.tsx` returns early on any modifier. Hook points: `fold()`,
+  `bindRowPointer` (`treeRowPointer.ts`), and `useTreeFold` (`treeUtils.ts`). Closes when the keys are confirmed and
+  it lands.
 
 ## forge
 
