@@ -1,0 +1,1117 @@
+{
+ "area": "routing.tools.reflection",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/routing/src/tools/defineTool.ts",
+  "packages/routing/src/tools/describeShortcuts.ts",
+  "packages/routing/src/tools/returnToModeDefault.ts",
+  "packages/routing/src/tools/routeTypes.ts",
+  "packages/routing/src/tools/routing/gestures.ts",
+  "packages/routing/src/tools/routing/index.ts",
+  "packages/routing/src/tools/routing/reflection/conflictKeys.ts",
+  "packages/routing/src/tools/routing/reflection/conflicts.ts",
+  "packages/routing/src/tools/routing/reflection/index.ts",
+  "packages/routing/src/tools/routing/reflection/registry.ts",
+  "packages/routing/src/tools/routing/reflection/shadows.ts",
+  "packages/routing/src/tools/routing/routeGrammar.ts",
+  "packages/routing/src/tools/toolGaps.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0067168,
+   "minutes": 0.08191666666666667,
+   "at": "2026-12-06T01:27:55.103Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3348032,
+   "minutes": 2.6035333333333335,
+   "at": "2026-12-06T01:30:32.563Z",
+   "findings": 24
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.359578,
+   "minutes": 2.2642666666666664,
+   "at": "2026-12-06T01:32:48.754Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4696152,
+   "minutes": 3.6292333333333335,
+   "at": "2026-12-06T01:36:26.869Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 26
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4235532,
+   "minutes": 3.1205333333333334,
+   "at": "2026-12-06T01:39:34.632Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 19
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A command shortcut disappears when its params match none of the action's variants",
+   "where": "packages/routing/src/tools/describeShortcuts.ts:154 (describeShortcuts)",
+   "severity": "medium",
+   "scenario": "Give an immediate Zoom action named In and Out variants and bind Z with no params to run its default behavior. The dispatcher can run the default on Z, but the sheet tests Z only against In and Out and drops it. It should list Z on a base Zoom row.",
+   "size": "function",
+   "cause": "palette variants treated as an exhaustive list of binding outcomes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Held shortcuts for ongoing action variants lose their variant labels",
+   "where": "packages/routing/src/tools/describeShortcuts.ts:100 (entriesOf)",
+   "severity": "low",
+   "scenario": "Bind held Z and X to one ongoing Preview action with different params for its two named variants. The sheet combines Z and X into one Preview row, leaving the user unable to tell which key holds which preview. It should use the variant labels and params as it does for immediate actions.",
+   "size": "function",
+   "cause": "shortcut entries reuse the immediate-only palette entry expansion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A tool ID accepted by defineTool can break explicit phase routes",
+   "where": "packages/routing/src/tools/defineTool.ts:14 (validateId)",
+   "severity": "low",
+   "scenario": "Register a tool as `editor:pen` and build a phase route that names that channel. Reflection formats it as `[editor:pen:engaged]`, which parseRoute rejects for having multiple colons. The ID validator promises route-compatible channel IDs and should account for the phase delimiters.",
+   "size": "function",
+   "cause": "validation checks reserved prefixes and keywords but misses channel delimiters",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Disjoint MIME filters can still compete on one drop or paste",
+   "where": "packages/routing/src/tools/routing/reflection/conflictKeys.ts:100 (typesMeet)",
+   "severity": "medium",
+   "scenario": "Register an image/png drop handler and an image/jpeg drop handler at equal rank. Dropping one PNG and one JPEG together satisfies both handlers because each tests any item in the same event. The checker reports no conflict because it looks for a single MIME accepted by both. The same issue applies to an event containing an unknown-MIME item, which the matcher accepts for either filter.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflicts.rows.test.ts"
+   ],
+   "size": "function",
+   "cause": "single-item MIME intersection used for a batch event",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Ambient action bindings with self phases produce unreachable conflicts",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:237 (actionAsEntry)",
+   "severity": "medium",
+   "scenario": "Two ambient actions both bind Escape with phase initial. Dispatch assembles their default bindings with ownerId null, so neither self-phase atom can match. Reflection uses the action IDs as phase owners and reports a conflict.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/registry.ts",
+    "packages/routing/src/tools/routing/reflection/conflictKeys.ts"
+   ],
+   "size": "design",
+   "cause": "display owner identity substituted for dispatcher phase ownership",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Conflict detection can throw on cyclic binding params",
+   "where": "packages/routing/src/tools/routing/reflection/conflictKeys.ts:31 (sameParams)",
+   "severity": "low",
+   "scenario": "Bind Mod+wheel and Ctrl+wheel to the same action with distinct params objects, each containing a reference to itself, such as through an application model. On the platform where these bindings tie, the same-outcome check recurses through the two cycles until the stack overflows. Conflict reporting should finish for these opaque action params.",
+   "size": "function",
+   "cause": "recursive parameter comparison has no visited-pair guard",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Distinct built-in object params can suppress a real conflict",
+   "where": "packages/routing/src/tools/routing/reflection/conflictKeys.ts:31 (sameParams)",
+   "severity": "low",
+   "scenario": "One tool binds Mod+K and Ctrl+K to the same action, but each passes a different Date value for a timeline position. Off Apple the specs tie and only the first position is used. The checker sees two Date objects with zero enumerable keys, considers the outcomes equal, and suppresses the warning.",
+   "size": "function",
+   "cause": "enumerable fields treated as complete value equality for arbitrary objects",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Conflict groups can name three bindings that never share a view",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:124 (findConflictsKeyed)",
+   "severity": "medium",
+   "scenario": "Bind three actions to the same key with views [a,b], [b,c], and [a,c]. Each view gives a different competing pair, but the checker emits one conflict naming all three. No routed view can reach all three and the pair-specific conflicts are lost.",
+   "size": "design",
+   "cause": "pairwise overlap assumed to imply a shared dispatch context",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Conflict checking reports a held-tool tie on a modifier state the tool rejects",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:320 (findScopedConflicts)",
+   "severity": "medium",
+   "scenario": "A tool held with Shift binds bare Enter and an ungated hotkey action also binds bare Enter. While held, routing makes Shift optional on the tool's spec but leaves the action strict, so Shift+Enter reaches only the tool. Reflection reports a held-tier tie based on the unmodified Enter state. When the tool is active without the hold, the hotkey action instead outranks it.",
+   "size": "function",
+   "cause": "offhand bindings compared before held-modifier adaptation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Tool-bound action rules are ignored when deciding contextual ties",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:117 (findConflictsKeyed)",
+   "severity": "medium",
+   "scenario": "An active tool binds Escape to two independently registered actions with mutually exclusive mode rules. Dispatch filters using each binding's target action rule. Reflection gives both rows the tool owner's always-eligible rule and reports an order-dependent tie that cannot occur.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/registry.ts"
+   ],
+   "size": "design",
+   "cause": "eligibility and contextual rank associated with the binding owner instead of the target action",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Conflict checking misses shadows introduced by a modifier-role rebind",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:102 (findConflictsKeyed)",
+   "severity": "medium",
+   "scenario": "A hotkey-tier drag with optional Shift has its Shift role rebound to Alt. The dispatcher widens its spec to accept Alt+drag, which now outranks the active tool's Alt-required drag. The checker still reads the hotkey spec as forbidding Alt and misses this shadow.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/shadows.ts"
+   ],
+   "size": "function",
+   "cause": "conflict checker skips dispatcher role normalization",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Cross-tier shadow warnings reverse the winner for view-scoped bindings",
+   "where": "packages/routing/src/tools/routing/reflection/shadows.ts:38 (viewsMeet)",
+   "severity": "medium",
+   "scenario": "A global hotkey-tier Enter action and an active tool's Enter binding scoped to the detail view both match there. The dispatcher prefers the view-scoped tool before comparing tiers, yet the report says the hotkey action wins and the tool fires only when it declines. A binding with views [] also passes this overlap test against an unscoped one despite being live nowhere.",
+   "size": "function",
+   "cause": "views tested for mere overlap without applying view precedence",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A hotkey binding for the asterisk key warns that it shadows other keys",
+   "where": "packages/routing/src/tools/routing/reflection/shadows.ts:51 (pressesMeet)",
+   "severity": "low",
+   "scenario": "Bind the hotkey-tier action to the literal key '*' and the active tool to Enter. The checker warns that Enter is shadowed because it treats either '*' argument as a wildcard. Keyboard matching compares the literal key. The wildcard treatment only belongs to gesture arguments that support it.",
+   "size": "function",
+   "cause": "wildcard semantics applied to every gesture argument",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A hotkey action and tool can overlap on different target forms",
+   "where": "packages/routing/src/tools/routing/reflection/shadows.ts:32 (targetsMeet)",
+   "severity": "medium",
+   "scenario": "A hotkey click targets kind:rect and a tool click targets selected-body. Clicking a selected rectangle satisfies both, and the hotkey tier wins if the bindings are equally view-scoped. The checker compares the two target strings for equality and misses the shadow.",
+   "size": "function",
+   "cause": "target equality substituted for overlap across independent target constraints",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "One held-tool tie can hide an unrelated hotkey shadow",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:327 (findScopedConflicts)",
+   "severity": "medium",
+   "scenario": "A holdable tool and an ungated hotkey action both bind Enter at equal rank. They also bind wheel, with the tool binding wheel-up and the action accepting either direction. The Enter tie causes the entire owner pair to be skipped for shadow detection, even though the active tool's wheel-up binding loses to the hotkey action. Suppression should apply to the already reported binding pair.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/shadows.ts"
+   ],
+   "size": "design",
+   "cause": "shadow deduplication keyed by owner pair instead of binding pair",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An empty phase filter generates an invalid route string",
+   "where": "packages/routing/src/tools/routing/reflection/registry.ts:183 (phaseAtomsForSpec)",
+   "severity": "low",
+   "scenario": "Reflect a click spec with phase []. The matcher treats the empty list as unrestricted, but routesForSpec emits [] click and parseRoute rejects the empty phase bracket. The route should use the unrestricted phase form.",
+   "size": "line",
+   "cause": "empty phase union passed directly to the formatter",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Conflict text changes named channel phase constraints into self phases",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:346 (formatConflict)",
+   "severity": "low",
+   "scenario": "Two bindings compete in [pen:engaged] on Enter. The warning prints [engaged], which parses as each binding's own channel and points authors to the wrong condition. A binding gated on some channel being engaged via [*:engaged] is mislabeled in the same way.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/registry.ts"
+   ],
+   "size": "design",
+   "cause": "full phase atoms collapsed before generating the diagnostic",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A duplicate across both platforms can disappear during platform folding",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:204 (foldPlatformCopies)",
+   "severity": "low",
+   "scenario": "Bind bare K and Mod-optional K to the same action and params on one tool. They compete on bare K on both platforms, which the checker promises to flag. The fold treats one spec as platform-dependent and removes it before the code can record that the overlap occurs on both platforms.",
+   "size": "function",
+   "cause": "platform-dependent accepted states confused with a platform-dependent tie",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A physical punctuation key and the character it types can tie without a warning",
+   "where": "packages/routing/src/tools/routing/reflection/conflictKeys.ts:74 (argKeysOf)",
+   "severity": "medium",
+   "scenario": "Bind Shift plus physical BracketRight with a separate key alias, and bind Shift plus literal '}' to another action. A US Shift+BracketRight produces code BracketRight and key '}', so both bindings match at equal rank. The matcher accepts either the code or the key, but reflection only maps codes to their letters or digits and finds no shared bucket.",
+   "size": "design",
+   "cause": "overlap model omits the printable characters of non-alphanumeric physical codes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A yielding held tool can hide a tie won by a more recently held tool",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:122 (findConflictsKeyed)",
+   "severity": "medium",
+   "scenario": "Register Space-held tool A before H-held tool B and give both the same drag binding, with only A marked yields. Hold Space and then H. Assembly puts B first because its hold is newer, so B wins and A cannot yield ahead of it. Reflection always reads A first and suppresses the held-tool tie.",
+   "size": "design",
+   "cause": "fixed registration order assumed for a tier ordered by hold recency",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Tools in mutually exclusive capability sets are reported as competing",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:319 (findScopedConflicts)",
+   "severity": "medium",
+   "scenario": "Provide two modes, one allowing only a drawing capability and another allowing only a navigation capability. Give tools with those respective capabilities the same drag binding and different offhand triggers. The mode gate in assembly prevents both tools from being live together, but the held group reports a tie because it never checks their capabilities against scopes.modes.",
+   "size": "design",
+   "cause": "contribution capability gates omitted from reachability",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Only the first shadow between two owners is reported",
+   "where": "packages/routing/src/tools/routing/reflection/shadows.ts:12 (shadowOf)",
+   "severity": "low",
+   "scenario": "A hotkey action and an active tool each bind Enter and Escape. The hotkey action wins both keys, but the diagnostic describes only the first overlap, leaving the second shadow undisclosed even after the report is read.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflicts.ts"
+   ],
+   "size": "function",
+   "cause": "first match returned instead of all distinct binding overlaps",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Reflection renders a literal asterisk key as an argumentless route",
+   "where": "packages/routing/src/tools/routing/reflection/registry.ts:126 (routesForSpec)",
+   "severity": "low",
+   "scenario": "Reflect a key binding whose key is '*'. The formatter elides '*' because it equals the grammar default, so the inspector displays keyDown with no key. The route-to-spec parser treats that default as an absent key and cannot reconstruct the binding.",
+   "fix": [
+    "packages/gestures/src/grammar/routeGrammar.ts",
+    "packages/gestures/src/grammar/routeToSpec.ts"
+   ],
+   "size": "design",
+   "cause": "literal keyboard asterisk shares the grammar's omission sentinel",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An action group named other absorbs ungrouped shortcuts",
+   "where": "packages/routing/src/tools/describeShortcuts.ts:157 (describeShortcuts)",
+   "severity": "low",
+   "scenario": "Register an action with the free-form group 'other', an action in 'navigation', and an ungrouped action, all with keys. The named group and the ungrouped commands become one group, and the named group loses its registration order when that shared bucket is moved to the end.",
+   "size": "function",
+   "cause": "the ungrouped bucket uses a valid action group ID",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The shortcut sheet omits distinct keys declared in a single shortcut spec.",
+   "where": "packages/routing/src/tools/describeShortcuts.ts:155 (describeShortcuts)",
+   "severity": "medium",
+   "scenario": "Bind a command with `key: ['Delete', 'Backspace']`. Both keys invoke it, but the sheet shows only Delete because the chip helper retains the first spelling even when the keys are distinct.",
+   "fix": [
+    "packages/routing/src/interactions/actions/actionShortcuts.ts"
+   ],
+   "size": "function",
+   "cause": "all alternatives treated as spellings of one keycap",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The shortcut sheet omits tool-local activation and offhand shortcuts.",
+   "where": "packages/routing/src/tools/describeShortcuts.ts:148 (describeShortcuts)",
+   "severity": "medium",
+   "scenario": "A tool locally binds B to `tool.activate` with `params.toolId: 'brush'`, so B selects the brush only while that tool is active. The binding is indexed in `toolBound`, but the activation path skips that index and only reads the registered action's bindings. The offhand path similarly ignores a tool-local `keyHeld` binding targeting `tool.offhand`.",
+   "fix": [
+    "packages/routing/src/tools/toolShortcuts.ts"
+   ],
+   "size": "function",
+   "cause": "special action projections bypass merged bindings",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Conflict text can describe a press that never reaches both bindings.",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:146 (addConflict)",
+   "severity": "medium",
+   "scenario": "Put `key: ['Delete', 'Backspace']` on one ambient binding and `key: 'Backspace'` on another. The bucket correctly finds the overlap on Backspace, but the warning prints the first binding's combined `Delete|Backspace` arg and says both declared that same tuple. The diagnosis should name the shared Backspace press.",
+   "size": "function",
+   "cause": "the overlap witness is discarded in favor of the first declaration",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Five-finger gestures produce route strings the parser rejects.",
+   "where": "packages/routing/src/tools/routing/reflection/registry.ts:204 (routeArgsForSpec)",
+   "severity": "low",
+   "scenario": "Bind a five-finger multitouch gesture. The spec accepts a number and the pointer recognizer can emit a five-touch input, but its reflected `multiTouch(5)` route is rejected because the grammar permits only two, three, or four.",
+   "fix": [
+    "packages/gestures/src/grammar/gestures.ts",
+    "packages/gestures/src/grammar/routeGrammar.ts"
+   ],
+   "size": "function",
+   "cause": "gesture specs and route descriptors support different finger counts",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Scoped conflict checks report conflicts between claimed entries that cannot hear the same press.",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:313 (findScopedConflicts)",
+   "severity": "medium",
+   "scenario": "Two layers each declare `claimed: true` and a plain drag for their own affordance. Both are passed as ambient contributions. The checker reports a tie, but dispatch admits a claimed contribution only for hits owned by that contribution, and a hit has one owner.",
+   "size": "function",
+   "cause": "claimed entries are modeled as always-on ambient entries",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Registering a contribution in both slots produces duplicate shadow warnings.",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:331 (findScopedConflicts)",
+   "severity": "low",
+   "scenario": "A focus-eligible contribution is also always on, so the real assembly passes the same entry in registry and ambient. A hotkey action shadows its Enter binding. The audit emits two identical warnings for that binding pair even though the runtime assigns the entry one tier per input.",
+   "size": "function",
+   "cause": "the shadow pass concatenates overlapping scope lists",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "routing.tools",
+ "carried": {
+  "area": "routing.tools",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.0541684,
+    "minutes": 3.0183166666666668,
+    "at": "2026-11-26T00:30:52.529Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.8996158,
+    "minutes": 1.9709666666666668,
+    "at": "2026-11-26T00:32:51.000Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.8077810000000001,
+    "minutes": 3.0799166666666666,
+    "at": "2026-11-26T00:35:56.004Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9389019999999999,
+    "minutes": 3.1539333333333333,
+    "at": "2026-11-26T00:39:05.519Z",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7539022000000002,
+    "minutes": 2.844716666666667,
+    "at": "2026-11-26T00:41:56.782Z",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.8379198,
+    "minutes": 3.4482666666666666,
+    "at": "2026-11-26T00:45:23.826Z",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.5610010000000001,
+    "minutes": 2.2837333333333336,
+    "at": "2026-11-26T00:47:40.935Z",
+    "findings": 4
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.769014,
+    "minutes": 2.5271166666666667,
+    "at": "2026-11-26T00:50:12.645Z",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.5814906000000001,
+    "minutes": 2.149916666666667,
+    "at": "2026-11-26T00:52:21.731Z",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.6366348000000001,
+    "minutes": 1.8309333333333333,
+    "at": "2026-11-26T00:54:11.669Z",
+    "findings": 1
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.5405346,
+    "minutes": 2.055,
+    "at": "2026-11-26T00:56:15.057Z",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.6727912,
+    "minutes": 2.27965,
+    "at": "2026-11-26T00:58:31.940Z",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.7488386,
+    "minutes": 2.5466499999999996,
+    "at": "2026-11-26T01:01:04.832Z",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.609789,
+    "minutes": 2.5654833333333333,
+    "at": "2026-11-26T01:03:38.892Z",
+    "findings": 2
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.1145676,
+    "minutes": 4.4138,
+    "at": "2026-11-26T01:08:03.818Z",
+    "findings": 3
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.8619392000000001,
+    "minutes": 2.9699,
+    "at": "2026-11-26T01:11:02.093Z",
+    "findings": 2
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.604276,
+    "minutes": 2.0681666666666665,
+    "at": "2026-11-26T01:13:06.276Z",
+    "findings": 2
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.5568154000000001,
+    "minutes": 2.133,
+    "at": "2026-11-26T01:15:14.349Z",
+    "findings": 1
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.6893134,
+    "minutes": 2.18885,
+    "at": "2026-11-26T01:17:25.765Z",
+    "findings": 1
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.5894972,
+    "minutes": 1.9817,
+    "at": "2026-11-26T01:19:24.797Z",
+    "findings": 1
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.5415602,
+    "minutes": 1.9880333333333333,
+    "at": "2026-11-26T01:21:24.251Z",
+    "findings": 2
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.7905404,
+    "minutes": 2.9729,
+    "at": "2026-11-26T01:24:22.720Z",
+    "findings": 6
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.6553162,
+    "minutes": 2.62765,
+    "at": "2026-11-26T01:27:00.463Z",
+    "findings": 4
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 0.5720224,
+    "minutes": 2.1529333333333334,
+    "at": "2026-11-26T01:29:09.734Z",
+    "findings": 1
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 0.5989405999999999,
+    "minutes": 2.4150833333333335,
+    "at": "2026-11-26T01:31:34.729Z",
+    "findings": 2
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 0.8322892,
+    "minutes": 2.8533166666666667,
+    "at": "2026-11-26T01:34:26.018Z",
+    "findings": 2
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 0.8584366000000001,
+    "minutes": 2.956033333333333,
+    "at": "2026-11-26T01:37:23.467Z",
+    "findings": 2
+   },
+   {
+    "n": 28,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/28-claude.md",
+    "costUsd": 0.622638,
+    "minutes": 2.529933333333333,
+    "at": "2026-11-26T01:39:55.353Z",
+    "findings": 2
+   },
+   {
+    "n": 29,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/29-claude.md",
+    "costUsd": 0.6403684000000001,
+    "minutes": 2.4216166666666665,
+    "at": "2026-11-26T01:42:20.745Z",
+    "findings": 2
+   },
+   {
+    "n": 30,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/30-claude.md",
+    "costUsd": 0.7996296,
+    "minutes": 3.5465833333333334,
+    "at": "2026-11-26T01:45:53.634Z",
+    "findings": 5
+   },
+   {
+    "n": 31,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/31-codex.md",
+    "costUsd": 0.2785596,
+    "minutes": 0.30291666666666667,
+    "at": "2026-11-26T23:21:15.585Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   }
+  ]
+ },
+ "lines": 1303,
+ "firstArea": "routing.tools_1"
+}
