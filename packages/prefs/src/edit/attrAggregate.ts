@@ -53,15 +53,25 @@ function withObjectField(held: unknown, keys: readonly string[], value: unknown)
 /** Whether `attr` names a field inside an object attribute of `schema`, as `frame.edge` does, and not an attribute. */
 export function isObjectField(schema: AttributeSchema, attr: string): boolean {
   const top = attr.split('.')[0]!;
-  return top !== attr && (getOwn(schema.shared, top) ?? getOwn(schema.own, top) ?? getOwn(schema.auto, top))?.kind === 'object';
+  return top !== attr && objectAttr(schema, top) !== undefined;
 }
 
-/** The field `attr` names set on the node at each of `paths`, inside that node's own object, as one edit. */
-export function setObjectField<R extends SchemaRoot>(root: R, paths: ReadonlyArray<string | null>, attr: string, value: unknown): R {
+/** The `object` attribute `schema` defines as `name`, `undefined` where it defines another kind or none. */
+function objectAttr(schema: AttributeSchema, name: string): PrefObject | undefined {
+  const def = getOwn(schema.shared, name) ?? getOwn(schema.own, name) ?? getOwn(schema.auto, name);
+  return def?.kind === 'object' ? def as PrefLeaf as PrefObject : undefined;
+}
+
+/**
+ * The field `attr` names set on the node at each of `paths`, inside that node's own object, as one edit. Given the
+ * `schema` the attribute is in, a node holding a scalar there starts from what the attribute's `fromScalar` lifts it to.
+ */
+export function setObjectField<R extends SchemaRoot>(root: R, paths: ReadonlyArray<string | null>, attr: string, value: unknown, schema?: AttributeSchema): R {
   const [top, ...field] = attr.split('.');
+  const def = schema && objectAttr(schema, top!);
   return paths.reduce<R>((next, path) => {
     const holds = getOwn(nodeAt(next, path) as unknown as Record<string, unknown>, top!);
-    return setAttribute(next, path, top!, withObjectField(holds, field, value));
+    return setAttribute(next, path, top!, withObjectField(def ? prefObjectOf(def, holds) ?? holds : holds, field, value));
   }, root);
 }
 

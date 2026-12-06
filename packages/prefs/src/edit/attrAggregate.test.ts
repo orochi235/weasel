@@ -103,5 +103,16 @@ describe('setObjectField', () => {
     expect(nodeAt(setObjectField(set, ['n'], 'frame.edge', undefined), 'n')).not.toHaveProperty('frame');
     expect(nodeAt(setObjectField(root, ['n'], 'frame.a.b', undefined), 'n')).not.toHaveProperty('frame');
   });
-});
 
+  it('starts a field edit on a node holding a scalar from what the attribute lifts it to', () => {
+    const stroke = {
+      kind: 'object', name: 'Stroke', description: '', default: {}, fromScalar: (v: unknown) => ({ paint: v }),
+      children: { paint: { kind: 'string', name: 'Paint', description: '', default: '' }, width: { kind: 'number', name: 'Width', description: '', default: 1 } },
+    } as unknown as PrefLeaf;
+    const kinds = { stroked: { stroke } };
+    const node = { kind: 'stroked', name: 'S', description: '', default: '', stroke: 'red' } as unknown as PrefLeaf;
+    const root: PrefGroup = { name: 'R', children: { n: node } };
+    const set = setObjectField(root, ['n'], 'stroke.width', 2, aggregateAttributes([node], kinds).schema);
+    expect(nodeAt(set, 'n')).toMatchObject({ stroke: { paint: 'red', width: 2 } });
+  });
+});
