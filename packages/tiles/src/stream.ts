@@ -84,6 +84,8 @@ export class TileStream<K, V, P> {
     }
     // An aborted load still counts against the cap until it settles: the source is still busy with it.
     for (const [id, l] of this.loading) if (!seen.has(id)) l.abort.abort();
+    // An abort listener may have disposed the stream.
+    if (this.disposed) return;
     this.wanted = wanted;
     this.wantedIds = seen;
     this.queue = wanted.filter((k) => {
