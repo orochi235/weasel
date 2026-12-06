@@ -133,7 +133,7 @@ export function createRecordingSession<TView = unknown>(
       const controller = new AbortController();
       replay = controller;
       host.changed();
-      let putBack: void | (() => void);
+      let putBack: (() => void) | undefined;
       try {
         const recording = await deserializeRecording(blob);
         // A file's baseline is the host's own shape only by convention; the host's restore is what checks it.
@@ -143,7 +143,12 @@ export function createRecordingSession<TView = unknown>(
           canvas: target,
           mode,
           signal: controller.signal,
-          ...(scene ? { beforeFirstEvent: () => { putBack = host.restore(scene); } } : {}),
+          ...(scene ? {
+            beforeFirstEvent: () => {
+              const back = host.restore(scene);
+              if (typeof back === 'function') putBack = back;
+            },
+          } : {}),
         });
       } catch (err) {
         host.failed(messageOf(err), 'play');
