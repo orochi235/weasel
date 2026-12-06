@@ -5,6 +5,7 @@
  */
 import { BakeLedger } from './bakeLedger';
 import { DEFAULT_MIN_TILE_COUNT, TileCache, tileMeets, type HeldTile, type TileCacheOptions } from './cache';
+import { levelUnderBytes } from './pyramidLevel';
 import { boxesMeet, type TileBox, type TileScheme, type WantedTile } from './scheme';
 
 /** One quad of a frame: draw `tile`'s payload over `at`'s bounds, sampling `source` of it, at `alpha`. */
@@ -104,22 +105,12 @@ export class TilePyramid<K, V, P> {
       return { level, draws: [], live: true, baked: 0, pending: 0, fading: false, stale: [] };
     }
     const floor = this.opts.floor();
-    let wanted = scheme.wanted(view, level);
-    // The screen and the floor alone would break the byte bound: a coarser level needs a quarter of
-    // the tiles, at half the sharpness. Its tiles and their stand-ins all fit.
     const per = this.opts.bytesPerTile;
-    const shown = (ws: readonly WantedTile<K>[]) => ws.filter((w) => !w.ring).length;
-    let n = shown(wanted);
-    while (per !== undefined && (2 * n + floor.length) * per > this.cache.maxBytes && level > -64) {
-      const coarser = scheme.wanted(view, level - 1);
-      const m = shown(coarser);
-      if (m === 0 || m >= n) break;
-      level--;
-      wanted = coarser;
-      n = m;
-    }
+    let wanted: readonly WantedTile<K>[];
+    ({ level, wanted } = levelUnderBytes(scheme, view, level, floor.length, per, this.cache.maxBytes));
     this.level = level;
     const onScreen = wanted.filter((w) => !w.ring).map((w) => w.key);
+    const n = onScreen.length;
     const ring = wanted.filter((w) => w.ring).map((w) => w.key);
     this.cache.pinFloor(floor.map((k) => scheme.idOf(k)));
 

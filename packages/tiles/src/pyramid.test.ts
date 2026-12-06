@@ -353,6 +353,7 @@ describe('TilePyramid byte-bound coarsening', () => {
       ...scheme,
       parentOf: (k: PlaneTileKey) => (k.z > 0 ? scheme.parentOf(k) : null),
       wanted: (v: PlaneTileView, z: number) => (z < 0 ? [] : scheme.wanted(v, z)),
+      shownCount: (v: PlaneTileView, z: number) => (z < 0 ? 0 : scheme.shownCount!(v, z)),
       levelFor: () => 0,
     };
     const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
