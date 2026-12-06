@@ -178,6 +178,13 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
     expect(disagreements(dots, { ...BASE, cap: 'round' }, undefined)).toEqual([]);
   });
 
+  it('keeps a dash dot inside a window short enough that its two ends overlap', () => {
+    for (const cap of ['round', 'square'] as const) {
+      const stroke: Stroke = { ...BASE, cap, dash: [0, 10] };
+      expect(disagreements(pathFromD('M0 0 L100 0'), stroke, { start: 0.18, end: 0.22 }), cap).toEqual([]);
+    }
+  });
+
   it('draws nothing for an empty window', () => {
     expect(clipWindow(clipRibbon(ZIGZAG, BASE), ZIGZAG, { start: 0.6, end: 0.4 })).toBeNull();
   });

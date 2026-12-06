@@ -127,6 +127,11 @@ function drawSpan(ribbon: ClipRibbon, a: number, b: number, capA: boolean, capB:
     if (p0 >= b) break;
     const s0 = Math.max(a, p0), s1 = Math.min(b, p1);
     if (s1 < s0) continue;
+    // A dot has no chord to cut or cap from: it is drawn whole, as the ribbon draws it.
+    if (p1 - p0 <= EPS) {
+      expandPolyline(piece, style, out);
+      continue;
+    }
     if (s1 - s0 > EPS) expandPolyline(sliced(piece, s0, s1), butt, out);
     if (style.cap === 'butt') continue;
     if (s0 === p0 || capA) capAt(piece, s0, false, ribbon, out);
