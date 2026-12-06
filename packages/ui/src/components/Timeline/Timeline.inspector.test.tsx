@@ -35,7 +35,7 @@ function PresetHost({ onChange }: { onChange: (next: Track[]) => void }) {
       {...base} tracks={value} selection={sel}
       onChange={(next) => { onChange(next); setValue(next); }}
       renderKeyEditor={(ctx) => (
-        <button type="button" data-testid="preset" onClick={() => { ctx.commit({ ...ctx.key, value: 42 }); ctx.setEasing('easeIn'); }} />
+        <button type="button" data-testid="preset" onClick={() => { ctx.commit({ ...ctx.key, value: 42 }); ctx.setEasing('easeInQuad'); }} />
       )}
     />
   );
@@ -46,7 +46,7 @@ describe('Timeline key editor edits made together', () => {
     const onChange = vi.fn();
     renderWithIcons(<PresetHost onChange={onChange} />);
     fireEvent.click(screen.getByTestId('preset'));
-    expect(keyOf(onChange.mock.calls.at(-1)![0] as Track[])).toMatchObject({ t: 500, value: 42, easing: 'easeIn' });
+    expect(keyOf(onChange.mock.calls.at(-1)![0] as Track[])).toMatchObject({ t: 500, value: 42, easing: 'easeInQuad' });
   });
 });
 
@@ -72,7 +72,7 @@ describe('Timeline key editor edits that arrive late', () => {
     const { rerender } = renderWithIcons(<Timeline {...base} tracks={start} selection={sel} onChange={onChange} renderKeyEditor={render} />);
     const late = ctx.current!;
     rerender(<Timeline {...base} readOnly tracks={start} selection={sel} onChange={onChange} renderKeyEditor={render} />);
-    act(() => { late.commit({ ...late.key, value: 7 }); late.setEasing('easeIn'); });
+    act(() => { late.commit({ ...late.key, value: 7 }); late.setEasing('easeInQuad'); });
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -97,7 +97,7 @@ describe('Timeline key editor edits during a press on the lanes', () => {
     fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[1]!, { clientX: 250, clientY: 10, button: 0 });
     fireEvent.pointerMove(document, { clientX: 300, clientY: 10 });
     act(() => ctx.current!.commit({ ...ctx.current!.key, value: 99 }));
-    act(() => ctx.current!.setEasing('easeIn'));
+    act(() => ctx.current!.setEasing('easeInQuad'));
     fireEvent.pointerUp(document, { clientX: 300, clientY: 10 });
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(keyOf(onChange.mock.calls[0]![0] as Track[])).toEqual({ t: 600, value: 10 });
