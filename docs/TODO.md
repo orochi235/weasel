@@ -431,6 +431,14 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   spec drops is shown painting nothing. Needs a preview surface in core for nodes a gesture would add. Scour defect
   plot.editing D4. Closes when a drag that adds a tick label shows it mid-drag, with a test in `dragAction.test.ts`.
 
+- **(P3) [agent] Plot drag previews recompile with a new auto domain while the pointer maps through the press-time
+  axis** (ruled 2026-12-05). `ganttEditor.drag` compiles once at press, but `dragAction`'s `redraw` recompiles each
+  proposal with its own auto domain, so a lone gantt task's bar never moves and a task dragged past the domain's end
+  squashes the rest. Needs the editor protocol to carry the preview's frame (a domain held from the press and widened
+  on release, or a proposal that recompiles the scale it maps through): `PlotEditor.drag`, `dragAction`, and every
+  chart kind with an auto domain, xychart's value axis too. Scour defect plot.part1_2 D24. Closes when a lone gantt
+  task's bar follows the pointer mid-drag, with a test in `dragAction.test.ts`.
+
 - **(P3) [agent] A `CurveEditor` key dragged back to the pixel it was pressed on commits a value it never had**
   (2026-11-27). In a `Timeline`'s graph mode, a key at value 0 pressed, dragged away and returned to its press point
   commits value `-1.5e-16`: the drag reads its value back from the pointer's y through the plot's scale, so the
