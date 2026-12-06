@@ -13,10 +13,9 @@ export interface FramedRoot {
   scale: { x: number; y: number };
 }
 
-/** The document of the frame `el` at `client`, as a browser's own hit test would follow the point into it, or null
- *  where `el` is no frame or the point does not reach a document inside it. */
+/** The document of the frame `el` at `client`, as a browser's own hit test would follow the point into it through
+ *  frames and open shadow trees, or null where the point does not reach a document inside `el`. */
 export function framedRootAt(el: Element, client: LoupePoint): FramedRoot | null {
-  if (!isFrame(el)) return null;
   const p = intoFrames(el, client.x, client.y);
   const doc = p.el.ownerDocument;
   const frame = doc.defaultView?.frameElement;
