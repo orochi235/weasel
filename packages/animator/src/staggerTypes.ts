@@ -26,9 +26,10 @@ export type StaggerFactory<TItem> = (item: TItem, index: number) => AnimationHan
  *  by the fluent builder methods (`.tween`, `.spring`) so each item can
  *  vary an option (e.g. `to: (_item, i) => (i + 1) * 10`). A function is always read as the
  *  per-item form, so where `T` is itself a function, give it as `(item, i) => fn`. */
-export type StaggerPerItem<T, TItem> = [T] extends [(...args: never[]) => unknown]
-  ? (item: TItem, index: number) => T
-  : T | ((item: TItem, index: number) => T);
+export type StaggerPerItem<T, TItem> = NotCallable<T> | ((item: TItem, index: number) => T);
+
+/** `T`, less its members that are functions. */
+type NotCallable<T> = T extends (...args: never[]) => unknown ? never : T;
 
 /** Options for the stagger builder's `.tween` in its `onTick` form: a tween per item, where
  *  `from`, `to` and `ms` may each vary by item. `cancelKey` and `label` belong
