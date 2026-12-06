@@ -2,6 +2,6 @@
 '@weasel-js/forge': patch
 ---
 
-Prop controls and the API table follow an edit to `tsconfig.json`, or to a config it extends or references, from the next story read, without restarting the dev server.
+Prop controls and the API table follow an edit to `tsconfig.json` without a dev server restart. A config it extends or references counts too.
 
 <!-- entry: fix -->

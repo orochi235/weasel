@@ -31,7 +31,6 @@ const readerOf = (over: Partial<PropReader> = {}): PropReader => ({
 /** The value of `export const <name> = …;` in `code`, evaluated as the module would; undefined without that export. */
 const exported = (code: string, name: string): unknown => {
   const line = code.split('\n').find((l) => l.startsWith(`export const ${name} = `));
-  // eslint-disable-next-line no-new-func -- the test evaluates the generated expression as the story module would.
   return line === undefined ? undefined : new Function(`return ${line.slice(`export const ${name} = `.length, -1)}`)();
 };
 
