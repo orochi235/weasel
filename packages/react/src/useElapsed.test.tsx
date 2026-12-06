@@ -62,6 +62,19 @@ describe('useElapsed', () => {
     act(() => { clock.flush(50); });
     expect(result.current).toBe(150);
   });
+
+  it('counts only frame intervals across a swap to a clock with another origin', () => {
+    const first = makeClock(100);
+    const second = makeClock(100_000);
+    const { result, rerender } = renderHook(({ clock }) => useElapsed(clock), { initialProps: { clock: first } });
+    act(() => { first.flush(); });
+    act(() => { first.flush(40); });
+    expect(result.current).toBe(40);
+    rerender({ clock: second });
+    act(() => { second.flush(16); });
+    act(() => { second.flush(16); });
+    expect(result.current).toBe(56);
+  });
 });
 
 describe('useElapsedRaf', () => {

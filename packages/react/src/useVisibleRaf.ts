@@ -147,8 +147,17 @@ export function useVisibleRaf(
     };
   }, [attach, cancelRaf, syncGate, syncRemoval]);
 
+  // A frame outstanding on a replaced clock moves to the new one, which may never run the old clock's.
+  const clockRef = useRef(options.requestFrame);
+  const syncClock = useCallback(() => {
+    if (optsRef.current.requestFrame === clockRef.current) return;
+    clockRef.current = optsRef.current.requestFrame;
+    cancelRaf();
+    if (pendingRef.current && !suspendedRef.current) scheduleRaf();
+  }, [cancelRaf, optsRef, scheduleRaf]);
+
   // The escape hatch and a re-pointed target change the gate with no event to say so.
-  useLayoutEffect(() => { syncGate(); });
+  useLayoutEffect(() => { syncClock(); syncGate(); });
 
   // Stable identity: `requestRedraw` and friends outlive the render that made
   // them, and consumers capture the handle.
