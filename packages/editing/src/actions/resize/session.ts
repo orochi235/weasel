@@ -204,7 +204,15 @@ export function beginResize(
   const startWorld = { x: ctx.drag?.start.x ?? 0, y: ctx.drag?.start.y ?? 0 };
   const readers = gestureReaders(ctx.deps);
   const gestureCtx = buildGestureContext(ctx, scene, ids, ruleOrigin, startWorld, readers);
-  runBehaviorStart(constraints, gestureCtx);
+  const snap = beginSnap(ctx, ids, place.writeIds, startWorld, place.box);
+  try {
+    runBehaviorStart(constraints, gestureCtx);
+  } catch (err) {
+    try {
+      snap.end();
+    } catch { /* the start's own error is the one reported */ }
+    throw err;
+  }
 
   const session: ResizeSession = {
     ...place,
@@ -216,7 +224,7 @@ export function beginResize(
     geometryProjection: ctx.deps.geometryProjection,
     selectionMethods: operandMethods(selection),
     lifecycle: readRunLifecycle(policy, 'Resize', constraints),
-    snap: beginSnap(ctx, ids, place.writeIds, startWorld, place.box),
+    snap,
   };
   return { session, readers };
 }

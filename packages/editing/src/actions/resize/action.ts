@@ -1,9 +1,10 @@
 import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import type { NodeId } from '@weasel-js/core';
-import { createTransformPreview, finiteFrame, closeRun, runBehaviorCancel, inPlane, selectionLayer, recordTransform, forgetTransform } from '@weasel-js/core';
+import { createTransformPreview, finiteFrame, closeRun, runBehaviorCancel, runBehaviorSettled, inPlane, selectionLayer, recordTransform, forgetTransform } from '@weasel-js/core';
+import type { PoseHold } from '@weasel-js/core';
 import { commitResize } from './commit';
 import { nextFrame } from './frame';
-import { beginResize, type ResizeFrame } from './session';
+import { beginResize, type ResizeFrame, type ResizeSession } from './session';
 import { unitsOfBox } from './replay';
 import { SNAP_ROLES } from '@weasel-js/core/engine';
 
@@ -46,12 +47,9 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
         const begun = beginResize(ctx);
         if (!begun) return {};
         const { session, readers } = begun;
-        const subject = [...(ctx.deps.operands?.get() ?? [])] as string[];
-        const hold = session.scene.overrides.hold();
-        const preview = createTransformPreview(ctx.deps, session.scene, () => frame.previews);
         let frame: ResizeFrame = { previews: new Map() };
         let pointer = ctx.world;
-        session.lifecycle.start(session.writeIds as readonly string[]);
+        const { subject, hold, preview } = openRun(ctx, session, () => frame.previews);
         const sample = (moveCtx: InvocationCtx): void => {
           pointer = moveCtx.world;
           frame = finiteFrame(frame, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
@@ -103,6 +101,38 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
      */
     enabled: () => true,
   }, selectionLayer);
+}
+
+/** What a begun resize holds open until it ends, its `onRunStart` fired. */
+function openRun(ctx: InvocationCtx, session: ResizeSession, previews: () => Map<NodeId, unknown>) {
+  let hold: PoseHold<unknown> | undefined;
+  try {
+    const subject = [...(ctx.deps.operands?.get() ?? [])] as string[];
+    hold = session.scene.overrides.hold();
+    const preview = createTransformPreview(ctx.deps, session.scene, previews);
+    session.lifecycle.start(session.writeIds as readonly string[]);
+    return { subject, hold, preview };
+  } catch (err) {
+    abandonStart(session, hold);
+    throw err;
+  }
+}
+
+/** Closes a resize whose start threw after the press began it, with no handle yet to close it by: as a cancel
+ *  would, every step running whatever the one before it throws. The start's own error is the one reported. */
+function abandonStart(session: ResizeSession, hold: PoseHold<unknown> | undefined): void {
+  const steps = [
+    () => session.snap.end(),
+    () => runBehaviorCancel(session.constraints, session.gestureCtx),
+    () => hold?.drop(),
+    () => runBehaviorSettled(session.constraints, session.gestureCtx, false),
+    () => session.lifecycle.end(false),
+  ];
+  for (const step of steps) {
+    try {
+      step();
+    } catch { /* as above */ }
+  }
 }
 
 /** The resize that commits to the scene. */
