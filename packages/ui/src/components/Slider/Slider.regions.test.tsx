@@ -205,6 +205,14 @@ describe('Slider regions', () => {
     expect(values(onInput)).toEqual([29, 49]);
   });
 
+  it('moves a strict region one stop on when its stops are unevenly spaced', () => {
+    const { region, onChange } = setup({ snap: 'strict', stops: [0, 50, 90, 100], thumbs: [{ value: 0 }, { value: 90 }] });
+    fireEvent.pointerDown(region(1), { clientX: 180, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 320, clientY: 12 });
+    fireEvent.pointerUp(document, { clientX: 320, clientY: 12 });
+    expect(values(onChange)).toEqual([50, 100]);
+  });
+
   it('keeps a region drag on the step grid', () => {
     const { region, onInput } = setup({ step: 5 });
     fireEvent.pointerDown(region(1), { clientX: 160, clientY: 12, button: 0 });
