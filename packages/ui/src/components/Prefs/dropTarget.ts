@@ -209,9 +209,10 @@ function hit(frame: Frame, form: Element, clientX: number, clientY: number): Pre
 }
 
 /**
- * Where a drop at a client point inside `root` would land in the form there: before or after the leaf under it,
- * by the half of its row the point is in, across for rows set side by side and for a bar's cells; into the group under it; or, on a
- * rail entry, beside it from either end and into it from the middle. Null over none of those.
+ * Where a drop at a client point inside `root` would land in the form there, which `root` is or holds: before or after
+ * the leaf under it, by the half of its row the point is in, across for rows set side by side and for a bar's cells;
+ * into the group under it; or, on a rail entry, beside it from either end and into it from the middle. Null over none
+ * of those.
  *
  * A form drawing a `drop` is read as it lay before it drew one, so the answer never depends on the reflow the
  * last answer caused, and a pointer held still gets the same answer every time.
@@ -220,7 +221,7 @@ export function prefDropTargetAt(root: Element, x: number, y: number): PrefDropM
   const el = root.ownerDocument.elementFromPoint?.(x, y);
   if (!el || !root.contains(el)) return null;
   const form = el.closest(`[${FORM_ATTR}]`);
-  if (!form) return null;
+  if (!form || !root.contains(form)) return null;
   let frame = frames.get(form);
   if (!frame || !form.hasAttribute(DROPPING_ATTR)) {
     frame = measure(form);
