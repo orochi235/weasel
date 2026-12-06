@@ -4,7 +4,7 @@ Repeated blind reviews of the area `geom.paths.part2_2` (15 files, 1924 lines) a
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $1.77, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $1.36, or 40 occasions have run.
 Not stopped yet. The next defect should cost about $0.14. `skulkr scour report geom.paths.part2_2` rewrites this file from the ledger.
 
 ## Yield by occasion

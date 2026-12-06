@@ -1,0 +1,43 @@
+{
+ "run": 226,
+ "area": "geom.paths.part2_2",
+ "commit": "7ffd32c09ff4da9df31b098fc875b9e85b59f0b4",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T00:42:21.226Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7ffd32c09ff4da9df31b098fc875b9e85b59f0b4",
+   "defects": [
+    {
+     "id": "D46",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/segmentLength.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D46",
+     "verdict": "fixed",
+     "line": "[D46] (scour): fixed c2a38a8be9 (guided)",
+     "sha": "c2a38a8be9"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour226-geom.paths.part2_2-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 3.528366666666667,
+   "guided": true
+  }
+ ]
+}
