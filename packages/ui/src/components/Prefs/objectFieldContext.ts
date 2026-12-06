@@ -32,10 +32,13 @@ export function objectFieldContext(
   const split = ctx.mixed === true || ctx.mixedAt?.(ctx.path, true) === true;
   const { setValueAt } = ctx;
   type Update = LeafContext['update'];
+  // A target holding no object is told its field holds nothing, so an edit relative to it (`+=`) leaves it alone.
   const through = (parent: Update): Update => (fn) =>
     parent((prev) => {
-      const base = prefObjectBase(pref, prev);
-      return prefObjectWithField(pref, base, key, fn(fieldOf(base), base));
+      const own = prefObjectOf(pref, prev);
+      const base = own ?? prefObjectBase(pref, prev);
+      const next = fn(fieldOf(own), base);
+      return own === undefined && next === undefined ? prev : prefObjectWithField(pref, base, key, next);
     });
   const atOwnPath = split ? setValueAt : undefined;
   // A mixed field holds no one value to move from, so an edit that leaves the value it is given is no edit.
