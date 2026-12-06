@@ -1,0 +1,250 @@
+{
+ "run": 259,
+ "area": "storage",
+ "commit": "5914454a046204a306ad2fe6aa52b3bc016cc460",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T10:06:47.260Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5914454a046204a306ad2fe6aa52b3bc016cc460",
+   "defects": [
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/records.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/records.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/records.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/remote.ts"
+     ]
+    },
+    {
+     "id": "D42",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/records.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/records.ts"
+     ]
+    },
+    {
+     "id": "D45",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/remote.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/records.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/remote.ts",
+      "packages/storage/src/records.ts"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/records.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/webStorage.ts",
+      "packages/storage/src/urlHashAdapter.ts"
+     ]
+    },
+    {
+     "id": "D47",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/urlHashAdapter.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/urlHashAdapter.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/urlHashAdapter.ts"
+     ]
+    },
+    {
+     "id": "D48",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/webStorage.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/webStorage.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed efdac767da (guided)",
+     "sha": "efdac767da"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 9d0c695965 (guided)",
+     "sha": "9d0c695965"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 37168d5703 (guided)",
+     "sha": "37168d5703"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed f392237de6 (guided)",
+     "sha": "f392237de6"
+    },
+    {
+     "id": "D42",
+     "verdict": "fixed",
+     "line": "[D42] (scour): fixed 70b76c41ac (guided)",
+     "sha": "70b76c41ac"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 53db744890 (guided)",
+     "sha": "53db744890"
+    },
+    {
+     "id": "D45",
+     "verdict": "fixed",
+     "line": "[D45] (scour): fixed d5d807c745 (guided)",
+     "sha": "d5d807c745"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 0989468c7a (guided)",
+     "sha": "0989468c7a"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed e62c51bde0 (guided)",
+     "sha": "e62c51bde0"
+    },
+    {
+     "id": "D40",
+     "verdict": "fixed",
+     "line": "[D40] (scour): fixed 53db744890 (guided)",
+     "sha": "53db744890"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed ac954b75ea (guided)",
+     "sha": "ac954b75ea"
+    },
+    {
+     "id": "D47",
+     "verdict": "fixed",
+     "line": "[D47] (scour): fixed 273db614af (guided)",
+     "sha": "273db614af"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed e5a5f35a6d (guided)",
+     "sha": "e5a5f35a6d"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 08dced1cb2 (guided)",
+     "sha": "08dced1cb2"
+    },
+    {
+     "id": "D48",
+     "verdict": "fixed",
+     "line": "[D48] (scour): fixed 021ae9bb68 (guided)",
+     "sha": "021ae9bb68"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 06064a476f (guided)",
+     "sha": "06064a476f"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour259-storage-b1",
+   "verify": {
+    "ok": true,
+    "files": 34,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1217,
+     "total": 1217
+    },
+    "gui": true,
+    "tip": "f0e3db14843bfff5e0234bb687ad0943309a4ec2"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 26.149366666666666,
+   "guided": true
+  }
+ ]
+}
