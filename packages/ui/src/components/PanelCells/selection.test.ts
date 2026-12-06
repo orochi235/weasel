@@ -52,13 +52,25 @@ describe("panelMarkedPaths over an object leaf's fields", () => {
 describe("panelMarkedPaths over an alias of an object leaf", () => {
   const style = object('Style', { size: num('Size', { pair: { with: 'data.style.weight' } }), weight: num('Weight') });
 
-  it("marks a field by the path its row is drawn at, named under the alias's key or the target's path", () => {
+  it("marks a field under the alias's key, named under it or, where no row draws the target, the target's path", () => {
     const over: PrefSection = { name: 'Over', members: { 'data.style': style } };
     const schema: PrefSection = { name: 'K', members: { look: alias('data.style', 'Look') } };
-    expect(marked(schema, ['look.size'], over)).toEqual(['data.style.size']);
-    expect(marked(schema, ['data.style.size'], over)).toEqual(['data.style.size']);
-    expect(marked(schema, ['look.weight'], over)).toEqual(['data.style.size']);
+    expect(marked(schema, ['look.size'], over)).toEqual(['look.size']);
+    expect(marked(schema, ['data.style.size'], over)).toEqual(['look.size']);
+    expect(marked(schema, ['look.weight'], over)).toEqual(['look.size']);
     expect(marked(schema, ['look'], over)).toEqual(['look']);
+  });
+
+  it('tells a field of the alias from the same field of its target drawn beside it', () => {
+    const schema: PrefSection = { name: 'K', members: {
+      one: { name: 'One', as: 'tab', members: { 'data.style': style } },
+      two: { name: 'Two', as: 'tab', members: { look: alias('data.style', 'Look') } },
+    } };
+    expect(marked(schema, ['look.weight'])).toEqual(['look.size']);
+    expect(marked(schema, ['data.style.weight'])).toEqual(['data.style.size']);
+    const [one, two] = effectiveSections(['k'], [{ name: 'k', schema }]);
+    expect([sectionHolds(one!, 'look.size'), sectionHolds(two!, 'look.size')]).toEqual([false, true]);
+    expect([sectionHolds(one!, 'data.style.size'), sectionHolds(two!, 'data.style.size')]).toEqual([true, false]);
   });
 
   it("holds a field's mark in the section holding the alias", () => {

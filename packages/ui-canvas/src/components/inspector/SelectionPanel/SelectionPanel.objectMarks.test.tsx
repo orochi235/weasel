@@ -72,4 +72,22 @@ describe("SelectionPanel marks on an alias of an object leaf", () => {
     render(<SelectionPanel scene={scene} selection={{ current: [asNodeId('n')] }} properties={properties} routing={routing} marked={['look.size']} />);
     expect(screen.getByRole('tab', { name: 'Two' })).toHaveAttribute('aria-selected', 'true');
   });
+
+  it("reports and marks the alias's field under the alias's key, and the target's under its own", () => {
+    const scene = createScene<unknown, 'default', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
+    scene.add({ id: asNodeId('n'), kind: 'mark', layer: 'default', pose: {}, data: { style: { size: 1, width: 2 } } });
+    const onMark = vi.fn();
+    const view = (marked: readonly string[]) => (
+      <SelectionPanel scene={scene} selection={{ current: [asNodeId('n')] }} properties={properties} routing={routing} marked={marked} onMark={onMark} />
+    );
+    const { container, rerender } = render(view(['look.size']));
+    const selected = () => [...container.querySelectorAll('[data-pref-path][data-selected]:not([role="tab"])')].map((el) => el.getAttribute('data-pref-path'));
+    fireEvent.pointerDown(screen.getByText('Width'));
+    expect(onMark.mock.calls.at(-1)![0]).toBe('look.width');
+    rerender(view(['look.width']));
+    expect(selected()).toEqual(['look.width']);
+    rerender(view(['data.style.width']));
+    expect(screen.getByRole('tab', { name: 'One' })).toHaveAttribute('aria-selected', 'true');
+    expect(selected()).toEqual(['data.style.width']);
+  });
 });

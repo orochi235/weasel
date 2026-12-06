@@ -23,6 +23,8 @@ export interface ObjectFieldOwner {
   pairs: ReadonlyMap<string, CellPair>;
   renderers?: Record<string, LeafRenderer>;
   selectionKey: string;
+  /** The path the object leaf is marked under, which its fields are marked under: an alias's own key, or its path. */
+  mark: string;
 }
 
 /** The control of one field: its bar form, or its row form with the glyph that names it where no label does. */
@@ -31,16 +33,17 @@ function renderField(
   child: PrefLeaf,
   childCtx: LeafContext,
   surface: ControlForm,
+  markPath: string,
 ): ReactNode {
   const custom = rendererOf(renderers, childCtx.path, child.kind);
   if (drawsBarForm(surface)) {
     return custom
       ? withBarLabel(child, custom(childCtx))
-      : renderBuiltin(childCtx, child.name, renderers, { selectionKey, nested: true, surface });
+      : renderBuiltin(childCtx, child.name, renderers, { selectionKey, nested: true, surface, markPath });
   }
   const rendered = custom
     ? custom(childCtx)
-    : renderBuiltin(childCtx, child.name, renderers, { selectionKey, nested: true });
+    : renderBuiltin(childCtx, child.name, renderers, { selectionKey, nested: true, markPath });
   if (rendered == null) return null;
   // Neither a paired row nor a block one gives a field its own label
   // column, so the glyph is all that names it on screen. The control
@@ -61,12 +64,13 @@ function renderField(
 export function objectFieldCell(owner: ObjectFieldOwner, key: string, child: PrefLeaf, surface: ControlForm): LeafCell {
   const childCtx = objectFieldContext(owner.ctx, key, child, nodeLeafValue);
   const pair = owner.pairs.get(childCtx.path);
+  const markPath = `${owner.mark}.${key}`;
   return {
-    key: childCtx.path,
+    key: markPath,
     leaf: child,
     ctx: childCtx,
     ariaLabel: child.name,
     ...(pair ? { pair } : {}),
-    render: () => renderField(owner, child, childCtx, surface),
+    render: () => renderField(owner, child, childCtx, surface, markPath),
   };
 }

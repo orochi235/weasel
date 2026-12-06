@@ -107,7 +107,7 @@ function leafCell(panelLeaf: PanelLeaf, ariaLabel: string, scope: PanelCellScope
     render: () => {
       const custom = rendererOf(renderers, path, leaf.kind);
       if (custom) return drawsBarForm(surface) ? withBarLabel(leaf, custom(ctx)) : custom(ctx);
-      return renderBuiltin(ctx, ariaLabel, renderers, { selectionKey, surface });
+      return renderBuiltin(ctx, ariaLabel, renderers, { selectionKey, surface, markPath: panelLeafKey(panelLeaf) });
     },
   };
 }
