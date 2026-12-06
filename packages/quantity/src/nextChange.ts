@@ -13,6 +13,11 @@ const TOLERANCE = 1e-4;
  * by tens until the text differs, then halves the gap. The answer lands at or
  * just past the change. Infinity when `rate` is 0, either is not finite, or the
  * text holds across forty decades.
+ *
+ * It samples, so it finds a change only where the text, once changed, stays
+ * changed at the steps it samples: text that turns and turns back between two
+ * samples (`on` only from 2 to 3) is missed. A kind whose text can return to an
+ * earlier text gives its own {@link DisplayKind.nextChange}.
  */
 export function searchedChange(text: (value: number) => string, value: number, rate: number): number {
   if (rate === 0 || !Number.isFinite(value) || !Number.isFinite(rate)) return Infinity;
@@ -41,7 +46,8 @@ export function searchedChange(text: (value: number) => string, value: number, r
  * time `rate` is per: `nextChangeFor(12.2, 1, duration())` is 0.3, when `0:12`
  * turns `0:13`. What a live readout sleeps for between redraws. A negative rate
  * counts down; a rate of 0 never changes. The kind answers where it has a
- * `nextChange`, else its text is searched.
+ * `nextChange`, else its text is searched ({@link searchedChange}), which can
+ * miss a change the text undoes before the next sample.
  */
 export function nextChangeFor(q: Quantity, rate: number, fallback?: Display, options?: PresentOptions): number {
   const display = displayOf(q, fallback);

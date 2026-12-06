@@ -36,7 +36,8 @@ export interface DisplayKind<D extends Display = Display> {
   /**
    * How long until `format`'s text changes for a value moving at `rate` (value units per unit of time), in that
    * unit of time; Infinity when it never will. A kind without one is searched by `format` alone
-   * ({@link nextChangeFor}). Answer a time at or just past the change, never before it.
+   * ({@link nextChangeFor}), which finds only a change that holds, so a kind whose text can return to an earlier
+   * text gives its own. Answer a time at or just past the change, never before it.
    */
   nextChange?(value: number, rate: number, display: D, ctx: FormatContext): number;
 }
