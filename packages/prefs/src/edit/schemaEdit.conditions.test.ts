@@ -105,3 +105,12 @@ describe('a split value follows the selector it is split by', () => {
     expect(size.defaultScope).toEqual({ ...split, $by: 'theme' });
   });
 });
+
+describe('a condition inside an object leaf made from a named type', () => {
+  it('follows a renamed setting it reads, though the tree draws no row for it', () => {
+    const box = { kind: 'object', type: 'Box', name: 'Box', description: '', default: {}, children: { w: num('W', { enableIf: { path: 'display.enabled' } }) } } as PrefLeaf;
+    const root: PrefGroup = { name: 'R', children: { display: { name: 'Display', children: { enabled: flag('Enabled') } }, box } };
+    const next = nodeAt(renameKey(root, 'display/enabled', 'active'), 'box') as { children: Record<string, PrefLeaf> };
+    expect(next.children.w!.enableIf).toEqual({ path: 'display.active' });
+  });
+});

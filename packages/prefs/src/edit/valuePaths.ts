@@ -70,6 +70,10 @@ export function valueMoves(before: SchemaRoot, from: string, after: SchemaRoot, 
   return valueRootsAt(before, from, node).map(([was, exact], i): ValueMove => [was, is[i] ?? was, exact]);
 }
 
+/** The fields of an `object` leaf made from a named type, which the tree draws as one row. */
+const typedFieldsOf = (node: SchemaNode): ChildMap | undefined =>
+  (isPrefLeaf(node) && node.kind === 'object' && slotOf(node) === undefined ? (node as { children?: ChildMap }).children : undefined);
+
 const under = (at: string, key: string): string => (at === '' ? key : `${at}.${key}`);
 
 /**
@@ -95,11 +99,12 @@ function mapNodes<R extends SchemaRoot>(root: R, fn: (node: SchemaNode, entry: s
     // A variant's fields are read at the union's own path.
     const shapes = variants && each(variants, () => at, entry, group);
     if (shapes !== variants) self = { ...self, variants: shapes } as SchemaNode;
-    // An entry's fields were mapped with the entry.
-    const kids = ownChildrenOf(node);
+    // An entry's fields were mapped with the entry. A typed object's fields have no rows, and are read all the same.
+    const kids = ownChildrenOf(node) ?? typedFieldsOf(node);
     // A section's key is a heading, and no part of the paths under it.
     const mapped = kids && each(kids, (key, kid) => (isPrefSection(kid) ? at : under(at, key)), entry, inside);
-    return mapped === kids ? self : withChildren(self, mapped!);
+    if (mapped === kids) return self;
+    return ownChildrenOf(node) ? withChildren(self, mapped!) : ({ ...self, children: mapped } as SchemaNode);
   };
   return go(root, '', undefined, '') as R;
 }
