@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
 import { useWindowEvent } from './useWindowEvent';
 
 describe('useWindowEvent', () => {
@@ -35,5 +36,25 @@ describe('useWindowEvent', () => {
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     document.removeEventListener('pointerdown', doc, true);
     expect(order).toEqual(['window', 'document']);
+  });
+
+  it('delivers nothing once a commit disables it, though the old listener is still installed', () => {
+    const fn = vi.fn();
+    const { rerender } = renderHook(({ on }) => {
+      useWindowEvent('hashchange', fn, { enabled: on });
+      useLayoutEffect(() => { if (!on) window.dispatchEvent(new Event('hashchange')); }, [on]);
+    }, { initialProps: { on: true } });
+    rerender({ on: false });
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('never hands one event type to the handler committed for another', () => {
+    const types: string[] = [];
+    const { rerender } = renderHook(({ type }: { type: 'pointerdown' | 'keydown' }) => {
+      useWindowEvent(type, (event) => types.push(`${type} got ${event.type}`));
+      useLayoutEffect(() => { if (type === 'keydown') window.dispatchEvent(new Event('pointerdown')); }, [type]);
+    }, { initialProps: { type: 'pointerdown' as 'pointerdown' | 'keydown' } });
+    rerender({ type: 'keydown' });
+    expect(types).toEqual([]);
   });
 });
