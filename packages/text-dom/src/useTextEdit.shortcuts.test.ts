@@ -148,6 +148,19 @@ describe('useTextEdit — Cmd-B/I on range selection', () => {
     expect(h.runCommits[0].runs).toEqual([{ text: 'ab' }]);
   });
 
+  it('Cmd-B off keeps a regular weight a selected run already has', () => {
+    const h = makeRichHarness({
+      a: { text: 'ab', runs: [{ text: 'a', fontWeight: 500 }, { text: 'b', fontWeight: 700 }] },
+    });
+    const { result } = renderHook(() => useTextEdit(h.opts));
+    act(() => result.current.startEdit('a'));
+    const overlay = getOverlay(h.container)!;
+    selectChars(overlay, 0, 2);
+    act(() => result.current.applyStyleToSelection({ bold: false }));
+    act(() => result.current.commitEdit());
+    expect(h.runCommits[0].runs).toEqual([{ text: 'a', fontWeight: 500 }, { text: 'b' }]);
+  });
+
   it('Cmd-I toggles italic independently of bold', () => {
     const h = makeRichHarness({ a: { text: 'abc', runs: [{ text: 'abc', bold: true }] } });
     const { result } = renderHook(() => useTextEdit(h.opts));

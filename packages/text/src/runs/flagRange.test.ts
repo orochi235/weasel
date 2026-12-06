@@ -131,6 +131,17 @@ describe('setFlagOverRange — un-setting a flag the node sets', () => {
     expect(r.runs[1]).toEqual({ text: 'two', fontWeight: 400 });
   });
 
+  it('lowering bold keeps a regular weight a run already has', () => {
+    const runs: StyledRun[] = [{ text: 'ab', fontWeight: 500 }, { text: 'cd', fontWeight: 700 }];
+    expect(setFlagOverRange(runs, {}, 0, 4, 'bold', false).runs).toEqual([
+      { text: 'ab', fontWeight: 500 }, { text: 'cd' },
+    ]);
+    const light: StyledRun[] = [{ text: 'ab', fontWeight: 300, bold: true }, { text: 'cd' }];
+    expect(setFlagOverRange(light, { fontWeight: 700 }, 0, 4, 'bold', false).runs).toEqual([
+      { text: 'ab', fontWeight: 300 }, { text: 'cd', fontWeight: 400 },
+    ]);
+  });
+
   it('preserves other run styling across the rewrite', () => {
     const styled: StyledRun[] = [
       { text: 'one ', fontSize: 20 },

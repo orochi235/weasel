@@ -1,7 +1,8 @@
 /** The styling commands an edit takes from shortcuts and chrome: a patch over the selection, or a toggle of one flag. */
 import { useCallback, useRef } from 'react';
 import {
-  applyStyleToRange, clearScriptOverRange, rangeWeight, setFlagOverRange, styleAtRange, styleHasFlag, unboldPatch,
+  applyStyleToRange, clearScriptOverRange, rangeWeight, setFlagOverRange, styleAtRange, styleHasFlag, unboldOverRange,
+  unboldPatch,
   type FlagKey, type RangeRuns, type RangeStyle, type RunStylePatch, type TextStyle,
 } from '@weasel-js/text';
 import { armedOver, armPatch } from './armedStyle';
@@ -40,6 +41,12 @@ export function patchForToggle(
     ? rangeWeight(current, nodeStyle, runs).bold === true
     : current[toggle] === true || styleHasFlag(nodeStyle, toggle);
   return { [toggle]: !on };
+}
+
+/** `patch` without its `bold`. */
+function withoutBold(patch: RunStylePatch): RunStylePatch {
+  const { bold: _bold, ...rest } = patch;
+  return rest;
 }
 
 /** The keys `patch` takes off that `nodeStyle` sets and a run cannot: a flag lowered, other than bold and italic, and a
@@ -94,9 +101,7 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     const id = editingIdRef.current;
     const canWriteStyle = optsRef.current.setStyle !== undefined || optsRef.current.onChange !== undefined;
     const runs = domToRuns(overlay);
-    if (patch.bold === false && !('fontWeight' in patch) && id !== null) {
-      patch = { ...patch, ...unboldPatch(styleOf(id) ?? {}) };
-    }
+    const unbolding = patch.bold === false && !('fontWeight' in patch);
     const nodeUnsets = id === null ? [] : nodeKeysUnset(patch, styleOf(id) ?? {});
     // With nowhere to write the node style, lowering what the node sets is declined; the rest of the patch still applies.
     if (!canWriteStyle && nodeUnsets.length > 0) {
@@ -131,12 +136,16 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     // A collapsed caret has no run to restyle, so the styling is armed for
     // the next character instead of silently doing nothing.
     if (range.start === range.end) {
-      armPending(armPatch(runStyleAt(runs, range.start), pendingRef.current, patch), range.start);
+      const armed = unbolding ? { ...patch, ...unboldPatch((id !== null ? styleOf(id) : undefined) ?? {}) } : patch;
+      armPending(armPatch(runStyleAt(runs, range.start), pendingRef.current, armed), range.start);
       restoreOverlayFocus(overlay, range, focusRef.current);
       return;
     }
 
-    const next = applyStyleToRange(runs, range.start, range.end, patch);
+    const next = unbolding
+      ? unboldOverRange(applyStyleToRange(runs, range.start, range.end, withoutBold(patch)),
+        (id !== null ? styleOf(id) : undefined) ?? {}, range.start, range.end)
+      : applyStyleToRange(runs, range.start, range.end, patch);
     writeRunsPreservingSelection(overlay, next, range, baseRef.current);
     restoreOverlayFocus(overlay, range, focusRef.current);
     // Republish from the range we just styled, not from the DOM selection:

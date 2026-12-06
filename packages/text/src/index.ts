@@ -121,7 +121,7 @@ export type { Mixed, RangeStyle, RunStylePatch, StyleKey } from './runs/rangeSty
 export { effectiveRangeStyle, rangeRendersBold, rangeWeight } from './runs/effectiveRangeStyle';
 export type { RangeRuns } from './runs/effectiveRangeStyle';
 export type { InheritedStyle } from './runs/inheritedStyle';
-export { clearScriptOverRange, setFlagOverRange, styleHasFlag, unboldPatch } from './runs/flagRange';
+export { clearScriptOverRange, setFlagOverRange, styleHasFlag, unboldOverRange, unboldPatch } from './runs/flagRange';
 export type { FlagKey, SetFlagResult } from './runs/flagRange';
 
 export { SYNTHETIC_ITALIC_RADIANS } from './syntheticItalic';

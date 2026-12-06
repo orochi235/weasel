@@ -102,7 +102,12 @@ function applyPatch(m: Model, patch: RunStylePatch): void {
     m.armed = sameStyle(armed, caret) ? null : armed;
     return;
   }
-  m.units = m.units.map((u, i) => (i >= start && i < end ? { ch: u.ch, style: patched(u.style, patch) } : u));
+  // Bold off keeps a regular weight a character already has.
+  const unbolding = patch.bold === false && !('fontWeight' in patch);
+  const patchOf = (style: RunStylePatch): RunStylePatch =>
+    unbolding && style.fontWeight !== undefined && !isBoldWeight(style.fontWeight)
+      ? { ...patch, fontWeight: style.fontWeight } : patch;
+  m.units = m.units.map((u, i) => (i >= start && i < end ? { ch: u.ch, style: patched(u.style, patchOf(u.style)) } : u));
 }
 
 function check(m: Model, r: Real): void {
