@@ -62,9 +62,12 @@ export function createValuesSource(
       return { value, mixed: false, each: [value], ...at };
     },
     write,
+    // An edit moves from the value shown, a leaf holding nothing its default, as `+=` on a field showing it does.
     update: (path, fn) => {
       const values = get();
-      write(path, fn(prefValueAt(values, path), parentOf(values, path)));
+      const leaf = leafAt(path);
+      const stored = prefValueAt(values, path);
+      write(path, fn(leaf ? prefValueOrDefault(leaf, stored) : stored, parentOf(values, path)));
     },
     autoAt,
     setAuto: (path, next) => {
