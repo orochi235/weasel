@@ -621,6 +621,12 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   out through `measureRowList` and has no bar between them. Left for later when the DOM control was built
   (2026-11-30). Closes when the HUD list takes `cuts` and draws, drags and keys them from the same model.
 
+- **(P3) [agent] A labkit config alias at its target's own path hides the target from reset and Auto** (2026-12-06).
+  `createLabConfigSource`'s `rootOf` (`packages/labkit/src/controls/labSource.ts`) looks a path up in the alias's
+  schema first, as prefs' sources did before scour fix 225 (prefs_2 D29) gave them `sourceRootAt` in
+  `packages/prefs/src/sources/policy.ts`. Needs `sourceRootAt` exported from `@weasel-js/prefs` and used here. Closes
+  when an alias sharing its target's path leaves the target's reset and Auto working, with a test beside `labSource`.
+
 - **(P3) [human] How should a clock learn that its mix changed?** (2026-12-02) `sameDeclaration`
   (`packages/labkit/src/clock/HeldClock.tsx`) and the trial clock's reopen key (`useTrialClockSetup.ts`) leave `mix`
   out because an inline factory is a new function each render, so a config that picks a different mix keeps playing
