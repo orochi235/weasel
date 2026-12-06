@@ -130,7 +130,10 @@ function joinPieces(prev: Grown, next: Grown, v: Pt, tin: Pt, tout: Pt, ctx: Ctx
   // its round join turns outward: by sigma, not by that sign.
   const uTurn = Math.abs(cross) < 1e-9 && dot < 0;
   const convex = ctx.sigma * cross > 0 || uTurn;
-  if (gap <= ctx.tol) return snap(prev, next, a);
+  if (gap <= ctx.tol) {
+    const snapped = snap(prev, next, a, b);
+    if (snapped) return snapped;
+  }
   if (!convex) {
     if (trimAtCrossing(prev, next)) return [];
     return [lineSegment(a[0], a[1], v[0], v[1]), lineSegment(v[0], v[1], b[0], b[1])];
@@ -145,17 +148,25 @@ function joinPieces(prev: Grown, next: Grown, v: Pt, tin: Pt, tout: Pt, ctx: Ctx
   return miter(prev, next, m);
 }
 
-/** A gap inside the tolerance closed by moving the next piece's start onto
- *  `a`, its first handle with it, rather than by a segment of its own. */
-function snap(prev: Grown, next: Grown, a: Pt): Seg[] {
-  const n = next.pieces[0]!;
-  if (n === prev.pieces.at(-1)) return [lineSegment(n.c[6], n.c[7], a[0], a[1])];
-  next.pieces[0] = n.line
-    ? lineSegment(a[0], a[1], n.c[6], n.c[7])
-    : {
-        c: [a[0], a[1], n.c[2] + a[0] - n.c[0], n.c[3] + a[1] - n.c[1], n.c[4], n.c[5], n.c[6], n.c[7]],
-        line: false,
-      };
+/** A gap inside the tolerance closed by moving a curve's end across it, its
+ *  handle with it, rather than by a segment of its own. Null between two
+ *  straight pieces, which a join meets exactly at no cost. */
+function snap(prev: Grown, next: Grown, a: Pt, b: Pt): Seg[] | null {
+  const p = prev.pieces.at(-1)!,
+    n = next.pieces[0]!;
+  if (n === p) return [lineSegment(n.c[6], n.c[7], a[0], a[1])];
+  if (!n.line) {
+    next.pieces[0] = {
+      c: [a[0], a[1], n.c[2] + a[0] - n.c[0], n.c[3] + a[1] - n.c[1], n.c[4], n.c[5], n.c[6], n.c[7]],
+      line: false,
+    };
+    return [];
+  }
+  if (p.line) return null;
+  prev.pieces[prev.pieces.length - 1] = {
+    c: [p.c[0], p.c[1], p.c[2], p.c[3], p.c[4] + b[0] - p.c[6], p.c[5] + b[1] - p.c[7], b[0], b[1]],
+    line: false,
+  };
   return [];
 }
 

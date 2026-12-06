@@ -45,6 +45,14 @@ describe('growRegion', () => {
     expect(inPath(g, -0.95, -0.95)).toBe(true);
   });
 
+  it('miters a square grown by less than the tolerance, its sides kept straight', () => {
+    const g = growRegion(pathFromD('M0 0 L10 0 L10 10 L0 10 Z'), 0.05);
+    const xy = Array.from(g.coords);
+    const pts = new Set<string>();
+    for (let i = 0; i < xy.length; i += 2) pts.add(`${xy[i]!.toFixed(6)},${xy[i + 1]!.toFixed(6)}`);
+    expect([...pts].sort()).toEqual(['-0.050000,-0.050000', '-0.050000,10.050000', '10.050000,-0.050000', '10.050000,10.050000']);
+  });
+
   it('rounds the corners under a round join', () => {
     const g = growRegion(pathFromD('M0 0 L10 0 L10 10 L0 10 Z'), 1, {
       join: 'round',
