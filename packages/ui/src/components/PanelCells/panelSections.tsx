@@ -49,11 +49,13 @@ function barSection(section: PanelSection, scope: PanelCellScope, marks: PanelMa
   if (cells.length === 0) return undefined;
   const off = sectionOff(section, scope);
   const reset = sectionReset(section, scope);
+  // A cell several flags share is hidden only when they all are, so it is marked by what it draws, not by its first.
+  const marked = (cell: RenderedCell): boolean => cell.hidden;
   const bar = (
     <Bar framed overflow={section.overflow} lead={section.lead} icon={section.icon} off={off} label={section.name === '' ? undefined : section.name}>
       {cells.map((cell) => (
-        <BarItem key={cell.key} id={cell.key} attrs={selectionAttrs(cell.key, marks, true)}>
-          {cell.hidden ? <>{cell.content}<HiddenBadge /></> : cell.content}
+        <BarItem key={cell.key} id={cell.key} attrs={{ ...selectionAttrs(cell.key, selectedOnly(marks), true), ...hiddenAttrs(marked(cell)) }}>
+          {marked(cell) ? <>{cell.content}<HiddenBadge /></> : cell.content}
         </BarItem>
       ))}
       {reset && <BarItem key="reset" id={`reset:${section.key}`}>{reset}</BarItem>}

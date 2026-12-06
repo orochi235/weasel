@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { SelectionApi } from '@weasel-js/routing';
 import { IDENTITY_POSE_COMPOSITION, asNodeId, createScene, type NodeRoutingEntry } from '@weasel-js/core';
 import type { PrefLeaf, PrefSection } from '@weasel-js/prefs';
@@ -31,5 +31,15 @@ describe('SelectionPanel bar sections', () => {
     const { data } = setup({ tools: { name: 'Tools', as: 'bar', lead: 'label', resettable: true, members: { 'data.size': num('Size') } } }, { size: 5 });
     fireEvent.click(screen.getByRole('button', { name: 'Reset Tools' }));
     expect(data().size).toBe(0);
+  });
+
+  it('leaves a cell of paired flags undimmed where only its first flag is hidden', () => {
+    const { container } = setup({ tools: { name: 'Tools', as: 'bar', members: {
+      'data.on': num('On'),
+      'data.a': toggle('A', { showIf: on, pair: { with: 'data.b' } }), 'data.b': toggle('B'),
+    } } }, { on: 0 }, { markHidden: true });
+    const cell = container.querySelector('[data-pref-path="data.a"]')!;
+    expect(cell).not.toHaveAttribute('data-pref-hidden');
+    expect(within(cell as HTMLElement).queryByText('hidden')).toBeNull();
   });
 });
