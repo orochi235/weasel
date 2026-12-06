@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-`CommandPalette` runs an entry on a completed click rather than on the press, so dragging off before releasing cancels it, and assistive technology's click activates it.
+`CommandPalette` runs an entry on a completed click, not on the press. Dragging off before release cancels it, and an assistive click activates it.
 
 <!-- entry: fix -->

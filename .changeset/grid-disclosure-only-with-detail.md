@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A `DataGrid` row that `renderDetail` draws nothing for no longer offers a disclosure that announces an empty detail as expanded, unless `rowExpandable` says the row expands.
+A `DataGrid` row offers its disclosure only when `renderDetail` draws something for it. Pass `rowExpandable` to offer it regardless.
 
 <!-- entry: fix behavior -->
