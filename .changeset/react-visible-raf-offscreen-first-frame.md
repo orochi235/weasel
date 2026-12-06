@@ -2,6 +2,6 @@
 '@weasel-js/react': patch
 ---
 
-A `useVisibleRaf` loop whose target starts outside the viewport, or is swapped for one that does, runs no frame before the target's first intersection report.
+A `useVisibleRaf` loop runs no frame for a new target outside the viewport before its first intersection report.
 
 <!-- entry: fix perf -->
