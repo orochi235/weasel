@@ -79,6 +79,7 @@ function createPlaceAnchorAction(env: PenActionEnv): Action {
         // The press point, not the release: a click may drift up to the
         // drag threshold.
         if (pickUpEndpoint(scratch, deps, press.x, press.y, closePxOf(env))) {
+          scratch.lastPress = 'pickedUp';
           trail.update(deps);
           return;
         }
@@ -86,6 +87,7 @@ function createPlaceAnchorAction(env: PenActionEnv): Action {
 
         if (closes) {
           closeCurrent(env, deps);
+          scratch.lastPress = 'closed';
           trail.update(deps);
           return;
         }
@@ -94,6 +96,7 @@ function createPlaceAnchorAction(env: PenActionEnv): Action {
         scratch.current ??= startSubpath(scratch);
         scratch.current.anchors.push({ x: wx, y: wy });
         if (join) { commitJoin(scratch, deps, hit, env.settings()); scratch.justClosed = true; }
+        scratch.lastPress = join ? 'joined' : 'appended';
         trail.update(deps);
       },
     },
@@ -114,10 +117,15 @@ function createFinishOpenAction({ scratch, trail, settings }: PenActionEnv): Act
       run: (deps, p) => {
         if (!p?.viaDoubleClick && anchorCount(scratch) < 2) return 'pass';
 
-        // A double click arrives AFTER both of its clicks, so the second one has already
-        // appended an anchor: pop it, and the subpath with it when it was the only one
-        // (the FIRST click closed a subpath and the second started a fresh one).
-        if (p?.viaDoubleClick && scratch.current) {
+        // A double click arrives AFTER both of its clicks, so its second click has
+        // already acted: take that back first.
+        if (p?.viaDoubleClick && scratch.lastPress === 'pickedUp') {
+          // The first click finished a path and the second picked up an end, perhaps that path's own.
+          resetScratch(scratch);
+          trail.refresh();
+          return undefined;
+        }
+        if (p?.viaDoubleClick && scratch.lastPress === 'appended' && scratch.current) {
           scratch.current.anchors.pop();
           if (scratch.current.anchors.length === 0) scratch.current = null;
         }

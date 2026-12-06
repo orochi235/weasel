@@ -63,6 +63,8 @@ export interface PenScratch {
   /** The last press closed or joined, and committed, a path; the next subpath begun
    *  `followsClose`. */
   justClosed?: boolean;
+  /** What the last click did, which a double click's finish takes back. */
+  lastPress?: 'appended' | 'pickedUp' | 'closed' | 'joined';
 }
 
 /** Which existing subpath the pen picked up, and the node's path as it was. */

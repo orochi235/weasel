@@ -88,7 +88,7 @@ function standInScene(paths: Record<string, PolygonPath>, setSelection: (ids: st
   const inserted: Array<{ id: string; pose: Pose }> = [];
   const opTarget = {
     ...rootsTree(),
-    insertNode: (node: { id: string; pose: Pose }) => { inserted.push(node); },
+    insertNode: (node: { id: string; pose: Pose }) => { inserted.push(node); scene[node.id] = node.pose.path; },
     removeNode: (id: string) => { delete scene[id]; },
     setSelection,
   };
