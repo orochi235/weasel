@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
-import { act, render, type RenderResult } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fontFamilies } from '@weasel-js/font';
 import { shown } from './shown';
@@ -232,7 +232,7 @@ export async function caseStrays(
 ): Promise<string[]> {
   const host = document.body.appendChild(document.createElement('div'));
   host.setAttribute('data-font-probe', '');
-  let view: RenderResult | null = null;
+  let view: { unmount(): void } | null = null;
   try {
     view = render(<Wrap><Story /></Wrap>, { container: host, wrapper: withIcons });
     await settle(host);
