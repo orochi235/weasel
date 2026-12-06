@@ -84,9 +84,13 @@
   transition: none;
 }
 
-/* A tint may be any color, so its held face takes dark ink rather than the accent's. */
+/* A tint may be any color, so its held face takes black or white ink by its lightness, rather than the
+   accent's: the switch MotifFrame's edge ink makes, at oklch L 0.564. */
 .slot[data-tinted][data-held] > kbd.cap {
-  color: rgb(0 0 0 / 0.85);
+  --_ink: oklch(from var(--tint) clamp(0, (0.564 - l) * 1000, 1) 0 0);
+  color: var(--_ink);
+  --wzl-fg-muted: color-mix(in oklab, var(--_ink) 78%, var(--tint));
+  --wzl-fg-subtle: color-mix(in oklab, var(--_ink) 60%, var(--tint));
 }
 
 .slot[data-dimmed] {
