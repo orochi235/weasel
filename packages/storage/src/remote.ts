@@ -31,6 +31,8 @@ export interface RemoteOptions {
 export interface Remote {
   apply(changes: StorageChange[]): void;
   settled(name: string): void;
+  /** Say the cache changed `name` itself, so a read-back of it on its way does not undo that. */
+  supersede(name: string): void;
   /** How many names it holds state for: a read-back, a contest, or a retry. */
   tracked(): number;
 }
@@ -46,9 +48,13 @@ export function createRemote(o: RemoteOptions): Remote {
   // reached us after, so storage, which holds whichever landed last, is read rather than the change taken.
   const written = new Set<string>();
 
-  const take = (name: string, value: unknown, applied: RecordChange[]): void => {
+  const supersede = (name: string): void => {
     const read = reading.get(name);
     if (read) read.overtaken = true;
+  };
+
+  const take = (name: string, value: unknown, applied: RecordChange[]): void => {
+    supersede(name);
     if (value === undefined) {
       if (!o.values.has(name)) return;
       o.values.delete(name);
@@ -78,8 +84,7 @@ export function createRemote(o: RemoteOptions): Remote {
   };
 
   async function reconcile(name: string): Promise<void> {
-    const prior = reading.get(name);
-    if (prior) prior.overtaken = true;
+    supersede(name);
     const mine = { overtaken: false };
     reading.set(name, mine);
     try {
@@ -127,5 +132,5 @@ export function createRemote(o: RemoteOptions): Remote {
     });
   }
 
-  return { apply, settled, tracked: () => reading.size + contested.size + retryWait.size };
+  return { apply, settled, supersede, tracked: () => reading.size + contested.size + retryWait.size };
 }

@@ -182,6 +182,7 @@ function buildCache(
     // An unread cache cannot tell what storage holds, so it queues the delete.
     if (!firstRead.unread() && !values.has(name)) return;
     values.delete(name);
+    remote.supersede(name);
     enqueue(name, DELETED);
     emit([{ name, value: undefined, origin: 'local' }]);
     queue.schedule();
@@ -198,6 +199,7 @@ function buildCache(
     set: (name, value) => {
       if (value === undefined) return remove(name);
       values.set(name, value);
+      remote.supersede(name);
       enqueue(name, value);
       emit([{ name, value, origin: 'local' }]);
       queue.schedule();
