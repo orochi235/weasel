@@ -122,7 +122,7 @@
 
 /* A square never gives up width to its row. */
 .iconOnly { flex: 0 0 auto; }
-.iconOnly:is(.size_xs, .size_sm, .size_md) { width: var(--btn-height); --btn-padx: 0; }
+.iconOnly:is(.size_xs, .size_sm, .size_md):not(.variant_link) { width: var(--btn-height); --btn-padx: 0; }
 
 /* ---------- Variants ---------- */
 
