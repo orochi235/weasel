@@ -1,10 +1,9 @@
 /**
  * How `markdownToRuns` reads: the input is cut into text and markers once, and
- * the markers to read as text are chosen over that cut, so neither step goes
- * over the input again.
+ * the markers to read as text are chosen over that cut in one pass.
  */
 import type { RunFlag, RunMarker, StyledRun } from '../runs';
-import { longestMarker, toggle } from './delimiterRuns';
+import { longestMarker, maskOf, toggle } from './delimiterRuns';
 
 /** A piece of the input: text as read, or a marker with the flags it toggles and the text it is read as when it is
  *  read as text. */
@@ -46,13 +45,44 @@ export function markdownPieces(
   return pieces;
 }
 
-/** `pieces` read as runs, the markers at the indices in `literal` read as text. `open` is the index of the last
- *  marker that turned on a flag still on at the end, or null when every flag was turned off again. */
-export function piecesToRuns(pieces: readonly Piece[], literal: ReadonlySet<number>): { runs: StyledRun[]; open: number | null } {
+/**
+ * The markers to read as text so that every flag turned on is turned off again: the fewest whose flags toggled
+ * together are the flags left on at the end, each the last marker of its kind, later kinds tried first. A marker
+ * read as text leaves every other marker reading as it did, so one pass over the markers decides them all.
+ */
+export function unclosedMarkers(pieces: readonly Piece[]): Set<number> {
+  let left = 0;
+  /** Per set of flags a marker toggles, the index of the last marker toggling it. */
+  const lastOf = new Map<number, number>();
+  pieces.forEach((p, n) => {
+    if (!p.flags) return;
+    const m = maskOf(p.flags);
+    left ^= m;
+    if (m !== 0) lastOf.set(m, n);
+  });
+  // Breadth first over the at most 32 sets of flags, so the first path to `left` uses the fewest markers.
+  const kinds = [...lastOf].sort((a, b) => b[1] - a[1]);
+  const via = new Map<number, number[]>([[0, []]]);
+  let layer = [0];
+  while (!via.has(left)) {
+    const next: number[] = [];
+    for (const at of layer) {
+      for (const [m, n] of kinds) {
+        const to = at ^ m;
+        if (via.has(to)) continue;
+        via.set(to, [...via.get(at)!, n]);
+        next.push(to);
+      }
+    }
+    layer = next;
+  }
+  return new Set(via.get(left));
+}
+
+/** `pieces` read as runs, the markers at the indices in `literal` read as text. */
+export function piecesToRuns(pieces: readonly Piece[], literal: ReadonlySet<number>): StyledRun[] {
   const runs: StyledRun[] = [];
   const active = new Set<RunFlag>();
-  /** Per flag, the index of the marker that last toggled it. */
-  const lastToggle = new Map<RunFlag, number>();
   let buf = '';
   const flush = (): void => {
     if (buf.length === 0) return;
@@ -68,10 +98,7 @@ export function piecesToRuns(pieces: readonly Piece[], literal: ReadonlySet<numb
     }
     flush();
     toggle(active, p.flags);
-    for (const f of p.flags) lastToggle.set(f, n);
   });
   flush();
-  let open: number | null = null;
-  for (const f of active) open = Math.max(open ?? -1, lastToggle.get(f)!);
-  return { runs, open };
+  return runs;
 }

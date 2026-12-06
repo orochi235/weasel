@@ -263,3 +263,21 @@ describe('markdownToRuns on a long delimiter run', () => {
     expect(performance.now() - t).toBeLessThan(2000);
   });
 });
+
+describe('markdownToRuns with an unmatched marker before balanced ones', () => {
+  it('reads the unmatched opener as text, keeping the later pair', () => {
+    expect(markdownToRuns('*intro ***bold italic***')).toEqual([
+      { text: '*intro ' },
+      { text: 'bold italic', bold: true, italic: true },
+    ]);
+  });
+
+  it('reads many later pairs in one pass', () => {
+    const input = `*start ${'***word '.repeat(20_000)}`;
+    const t = performance.now();
+    const runs = markdownToRuns(input);
+    expect(performance.now() - t).toBeLessThan(2000);
+    expect(runs[0]).toEqual({ text: '*start ' });
+    expect(runs[1]).toEqual({ text: 'word ', bold: true, italic: true });
+  });
+});

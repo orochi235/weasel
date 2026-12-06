@@ -40,6 +40,18 @@ export function toggle(on: Set<RunFlag>, flags: Iterable<RunFlag>): void {
   }
 }
 
+const FLAG_ORDER: readonly RunFlag[] = ['bold', 'italic', 'underline', 'strikethrough', 'overline'];
+
+/** `flags` as a bit mask, a flag listed twice toggling twice as `toggle` does. */
+export function maskOf(flags: Iterable<RunFlag>): number {
+  let m = 0;
+  for (const f of flags) m ^= 1 << FLAG_ORDER.indexOf(f);
+  return m;
+}
+
+/** The flags in bit mask `m`. */
+export const flagsOfMask = (m: number): Set<RunFlag> => new Set(FLAG_ORDER.filter((_, i) => (m >> i) & 1));
+
 /** The flags a run of `count` of one delimiter toggles, read as the reader reads it; `null` when some of it
  *  is left over as text. */
 function readRun(markers: readonly RunMarker[], count: number): Set<RunFlag> | null {

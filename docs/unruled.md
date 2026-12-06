@@ -4798,3 +4798,10 @@ Calls the lanes made without a ruling:
 - 2026-12-05 (the fixer's call): a gantt task's name that fits neither inside its bar nor beside it on either side is
   drawn right-aligned to the timeline's right edge, over its bar, where it used to hang left of the bar into the section
   names or off the chart. A name wider than the whole timeline starts at its left edge and runs past its right.
+
+## Audit scour fix 231 (2026-12-05): text runs
+
+- 2026-12-05 (the fixer's call): where flags are left on at the end, `markdownToRuns` reads as text the fewest markers
+  whose flags together are the ones left on, taking the last marker of each kind, so `*intro ***bold italic***` keeps
+  its bold-italic pair and reads the lone `*` as text. This replaces the 2026-11-21 rule of making the last marker to
+  open a flag text and reading again, which broke the later pair and read the input once per marker it made text.

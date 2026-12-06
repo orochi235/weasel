@@ -15,7 +15,7 @@ import type { FontVariantCaps } from './runs/smallCaps';
 import {
   difference, fittedMarkdown, flagsKey, markersByDelimiter, readDelimiters,
 } from './runs/delimiterRuns';
-import { markdownPieces, piecesToRuns } from './runs/markdownReader';
+import { markdownPieces, piecesToRuns, unclosedMarkers } from './runs/markdownReader';
 
 /** A span of text with its own styling, as authored. Fields left absent
  *  inherit from the node's text style — this is the difference between a run
@@ -263,7 +263,9 @@ function spelled(flags: Set<RunFlag>, grammar: RunGrammar): Set<RunFlag> {
  * Parse `input` in `grammar`, defaulting to the markdown subset, into styled
  * runs. Newlines are preserved as literal characters inside a run — they are
  * not run-boundary markers in this format. A marker that turns a flag on which
- * nothing turns off again is read as literal text, as `5 * 3` or `2**10` is.
+ * nothing turns off again is read as literal text, as `5 * 3` or `2**10` is:
+ * where flags are left on at the end, the fewest markers that turn them off
+ * when read as text are, the last of each kind.
  */
 export function markdownToRuns(
   input: string,
@@ -271,10 +273,5 @@ export function markdownToRuns(
 ): StyledRun[] {
   const chars = escapees(grammar);
   const pieces = markdownPieces(input, chars, markersByDelimiter(grammar));
-  const literal = new Set<number>();
-  for (;;) {
-    const read = piecesToRuns(pieces, literal);
-    if (read.open === null) return read.runs;
-    literal.add(read.open);
-  }
+  return piecesToRuns(pieces, unclosedMarkers(pieces));
 }
