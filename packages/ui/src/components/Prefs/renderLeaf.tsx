@@ -64,6 +64,12 @@ export function entryContext(
   };
 }
 
+/** Whether `renderers` has one for an entry of the list at `path` (`'tags.0'`). */
+function namesAnEntry(renderers: LeafParts['renderers'], path: string): boolean {
+  const prefix = `${path}.`;
+  return renderers !== undefined && Object.keys(renderers).some((key) => key.startsWith(prefix) && /^\d+$/.test(key.slice(prefix.length)));
+}
+
 /** A writer of the entry `key` of the list or map `whole` that drafts the whole collection with that entry replaced. */
 function entryDraft(whole: unknown, key: string | number, setWhole: (next: unknown) => void): (next: unknown) => void {
   return (next) => {
@@ -105,7 +111,7 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
     return (
       <ListLeaf
         ctx={ctx}
-        drawsStrings={parts.renderers?.string !== undefined}
+        drawsStrings={parts.renderers?.string !== undefined || namesAnEntry(parts.renderers, ctx.path)}
         renderItem={(item) => renderNestedLeaf(item, parts)}
       />
     );

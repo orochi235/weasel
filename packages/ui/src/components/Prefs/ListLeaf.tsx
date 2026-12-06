@@ -52,7 +52,7 @@ export function ListLeaf({
   renderItem,
 }: {
   ctx: LeafContext;
-  /** The surface has a renderer of its own for strings, which then draws each entry. */
+  /** The surface has a renderer of its own for strings, or for one of the list's entries: each entry is then drawn by `renderItem`. */
   drawsStrings: boolean;
   renderItem: (ctx: LeafContext) => ReactNode;
 }) {

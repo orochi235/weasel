@@ -38,4 +38,14 @@ describe('PrefsForm renderers', () => {
     );
     for (const path of ['size', 'box.w', 'bar.gap']) expect(getByText(`drawn ${path}`)).toBeTruthy();
   });
+
+  it('draws an entry of a plain string list by the renderer named for its path', () => {
+    const tags = pref.group('', {
+      tags: { kind: 'list', name: 'Tags', description: '', default: [], item: pref.string('Tag', '') } as PrefLeaf,
+    });
+    const { getAllByText } = renderWithIcons(
+      <PrefsForm schema={tags} values={{ tags: ['a', 'b'] }} onChange={() => {}} renderers={{ 'tags.0': draw }} />,
+    );
+    expect(getAllByText('drawn')).toHaveLength(1);
+  });
 });
