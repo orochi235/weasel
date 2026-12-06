@@ -4863,3 +4863,8 @@ Calls the lanes made without a ruling:
   takes the missing fields from its `origin` in its `timeZone`, so its own text reads back; a two-digit year reads as
   the year ending in those digits nearest the current one. A locale whose calendar is not the Gregorian (`th-TH`'s
   Buddhist) reads only ISO text, and its own form is NaN.
+
+## Audit scour fix 254 (2026-12-06): ResizeHandle, RecentColors, and Ruler
+
+- 2026-12-06 (the fixer's call): a `ResizeHandle` press released, or a drag returned, at its press point leaves the pane
+  at the size it had, off the `step` grid or not, rather than snapping it onto the grid. Bounds still clamp it.

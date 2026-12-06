@@ -93,6 +93,8 @@ export function ResizeHandle(props: ResizeHandleProps) {
     const d = drag.current!;
     const p = latest.current;
     const delta = axis - d.origin;
+    // No distance from the press is no resize: a click that focuses the handle must not snap the pane to the grid.
+    if (delta === 0) return clamp(d.startValue, p.min, p.max);
     return settle(d.startValue + (p.invert ? -delta : delta), p.min, p.max, p.step ?? 1);
   }, [latest]);
 

@@ -217,12 +217,22 @@ describe('ResizeHandle', () => {
     expect(onChange).toHaveBeenCalledWith(300);
   });
 
-  it('moves an off-grid pane onto the grid before a press with no move commits it', () => {
-    const { handle, onInput, onChange } = setup({ value: 260.4 });
+  it('leaves an off-grid pane where it is when a press is released without moving', () => {
+    const { handle, onInput, onChange } = setup({ value: 253, step: 10 });
     fireEvent.pointerDown(handle, { button: 0, clientX: 500 });
     fireEvent.pointerUp(handle, { clientX: 500 });
-    expect(onInput).toHaveBeenCalledWith(260);
-    expect(onChange).toHaveBeenCalledWith(260);
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledWith(253);
+  });
+
+  it('puts the pane back at its starting size when the pointer returns to the press point', () => {
+    const { handle, onInput, onChange } = setup({ value: 253, step: 10 });
+    fireEvent.pointerDown(handle, { button: 0, clientX: 500 });
+    fireEvent.pointerMove(handle, { clientX: 540 });
+    expect(onInput).toHaveBeenLastCalledWith(290);
+    fireEvent.pointerUp(handle, { clientX: 500 });
+    expect(onInput).toHaveBeenLastCalledWith(253);
+    expect(onChange).toHaveBeenCalledWith(253);
   });
 
   it('commits the size the pane was left at when a drag is canceled before it moves', () => {
