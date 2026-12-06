@@ -1,0 +1,254 @@
+{
+ "run": 284,
+ "area": "ui.components.Button",
+ "commit": "4787bd6d894b367cfc70abc90f37fa9448115836",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T17:18:13.580Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4787bd6d894b367cfc70abc90f37fa9448115836",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.module.css"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.module.css"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.module.css"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/lab/ButtonLab.stories.tsx",
+      "packages/ui/src/components/Button/lab/buttonLabConfig.ts",
+      "packages/ui/src/components/Button/Button.module.css",
+      "packages/ui/src/components/Button/lab/ButtonLabView.tsx"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.module.css"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.module.css"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui-logic/src/button.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/lab/ButtonLabView.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/lab/buttonLabConfig.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.module.css",
+      "packages/ui-logic/src/button.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/segmentedControl.module.css",
+      "packages/ui/src/components/Button/lab/ButtonLabView.tsx"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/lab/ButtonLab.stories.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/lab/ButtonLab.stories.tsx",
+      "packages/ui/src/components/Button/lab/buttonLabConfig.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.native.stories.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.native.stories.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Button/Button.stories.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed aeb9566b9e (guided)",
+     "sha": "aeb9566b9e"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 121ad63b97 (guided)",
+     "sha": "121ad63b97"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 43200feb29 (guided)",
+     "sha": "43200feb29"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 57060cd0c3 (guided)",
+     "sha": "57060cd0c3"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 7fab689dd5 (guided)",
+     "sha": "7fab689dd5"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 497b4f01a4 (guided)",
+     "sha": "497b4f01a4"
+    },
+    {
+     "id": "D12",
+     "verdict": "not fixed",
+     "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed dd281c824c (guided)",
+     "sha": "dd281c824c"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed a16696205c (guided)",
+     "sha": "a16696205c"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed dd46c50c84 (guided)",
+     "sha": "dd46c50c84"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 99aec95549 (guided)",
+     "sha": "99aec95549"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 57060cd0c3 (guided)",
+     "sha": "57060cd0c3"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 57060cd0c3 (guided)",
+     "sha": "57060cd0c3"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 5ee60ebc5e (guided)",
+     "sha": "5ee60ebc5e"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 5ee60ebc5e (guided)",
+     "sha": "5ee60ebc5e"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 2ab90aaa93 (guided)",
+     "sha": "2ab90aaa93"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour284-ui.components.Button-b1",
+   "verify": {
+    "ok": true,
+    "files": 16,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1615,
+     "total": 1615
+    },
+    "gui": true,
+    "tip": "4a3502c63a935f3b81cbe015e3e6998cfb5ae877"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 17.688533333333332,
+   "guided": true
+  }
+ ]
+}

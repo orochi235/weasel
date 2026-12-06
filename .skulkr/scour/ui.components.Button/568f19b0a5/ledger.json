@@ -29,6 +29,62 @@
    "at": "2026-11-27T00:23:04.699Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.0139276,
+   "minutes": 0.12111666666666666,
+   "at": "2026-12-05T18:35:21.634Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2443468,
+   "minutes": 2.4017166666666663,
+   "at": "2026-12-05T18:37:47.296Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.23142279999999998,
+   "minutes": 1.9766166666666667,
+   "at": "2026-12-05T18:39:46.217Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.19676079999999999,
+   "minutes": 1.5390666666666668,
+   "at": "2026-12-05T18:41:18.870Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2031028,
+   "minutes": 1.66645,
+   "at": "2026-12-05T18:42:59.149Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
   }
  ],
  "defects": [
@@ -46,11 +102,602 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Pressed link buttons acquire the boxed toggle treatment",
+   "where": "packages/ui/src/components/Button/Button.module.css:293 (.pressed modifier)",
+   "severity": "low",
+   "scenario": "Render a link-style toggle with variant=\"link\" and pressed={true}. The pressed rule gives the inline link a filled surface and inset bevel and replaces its accent foreground. The link variant promises an inline text treatment and needs to show its held state while keeping that treatment.",
+   "size": "line",
+   "cause": "boxed pressed selector also matches links",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An icon-only link keeps the boxed button width",
+   "where": "packages/ui/src/components/Button/Button.module.css:125 (.iconOnly size rule)",
+   "severity": "low",
+   "scenario": "Render a link button with iconOnly and an aria-label, a combination allowed by ButtonProps. The size rule still assigns a control-height width while the link rule sets only height to auto, so the inline control reserves a boxed button's width instead of fitting its icon.",
+   "size": "line",
+   "cause": "icon-only width is set for all variants",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Native raw HTML content throws even with no children supplied",
+   "where": "packages/ui/src/components/Button/Button.tsx:174 (Button)",
+   "severity": "medium",
+   "scenario": "Render <Button dangerouslySetInnerHTML={{ __html: 'Save' }} />. The native prop passes through and Button supplies an empty parts array as children. React DOM rejects the combination even though ButtonDomProps accepts the prop and a native button renders it.",
+   "size": "function",
+   "cause": "unconditional React children conflict with raw HTML",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Measured labels count whitespace the DOM collapses",
+   "where": "packages/ui/src/components/Button/Button.tsx:190 (buttonFaceOf)",
+   "severity": "medium",
+   "scenario": "Measure and draw a solid button with label \"Save    as\". Measurement uses four spaces. The DOM's white-space: nowrap collapses them to one, giving the button a narrower label and different part positions.",
+   "size": "function",
+   "cause": "raw text measured before CSS whitespace processing",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Button/Button/Button.module.css"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Non-SVG icons can make buttons wider than their measured width",
+   "where": "packages/ui/src/components/Button/Button.module.css:313 (size-specific icon slot rules)",
+   "severity": "medium",
+   "scenario": "Use a 20px image as the leadingIcon of an md Button. Measurement reserves 14px, while the CSS sizes only direct SVG children and the slot takes the image's 20px intrinsic width. A container sized to the measurement can clip the contents.",
+   "fix": [
+    "packages/ui/src/components/Button/Button.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed measured icon width with content-sized DOM slot",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Pressing a solid button shows gloss even with the button gloss hook at zero",
+   "where": "packages/ui/src/components/Button/Button.module.css:183 (active gloss rules)",
+   "severity": "low",
+   "scenario": "Set --wzl-gloss: 1 and --wzl-button-gloss: 0 on a solid button. The specular highlight is absent at rest and appears during a press because both active rules calculate opacity without the per-button hook.",
+   "size": "line",
+   "cause": "active opacity omits per-button gloss multiplier",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Segmented lab exports target Button rules",
+   "where": "packages/ui/src/components/Button/lab/buttonLabConfig.ts:103 (exportDeltas)",
+   "severity": "medium",
+   "scenario": "On the default Segmented target, set Height to 40px and Top α to 60%, then export. Applying the output changes Button's md height and top alpha while SegmentedBar continues using its own height and top-alpha fallback. The exported declarations should reproduce the tuned segmented preview.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentedControl.module.css",
+    "packages/ui/src/components/Button/lab/ButtonLabView.tsx"
+   ],
+   "size": "design",
+   "cause": "both targets share Button's export mapping",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Variant and Label controls have no effect on the default lab target",
+   "where": "packages/ui/src/components/Button/lab/ButtonLabView.tsx:21 (Target)",
+   "severity": "low",
+   "scenario": "Open the default Segmented preview and edit Label or select Ghost. The preview keeps the fixed One, Two, and Three labels and the same variant. Both controls remain available and the note only identifies Radius, Pad x, and Weight as button-only.",
+   "fix": [
+    "packages/ui/src/components/Button/lab/ButtonLab.stories.tsx",
+    "packages/ui/src/components/Button/lab/buttonLabConfig.ts"
+   ],
+   "size": "function",
+   "cause": "segmented preview ignores two shared controls",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Equator Tint changes the export without changing the neutral solid preview",
+   "where": "packages/ui/src/components/Button/Button.module.css:198 (neutral solid glass gradient)",
+   "severity": "low",
+   "scenario": "In the lab, select Button and Solid and move Equator Tint from 95% to 50%. The exported --btn-equator-tint changes, but the gradient continues mixing the raised surface with white at a fixed 90%, so the edit is invisible.",
+   "fix": [
+    "packages/ui/src/components/Button/lab/ButtonLab.stories.tsx",
+    "packages/ui/src/components/Button/lab/buttonLabConfig.ts",
+    "packages/ui/src/components/Button/Button.module.css",
+    "packages/ui/src/components/Button/lab/ButtonLabView.tsx"
+   ],
+   "size": "function",
+   "cause": "neutral gradient hardcodes the blend exposed as a knob",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The magnified lab preview crops tall buttons within the available settings",
+   "where": "packages/ui/src/components/Button/lab/ButtonLab.stories.module.css:14 (.stage and .zoom)",
+   "severity": "low",
+   "scenario": "Set Height to 64px and Zoom to 6×. The button paints 384px high, while scaling leaves its layout height at 64px and the stage clips it. The preview loses the top and bottom treatments.",
+   "fix": [
+    "packages/ui/src/components/Button/lab/ButtonLabView.tsx"
+   ],
+   "size": "function",
+   "cause": "transformed preview outgrows the clipping stage",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A numeric zero in a leading or trailing icon slot disappears",
+   "where": "packages/ui/src/components/Button/Button.tsx:190 (buttonFaceOf)",
+   "severity": "low",
+   "scenario": "Pass trailingIcon={0} to display a count after a label. Zero is a renderable ReactNode and displays as a label or an icon-only child. The trailing slot disappears because Button forwards zero as the icon value and buttonParts checks its truthiness.",
+   "fix": [
+    "packages/ui-logic/src/button.ts"
+   ],
+   "size": "function",
+   "cause": "truthiness used to test renderable icon presence",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The gloss endpoint slider moves the endpoint in the opposite direction",
+   "where": "packages/ui/src/components/Button/lab/ButtonLab.stories.tsx:37 (Lab)",
+   "severity": "low",
+   "scenario": "On a confirm button, increase Specular gloss → Ends at from 50% to 90%. The highlight ends near 10% down the face, since the lab passes 90% straight through as a bottom inset. An endpoint of 90% should extend the highlight toward the bottom.",
+   "fix": [
+    "packages/ui/src/components/Button/lab/buttonLabConfig.ts"
+   ],
+   "size": "line",
+   "cause": "slider presents a bottom inset as an endpoint",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Drawing a button can discard the target ref",
+   "where": "packages/ui/src/components/Button/Button.tsx:223 (domButton.draw)",
+   "severity": "medium",
+   "scenario": "Pass ordinary Button props that include an application ref and supply a distinct target ref for the layout host → the later props spread replaces the target ref, so the host never receives the element it drew.",
+   "size": "line",
+   "cause": "ref overwritten by a later props spread",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The toolbar example moves focus while allowing the arrow key to scroll the page",
+   "where": "packages/ui/src/components/Button/Button.native.stories.tsx:43 (rove)",
+   "severity": "low",
+   "scenario": "Press Left or Right on a toolbar button inside a horizontally scrollable story host → the handler moves focus but leaves the same key's browser default enabled, so the scroll container can also move. A key consumed for toolbar navigation should suppress default scrolling.",
+   "size": "line",
+   "cause": "handled keys do not call preventDefault",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A disabled button with a reason still runs a native click capture handler",
+   "where": "packages/ui/src/components/Button/Button.tsx:162 (Button)",
+   "severity": "medium",
+   "scenario": "Render a button with `disabled`, a `disabledReason`, and `onClickCapture={() => save()}` → clicking it still invokes save in capture. Button passes the native capture handler into ButtonTooltip, which keeps the DOM button enabled for tooltip access and replaces only the bubbling click callback. The held button should suppress the activation handler just as it suppresses onClick.",
+   "fix": [
+    "packages/ui/src/components/Tooltip/buttonTooltip.tsx"
+   ],
+   "size": "function",
+   "cause": "held-state handler filtering omits capture-phase press handlers",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Empty conditional children leave a phantom label gap",
+   "where": "packages/ui/src/components/Button/Button.tsx:181 (rendersNothing)",
+   "severity": "low",
+   "scenario": "Render an aria-labeled button with a leading icon and children such as `<>{showLabel && 'Add'}</>` while showLabel is false → Button adds an empty label slot and the flex gap next to it, shifting the icon left of center. Passing the false expression directly produces no label slot.",
+   "size": "function",
+   "cause": "empty-child detection checks only the outer node",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Labels supplied by a React component can measure as zero width",
+   "where": "packages/ui/src/components/Button/Button.tsx:189 (buttonFaceOf)",
+   "severity": "medium",
+   "scenario": "Pass `<LocalizedSaveLabel />` as children, where the component returns the localized Save text → nodeText sees no children prop on the element and measures an empty string, while Button renders the label at its full width. A layout host using the returned width allocates only the button's padding.",
+   "fix": [
+    "packages/ui/src/nodeText.ts"
+   ],
+   "size": "design",
+   "cause": "label text is inferred from element props without observing rendered output",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Measured part positions are reversed from the DOM in right-to-left layouts",
+   "where": "packages/ui/src/components/Button/Button.tsx:221 (domButton.measure)",
+   "severity": "medium",
+   "scenario": "Place a button with a leading icon and Arabic text under `dir=\"rtl\"` → the flex row puts the leading icon at the right, while the layout's part rectangles still put it at the left. A caller using those rectangles to align an overlay with the icon gets the opposite side.",
+   "fix": [
+    "packages/ui/src/createDomMeasureEnv.ts",
+    "packages/ui-logic/src/button.ts",
+    "packages/ui-logic/src/measure.ts"
+   ],
+   "size": "design",
+   "cause": "DOM direction is lost at the shared measurement boundary",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Button consumes single-use iterable labels before rendering them.",
+   "where": "packages/ui/src/components/Button/Button.tsx:152 (Button)",
+   "severity": "low",
+   "scenario": "Supply a generator of label fragments as children. Building the face runs nodeText, which exhausts the generator. The label slot then gives React the exhausted generator, so its text and accessible name are missing.",
+   "size": "function",
+   "cause": "text extraction consumes the same iterable used for rendering",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Multiple mounted instances of the native Button stories reuse IDs.",
+   "where": "packages/ui/src/components/Button/Button.native.stories.tsx:65 (FormSubmitter)",
+   "severity": "low",
+   "scenario": "Mount two copies of FormSubmitter in one document and click Save in the second. Both forms are named native-order, so the second button submits the first form and updates the first story's status. DisclosureTrigger likewise assigns both triggers the same aria-controls target when mounted twice.",
+   "size": "function",
+   "cause": "hard-coded IDs for instance-specific targets",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The icon-only story control can produce a button with no accessible label.",
+   "where": "packages/ui/src/components/Button/Button.stories.tsx:29 (Button story metadata)",
+   "severity": "low",
+   "scenario": "In the Loading story, enable the iconOnly control. Its Saving… child stops supplying text because the spinner takes the icon-only slot, and the story supplies no aria-label. The resulting busy button has no accessible name.",
+   "size": "line",
+   "cause": "boolean story control bypasses the conditional aria-label requirement",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The Grid backdrop renders horizontal stripes instead of a grid.",
+   "where": "packages/ui/src/components/Button/lab/ButtonLab.stories.module.css:64 (.grid)",
+   "severity": "low",
+   "scenario": "Choose Grid in the lab. Its fully opaque horizontal gradient is painted over the vertical gradient, so the vertical stripes never show and the grid cannot be previewed.",
+   "size": "line",
+   "cause": "opaque background layer covers the second axis",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Exported Button Lab shape changes can make drawn button dimensions differ from measured dimensions.",
+   "where": "packages/ui/src/components/Button/lab/buttonLabConfig.ts:95 (SHIPS_AS)",
+   "severity": "medium",
+   "scenario": "Tune a medium Button's Height to 40px and ship the generated replacement for the .size_md declaration. An unoverridden DOM button becomes 40px tall, but domButton.measure still resolves the default control-height token at 28px because it cannot read the new private CSS fallback. Pad x, Font size and Weight have the same split when their exported private defaults change.",
+   "fix": [
+    "packages/ui/src/components/Button/Button.module.css",
+    "packages/ui-logic/src/button.ts"
+   ],
+   "size": "design",
+   "cause": "export changes private CSS fallbacks independently of the metrics",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A ghost button retains its hover background during a pointer press.",
+   "where": "packages/ui/src/components/Button/Button.module.css:245 (ghost hover and active selectors)",
+   "severity": "low",
+   "scenario": "Hover an enabled unpressed ghost button and hold the mouse button down over it. The hover rule's extra `:not(.pressed)` gives it higher specificity than the active rule, so the background stays at the hover surface instead of switching to the pressed surface.",
+   "size": "line",
+   "cause": "hover selector outranks active selector",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The lab exports glass settings that have no effect on the selected button variant.",
+   "where": "packages/ui/src/components/Button/lab/buttonLabConfig.ts:103 (exportDeltas)",
+   "severity": "low",
+   "scenario": "Select Button → Solid (neutral), change Top α from 45% to 80%, and export. The neutral gradient has a hard-coded first stop and the preview never changes, but the export changes `--btn-top-alpha`, which a confirming button reads. The lab should distinguish settings the selected variant can preview and ship.",
+   "fix": [
+    "packages/ui/src/components/Button/lab/ButtonLab.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "glass knobs and export ignore the selected variant",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Confirming solid buttons bypass the resolved grade and stance accent.",
+   "where": "packages/ui/src/components/Button/Button.module.css:132 (solid confirm rules)",
+   "severity": "low",
+   "scenario": "Give a confirming solid button `grade=\"danger\"` with no tint, or use a theme that provides a confirm stance accent. The generated rules resolve that hue into `--_s-accent`, but the solid fill uses `--wzl-accent` at rest and during a press. The confirmation stays at the theme's general accent instead of following the documented color precedence.",
+   "size": "function",
+   "cause": "confirm gradients bypass the generated accent",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
     ]
    }
   }
