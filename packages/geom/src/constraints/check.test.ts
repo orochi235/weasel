@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { unsatisfiedConstraints } from './check';
+import { constraintApplies } from './points';
 import type { ConstraintPoint } from './points';
 import { solveConstraints } from './solve';
 import type { PathConstraint } from './types';
@@ -89,5 +90,18 @@ describe('collapsedBy on short segments', () => {
     ];
     const r = solveConstraints([P(0, 0), P(0.005, 0)], constraints);
     expect(r.converged).toBe(false);
+  });
+});
+
+describe('constraintApplies', () => {
+  it('refuses a negative length, and does not count it as joining its anchors', () => {
+    const negative: PathConstraint = { kind: 'length', segment: [0, 1], length: -5 };
+    expect(constraintApplies(negative, [P(0, 0), P(10, 7)])).toBe(false);
+    const r = solveConstraints([P(0, 0), P(10, 7)], [
+      negative,
+      { kind: 'horizontal', segment: [0, 1] },
+      { kind: 'vertical', segment: [0, 1] },
+    ]);
+    expect(r.unsatisfied).toEqual([0, 1, 2]);
   });
 });

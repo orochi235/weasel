@@ -27,12 +27,12 @@ const finite = (h: { x: number; y: number } | undefined) => !h || (Number.isFini
 
 /**
  * Whether `c` can be solved over `points`: every anchor it names exists and
- * sits at finite coordinates, handles included, a `length` is finite, and a
- * `tangent` anchor has both handles.
+ * sits at finite coordinates, handles included, a `length` is finite and not
+ * negative, and a `tangent` anchor has both handles.
  */
 export function constraintApplies(c: PathConstraint, points: readonly ConstraintPoint[]): boolean {
   if (!constraintFits(c, points.length)) return false;
-  if (c.kind === 'length' && !Number.isFinite(c.length)) return false;
+  if (c.kind === 'length' && !(Number.isFinite(c.length) && c.length >= 0)) return false;
   if (!constraintAnchors(c).every((i) => finite(points[i]) && finite(points[i].inHandle) && finite(points[i].outHandle))) {
     return false;
   }
