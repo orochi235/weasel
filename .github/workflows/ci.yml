@@ -124,6 +124,14 @@ jobs:
       # Tests that need real layout or real IndexedDB (`*.browser.test.*`), in headless Chromium.
       - run: npx playwright install --with-deps chromium-headless-shell
       - run: npm run test:browser
+      # A browser test that fails only here (software GL, a slower runner) leaves its screenshot to look at.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failure-screenshots
+          path: .vitest/attachments/failure-screenshots
+          retention-days: 7
+          if-no-files-found: ignore
       # Every story mounts, and its `play` checks the layout jsdom cannot see.
       - run: npm run test:stories:forge
       - run: npm run build
@@ -158,6 +166,9 @@ jobs:
       # A public declaration naming a type its package does not export. See
       # scripts/check-unnameable-types.mjs.
       - run: npm run check:unnameable
+      # A package's IconName entries must survive into its built declarations.
+      # See scripts/check-icon-types.mjs.
+      - run: npm run check:icon-types
       # Build the two Vite-built packages a SECOND time and re-check. This is the
       # only step that exercises a WARM build, and a warm build is precisely the
       # blind spot that let @weasel-js/ui@0.5.0 and @weasel-js/hud@0.5.0 ship with

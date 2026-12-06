@@ -1040,11 +1040,6 @@ these entries are what is left of them.
   node is busy. Closes when the test waits for the lens to close rather than asserting at once, or the fade has a
   test-time zero.
 
-- **(P2) [agent] `@weasel-js/kernel3d` 2.0.0 shipped without its `IconName` entries** (2026-11-22). No `.d.ts` in its
-  `dist` declares the augmentation in `src/icons.gen.ts`, so `kernel3d:dollyIn` and the other camera icons don't
-  typecheck as `IconName` for a consumer; astv declares them itself in `kernel3dIconNames.ts`. Closes when the packed
-  kernel3d declares them, and a check fails a package whose packed types miss its `IconName` entries.
-
 - **(P2) [agent] A 1.x clock option `rates` typechecks silently under 2.0 when the clock comes from a function**
   (2026-11-23). x-xstitch's instrument declared `clock: (c) => ({ … rates })`; the returned literal isn't
   excess-property checked, so the renamed field (`speeds`, clock 2.0.0) was dropped without an error and found
@@ -1121,14 +1116,16 @@ these entries are what is left of them.
   10.2.x, and `npm audit` reports this one finding. Closes when a typedoc release takes minimatch 11 and the
   override covers it, leaving `npm audit` at 0.
 
-- **(P2) GitHub CI's `test:browser` step fails on every push to `main`** (since 2026-11-29). Its failures on
-  2026-12-04 and -05 (runs 47435292372, 47447055833, 47465099957):
-  `tiledLayer.browser.test.tsx` (every run), `calibration.browser.test.tsx` at 0.5× and 1×,
-  `fullscreenCell.browser.test.tsx`, `PrefSchemaEditor.multi.browser.test.tsx`'s multi-row drags,
-  `tileBake.browser.test.ts`, and `ThemePrefs.narrow.browser.test.tsx`. `presentation.browser.test.tsx`'s
-  ResizeObserver loop, seen through 2026-11-30, appears in none of them.
-  Not gating (compat checks never do), but a red CI hides a real failure behind them. Closes when a push to `main`
-  passes CI, or when `ci.yml` drops the step with the reason written beside it.
+- **(P2) GitHub CI's `test:browser` step fails on every push to `main`** (since 2026-11-29; worked 2026-12-05).
+  Run 47599313867 failed six files. Fixed from its log, unconfirmed until a push runs CI:
+  `PrefSchemaEditor.multi` clicked with `metaKey`, which is not Linux's multi-select key; `ThemePrefs.narrow` read
+  the rail before the lab laid out its panes; the whole-sheet `calibration` cases outran their 45 s cap on the
+  runner (one passing case took 90 s). `tiledLayer` now waits for the tiles to match rather than 30 frames, but
+  a mean difference of 22 may be software GL rather than slowness. Open: `tileBake`'s seams differ by up to 23
+  on CI (at most 2 on the fleet), likely SwiftShader's filtering at the gutter, unread. CI now uploads failure
+  screenshots (`browser-failure-screenshots`). Not gating (compat checks never do), but a red CI hides a real
+  failure behind them, and skips every post-build check after it. Closes when a push to `main` passes CI, or
+  when `ci.yml` drops the step with the reason written beside it.
 
 - **(P3) [human] What does the icons plugin's `virtual:weasel-icons/all` promise?** (2026-12-02) Dev takes every table
   `reachableTables` finds (`packages/icons-plugin/src/tables.ts`), since pre-bundling skips the plugin; a build takes

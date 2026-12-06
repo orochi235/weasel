@@ -58,7 +58,7 @@ test('at an 880px viewport, no row’s hint, mode chip or split toggle runs into
     { container: root },
   );
   await document.fonts.ready;
-  const rail = screen.getByRole('navigation');
+  const rail = await screen.findByRole('navigation', {}, { timeout: 10_000 });
   const pages = ['Surface', 'Accent', 'Button', 'Fg', 'Control'];
   const found: string[] = [];
   let rows = 0;

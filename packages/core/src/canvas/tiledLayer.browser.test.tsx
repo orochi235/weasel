@@ -54,14 +54,19 @@ describe('a tiled scene layer on a real canvas', () => {
     const live = await mount(false);
     const tiled = await mount(true);
     const a = (await readCanvasPixels(live, { x: 0, y: 0, width: W, height: H }))!;
-    const b = (await readCanvasPixels(tiled, { x: 0, y: 0, width: W, height: H }))!;
-    let sum = 0;
-    for (let i = 0; i < a.length; i += 4) {
-      let d = 0;
-      for (let c = 0; c < 3; c++) d = Math.max(d, Math.abs(a[i + c]! - b[i + c]!));
-      sum += d;
-    }
-    expect(sum / (W * H)).toBeLessThan(6);
+    // A slow runner bakes fewer tiles a frame, so wait for them rather than for a count of frames.
+    const meanDiff = async () => {
+      await frame();
+      const b = (await readCanvasPixels(tiled, { x: 0, y: 0, width: W, height: H }))!;
+      let sum = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        let d = 0;
+        for (let c = 0; c < 3; c++) d = Math.max(d, Math.abs(a[i + c]! - b[i + c]!));
+        sum += d;
+      }
+      return sum / (W * H);
+    };
+    await expect.poll(meanDiff, { timeout: 20_000, interval: 50 }).toBeLessThan(6);
 
     const renderer = cachedCanvasRenderer(tiled)!;
     const stats = tileHostOf(renderer)!.stats();

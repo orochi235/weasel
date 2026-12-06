@@ -181,12 +181,17 @@ const WHOLE_SHEET: readonly [string, Partial<CalibrationConfig>][] = [
   ['in a scrolled pane at 2×', { scrolled: true, scale: '2' }],
 ];
 
-test.each(WHOLE_SHEET)('every exercise scores under half a pixel %s', async (_name, start) => {
-  const config = { ...DEFAULT_CONDITION, ...start };
-  await mount(config);
-  for (const ex of ORDER) await draw(config, ex);
-  for (const ex of EXERCISES) expectScored(ex);
-});
+// Every exercise drawn in turn: a two-core CI runner with software GL takes over 90 s for the sheet.
+test.each(WHOLE_SHEET)(
+  'every exercise scores under half a pixel %s',
+  async (_name, start) => {
+    const config = { ...DEFAULT_CONDITION, ...start };
+    await mount(config);
+    for (const ex of ORDER) await draw(config, ex);
+    for (const ex of EXERCISES) expectScored(ex);
+  },
+  180_000,
+);
 
 // A zoom shows one exercise's neighborhood, so each is drawn in a lab zoomed onto it.
 const ZOOMED = (['1.5', '3'] as const).flatMap((zoom) =>

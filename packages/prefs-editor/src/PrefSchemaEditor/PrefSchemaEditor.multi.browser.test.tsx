@@ -53,7 +53,7 @@ function press(el: HTMLElement, keys: PointerEventInit = {}) {
   });
 }
 
-const pickInTree = (...keys: string[]) => keys.forEach((key, i) => fireEvent.click(row(key), { metaKey: i > 0 }));
+const pickInTree = (...keys: string[]) => keys.forEach((key, i) => fireEvent.click(row(key), i > 0 ? MOD : {}));
 
 test('two rows selected in the tree drag to another group together, in their order', () => {
   renderWithIcons(<Live />);

@@ -19,3 +19,6 @@ export {
 } from './weight/weightActions';
 export { rigKitSettingsSchema, type RigKitTargetSettings } from './kitSettings';
 export type { WeightBrushParams } from './actionParamSchema';
+
+// Carries rig's IconName augmentation into the published declarations.
+export type { RigIconName } from './icons.gen';

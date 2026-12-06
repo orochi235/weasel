@@ -69,6 +69,7 @@
     "check:bundled-deps": "node scripts/check-bundled-deps.mjs",
     "check:idle-deps": "node scripts/check-idle-deps.mjs",
     "check:unnameable": "node scripts/check-unnameable-types.mjs",
+    "check:icon-types": "node scripts/check-icon-types.mjs",
     "check:needs": "node scripts/check-package-needs.mjs",
     "check:doc-imports": "node scripts/check-doc-imports.mjs",
     "check:tiers": "node scripts/check-package-tiers.mjs",
