@@ -328,3 +328,23 @@ describe('gradient attributes read to the letter', () => {
     expect(parseSvg(doc(`<linearGradient id="g" spreadMethod="pad">${stops}</linearGradient>`)).warnings).toEqual([]);
   });
 });
+
+describe('a degenerate gradient', () => {
+  const STOPS = '<stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/>';
+  const doc = (def: string) => `<svg xmlns="http://www.w3.org/2000/svg">${def}${RECT}</svg>`;
+
+  it('paints a linear gradient of zero length in its last stop', () => {
+    const paint = gradientOf(doc(`<linearGradient id="g" x1="0" x2="0" y1="0" y2="0">${STOPS}</linearGradient>`));
+    expect(paint.stops).toEqual([{ offset: 0, color: '#0000ff' }, { offset: 1, color: '#0000ff' }]);
+  });
+
+  it('paints a radial gradient of zero radius in its last stop', () => {
+    const paint = gradientOf(doc(`<radialGradient id="g" r="0">${STOPS}</radialGradient>`));
+    expect(paint.stops).toEqual([{ offset: 0, color: '#0000ff' }, { offset: 1, color: '#0000ff' }]);
+  });
+
+  it('leaves a gradient with length alone', () => {
+    const paint = gradientOf(doc(`<linearGradient id="g">${STOPS}</linearGradient>`));
+    expect(paint.stops).toEqual([{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }]);
+  });
+});

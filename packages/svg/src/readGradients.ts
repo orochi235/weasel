@@ -175,6 +175,13 @@ function coord(
   return unresolved ? fraction : v;
 }
 
+/** `stops` as a ramp of the last one's color: what SVG paints a linear gradient of zero length or a radial one of
+ *  zero radius in. */
+function lastStopThroughout(stops: GradStop[]): GradStop[] {
+  const last = stops.at(-1);
+  return last ? [{ offset: 0, color: last.color }, { offset: 1, color: last.color }] : stops;
+}
+
 function readLinearGradient(
   el: Element, elements: ElementTable, onWarn?: (m: string) => void,
 ): Paint | null {
@@ -183,11 +190,14 @@ function readLinearGradient(
   const units = readGradientUnits(el, elements);
   const at = (name: string, axis: LengthAxis, fraction: number): number =>
     coord(el, elements, name, axis, fraction, units, onWarn);
+  const from = { x: at('x1', 'x', 0), y: at('y1', 'y', 0) };
+  const to = { x: at('x2', 'x', 1), y: at('y2', 'y', 0) };
+  const stops = inheritedStops(el, elements, onWarn);
   return {
     kind: 'linear-gradient',
-    from: { x: at('x1', 'x', 0), y: at('y1', 'y', 0) },
-    to: { x: at('x2', 'x', 1), y: at('y2', 'y', 0) },
-    stops: inheritedStops(el, elements, onWarn),
+    from,
+    to,
+    stops: from.x === to.x && from.y === to.y ? lastStopThroughout(stops) : stops,
     units,
     interpolate: readInterpolate(el, elements),
   };
@@ -201,11 +211,13 @@ function readRadialGradient(
   const units = readGradientUnits(el, elements);
   const at = (name: string, axis: LengthAxis, fraction: number): number =>
     coord(el, elements, name, axis, fraction, units, onWarn);
+  const radius = at('r', 'other', 0.5);
+  const stops = inheritedStops(el, elements, onWarn);
   return {
     kind: 'radial-gradient',
     center: { x: at('cx', 'x', 0.5), y: at('cy', 'y', 0.5) },
-    radius: at('r', 'other', 0.5),
-    stops: inheritedStops(el, elements, onWarn),
+    radius,
+    stops: radius === 0 ? lastStopThroughout(stops) : stops,
     units,
     interpolate: readInterpolate(el, elements),
   };
