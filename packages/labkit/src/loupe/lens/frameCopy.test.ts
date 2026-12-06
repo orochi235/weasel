@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { framedRootAt, stillLoads } from './frameCopy';
+import { copyFrameDocument, framedRootAt, stillLoads } from './frameCopy';
 
 /** An iframe under `parent` drawn at its own size from (0, 0), whose document's hit test answers `inner`. */
 function frameIn(parent: ParentNode) {
@@ -57,5 +57,26 @@ describe('stillLoads', () => {
     video.setAttribute('autoplay', '');
     stillLoads(video);
     expect(video.hasAttribute('autoplay')).toBe(false);
+  });
+});
+
+/** A story frame's document holding `html`, its base URL `base`. */
+function story(html: string, base = 'http://localhost:3000/stories/example/') {
+  const { doc } = frameIn(document.body);
+  doc.documentElement.innerHTML = html;
+  Object.defineProperty(doc, 'baseURI', { value: base });
+  return doc;
+}
+
+describe('copyFrameDocument', () => {
+  it('resolves a relative base the way the story does', () => {
+    // At /stories/example/index.html, `./assets/` resolves to /stories/example/assets/.
+    const doc = story(
+      '<head><base href="./assets/"></head><body><p>x</p></body>',
+      'http://localhost:3000/stories/example/assets/',
+    );
+    const box = document.body.appendChild(document.createElement('div'));
+    const copy = copyFrameDocument(box, doc.documentElement);
+    expect(copy?.ownerDocument.baseURI).toBe('http://localhost:3000/stories/example/assets/');
   });
 });

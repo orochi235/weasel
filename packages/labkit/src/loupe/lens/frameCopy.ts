@@ -59,11 +59,16 @@ export function copyFrameDocument(box: HTMLElement, root: HTMLElement): HTMLElem
   const copy = doc.importNode(root, true);
   stillLoads(copy);
   for (const script of copy.querySelectorAll('script')) script.remove();
+  // The copy's own document has another URL, so a relative base would resolve against it: give it the source's base
+  // resolved.
+  const baseURI = root.ownerDocument.baseURI;
+  const base = copy.querySelector('base[href]');
+  if (base) base.setAttribute('href', baseURI);
   const head = copy.querySelector('head');
-  if (head && !head.querySelector('base[href]')) {
-    const base = doc.createElement('base');
-    base.href = root.ownerDocument.baseURI;
-    head.prepend(base);
+  if (head && !base) {
+    const added = doc.createElement('base');
+    added.href = baseURI;
+    head.prepend(added);
   }
   if (doc.documentElement) doc.replaceChild(copy, doc.documentElement);
   else doc.append(copy);
