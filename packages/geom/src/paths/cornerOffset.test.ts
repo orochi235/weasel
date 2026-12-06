@@ -10,7 +10,7 @@ const square = (shape: CornerShape) => withCorner(
 );
 
 describe('offsetCornerTraces', () => {
-  it.each(['round', 'bevel', 'square'] as const)('moves a convex %s corner outward on a grown outline', (shape) => {
+  it.each(['round', 'square'] as const)('moves a convex %s corner outward on a grown outline', (shape) => {
     const [trace] = offsetCornerTraces(square(shape), 2);
     expect(trace.anchor.x).toBeCloseTo(-2);
     expect(trace.anchor.y).toBeCloseTo(-2);
@@ -70,5 +70,15 @@ describe('offsetCornerTraces on an open outline', () => {
     expect(trace.anchor.x).toBeCloseTo(102);
     expect(trace.anchor.y).toBeCloseTo(-2);
     expect(trace.spec.radius).toBeCloseTo(12);
+  });
+});
+
+describe('offsetCornerTraces on a bevel', () => {
+  it.each([[2, 10 - 2 * Math.SQRT2], [-2, 10 + 2 * Math.SQRT2]])('puts a convex bevel grown by %d on its offset chord', (d, chord) => {
+    const [trace] = offsetCornerTraces(square('bevel'), d);
+    expect(trace.anchor.x).toBeCloseTo(-d);
+    expect(trace.anchor.y).toBeCloseTo(-d);
+    expect(trace.start.x + trace.start.y).toBeCloseTo(chord);
+    expect(trace.end.x + trace.end.y).toBeCloseTo(chord);
   });
 });
