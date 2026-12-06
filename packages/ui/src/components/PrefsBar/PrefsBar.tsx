@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { applyPrefConditions, orderPrefGroup, createAliasTargets, prefJudge, prefValueOrDefault, createValuesSource, type PrefsSource, type PrefAlias, type PrefAliasTargets, type PrefEntry, type PrefGroup, type PrefSection } from '@weasel-js/prefs';
+import { applyPrefConditions, orderPrefGroup, createAliasTargets, prefJudge, prefStatusAt, prefValueOrDefault, createValuesSource, type PrefsSource, type PrefAlias, type PrefAliasTargets, type PrefEntry, type PrefGroup, type PrefSection } from '@weasel-js/prefs';
 import type { LiveControl } from '../Prefs/commitPolicy';
 import { entryApplier, type EntryAt } from '../Prefs/entry';
 import { useParamsPolicy } from '../Prefs/useParamsPolicy';
@@ -81,7 +81,7 @@ export function PrefsBar(props: PrefsBarProps) {
       overflow={props.overflow ?? schema.overflow}
       keysOf={(container) => childKeysAt(orderPrefGroup(schema, props.order), container)}
     >
-      {barNodeChildren(nodes, { cells: (leaves) => barCells(leaves, draw) })}
+      {barNodeChildren(nodes, { cells: (leaves) => barCells(leaves, draw), disabledAt: (path) => !prefStatusAt(schema, path, judge(), { aliasOver: over, aliasHolds: targets.holds }).enabled })}
       {children}
     </Bar>
   );

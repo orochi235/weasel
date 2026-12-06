@@ -6,6 +6,7 @@ import { BarMenu, type BarMenuSources } from '../Bar/BarMenu';
 import { barMenuRoot } from '../Bar/barMenuRoot';
 import { BarPopover } from '../Bar/BarPopover';
 import { BarDivider, BarItem } from '../Bar/barParts';
+import { Disabled } from '../Disabled';
 
 /** A leaf in a bar, by the path its surface addresses it at. */
 export interface BarLeafNode {
@@ -89,6 +90,9 @@ export interface BarNodeDraw {
   cells: (leaves: readonly BarLeafNode[]) => readonly BarCell[];
   /** Attributes for the element drawn for the leaf or group at `path`. */
   attrs?: (path: string, leaf: boolean) => Record<string, string | undefined>;
+  /** Whether a condition disables the menu group at `path`, by its own `enableIf` or a group's above it: its button
+   *  is drawn disabled and opens nothing. Default: none is. */
+  disabledAt?: (path: string) => boolean;
 }
 
 /**
@@ -119,7 +123,9 @@ export function barNodeChildren(nodes: readonly BarNode[], draw: BarNodeDraw): R
         else if (node.kind === 'opens') item(node.path, container, false, <BarPopover label={node.name} icon={resolveIcon(node.icon)}>{node.body()}</BarPopover>);
         else if (node.kind === 'menu') {
           const { group, sources } = node;
-          item(node.path, container, false, <BarMenu label={node.name} icon={resolveIcon(group.icon)} description={group.description} schema={barMenuRoot(group, node.path)} {...sources} />);
+          const menu = <BarMenu label={node.name} icon={resolveIcon(group.icon)} description={group.description} schema={barMenuRoot(group, node.path)} {...sources} />;
+          // The menu's rows are resolved without the conditions above them, so its button holds them all.
+          item(node.path, container, false, <Disabled when={draw.disabledAt?.(node.path) === true}>{menu}</Disabled>);
         } else {
           out.push(<BarDivider key={`${node.path}:before`} />);
           walk(node.nodes, node.path);
