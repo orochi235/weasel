@@ -32,6 +32,8 @@ export interface DispatchCore {
    *  dispatches later runs on the view it landed in. */
   routedView(): string | null;
   setRoutedView(id: string | null): void;
+  /** Whether a view with `id` is still among the targets; the root (`null`) always is. */
+  hasView(id: string | null): boolean;
   dispatcherNow(): Dispatcher;
   ctxNow(): DispatcherContext;
   /** Client point to the routed view's world point. */
@@ -232,6 +234,7 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
     routeRelease: (pointerId) => { src.views()?.resolver.end(pointerId); },
     routedView: () => routedId,
     setRoutedView: (id) => { routedId = id; },
+    hasView: (id) => id === null || (src.views()?.targets().some((t) => t.id === id) ?? false),
     dispatcherNow,
     ctxNow,
     toWorld: (cx, cy) => {

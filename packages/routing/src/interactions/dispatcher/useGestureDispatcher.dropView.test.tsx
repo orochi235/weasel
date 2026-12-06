@@ -68,3 +68,48 @@ describe('a drop whose items arrive after the pointer changed view', () => {
     expect(seen.find((s) => s.ev.kind === 'drop')!.ctx.viewId).toBe('panel');
   });
 });
+
+describe('a drop whose view closes while its items arrive', () => {
+  it('runs on no other view', async () => {
+    const root = createDispatcher();
+    const panel = createDispatcher();
+    const rootKinds: string[] = [];
+    const ran = vi.fn();
+    vi.spyOn(root, 'handleInput').mockImplementation((ev) => { rootKinds.push(ev.kind); return 'unhandled'; });
+    const target: DispatcherViewTarget = {
+      id: 'panel', dispatcher: panel,
+      affordanceAt: undefined, classifyTarget: undefined, clientToWorld: undefined,
+    };
+    const live = { targets: [target] };
+    function Mount(): ReactNode {
+      const canvasRef = useRef<HTMLCanvasElement | null>(null);
+      const registry = useActionsRegistry();
+      useAction({ ...DROP, invoker: { timing: 'immediate', run: ran } });
+      useGestureDispatcher({
+        canvasRef, actions: registry!, entriesById: new Map(), dispatcher: root,
+        views: { targets: () => live.targets, resolver },
+      });
+      return <canvas ref={canvasRef} data-testid="c" />;
+    }
+    render(
+      <DepRegistryProvider>
+        <ActiveToolContextProvider>
+          <ActionsProvider><Mount /></ActionsProvider>
+        </ActiveToolContextProvider>
+      </DepRegistryProvider>,
+    );
+    const canvas = document.querySelector('[data-testid="c"]')!;
+    const file = new File(['x'], 'a.png', { type: 'image/png' });
+    const drop = new Event('drop', { bubbles: true, cancelable: true });
+    Object.assign(drop, {
+      clientX: 150, clientY: 10,
+      altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
+      dataTransfer: { items: [{ kind: 'file', type: 'image/png', getAsFile: () => file }], files: [file] },
+    });
+    act(() => { canvas.dispatchEvent(drop); });
+    live.targets = [];
+    await act(async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); });
+    expect(rootKinds).not.toContain('drop');
+    expect(ran).not.toHaveBeenCalled();
+  });
+});

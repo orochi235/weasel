@@ -121,8 +121,8 @@ export function ingestInput(core: DispatchCore): {
       return;
     }
     void read.then((items) => {
-      if (core.disposed()) return;
-      if (items.length === 0) return;
+      // A view closed meanwhile takes the drop with it: its point means nothing to another.
+      if (core.disposed() || items.length === 0 || !core.hasView(dropView)) return;
       // The routed view is whatever moved under the cursor since; the drop
       // runs on the one it landed in, dispatcher and context both.
       const routedNow = core.routedView();
