@@ -1,0 +1,75 @@
+/** The keyword and text readers {@link PROPERTIES} reads presentation properties through. */
+
+import type { FontVariantCaps, TextTransform } from '@weasel-js/text';
+import type { Warn } from './propertyLengths';
+import { dimension } from './propertyLengths';
+
+/** `text-transform` keywords the runs model carries. */
+const TEXT_TRANSFORMS: ReadonlySet<string> = new Set(['none', 'uppercase', 'lowercase', 'capitalize']);
+
+/** CSS keywords are ASCII case-insensitive, so every reader folds case before comparing one. */
+export const keyword = <W extends string>(...words: W[]) => (v: string): W | undefined => {
+  const k = v.toLowerCase();
+  return (words as string[]).includes(k) ? (k as W) : undefined;
+};
+
+export function readFontWeight(v: string): 'normal' | 'bold' | 'bolder' | 'lighter' | number | undefined {
+  const word = keyword('normal', 'bold', 'bolder', 'lighter')(v);
+  if (word) return word;
+  const d = dimension(v);
+  return d && d.unit === '' && d.n >= 1 && d.n <= 1000 ? d.n : undefined;
+}
+
+export function readFontStyle(v: string, warn: Warn): 'normal' | 'italic' | undefined {
+  const word = keyword('normal', 'italic', 'oblique')(v);
+  if (word === 'normal' || word === 'italic') return word;
+  if (word === 'oblique') {
+    warn('font-style "oblique" is read as italic');
+    return 'italic';
+  }
+  return undefined;
+}
+
+/** The weight `bolder` or `lighter` computes to over an inherited `parent`, by CSS Fonts 4's table. */
+export function relativeWeight(word: 'bolder' | 'lighter', parent: number): number {
+  if (word === 'bolder') return parent < 350 ? 400 : parent < 550 ? 700 : parent < 900 ? 900 : parent;
+  return parent < 100 ? parent : parent < 550 ? 100 : parent < 750 ? 400 : 700;
+}
+
+/** A read `font-weight` as a number, `bolder` and `lighter` taken over `parent`. */
+export function numericFontWeight(w: ReturnType<typeof readFontWeight>, parent = 400): number | undefined {
+  if (w === 'normal') return 400;
+  if (w === 'bold') return 700;
+  if (w === 'bolder' || w === 'lighter') return relativeWeight(w, parent);
+  return w;
+}
+
+export interface Decoration { underline?: boolean; strikethrough?: boolean; overline?: boolean }
+
+export function readDecoration(v: string, warn: Warn): Decoration {
+  const out: Decoration = {};
+  for (const t of v.toLowerCase().split(/\s+/)) {
+    if (t === 'underline') out.underline = true;
+    else if (t === 'line-through') out.strikethrough = true;
+    else if (t === 'overline') out.overline = true;
+    // CSS lets a renderer decline to blink, so dropping it honors it.
+    else if (t !== 'none' && t !== 'blink') warn(`text-decoration "${v}": "${t}" is not modeled; dropped`);
+  }
+  return out;
+}
+
+/** `small-caps` or `normal`, out of what may be a CSS 3 shorthand; any other
+ *  variant is one the run model does not carry. */
+export function readFontVariant(v: string, warn: Warn): FontVariantCaps | undefined {
+  let out: FontVariantCaps | undefined;
+  for (const t of v.toLowerCase().split(/\s+/)) {
+    if (t === 'small-caps' || t === 'normal') out = t;
+    else if (t) warn(`font-variant "${v}": "${t}" is not modeled; dropped`);
+  }
+  return out;
+}
+
+export function readTextTransform(v: string): TextTransform | undefined {
+  const t = v.toLowerCase();
+  return TEXT_TRANSFORMS.has(t) ? (t as TextTransform) : undefined;
+}
