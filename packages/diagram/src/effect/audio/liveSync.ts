@@ -131,6 +131,17 @@ function applyStructure(
   return { landed: true, broken };
 }
 
+/** Disposes each of `defs`, every one tried past a hook that throws, which is warned of. */
+function releaseDefs(defs: Iterable<GraphNodeDef>): void {
+  for (const def of defs) {
+    try {
+      def.dispose?.();
+    } catch (err) {
+      console.warn(`@weasel-js/diagram: disposing an audio node failed: ${messageOf(err)}`);
+    }
+  }
+}
+
 /** What a sync edits besides the graph: the input ports of each node in it, and the stages a landed edit left broken. */
 export interface GraphBook {
   graph: AudioGraph;
@@ -157,7 +168,7 @@ export function syncGraph(
   const structural = patches.filter((p) => p.kind !== 'set');
   const applied = applyStructure(graph, structural, merged, book.starts);
   const { landed } = applied;
-  if (!landed) for (const def of defs.values()) def.dispose?.();
+  if (!landed) releaseDefs(defs.values());
   if (landed) {
     for (const id of nodesOf(structural)) broken.delete(id);
     for (const id of broken.keys()) if (!Object.hasOwn(next.nodes, id)) broken.delete(id);
