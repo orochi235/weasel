@@ -4,7 +4,7 @@
  * something in another container would otherwise read it in that
  * container's frame and place itself as though the two frames were one.
  */
-import { rectToRect, multiply, poseFrameInverseOf, poseFrameOf, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
+import { boxFrameOf, identity, invert, multiply, poseFrameOf, rectToRect, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import { composeWorldPose, composesFrames, frameAtOrAbove, type PoseAdapter, type PoseComposition } from './composeFrame';
 import { derivedPartsOf, pathFromParts } from './derivedParts';
 import type { NodeId } from './types';
@@ -15,30 +15,70 @@ interface FramedNode {
   parent?: NodeId | null;
 }
 
-/** `(depId, pose) => that pose in `reader`'s frame`, or `null` when every
- *  pose is already in one frame — the absolute-pose model. `poseOf` answers
- *  each node's own, local pose. A reader in a singular frame, which draws flat
- *  whatever it derives, is handed the dependency's world pose. */
+/** How a dependency stored in another frame is read in the reader's. */
+export interface DepCarry<TPose> {
+  /** A pose in the dependency's frame, in the reader's. */
+  pose(pose: TPose): TPose;
+  /** The affine taking a point in the dependency's frame to the reader's, by
+   *  which its path is carried; `null` where the poses are not boxes. */
+  by(): Affine | null;
+}
+
+/** `(depId) => how that dependency is read in `reader`'s frame`, `null` for
+ *  one in the reader's own frame; or `null` when every pose is already in one
+ *  frame — the absolute-pose model. `poseOf` answers each node's own, local
+ *  pose. A reader in a singular frame, which draws flat whatever it derives,
+ *  is handed the dependency's world pose and its path in world. */
 export function depFrameRebase<TPose>(
   composition: PoseComposition<TPose> | undefined,
   reader: FramedNode,
   get: (id: NodeId) => FramedNode | undefined,
   poseOf: (id: NodeId) => TPose,
   definesFrame: (id: NodeId) => boolean,
-): ((depId: NodeId, pose: TPose) => TPose) | null {
+): ((depId: NodeId) => DepCarry<TPose> | null) | null {
   if (composition === undefined || !composesFrames(composition)) return null;
   const adapter: PoseAdapter<TPose> = {
     getPose: (id) => poseOf(id as NodeId),
     getParent: (id) => get(id as NodeId)?.parent ?? null,
     definesFrame: (id) => definesFrame(id as NodeId),
   };
+  const worldOf = (id: string | null): TPose | null => (id === null ? null : composeWorldPose(adapter, id, composition.compose));
   const frame = frameAtOrAbove(adapter, reader.parent ?? null);
-  return (depId, pose) => {
+  return (depId) => {
     const own = frameAtOrAbove(adapter, get(depId)?.parent ?? null);
-    if (own === frame) return pose;
-    const world = own === null ? pose : composition.compose(composeWorldPose(adapter, own, composition.compose), pose);
-    return frame === null ? world : composition.decompose(composeWorldPose(adapter, frame, composition.compose), world) ?? world;
+    if (own === frame) return null;
+    return {
+      pose(pose) {
+        const ownWorld = worldOf(own);
+        const world = ownWorld === null ? pose : composition.compose(ownWorld, pose);
+        const frameWorld = worldOf(frame);
+        return frameWorld === null ? world : composition.decompose(frameWorld, world) ?? world;
+      },
+      by: () => frameChange(worldOf(own), worldOf(frame), composition),
+    };
   };
+}
+
+/** The affine from the frame posed `from` in world to the one posed `to`, a
+ *  `null` pose being the root frame; into world where `to` is singular, as the
+ *  pose rebase falls back to. `null` where either pose is not a box. */
+function frameChange<TPose>(from: TPose | null, to: TPose | null, composition: PoseComposition<TPose>): Affine | null {
+  const out = from === null ? identity() : frameAffineOf(composition.compose, from);
+  if (out === null || to === null) return out;
+  const into = frameAffineOf(composition.compose, to);
+  if (into === null) return null;
+  const back = composition.decompose(to, to) === null ? null : invert(into);
+  return back === null ? out : multiply(back, out);
+}
+
+const UNIT: Rect = { x: 0, y: 0, width: 1, height: 1 };
+
+/** The affine taking a point stored in the frame posed `frame` to the frame
+ *  that pose is in: where `compose` puts a unit box at the frame's origin, so
+ *  it turns the content only where the composition does. `null` for a pose
+ *  that is not a box. */
+export function frameAffineOf<TPose>(compose: (parent: TPose, child: TPose) => TPose, frame: TPose): Affine | null {
+  return isBox(frame) ? boxFrameOf(compose(frame, UNIT as TPose)) : null;
 }
 
 function isBox(pose: unknown): pose is Rect {
@@ -57,21 +97,6 @@ export function carryBoxPath(path: Path, from: unknown, to: unknown): Path {
   if (!isBox(from) || !isBox(to)) return path;
   if (from.x === to.x && from.y === to.y && from.width === to.width && from.height === to.height) return path;
   return carryPathBy(path, rectToRect(from.x, from.y, from.width, from.height, to.x, to.y, to.width, to.height));
-}
-
-/**
- * A dependency's derived `path`, drawn in its own frame, carried into the
- * reader's — the frame change that took its pose `from` to `to`: out of
- * `from`'s turn, {@link carryBoxPath}'s box to box, into `to`'s turn.
- */
-export function carryDepPath(path: Path, from: unknown, to: unknown): Path {
-  if (!isBox(from) || !isBox(to)) return path;
-  const back = poseFrameInverseOf(from);
-  const fwd = poseFrameOf(to);
-  let m: Affine = rectToRect(from.x, from.y, from.width, from.height, to.x, to.y, to.width, to.height);
-  if (back !== null) m = multiply(m, back);
-  if (fwd !== null) m = multiply(fwd, m);
-  return carryPathBy(path, m);
 }
 
 /**

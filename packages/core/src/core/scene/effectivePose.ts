@@ -8,7 +8,7 @@
  */
 import { deriveRecorded, emptyDepRecord, sameDeps, type DepRecord } from './depMemo';
 import { composesFrames, type PoseComposition } from './composeFrame';
-import { carryDepPath, depFrameRebase, pathAsPainted } from './depFrame';
+import { carryPathBy, depFrameRebase, frameAffineOf, pathAsPainted, type DepCarry } from './depFrame';
 import { dependencyIdsOf } from './dependents';
 import { resolveDerivedPath } from './derivedPath';
 import { inheritedPaintIn, type InheritedPaint } from './inheritedPaint';
@@ -205,21 +205,23 @@ function depsAsRead<TPose>(
   return (id) => {
     const dep = plain(id);
     if (dep === undefined) return undefined;
-    const pose = rebase(id, dep.pose);
-    return pose === dep.pose ? dep : new RebasedDep(dep, pose, (p) => rebase(id, p));
+    const carry = rebase(id);
+    if (carry === null) return dep;
+    const pose = carry.pose(dep.pose);
+    return pose === dep.pose ? dep : new RebasedDep(dep, pose, carry);
   };
 }
 
 /** A dependency read from another frame: its pose rebased, and its path and
  *  children carried by the same frame change when asked for. `carry` is that
- *  change, taking a pose in the frame `dep.pose` is in to the one `pose` is. */
+ *  change, from the frame `dep.pose` is in to the one `pose` is. */
 class RebasedDep<TPose> implements DerivedDep<TPose> {
   readonly node: Node<unknown, string, TPose>;
 
   constructor(
     private readonly dep: DerivedDep<TPose>,
     readonly pose: TPose,
-    private readonly carry: (pose: TPose) => TPose,
+    private readonly carry: DepCarry<TPose>,
   ) {
     this.node = dep.node;
   }
@@ -229,7 +231,7 @@ class RebasedDep<TPose> implements DerivedDep<TPose> {
     const kids = this.dep.children;
     if (kids === undefined) return undefined;
     const { carry } = this;
-    return kids.map((kid) => (kid === undefined ? undefined : new RebasedDep(kid, carry(kid.pose), carry)));
+    return kids.map((kid) => (kid === undefined ? undefined : new RebasedDep(kid, carry.pose(kid.pose), carry)));
   }
 
   get scene(): object | undefined {
@@ -238,7 +240,9 @@ class RebasedDep<TPose> implements DerivedDep<TPose> {
 
   get path(): Path | null {
     const path = this.dep.path;
-    return path === null ? null : carryDepPath(path, this.dep.pose, this.pose);
+    if (path === null) return null;
+    const by = this.carry.by();
+    return by === null ? path : carryPathBy(path, by);
   }
 
   get inherited(): InheritedPaint | undefined {
@@ -307,10 +311,10 @@ class SceneDep<TPose> implements DerivedDep<TPose> {
     const pc = source.composition;
     const compose = pc && composesFrames(pc) && definesFrame(this.posed) ? pc.compose : null;
     if (compose === null) return source.childrenOf(this.posed.id).map((id) => createSceneDep(source, id, reading));
-    const into = (pose: TPose) => compose(this.pose, pose);
+    const into: DepCarry<TPose> = { pose: (pose) => compose(this.pose, pose), by: () => frameAffineOf(compose, this.pose) };
     return source.childrenOf(this.posed.id).map((id) => {
       const dep = createSceneDep(source, id, reading);
-      return dep === undefined ? dep : new RebasedDep(dep, into(dep.pose), into);
+      return dep === undefined ? dep : new RebasedDep(dep, into.pose(dep.pose), into);
     });
   }
 }
