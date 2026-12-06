@@ -267,6 +267,15 @@ function listenWheel(listeners: ListenerSet, canvas: HTMLElement | null, wheel: 
   listeners.on(canvas, 'wheel', wheel.bubble, { passive: false });
 }
 
+/** Whether `e` is a move of a pointer captured within `canvas` that is outside its box: capture sends a pointer's
+ *  moves to its captor wherever it goes, and defers its `pointerleave` to the release. */
+function capturedOutside(canvas: HTMLElement | null, e: PointerEvent): boolean {
+  const captor = e.target as Partial<Element> | null;
+  if (canvas === null || e.type !== 'pointermove' || captor?.hasPointerCapture?.(e.pointerId) !== true) return false;
+  const r = canvas.getBoundingClientRect();
+  return e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom;
+}
+
 /** Keep `core`'s pointer-over flag, pressing held keys as the pointer arrives and releasing them as it leaves. */
 function trackPointerOver(
   listeners: ListenerSet,
@@ -284,8 +293,8 @@ function trackPointerOver(
     keys.leave();
   };
   const onOver = (e: PointerEvent): void => {
-    // A pointer over a surface nested in this one is that surface's.
-    if (!through && landedNestedIn(canvas, e)) {
+    // A pointer over a surface nested in this one is that surface's, and a captured one may be anywhere.
+    if ((!through && landedNestedIn(canvas, e)) || capturedOutside(canvas, e)) {
       if (over.has(e.pointerId)) onOut(e);
       return;
     }

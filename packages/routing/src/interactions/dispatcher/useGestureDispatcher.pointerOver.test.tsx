@@ -149,3 +149,28 @@ describe("a hover-only surface with hover: 'through'", () => {
     expect(hovered).toHaveBeenCalled();
   });
 });
+
+describe('a pointer captured by the surface', () => {
+  it('is not over it once a captured move goes outside it', () => {
+    const peeking = vi.fn();
+    function One(): ReactNode {
+      const ref = useRef<HTMLCanvasElement | null>(null);
+      return <><Surface surface={ref} peeking={peeking} channels={{ pointer: false, hover: false }} /><canvas ref={ref} /></>;
+    }
+    render(<Root><One /></Root>);
+    const canvas = document.querySelector('canvas')!;
+    canvas.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 100, height: 100 });
+    canvas.hasPointerCapture = () => true;
+    const move = (x: number): void => {
+      act(() => { canvas.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, bubbles: true, clientX: x, clientY: 5, buttons: 1 })); });
+    };
+    move(5);
+    alt('keydown');
+    expect(peeking.mock.calls).toEqual([[true]]);
+    move(500);
+    expect(peeking.mock.calls).toEqual([[true], [false]]);
+    alt('keyup');
+    alt('keydown');
+    expect(peeking.mock.calls).toEqual([[true], [false]]);
+  });
+});
