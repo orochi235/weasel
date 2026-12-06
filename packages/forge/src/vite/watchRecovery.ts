@@ -46,12 +46,13 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
 
   const recover = (file: string, event: MissedEvent, outcome: string) => {
     const name = relative(server.config.root, file);
+    // Vite's own unlink only unhooks importers, so with HMR off a deleted module's transform would still answer.
+    for (const environment of Object.values(server.environments)) environment.moduleGraph.onFileChange(file);
     if (event === 'unlink') {
       served.forget(file);
       server.config.logger.warn(`[watch] ${name} was deleted with no file event; dropping it from the page`, { timestamp: true });
     } else {
       served.restamp(file);
-      for (const environment of Object.values(server.environments)) environment.moduleGraph.onFileChange(file);
       server.config.logger.warn(`[watch] ${name} changed with no file event; ${outcome}`, { timestamp: true });
     }
     replaying = true;

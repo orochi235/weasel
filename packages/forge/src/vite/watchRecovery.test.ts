@@ -189,6 +189,14 @@ describe('watchRecovery', () => {
     await expect.poll(() => warnings, PUSHED).toEqual([expect.stringContaining('changed with no file event')]);
   });
 
+  it('stops serving a module deleted with no event when the server has no HMR', async () => {
+    const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], { 'part.ts': 'export const part = 0;\n' }, false);
+    expect(await get('/part.ts')).toContain('part = 0');
+    rmSync(join(root, 'part.ts'));
+    expect(await get('/part.ts')).not.toContain('part = 0');
+    expect(warnings).toEqual([expect.stringContaining('[watch] part.ts was deleted with no file event')]);
+  });
+
   it('recovers once when a server is given it twice', async () => {
     const { root, get, warnings } = await start([watchRecovery({ quietMs: 60_000 }), watchRecovery({ quietMs: 60_000 })], {
       'part.ts': 'export const part = 0;\n',
