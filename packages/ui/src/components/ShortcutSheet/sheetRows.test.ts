@@ -5,6 +5,7 @@ import { rowMatches } from './sheetRows';
 const UNDO: ShortcutRow = { id: 'undo', label: 'Undo', shortcuts: [{ key: 'z', mod: true }] };
 const LOUPE_2: ShortcutRow = { id: 'loupe2', label: 'Zoom 200%', shortcuts: [{ key: '2', mod: true, leader: [{ label: 'Loupe', shortcut: { key: 'l', alt: true } }] }] };
 const ZOOM_IN: ShortcutRow = { id: 'zoom', label: 'Zoom in', shortcuts: [{ key: '+', mod: true }] };
+const SHEET: ShortcutRow = { id: 'sheet', label: 'Keyboard shortcuts', shortcuts: [{ key: ['/', '?'], shift: true }] };
 
 describe('rowMatches', () => {
   it('reads a `+` between spaces or at the end as joining keys, not as the plus key', () => {
@@ -26,5 +27,12 @@ describe('rowMatches', () => {
     expect(rowMatches(LOUPE_2, 'Alt+L Ctrl+2', 'linux')).toBe(true);
     expect(rowMatches(LOUPE_2, '⌥L ⌘2', 'macos')).toBe(true);
     expect(rowMatches(LOUPE_2, 'Shift+L Ctrl+2', 'linux')).toBe(false);
+  });
+
+  it('finds a key by any of its spellings, not only the one drawn', () => {
+    expect(rowMatches(SHEET, '?', 'linux')).toBe(true);
+    expect(rowMatches(SHEET, 'Shift+?', 'linux')).toBe(true);
+    expect(rowMatches(SHEET, '⇧/', 'macos')).toBe(true);
+    expect(rowMatches(SHEET, '!', 'linux')).toBe(false);
   });
 });

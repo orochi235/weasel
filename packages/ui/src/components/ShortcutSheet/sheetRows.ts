@@ -1,5 +1,5 @@
 import type { ShortcutGroup, ShortcutRow, ShortcutsDescription } from '@weasel-js/routing';
-import { detectPlatform, formatShortcutParts, type Platform } from '@weasel-js/gestures';
+import { detectPlatform, keyLegendsFromShortcut, type Platform, type ShortcutInput } from '@weasel-js/gestures';
 import { foldText } from '@weasel-js/registry';
 import { keyLegendsFromFormatted } from '../Keycaps/keyLegendsFromFormatted';
 
@@ -10,16 +10,19 @@ export function sheetPlatform(apple: boolean): Platform {
   return here === 'macos' ? 'linux' : here;
 }
 
-/** The keys of each of `row`'s shortcuts, its leaders' included, every one under each name it goes by: as shown (`⇧`, `⌘`) and spelled out
- *  (`Shift`, `Cmd`), folded for comparing. */
+/** The names a shortcut's keys go by: as shown (`⇧`, `⌘`) and spelled out (`Shift`, `Cmd`), under every spelling a
+ *  key lists (`/` and `?`), folded for comparing. */
+function strokeNames(shortcut: Omit<ShortcutInput, 'leader'>, platform: Platform): string[] {
+  const { key } = shortcut;
+  const spellings = typeof key === 'string' || key.length === 0 ? [key] : key;
+  return (['auto', 'text'] as const).flatMap((legend) => spellings.flatMap((spelling) =>
+    (keyLegendsFromShortcut({ ...shortcut, key: spelling }, { platform, legend }) ?? []).map((k) => foldText(k.label))));
+}
+
+/** The keys of each of `row`'s shortcuts, its leaders' included, every one under each name it goes by. */
 function keyNames(row: ShortcutRow, platform: Platform): Set<string>[] {
-  return row.shortcuts.map((s) => {
-    const names = (['auto', 'text'] as const).flatMap((legend) => {
-      const parts = formatShortcutParts(s, { platform, legend });
-      return parts ? [...parts.leader.flatMap((l) => l.keys), ...parts.keys].map((k) => foldText(k.label)) : [];
-    });
-    return new Set(names);
-  });
+  return row.shortcuts.map(({ leader = [], ...own }) =>
+    new Set([...leader.flatMap((l) => strokeNames(l.shortcut, platform)), ...strokeNames(own, platform)]));
 }
 
 /** A query as the keys it names: split at spaces and `+`, a run of modifier glyphs split one per key (`⇧⌘Z`). A `+`
