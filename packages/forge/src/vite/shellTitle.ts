@@ -89,6 +89,7 @@ export function readShellFields(file: string | undefined, logger?: Logger): Shel
     if (file === undefined) throw new Error('no shell config');
     code = readFileSync(file, 'utf8');
   } catch {
+    warnNew(logger, 'allowOrigins', []);
     return { title: undefined, allowOrigins: [] };
   }
   const dropped: string[] = [];

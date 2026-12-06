@@ -1,7 +1,11 @@
 // @vitest-environment node
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Logger } from 'vite';
 import { describe, expect, it, vi } from 'vitest';
 import { html } from './html';
-import { shellAllowOrigins, shellTitle } from './shellTitle';
+import { readShellFields, shellAllowOrigins, shellTitle } from './shellTitle';
 
 const FILE = '/repo/forge.shell.tsx';
 
@@ -48,6 +52,27 @@ describe('shellAllowOrigins', () => {
     const code = `export default defineShellConfig({ capture: { allowOrigins: [host(), 'fonts.gstatic.com', 'https://ok.example'] } });\n`;
     expect(shellAllowOrigins(code, FILE, dropped)).toEqual(['https://ok.example']);
     expect(dropped.mock.calls).toEqual([['host()'], ["'fonts.gstatic.com'"]]);
+  });
+});
+
+describe('readShellFields', () => {
+  it('warns again of a dropped origin a removed config brings back', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'forge-shell-'));
+    try {
+      const file = join(dir, 'forge.shell.ts');
+      const code = `export default defineShellConfig({ capture: { allowOrigins: ['fonts.gstatic.com'] } });\n`;
+      const warn = vi.fn();
+      const logger = { warn } as unknown as Logger;
+      writeFileSync(file, code);
+      readShellFields(file, logger);
+      rmSync(file);
+      readShellFields(file, logger);
+      writeFileSync(file, code);
+      readShellFields(file, logger);
+      expect(warn).toHaveBeenCalledTimes(2);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
