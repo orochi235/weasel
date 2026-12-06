@@ -7,14 +7,17 @@
   box-sizing: border-box;
 }
 
+.frame {
+  composes: inkOn from '../inkOn.module.css';
+}
+
 /* In `:where()` so a motif's own class can redefine the edge and the ink follows it. */
 :where(.frame) {
   /* The edge a motif outlines or fills with: the tint where one is named. */
   --_edge: var(--wzl-tint, var(--_s-border-color));
-  /* Black or white, whichever reads on the edge color. 0.564 is the lightness at
-     which the two reach WCAG's 4.5:1 together; the switch has to sit within a
-     hundredth of it, or the losing side falls short there. */
-  --_edge-ink: oklch(from var(--_edge) clamp(0, (0.564 - l) * 1000, 1) 0 0);
+  /* Black or white, whichever reads on the edge color. */
+  --wzl-ink-ground: var(--_edge);
+  --_edge-ink: var(--wzl-ink-on);
   /* Only a panel's slots set these; a frame inside a panel would inherit them. */
   --_s-blur: initial;
   --_s-title-inset: initial;

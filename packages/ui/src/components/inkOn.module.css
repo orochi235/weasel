@@ -1,0 +1,7 @@
+/* Black or white, whichever reads on a ground color: compose `inkOn` into the element's own class, set
+ * `--wzl-ink-ground` on it, and use `var(--wzl-ink-on)`. Declared on that element, not on :root, because a var() in a
+ * custom property resolves where the property is declared. 0.564 is the oklch lightness at which black and white
+ * reach WCAG's 4.5:1 together; the switch has to sit within a hundredth of it, or the losing side falls short there. */
+.inkOn {
+  --wzl-ink-on: oklch(from var(--wzl-ink-ground) clamp(0, (0.564 - l) * 1000, 1) 0 0);
+}

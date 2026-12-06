@@ -28,6 +28,7 @@
 }
 
 .segment {
+  composes: inkOn from '../inkOn.module.css';
   position: absolute;
   top: calc(var(--span-track, 0) * 100% / var(--span-tracks, 1));
   height: calc(var(--span-track-span, 1) * 100% / var(--span-tracks, 1));
@@ -78,8 +79,9 @@
   opacity: 1;
   clip-path: inset(0 calc((1 - var(--span-fill, 1)) * 100%) 0 0);
   background: var(--span-color, var(--wzl-accent));
-  /* Black or white, whichever reads on the span's color: the switch MotifFrame's edge ink makes, at oklch L 0.564. */
-  color: var(--span-ink, oklch(from var(--span-color, var(--wzl-accent)) clamp(0, (0.564 - l) * 1000, 1) 0 0));
+  /* Black or white, whichever reads on the span's color. */
+  --wzl-ink-ground: var(--span-color, var(--wzl-accent));
+  color: var(--span-ink, var(--wzl-ink-on));
 }
 
 .segment[data-state='failed'],
