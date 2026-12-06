@@ -83,6 +83,16 @@ describe('KeyDiagram', () => {
     expect(root(container).dataset.up).toBeUndefined();
   });
 
+  it('takes no focus while a linger hides it', () => {
+    const root = (c: HTMLElement) => c.firstElementChild as HTMLElement;
+    const { container, rerender } = render(<KeyDiagram keys={['KeyA']} linger={2} />);
+    expect(root(container).hasAttribute('inert')).toBe(true);
+    rerender(<KeyDiagram keys={['KeyA']} linger={2} held={new Set(['KeyA'])} />);
+    expect(root(container).hasAttribute('inert')).toBe(false);
+    rerender(<KeyDiagram keys={['KeyA']} />);
+    expect(root(container).hasAttribute('inert')).toBe(false);
+  });
+
   it('stays hidden when a linger is turned on after keys were let go without one', () => {
     vi.useFakeTimers();
     const root = (c: HTMLElement) => c.firstElementChild as HTMLElement;

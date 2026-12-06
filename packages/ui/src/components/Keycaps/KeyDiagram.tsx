@@ -115,7 +115,13 @@ export function KeyDiagram({
   };
 
   const root = [s.diagram, className].filter(Boolean).join(' ');
-  const state = { 'data-lingers': linger !== undefined || undefined, 'data-up': up || undefined, 'data-captioned': captioned || undefined };
+  const state = {
+    'data-lingers': linger !== undefined || undefined,
+    'data-up': up || undefined,
+    'data-captioned': captioned || undefined,
+    // Hidden by opacity alone, it would still take focus and be read out.
+    inert: !up || undefined,
+  };
 
   if (!placement) {
     return (
