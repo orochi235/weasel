@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampMinSize } from './clampMinSize';
+import { clampMinSize, clampToMinSizeKeepingAspect } from './clampMinSize';
 import type {
   GestureContext,
   ResizeAnchor,
@@ -93,5 +93,15 @@ describe('clampMinSize', () => {
     flipped.origin.set('a', { x: 10, y: 0, width: -10, height: 10 });
     const r = b.onMove!(flipped, proposed({ x: 10, y: 0, width: -0.5, height: 5 }, { x: 'min', y: 'free' }));
     expect(r).toEqual({ pose: { x: 10, y: 0, width: -1, height: 5 } });
+  });
+});
+
+describe('clampToMinSizeKeepingAspect', () => {
+  it('keeps a free axis stored flipped flipped when the drag collapses it to zero', () => {
+    const origin = { x: 100, y: 0, width: -100, height: 100 };
+    // A bottom-edge drag onto the top edge: the aspect leaves the free width at -0, centered on the start's.
+    const out = clampToMinSizeKeepingAspect({ x: 50, y: 0, width: -0, height: 0 }, { x: 'free', y: 'min' }, { width: 50, height: 0 }, origin)!;
+    expect(out.width).toBe(-50);
+    expect(out.x + out.width / 2).toBe(50);
   });
 });
