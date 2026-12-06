@@ -9,6 +9,7 @@ import { ActionsProvider, ActiveToolContextProvider, DepRegistryProvider, useAct
 import { ANY_MODS } from '@weasel-js/gestures';
 import { useLatest } from '@weasel-js/react';
 import { useLayoutEffect, useMemo, useRef, type ReactElement, type RefObject } from 'react';
+import { inlineDirection } from '../../useRovingTabIndex';
 import { startCutDrag, type CutDrag, type CutDragHost } from './cutDragSession';
 
 export type { CutPreview } from './cutDragSession';
@@ -61,7 +62,7 @@ function Dispatch(props: CutDraggerProps): null {
           const slot = pressed(ctx.drag?.start ?? ctx.world);
           const surface = latest.current.rootRef.current;
           if (slot === null || !surface) return {};
-          const drag = startCutDrag(() => latest.current, slot, surface.ownerDocument.defaultView ?? window);
+          const drag = startCutDrag(() => latest.current, slot, surface.ownerDocument.defaultView ?? window, inlineDirection(surface));
           active.current = drag;
           return {
             kind: CUT_MOVE_ACTION,

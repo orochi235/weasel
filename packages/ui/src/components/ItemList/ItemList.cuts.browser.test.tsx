@@ -188,3 +188,13 @@ test('a list made read-only mid-drag puts the cut back and reports nothing at th
   release(below('ink'));
   expect(seen).not.toHaveBeenCalled();
 });
+
+test('a right-to-left horizontal list drags its cuts the way its rows run', () => {
+  const seen = vi.fn();
+  render(<div dir="rtl"><Cuts axis="x" initial={['ink']} seen={seen} /></div>);
+  expect(option('ship').getBoundingClientRect().right).toBeLessThan(option('draft').getBoundingClientRect().left);
+  const to = { x: mid(option('color')).x - 2, y: mid(option('color')).y };
+  dragFrom(bars()[0]!, to);
+  release(to);
+  expect(seen).toHaveBeenLastCalledWith(['letter']);
+});

@@ -42,15 +42,17 @@ export const sameCuts = (a: readonly string[], b: readonly string[]): boolean =>
 
 /**
  * Starts dragging the cut in `slot` of the host's cuts. `win` hears the drag's Escape: the window the list is in.
+ * Under `rtl` a horizontal list's rows run right to left, so positions along it are read mirrored.
  */
-export function startCutDrag(host: () => CutDragHost, slot: number, win: Window): CutDrag {
+export function startCutDrag(host: () => CutDragHost, slot: number, win: Window, dir: 'ltr' | 'rtl'): CutDrag {
   const cut = host().cuts[slot]!;
   let gap: number | null = null;
   let shown: CutPreview | null = null;
   let over = false;
 
-  const along = (pt: { x: number; y: number }): number => (host().axis === 'y' ? pt.y : pt.x);
-  const spans = (): RowSpan[] => host().spans();
+  const mirrored = (): boolean => host().axis === 'x' && dir === 'rtl';
+  const along = (pt: { x: number; y: number }): number => (host().axis === 'y' ? pt.y : mirrored() ? -pt.x : pt.x);
+  const spans = (): RowSpan[] => (mirrored() ? host().spans().map((s) => ({ start: -s.end, end: -s.start })) : host().spans());
 
   /** The cuts the drag would leave now, or `null` when it can no longer move its cut. */
   const placed = (): CutPreview | null => {
