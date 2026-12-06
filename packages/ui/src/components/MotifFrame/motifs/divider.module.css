@@ -5,7 +5,7 @@
   font-weight: var(--_s-title-weight);
   font-size: var(--_s-title-size);
   line-height: var(--wzl-leading-tight);
-  color: var(--_s-title-color);
+  color: var(--wzl-tint, var(--_s-title-color));
   text-transform: var(--_s-title-case);
   letter-spacing: var(--_s-title-tracking);
   margin: 0;
@@ -16,7 +16,9 @@
 }
 
 .heading {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin: 0;
   font: inherit;
 }
@@ -24,7 +26,7 @@
 .title > hr {
   flex: 1 1 auto;
   border: 0;
-  border-top: 1px solid var(--_s-border-color);
+  border-top: 1px solid var(--wzl-tint, var(--_s-border-color));
   margin: 0;
 }
 

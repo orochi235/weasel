@@ -55,34 +55,14 @@
   margin: 0;
 }
 
-/* The title between the rules. The twisty hangs off the text's leading edge,
-   out of flow, so the text centers as though it were not there. */
+/* The title and disclosure share the middle track so either reserves its rendered size. */
 .mid {
-  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--wzl-disclosure-gap, 4px);
   min-width: 0;
 }
 
-/* Being out of flow, the twisty would sit on the leading rule; the rule stops at its box instead. */
-.title:has(> .mid > .twisty:not([data-end])) > hr:first-child {
-  margin-inline-end: calc(
-    var(--wzl-disclosure-target, var(--wzl-control-h-sm)) + var(--wzl-disclosure-gap, 4px) - var(--wzl-space-4)
-  );
-}
-
-.title:has(> .mid > .twisty[data-end]) > hr:last-child {
-  margin-inline-start: calc(
-    var(--wzl-disclosure-target, var(--wzl-control-h-sm)) + var(--wzl-disclosure-gap, 4px) - var(--wzl-space-4)
-  );
-}
-
 .twisty {
-  position: absolute;
-  inset-inline-end: calc(100% + var(--wzl-disclosure-gap, 4px));
-  top: 50%;
-  translate: 0 -50%;
-}
-
-.twisty[data-end] {
-  inset-inline-end: auto;
-  inset-inline-start: calc(100% + var(--wzl-disclosure-gap, 4px));
+  flex: none;
 }

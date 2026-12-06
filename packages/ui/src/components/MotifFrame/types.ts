@@ -35,6 +35,7 @@ export interface RootProps extends FrameAttrs {
   /** A titled frame is a group, or a region where it asks to be a landmark, named by its title; an untitled one is neither. */
   role?: 'group' | 'region';
   'aria-labelledby'?: string;
+  inert?: boolean;
   'data-motif': string;
   'data-stance'?: string;
   'data-grade'?: string;

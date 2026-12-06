@@ -22,6 +22,7 @@
   --wzl-fg-on-accent: var(--_edge-ink);
   --wzl-border: color-mix(in oklab, var(--_edge-ink) 25%, var(--_edge));
   --wzl-surface-sunken: oklch(from var(--_edge) calc(l - 0.06) c h);
+  --wzl-input-surface: var(--wzl-surface-sunken);
   --wzl-accent: color-mix(in oklab, var(--_edge-ink) 18%, var(--_edge));
   --wzl-accent-base: var(--wzl-accent);
   --wzl-accent-strong: color-mix(in oklab, var(--_edge-ink) 40%, var(--_edge));
@@ -38,7 +39,7 @@
   gap: var(--wzl-space-3);
   margin: 0 0 var(--wzl-prop-group-title-gap, 4px);
   font-family: var(--_s-title-font);
-  font-weight: var(--wzl-font-weight-bold);
+  font-weight: var(--_s-title-weight);
   font-size: var(--_s-title-size);
 }
 
