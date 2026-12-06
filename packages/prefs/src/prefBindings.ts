@@ -37,7 +37,7 @@ function storedFor(leaf: PrefLeaf | undefined, value: unknown): unknown {
 }
 
 /** Binds an on/off control to a boolean leaf of `store`, so its setting outlives a reload:
- *  `<Checkbox {...usePrefToggle(store, 'view.collapse')}>`. */
+ *  `<Checkbox {...usePrefToggle(store, 'view.collapse')}>Collapse</Checkbox>`. */
 export function usePrefToggle<S extends PrefGroup, P extends PrefPathHolding<S, boolean> & PrefPath<S>>(
   store: PrefsStore<S>,
   path: P,
