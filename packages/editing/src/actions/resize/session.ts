@@ -74,7 +74,8 @@ export interface ResizeSession {
 export interface ResizeFrame {
   /** Stored-frame pose of every write id the move reached. */
   readonly previews: Map<NodeId, unknown>;
-  /** The box the move resized `ResizeBox.bounds` to; absent before the first move. */
+  /** The box the move resized `ResizeBox.bounds` to, as its poses landed on the
+   *  output grid; absent before the first move. */
   readonly proposed?: Bounds;
 }
 

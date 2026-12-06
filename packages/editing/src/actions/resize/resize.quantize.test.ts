@@ -8,6 +8,7 @@ import type { InvocationCtx, ResizeAnchor } from '@weasel-js/routing';
 import { createScene, OUTPUT_GRID_KEY, quantizeSize, defaultCommitAdapter } from '@weasel-js/core/engine';
 import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
 import type { QuantizeRule } from '@weasel-js/core/engine';
+import { lastTransform } from '@weasel-js/core';
 import { resizeAction } from './action';
 import { resizeSelectionOps } from './replay';
 
@@ -84,5 +85,48 @@ describe('a resize under a quantize rule', () => {
     expect(whole(dots(end.height))).toBe(true);
     expect(end.x + end.width).toBeCloseTo(start.x + start.width, 9);
     expect(end.y + end.height).toBeCloseTo(start.y + start.height, 9);
+  });
+
+  describe('on a unit grid', () => {
+    const UNIT: OutputGrid = { pitch: 1, origin: { x: 0, y: 0 } };
+    function unitScene(...poses: RectPose[]): S {
+      const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }], quantize: RULE, doc: { [OUTPUT_GRID_KEY]: UNIT } });
+      poses.forEach((pose, i) => scene.add({ id: asNodeId(`n${i}`), kind: 'mark', layer: 'main', data: { kind: 'box' }, pose }));
+      return scene;
+    }
+    function dragIds(scene: S, ids: NodeId[], from: { x: number; y: number }, to: { x: number; y: number }, constraints: unknown[] = []) {
+      const ctx = (at: { x: number; y: number }) => ({
+        world: at,
+        screen: { x: 0, y: 0 },
+        modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+        deps: { operands: { get: () => ids }, scene, resizePolicy: { constraints, expandIds: (x: string[]) => x } },
+        drag: {
+          start: from, current: at, delta: { x: at.x - from.x, y: at.y - from.y },
+          affordance: { kind: 'handle:right', targetIds: ids, anchor: { x: 'min', y: 'free' } },
+        },
+      }) as unknown as InvocationCtx;
+      const invoker = resizeAction.invoker!;
+      if (invoker.timing !== 'ongoing') throw new Error('expected ongoing');
+      const handle = invoker.start(ctx(from), undefined);
+      handle.onMove!(ctx(to));
+      handle.onEnd!(ctx(to), 'commit');
+    }
+
+    it('shows constraints the box the grid leaves', () => {
+      const scene = unitScene({ x: 0, y: 0, width: 10, height: 10 });
+      let current: { width: number } | undefined;
+      const watch = { onEnd: (ctx: { current: Map<string, { width: number }> }) => { current = ctx.current.get('n0'); } };
+      dragIds(scene, [asNodeId('n0')], { x: 10, y: 5 }, { x: 10.6, y: 5 }, [watch]);
+      expect(scene.get(asNodeId('n0'))!.pose.width).toBe(11);
+      expect(current?.width).toBe(11);
+    });
+
+    it('records the resize the grid committed for Transform Again', () => {
+      for (const ids of [['n0'], ['n0', 'n1']]) {
+        const scene = unitScene({ x: 0, y: 0, width: 10, height: 10 }, { x: 0, y: 20, width: 10, height: 10 });
+        dragIds(scene, ids.map(asNodeId), { x: 10, y: 5 }, { x: 10.6, y: 5 });
+        expect(lastTransform(scene)).toMatchObject({ kind: 'scale', to: { x: 0, width: 1.1 } });
+      }
+    });
   });
 });
