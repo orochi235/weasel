@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { scrolledPlaceOf } from '@weasel-js/routing';
 import { prefersReducedMotion } from '@weasel-js/react';
 import type { PrefDrop } from './drop';
-import { PATH_ATTR, RAIL_ATTR } from './selection';
+import { ownMatches, PATH_ATTR, RAIL_ATTR } from './selection';
 
 const REFLOW = 'pref-drop-reflow';
 const MOVED = `[${PATH_ATTR}], [${RAIL_ATTR}], [data-drop-placeholder]`;
@@ -65,7 +65,7 @@ export function useDropMotion(form: RefObject<Element | null>, on: boolean, drop
     const moved = new Map<Element, Offset>();
     const slides: Array<[Element, Offset]> = [];
     // In document order, so what an element is inside is read before it.
-    for (const e of el.querySelectorAll(MOVED)) {
+    for (const e of ownMatches(el, MOVED)) {
       const above = e.parentElement!.closest(MOVED);
       const carried = (above && moved.get(above)) || ZERO;
       const key = claimKey(e, drop, counts);

@@ -2,7 +2,7 @@ import { useLayoutEffect, useState, type RefObject } from 'react';
 import { maxOf, minOf } from '@weasel-js/geom';
 import type { PrefDrop, PrefDropMark } from './drop';
 import { slidesIn } from './dropMotion';
-import { FORM_ATTR, PATH_ATTR, RAIL_ATTR } from './selection';
+import { FORM_ATTR, ownMatches, PATH_ATTR, RAIL_ATTR } from './selection';
 
 const DROPPING_ATTR = 'data-dropping';
 /** Set while a drag is over the form, whether or not it has somewhere to land: `fragment.module.css` opens an empty
@@ -111,10 +111,10 @@ function measure(form: Element): Frame {
     while (grid && grid !== form && getComputedStyle(grid).display === 'contents') grid = grid.parentElement;
     return !!grid && getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length > 1;
   };
-  const sections = [...form.querySelectorAll('[data-pref-sticky]')].map((title) => ({ title, el: title.parentElement! }));
+  const sections = ownMatches(form, '[data-pref-sticky]').map((title) => ({ title, el: title.parentElement! }));
   const measured = `[${RAIL_ATTR}], [${PATH_ATTR}], [data-pref-into]`;
   // A root bar's own element is the group its rows drop into.
-  const els = [...(form.matches(measured) ? [form] : []), ...form.querySelectorAll(measured)];
+  const els = [...(form.matches(measured) ? [form] : []), ...ownMatches(form, measured)];
   const index = new Map(els.map((el, i) => [el, i]));
   const boxes = els.map((el): Box => {
     const rail = el.getAttribute(RAIL_ATTR);

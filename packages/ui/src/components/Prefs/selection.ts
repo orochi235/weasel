@@ -20,7 +20,7 @@ export const FORM_ATTR = 'data-pref-form';
 const PICKABLE = `[${PATH_ATTR}], [${RAIL_ATTR}]`;
 
 /** The elements under `root` matching `selector` that `root`'s own form draws, not a form nested in one of its rows. */
-function ownMatches(root: Element, selector: string): Element[] {
+export function ownMatches(root: Element, selector: string): Element[] {
   return [...root.querySelectorAll(selector)].filter((el) => el.closest(`[${FORM_ATTR}]`) === root);
 }
 

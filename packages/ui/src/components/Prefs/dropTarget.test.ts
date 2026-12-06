@@ -99,4 +99,17 @@ describe('prefDropTargetAt', () => {
     under = form.querySelector('[data-pref-path="bar.f.b"]');
     expect(prefDropTargetAt(form, 102, 15)).toEqual({ path: 'bar.f', where: 'after' });
   });
+
+  it('measures none of the rows of a form nested in one of its own', () => {
+    const form = draw(`<div data-pref-form data-r="0,0,300,200">
+      <div id="under" data-pref-path="g" data-r="0,0,300,200">
+        <div data-pref-path="g.host" data-pref-leaf data-r="0,0,300,100">
+          <div data-pref-form data-r="0,0,300,100">
+            <div data-pref-path="a" data-pref-leaf data-r="0,80,300,105"></div>
+          </div>
+        </div>
+      </div>
+    </div>`);
+    expect(prefDropTargetAt(form, 150, 110)).toEqual({ path: 'g.host', where: 'after' });
+  });
 });
