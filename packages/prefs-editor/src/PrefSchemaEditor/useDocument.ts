@@ -46,6 +46,8 @@ export function useDocument<V>(options: DocumentOptions<V>): EditorDocument<V> {
   const { value, base, codec, opened, draftKey, draftStorage, taken, same = Object.is } = options;
   const latest = useLatest(options);
   const emitted = useRef(value);
+  // The baseline the value was edited on, whose code it holds: a submission is packed and taken against it.
+  const editedOn = useRef(base);
   const coalesceMs = useLatest(useKitSetting('history.coalesceMs') ?? HISTORY_COALESCE_MS);
   const hand = (next: V) => {
     emitted.current = next;
@@ -74,6 +76,7 @@ export function useDocument<V>(options: DocumentOptions<V>): EditorDocument<V> {
   useEffect(() => {
     if (same(value, emitted.current)) return;
     emitted.current = value;
+    editedOn.current = base;
     history.clear();
     // The draft follows the host's value too, or the next editor would open the edits just dropped.
     keep();
@@ -94,7 +97,8 @@ export function useDocument<V>(options: DocumentOptions<V>): EditorDocument<V> {
   useEffect(() => {
     sent.current ??= draftKey === undefined ? null : codec.openSent(draftKey, draftStorage);
     if (!taken || sent.current === null) return;
-    const next = codec.afterTaken(emitted.current, sent.current, base);
+    const next = codec.afterTaken(emitted.current, sent.current, base, editedOn.current);
+    editedOn.current = base;
     sent.current = null;
     if (draftKey !== undefined) codec.dropSent(draftKey, draftStorage);
     hand(next);
@@ -121,7 +125,7 @@ export function useDocument<V>(options: DocumentOptions<V>): EditorDocument<V> {
     draftSavedAt,
     current: () => emitted.current,
     async send(run) {
-      const packed = codec.packSent(emitted.current, base);
+      const packed = codec.packSent(emitted.current, editedOn.current);
       // eslint-disable-next-line no-restricted-syntax -- the newest send to land wins, not the newest to leave
       const mine = ++sends.current.left;
       await run();

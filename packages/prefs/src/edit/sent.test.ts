@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { PrefGroup } from '@weasel-js/prefs';
+import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { afterTaken, packSent } from './sent';
-import { nodeAt, setAttribute } from './schemaEdit';
+import { nodeAt, renameKey, setAttribute } from './schemaEdit';
 
 const SOURCE: PrefGroup = {
   name: 'Root',
@@ -25,5 +25,16 @@ describe('a submission the source has taken', () => {
     const next = afterTaken(since, packSent(sent, SOURCE), sent);
     expect(nodeAt(next, 'snap')).toMatchObject({ name: 'Snap to grid' });
     expect(nodeAt(next, 'cut')).toMatchObject({ default: 4 });
+  });
+
+  it('keeps the code of a leaf moved after the submission, taken back from the source that took it', () => {
+    // The source is rebuilt as it takes the submission, so its code is new objects.
+    const made = (): PrefGroup => ({ ...SOURCE, children: { ...SOURCE.children, snap: { ...SOURCE.children.snap!, encoding: { read: (v: unknown) => !!v, write: (on: boolean) => on } } as PrefLeaf } });
+    const before = made();
+    const submitted = setAttribute(before, 'snap', 'name', 'Snap to grid');
+    const moved = renameKey(submitted, 'snap', 'snapping');
+    const taken = setAttribute(made(), 'snap', 'name', 'Snap to grid');
+    const next = afterTaken(moved, packSent(submitted, before), taken, undefined, before);
+    expect((nodeAt(next, 'snapping') as PrefLeaf).encoding).toBe((nodeAt(taken, 'snap') as PrefLeaf).encoding);
   });
 });

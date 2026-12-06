@@ -64,8 +64,8 @@ export function oneAssetCodec<S extends SchemaRoot>(types: PrefTypes): DocumentC
     },
     dropDraft: lone.dropDraft,
     packSent: (value, base) => lone.packSent(of(value), of(base)),
-    afterTaken(value, sent, base) {
-      const next = asAssetSet(lone.afterTaken(of(value), schemaSent(sent), of(base)), catalogIn(value));
+    afterTaken(value, sent, base, editedOn) {
+      const next = asAssetSet(lone.afterTaken(of(value), schemaSent(sent), of(base), editedOn && of(editedOn)), catalogIn(value));
       return sameSchema(next, base) ? base : next;
     },
     saveSent: lone.saveSent,

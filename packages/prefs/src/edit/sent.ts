@@ -29,10 +29,12 @@ export function dropSent(draftKey: string, storage?: DraftStorage): void {
 
 /**
  * `schema` once what was `sent` is in `source`: the submitted changes are the source's now and no longer the
- * reader's, and edits made since the submission stay. `source` itself when none were.
+ * reader's, and edits made since the submission stay. `source` itself when none were. `editedOn` is the source
+ * `schema` was edited on, where its code came from, which `sent` was packed against too: code is found by identity,
+ * so a leaf moved since keeps the code it had there, taken back from `source`. Default: `source`.
  */
-export function afterTaken<R extends SchemaRoot>(schema: R, sent: unknown, source: R, types?: PrefTypes): R {
+export function afterTaken<R extends SchemaRoot>(schema: R, sent: unknown, source: R, types?: PrefTypes, editedOn: SchemaRoot = source): R {
   const now = json(packDraft(source, source, types));
-  const next = carry(json(packDraft(schema, source, types)), sent, now);
+  const next = carry(json(packDraft(schema, editedOn, types)), sent, now);
   return sameStored(next, now) ? source : unpackDraft(next, source, types);
 }
