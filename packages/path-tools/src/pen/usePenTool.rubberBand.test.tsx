@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { act } from '@testing-library/react';
 import { createPointerStore } from '@weasel-js/routing/react';
-import { createSnapOutcomeStore } from '@weasel-js/core';
+import { createSnapOutcomeStore, pathSnapSource } from '@weasel-js/core';
 import { pathFromD, type PolygonPath } from '@weasel-js/geom';
 import {
   gridSnapSourceForTests as gridSource, sceneOfPathsForTests as sceneOfPaths, snapSessionDepForTests as sessionDep,
@@ -60,7 +60,9 @@ describe('usePenTool', () => {
     it('a handle drag keeps the snap marks of its first move', () => {
       const pointer = createPointerStore();
       const store = createSnapOutcomeStore();
-      const p = setup({ deps: { pointer, snap: sessionDep(sceneOfPaths([]), [gridSource(10)], 1, store) } });
+      // The test grid draws no marks; an anchor target does.
+      const target = sceneOfPaths([pathFromD('M 130 30 L 200 200') as PolygonPath]);
+      const p = setup({ deps: { pointer, snap: sessionDep(target, [pathSnapSource({ only: ['anchor'] })], 1, store) } });
       p.click(0, 0);
       act(() => { pointer.set(at(33, 7)); });
       const invoker = p.actionOf('pen.dragHandle').invoker;
