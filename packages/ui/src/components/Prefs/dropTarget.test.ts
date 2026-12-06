@@ -81,4 +81,22 @@ describe('prefDropTargetAt', () => {
     scroller.scrollTop = 30;
     expect(prefDropTargetAt(form, 75, 5)).toEqual({ path: 'b', where: 'before' });
   });
+
+  it('drops before a cell set across from its leading side, which is its right in a right-to-left row', () => {
+    // A fragment's rows: `a` is first, so drawn rightmost.
+    const form = draw(`<div data-pref-form data-r="0,0,300,30">
+      <div data-pref-path="bar" data-pref-bar data-r="0,0,300,30">
+        <div data-pref-path="bar.f" data-pref-fragment>
+          <div id="under" data-pref-path="bar.f.a" data-pref-leaf style="direction: rtl" data-r="200,0,300,30"></div>
+          <div data-pref-path="bar.f.b" data-pref-leaf style="direction: rtl" data-r="100,0,200,30"></div>
+        </div>
+        <div data-pref-path="bar.c" data-pref-leaf style="direction: rtl" data-r="0,0,100,30"></div>
+      </div>
+    </div>`);
+    expect(prefDropTargetAt(form, 270, 15)).toEqual({ path: 'bar.f.a', where: 'before' });
+    expect(prefDropTargetAt(form, 230, 15)).toEqual({ path: 'bar.f.a', where: 'after' });
+    expect(prefDropTargetAt(form, 298, 15)).toEqual({ path: 'bar.f', where: 'before' });
+    under = form.querySelector('[data-pref-path="bar.f.b"]');
+    expect(prefDropTargetAt(form, 102, 15)).toEqual({ path: 'bar.f', where: 'after' });
+  });
 });

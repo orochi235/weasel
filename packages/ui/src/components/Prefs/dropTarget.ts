@@ -35,6 +35,8 @@ interface Box {
   owner: number;
   /** Split across: the row shares its line with another, or is a cell of a bar that runs across. */
   across: boolean;
+  /** Set across right to left, so its leading side is its right. */
+  rtl: boolean;
   /** Index of the cover whose title can sit over the box, the innermost section holding it, or -1. */
   cover: number;
   /** Indices of the fragments the box lies in, the outermost first. */
@@ -119,13 +121,15 @@ function measure(form: Element): Frame {
     const leaf = el.hasAttribute('data-pref-leaf');
     const owner = leaf ? ownerOf(el) : null;
     const bar = leaf ? el.closest('[data-pref-bar]') : null;
+    const across = bar ? bar.getAttribute('data-orientation') !== 'vertical' : twoAcross && !el.hasAttribute('data-wide') && sharesLine(el);
     return {
       kind: rail !== null ? 'rail' : leaf ? 'row' : 'group',
       path: rail ?? el.getAttribute(PATH_ATTR) ?? el.getAttribute('data-pref-into')!,
       rect: rectOf(el),
       scroller: scrollerOf(el),
       owner: owner ? index.get(owner) ?? -1 : -1,
-      across: bar ? bar.getAttribute('data-orientation') !== 'vertical' : twoAcross && !el.hasAttribute('data-wide') && sharesLine(el),
+      across,
+      rtl: across && getComputedStyle(el).direction === 'rtl',
       cover: innermostCover(sections, el),
       fragments: [],
     };
@@ -153,15 +157,22 @@ const inside = (r: Rect, x: number, y: number): boolean => x >= r.left && x < r.
 const distance = (r: Rect, x: number, y: number): number =>
   Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
 
+/** How far `p` lies from `box`'s leading and trailing edges, along the way its rows run. */
+function edgesFrom(box: Box, p: { x: number; y: number }): { lead: number; trail: number } {
+  const { rect, across, rtl } = box;
+  if (!across) return { lead: p.y - rect.top, trail: rect.bottom - p.y };
+  return rtl ? { lead: rect.right - p.x, trail: p.x - rect.left } : { lead: p.x - rect.left, trail: rect.right - p.x };
+}
+
 /**
  * Beside the outermost fragment the row at `row` starts or ends, where `p` is within {@link FRAGMENT_EDGE} of the
- * row's leading or trailing edge, or past it: its top and bottom, or its sides for a row set across.
+ * row's leading or trailing edge, or past it: its top and bottom, or its sides for a row set across, the right one
+ * leading in a right-to-left row.
  */
 function besideFragment(frame: Frame, row: number, p: { x: number; y: number }): PrefDropMark | null {
-  const { rect, across, fragments } = frame.boxes[row]!;
-  const lead = across ? p.x - rect.left : p.y - rect.top;
-  const trail = across ? rect.right - p.x : rect.bottom - p.y;
-  for (const f of fragments) {
+  const box = frame.boxes[row]!;
+  const { lead, trail } = edgesFrom(box, p);
+  for (const f of box.fragments) {
     const rows = frame.boxes.flatMap((b, i) => (b.kind === 'row' && b.fragments.includes(f) ? [i] : []));
     const { path } = frame.boxes[f]!;
     if (rows[0] === row && lead < FRAGMENT_EDGE) return { path, where: 'before' };
@@ -225,7 +236,8 @@ function hit(frame: Frame, form: Element, clientX: number, clientY: number): Pre
     const where = box.path === '' || (t >= RAIL_EDGE && t <= 1 - RAIL_EDGE) ? 'into' : t < RAIL_EDGE ? 'before' : 'after';
     return { path: box.path, where, rail: true };
   }
-  const before = box.across ? p.x < (rect.left + rect.right) / 2 : p.y < (rect.top + rect.bottom) / 2;
+  const { lead, trail } = edgesFrom(box, p);
+  const before = lead < trail;
   return { path: box.path, where: before ? 'before' : 'after' };
 }
 
