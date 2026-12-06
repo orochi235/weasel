@@ -62,6 +62,13 @@ describe('the keys a new node may not take', () => {
     expect(keyProblem(keysTakenAt(PREFS, 'panels', true), 'zoom')).toBeNull();
   });
 
+  it('hold the stored version record\'s key at a preferences root, and nowhere else', () => {
+    expect(keyProblem(keysTakenAt(PREFS, null, true), '$version')).toBe('"$version" is reserved.');
+    expect(() => addNode(PREFS, null, '$version', num('V'))).toThrow(/reserved/);
+    expect(uniqueKey(keysTakenAt(PREFS, null, true), '$version')).toBe('$version2');
+    expect(keyProblem(keysTakenAt(PREFS, 'panels', true), '$version')).toBeNull();
+  });
+
   it('are, for a field of an object leaf, every field\'s in whichever of its sections', () => {
     expect(Object.keys(keysTakenAt(PREFS, 'panels/stroke/joins', true)).sort()).toEqual(['cap', 'width']);
   });

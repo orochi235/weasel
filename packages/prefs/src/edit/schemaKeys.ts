@@ -1,5 +1,5 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { isPrefLeaf, isPrefSection, prefHoldsValue } from '../index';
+import { isPrefLeaf, isPrefSection, prefHoldsValue, VERSION_RECORD } from '../index';
 import { branchUnder, childrenOf, joinPath, nodeAt, parentPath, type ChildMap, type SchemaNode, type SchemaRoot } from './schemaTree';
 
 const KEY = /^[A-Za-z_$][\w$]*$/;
@@ -40,6 +40,9 @@ export function uniqueKey(kids: Readonly<Record<string, unknown>>, base: string)
 const taken = (key: string): string => `"${key}" is taken here.`;
 const nested = (inner: string, outer: string): string => `"${inner}" would hold its value inside "${outer}"'s.`;
 
+/** What {@link keysTakenAt} holds a key no node may take with: the stored version record's, at a preferences root. */
+const RESERVED: SchemaNode = { name: VERSION_RECORD, children: {} };
+
 const holdsValue = (node: SchemaNode): boolean => isPrefLeaf(node) && prefHoldsValue(node);
 
 /** The leaf key of `a` and `b` that names a path inside the other's value; `undefined` for neither. */
@@ -79,7 +82,7 @@ export function keyProblem(kids: ChildMap, key: string, dotted = false, self?: S
   if (!parts.every(isValidKey)) {
     return `"${key}" is not a valid key: use letters, digits, _ or $, not starting with a digit${dotted ? ', with . between the steps of a path' : ''}.`;
   }
-  if (parts.includes('__proto__')) return `"${key}" is reserved.`;
+  if (parts.includes('__proto__') || getOwn(kids, key) === RESERVED) return `"${key}" is reserved.`;
   if (Object.hasOwn(kids, key)) return taken(key);
   if (!dotted) return null;
   for (const [k, kid] of Object.entries(kids)) {
@@ -105,12 +108,13 @@ function eachScoped(host: SchemaNode, path: string | null, visit: (key: string, 
  * so two leaves keyed alike under one section root, or inside one `object` leaf, would hold one value.
  *
  * Under a section root a leaf may not take a section's key either, nor a section a leaf's: a properties panel is
- * told what to mark in one list, a leaf by its key and a section by its own.
+ * told what to mark in one list, a leaf by its key and a section by its own. At a preferences root no node may take
+ * the version record's key.
  */
 export function keysTakenAt(root: SchemaRoot, parent: string | null, leaf: boolean): ChildMap {
   const host = nodeAt(root, parent) ?? root;
   const kids = childrenOf(host) ?? {};
-  if (branchUnder(host) !== 'section') return kids;
+  if (branchUnder(host) !== 'section') return parent === null ? { ...kids, [VERSION_RECORD]: RESERVED } : kids;
   let top = parent;
   while (top !== null && isPrefSection(nodeAt(root, top)!)) top = parentPath(top);
   // Climbing out of every section without meeting an `object` leaf leaves the root, which is then a section.
