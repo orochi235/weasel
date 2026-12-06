@@ -373,6 +373,17 @@ describe('createInputRecorder', () => {
     expect(idle).toMatchObject({ scene: null, events: [] });
     expect('profile' in idle).toBe(false);
   });
+  it('records the release of a recorded press even when a field has taken focus since', () => {
+    const rec = createInputRecorder({ canvas: () => canvas });
+    rec.start();
+    document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'h', code: 'KeyH' }));
+    const field = document.body.appendChild(document.createElement('input'));
+    field.focus();
+    field.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'h', code: 'KeyH' }));
+    field.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'j', code: 'KeyJ' }));
+    expect(rec.stop().events.map((e) => `${e.type}:${e.key}`)).toEqual(['keydown:h', 'keyup:h']);
+  });
+
   it('leaves out keys a focused control or an open menu owns, which the canvas never heard', () => {
     const button = document.createElement('button');
     const menu = document.createElement('div');

@@ -90,9 +90,14 @@ export function createInputRecorder<TView = unknown>(opts: {
   const handleWheel = (e: Event): void => {
     events.push(wheelRecordOf(e as WheelEvent, now(), classifyTarget(e.target)));
   };
+  /** The physical keys whose press was recorded and not yet released: their release is recorded wherever it lands. */
+  const keysDown = new Set<string>();
   const handleKey = (type: 'keydown' | 'keyup') => (e: Event): void => {
     const ke = e as KeyboardEvent;
-    if (opts.skipKey?.(ke) || ownedByFocus(ke)) return;
+    const physical = ke.code || ke.key;
+    const releasing = type === 'keyup' && keysDown.delete(physical);
+    if (!releasing && (opts.skipKey?.(ke) || ownedByFocus(ke))) return;
+    if (type === 'keydown') keysDown.add(physical);
     events.push(keyRecordOf(type, ke, now(), classifyTarget(ke.target)));
   };
 
@@ -122,6 +127,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       unlisten();
       unlisten = null;
       moves.clear();
+      keysDown.clear();
       const out: Recording<TView> = { version: 1, startedAt, profile, viewport, scene, events };
       scene = null;
       events = [];
