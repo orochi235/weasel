@@ -69,6 +69,17 @@ describe('KeyDiagram', () => {
     expect(root(container).dataset.captioned).toBe('true');
   });
 
+  it('takes an icon that draws nothing as no icon', () => {
+    const root = (c: HTMLElement) => c.firstElementChild as HTMLElement;
+    const { container, rerender } = render(<KeyDiagram keys={['KeyA']} marks={{ KeyA: { icon: null } }} />);
+    expect(root(container).dataset.captioned).toBeUndefined();
+    rerender(<KeyDiagram keys={['KeyA']} marks={{ KeyA: { icon: false } }} />);
+    expect(root(container).dataset.captioned).toBeUndefined();
+    rerender(<KeyDiagram keys={['KeyA']} marks={{ KeyA: { caption: 'turn', icon: false } }} />);
+    expect(root(container).dataset.captioned).toBe('true');
+    expect(slot(container, 'KeyA')!.textContent).toBe('Aturn');
+  });
+
   it('with a linger, is up only while a key is held and that long after', () => {
     vi.useFakeTimers();
     const root = (c: HTMLElement) => c.firstElementChild as HTMLElement;

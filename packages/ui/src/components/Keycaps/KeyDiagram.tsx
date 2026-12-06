@@ -53,6 +53,10 @@ export interface KeyDiagramProps {
 
 const NO_KEYS: ReadonlySet<string> = new Set();
 const asKey = (key: KeyboardKey) => (typeof key === 'string' ? { code: key } : key);
+const renders = (node: ReactNode) => node !== undefined && node !== null && typeof node !== 'boolean';
+/** What a mark prints under its key: its icon where the icon draws anything, else its caption. */
+const underOf = (mark: KeyMark | undefined): ReactNode =>
+  mark && (renders(mark.icon) ? mark.icon : renders(mark.caption) ? mark.caption : undefined);
 
 /**
  * A keyboard, or the part of one a set of keys needs. Given a layout, it draws each key where the
@@ -81,10 +85,7 @@ export function KeyDiagram({
   const css = useColorCss();
   const drawn = placement ? placement.banks.flatMap((bank) => bank.keys) : (keys ?? []).map(asKey);
   const up = useLinger(drawn.some((k) => held.has(k.code)), linger);
-  const captioned = marks !== undefined && drawn.some((k) => {
-    const mark = getOwn(marks, k.code);
-    return mark?.caption !== undefined || mark?.icon !== undefined;
-  });
+  const captioned = marks !== undefined && drawn.some((k) => underOf(getOwn(marks, k.code)) !== undefined);
 
   const slot = (key: Pick<PlacedKey, 'code' | 'label'> & { width?: number }, place?: PlacedKey) => {
     const width = place?.width ?? key.width;
@@ -95,7 +96,7 @@ export function KeyDiagram({
       ...(width !== undefined && { '--w': width }),
       ...(tint && { '--tint': tint }),
     } as CSSProperties;
-    const under = mark?.icon ?? mark?.caption;
+    const under = underOf(mark);
     return (
       <span
         key={key.code}
