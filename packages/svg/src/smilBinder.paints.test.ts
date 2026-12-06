@@ -33,4 +33,10 @@ describe('svgClipBinder on paints', () => {
     expect(shown.fill?.paint?.color).toBe('#ff0000');
     expect(shown.stroke).toMatchObject({ paint: { color: '#0000ff' }, width: 1 });
   });
+
+  it('keeps a non-scaling stroke width in px as it animates it', () => {
+    const { dataAt } = play('<path id="p" d="M0 0L10 10" stroke="black" stroke-width="2" vector-effect="non-scaling-stroke">'
+      + '<animate attributeName="stroke-width" from="2" to="4" dur="1s"/></path>');
+    expect(dataAt('p', 500).stroke?.width).toEqual({ px: 3 });
+  });
 });

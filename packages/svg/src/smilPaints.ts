@@ -38,12 +38,20 @@ function colorLens(field: 'fill' | 'stroke', scale: number): DataLens<Data, Rgba
   };
 }
 
-/** A number of the stroke's, written times `scale`. */
+/** A number of the stroke's, written times `scale`; a non-scaling width, `{ px }`, read and written in its own px. */
 function strokeNumberLens(key: string, field: 'width' | 'dashOffset', scale: number): DataLens<Data, number> {
+  const pxOf = (w: unknown): number | undefined => (typeof w === 'object' && w !== null && 'px' in w ? (w as { px: number }).px : undefined);
   return {
     key,
-    get: (data) => (((data.stroke as Stroke | undefined)?.[field] as number | undefined) ?? 0) / scale,
-    with: (data, v) => (typeof data.stroke === 'object' && data.stroke ? { ...data, stroke: { ...(data.stroke as Stroke), [field]: v * scale } } : data),
+    get(data) {
+      const v = (data.stroke as Stroke | undefined)?.[field];
+      return pxOf(v) ?? ((v as number | undefined) ?? 0) / scale;
+    },
+    with(data, v) {
+      if (typeof data.stroke !== 'object' || !data.stroke) return data;
+      const stroke = data.stroke as Stroke;
+      return { ...data, stroke: { ...stroke, [field]: pxOf(stroke[field]) === undefined ? v * scale : { px: v } } };
+    },
   };
 }
 
