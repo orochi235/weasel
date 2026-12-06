@@ -131,3 +131,20 @@ describe('a two-row residual', () => {
     ])).toEqual([0]);
   });
 });
+
+describe('collapsedBy on a curved segment', () => {
+  it('lets an onPath hold on a cubic whose ends met but whose handles still give it extent', () => {
+    const points: ConstraintPoint[] = [
+      { x: 0, y: 0, outHandle: { x: 0, y: 10 } },
+      { x: 10, y: 0, inHandle: { x: 10, y: 10 } },
+      P(5, 7.5),
+    ];
+    const r = solveConstraints(points, [
+      { kind: 'fixed', anchor: 0 },
+      { kind: 'fixed', anchor: 1 },
+      { kind: 'onPath', anchor: 2, segment: [0, 1] },
+    ], { reference: [P(0, 0), P(0, 0)] });
+    expect(r.unsatisfied).toEqual([]);
+    expect(r.converged).toBe(true);
+  });
+});

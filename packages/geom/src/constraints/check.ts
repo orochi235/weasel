@@ -55,9 +55,10 @@ function joinedBy(pairs: readonly AnchorPair[]): (a: number) => number {
 /**
  * Constraints the solve satisfied only by shrinking what they measure to a
  * point — horizontal and vertical on one segment both hold once its ends
- * meet, and a tangent holds once a handle has no length. That is a conflict,
- * not a solution. A pair the solve means to join, through any chain of
- * `coincident` or zero-`length` constraints it took, is exempt.
+ * meet, an `onPath` once its segment's ends and handles all meet, and a
+ * tangent once a handle has no length. That is a conflict, not a solution.
+ * A pair the solve means to join, through any chain of `coincident` or
+ * zero-`length` constraints it took, is exempt.
  */
 export function collapsedBy(
   from: readonly ConstraintPoint[],
@@ -73,6 +74,11 @@ export function collapsedBy(
   }));
   const joined = ([a, b]: AnchorPair) => root(a) === root(b);
   const len = (p: readonly ConstraintPoint[], [a, b]: AnchorPair) => Math.hypot(p[b].x - p[a].x, p[b].y - p[a].y);
+  // An `onPath` measures the drawn segment, which keeps extent while a handle does, even once its ends meet.
+  const curveExtent = (p: readonly ConstraintPoint[], [a, b]: AnchorPair) => {
+    const start = p[a];
+    return Math.max(...[start.outHandle, p[b].inHandle, p[b]].map((q) => (q ? Math.hypot(q.x - start.x, q.y - start.y) : 0)));
+  };
   const shrank = (was: number, now: number) => was > CONSTRAINT_TOLERANCE && now <= CONSTRAINT_TOLERANCE;
   const out: number[] = [];
   constraints.forEach((c, i) => {
@@ -83,7 +89,8 @@ export function collapsedBy(
         || shrank(handleLength(a, a.outHandle), handleLength(b, b.outHandle))) out.push(i);
       return;
     }
-    if (segmentsOf(c).some((s) => !joined(s) && shrank(len(from, s), len(to, s)))) out.push(i);
+    const extent = c.kind === 'onPath' ? curveExtent : len;
+    if (segmentsOf(c).some((s) => !joined(s) && shrank(extent(from, s), extent(to, s)))) out.push(i);
   });
   return out;
 }
