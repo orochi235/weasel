@@ -2,6 +2,6 @@
 '@weasel-js/forge': patch
 ---
 
-A component whose stories sit in files of two packages is badged, filtered, and searched under the package of the file its index page shows, not whichever file the index lists first.
+A component whose stories span two packages is badged and filtered under the package its index page shows.
 
 <!-- entry: fix -->

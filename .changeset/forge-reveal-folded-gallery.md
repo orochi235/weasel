@@ -2,6 +2,6 @@
 '@weasel-js/forge': patch
 ---
 
-Clicking the folder crumb of a gallery story, such as Cursors in `ui/Cursors/Gallery`, scrolls to and opens the sidebar row listing that gallery under the folder's name.
+Clicking a gallery story's folder crumb, such as Cursors in `ui/Cursors/Gallery`, reveals the sidebar row listing it.
 
 <!-- entry: fix -->

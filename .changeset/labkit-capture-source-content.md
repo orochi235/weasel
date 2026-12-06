@@ -2,6 +2,6 @@
 '@weasel-js/labkit': minor
 ---
 
-A target's `base()` can return the content box it measured as `content`, and an export is then sized, and its marks placed, by that box rather than the one the target reported before the base ran.
+A target's `base()` can return the content box it measured as `content`, which then sizes the export and places its marks.
 
 <!-- entry: fix api -->

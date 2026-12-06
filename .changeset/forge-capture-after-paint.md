@@ -2,6 +2,6 @@
 '@weasel-js/forge': patch
 ---
 
-A story export or audit that mounts a story out of view waits until the story's first frame has painted, so a canvas the story draws in that frame is captured drawn.
+A story export or audit waits for the story's first frame to paint, so a canvas drawn in that frame is captured drawn.
 
 <!-- entry: fix -->
