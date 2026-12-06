@@ -95,7 +95,7 @@ export function ListEditor<T>({
 }: ListEditorProps<T>) {
   const access = useControlAccess(hold);
   const disabled = access.state !== 'enabled';
-  const focus = useListFocus();
+  const focus = useListFocus(value);
   const kinds = useMemo(() => kindsOf(newEntry, addLabel), [newEntry, addLabel]);
   const entries = useEntryDraft(value, onChange, settleWhenIdle);
   const list = entries.typed;

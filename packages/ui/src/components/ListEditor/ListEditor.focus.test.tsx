@@ -16,6 +16,24 @@ function Globs({ initial, ...rest }: { initial: string[]; maxItems?: number; ent
 }
 
 describe('ListEditor focus', () => {
+  it('focuses an added entry once a deferred update brings it in', () => {
+    const props = { 'aria-label': 'Glob', onChange: () => {} };
+    const { rerender } = renderWithIcons(<ListEditor {...props} value={['a']} />);
+    press('Add');
+    rerender(<ListEditor {...props} value={['a', '']} />);
+    expect(screen.getByRole('textbox', { name: 'Glob 2' })).toHaveFocus();
+  });
+
+  it('leaves focus where it was moved before a deferred update arrives', () => {
+    const props = { 'aria-label': 'Glob', onChange: () => {} };
+    const { rerender } = renderWithIcons(<ListEditor {...props} value={['a']} />);
+    press('Add');
+    const first = screen.getByRole('textbox', { name: 'Glob 1' });
+    first.focus();
+    rerender(<ListEditor {...props} value={['a', '']} />);
+    expect(first).toHaveFocus();
+  });
+
   it('passes over a disabled field when the entry after it is removed', () => {
     renderWithIcons(<Globs initial={['a', 'b']} entryDisabled={(i) => i === 0} />);
     press('Remove Glob 2');

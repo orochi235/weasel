@@ -27,22 +27,34 @@ function targetOf({ at, to }: FocusRequest, { inputs, handles, removes, add }: F
   return usable(removes[at], add, handles[at]);
 }
 
-/** Refs for each entry's focusable parts, and a request that moves focus once an edit has rendered. */
-export function useListFocus() {
+/** A request waiting for the list to commit the edit that made it. */
+type Pending = FocusRequest & { before: readonly unknown[]; held: Element | null };
+
+/**
+ * Refs for each entry's focusable parts, and a request that moves focus once an edit has rendered: once `value`
+ * is no longer the list it was made on, since a host may commit the edit later. Focus moved meanwhile from an
+ * element still there stays where it went.
+ */
+export function useListFocus(value: readonly unknown[]) {
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const handles = useRef<(HTMLButtonElement | null)[]>([]);
   const removes = useRef<(HTMLButtonElement | null)[]>([]);
   const add = useRef<HTMLButtonElement | null>(null);
-  const [focus, setFocus] = useState<FocusRequest | null>(null);
+  const [focus, setFocus] = useState<Pending | null>(null);
 
   useEffect(() => {
-    if (focus === null) return;
-    targetOf(focus, { inputs: inputs.current, handles: handles.current, removes: removes.current, add: add.current })?.focus();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- consumes a one-shot focus request once its input has committed
+    if (focus === null || focus.before === value) return;
+    const { held } = focus;
+    const now = held?.ownerDocument.activeElement;
+    const moved = held?.isConnected === true && now !== held && now !== held.ownerDocument.body;
+    if (!moved) targetOf(focus, { inputs: inputs.current, handles: handles.current, removes: removes.current, add: add.current })?.focus();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- consumes a one-shot focus request once its edit has committed
     setFocus(null);
-  }, [focus]);
+  }, [focus, value]);
 
-  return { inputs, handles, removes, add, request: setFocus };
+  const request = (r: FocusRequest): void =>
+    setFocus({ ...r, before: value, held: (add.current?.ownerDocument ?? document).activeElement });
+  return { inputs, handles, removes, add, request };
 }
 
 /**
