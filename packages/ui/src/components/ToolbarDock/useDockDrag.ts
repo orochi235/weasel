@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import { startThresholdDrag, swallowNextClick, type ThresholdDragHandle } from '@weasel-js/routing';
+import type { ThresholdDragHandle } from '@weasel-js/routing';
 import { useKitSetting, useLatest } from '@weasel-js/react';
-import { deepEqual } from '@weasel-js/registry';
 import { BAR_LEAD } from '../Bar/useBarOverflow';
 import { barElement, drawnBars, drawnLayout, keyTarget, movedLayout, placeWords, spreadTarget, type DockDropMark } from './dockDrop';
-import { floatWhereDrawn, grabBar, homeTarget, measureEmpties, tearStep, type DockGrab } from './dockTear';
-import { canEnter, floatOf, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
+import { startBarDrag } from './dockPointer';
+import { floatWhereDrawn, homeTarget } from './dockTear';
+import { floatOf, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 import { isNudgeChord } from '@weasel-js/ui-input';
 import { isPrimaryPress } from '@weasel-js/gestures';
 
@@ -57,8 +57,6 @@ export interface DockDrag {
 
 const ARROWS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 
-const same = (a: DockDropMark | FloatPlace | null, b: DockDropMark | FloatPlace | null) => deepEqual(a, b);
-
 /**
  * Moving bars by their handles. Dragged past the threshold, a handle lifts its bar: docks it may not enter are listed
  * in `view.unavailable`, and `view.drop` says where it would land. A bar that may float tears off its dock past
@@ -107,45 +105,10 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, onLayoutC
     const into = layer.current;
     const bar = barOf(barId);
     if (!el || !into || !bar || !latest.current.onLayoutChange || drag.current !== null || !isPrimaryPress(e)) return;
-    const press = { clientX: e.clientX, clientY: e.clientY };
-    const torn = { now: false };
-    let grab: DockGrab | null = null;
-    let next: ToolbarLayout | null = null;
-    const end = (): void => {
+    const done = () => {
       drag.current = null;
-      setView(null);
     };
-    drag.current = startThresholdDrag(e, {
-      origin: el,
-      captureAt: 'threshold',
-      threshold: latest.current.dragPx,
-      onStart: () => {
-        grab = grabBar(el, into, latest.current.docks, bar, latest.current.layout);
-        const unavailable = new Set(grab.boxes.filter((d) => !canEnter(bar, d)).map((d) => d.id));
-        setView({ barId, unavailable, empties: grab.emptyDocks, drop: null, float: grab.row ? null : grab.from, size: grab.size });
-      },
-      onMove: (ev) => {
-        if (!grab) return;
-        if (grab.empties === null) {
-          const drawn = measureEmpties(el);
-          if (drawn.length) grab.empties = drawn;
-        }
-        const step = tearStep(grab, bar, press, ev, torn);
-        const was = latest.current.layout;
-        if (step.drop) next = movedLayout(was, barId, spreadTarget(was, barId, step.drop.target, grab.drawn));
-        else next = step.float && movedLayout(was, barId, { float: step.float });
-        const mark = next && step.drop ? step.drop.mark : null;
-        const float = step.float;
-        setView((v) => (v === null || (same(v.drop, mark) && same(v.float, float)) ? v : { ...v, drop: mark, float }));
-      },
-      onEnd: () => {
-        end();
-        swallowNextClick(el);
-        if (next) commit(next);
-      },
-      onClick: end,
-      onCancel: end,
-    });
+    drag.current = startBarDrag({ root: el, layer: into, bar, now: latest, setView, commit, done }, e);
   };
 
   /** Alt+Enter: a docked bar floats where it is drawn, and a floating one docks at the end of its home dock. */
