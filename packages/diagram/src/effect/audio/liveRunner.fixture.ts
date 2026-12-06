@@ -1,10 +1,11 @@
 /** Fakes shared by the live audio runner's tests: stages, pipelines, and a graph that records what it is sent. Test-only. */
-import type { AudioEngine, AudioGraph, GraphPatch } from '@weasel-js/audio';
+import { createAudioGraph, type AudioEngine, type AudioGraph, type GraphPatch } from '@weasel-js/audio';
 import { createFakeAudioContext } from '@weasel-js/audio/testing/fakeAudioContext';
 import { getOwn } from '@weasel-js/registry';
 import { vi } from 'vitest';
 import type { EffectPipeline, EffectStage, EffectWire } from '../types';
 import { createLiveAudioRunner } from './liveRunner';
+import { audioStageNodes, type AudioStageNode } from './nodes';
 import { AUDIO_STAGE_TYPES } from './stageTypes';
 
 export const stage = (id: string, type: string, values: Record<string, unknown> = {}): EffectStage => {
@@ -73,3 +74,38 @@ export const withGain = (frequency: number): EffectPipeline => ({
   wires: [wire('osc', 'gain'), wire('gain', 'out')],
 });
 export const kinds = (patches: GraphPatch[]) => patches.map((p) => `${p.kind} ${'id' in p ? p.id : p.from}`);
+
+/** A runner on real graphs over a fake, suspended context, so edits land at once; `nodes` go beside the shipped ones. */
+export const realSetup = (pipeline: EffectPipeline, nodes: Record<string, AudioStageNode> = {}) => {
+  const ctx = createFakeAudioContext();
+  const graphs: AudioGraph[] = [];
+  const engine = {
+    context: ctx,
+    unlock: vi.fn(async () => {}),
+    graph: vi.fn(() => {
+      const g = createAudioGraph(ctx as never as BaseAudioContext, ctx.destination as never as AudioNode);
+      graphs.push(g);
+      return g;
+    }),
+  } as never as AudioEngine;
+  const runner = createLiveAudioRunner({ engine, pipeline, nodes: { ...audioStageNodes, ...nodes } });
+  return { runner, ctx, graphs, engine };
+};
+
+/** A source stage type whose node's `start` runs `start`, so a test can make it throw; `built` counts its builds. */
+export const customSource = (start: () => void) => {
+  const built: unknown[] = [];
+  const node: AudioStageNode = {
+    settings: (params) => ({ ...params }),
+    levels: [],
+    build: (ctx, settings) => {
+      built.push(settings);
+      return { inputs: {}, output: ctx.createGain(), params: {}, start, stop() {} };
+    },
+  };
+  return { node, built };
+};
+
+/** A stage of the custom type `type` with one audio output. */
+export const customStage = (id: string, type: string): EffectStage =>
+  ({ id, title: id, type, outputs: [{ id: 'out', type: 'audio' }] });

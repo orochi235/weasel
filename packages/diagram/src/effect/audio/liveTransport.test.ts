@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { setup } from './liveRunner.fixture';
+import { customSource, customStage, realSetup, setup, stage, wire } from './liveRunner.fixture';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -22,16 +22,17 @@ describe('live runner transport', () => {
   });
 
   it('stays paused when a subscriber pauses on the errors a failed play publishes', async () => {
-    const { runner, graph } = setup();
-    graph.start = () => { throw new Error('@weasel-js/audio: node "osc" failed to start'); };
+    const { node } = customSource(() => { throw new Error('device unavailable'); });
+    const { runner, graphs } = realSetup({ stages: [customStage('mic', 'custom.src'), stage('out', 'audio.output')], wires: [wire('mic', 'out')] }, { 'custom.src': node });
     let paused = false;
     runner.subscribe(() => {
-      if (paused || runner.state.run?.stages.osc?.error === undefined) return;
+      if (paused || runner.state.run?.stages.mic?.error === undefined) return;
       paused = true;
       runner.pause();
     });
     await runner.play().catch(() => {});
-    expect(graph.calls).toContain('stop');
+    expect(paused).toBe(true);
+    expect(graphs[0]!.isPlaying()).toBe(false);
     expect(runner.state.playing).toBe(false);
   });
 

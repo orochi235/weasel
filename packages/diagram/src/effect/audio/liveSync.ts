@@ -3,8 +3,7 @@ import type { AudioGraph, GraphNodeDef, GraphPatch } from '@weasel-js/audio';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { diffPlans } from './patches';
 import { edgeKey, type LivePlan, type PlanEdge, type PlanNode } from './plan';
-
-export const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+import { drainStarts, messageOf, withStartSink, type StartSink } from './startSink';
 
 const idsOf = (p: GraphPatch): string[] =>
   'id' in p ? [p.id] : [p.from, ...('node' in p.to ? [p.to.node] : [])];
@@ -73,13 +72,14 @@ function prune(plan: LivePlan, drop: ReadonlySet<string>, cut: ReadonlySet<strin
  */
 function buildablePlan(
   from: LivePlan, planned: LivePlan, build: (node: PlanNode) => GraphNodeDef,
-  ports: ReadonlyMap<string, ReadonlySet<string>>, errors: Record<string, string>,
+  book: GraphBook, errors: Record<string, string>,
 ): { next: LivePlan; defs: Map<string, GraphNodeDef> } {
+  const { ports } = book;
   const defs = new Map<string, GraphNodeDef>();
   const failed = new Set<string>();
   diffPlans(from, planned, (id, n) => {
     try {
-      defs.set(id, build(n));
+      defs.set(id, withStartSink(id, build(n), book.starts));
     } catch (err) {
       failed.add(id);
       setOwn(errors, id, messageOf(err));
@@ -99,34 +99,32 @@ function buildablePlan(
 }
 
 /**
- * Applies the structural patches, and whether they landed: a batch the graph refuses changes nothing,
- * and one that passes its check lands though a source in it fails to start. `broken` is the stage
- * named by a batch that landed and threw, with its message.
+ * Applies the structural patches, and whether they landed: a batch the graph refuses changes nothing, and its
+ * error names the stage whose id it quotes. One that passes its check lands though a source in it fails to start:
+ * `broken` holds each such stage, by the error its start threw.
  */
 function applyStructure(
-  graph: AudioGraph, structural: readonly GraphPatch[], errors: Record<string, string>,
-): { landed: boolean; broken?: [string, string] } {
-  if (structural.length === 0) return { landed: true };
-  const fail = (err: unknown) => {
+  graph: AudioGraph, structural: readonly GraphPatch[], errors: Record<string, string>, starts: StartSink,
+): { landed: boolean; broken: Map<string, string> } {
+  const broken = new Map<string, string>();
+  if (structural.length === 0) return { landed: true, broken };
+  try {
+    graph.check(structural);
+  } catch (err) {
     const message = messageOf(err);
     const id = failingStage(structural, message);
     if (id !== undefined) setOwn(errors, id, message);
     console.warn(`@weasel-js/diagram: audio graph edit failed: ${message}`);
-    return id === undefined ? undefined : [id, message] as [string, string];
-  };
-  try {
-    graph.check(structural);
-  } catch (err) {
-    fail(err);
-    return { landed: false };
+    return { landed: false, broken };
   }
+  starts.clear();
   try {
     graph.apply(structural);
   } catch (err) {
-    const broken = fail(err);
-    return broken === undefined ? { landed: true } : { landed: true, broken };
+    console.warn(`@weasel-js/diagram: audio graph edit failed: ${messageOf(err)}`);
+    drainStarts(starts, broken, new Set());
   }
-  return { landed: true };
+  return { landed: true, broken };
 }
 
 /** What a sync edits besides the graph: the input ports of each node in it, and the stages a landed edit left broken. */
@@ -137,6 +135,8 @@ export interface GraphBook {
   broken: Map<string, string>;
   /** Stages in `broken` because their source failed to start, until the next play or reset. */
   startFailed: Set<string>;
+  /** What each source threw on its last start, filled by the defs a sync builds. */
+  starts: StartSink;
 }
 
 /**
@@ -148,16 +148,16 @@ export function syncGraph(
 ): { plan: LivePlan; errors: Record<string, string>; removed: string[] } {
   const { graph, ports, broken } = book;
   const merged: Record<string, string> = { ...planned.errors };
-  const { next, defs } = buildablePlan(from, planned, build, ports, merged);
+  const { next, defs } = buildablePlan(from, planned, build, book, merged);
   const patches = diffPlans(from, next, (id) => defs.get(id)!);
   const structural = patches.filter((p) => p.kind !== 'set');
-  const applied = applyStructure(graph, structural, merged);
+  const applied = applyStructure(graph, structural, merged, book.starts);
   const { landed } = applied;
   if (!landed) for (const def of defs.values()) def.dispose?.();
   if (landed) {
     for (const id of structural.flatMap(idsOf)) broken.delete(id);
     for (const id of broken.keys()) if (!Object.hasOwn(next.nodes, id)) broken.delete(id);
-    if (applied.broken) broken.set(...applied.broken);
+    for (const [id, message] of applied.broken) broken.set(id, message);
   }
   for (const [id, message] of broken) if (!Object.hasOwn(merged, id)) setOwn(merged, id, message);
   // A refused batch changed nothing, so the writes to nodes it would not have added, removed or replaced still go.
@@ -172,19 +172,15 @@ export function syncGraph(
   return { plan, errors: merged, removed };
 }
 
-/** Starts `graph`, and returns what its start threw. A start that throws has started every other source, so the
- *  graph plays; the stage of `ids` its message names goes in `broken` and `failed`. */
-export function startGraph(graph: AudioGraph, ids: readonly string[], broken: Map<string, string>, failed: Set<string>): unknown {
+/** Starts the graph, and returns what its start threw. A start that throws has started every other source, so the
+ *  graph plays; each stage whose source threw goes in `broken` and `startFailed`. */
+export function startGraph(book: GraphBook): unknown {
+  book.starts.clear();
   try {
-    graph.start();
+    book.graph.start();
     return undefined;
   } catch (err) {
-    const message = messageOf(err);
-    const id = ids.find((n) => message.includes(`"${n}"`));
-    if (id !== undefined) {
-      broken.set(id, message);
-      failed.add(id);
-    }
+    drainStarts(book.starts, book.broken, book.startFailed);
     return err;
   }
 }

@@ -19,7 +19,7 @@ export async function play(core: LiveCore): Promise<void> {
   const stale = book.startFailed.size > 0;
   for (const id of book.startFailed) book.broken.delete(id);
   book.startFailed.clear();
-  const failure = startGraph(book.graph, Object.keys(core.plan.nodes), book.broken, book.startFailed);
+  const failure = startGraph(book);
   if (stale || book.startFailed.size > 0) core.sync(core.plan);
   // A subscriber told of the errors that sync published may have paused or reset already.
   if (!current()) return;
