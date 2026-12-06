@@ -7,7 +7,7 @@ import { sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type ClipT
 import { clockValue, timeList, type TimeRef } from './smilTime';
 import { addScaled, addValues, distance, sameShape, smilKind, smilValue, transformValue, type SmilKind, type SmilValue } from './smilValues';
 import { underlyingValueOf } from './underlyingValue';
-import { tagOf, taggedIn } from './svgTag';
+import { tagOf } from './svgTag';
 
 const TAGS = ['animate', 'set', 'animatetransform', 'animatecolor', 'animatemotion'];
 
@@ -259,7 +259,7 @@ function looped(track: ClipSampledTrack, at: Interval): ClipTimelineTrack {
  */
 export function readSmil(root: Element, warn: Warn, targets?: Map<Element, Set<string>>): Clip | undefined {
   const doc = root.ownerDocument;
-  const elements = TAGS.flatMap((tag) => taggedIn(root, tag));
+  const elements = Array.from(root.getElementsByTagName('*')).filter((el) => TAGS.includes(tagOf(el)));
   if (elements.length === 0) return undefined;
   const times = createTimes(doc, warn);
   let minted = 0;
