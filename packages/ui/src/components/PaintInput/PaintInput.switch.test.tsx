@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
-import type { GradientPaint, Paint } from '@weasel-js/paint';
-import type { PaintKind } from '@weasel-js/paint-kinds';
+import type { GradientPaint, GradStop, Paint } from '@weasel-js/paint';
+import { asPaint, registerPaintKind, type PaintKind } from '@weasel-js/paint-kinds';
 import { renderWithIcons } from '../../testing/withIcons';
 import { PaintInput } from './PaintInput';
 
@@ -36,7 +36,12 @@ const clickKind = (label: string): void => {
 };
 
 describe('PaintInput — switching kinds', () => {
-  afterEach(cleanup);
+  const disposers: (() => void)[] = [];
+  afterEach(() => {
+    // Unmount before disposing, or the removal re-renders a mounted input outside act.
+    cleanup();
+    while (disposers.length) disposers.pop()?.();
+  });
 
   it('settles on a subject that is not equal to itself', () => {
     renderWithIcons(<PaintInput subject={Number.NaN} value={LINEAR} onChange={() => {}} />);
@@ -50,5 +55,22 @@ describe('PaintInput — switching kinds', () => {
     clickKind('Solid');
     clickKind('Pattern');
     expect(onCommit.mock.calls.at(-1)?.[0]).toMatchObject({ kind: 'hatch' });
+  });
+
+  it("converts a gradient into a family's first member, carrying its stops", () => {
+    const member = (id: string) => registerPaintKind({
+      id,
+      label: id,
+      family: { id: 'ramp', label: 'Ramp' },
+      seed: (color) => asPaint({ kind: id, stops: [{ offset: 0, color }] }),
+      colorOf: () => undefined,
+      stopsOf: (paint) => (paint as unknown as { stops: GradStop[] }).stops,
+      fromStops: (stops) => asPaint({ kind: id, stops }),
+    });
+    disposers.push(member('ramp-a'), member('ramp-b'));
+    const onCommit = vi.fn();
+    renderWithIcons(<Host initial={LINEAR} onCommit={onCommit} />);
+    clickKind('Ramp');
+    expect(onCommit.mock.calls.at(-1)?.[0]).toMatchObject({ kind: 'ramp-a', stops: LINEAR.stops });
   });
 });

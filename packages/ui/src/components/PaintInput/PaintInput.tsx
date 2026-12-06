@@ -186,12 +186,13 @@ export function PaintInput(props: PaintInputProps): ReactElement {
       onChange(seen);
       return;
     }
-    const converted = value != null ? withPaintKind(value, kind) : undefined;
+    // A family's segment is named by the family, so the paint converts to the member that seeds it.
+    const entry = firstOf.get(kind);
+    const converted = value != null ? withPaintKind(value, entry?.id ?? kind) : undefined;
     if (converted !== undefined) {
       onChange(converted);
       return;
     }
-    const entry = firstOf.get(kind);
     if (entry) onChange(entry.seed(currentColor()));
   };
 
