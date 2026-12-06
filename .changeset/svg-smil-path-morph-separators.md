@@ -2,6 +2,6 @@
 '@weasel-js/svg': patch
 ---
 
-An imported SMIL path morph interpolates between `d` values written with different separators, and keeps compact coordinates like `M1.0.2` apart as it moves them.
+An imported SMIL path morph interpolates `d` values written with different separators. Compact coordinates like `M1.0.2` stay apart as it moves them.
 
 <!-- entry: fix visual -->
