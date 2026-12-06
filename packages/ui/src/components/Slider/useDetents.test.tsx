@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
+import { useState } from 'react';
 import { arcShape } from '@weasel-js/geom';
 import { Along } from '../Along';
 import { Slider } from './Slider';
@@ -287,5 +288,28 @@ describe('useDetents for a commit-only caller', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(thumb.getAttribute('aria-valuetext')).toBe('low');
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('useDetents cancel', () => {
+  it('puts a controlled value between detents back as it was, not on the detent it rounds to', () => {
+    const heard: number[] = [];
+    function Controlled() {
+      const [value, setValue] = useState(1.6);
+      return (
+        <>
+          <output>{value}</output>
+          <Detents items={[1, 2, 3]} value={value} onInput={(v) => { heard.push(v); setValue(v); }} onChange={setValue} />
+        </>
+      );
+    }
+    const view = render(<Controlled />);
+    const thumb = view.container.querySelector('[role="slider"]') as HTMLElement;
+    stubRect(thumb.parentElement!, { width: 200 });
+    fireEvent.pointerDown(thumb, { clientX: 100, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 200, clientY: 12 });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(heard).toEqual([3, 2, 1.6]);
+    expect(view.container.querySelector('output')!.textContent).toBe('1.6');
   });
 });

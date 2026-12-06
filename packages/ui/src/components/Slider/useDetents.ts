@@ -109,9 +109,14 @@ export function useDetents<V extends DetentValue = number>(options: DetentsOptio
     const i = next[0]?.value;
     return i !== undefined && Number.isInteger(i) && i >= 0 && i < items.length ? i : undefined;
   };
+  // The `value` an edit the caller's onInput heard began from, which a cancel hands back rather than its detent.
+  const fromRef = useRef<{ value: V; index: number } | null>(null);
   const cancel = (): void => {
     liveRef.current = index;
     setDraft(null);
+    const from = fromRef.current;
+    fromRef.current = null;
+    if (from) onInput?.(from.value, from.index);
     onCancel?.();
   };
 
@@ -128,14 +133,17 @@ export function useDetents<V extends DetentValue = number>(options: DetentsOptio
       const i = detentOf(next);
       if (i === undefined || i === liveRef.current) return;
       liveRef.current = i;
-      if (onInput) onInput(items[i].value, i);
-      else setDraft({ index: i, from: value });
+      if (onInput) {
+        fromRef.current ??= { value, index };
+        onInput(items[i].value, i);
+      } else setDraft({ index: i, from: value });
     },
     onChange: (next: Thumb[]) => {
       // The next edit starts from where the value is, which a consumer that declined the detent left unchanged.
       const i = detentOf(next);
       if (i === undefined) return cancel();
       liveRef.current = index;
+      fromRef.current = null;
       setDraft(null);
       onChange?.(items[i].value, i);
     },
