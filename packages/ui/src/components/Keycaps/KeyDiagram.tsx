@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { after, getOwn } from '@weasel-js/registry';
 import { detectPlatform, keyLegendFromCode, type KeyLabels, type LegendStyle, type Platform } from '@weasel-js/gestures';
 import type { ColorSource } from '@weasel-js/paint';
@@ -166,9 +166,14 @@ function useLinger(busy: boolean, linger: number | undefined): boolean {
   } else if (lingering && linger === undefined) {
     setLingering(false);
   }
+  const releasedAt = useRef(0);
+  useEffect(() => {
+    if (lingering) releasedAt.current = Date.now();
+  }, [lingering]);
   useEffect(() => {
     if (!lingering || linger === undefined) return;
-    return after(linger * 1000, () => setLingering(false));
+    // Timed from the release, so a linger changed meanwhile does not start the wait again.
+    return after(Math.max(0, releasedAt.current + linger * 1000 - Date.now()), () => setLingering(false));
   }, [lingering, linger]);
   return linger === undefined || busy || lingering;
 }

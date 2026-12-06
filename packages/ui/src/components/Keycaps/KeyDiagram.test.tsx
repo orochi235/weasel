@@ -126,6 +126,25 @@ describe('KeyDiagram', () => {
     expect(root(container).hasAttribute('inert')).toBe(false);
   });
 
+  it('times a changed linger from the release, not from the change', () => {
+    vi.useFakeTimers();
+    const root = (c: HTMLElement) => c.firstElementChild as HTMLElement;
+    const { container, rerender } = render(<KeyDiagram keys={['KeyA']} linger={5} held={new Set(['KeyA'])} />);
+    rerender(<KeyDiagram keys={['KeyA']} linger={5} />);
+    act(() => vi.advanceTimersByTime(3000));
+    rerender(<KeyDiagram keys={['KeyA']} linger={4} />);
+    act(() => vi.advanceTimersByTime(900));
+    expect(root(container).dataset.up).toBe('true');
+    act(() => vi.advanceTimersByTime(200));
+    expect(root(container).dataset.up).toBeUndefined();
+    rerender(<KeyDiagram keys={['KeyA']} linger={5} held={new Set(['KeyA'])} />);
+    rerender(<KeyDiagram keys={['KeyA']} linger={5} />);
+    act(() => vi.advanceTimersByTime(3000));
+    rerender(<KeyDiagram keys={['KeyA']} linger={2} />);
+    act(() => vi.advanceTimersByTime(0));
+    expect(root(container).dataset.up).toBeUndefined();
+  });
+
   it('stays hidden when a linger is turned on after keys were let go without one', () => {
     vi.useFakeTimers();
     const root = (c: HTMLElement) => c.firstElementChild as HTMLElement;
