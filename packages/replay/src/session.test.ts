@@ -249,4 +249,21 @@ describe('recording session hosts and attachments', () => {
     expect(pick).toHaveBeenCalledTimes(2);
     choose(null);
   });
+
+  it('plays nothing picked for an attachment that has since ended, even on the same element', async () => {
+    const recorded = setup();
+    await recorded.session.toggle();
+    recorded.press();
+    await recorded.session.toggle();
+
+    let choose!: (blob: Blob) => void;
+    const t = setup({ pick: () => new Promise<Blob>((resolve) => { choose = resolve; }) });
+    const playing = t.session.play('flush');
+    t.detach();
+    t.session.attach(() => t.canvas);
+    choose(recorded.saved[0].blob);
+    await playing;
+    expect(t.host.restore).not.toHaveBeenCalled();
+    expect(t.session.playing).toBe(false);
+  });
 });

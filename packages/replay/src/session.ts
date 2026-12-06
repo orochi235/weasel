@@ -52,6 +52,8 @@ export function createRecordingSession<TView = unknown>(
 ): RecordingSession {
   const { recordKey, filePrefix = 'recording' } = opts;
   let surface: () => Element | null = () => null;
+  /** The attachment in force, by identity: a play picks for one, and plays only while it lasts. */
+  let attachment: object | null = null;
   /** Ends the replay in flight; set exactly while one plays. */
   let replay: AbortController | null = null;
   /** Whether a play's file picker is open; a session has at most one. */
@@ -64,8 +66,10 @@ export function createRecordingSession<TView = unknown>(
 
   return {
     attach(next) {
+      attachment = {};
       surface = next;
       return () => {
+        attachment = null;
         if (recorder.isRecording()) {
           recorder.stop();
           host.changed();
@@ -108,6 +112,7 @@ export function createRecordingSession<TView = unknown>(
         return;
       }
       const target = surface();
+      const owner = attachment;
       if (picking || recorder.isRecording() || !target) return;
       let blob: Blob | null;
       picking = true;
@@ -119,7 +124,7 @@ export function createRecordingSession<TView = unknown>(
       } finally {
         picking = false;
       }
-      if (!blob || replay || recorder.isRecording() || surface() !== target) return;
+      if (!blob || replay || recorder.isRecording() || attachment !== owner || surface() !== target) return;
       const controller = new AbortController();
       replay = controller;
       host.changed();
