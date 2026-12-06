@@ -162,7 +162,7 @@ function fontFamilyProps(state: PrefFieldState): PropertyControlProps {
     mixed,
     unset,
     onChange: setValue,
-    weight: typeof weight === 'number' ? weight : undefined,
+    weight: typeof weight === 'number' || typeof weight === 'string' ? numericWeight(weight) : undefined,
     fontStyle: style === 'italic' ? 'italic' : undefined,
   };
 }
