@@ -6,6 +6,7 @@ import type { EffectPipeline, EffectRun } from '../types';
 import { audioStageNodes, type AudioSources, type AudioStageNodes } from './nodes';
 import { createLivePreviews, sameShown, type LivePreviews } from './livePreviews';
 import { syncGraph, type GraphBook } from './liveSync';
+import { withBuiltCapacities } from './patches';
 import { EMPTY_PLAN, livePlan, type LivePlan, type PlanNode } from './plan';
 
 /** What a live runner last published: its run, and whether it plays. */
@@ -81,7 +82,7 @@ export function createLiveCore(opts: LiveAudioRunnerOptions): LiveCore {
       core.listeners.emit();
     },
     sync(from, fresh = false) {
-      const planned = livePlan(core.pipeline, nodes, core.sources);
+      const planned = withBuiltCapacities(from, livePlan(core.pipeline, nodes, core.sources), nodes);
       previewPorts = new Map(uniqueStages(core.pipeline).flatMap((st) => {
         const port = shownPorts(st)[0]?.id;
         return port === undefined ? [] : [[st.id, port] as const];

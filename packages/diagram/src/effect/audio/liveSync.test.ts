@@ -1,7 +1,7 @@
 import type { AudioEngine, GraphNodeDef } from '@weasel-js/audio';
 import { createFakeAudioContext } from '@weasel-js/audio/testing/fakeAudioContext';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fakeGraph, osc, realSetup, stage, wire, type FakeGraph } from './liveRunner.fixture';
+import { fakeGraph, kinds, osc, realSetup, setup, stage, wire, type FakeGraph } from './liveRunner.fixture';
 import { createLiveAudioRunner } from './liveRunner';
 import { audioStageNodes, type AudioStageNode, type AudioStageNodes } from './nodes';
 
@@ -75,5 +75,21 @@ describe('live runner sync', () => {
     runner.setPipeline(p);
     expect(graphs[0]!.has('odd')).toBe(true);
     expect(runner.state.run?.stages.odd?.error).toBeUndefined();
+  });
+
+  it('writes a lower delay time to a delay built for a longer one, and rebuilds only past what it was built for', () => {
+    const delayed = (time: number) => ({
+      stages: [stage('osc', 'audio.oscillator'), stage('delay', 'audio.delay', { time }), stage('out', 'audio.output')],
+      wires: [wire('osc', 'delay'), wire('delay', 'out')],
+    });
+    const { runner, graph } = setup(delayed(2500));
+    runner.setPipeline(delayed(2400));
+    expect(graph.applies.at(-1)).toEqual([{ kind: 'set', id: 'delay', param: 'time', value: 2400 }]);
+    runner.setPipeline(delayed(2450));
+    expect(graph.applies.at(-1)).toEqual([{ kind: 'set', id: 'delay', param: 'time', value: 2450 }]);
+    runner.setPipeline(delayed(300));
+    expect(graph.applies.at(-1)).toEqual([{ kind: 'set', id: 'delay', param: 'time', value: 300 }]);
+    runner.setPipeline(delayed(2600));
+    expect(kinds(graph.applies.at(-1)!)).toEqual(['replace delay']);
   });
 });
