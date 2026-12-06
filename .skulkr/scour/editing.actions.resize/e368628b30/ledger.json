@@ -93,6 +93,62 @@
    "at": "2026-11-29T06:17:10.769Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.148934,
+   "minutes": 0.1343,
+   "at": "2026-12-05T03:01:11.204Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.48074360000000005,
+   "minutes": 3.238766666666667,
+   "at": "2026-12-05T19:12:30.377Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3705364,
+   "minutes": 2.5713666666666666,
+   "at": "2026-12-05T19:15:04.961Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.290708,
+   "minutes": 2.417316666666667,
+   "at": "2026-12-05T19:17:30.453Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4051232,
+   "minutes": 2.875,
+   "at": "2026-12-05T19:20:23.253Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
   }
  ],
  "defects": [
@@ -103,28 +159,46 @@
    "severity": "low",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    11
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     11
     ]
-   }
+   },
+   "scenario": "A host driving the ongoing handle supplies Shift on the last move and Shift up on commit at the same coordinates, with no intervening move. The last move's aspect-locked pose is committed even though the release context has Shift up. Constraints that read modifiers also see the previous move's state.",
+   "cause": "release resampling only compares coordinates",
+   "size": "function",
+   "confidence": "sure"
   },
   {
    "id": "D2",
    "claim": "A custom resize commit that throws is still reported to the lifecycle as successful, because committed is set from preview count before the callback and finally passes true to closeRun",
    "where": "packages/editing/src/actions/resize/action.ts:65 (onEnd)",
-   "severity": "low",
+   "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    9,
+    10,
+    11,
+    12
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     9,
+     10,
+     11,
+     12
     ]
-   }
+   },
+   "scenario": "A host's replacement commit callback throws before storing the proposed poses, such as when its document has become read-only. The action has already set committed to true, so onSettled and onRunEnd receive true even though the host stored nothing.",
+   "cause": "success assigned before invoking the commit callback",
+   "size": "line",
+   "confidence": "sure"
   },
   {
    "id": "D3",
@@ -188,18 +262,29 @@
    "where": "packages/editing/src/actions/resize/capture.ts:132 (captureBox)",
    "severity": "medium",
    "scenario": "A group (expanded by the policy, so `isGroupPath`) holds a leaf rotated 45°. `bounds = unionBounds(leafBounds)` is built from `g.getBounds(world)`, the unturned pose boxes, which do not cover the turned leaf as it draws. The same leaves selected as a multi-selection get `unionAabb(drawnBounds)`. `leafPose` sends both paths through `remapRotatedLeaf` with `src = box.bounds`, which treats `src`/`dst` as world-frame. For the group, the box being scaled is smaller than the drawn footprint the handles cover. The dragged corner then fails to track the cursor, and the scale differs from the same drag on the multi-selection. One question (\"what box does a shared resize scale?\") gets two answers. `boxExtents` (line 112) repeats the unturned union.",
-   "size": "line",
+   "size": "function",
    "cause": "group path uses leafBounds not drawnBounds",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    9,
+    10,
+    12
    ],
    "sources": {
     "claude": [
      2
+    ],
+    "codex": [
+     9,
+     10,
+     12
     ]
-   }
+   },
+   "fix": [
+    "packages/editing/src/actions/resize/session.ts"
+   ]
   },
   {
    "id": "D6",
@@ -207,9 +292,9 @@
    "where": "packages/editing/src/actions/resize/aspect.ts:13 (edgeAspect)",
    "severity": "medium",
    "scenario": "A bare-AABB node stored with `width: -100` (flipped earlier by a drag past its edge). The user Shift-drags its top edge (`anchor.x === 'free'`). `width = Math.abs(b.height * ratio)` comes out positive, so the preview flips the box back on x, which the user never dragged. `clampToMinSize` and `clampToMinSizeKeepingAspect` both keep `origin`'s sign (\"a box stored flipped stays flipped\"). `edgeAspect` should carry `Math.sign(origin.width)` (and the same for height).",
-   "size": "line",
+   "size": "function",
    "cause": "sign dropped by Math.abs",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
     2,
@@ -217,7 +302,8 @@
     4,
     5,
     6,
-    7
+    7,
+    12
    ],
    "sources": {
     "claude": [
@@ -227,6 +313,9 @@
      5,
      6,
      7
+    ],
+    "codex": [
+     12
     ]
    },
    "fix": [
@@ -242,16 +331,22 @@
    "scenario": "Shift-drag an edge on a node with `data.minSize` and a policy constraint that rewrites the pose after `edgeAspect`, or any case where the two axes reach `posesInBox` at different scales. `scale` is the larger-magnitude driven ratio only. When `next === scale` the function returns null, so a free axis whose extent sits below `min` is never grown and never brought back to `next * from`. `least` already accounts for every axis's minimum, so the early return should compare the actual extents against `next`, not just `scale`.",
    "size": "function",
    "cause": "early return checks one axis only",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
     2,
-    7
+    7,
+    9,
+    12
    ],
    "sources": {
     "claude": [
      2,
      7
+    ],
+    "codex": [
+     9,
+     12
     ]
    },
    "fix": [
@@ -262,22 +357,26 @@
    "id": "D8",
    "claim": "A selection holding a missing id takes the shared path with a lone, unturned box",
    "where": "packages/editing/src/actions/resize/session.ts:127 (captureResize), packages/editing/src/actions/resize/capture.ts:130 (captureBox)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "The selection is `[a, b]` with `b` already deleted (a stale selection during a remote or undo change). `captureStarts` skips `b`, so `leafBounds.length === 1` and `bounds = leafBounds[0]`, which is `a`'s unturned pose box. But `sharedBox = writeIds.length > 1` (the unfiltered list) is true. If `a` is rotated, `remapRotatedLeaf` treats its unturned box as a world AABB and `pinFixedCorner` is skipped, so `a` resizes off the handle. `sharedBox` and `lone` should read `written`/`startPoses.size`, not `writeIds`.",
    "size": "function",
    "cause": "writeIds used where the filtered list is meant",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
     2,
     4,
-    5
+    5,
+    12
    ],
    "sources": {
     "claude": [
      2,
      4,
      5
+    ],
+    "codex": [
+     12
     ]
    },
    "fix": [
@@ -328,6 +427,566 @@
      5
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "The diagonal aspect constraint treats extents below a fixed epsilon as zero, so a Shift corner drag on a small positive box loses its aspect lock",
+   "where": "packages/editing/src/actions/resize/aspect.ts:25",
+   "severity": "low",
+   "scenario": "A shape with positive extents below the epsilon, zoomed in far enough to show a resize handle; a constrained corner drag changes its aspect ratio",
+   "fix": [
+    "packages/editing/src/actions/resize/aspect.ts"
+   ],
+   "size": "line",
+   "cause": "fixed epsilon conflates small with zero",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A constraint whose start throws leaves earlier-started constraints without cancel or settle",
+   "where": "packages/editing/src/actions/resize/session.ts:206",
+   "severity": "medium",
+   "scenario": "A constraint's start throws during resize initialization, before the dispatcher has a resize handle to close; earlier started constraints stay active",
+   "fix": [
+    "packages/editing/src/actions/resize/session.ts"
+   ],
+   "size": "function",
+   "cause": "no unwind of started constraints on init failure",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A throwing snap teardown leaves the resize preview installed",
+   "where": "packages/editing/src/actions/resize/action.ts:85 (createResizeAction)",
+   "severity": "medium",
+   "scenario": "A host supplies a snap session whose end hook throws after a resize move. On release or cancellation the hold stays installed and neither constraint settlement nor the resize policy's run-end callback executes. The action should release its scene override and settle even if the snap provider fails.",
+   "size": "function",
+   "cause": "snap teardown runs before unprotected action cleanup",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Resize constraints' proposed pose drops the box's rotation and transform",
+   "where": "packages/editing/src/actions/resize/frame.ts:188 (nextFrame)",
+   "severity": "medium",
+   "scenario": "Resize a rectangle rotated by 45 degrees with a constraint that measures the world position of the proposed edge. The pose in ctx.origin carries the rotation, but the pose passed to onMove is built from the unframed box and has no rotation or transform. Later constraints also lose frame fields when the preceding constraint returns a pose.",
+   "size": "function",
+   "cause": "resize frame stored separately and discarded at the constraint boundary",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A throwing resize start callback leaves the snap session open",
+   "where": "packages/editing/src/actions/resize/action.ts:53 (createResizeAction)",
+   "severity": "low",
+   "scenario": "A host snap provider acquires resources at begin and the resize policy's onRunStart throws. Start unwinds before returning a handle, so no onEnd can close the snap session or settle the constraints that already started. Aborting startup should release those resources and settle the run.",
+   "size": "function",
+   "cause": "acquired resize resources have no startup failure cleanup",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Shift resize changes the drawn aspect when a stroked shape reaches its minimum",
+   "where": "packages/editing/src/actions/resize/frame.ts:125 (rawPosesInBox)",
+   "severity": "medium",
+   "scenario": "Shift-drag the corner of a 100×50 rectangle with a centered 10-unit stroke and 60-unit minimum pose width far enough to hit the minimum. The drag holds the drawn ratio at 110:60, then the clamp switches to the 100:50 pose ratio and produces a 60×30 pose drawn at 70×40. The minimum should stop the shrink while preserving the drawn aspect the gesture was holding.",
+   "fix": [
+    "packages/editing/src/actions/resize/behaviors/clampMinSize.ts"
+   ],
+   "size": "function",
+   "cause": "aspect clamp uses a different reference box than the drag",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A stroked resize overshoots the cursor when the dragged edge flips",
+   "where": "packages/editing/src/actions/resize/frame.ts:189 (nextFrame)",
+   "severity": "medium",
+   "scenario": "Grab the right edge of a 100-unit rectangle at x=105 with a centered 10-unit stroke. Drag it past its left edge to x=-30. The pose becomes x=0 with width -35 and the dragged ink edge lands at -40. The resize should place the dragged ink edge at -30, which is also where the snap session measures the handle.",
+   "size": "function",
+   "cause": "pose moved before ink outset swaps sides on flip",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Parallax resize loses inherited options when constructing drawn boxes",
+   "where": "packages/editing/src/actions/resize/session.ts:116 (captureResize)",
+   "severity": "medium",
+   "scenario": "On a canvas with parallax and with boundsIncludeStroke disabled, resize a stroked node. The plane-wrapped dependency bag inherits boundsIncludeStroke and poseDescriptor. Spreading it into drawnBoxes drops both, so the resize reads ink even though the canvas opted out and loses any custom descriptor used by the drawn-box provider.",
+   "size": "line",
+   "cause": "own-property spread of prototype-backed action dependencies",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Resize end constraints read the unsnapped pose on an output grid",
+   "where": "packages/editing/src/actions/resize/frame.ts:195 (nextFrame)",
+   "severity": "medium",
+   "scenario": "A scene rounds widths to a 10-unit grid and a resize proposes width 54. The preview and normal commit use width 50, but a constraint deciding whether to allow the commit from ctx.current sees 54. It should see the pose the gesture is actually previewing.",
+   "size": "function",
+   "cause": "constraint current state comes from the pre-quantization box",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "When the last release sample fails, resize skips the constraints' end and cancel hooks",
+   "where": "packages/editing/src/actions/resize/action.ts:69 (createResizeAction)",
+   "severity": "low",
+   "scenario": "A resize constraint starts a timer and clears it from onEnd or onCancel. A pointerup past the last move triggers an extra move sample, and a snap provider or another constraint throws from that sample. Settlement runs, but neither of the timer's cleanup hooks does, leaving it live after the action closes.",
+   "size": "function",
+   "cause": "release sampling can throw before either terminal behavior hook",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A resize handle cannot reopen a rectangle it collapsed to zero width",
+   "where": "packages/editing/src/actions/resize/frame.ts:61 (leafPose)",
+   "severity": "medium",
+   "scenario": "Drag one edge of a rectangle exactly onto its opposite edge and release, then use its horizontal resize handle to pull it back out. The new proposed width is positive, but the stock rect remap multiplies the original zero width by the scale and the preview stays flat. A lone rectangle should be able to grow from its collapsed extent.",
+   "size": "function",
+   "cause": "affine scaling cannot recover a collapsed source extent",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/geometry/poseDescriptor.ts",
+    "packages/editing/src/actions/resize/frame.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "A flipped only child loses its minimum when resized through its group",
+   "where": "packages/editing/src/actions/resize/minimum.ts:35 (boxMinimum)",
+   "severity": "medium",
+   "scenario": "After deleting the other children of a derived envelope group, its remaining child has width -100 and minimum width 48. Resizing the selected group uses the only child's signed width as the shared box width. The minimum ratio is 0.48, but the result is -48 and the clamp ignores it. The child can shrink below 48, unlike when it is resized directly.",
+   "size": "line",
+   "cause": "signed shared extent multiplied into a minimum size",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Resizing multiple custom poses can call their rotation reader with a plain rectangle",
+   "where": "packages/editing/src/actions/resize/capture.ts:140 (captureBox)",
+   "severity": "medium",
+   "scenario": "A host uses a custom pose with rotation stored at pose.geometry.angle and supplies getRotation accordingly. Both nodes are measured successfully, but selecting both and dragging a handle calls getRotation on their synthetic union rectangle, which has no geometry field. The shared AABB already determines the frame and has no rotation to read from a node descriptor.",
+   "size": "line",
+   "cause": "shared rectangle passed to a node-pose descriptor",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Constraint origin and current can disagree with the descriptor's bounds",
+   "where": "packages/editing/src/actions/resize/ruleBounds.ts:8 (boundsForRules)",
+   "severity": "medium",
+   "scenario": "A host uses rect-shaped poses with a padding field and a descriptor whose getBounds adds that padding to the stored width. Resize movement uses the descriptor's padded bounds, while a constraint reading ctx.origin or ctx.current gets the smaller raw width. A relative-size constraint consequently compares boxes measured in different ways.",
+   "size": "function",
+   "cause": "structural rect check bypasses the selected pose descriptor",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/resize/capture.ts",
+    "packages/editing/src/actions/resize/frame.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "A custom geometry projection receives a destination pose that differs from the committed pose.",
+   "where": "packages/editing/src/actions/resize/commit.ts:27 (projectedGeometry)",
+   "severity": "medium",
+   "scenario": "A host projection bakes resized geometry into coordinates relative to change.to.x. Flip a pose from x=0 and width=100 to a preview at x=0 and width=-20 → the projection receives x=0, but the pose committed beside its data starts at x=-20 with width=20. The projection contract describes the destination as the stored pose, so the baked geometry can land offset from it.",
+   "size": "function",
+   "cause": "destination normalized after the geometry callback",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Minimum-size enforcement while preserving aspect can reverse an already flipped free axis.",
+   "where": "packages/editing/src/actions/resize/behaviors/clampMinSize.ts:51 (clampToMinSizeKeepingAspect)",
+   "severity": "low",
+   "scenario": "A rectangle starts at width -100 and height 100 with minSize.width=50. Shift-drag its bottom edge exactly to the top edge → edgeAspect produces width -0, then the minimum clamp treats that width as positive and grows it to +50. It should grow to -50 about the same center and preserve the existing flip on the free axis.",
+   "size": "line",
+   "cause": "collapsed free-axis sign read from the proposal instead of the origin",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Transform Again records the resize before output-grid rounding, so the recorded transform can differ from the committed resize.",
+   "where": "packages/editing/src/actions/resize/action.ts:77 (createResizeAction)",
+   "severity": "medium",
+   "scenario": "With a unit output grid, grow a 10-unit-wide rectangle to a proposed width of 10.6, which previews and commits as 11. Select a 100-unit-wide rectangle and invoke Transform Again → it grows to 106, using the proposed factor 1.06. Repeating the committed resize should apply the factor 1.1 and grow it to 110.",
+   "fix": [
+    "packages/editing/src/actions/resize/frame.ts"
+   ],
+   "size": "design",
+   "cause": "repeat memory reads the proposal before the stored preview is quantized",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The resize action documents the point-snap option on the wrong dependency.",
+   "where": "packages/editing/src/actions/resize/action.ts:26 (createResizeAction)",
+   "severity": "low",
+   "scenario": "A host follows the action's documentation and tries to supply resize point snaps through resizePolicy → ResizePolicy has no point-snap field and resize reads snapping exclusively from deps.snap. The action's description should direct hosts to the snap dependency.",
+   "fix": [
+    "packages/editing/src/actions/resize/replay.ts"
+   ],
+   "size": "line",
+   "cause": "stale resize policy documentation",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Resizing a selection containing a frame and its descendant leaves the selected descendant behind.",
+   "where": "packages/editing/src/actions/resize/capture.ts:50 (captureTargets)",
+   "severity": "medium",
+   "scenario": "Select a writable container and a rectangle stored directly in its frame, then grow the selection horizontally. shapeSources discards the rectangle on the premise its selected ancestor carries it. Resize then treats the rectangle as held content and writes compensation to keep it at its original world position and size. A selected rectangle consequently behaves exactly like an unselected child.",
+   "fix": [
+    "packages/editing/src/actions/resize/session.ts",
+    "packages/editing/src/actions/resize/frame.ts",
+    "packages/editing/src/actions/resize/held.ts",
+    "packages/editing/src/actions/resize/commit.ts"
+   ],
+   "size": "design",
+   "cause": "reusing ancestor carry pruning with a transform that holds unselected contents",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Transform Again loses the aspect lock when the destination reaches a minimum size.",
+   "where": "packages/editing/src/actions/resize/replay.ts:43 (resizeSelectionOps)",
+   "severity": "medium",
+   "scenario": "Shift-shrink an unstroked 100 × 50 rectangle to 50 × 25 and repeat that resize on another 100 × 50 rectangle with a minimum width of 80. Replay clamps just the width and lands at 80 × 25. The same Shift resize on that target lands at 80 × 40.",
+   "fix": [
+    "packages/editing/src/actions/resize/action.ts",
+    "packages/editing/src/actions/transformAgain/transformSelection.ts",
+    "packages/core/src/interactions/actions/transform-again/memory.ts"
+   ],
+   "size": "design",
+   "cause": "recording box units without the aspect mode",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Releasing at the last sampled point ignores a change in modifiers.",
+   "where": "packages/editing/src/actions/resize/action.ts:69 (createResizeAction)",
+   "severity": "medium",
+   "scenario": "Drag a square without Shift, press Shift, and release without moving the pointer again. If the last resize sample preceded the modifier change, release commits the unlocked rectangle even though its final sample requests an aspect lock. The same coordinate gate leaves constraints reading old modifiers at release.",
+   "size": "function",
+   "cause": "final frame invalidation compares only coordinates",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Multi-resize misses rotations carried by custom pose descriptors when computing leaf poses.",
+   "where": "packages/editing/src/actions/resize/frame.ts:58 (leafPose)",
+   "severity": "medium",
+   "scenario": "A host stores a box as {left, top, w, h, angle} and provides getBounds and getRotation. A 90° member's drawn bounds are captured correctly through the descriptor. When a shared selection stretches horizontally, poseFrameOf cannot recognize its raw pose, so remapBounds gets world-axis factors and an ordinary componentwise descriptor grows the member's local width instead of its local height.",
+   "fix": [
+    "packages/editing/src/actions/resize/minimum.ts"
+   ],
+   "size": "design",
+   "cause": "frame detection bypasses the pose descriptor",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A lone target can resize along axes that differ from the axes its descriptor uses to draw it.",
+   "where": "packages/editing/src/actions/resize/capture.ts:140 (captureBox)",
+   "severity": "medium",
+   "scenario": "A custom pose descriptor returns a Bounds with rotation from getBounds and omits the optional getRotation method. framedBounds uses that rotation for selection chrome, but captureBox supplies zero to the resize frame. Dragging the local right handle of a 90° box vertically fails to grow its width and the opposite side is never pinned in the drawn frame. A residual transform returned only through getBounds is dropped the same way.",
+   "size": "function",
+   "cause": "captures frame metadata from fewer sources than framedBounds",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Preview quantization can reduce a node below its data minimum.",
+   "where": "packages/editing/src/actions/resize/frame.ts:111 (posesInBox)",
+   "severity": "medium",
+   "scenario": "With a nearest-integer size grid, shrink a box whose minimum width is 10.4. Its proposed width stops at 10.4, then quantizedPreview rounds it to 10 and resize commits 10. Width 11 is available on the grid and meets the floor.",
+   "fix": [
+    "packages/editing/src/actions/resize/minimum.ts"
+   ],
+   "size": "design",
+   "cause": "nearest-grid quantization occurs after the minimum check",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A rejected resize frame can change the bounds passed to the commit constraint.",
+   "where": "packages/editing/src/actions/resize/frame.ts:196 (nextFrame)",
+   "severity": "low",
+   "scenario": "After a valid preview, a host constraint returns width Infinity for a later finite pointer sample and the drag releases without another valid move. finiteFrame discards the nonfinite poses, but nextFrame already stored their bounds in gestureCtx.current. The onEnd constraint reads the rejected bounds and can refuse or replace a commit whose last accepted preview is valid.",
+   "fix": [
+    "packages/editing/src/actions/resize/action.ts"
+   ],
+   "size": "function",
+   "cause": "gesture context updated before finite-frame acceptance",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "lines": 1088,
@@ -339,7 +998,16 @@
    "after": 7,
    "from": "e368628b3040756c18b348d5f430643e730b71cb",
    "to": "8a9b655ac1958d72df21b226e974ca644732edad"
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "8a9b655ac1958d72df21b226e974ca644732edad",
+   "to": "fa9e54bc3a84dda221c40b046bfd792a0e2f11f3",
+   "changed": true
   }
  ],
- "reviewAt": "8a9b655ac1958d72df21b226e974ca644732edad"
+ "reviewAt": "fa9e54bc3a84dda221c40b046bfd792a0e2f11f3"
 }
