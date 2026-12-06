@@ -2,6 +2,6 @@
 '@weasel-js/geom': patch
 ---
 
-`resolveSnap` holds a bounded candidate to its span within the world tolerance, so a long direction vector no longer lets a snap land past the segment's end.
+`resolveSnap` measures a bounded candidate's span tolerance in world units, so a long direction no longer lets a snap pass the segment's end.
 
 <!-- entry: fix -->

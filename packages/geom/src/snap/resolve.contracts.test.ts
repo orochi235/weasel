@@ -1,6 +1,7 @@
 /** `resolveSnap` held to what `docs/snapping.md` promises of spans, the pool, fallbacks, and required candidates. */
 import { describe, it, expect } from 'vitest';
 import { resolveSnap, type Flat, type SnapCandidate, type SnapProblem, type Vec } from '../nd';
+import { pool } from './resolve';
 
 const plane2: Flat = { at: [0, 0], dirs: [[1, 0], [0, 1]] };
 const origin = { id: 'o', at: [0, 0], role: 'origin' as const };
@@ -28,5 +29,23 @@ describe('a span', () => {
     const r = resolveSnap(problem([long], { delta0: [1e8 + 50, 1] }));
     expect(r.members).toEqual([]);
     expectVecClose(r.delta, [1e8 + 50, 1]);
+  });
+});
+
+describe('the pool', () => {
+  it('keeps poolSize ordinary candidates beside the required ones', () => {
+    const required = cand(vline(0), { required: true });
+    const ordinary = cand(hline(1));
+    const r = resolveSnap(problem([required, ordinary], { poolSize: 1 }));
+    expectVecClose(r.delta, [0, 1]);
+    expect(r.codim).toBe(2);
+  });
+});
+
+describe('a large pool', () => {
+  it('takes more candidates for one probe than a call can take arguments', () => {
+    const c = cand(point(1, 0));
+    const live = Array.from({ length: 500_000 }, (_, i) => ({ c, probe: [0, 0], within: c.locus, px: i }));
+    expect(pool(live, live.length)).toHaveLength(live.length);
   });
 });

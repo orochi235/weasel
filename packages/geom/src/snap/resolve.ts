@@ -144,7 +144,8 @@ function liveCandidates<M>(problem: SnapProblem<M>, m: Measure): Live<M>[] {
   return live;
 }
 
-function pool<M>(live: Live<M>[], size: number): Live<M>[] {
+/** Each probe's `size` nearest ordinary candidates and all its required ones. Exported for its test. */
+export function pool<M>(live: Live<M>[], size: number): Live<M>[] {
   const byProbe = new Map<string, Live<M>[]>();
   for (const l of live) {
     const list = byProbe.get(l.c.probe) ?? [];
@@ -154,7 +155,8 @@ function pool<M>(live: Live<M>[], size: number): Live<M>[] {
   const out: Live<M>[] = [];
   for (const list of byProbe.values()) {
     list.sort((a, b) => (Math.abs(a.px - b.px) > SAME_PX ? a.px - b.px : a.c.order - b.c.order));
-    out.push(...list.filter((l, i) => i < size || l.c.required));
+    let ordinary = 0;
+    for (const l of list) if (l.c.required || ordinary++ < size) out.push(l);
   }
   return out;
 }
