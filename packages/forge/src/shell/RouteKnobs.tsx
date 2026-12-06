@@ -4,7 +4,7 @@ import { useWindowEvent } from '@weasel-js/react';
 import { useEffect, useRef, useState } from 'react';
 import { isClearedKnob, knobPaths, knobsToParams, paramsToKnobs, paramsToPins, reservedParams, sameKnob, withoutPins } from '../route/url';
 import { routedTrial } from './routedTrial';
-import { readRouteParams, replaceRouteParams, takeRouteFromTrial, useRoute } from './useRoute';
+import { readRouteParams, replaceRouteParams, takeRouteFromTrial, useRoute, useRouteRewrite } from './useRoute';
 
 interface KnobSyncProps {
   trialId: string;
@@ -18,6 +18,7 @@ interface KnobSyncProps {
  * globals it pins pinned; after that each change to the config is written back to the URL in place, without the pins.
  * A route written for this trial as it stood skips that first read, and so does a move of the routed trial to another
  * one showing the same story: that trial's knobs are its own, so they are written to the URL, not read from it.
+ * A route written again for the story it shows has them written to it too.
  */
 function KnobSync({ trialId, schema, config }: KnobSyncProps) {
   const { setConfig } = useTrialState();
@@ -27,6 +28,11 @@ function KnobSync({ trialId, schema, config }: KnobSyncProps) {
 
   useWindowEvent('hashchange', () => {
     reading.current = true;
+    setTyped((n) => n + 1);
+  });
+  // The route still names this story, so this trial's knobs stand: they are written to the URL, never read from it.
+  useRouteRewrite(() => {
+    takeRouteFromTrial();
     setTyped((n) => n + 1);
   });
 

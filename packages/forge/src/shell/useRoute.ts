@@ -1,4 +1,5 @@
-import { useWindowEvent } from '@weasel-js/react';
+import { useLatest, useWindowEvent } from '@weasel-js/react';
+import { createEmitter } from '@weasel-js/registry';
 import { useEffect, useState } from 'react';
 import { formatRoute, parseRoute } from '../route/url';
 
@@ -51,6 +52,20 @@ export function crossesInPlace(from: RouteEntry | null, to: RouteEntry | null): 
   return to.step < from.step ? from.inPlace : to.inPlace;
 }
 
+const rewrites = createEmitter();
+
+/** Calls `handler` each time `setRoute` names the story the URL already names, which fires no `hashchange`. */
+export function useRouteRewrite(handler: () => void): void {
+  const latest = useLatest(handler);
+  useEffect(() => {
+    return rewrites.subscribe(() => latest.current());
+  }, [latest]);
+}
+
+function announceRewrite(): void {
+  rewrites.emit();
+}
+
 function stamp(entry: RouteEntry, hash: string): void {
   history.replaceState({ ...(history.state ?? {}), forgeRoute: entry }, '', hash);
 }
@@ -59,12 +74,15 @@ function stamp(entry: RouteEntry, hash: string): void {
  * Names story `id` in the URL; `inPlace` says it replaced the previous story in its trial. A different story starts
  * with no params, so one story's knobs never reach the next; `fromTrial` says a trial already shows it, and that
  * trial's knobs are written to the URL where they would otherwise be read from it. Naming the current story again
- * keeps the params it has, unless `inPlace`: a trial swapped to it starts afresh, so its own entry does too.
+ * keeps the params it has, unless `inPlace`: a trial swapped to it starts afresh, so its own entry does too. Either
+ * way no hash changes, so `useRouteRewrite` hears of it instead.
  */
 export function setRoute(id: string, options: { inPlace?: boolean; fromTrial?: boolean } = {}): void {
   const same = readRoute() === id;
   if (same && !options.inPlace) {
     history.replaceState(history.state, '', formatRoute({ story: id, params: readRouteParams() }));
+    if (options.fromTrial) stamp({ ...(readRouteEntry() ?? { step: 0, inPlace: false, swaps: 0 }), fromTrial: true }, location.hash);
+    announceRewrite();
     return;
   }
   const hash = formatRoute({ story: id, params: {} });
@@ -76,6 +94,7 @@ export function setRoute(id: string, options: { inPlace?: boolean; fromTrial?: b
   const inPlace = options.inPlace ?? false;
   const swaps = from.swaps === undefined ? {} : { swaps: from.swaps + (inPlace ? 1 : 0) };
   stamp({ step: from.step + 1, inPlace, ...swaps, ...(options.fromTrial ? { fromTrial: true } : {}) }, hash);
+  if (same) announceRewrite();
 }
 
 /** Whether the current entry was written for a trial already showing its story; asking clears it, so it answers yes once. */
