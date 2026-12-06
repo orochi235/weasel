@@ -207,4 +207,16 @@ describe('ItemList cuts', () => {
     expect(error.mock.calls.filter(([m]) => String(m).includes('same key'))).toEqual([]);
     error.mockRestore();
   });
+
+  it('keeps a group head with its group when a cut above an earlier group is removed', () => {
+    function Head({ first }: { first: string }) {
+      const [open, setOpen] = useState(false);
+      return <button type="button" onClick={() => setOpen(true)}>{`${first}${open ? ' open' : ''}`}</button>;
+    }
+    const props = { rows: ROWS, renderGroup: (g: { ids: readonly string[] }) => <Head first={g.ids[0]!} /> };
+    const { rerender } = render(<ItemList {...props} cuts={['c', 'e']} />);
+    fireEvent.click(screen.getByRole('button', { name: 'e' }));
+    rerender(<ItemList {...props} cuts={['e']} />);
+    expect(screen.getByRole('button', { name: 'e open' })).toBeInTheDocument();
+  });
 });

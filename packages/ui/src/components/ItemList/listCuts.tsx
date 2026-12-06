@@ -6,6 +6,7 @@ import { REORDER_SKIP } from '../../useReorderDragList';
 import { CutBar, type CutKey } from './CutBar';
 import { CutDragger, type CutPreview } from './cutDrag';
 import { sameCuts } from './cutDragSession';
+import { useCutKeys } from './cutKeys';
 import s from './CutBar.module.css';
 
 /** The props that split an {@link ItemList} into groups with cuts. */
@@ -67,6 +68,7 @@ export function useListCuts(o: ListCutsInput): ListCuts {
   const cuts = preview?.cuts ?? o.cuts ?? [];
   const rules = { minGroup: o.minGroup ?? 1 };
   const editable = onCutsChange !== undefined;
+  const keys = useCutKeys(cuts);
 
   // Moving a bar among its siblings moves its node, which drops focus. Only the render showing the key's edit puts it
   // back, and only while focus is still lost.
@@ -114,7 +116,7 @@ export function useListCuts(o: ListCutsInput): ListCuts {
     return [
       place && range ? (
         <CutBar
-          key={`cut:${place.slot}`}
+          key={`cut:${keys[place.slot]}`}
           slot={place.slot}
           range={range}
           axis={axis}
@@ -133,7 +135,7 @@ export function useListCuts(o: ListCutsInput): ListCuts {
         />
       ) : null,
       renderGroup ? (
-        <div key={`head:${place?.slot ?? 'first'}`} className={s.head} role="presentation" {...{ [REORDER_SKIP]: '' }}>
+        <div key={`head:${place ? keys[place.slot] : 'first'}`} className={s.head} role="presentation" {...{ [REORDER_SKIP]: '' }}>
           {renderGroup(group)}
         </div>
       ) : null,
