@@ -446,6 +446,13 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] Timeline draws and edits nested tracks as if every nested `rate` were 1** (2026-12-05). Scour
+  ui.components.Timeline_2 D9, ruled filed. `buildLanes` (`packages/ui/src/components/Timeline/lanes.ts`) gives each row
+  only an accumulated `offset`, so a nested `TimelineTrack` with `rate: 2` or a negative rate plays its keys elsewhere
+  than the dope sheet draws them, snaps to, and drops a drag at. Replace `offset` with one mapping per row (`toRuler(t)`
+  and `fromRuler(ms)`) built from each parent's `at` and `rate`, a negative rate playing from the nested end; lane
+  drawing, drag conversion, mark labels, `snapTimesOf`, and `row.end` all read it. Done when a key at local 200 ms under
+  `at: 100, rate: 2` draws, snaps, and drags at 200 ms on the ruler.
 - **(P3) [agent] A titlebar's centered title is centered in the leftover space, not on its strip** (ruled 2026-12-06).
   `titlebar.module.css` applies `--wzl-titlebar-align` as `justify-content` on `.mid`, the flex item between `leading`
   and `actions`, so in Platinum a trailing Close action with no leading control pushes the title left by half the
