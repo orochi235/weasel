@@ -488,11 +488,26 @@
    ],
    "commits": 36,
    "branch": "scour229-svg.part2_2-b1",
-   "verify": null,
    "repairs": 0,
    "costUsd": 0,
    "minutes": 78.57956666666666,
-   "guided": true
+   "guided": true,
+   "verify": {
+    "ok": true,
+    "files": 90,
+    "testFiles": {
+     "failed": 0,
+     "passed": 705,
+     "total": 705
+    },
+    "gui": true,
+    "tip": "5d47c915d3aab46f9ad071b79ab2b203e7b14d0e"
+   }
   }
- ]
+ ],
+ "landing": "main fast-forwarded to fe9450636a and pushed to origin; capstone repair: left out svg.part2_2-b1, whose repair still failed; the capstone ran again green",
+ "landedAt": "2026-12-06T03:38:00.507Z",
+ "finished": "2026-12-06T04:54:24.954Z",
+ "relanded": "2026-12-06T04:55:59.362Z",
+ "verifyRefused": "2026-12-06T04:54:22.199Z"
 }
