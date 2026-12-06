@@ -118,4 +118,27 @@ describe('Sequence', () => {
     rerender(grid(1));
     expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual(['2b']);
   });
+
+  it('keeps each cell mounted when only the sweep\'s labels change', () => {
+    function Cell({ id }: { id: string }) {
+      const [on, setOn] = useState(false);
+      return <button type="button" aria-pressed={on} onClick={() => setOn(true)}>{id}</button>;
+    }
+    const list = (unit: string) => (
+      <Sequence aria-label="Lengths" sweep={valuesSweep([1, 2, 3], (v) => `${v} ${unit}`)}>{(n) => <Cell id={String(n)} />}</Sequence>
+    );
+    const { rerender } = render(list('cm'));
+    fireEvent.click(screen.getByRole('button', { name: '2' }));
+    rerender(list('in'));
+    expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual(['2']);
+    const grid = (unit: string) => (
+      <Sequence aria-label="Pairs" sweep={valuesSweep([1, 2], (v) => `${v} ${unit}`)} across={valuesSweep(['a', 'b'], (v) => `${v} ${unit}`)}>
+        {(n, c) => <Cell id={`${n}${c}`} />}
+      </Sequence>
+    );
+    rerender(grid('cm'));
+    fireEvent.click(screen.getByRole('button', { name: '2b' }));
+    rerender(grid('in'));
+    expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual(['2b']);
+  });
 });
