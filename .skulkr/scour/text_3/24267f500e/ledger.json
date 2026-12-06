@@ -1,0 +1,460 @@
+{
+ "area": "text_3",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/text/src/runs.ts",
+  "packages/text/src/runs/codePointCuts.ts",
+  "packages/text/src/runs/delimiterRuns.ts",
+  "packages/text/src/runs/effectiveRangeStyle.ts",
+  "packages/text/src/runs/flagRange.ts",
+  "packages/text/src/runs/inheritedStyle.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0125516,
+   "minutes": 0.16448333333333334,
+   "at": "2026-12-06T02:33:25.706Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1800236,
+   "minutes": 1.4461,
+   "at": "2026-12-06T02:34:54.948Z",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2662384,
+   "minutes": 2.539816666666667,
+   "at": "2026-12-06T02:37:27.805Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2227636,
+   "minutes": 2.2543666666666664,
+   "at": "2026-12-06T02:39:43.601Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.22034440000000002,
+   "minutes": 2.1618333333333335,
+   "at": "2026-12-06T02:41:55.548Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2550928,
+   "minutes": 2.244933333333333,
+   "at": "2026-12-06T02:44:12.675Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Parsing a long delimiter streak takes quadratic time",
+   "where": "packages/text/src/runs.ts:315 (readRuns)",
+   "severity": "medium",
+   "scenario": "Paste a long row of asterisks into a caller parsing text with the default grammar. Each three asterisks consumed triggers another scan of the entire remaining streak, so a 100,000-character divider takes roughly 1.7 billion comparisons. Each streak should be scanned once.",
+   "size": "function",
+   "cause": "repeated suffix scans within a delimiter streak",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Serialization drops styles that can be expressed by combining multi-flag markers",
+   "where": "packages/text/src/runs.ts:256 (spelled)",
+   "severity": "medium",
+   "scenario": "Define a grammar where '*' toggles bold and italic and '~' toggles underline and strikethrough. Serializing one run with all four flags produces plain text, although the reader correctly decodes '*~text~*' with all four flags.",
+   "fix": [
+    "packages/text/src/runs/delimiterRuns.ts"
+   ],
+   "size": "function",
+   "cause": "only exact matches and single-flag markers survive the writer's upfront filtering",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Fallback serialization discards neutral delimiters that can preserve style transitions",
+   "where": "packages/text/src/runs/delimiterRuns.ts:88 (toggleSpellings)",
+   "severity": "low",
+   "scenario": "Map '*', '**', and '***' to italic, bold, and underline respectively, and '~' to an empty flag list. An italic 'a' followed by a bold 'b' loses styling because the writer cannot find the italic-to-bold transition. The parser reads '*a*~**b**' with both styles intact. The neutral '~' keeps the delimiters on either side from merging into an underline marker.",
+   "size": "function",
+   "cause": "filtering out every zero-toggle delimiter streak",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A selection of different bold weights toggles bold on instead of off",
+   "where": "packages/text/src/runs/effectiveRangeStyle.ts:21 (rangeWeight)",
+   "severity": "medium",
+   "scenario": "Select adjacent spans at explicit weights 600 and 700 and press Cmd+B. Both spans already meet the renderer's bold threshold, but the range collapses their weights to MIXED and rangeWeight also returns MIXED for bold. The editor then applies bold again, replacing the chosen weights with 700. A selection whose weights are all bold should toggle off.",
+   "fix": [
+    "packages/text/src/runs/rangeStyle.ts",
+    "packages/text-dom/src/useTextEdit.ts",
+    "packages/text/src/runs/inheritedStyle.ts"
+   ],
+   "size": "design",
+   "cause": "collapsing numeric weights before checking whether all runs meet the bold threshold",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An explicit no-fill run and inherited no-fill report mixed paint",
+   "where": "packages/text/src/runs/inheritedStyle.ts:29 (inheritedValue)",
+   "severity": "medium",
+   "scenario": "Select two spans in an outline-only node with no node fill. One span inherits fill and the other sets fill: null. Both render without fill, but the range compares undefined against null and the editor reports mixed fill.",
+   "size": "line",
+   "cause": "inherited no-fill and explicit no-fill use different comparison values",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Rejoining a surrogate pair across an empty mapped run shifts source offsets",
+   "where": "packages/text/src/runs/codePointCuts.ts:46 (rejoinSplitPairs)",
+   "severity": "low",
+   "scenario": "Pass layoutRuns a high surrogate in one resolved run, an empty resolved run with srcMap { length: 1, starts: [], ends: [] }, and a low surrogate followed by 'x' in a third run. The emoji joins, but its reported source span ends at offset 2, before the low surrogate at offset 2. It should reach offset 3 so a caret at the emoji's end does not land before its low surrogate.",
+   "size": "function",
+   "cause": "skipping intervening runs by display length while moving only one source unit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An unused long marker can stall fallback serialization of short text",
+   "where": "packages/text/src/runs/delimiterRuns.ts:86 (toggleSpellings)",
+   "severity": "low",
+   "scenario": "Define '*', '**', and '***' as italic, bold, and underline and add a 100,000-asterisk marker for overline. Serialize an italic 'a' followed by a bold 'b'. The transition invokes fallback, which reads all streak lengths up to 200,000, repeatedly consuming them in groups of three. A two-character serialization can spend billions of iterations on the unused marker.",
+   "size": "function",
+   "cause": "spelling enumeration scales with numeric repeat values and reparses every prefix",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Markdown serialization can insert markers between the two halves of an emoji's surrogate pair, leaving invalid Unicode.",
+   "where": "packages/text/src/runs.ts:242 (runsToMarkdown)",
+   "severity": "low",
+   "scenario": "Serialize `[{ text: '\\uD83D', bold: true }, { text: '\\uDE00' }]`. The joined authored text is 😀, and layout already handles this authored split by assigning the whole character to the first run. The writer inserts closing asterisks between the halves. When the Markdown is encoded as UTF-8, each isolated surrogate becomes a replacement character, so reading the exported text loses the emoji.",
+   "size": "line",
+   "cause": "serializes style boundaries before rejoining split surrogate pairs",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A relative font size reads back as the unscaled node size.",
+   "where": "packages/text/src/runs/effectiveRangeStyle.ts:64 (effectiveRangeStyle)",
+   "severity": "medium",
+   "scenario": "Query a selected run with fontScale 0.5 and no absolute fontSize in a 24-unit node. The effective range reports fontSize 24, but resolveRuns renders it at 12. The effective reader copies the node size and the run scale as separate fields without computing the size that renders.",
+   "size": "function",
+   "cause": "effective size ignores the run multiplier",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An unmatched italic opener turns later balanced bold-italic spans into literal markup.",
+   "where": "packages/text/src/runs.ts:274 (markdownToRuns)",
+   "severity": "medium",
+   "scenario": "Parse `*intro ***bold italic***`. The leading single asterisk is unmatched, while the two triple markers form a balanced pair. At EOF italic is still on, so the parser first makes the closing triple marker literal, then the opening triple marker, and only then the single asterisk. The whole string becomes plain text instead of preserving the later styled span. With many later balanced triple-marker spans this also reparses the whole input twice per span.",
+   "size": "function",
+   "cause": "last toggle mistaken for the unmatched opener",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Markdown fitting discards styles that can be reached and closed through neighboring runs.",
+   "where": "packages/text/src/runs/delimiterRuns.ts:150 (fittedMarkdown)",
+   "severity": "medium",
+   "scenario": "Give a grammar with one, two, and three asterisks toggling bold, italic, and underline respectively. For runs styled bold, bold+italic, then italic, `*a**b*c**` reads back perfectly. The fitter discards the middle bold+italic state because that combination cannot be toggled in a single delimiter string, even though the following run provides a legal way out.",
+   "size": "function",
+   "cause": "terminal closure required at intermediate states",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Markdown fitting stops before reaching valid spellings in a five-flag grammar.",
+   "where": "packages/text/src/runs/delimiterRuns.ts:95 (toggleSpellings)",
+   "severity": "low",
+   "scenario": "Assign one through five asterisks to bold, italic, underline, strikethrough, and overline respectively, and a tilde to overline. To write the first four flags together, any spelling needs at least four separate asterisk runs because each such run can toggle at most one of those four flags. Six stars, tilde, two stars, tilde, three stars, tilde, four stars works, but the six-run search cap excludes this seven-run spelling and export drops styling.",
+   "size": "function",
+   "cause": "fixed depth cap on a finite-state search",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Layout leaves mapped surrogate halves split when the low half spans multiple source units.",
+   "where": "packages/text/src/runs/codePointCuts.ts:49 (rejoinSplitPairs)",
+   "severity": "low",
+   "scenario": "A caller of layoutRuns supplies two resolved runs with drawn text `'\\ud83d'` and `'\\ude00'`, where the second run's source map has length 2, starts [0], and ends [2] because a following source unit had no drawn output. The visible text is one emoji, but the guard leaves the runs split, so layout measures each lone surrogate instead of one code point covering the combined source span.",
+   "size": "function",
+   "cause": "assumes a moved UTF-16 unit always maps to one source unit",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Repairing unmatched Markdown markers repeatedly parses the whole input.",
+   "where": "packages/text/src/runs.ts:275 (markdownToRuns)",
+   "severity": "medium",
+   "scenario": "Parse `*start ` followed by an even number of repetitions of `***word `. Italic is left on. Literalizing the last combined marker changes the unmatched flag to bold, whose last toggle was at the previous combined marker. Each repair alternates the unmatched flag and moves back one marker. The parser makes a full pass for each repair, so copied delimiter-heavy text can stall the caller.",
+   "size": "function",
+   "cause": "full input replay for each unmatched marker",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Turning Bold off can overwrite a run's existing regular weight.",
+   "where": "packages/text/src/runs/flagRange.ts:83 (setFlagOverRange)",
+   "severity": "medium",
+   "scenario": "On a default-weight node, select a run at weight 500 together with a run at weight 700 and set Bold off. The `{ bold: false }` patch deletes `fontWeight` on both runs, changing the already non-bold 500 run to 400. The 500 run should keep its existing weight when only Bold is turned off.",
+   "size": "function",
+   "cause": "uniform bold patch clears every numeric weight",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Effective range style drops inherited screen-pixel units.",
+   "where": "packages/text/src/runs/effectiveRangeStyle.ts:64 (effectiveRangeStyle)",
+   "severity": "medium",
+   "scenario": "Compare a selection inheriting node `fontSize: { px: 20 }` and `letterSpacing: { px: 2 }` with one explicitly setting those same values on a run. The inherited selection reports world-unit numbers 20 and 2 because node resolution uses scale 1. The run selection reports the pixel objects. At view scale 2 the two selections still render identically, but copying the inherited selection's reported styling back into a run produces twice the screen size and spacing.",
+   "size": "line",
+   "cause": "resolving inherited lengths at unit scale while retaining authored run lengths",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "text",
+ "carried": {
+  "area": "text",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2219636,
+    "minutes": 0.09078333333333333,
+    "at": "2026-11-26T23:11:21.689Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 829
+}
