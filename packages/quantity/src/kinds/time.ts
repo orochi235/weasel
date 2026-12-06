@@ -2,18 +2,23 @@ import { getOwn } from '@weasel-js/registry';
 import type { DisplayKind, Part } from '../kind';
 import type { Unit } from '../units';
 
-/** Seconds in one of each time unit a value can be tagged with, by name and by symbol. */
-const SECONDS: Readonly<Record<string, number>> = {
-  ms: 0.001, millisecond: 0.001,
-  s: 1, second: 1,
-  min: 60, minute: 60,
-  h: 3600, hour: 3600,
-  d: 86400, day: 86400,
+/** Milliseconds in one of each time unit a value can be tagged with, by name and by symbol. */
+const MILLISECONDS: Readonly<Record<string, number>> = {
+  ms: 1, millisecond: 1,
+  s: 1000, second: 1000,
+  min: 60_000, minute: 60_000,
+  h: 3_600_000, hour: 3_600_000,
+  d: 86_400_000, day: 86_400_000,
 };
+
+// Whole milliseconds per unit, so an instant tagged `ms` reaches epoch milliseconds without a trip through a fraction.
+function msPer(unit: Unit | undefined): number {
+  return (unit === undefined ? undefined : getOwn(MILLISECONDS, unit)) ?? 1000;
+}
 
 /** Seconds in one `unit`: a value tagged `ms` counts thousandths. Untagged, or in a unit that is not a time, 1. */
 export function secondsPer(unit: Unit | undefined): number {
-  return (unit === undefined ? undefined : getOwn(SECONDS, unit)) ?? 1;
+  return msPer(unit) / 1000;
 }
 
 /**
@@ -47,7 +52,7 @@ const ISO_FIELDS: Intl.DateTimeFormatOptions = {
 };
 
 function epochMs(value: number, d: InstantDisplay, unit: Unit | undefined): number {
-  return (d.origin ?? 0) + value * secondsPer(unit) * 1000;
+  return (d.origin ?? 0) + value * msPer(unit);
 }
 
 function isoParts(ms: number, d: InstantDisplay): Part[] {
@@ -74,7 +79,7 @@ export const instantKind: DisplayKind<InstantDisplay> = {
     return f.formatToParts(ms).map((p) => ({ type: p.type, value: p.value }));
   },
   // What `Date` reads: ISO 8601, and the forms the engine's own `toString` writes.
-  parse: (text, d, ctx) => (Date.parse(text.trim()) - (d.origin ?? 0)) / 1000 / secondsPer(ctx.unit),
+  parse: (text, d, ctx) => (Date.parse(text.trim()) - (d.origin ?? 0)) / msPer(ctx.unit),
 };
 
 /** The units a {@link RelativeDisplay} counts in, smallest first. */
