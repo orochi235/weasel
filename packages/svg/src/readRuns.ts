@@ -24,6 +24,12 @@ const hiddenFlat = (style: StyleContext, flat: Element | undefined): boolean =>
 
 const glyphCount = (text: string): number => Array.from(text).length;
 
+/** Whether `el` declares a baseline shift of its own: `inherit` takes the one around it. */
+const declaresShift = (el: Element): boolean => {
+  const own = ownProp(el, 'baseline-shift');
+  return own != null && own.trim().toLowerCase() !== 'inherit';
+};
+
 /**
  * The element's runs, with a `\n` wherever a `<tspan>` opens a new line:
  * text nodes become plain runs, and `<tspan>` elements become runs carrying
@@ -65,7 +71,7 @@ export function readRuns(
       if (child.nodeType === 1 && tagOf((child as Element)) === 'tspan') {
         return tspanStretches(child as Element, onWarn).map(({ at, chain, text, flat }) => {
           const run = styled.run(chain, text);
-          const shifted = chain.some((e) => ownProp(e, 'baseline-shift') != null);
+          const shifted = chain.some(declaresShift);
           return { tspan: at, run: shifted ? run : { ...run, ...inheritedShift }, hidden: hiddenFlat(styled.style(chain), flat) };
         });
       }
