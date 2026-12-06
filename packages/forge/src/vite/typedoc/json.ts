@@ -63,6 +63,8 @@ export interface TdType {
   optionalModifier?: '+' | '-';
   /** A mapped type's `as` clause. */
   nameType?: TdType;
+  /** A reference's, when it names a type parameter. */
+  refersToTypeParameter?: boolean;
   /** An `infer`'s `extends` constraint. */
   constraint?: TdType;
 }

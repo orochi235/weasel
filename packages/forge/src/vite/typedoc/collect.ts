@@ -29,7 +29,7 @@ export function collect(index: TdIndex, type: TdType | undefined, props: Map<str
   } else if (type.type === 'indexedAccess') {
     for (const part of indexedParts(index, type, seen)) collect(index, part, props, handle, seen);
   } else if (type.type === 'mapped') {
-    collect(index, type.templateType, props, handle, seen);
+    collectMapped(index, type, props, handle, seen);
   } else if (type.type === 'reflection') {
     const { children, signatures } = type.declaration ?? {};
     for (const child of children ?? []) if (!props.has(child.name)) props.set(child.name, child);
@@ -142,3 +142,28 @@ function indexedParts(index: TdIndex, type: TdType, seen: Set<number>): TdType[]
   collect(index, object, members, [], new Set(seen));
   return [...keys].flatMap((key) => members.get(key)?.type ?? []);
 }
+
+/**
+ * What a mapped type declares. One that renames its keys (an `as` clause) gives no docs, since none of its source's
+ * names is a prop's. One whose template is `T[K]` over its own parameter takes `T`'s members under the keys it maps;
+ * any other is read through its template, as one mapped over a union is.
+ */
+function collectMapped(index: TdIndex, type: TdType, props: Map<string, TdReflection>, handle: TdType[], seen: Set<number>) {
+  if (type.nameType) return;
+  const template = type.templateType;
+  const { objectType, indexType } = template?.type === 'indexedAccess' ? template : {};
+  if (!objectType || indexType?.type !== 'reference' || indexType.name !== type.parameter) {
+    collect(index, template, props, handle, seen);
+    return;
+  }
+  const over = type.parameterType;
+  if (over?.type === 'typeOperator' && over.operator === 'keyof' && sameType(index, over.target as TdType | undefined, objectType)) {
+    collect(index, objectType, props, handle, seen);
+    return;
+  }
+  const keys = over && keysOf(index, over);
+  if (keys) collectKept(index, objectType, (name) => keys.has(name), props, handle, seen);
+}
+
+const sameType = (index: TdIndex, a: TdType | undefined, b: TdType): boolean =>
+  JSON.stringify(aliased(index, a)) === JSON.stringify(aliased(index, b));

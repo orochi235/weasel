@@ -327,6 +327,31 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     expect(readTypedoc(project(settings, fn(300, unknown)), 0).component('Thing', FILE)!.props.size).toBe(0);
   });
 
+  const keyed = (parameterType: TdType, nameType?: TdType): TdType => ({
+    type: 'mapped',
+    parameter: 'K',
+    parameterType,
+    ...(nameType ? { nameType } : {}),
+    templateType: { type: 'indexedAccess', objectType: to(100, 'ButtonProps'), indexType: { type: 'reference', name: 'K', refersToTypeParameter: true } },
+  });
+  const keysOfButton: TdType = { type: 'typeOperator', operator: 'keyof', target: to(100, 'ButtonProps') };
+
+  it("reads a mapped type over a type's keys from that type's members, every key or those it maps", () => {
+    const every = readTypedoc(project(fn(300, keyed(keysOfButton))), 0).component('Thing', FILE)!;
+    expect(every.props.get('label')).toEqual({ description: 'The text.' });
+    expect([...every.props.keys()]).toEqual(['onClick', 'label']);
+    const some = readTypedoc(project(fn(300, keyed(lit('label')))), 0).component('Thing', FILE)!;
+    expect([...some.props.keys()]).toEqual(['label']);
+  });
+
+  it('takes no docs from a mapped type that renames its keys', () => {
+    const renamed = keyed(keysOfButton, { type: 'templateLiteral', head: 'data', tail: [] });
+    const props: TdType = { type: 'intersection', types: [renamed, object(331, [prop(332, 'label', 'A number.')])] };
+    const thing = readTypedoc(project(fn(300, props)), 0).component('Thing', FILE)!;
+    expect([...thing.props.keys()]).toEqual(['label']);
+    expect(thing.props.get('label')).toEqual({ description: 'A number.' });
+  });
+
   const handle: TdReflection = {
     id: 400,
     name: 'ThingHandle',
