@@ -28,4 +28,10 @@ describe('styleStateFromElement, through a paste', () => {
     const copied = 'text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;';
     expect(htmlToRuns(`<s style="${copied}">c</s>`)).toEqual([{ text: 'c', strikethrough: true }]);
   });
+
+  it('keeps a script that an element aligned to its baseline is inside, and undoes one of its own tag', () => {
+    expect(htmlToRuns('x<sup><span style="vertical-align:baseline">2</span></sup>'))
+      .toEqual([{ text: 'x' }, { text: '2', script: 'super' }]);
+    expect(htmlToRuns('x<sup style="vertical-align:baseline">2</sup>')).toEqual([{ text: 'x2' }]);
+  });
 });

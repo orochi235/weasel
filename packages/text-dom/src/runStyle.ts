@@ -220,8 +220,8 @@ function readDecoration(el: HTMLElement, next: StyleState): void {
   next.overline ||= declared && td.includes('overline');
 }
 
-/** `el`'s own size and script, over `next`. */
-function readSizeAndScript(el: HTMLElement, next: StyleState): void {
+/** `el`'s own size and script, over `next`; `inherited` is the script of the element it is in. */
+function readSizeAndScript(el: HTMLElement, next: StyleState, inherited: StyleState['script']): void {
   // A percentage is `fontScale`; any other unit is an absolute size.
   const pxSize = pxAttr(el, FONT_SIZE_PX_ATTR) ?? numberAttr(el, FONT_SIZE_ATTR);
   if (pxSize !== undefined) {
@@ -237,7 +237,8 @@ function readSizeAndScript(el: HTMLElement, next: StyleState): void {
   if (Number.isFinite(heldScale)) next.fontScale = heldScale;
   const va = el.style.verticalAlign;
   if (va === 'super' || va === 'sub') next.script = va === 'super' ? 'super' : 'sub';
-  if (va === 'baseline') next.script = undefined;
+  // The baseline here is the raised or lowered one of the element it is in: it undoes only this element's own tag.
+  if (va === 'baseline') next.script = inherited;
   const held = el.getAttribute(SCRIPT_ATTR);
   if (held === 'super' || held === 'sub') next.script = held;
   const rawShift = el.getAttribute('data-baseline-shift');
@@ -284,7 +285,7 @@ export function styleStateFromElement(el: Element, parent: StyleState): StyleSta
   if (fs === 'italic' || fs.startsWith('oblique')) next.italic = true;
   if (fs === 'normal') next.italic = false;
   readDecoration(el, next);
-  readSizeAndScript(el, next);
+  readSizeAndScript(el, next, parent.script);
   const tt = el.style.textTransform;
   if (TRANSFORMS.has(tt)) next.textTransform = tt as TextTransform;
   const fv = cssFontVariant(el);
