@@ -89,12 +89,15 @@ export function useListCuts(o: ListCutsInput): ListCuts {
 
   const onKey = (place: CutPlace) => (key: CutKey) => {
     const given = o.cuts ?? [];
+    // Mid-drag the bars show the drag's cuts; a key edits the owner's cut in the same slot, which ends the drag.
+    const cut = given[place.slot];
+    if (cut === undefined) return;
     if (key.kind === 'remove') {
-      onCutsChange?.([...withoutCut(given, place.cut)]);
-      o.focusRow(place.cut);
+      onCutsChange?.([...withoutCut(given, cut)]);
+      o.focusRow(cut);
       return;
     }
-    const next = withCutMoved(ids, given, place.cut, key.gap, rules);
+    const next = withCutMoved(ids, given, cut, key.gap, rules);
     if (next === given) return;
     refocus.current = place.slot;
     onCutsChange?.([...next]);
