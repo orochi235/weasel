@@ -120,6 +120,13 @@ function answersReport(path: string | null, before: readonly string[], after: re
   return path !== null && (after.at(-1) === path || before.includes(path) !== after.includes(path));
 }
 
+/** `el`, or where it has no box of its own, as a fragment has none, the first element with one that it opens with. */
+function boxedFirst(el: Element): Element {
+  let at = el;
+  while (getComputedStyle(at).display === 'contents' && at.firstElementChild !== null) at = at.firstElementChild;
+  return at;
+}
+
 /** The ref and handlers `useSelectedRow` gives a form's root element. */
 export interface SelectionRoot {
   ref: RefObject<HTMLDivElement | null>;
@@ -165,9 +172,8 @@ export function useSelectedRow(
   useEffect(() => {
     if (!pending.current || shown === null || ref.current === null) return;
     const found = [...ref.current.querySelectorAll(`[${PATH_ATTR}]`)].find((x) => x.getAttribute(PATH_ATTR) === shown);
-    // A fragment has no box of its own to scroll to; its first row stands for it.
-    const el = found && getComputedStyle(found).display === 'contents' ? found.firstElementChild ?? found : found;
-    if (el === undefined) return;
+    if (found === undefined) return;
+    const el = boxedFirst(found);
     pending.current = false;
     // Optional-called: jsdom's elements have no `scrollIntoView`.
     el.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });

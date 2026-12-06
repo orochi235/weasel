@@ -70,4 +70,25 @@ describe('scrolling to the selection', () => {
       expect(scrolled).toEqual(['c']);
     });
   });
+
+  it('scrolls to the first row with a box when a selected fragment opens with another fragment', () => {
+    scrolls((scrolled) => {
+      const schema: PrefGroup = {
+        name: 'Preferences',
+        children: { look: { name: 'Look', as: 'fragment', children: {
+          inner: { name: 'Inner', as: 'fragment', children: { b: flag('B') } },
+        } } },
+      };
+      // jsdom applies no stylesheet, so it is told what `fragment.module.css` gives a fragment.
+      const computed = window.getComputedStyle;
+      const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) =>
+        el.hasAttribute('data-pref-fragment') ? ({ display: 'contents' } as CSSStyleDeclaration) : computed(el, pseudo));
+      try {
+        render(<PrefsForm schema={schema} onChange={() => {}} selected={['look']} />);
+      } finally {
+        spy.mockRestore();
+      }
+      expect(scrolled).toEqual(['look.inner.b']);
+    });
+  });
 });
