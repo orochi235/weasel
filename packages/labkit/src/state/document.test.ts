@@ -278,6 +278,18 @@ describe('quarantineDocument', () => {
 });
 
 describe('normalizeDocument', () => {
+  it('drops undocked panel entries that are not panels', () => {
+    const tile = { trialId: 'w1', sectionId: 's', as: 'tile' };
+    const doc = normalizeDocument(
+      {
+        version: CURRENT_DOCUMENT_VERSION,
+        undockedPanels: { a: null, b: { trialId: 3, sectionId: 's', as: 'tile' }, c: tile },
+      },
+      'auto',
+    );
+    expect(doc.undockedPanels).toEqual({ c: tile });
+  });
+
   it('fills in every missing section', () => {
     expect(normalizeDocument({ version: CURRENT_DOCUMENT_VERSION }, 'auto')).toEqual({
       version: CURRENT_DOCUMENT_VERSION,

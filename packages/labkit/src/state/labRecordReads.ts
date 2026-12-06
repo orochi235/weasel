@@ -14,7 +14,7 @@ import type {
   TrialRecord,
   UnreadableRecord,
 } from './types';
-import type { UndockedPanels } from './undock';
+import { undockedPanelsOf } from './undock';
 
 /**
  * `trials` with the record another tab wrote for trial `id`: replaced, added, or gone. The trial
@@ -104,7 +104,7 @@ export function remoteState(
         patch.layout = isPlainObject(value) ? value : {};
         break;
       case 'undock':
-        patch.undockedPanels = isPlainObject(value) ? (value as UndockedPanels) : {};
+        patch.undockedPanels = undockedPanelsOf(value);
         break;
       case 'meta': {
         const mode = remoteMode(records, value);

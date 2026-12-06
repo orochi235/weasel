@@ -3,7 +3,7 @@ import { cloneEqual, type StorageAdapter } from '@weasel-js/storage';
 import { isColorModePreference } from '@weasel-js/theme';
 import { labStorageKey } from './helpers';
 import type { LabDocument, LabMode, Migration, SavedSnapshot, SerializedTrial } from './types';
-import type { UndockedPanels } from './undock';
+import { undockedPanelsOf } from './undock';
 
 /** Bumped whenever the persisted shape changes; every bump needs a migration. */
 export const CURRENT_DOCUMENT_VERSION = 5;
@@ -181,7 +181,7 @@ export function normalizeDocument(
     trials: Array.isArray(doc.trials) ? (doc.trials as SerializedTrial[]) : [],
     saves: Array.isArray(doc.saves) ? (doc.saves as SavedSnapshot[]) : [],
     layout: isPlainObject(doc.layout) ? doc.layout : {},
-    undockedPanels: isPlainObject(doc.undockedPanels) ? (doc.undockedPanels as UndockedPanels) : {},
+    undockedPanels: undockedPanelsOf(doc.undockedPanels),
     mode,
   };
 }

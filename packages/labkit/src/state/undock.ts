@@ -1,4 +1,4 @@
-import { setOwn } from '@weasel-js/registry';
+import { isPlainObject, setOwn } from '@weasel-js/registry';
 import type { StateCreator } from 'zustand/vanilla';
 
 /** A sidebar section torn out of its trial, and where it went. */
@@ -40,6 +40,26 @@ export function dockPanel(
       continue;
     }
     setOwn(out, key, panel);
+  }
+  return out;
+}
+
+function isUndockedPanel(value: unknown): value is UndockedPanel {
+  return (
+    isPlainObject(value) &&
+    typeof value.trialId === 'string' &&
+    typeof value.sectionId === 'string' &&
+    (value.as === 'tile' || value.as === 'floating')
+  );
+}
+
+/** A stored value read as undocked panels: each entry that is not a panel left out, and nothing for
+ *  a value that is not a record. */
+export function undockedPanelsOf(value: unknown): UndockedPanels {
+  const out: UndockedPanels = {};
+  if (!isPlainObject(value)) return out;
+  for (const [key, panel] of Object.entries(value)) {
+    if (isUndockedPanel(panel)) setOwn(out, key, panel);
   }
   return out;
 }
