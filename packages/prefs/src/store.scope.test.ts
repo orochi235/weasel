@@ -177,6 +177,15 @@ describe('a write at a stated selection', () => {
     expect(store.get('script')).toBe('sub');
   });
 
+  it('writes over a stored scope it cannot read, split by a selector the schema lost, as over nothing stored', () => {
+    const { cache, store } = make([['gap', byMode(5, { $by: 'look.size', $in: { big: 6 } })]]);
+    expect(store.get('gap')).toBe(4);
+    store.set('gap', 9);
+    expect(store.get('gap')).toBe(9);
+    expect(store.get('gap', { at: { [MODE]: 'light' } })).toBe(4);
+    expect(createPrefsStore(SCHEMA, cache).get('gap')).toBe(9);
+  });
+
   it('keeps a plain value as the shared one when it writes an option', () => {
     const { cache, store } = make([['gap', 4]]);
     store.set('gap', 9, { at: { [MODE]: 'light' } });

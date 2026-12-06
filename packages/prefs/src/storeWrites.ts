@@ -5,7 +5,7 @@ import { setOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import { prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefSelection, type PrefMap, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
 import { dropUnlisted, mapScopeValues, repairScope, writeDeclared, prefOverridesLookup, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
-import { optionsOf, selectionAt } from './snapshot';
+import { knownSelectorsOf, optionsOf, selectionAt } from './snapshot';
 import { isAutoRecord, recordValue, stampRecord } from './stamp';
 
 /** JSON storage cannot keep an infinity; `repairPrefValue` reads these back. */
@@ -75,6 +75,13 @@ export function prefWrites({ leaves, cache, selectors, admitted, version, select
     if (scope === undefined || !axes?.length) return undefined;
     return repairScope(scope, axes, (by) => optionsOf({ selectors, admitted }, by), (member) => encodeInfinity(leaf, member), prefOverridesLookup(leaf));
   };
+  /** `stored` where the store can read it, else what it reads instead: a scope split by a selector the schema lacks
+   *  reads as nothing stored, and a write kept on top of it would read so too. */
+  const readable = (leaf: PrefLeaf, stored: unknown): unknown => {
+    if (!isPrefScope(stored)) return stored;
+    const read = repairScope(stored, knownSelectorsOf({ selectors, admitted }), (by) => optionsOf({ selectors, admitted }, by), (member) => member, prefOverridesLookup(leaf));
+    return read === undefined ? unsetScope(leaf) : stored;
+  };
   const store = (path: string, stored: unknown): void => {
     // Unset is stored as nothing, which a stamp would turn into something.
     cache.set(path, stored === undefined ? undefined : stampRecord(stored, version));
@@ -99,7 +106,7 @@ export function prefWrites({ leaves, cache, selectors, admitted, version, select
     const auto = autoHeld(path);
     const had = auto?.held !== undefined
       ? mapScopeValues(auto.held, (member) => encodeInfinity(leaf, member))
-      : cache.has(path) && !isAutoRecord(cache.get(path)) ? recordValue(cache.get(path)) : unsetScope(leaf);
+      : cache.has(path) && !isAutoRecord(cache.get(path)) ? readable(leaf, recordValue(cache.get(path))) : unsetScope(leaf);
     const now = selection();
     const under = write?.at ? selectionAt(selectors, now, write.at, admitted) : now;
     const overridesOf = prefOverridesLookup(leaf);

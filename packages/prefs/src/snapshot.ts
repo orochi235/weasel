@@ -54,10 +54,12 @@ export function readStored(
 ): unknown {
   const repair = (value: unknown): unknown => repairPrefValue(leaf, value, source.validators);
   if (!isPrefScope(stored)) return repair(stored);
-  const known = [...source.selectors.keys(), ...(source.admitted ?? [])];
-  const read = repairScope(stored, known, (path) => optionsOf(source, path), repair, prefOverridesLookup(leaf));
+  const read = repairScope(stored, knownSelectorsOf(source), (path) => optionsOf(source, path), repair, prefOverridesLookup(leaf));
   return read === undefined ? unreadable() : read;
 }
+
+/** Every selector a stored scope may be split by and still read: the schema's, declared or admitted. */
+export const knownSelectorsOf = (source: Pick<SnapshotSource, 'selectors' | 'admitted'>): string[] => [...source.selectors.keys(), ...(source.admitted ?? [])];
 
 /** A selector's options: `null` for an admitted one, and `undefined` for a path that is neither. */
 export const optionsOf = (source: Pick<SnapshotSource, 'selectors' | 'admitted'>, path: string): readonly string[] | null | undefined =>
