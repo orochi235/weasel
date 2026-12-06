@@ -53,10 +53,13 @@ function createTimes(doc: Document, warn: Warn): (el: Element) => Interval | nul
     return null;
   };
 
-  /** The earliest of `raw`'s times, or `fallback` where there is no `raw`; null where none resolves. */
-  const earliest = (raw: string | null, of: Element, which: 'begins' | 'ends', fallback: number | null): number | null => {
+  /** The earliest of `raw`'s times at or after `floor`, or `fallback` where there is no `raw`; null where none resolves.
+   *  Where some resolve but every one falls before `floor`, `floor` itself. */
+  const earliest = (raw: string | null, of: Element, which: 'begins' | 'ends', fallback: number | null, floor = -Infinity): number | null => {
     if (raw === null) return fallback;
-    const times = timeList(raw).map((r) => resolve(r, of, which)).filter((t): t is number => t !== null);
+    const resolved = timeList(raw).map((r) => resolve(r, of, which)).filter((t): t is number => t !== null);
+    const times = resolved.filter((t) => t >= floor);
+    if (resolved.length > 0 && times.length === 0) return floor;
     if (times.length > 1) warn(`${nameOf(of)} lists several times; it is imported at the earliest, once`);
     if (times.length === 0 && which === 'begins') warn(`${nameOf(of)} has no begin the import can place; it is not imported`);
     return times.length ? Math.min(...times) : null;
@@ -81,8 +84,9 @@ function createTimes(doc: Document, warn: Warn): (el: Element) => Interval | nul
       const byCount = repeat === undefined ? undefined : repeat === 'indefinite' ? Infinity : Number(repeat) * dur;
       const byDur = repeatDur === undefined ? undefined : repeatDur === 'indefinite' ? Infinity : clockValue(repeatDur) ?? undefined;
       let active = byCount === undefined && byDur === undefined ? dur : Math.min(byCount ?? Infinity, byDur ?? Infinity);
-      const end = earliest(el.getAttribute('end'), el, 'ends', null);
-      if (end !== null && end > begin) active = Math.min(active, end - begin);
+      const end = earliest(el.getAttribute('end'), el, 'ends', null, begin);
+      if (end !== null) active = Math.min(active, end - begin);
+      if (end === begin) warn(`${nameOf(el)} ends where it begins; it plays nothing`);
       out = Number.isNaN(active) || active <= 0 ? null : { begin, end: begin + active, pass: dur };
     }
     resolving.delete(el);
