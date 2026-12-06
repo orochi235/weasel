@@ -28,17 +28,20 @@ export type PrefConditionField = (typeof PREF_CONDITION_FIELDS)[number];
  */
 export type PrefConditionJudge = (condition: PrefCondition, field: PrefConditionField) => boolean;
 
+/** Reads a value by path, as {@link prefReader} makes one. */
+type Read = (path: string) => unknown;
+
 /** One entry of a list or a map: the `item` leaf describing it, and what it holds. */
 export interface PrefEntry {
   item: PrefLeaf;
   value: unknown;
 }
 
-/** What `entry` holds at `path`, the empty path being the entry itself: its own value, else that part of what the item
- *  holds unset, a field read as {@link fieldValue} reads it. */
-function entryValue({ item, value }: PrefEntry, path: string): unknown {
-  const held = prefValueAbsent(item, value) ? unsetValue(item) : value;
-  return path === '' ? held : fieldValue(item, held, path);
+/** What `entry` holds at `path`, the empty path being the entry itself: what the item shows holding its value
+ *  ({@link shownValue}, its selectors read by `read`), a field read as {@link fieldValue} reads it. */
+function entryValue({ item, value }: PrefEntry, path: string, read: Read): unknown {
+  const held = shownValue(item, value, read);
+  return path === '' ? held : fieldValue(item, held, path, read);
 }
 
 /**
@@ -53,7 +56,7 @@ function entryValue({ item, value }: PrefEntry, path: string): unknown {
 export function prefJudge(
   schema: PrefGroup | PrefSection, read: (path: string) => unknown, entry?: PrefEntry, over?: PrefGroup | PrefSection,
 ): PrefConditionJudge {
-  const stored: PrefConditionReader = (path, from) => (from === 'item' ? entry && entryValue(entry, path) : read(path));
+  const stored: PrefConditionReader = (path, from) => (from === 'item' ? entry && entryValue(entry, path, read) : read(path));
   const shown = prefShownReader(schema, stored, entry?.item, over);
   return (condition) => prefConditionHolds(condition, shown);
 }
@@ -98,7 +101,7 @@ export function prefReader(schema: PrefGroup | PrefSection, values: unknown, ove
     const value = shownValue(leaf, prefValueAt(values, key), read);
     if (key === path) return value;
     const rest = path.slice(key.length + 1);
-    return fieldValue(leaf, value, rest);
+    return fieldValue(leaf, value, rest, read);
   };
   return read;
 }
@@ -125,11 +128,11 @@ function leafHolding(schema: PrefGroup | PrefSection, path: string): [key: strin
  * object leaf's scalar is read as the object it lifts to, and one it cannot lift as holding no fields, as the form
  * draws them blank.
  */
-function fieldValue(leaf: PrefLeaf, value: unknown, rest: string): unknown {
-  if (leaf.kind === 'list' || leaf.kind === 'map') return entryAt(leaf as Partial<PrefList | PrefMap>, value, rest);
+function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): unknown {
+  if (leaf.kind === 'list' || leaf.kind === 'map') return entryAt(leaf as Partial<PrefList | PrefMap>, value, rest, read);
   if (leaf.kind === 'union') {
     const variant = prefVariantOf(leaf as PrefUnion, value);
-    return variant === undefined ? prefValueAt(value, rest) : fieldValue(variant[1], value, rest);
+    return variant === undefined ? prefValueAt(value, rest) : fieldValue(variant[1], value, rest, read);
   }
   if (leaf.kind !== 'object') return prefValueAt(value, rest);
   const held = prefObjectOf(leaf as PrefObject, value);
@@ -138,20 +141,20 @@ function fieldValue(leaf: PrefLeaf, value: unknown, rest: string): unknown {
   if (found === undefined) return prefValueAt(held, rest);
   const [key, field] = found;
   const own = prefObjectField(held, key);
-  const shown = prefValueAbsent(field, own) ? unsetValue(field) : own;
-  return key === rest ? shown : fieldValue(field, shown, rest.slice(key.length + 1));
+  const shown = shownValue(field, own, read);
+  return key === rest ? shown : fieldValue(field, shown, rest.slice(key.length + 1), read);
 }
 
 /** What the entry `rest` begins with holds at the rest of it, as {@link entryValue} reads it; absent where there is no such entry. */
-function entryAt({ item }: Partial<PrefList | PrefMap>, value: unknown, rest: string): unknown {
+function entryAt({ item }: Partial<PrefList | PrefMap>, value: unknown, rest: string, read: Read): unknown {
   const dot = rest.indexOf('.');
   const key = dot < 0 ? rest : rest.slice(0, dot);
   if (item === undefined || typeof value !== 'object' || value === null || !Object.hasOwn(value, key)) return prefValueAt(value, rest);
-  return entryValue({ item, value: (value as Record<string, unknown>)[key] }, dot < 0 ? '' : rest.slice(dot + 1));
+  return entryValue({ item, value: (value as Record<string, unknown>)[key] }, dot < 0 ? '' : rest.slice(dot + 1), read);
 }
 
 /** What `leaf`, holding `held`, reads as: with nothing held, what it holds unset; a split value, the option `read` selects. */
-function shownValue(leaf: PrefLeaf, held: unknown, read: (path: string) => unknown): unknown {
+function shownValue(leaf: PrefLeaf, held: unknown, read: Read): unknown {
   const value = prefValueAbsent(leaf, held) ? unsetValue(leaf) : held;
   if (!isPrefScope(value)) return value;
   const selection: Record<string, string> = {};

@@ -178,3 +178,19 @@ describe('an object leaf holding a scalar it cannot lift', () => {
     expect(prefReader(root, { line: { width: 3 } })('line.width')).toBe(3);
   });
 });
+
+describe('a scoped field of an object or an entry', () => {
+  const mode = { kind: 'enum', name: 'Mode', description: '', default: 'advanced', options: ['basic', 'advanced'] } as unknown as PrefLeaf;
+  const gap = num('Gap', { default: 1, scopes: [{ selector: 'mode' }], defaultScope: { $by: 'mode', $in: { advanced: 4 } } } as Partial<PrefLeaf>);
+
+  it('reads the option its selector names, as a leaf of the root does', () => {
+    const box = { kind: 'object', name: 'Box', description: '', default: {}, children: { gap } } as PrefObject;
+    const gaps = { kind: 'list', name: 'Gaps', description: '', default: [], item: gap } as unknown as PrefLeaf;
+    const root: PrefGroup = { name: '', children: { mode, box, gaps, gap } };
+    const read = prefReader(root, { box: {}, gaps: [null] });
+    expect(read('gap')).toBe(4);
+    expect(read('box.gap')).toBe(4);
+    expect(read('gaps.0')).toBe(4);
+    expect(prefJudge(root, read, { item: gap, value: undefined })({ from: 'item', path: '', is: 4 }, 'showIf')).toBe(true);
+  });
+});
