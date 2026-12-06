@@ -2,7 +2,13 @@ import type { StateCreator, StoreApi } from 'zustand/vanilla';
 import { createStore } from 'zustand/vanilla';
 import type { InstrumentList } from '../instrument/types';
 import { emptyDocument } from './document';
-import { hydrateSnapshots, hydrateTrials, rehydrated, withoutUnreadable } from './hydrate';
+import {
+  hydrateSnapshots,
+  hydrateTrials,
+  rehydrated,
+  rehydratedTrial,
+  withoutUnreadable,
+} from './hydrate';
 import { changedInstruments, initialHooks, mergedHooks } from './instrumentHooks';
 import { type SnapshotActions, snapshotActions } from './snapshotActions';
 import { type TrialRecordActions, trialRecordActions } from './trialRecordActions';
@@ -89,7 +95,7 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
       }
       const s = get();
       const trials = s.trials.map((w) =>
-        changed.has(w.instrumentName) ? rehydrated('trial', w, next) : w,
+        changed.has(w.instrumentName) ? rehydratedTrial(w, hooks.serializers, next) : w,
       );
       const savedSnapshots = s.savedSnapshots.map((sn) =>
         changed.has(sn.instrumentName) ? rehydrated('snapshot', sn, next) : sn,

@@ -442,6 +442,46 @@ describe('setInstruments', () => {
     expect(store.getState().instruments).toEqual([small]);
   });
 
+  it('decodes the stored state of a trial whose instrument arrives after it loaded', () => {
+    const setty: Instrument = {
+      ...small,
+      name: 'Setty',
+      serialize: (st) => ({ seen: [...(st as { seen: Set<string> }).seen] }),
+      deserialize: (data) => ({ seen: new Set((data as { seen: string[] }).seen) }),
+    };
+    const store = createLabStore({
+      instruments: [small],
+      initial: {
+        ...emptyDocument('auto'),
+        trials: [
+          { id: 's', instrumentName: 'Setty', config: {}, state: { seen: ['a'] }, view: null },
+        ],
+      },
+    });
+    store.getState().setInstruments([small, setty]);
+    const state = store.getState().trials[0]?.state as { seen?: unknown } | undefined;
+    const seen = state?.seen;
+    expect(Object.prototype.toString.call(seen)).toBe('[object Set]');
+    store.getState().saveSnapshot('s', 'one');
+    expect(store.getState().savedSnapshots[0]?.state).toEqual({ seen: ['a'] });
+  });
+
+  it('keeps a trial as it was when the new instrument cannot decode its state', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const store = createLabStore({ instruments: [small] });
+    store.getState().addTrial(trial('a', 'Grid', { size: 4 }));
+    const before = store.getState().trials[0];
+    const picky: Instrument = {
+      ...small,
+      deserialize: () => {
+        throw new Error('unreadable');
+      },
+    };
+    store.getState().setInstruments([picky]);
+    expect(store.getState().trials[0]).toBe(before);
+    warn.mockRestore();
+  });
+
   it('keeps a migration that changes only an entry of a Map in the config', () => {
     const keyed: Instrument = {
       ...small,
@@ -488,16 +528,13 @@ describe('setInstruments', () => {
     expect(store.getState().savedSnapshots[0]?.state).toEqual({ seen: ['a'] });
   });
 
-  it('drops the serializer of an instrument replaced by one that declares none', () => {
+  it('carries a trial across to an instrument that declares no serializer as a reload would', () => {
     const store = createLabStore({ instruments: [mapped] });
     store.getState().addTrial(mappedTrial);
     store.getState().setInstruments([{ ...small, name: 'Mapped' }]);
+    expect(store.getState().trials[0]?.state).toEqual({ seen: ['a'] });
     store.getState().saveSnapshot('m', 'one');
-    // By tag, not `toEqual(new Set(…))`: under jsdom structuredClone hands back Node's Set.
-    const seen = (store.getState().savedSnapshots[0]?.state as { seen: Set<string> } | undefined)
-      ?.seen;
-    expect(Object.prototype.toString.call(seen)).toBe('[object Set]');
-    expect([...seen!]).toEqual(['a']);
+    expect(store.getState().savedSnapshots[0]?.state).toEqual({ seen: ['a'] });
   });
 
   it('changes neither hooks nor state when a new default config throws', () => {

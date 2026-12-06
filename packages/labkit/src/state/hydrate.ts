@@ -141,6 +141,29 @@ export function rehydrated<T extends { id: string; instrumentName: string; confi
   return cloneEqualNow(config, held.config) ? held : { ...held, config };
 }
 
+/**
+ * A held trial carried across to an instrument set after it was loaded, as a reload under it would read it:
+ * its config brought up to date as {@link rehydrated} does, and its state put through the old instrument's
+ * `serialize` (none: as it is) and then the new one's `deserialize` against that config. One the new
+ * instrument cannot decode comes back as it was.
+ */
+export function rehydratedTrial(
+  held: TrialRecord,
+  before: InstrumentSerializers,
+  after: ConfigHydration & { serializers: InstrumentSerializers },
+): TrialRecord {
+  const configured = rehydrated('trial', held, after);
+  const was = ownAt(before, held.instrumentName);
+  const now = ownAt(after.serializers, held.instrumentName);
+  if (!was?.serialize && !now?.deserialize) return configured;
+  const [moved] = hydrated('trial', held, () => {
+    const data = was?.serialize ? was.serialize(held.state) : held.state;
+    const state = now?.deserialize ? now.deserialize(data, configured.config) : data;
+    return [{ ...configured, state }];
+  });
+  return moved ?? held;
+}
+
 function hydrated<T>(
   what: string,
   stored: { id: string; instrumentName: string },
