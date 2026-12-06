@@ -102,7 +102,12 @@ export function ganttDurationBetween(start: number, end: number, unit: GanttUnit
 
 /** The whole number of `per`-month steps from `start` whose end by {@link addMonths} falls nearest `end`. */
 function monthsBetween(start: number, end: number, per: number): number {
-  const guess = Math.round((end - start) / (per * 30.44 * DAY));
+  const from = new Date(start);
+  const to = new Date(end);
+  const months = Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())
+    ? (end - start) / (30 * DAY)
+    : (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + to.getUTCMonth() - from.getUTCMonth();
+  const guess = Math.round(months / per);
   let best = guess;
   for (const n of [guess - 1, guess + 1]) {
     if (Math.abs(addMonths(start, n * per) - end) < Math.abs(addMonths(start, best * per) - end)) best = n;

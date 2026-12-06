@@ -19,6 +19,11 @@ describe('gantt month durations', () => {
     expect(ganttDurationBetween(at('2024-01-01'), at('2024-12-01'), 'M', none)).toBe(11);
     expect(ganttDurationBetween(at('2024-02-29'), at('2025-02-28'), 'y', none)).toBe(1);
   });
+
+  it('reads back the exact months of a span thousands of years long', () => {
+    expect(ganttDurationBetween(at('2000-01-01'), at('9999-01-01'), 'M', none)).toBe(95_988);
+    expect(ganttDurationBetween(at('2000-01-01'), at('9999-01-01'), 'y', none)).toBe(7_999);
+  });
 });
 
 describe('ganttDurationBetween', () => {
