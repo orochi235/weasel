@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { useMemo, useRef, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { trackRun, type RunAlign, type TrackShape } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
 import { wholeColumns } from '@weasel-js/ui-input';
@@ -13,10 +13,10 @@ import {
   type SwatchValue,
 } from './SwatchButton';
 import type { SwatchGridOption } from './SwatchGrid';
+import { useSwatchMetrics } from './swatchMetrics';
 import { useSwatchReadout } from './swatchReadout';
 import { fittedRingPlan, inwardSign, ringDepths, ringsOf, ringThicknesses, type SwatchRing } from './ringPlan';
 import s from './SwatchGrid.module.css';
-import { cssPx } from '../../cssPx';
 
 /** One palette laid on rings: its swatches, a row of `columns` to a ring, after what leads its first ring. */
 export interface SwatchRingGroup {
@@ -42,35 +42,6 @@ export interface SwatchRingsProps extends HoldProps {
   onAltSelect?: SwatchSelect;
   onHoverChange?: (option: SwatchGridOption | null) => void;
   className?: string;
-}
-
-/** What the rings are spaced by: a swatch's size across and the gap between two along a ring, read off the first
- *  swatch drawn, and how thick each palette's lead is. */
-interface SwatchMetrics {
-  size: number;
-  gap: number;
-  leads: readonly number[];
-}
-
-const sameMetrics = (a: SwatchMetrics, b: SwatchMetrics): boolean =>
-  a.size === b.size && a.gap === b.gap && a.leads.join() === b.leads.join();
-
-function useSwatchMetrics(root: RefObject<HTMLElement | null>): SwatchMetrics {
-  const [metrics, setMetrics] = useState<SwatchMetrics>({ size: 0, gap: 0, leads: [] });
-  // A lead like the palette picker changes thickness with no prop saying so, so every commit looks again.
-  useLayoutEffect(() => {
-    const measure = (): void => {
-      const swatch = root.current?.querySelector<HTMLElement>('[data-swatch]');
-      const ring = swatch?.parentElement;
-      const leads = [...(root.current?.querySelectorAll(':scope > [role="group"]') ?? [])].map(
-        (group) => group.querySelector<HTMLElement>('[data-ring-item="lead"]')?.offsetHeight ?? 0,
-      );
-      const next = { size: swatch?.offsetHeight ?? 0, gap: ring ? cssPx(getComputedStyle(ring).columnGap) : 0, leads };
-      setMetrics((prev) => (sameMetrics(prev, next) ? prev : next));
-    };
-    measure();
-  });
-  return metrics;
 }
 
 /**
