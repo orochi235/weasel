@@ -34,7 +34,8 @@ export function isIdentity(m: Matrix, eps = 1e-9): boolean {
 /** One argument and the comma-wsp before it. SVG's number grammar lets two numbers abut where the
  *  second cannot continue the first, as minifiers write them: `1-2` is 1, -2 and `.5.5` is .5, .5. */
 const ARG = /(\s*,\s*|\s*)([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)/y;
-const FUNCTION = /\s*([A-Za-z]+)\s*\(([^)]*)\)\s*,?/y;
+/** One function and the comma-wsp before it, which the first function has none of. */
+const FUNCTION = /\s*(,?)\s*([A-Za-z]+)\s*\(([^)]*)\)\s*/y;
 
 /** How many arguments each function takes. */
 const ARITY: Readonly<Record<string, readonly number[]>> = {
@@ -91,20 +92,22 @@ export function parseTransform(
   let result: Matrix = IDENTITY_MATRIX;
   FUNCTION.lastIndex = 0;
   while (FUNCTION.lastIndex < attr.length && attr.slice(FUNCTION.lastIndex).trim() !== '') {
+    const first = FUNCTION.lastIndex === 0;
     const match = FUNCTION.exec(attr);
-    if (match === null) {
+    if (match === null || (first && match[1] !== '')) {
       onWarn?.(`transform "${attr}" is not a transform list; it is ignored`);
       return IDENTITY_MATRIX;
     }
-    const name = match[1].toLowerCase();
+    const [, , fn, args] = match;
+    const name = fn.toLowerCase();
     const arity = getOwn(ARITY, name);
     if (arity === undefined) {
-      onWarn?.(`unsupported transform function: ${match[1]}; transform "${attr}" is ignored`);
+      onWarn?.(`unsupported transform function: ${fn}; transform "${attr}" is ignored`);
       return IDENTITY_MATRIX;
     }
-    const nums = readNumbers(match[2]);
+    const nums = readNumbers(args);
     if (nums === null || !arity.includes(nums.length)) {
-      onWarn?.(`transform "${attr}" has ${match[1]}(${match[2].trim()}), which takes ${arity.join(' or ')} numbers; it is ignored`);
+      onWarn?.(`transform "${attr}" has ${fn}(${args.trim()}), which takes ${arity.join(' or ')} numbers; it is ignored`);
       return IDENTITY_MATRIX;
     }
     result = multiply(result, functionMatrix(name, nums));

@@ -37,6 +37,9 @@ describe('parseTransform', () => {
       'translate(10) junk',
       'translate(10px)',
       'scale(1, 2, 3)',
+      'scale(2),',
+      ', scale(2)',
+      'translate(1),,scale(2)',
     ]) {
       const { m, warnings } = read(bad);
       expect(m, bad).toEqual(IDENTITY_MATRIX);
