@@ -10,6 +10,13 @@ const bool: PrefLeaf = { kind: 'boolean', name: 'B', description: 'd', default: 
 const group: PrefGroup = { name: 'G', children: {} };
 
 describe('aggregateAttributes', () => {
+  it('is an empty form for no nodes, as after the selection is cleared', () => {
+    const none = aggregateAttributes([]);
+    expect(none.schema).toEqual({ shared: {}, own: {}, auto: {}, entry: {}, readOnly: [] });
+    expect(none.values).toEqual({});
+    expect(none.mixed.size).toBe(0);
+  });
+
   it('is the node\'s own schema for one node', () => {
     const one = aggregateAttributes([num()]);
     expect(one.schema).toEqual(attributeSchema(num()));

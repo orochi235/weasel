@@ -93,6 +93,9 @@ export function aggregateAttributes(
   nodes: readonly SchemaNode[], custom: CustomKinds = {}, drawsMixed: (kind: string) => boolean = (k) => !WHOLE.has(k),
   actions?: readonly RegisteredAction[],
 ): AttributeAggregate {
+  if (nodes.length === 0) {
+    return { schema: { shared: {}, own: {}, auto: {}, entry: {}, readOnly: [] }, values: {}, mixed: new Set(), auto: { values: {}, mixed: new Set() }, apart: [], kind: undefined };
+  }
   const [first, ...rest] = nodes.map((n) => attributeSchema(n, custom, actions));
   const fields = nodes.map((n) => n as unknown as Record<string, unknown>);
   const rows = nodes.map((n) => (isPrefLeaf(n) ? autoRowsOf(n) : {}) as Record<string, unknown>);
