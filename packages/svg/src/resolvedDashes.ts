@@ -1,6 +1,7 @@
 /** Every stroke's dash as `dashPattern` reads it, the rule the canvas and pdf follow. */
 import { dashPattern, type Stroke } from '@weasel-js/core';
 import { dashRunLength } from '@weasel-js/stroke';
+import { seatCutOf } from './seatCut';
 import type { SvgInherits, SvgNode, SvgPathNode, SvgStroke, SvgTextNode } from './types';
 
 /** `inherits` without `paint`: a leaf whose paint reads differently from its group's states its own. */
@@ -32,7 +33,9 @@ export function resolvedDash<T extends Pick<Stroke, 'dash' | 'width'> & { dashOf
 
 function pathDashes(node: SvgPathNode): SvgPathNode {
   if (!node.stroke?.dash) return node;
-  const stroke: SvgStroke | null = resolvedDash(node.stroke, dashRunLength(node.path), true);
+  // The canvas dashes the shaft its seated heads leave, not the line as authored.
+  const shaft = seatCutOf(node.path, node.stroke)?.path ?? node.path;
+  const stroke: SvgStroke | null = resolvedDash(node.stroke, dashRunLength(shaft), true);
   if (stroke === node.stroke) return node;
   const { stroke: _, inherits, ...rest } = node;
   const kept = withoutInherited(inherits, 'stroke');
@@ -56,7 +59,7 @@ function textDashes(node: SvgTextNode): SvgTextNode {
   return runs && runs.some((r, i) => r !== node.runs![i]) ? { ...out, runs } : out;
 }
 
-/** `nodes` with every path's dash resolved against its whole, untrimmed length, and every text's
+/** `nodes` with every path's dash resolved against its untrimmed length, less what seated heads cut, and every text's
  *  dash where no length decides it. */
 export function withDashesResolved(nodes: readonly SvgNode[]): SvgNode[] {
   return nodes.map((n) => (n.kind === 'path' ? pathDashes(n) : n.kind === 'text' ? textDashes(n)
