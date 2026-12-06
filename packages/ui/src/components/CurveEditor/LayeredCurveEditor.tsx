@@ -125,9 +125,9 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     if (!press) return;
     e.stopPropagation();
     if (press.gesture) {
-      // A press in empty space may publish an insert and then drag it: that
-      // gesture starts from before the insert, so one undo removes both.
-      start(press.entry, e, press.gesture, !press.claimed && press.edit ? before : snapshot(), press.edit ? { state: press.edit.next } : undefined);
+      // A press may publish an edit and then drag it, as an insert does: the gesture starts from before the press,
+      // so a cancel takes the edit back and one undo removes both, even where the consumer applied it at once.
+      start(press.entry, e, press.gesture, before, press.edit ? { state: press.edit.next } : undefined);
       return;
     }
     if (press.edit) settleEdit(before, press.edit);
