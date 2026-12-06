@@ -4,7 +4,7 @@ import { commitSelectionFrom } from '@weasel-js/core';
 import type { ActionDeps, ToolOptionsSpec } from '@weasel-js/routing';
 import { commitContinuation } from './penContinuation';
 import { penOptionValues } from './penOptions';
-import { buildPath, resetScratch } from './penScratch';
+import { buildPath, insertedPathFor, resetScratch } from './penScratch';
 import type { PenScratch } from './usePenTool';
 
 /** What a commit reads from the tool's options at the moment it runs. */
@@ -30,11 +30,9 @@ export function commitPen(s: PenScratch, deps: ActionDeps, settings: PenCommitSe
     resetScratch(s);
     return;
   }
-  const allClosed =
-    s.finishedSubpaths.every((sp) => sp.closed) &&
-    (open === null || open.closed);
-  const path = buildPath(s.finishedSubpaths, open);
+  const drawn = open ? [...s.finishedSubpaths, open] : s.finishedSubpaths;
+  const { path, closed } = insertedPathFor(buildPath(drawn, null), drawn.map((sp) => sp.closed));
   const select = settings.autoSelect ? commitSelectionFrom(deps.operands) : undefined;
-  deps.insert?.commit(boundsOfPath(path), { kind: 'path', path, closed: allClosed, style: penOptionValues(settings.toolOptions, deps).style }, undefined, select);
+  deps.insert?.commit(boundsOfPath(path), { kind: 'path', path, closed, style: penOptionValues(settings.toolOptions, deps).style }, undefined, select);
   resetScratch(s);
 }

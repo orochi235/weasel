@@ -246,6 +246,16 @@ describe('usePenTool', () => {
       expect(p.adapter.added[0].path.commands).toHaveLength(4);
     });
 
+    it('a compound of a closed and an open subpath commits closed, its open subpath unfilled', () => {
+      const p = setup({ autoCommitOnClose: false });
+      p.click(0, 0); p.click(100, 0); p.click(100, 100); p.click(1, 1);
+      p.click(300, 0); p.click(400, 0);
+      p.enter();
+      expect(p.adapter.added[0].closed).toBe(true);
+      expect(p.adapter.added[0].path.openFill).toBe('none');
+      expect(pathToAnchors(p.adapter.added[0].path).closed).toEqual([true, false]);
+    });
+
     it('declines with <2 anchors', () => {
       const p = setup();
       const action = p.actionOf('pen.finishOpen');

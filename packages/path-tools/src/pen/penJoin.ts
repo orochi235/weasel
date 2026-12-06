@@ -4,7 +4,7 @@ import type { ActionDeps } from '@weasel-js/routing';
 import { anchorsToPath, boundsOfPath, editAnchorSetTracked, pathToAnchors, reverseAnchors, type PathAnchorHit, type PolygonPath } from '@weasel-js/geom';
 import type { PenCommitSettings } from './penCommit';
 import { penOptionValues } from './penOptions';
-import { buildPath, resetScratch } from './penScratch';
+import { buildPath, insertedPathFor, resetScratch } from './penScratch';
 import type { PenScratch } from './usePenTool';
 import * as coreOps from '@weasel-js/core/ops';
 
@@ -70,8 +70,9 @@ export function commitJoin(
     ops.push(...edit.editOps!(cont.id, next.path, label, next.origins));
     keptId = cont.id;
   } else {
-    const path = anchorsToPath([...added, ...rest.anchors], [...addedClosed, ...rest.closed]);
-    const built = deps.insert!.build!(boundsOfPath(path), { kind: 'path', path, closed: false, style: penOptionValues(settings.toolOptions, deps).style });
+    const closed = [...addedClosed, ...rest.closed];
+    const { path, closed: anyClosed } = insertedPathFor(anchorsToPath([...added, ...rest.anchors], closed), closed);
+    const built = deps.insert!.build!(boundsOfPath(path), { kind: 'path', path, closed: anyClosed, style: penOptionValues(settings.toolOptions, deps).style });
     if (built === null) return;
     ops.push(...built.ops);
     keptId = built.id;
