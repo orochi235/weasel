@@ -110,7 +110,7 @@ export function attachInput(
   listeners.on(canvas, 'pointerdown', (e: PointerEvent) => { core.activate(e); });
   // Whether or not the pointer channel is on: it is what an `over` key binding asks.
   const through = !channels.pointer && channels.hover === 'through';
-  trackPointerOver(listeners, canvas, core, keys, through);
+  trackPointerOver(listeners, canvas, core, keys, { through, routes: !channels.pointer && !channels.hover });
   if (channels.pointer) {
     listenPointer(listeners, canvas, win, pointer, hover);
     src.heldPointer()?.({ at: pointer.heldAt, repeat: pointer.repeatHeld });
@@ -276,14 +276,19 @@ function capturedOutside(canvas: HTMLElement | null, e: PointerEvent): boolean {
   return e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom;
 }
 
-/** Keep `core`'s pointer-over flag, pressing held keys as the pointer arrives and releasing them as it leaves. */
+/**
+ * Keep `core`'s pointer-over flag, pressing held keys as the pointer arrives and releasing them as it leaves. With
+ * `routes`, for a surface whose pointer and hover channels are off, it also routes to the view under the pointer as it
+ * moves, which is where a key's `over` bindings resolve.
+ */
 function trackPointerOver(
   listeners: ListenerSet,
   canvas: HTMLElement | null,
-  core: Pick<DispatchCore, 'pointerOver' | 'setPointerOver'>,
+  core: Pick<DispatchCore, 'pointerOver' | 'setPointerOver' | 'routeAt'>,
   keys: { arrive: (e: PointerEvent) => void; leave: () => void },
-  through: boolean,
+  opts: { through: boolean; routes: boolean },
 ): void {
+  const { through, routes } = opts;
   /** Each pointer over the canvas: one leaving while another stays leaves the canvas pointed at. */
   const over = new Set<number>();
   const onOut = (e: PointerEvent): void => {
@@ -299,6 +304,7 @@ function trackPointerOver(
       return;
     }
     over.add(e.pointerId);
+    if (routes) core.routeAt(null, e.clientX, e.clientY);
     if (core.pointerOver()) return;
     core.setPointerOver(true);
     keys.arrive(e);
