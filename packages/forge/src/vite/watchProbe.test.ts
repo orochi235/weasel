@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { ViteDevServer } from 'vite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fileEventsArrive, warnWhenWatchIsSilent, watchProbe, type WatchDir } from './watchProbe';
-import { watchRecovery } from './watchRecovery';
+import { createFallbackWatchRecovery, watchRecovery } from './watchRecovery';
 
 /** A directory watch that reports nothing until the test calls `report`. */
 function fakeWatch() {
@@ -156,6 +156,12 @@ describe('warnWhenWatchIsSilent', () => {
     const { server, warn } = serverWith(undefined, [watchRecovery({ quietMs: Infinity })]);
     await warnWhenWatchIsSilent(server, async () => false);
     expect(warn.mock.calls[0]?.[0]).toContain('modification times');
+    expect(warn.mock.calls[0]?.[0]).not.toContain('within seconds');
+  });
+
+  it("describes the copy of the recovery plugin that runs, the config's own ahead of forge's", async () => {
+    const { server, warn } = serverWith(undefined, [createFallbackWatchRecovery(), watchRecovery({ quietMs: Infinity })]);
+    await warnWhenWatchIsSilent(server, async () => false);
     expect(warn.mock.calls[0]?.[0]).not.toContain('within seconds');
   });
 

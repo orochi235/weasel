@@ -1,9 +1,9 @@
 import { mkdtempSync, rmSync, watch as fsWatch, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Plugin, ViteDevServer } from 'vite';
+import type { ViteDevServer } from 'vite';
 import { messageOf } from '../messageOf.ts';
-import { LONGEST_TIMER_MS, WATCH_RECOVERY, type WatchRecoveryApi } from './watchRecovery.ts';
+import { LONGEST_TIMER_MS, recoveryIn } from './watchRecovery.ts';
 
 /** Starts a watch on a directory and returns what stops it. */
 export type WatchDir = (dir: string, onEvent: () => void) => () => void;
@@ -129,8 +129,7 @@ export async function warnWhenWatchIsSilent(server: ViteDevServer, probe: () => 
     return;
   }
   if (arrived) return;
-  // Only the first copy of the recovery plugin runs.
-  const recovery = server.config.plugins.find((p) => p.name === WATCH_RECOVERY) as Plugin<WatchRecoveryApi> | undefined;
+  const recovery = recoveryIn(server.config.plugins);
   const lead = probe === fileEventsArrive ? UNREPORTED : PROBED;
   server.config.logger.warn(lead + (recovery ? recovering(recovery.api?.sweeps ?? true) : SILENT));
 }
