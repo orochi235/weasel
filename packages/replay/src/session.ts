@@ -107,7 +107,13 @@ export function createRecordingSession<TView = unknown>(
       }
       const target = surface();
       if (recorder.isRecording() || !target) return;
-      const blob = await host.pick();
+      let blob: Blob | null;
+      try {
+        blob = await host.pick();
+      } catch (err) {
+        host.failed(messageOf(err), 'play');
+        return;
+      }
       if (!blob || replay || recorder.isRecording() || surface() !== target) return;
       const controller = new AbortController();
       replay = controller;

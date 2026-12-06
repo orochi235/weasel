@@ -228,4 +228,11 @@ describe('recording session hosts and attachments', () => {
     expect(host.failed).not.toHaveBeenCalled();
     expect((await deserializeRecording(host.saved[0])).scene).toEqual(SNAPSHOT);
   });
+
+  it('reports a picker that fails, and is ready to play again', async () => {
+    const t = setup({ pick: async () => { throw new Error('picker gone'); } });
+    await t.session.play('flush');
+    expect(t.host.failed).toHaveBeenCalledWith('picker gone', 'play');
+    expect(t.session.playing).toBe(false);
+  });
 });
