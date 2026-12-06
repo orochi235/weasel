@@ -50,7 +50,7 @@ function sleep(ms: number, signal: AbortSignal | undefined): Promise<void> {
 }
 
 function pickTarget(rec: RecordedEvent, canvas: Element): EventTarget {
-  if (rec.target === 'document') return document;
+  if (rec.target === 'document') return canvas.ownerDocument;
   // 'canvas' and 'other' both route to the canvas — 'other' may have come
   // from an element the recorder couldn't classify (e.g. a sidebar button),
   // but the canvas is a safe fallback since synthesized events bubble.

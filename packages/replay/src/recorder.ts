@@ -1,9 +1,9 @@
-/** DOM input recorder. Captures pointer and wheel events on the surface it is given
- *  (or on `document`), and keyboard events on its window, in the capture phase so we see them
- *  before any app handler can stopPropagation, a drag's Escape among them. Listeners are only attached between `start()`
- *  and `stop()`. It records input events, not scene edits.
+/** DOM input recorder. Captures pointer and wheel events on the surface it is given (or the
+ *  canvas's document), and keyboard events on the window of the surface's document, in the capture
+ *  phase so we see them before any app handler can stopPropagation, a drag's Escape among them.
+ *  Listeners are only attached between `start()` and `stop()`. It records input events, not scene edits.
  */
-import { focusedControlOwnsKey, isEditableTarget } from '@weasel-js/gestures';
+import { focusedControlOwnsKey, isEditableTarget, isElement, isNode } from '@weasel-js/gestures';
 import { keyRecordOf, moveRecordOf, pressRecordOf, wheelRecordOf, type Target } from './eventRecords';
 import { MoveSampler } from './moveSampler';
 import type { InputRecorder, RecordedEvent, Recording, RecordingBaseline, RecordingProfile } from './recording';
@@ -20,7 +20,13 @@ const KEY_TYPES = ['keydown', 'keyup'] as const;
  *  dispatcher uses to ignore it: a text field, a menu, or a control the key activates. */
 function ownedByFocus(e: KeyboardEvent): boolean {
   if (isEditableTarget(e.target) || focusedControlOwnsKey(e)) return true;
-  return e.target instanceof Element && e.target.closest('[role="menu"]') !== null;
+  return isElement(e.target) && e.target.closest('[role="menu"]') !== null;
+}
+
+/** The document `surface` belongs to: itself, or the one owning it. */
+function documentOf(surface: EventTarget): Document {
+  if (!isNode(surface)) return document;
+  return surface.nodeType === Node.DOCUMENT_NODE ? (surface as Document) : (surface.ownerDocument ?? document);
 }
 
 interface CaptureBinding {
@@ -43,11 +49,11 @@ const viewportNow = (): Recording['viewport'] => ({
   height: typeof window !== 'undefined' ? window.innerHeight : 0,
 });
 
-/** An input recorder hearing pointer and wheel input on `opts.surface` (or `document`) and keys on its window. */
+/** An input recorder hearing pointer and wheel input on `opts.surface` (or the canvas's document) and keys on that document's window. */
 export function createInputRecorder<TView = unknown>(opts: {
   /** The element recorded events are classified against as `target: 'canvas'`. */
   canvas: () => Element | null;
-  /** Where pointer and wheel input is heard. Defaults to `document`; given the
+  /** Where pointer and wheel input is heard. Defaults to the canvas's document; given the
    *  canvas, a press on the app's own chrome is not part of the recording. */
   surface?: () => EventTarget | null;
   /** A key the host handles itself, such as the one that stops the recording. */
@@ -65,11 +71,13 @@ export function createInputRecorder<TView = unknown>(opts: {
   let profile: RecordingProfile = 'gesture-only';
   let viewport = { width: 0, height: 0 };
   const moves = new MoveSampler();
+  /** The document of the surface recorded, which may be a frame's. */
+  let doc: Document = document;
 
   const classifyTarget = (target: EventTarget | null): Target => {
     const c = opts.canvas();
     if (c && target === c) return 'canvas';
-    if (target === document) return 'document';
+    if (target === doc) return 'document';
     return 'other';
   };
   const now = (): number => clock() - startTime;
@@ -114,12 +122,13 @@ export function createInputRecorder<TView = unknown>(opts: {
       startedAt = new Date().toISOString();
       viewport = viewportNow();
       scene = startOpts?.snapshotScene?.() ?? null;
-      const surface = opts.surface?.() ?? document;
+      const surface = opts.surface?.() ?? opts.canvas()?.ownerDocument ?? document;
+      doc = documentOf(surface);
       startTime = clock();
       unlisten = listen([
         ...POINTER_TYPES.map((type) => ({ on: surface, type, fn: handlePointer(type) })),
         { on: surface, type: 'wheel', fn: handleWheel },
-        ...KEY_TYPES.map((type) => ({ on: document.defaultView ?? document, type, fn: handleKey(type) })),
+        ...KEY_TYPES.map((type) => ({ on: doc.defaultView ?? doc, type, fn: handleKey(type) })),
       ]);
     },
     stop() {

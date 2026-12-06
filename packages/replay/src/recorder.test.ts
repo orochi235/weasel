@@ -397,6 +397,24 @@ describe('createInputRecorder', () => {
     expect(rec.stop().events.map((e) => e.key)).toEqual(['Escape']);
   });
 
+  it("hears keys in the document of a canvas inside a frame, and replays them there", async () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const inner = frame.contentDocument!;
+    const win = frame.contentWindow as unknown as typeof globalThis;
+    const framed = inner.body.appendChild(inner.createElement('canvas'));
+    const rec = createInputRecorder({ canvas: () => framed, surface: () => framed });
+    rec.start();
+    inner.dispatchEvent(new win.KeyboardEvent('keydown', { bubbles: true, key: 'k' }));
+    const out = rec.stop();
+    expect(out.events).toMatchObject([{ type: 'keydown', key: 'k', target: 'document' }]);
+
+    const { replayRecording } = await import('./replay');
+    const heard: string[] = [];
+    inner.addEventListener('keydown', (e) => heard.push(e.key));
+    await replayRecording(out, { canvas: framed, mode: 'flush' });
+    expect(heard).toEqual(['k']);
+  });
+
   it('leaves out keys a focused control or an open menu owns, which the canvas never heard', () => {
     const button = document.createElement('button');
     const menu = document.createElement('div');
