@@ -201,7 +201,7 @@ function createDragHandleAction(env: PenActionEnv): Action {
               }
               handle.to(endCtx);
               scratch.draggingHandleAt = null;
-              if (closing && scratch.current) closeCurrent(env, endCtx.deps);
+              if (closing && scratch.current) closeCurrent(env, ctx.deps);
               else if (joinHit && scratch.current) commitJoin(scratch, ctx.deps, joinHit, env.settings());
             } finally {
               handle.end();
