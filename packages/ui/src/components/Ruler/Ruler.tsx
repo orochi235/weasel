@@ -3,7 +3,6 @@ import {
   forwardRef,
   useCallback,
   useContext,
-  useEffect,
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
@@ -98,6 +97,23 @@ function thinTickLabels(labels: readonly RulerLabel[]): void {
   });
 }
 
+interface LabelWatch { follow(els: readonly Element[]): void; stop(): void }
+
+/** Calls `onResize` when any label it follows resizes; `follow` re-watches only when the labels are other elements. */
+function watchLabels(onResize: () => void): LabelWatch {
+  let els: readonly Element[] = [];
+  let unwatch = (): void => {};
+  return {
+    follow(next) {
+      if (sameList(els, next)) return;
+      unwatch();
+      els = next;
+      unwatch = watchResize(els, onResize);
+    },
+    stop() { unwatch(); els = []; },
+  };
+}
+
 const isList = (ticks: RulerProps['ticks']): ticks is readonly RulerTick[] => Array.isArray(ticks);
 
 function spacedTicks(scale: ContinuousScale, length: number, spacing: RulerSpacing): RulerTick[] {
@@ -131,19 +147,18 @@ export const Ruler = forwardRef<HTMLDivElement, RulerProps>(function Ruler(props
   const { width } = useElementSize(rootRef);
   // Collision is a matter of rendered text width, so it is read from layout after every render rather than computed,
   // and again whenever a label resizes with the ruler unchanged, as when a web font loads.
-  const watched = useRef<{ els: readonly HTMLElement[]; unwatch: () => void } | null>(null);
+  const labelWatch = useRef<LabelWatch | null>(null);
   useLayoutEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const labels = rulerLabels(root);
+    const watch = watchLabels(() => { if (rootRef.current) thinTickLabels(rulerLabels(rootRef.current)); });
+    labelWatch.current = watch;
+    return () => { watch.stop(); labelWatch.current = null; };
+  }, []);
+  useLayoutEffect(() => {
+    if (!rootRef.current) return;
+    const labels = rulerLabels(rootRef.current);
     thinTickLabels(labels);
-    const els = labels.map((l) => l.el);
-    if (watched.current && sameList(watched.current.els, els)) return;
-    watched.current?.unwatch();
-    const rethin = (): void => { if (rootRef.current) thinTickLabels(rulerLabels(rootRef.current)); };
-    watched.current = { els, unwatch: watchResize(els, rethin) };
+    labelWatch.current?.follow(labels.map((l) => l.el));
   });
-  useEffect(() => () => { watched.current?.unwatch(); watched.current = null; }, []);
 
   const shown = ticks === undefined ? [] : isList(ticks) ? ticks : spacedTicks(scale, width, ticks);
 
