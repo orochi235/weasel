@@ -244,6 +244,31 @@ describe('pattern serialization', () => {
     expect(warnings.join(' ')).toContain('data-weasel-tile');
   });
 
+  it('drops a tile whose optional fields are not of their kinds, rather than failing on export', () => {
+    for (const spec of [
+      { kind: 'chunks', color: '#e2574c', bg: 7 },
+      { kind: 'dots', color: '#f4c43c', radius: '2' },
+      { kind: 'hatch', color: '#0fb5a8', size: null },
+    ]) {
+      const attr = JSON.stringify(spec).replace(/"/g, '&quot;');
+      const doc = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
+        + `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" data-weasel-tile="${attr}"/></defs>`
+        + '<rect width="10" height="10" fill="url(#p)"/></svg>';
+      const { nodes, warnings } = parseSvg(doc);
+      expect(firstFill(nodes)).toBeUndefined();
+      expect(warnings.join(' ')).toContain('not a tile spec');
+      expect(() => serializeSvg(nodes)).not.toThrow();
+    }
+  });
+
+  it("keeps only a tile kind's own fields", () => {
+    const attr = JSON.stringify({ kind: 'hatch', color: '#0fb5a8', size: 8, bg: '#000', extra: 1 }).replace(/"/g, '&quot;');
+    const doc = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
+      + `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="8" height="8" data-weasel-tile="${attr}"/></defs>`
+      + '<rect width="10" height="10" fill="url(#p)"/></svg>';
+    expect(firstFill(parseSvg(doc).nodes)).toEqual({ kind: 'hatch', color: '#0fb5a8', size: 8, units: 'world' });
+  });
+
   it('does not warn about <pattern> as an unsupported defs child', () => {
     const svg = serializeSvg(patternedRect({ ...TILES[0] }));
     const { warnings } = parseSvg(svg);

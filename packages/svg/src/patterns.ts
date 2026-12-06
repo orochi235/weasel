@@ -106,18 +106,43 @@ function readPattern(el: Element, onWarn?: (m: string) => void): Paint | null {
     onWarn?.(`<pattern id="${el.getAttribute('id')}"> has no data-weasel-tile — unsupported pattern, dropped`);
     return null;
   }
-  let spec: TilePatternSpec;
+  let parsed: unknown;
   try {
-    spec = JSON.parse(raw) as TilePatternSpec;
+    parsed = JSON.parse(raw);
   } catch {
     onWarn?.(`<pattern id="${el.getAttribute('id')}"> has malformed data-weasel-tile — dropped`);
     return null;
   }
-  if (!isTileKind(spec?.kind) || typeof spec?.color !== 'string') {
+  const spec = tileSpecIn(parsed);
+  if (!spec) {
     onWarn?.(`<pattern id="${el.getAttribute('id')}"> data-weasel-tile is not a tile spec — dropped`);
     return null;
   }
   return { ...spec, ...readPlacement(el, onWarn) } satisfies TilePaint;
+}
+
+/** Each tile kind's optional fields and the type each holds. */
+const TILE_FIELDS: Record<TilePatternSpec['kind'], Record<string, 'number' | 'string'>> = {
+  hatch: { size: 'number', lineWidth: 'number' },
+  crosshatch: { size: 'number', lineWidth: 'number' },
+  dots: { size: 'number', radius: 'number' },
+  chunks: { bg: 'string', size: 'number', density: 'number', chunkSize: 'number', seed: 'number' },
+};
+
+/** `value` as a tile spec holding only its kind's own fields; `null` when a field it holds is not of its type. */
+function tileSpecIn(value: unknown): TilePatternSpec | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const source = value as Record<string, unknown>;
+  const kind = source.kind;
+  if (typeof kind !== 'string' || !isTileKind(kind) || typeof source.color !== 'string') return null;
+  const spec: Record<string, unknown> = { kind, color: source.color };
+  for (const [field, type] of Object.entries(TILE_FIELDS[kind])) {
+    const v = source[field];
+    if (v === undefined) continue;
+    if (typeof v !== type || (type === 'number' && !Number.isFinite(v))) return null;
+    spec[field] = v;
+  }
+  return spec as TilePatternSpec;
 }
 
 /**
