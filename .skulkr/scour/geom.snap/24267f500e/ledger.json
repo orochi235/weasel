@@ -1,0 +1,821 @@
+{
+ "area": "geom.snap",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/geom/src/portCurve.ts",
+  "packages/geom/src/portCurve2.ts",
+  "packages/geom/src/poseFrame.ts",
+  "packages/geom/src/poseRotation.ts",
+  "packages/geom/src/pxExtent.ts",
+  "packages/geom/src/scalar.ts",
+  "packages/geom/src/screenBand.ts",
+  "packages/geom/src/snap/flat.ts",
+  "packages/geom/src/snap/pathSnap.ts",
+  "packages/geom/src/snap/resolve.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2208638,
+   "minutes": 0.3203166666666667,
+   "at": "2026-12-06T05:35:14.798Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.48113100000000003,
+   "minutes": 2.8698,
+   "at": "2026-12-06T05:38:18.396Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 16
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5503698,
+   "minutes": 2.97295,
+   "at": "2026-12-06T05:47:36.881Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 19
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6385445999999999,
+   "minutes": 3.289533333333333,
+   "at": "2026-12-06T05:50:54.872Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 21
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4638862,
+   "minutes": 2.0797166666666667,
+   "at": "2026-12-06T05:53:00.145Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Squared pixel-radius comparison overflows to Infinity vs Infinity and accepts a point outside the radius",
+   "where": "packages/geom/src/pxExtent.ts:74 (withinPxRadius)",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D4",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Nearest-path snap minimizes unscaled world distance but checks the screen-space radius, so with unequal axis scales a path inside the radius is missed",
+   "where": "packages/geom/src/snap/pathSnap.ts (findPathSnaps)",
+   "severity": "medium",
+   "scenario": "Diagonal (0,0)-(10,10), probe (0,10), scale (10,1): world-nearest midpoint is ~50 px away and rejected, while the screen-nearest point is under 10 px",
+   "fix": [
+    "packages/geom/src/snap/pathSnap.ts"
+   ],
+   "size": "function",
+   "cause": "distance metric mismatch between nearest-point pick and radius check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Port controls clamp a long chord before applying reach, so the control handles are placed wrong",
+   "where": "packages/geom/src/portCurve.ts:41 (portControls)",
+   "severity": "low",
+   "scenario": "For endpoints [-1e308, 0] and [1e308, 0] with outward normal [0, 1] and default reach 0.4, the outgoing handle should extend 8e307 along y, a representable value. The fallback clamps the chord to Number.MAX_VALUE first and produces about 7.19e307.",
+   "size": "function",
+   "cause": "saturation before scaling by reach",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/portCurve.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "An infinite port-curve sample count hangs the caller",
+   "where": "packages/geom/src/portCurve.ts:84 (portCurvePoints)",
+   "severity": "medium",
+   "scenario": "A caller computes samples as Math.ceil(chordLength / step) with a zero step and passes the resulting Infinity to the public sampler. The loop continually appends start points with t = 0 and never returns, instead of rejecting an invalid sample count. The 2D wrapper forwards the count unchanged.",
+   "size": "line",
+   "cause": "unvalidated loop bound",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/portCurve.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Nearest point on an oblique bounded face returns a point farther away than the true nearest point",
+   "where": "packages/geom/src/snap/flat.ts:97 (nearestInSpan)",
+   "severity": "medium",
+   "scenario": "With origin [0, 0], directions [1, 0] and [1, 1], and both parameter ranges [0, 1], querying [0, 1] yields clamped coefficients [0, 1] and point [1, 1], distance 1. The edge point [0.5, 0.5] is closer, at distance about 0.707. This can change both a snap's location and whether it is within tolerance.",
+   "size": "design",
+   "cause": "independent coefficient clamping on an oblique basis",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/snap/flat.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Large finite perpendicular vectors are classified as parallel",
+   "where": "packages/geom/src/scalar.ts:61 (nearlyParallel)",
+   "severity": "low",
+   "scenario": "Directions [1e161, 0] and [0, 1e161] are perpendicular. The magnitude of the raw cross product and the scaled length product both overflow to Infinity. The comparison returns false and the helper classifies the directions as parallel, potentially rejecting a crossing.",
+   "size": "function",
+   "cause": "unscaled cross product and lengths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Required snaps use up the pool slots reserved for ordinary candidates",
+   "where": "packages/geom/src/snap/resolve.ts:157 (pool)",
+   "severity": "medium",
+   "scenario": "With poolSize 1, one probe at delta [0, 0], a required target line x = 0, and a regular in-range target line y = 1, the required line takes slot zero. The second line is discarded, yielding [0, 0] with codimension 1. The documented pool keeps one ordinary candidate beside the required ones, allowing [0, 1] with codimension 2.",
+   "size": "function",
+   "cause": "required candidates count toward ordinary pool quota",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/snap/resolve.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Pruning on a required line discards a better combination that still meets it",
+   "where": "packages/geom/src/snap/resolve.ts:225 (prune)",
+   "severity": "medium",
+   "scenario": "With delta0 [0, 0], a required target line x = 0 first in the pool, and an in-range ordinary target point [0, 1], the pair pins [0, 1]. Pruning removes the line because the point implies it. Search then treats the pair as having no required member and returns [0, 0] on the line alone, despite a codimension-two solution that meets the required target.",
+   "size": "function",
+   "cause": "redundancy pruning ignores required membership",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/snap/resolve.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Combinations made only of fallbacks can displace an available target",
+   "where": "packages/geom/src/snap/resolve.ts:171 (compareCombos)",
+   "severity": "medium",
+   "scenario": "With unconstrained 2D input, delta0 [0, 0], an in-range target line x = 1 and a fallback point [2, 0], the candidates conflict. The fallback point wins on total codimension and occupies x, an axis already claimed by the target. That contradicts the fallback contract that it holds only unclaimed axes.",
+   "size": "function",
+   "cause": "total codimension can outrank target presence",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A fallback can light the mark of a target that is out of reach",
+   "where": "packages/geom/src/snap/resolve.ts:259 (satisfiedBy)",
+   "severity": "medium",
+   "scenario": "From [0, 0] with identity screen projection, a target x = 1 and fallback y = 5 combine at [1, 5]. A separate target y = 5 with 2px reach failed its own reach check, but appears in satisfied because the final point meets its locus and the target-only position [1, 0] is 1px from the start. The marked target is at least 5px from the start.",
+   "size": "function",
+   "cause": "reach for an incidental target measured at a point off its locus",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A discarded non-finite least-squares column still corrupts the kept coefficients",
+   "where": "packages/geom/src/snap/flat.ts:137 (solveLeastSquares)",
+   "severity": "low",
+   "scenario": "The columns [1, 0] and [Infinity, 0] with rhs [3, 0] leave the second coefficient zero, but back substitution evaluates Infinity times zero and returns NaN for the first coefficient. The finite direction can represent the projection alone, as orthonormalize does after dropping the non-finite column.",
+   "size": "function",
+   "cause": "back substitution includes discarded columns",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Converting a narrow rectangle to corners before rotation can erase its width",
+   "where": "packages/geom/src/poseRotation.ts:51 (rectCorners)",
+   "severity": "low",
+   "scenario": "Rotating a RectPath at x = 10000 with width 0.0002, y = 0 and height 1 by a quarter turn about (10000, 0) should give a polygon with a y extent of 0.0002. The rectangle is stored as Float32 polygon coordinates before rotation, and both x coordinates round to 10000 below the auto-origin threshold, collapsing the polygon into a line even though the rotated coordinates are near zero and representable.",
+   "size": "function",
+   "cause": "coordinates quantized before applying the rotation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A nonzero minor stretch is lost in capsule hit testing",
+   "where": "packages/geom/src/screenBand.ts:36 (stretchOf)",
+   "severity": "low",
+   "scenario": "For a point capsule at the origin with radius 1e17 and screen map diag(1, 1e-17), the mapped ellipse extends to y = 1. A probe at (0, 0.5) with zero slop should hit. Both q and r round to 0.5, s2 becomes zero, and the cap test sees a line instead of the ellipse.",
+   "size": "function",
+   "cause": "subtractive cancellation computing the smaller singular value",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A finite uniform frame whose determinant overflows produces zero pixel extents",
+   "where": "packages/geom/src/pxExtent.ts:112 (pxExtentInFrame)",
+   "severity": "low",
+   "scenario": "With unit view scale, px = 8, and a frame whose linear part is diag(1e155, 1e155), both frame extents should be 8e-155. The determinant overflows to Infinity and both divisions return zero, erasing the tolerance for a nonsingular frame.",
+   "size": "function",
+   "cause": "unscaled determinant overflows before division",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/pxExtent.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "A bounded snap with redundant directions rejects valid points",
+   "where": "packages/geom/src/snap/resolve.ts:119 (spanHolds)",
+   "severity": "medium",
+   "scenario": "For a locus at [0, 0] with directions [[1, 0], [1, 0]] and both intervals [0, 1], the allowed segment is x = 0 through x = 2. A probe already at [1.5, 0] meets it with coefficients [0.75, 0.75]. The least-squares solve drops the second direction and returns [1.5, 0], so the candidate is rejected. Flat explicitly permits dependent directions.",
+   "size": "design",
+   "cause": "testing one coefficient representation instead of feasibility within the intervals",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/geom/src/snap/flat.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "The framed path drops a small shear even when it visibly moves the rectangle",
+   "where": "packages/geom/src/poseFrame.ts:107 (pathThroughPoseFrame)",
+   "severity": "low",
+   "scenario": "A rectangular path and pose spanning x = 0 to 20 and y = 0 to 1e9 with residual transform [1, 0, 5e-10, 1] have a top-to-bottom horizontal shift of 0.5 world units. poseFrameOf retains the shear, but pathThroughPoseFrame delegates the rect to transformPath, whose axis-aligned shortcut drops shear below 1e-9. The resulting path has vertical edges while the framed geometry does not.",
+   "fix": [
+    "packages/geom/src/paths/transformPath.ts"
+   ],
+   "size": "function",
+   "cause": "axis-alignment threshold ignores the spatial extent of the geometry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Port control handles collapse for a nonzero chord whose square underflows",
+   "where": "packages/geom/src/portCurve.ts:40 (portControls)",
+   "severity": "low",
+   "scenario": "With a = [0, 0], b = [1e-200, 0], and outNormal = [0, 1], the default handle should end at [0, 4e-201]. The squared chord underflows to zero, so span is finite zero, the fallback is skipped, and the control point stays at a.",
+   "size": "function",
+   "cause": "norm computed by squaring unscaled chord components",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/geom/src/portCurve.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "A collapsed stroke band reports hits that are off its screen line",
+   "where": "packages/geom/src/screenBand.ts:92 (quadWithinPx)",
+   "severity": "low",
+   "scenario": "Map the capsule from (1e9,0) to (1e9,10), radius 1e-8, by diag(1,0) and test (1e9,5e-9) with zero slop. The image lies on y=0. Both ends map to the same point and both normal offsets round away at that x, so every quad edge has zero cross product and the off-line probe is reported inside.",
+   "fix": [
+    "packages/geom/src/screenBand.ts"
+   ],
+   "size": "function",
+   "cause": "inside test assumes nonzero quad area",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Lerp overflows to a non-finite value even when the extrapolated result is finite",
+   "where": "packages/geom/src/scalar.ts:49 (lerp)",
+   "severity": "low",
+   "scenario": "lerp(-1e308, 0, 2) returns Infinity even though the extrapolated result is 1e308. The difference fits in a double, but doubling it before adding the start overflows.",
+   "fix": [
+    "packages/geom/src/scalar.ts"
+   ],
+   "size": "function",
+   "cause": "intermediate extrapolation overflow",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A standalone projection that falls off its span hides a valid combined snap",
+   "where": "packages/geom/src/snap/resolve.ts:141 (liveCandidates)",
+   "severity": "medium",
+   "scenario": "From [11,4] in a 2D move, offer the target segment y=5 with x in [0,10] and a target guide x=10, both with reach 8. Their intersection [10,5] is on both loci and within reach. The resolver discards the segment because its standalone projection is [11,5], leaving the lower-ranked guide-only snap at [10,4].",
+   "fix": [
+    "packages/geom/src/snap/resolve.ts"
+   ],
+   "size": "design",
+   "cause": "standalone span failure prunes a candidate before combination",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The order fallbacks are extended in can hide a target's contribution to a snap",
+   "where": "packages/geom/src/snap/resolve.ts:183 (extend)",
+   "severity": "medium",
+   "scenario": "From [0,0], offer a target line x=2 and a fallback point [2,0] on the same probe with equal reach and lower order on the fallback. Their standalone screen displacements tie. Search visits the point first and stops at dimension zero, so it never sees the combination with target codimension one. Reversing their order finds that combination and includes the target member.",
+   "fix": [
+    "packages/geom/src/snap/resolve.ts"
+   ],
+   "size": "design",
+   "cause": "search requires rank to increase at every ordered prefix",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Assembling a large candidate pool can throw",
+   "where": "packages/geom/src/snap/resolve.ts:157 (pool)",
+   "severity": "low",
+   "scenario": "A caller supplies 200,000 in-reach candidates for one probe from dense geometry and sets poolSize to that count. Passing all retained candidates as arguments to push exceeds typical JavaScript argument limits and throws a RangeError.",
+   "fix": [
+    "packages/geom/src/snap/resolve.ts"
+   ],
+   "size": "line",
+   "cause": "unbounded argument spread",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Rounded paths lose their original anchors as snap targets",
+   "where": "packages/geom/src/snap/pathSnap.ts:105 (createPathSnapIndex)",
+   "severity": "medium",
+   "scenario": "An anchor-only query near the corner of a rectangle drawn as a polygon with a 10-unit corner radius finds no anchor at the authored corner. The index enumerates the ends of the resolved stroke segments, which are the fillet endpoints, instead of the path's actual anchors. The same enumeration misses the authored anchor of a standalone move-to because it has no incident segment.",
+   "fix": [
+    "packages/geom/src/snap/pathSnap.ts"
+   ],
+   "size": "function",
+   "cause": "authored anchors derived from rounded stroke segments",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A perpendicular snap exactly one radius from the origin is rejected",
+   "where": "packages/geom/src/snap/pathSnap.ts:283 (findPathSnaps)",
+   "severity": "low",
+   "scenario": "Draw from (0,0) toward a vertical segment from (8,-10) to (8,10), with the probe at (8,0), perpendicular enabled and radius 8 at unit scale. The foot is exactly 8 pixels from the start and directly under the probe. The strict greater-than test drops it even though only targets closer than the radius are documented to be dropped.",
+   "fix": [
+    "packages/geom/src/snap/pathSnap.ts"
+   ],
+   "size": "line",
+   "cause": "exclusive origin-radius boundary",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Span tolerance scales with the length of a locus direction vector",
+   "where": "packages/geom/src/snap/resolve.ts:120 (spanHolds)",
+   "severity": "medium",
+   "scenario": "Use a locus at [0,0] with direction [1e8,0], interval [0,1], and the default world tolerance of 1e-6. A probe whose projected x is 1e8+50 passes because its coefficient is 1+5e-7, allowing a snap 50 world units beyond the segment. Expressing the same segment with a unit direction and interval [0,1e8] rejects the snap.",
+   "fix": [
+    "packages/geom/src/snap/resolve.ts"
+   ],
+   "size": "function",
+   "cause": "world tolerance applied to basis coefficients",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Quadrant deduplication can stall on a dense outline",
+   "where": "packages/geom/src/snap/pathSnap.ts:180 (quadrantPoints)",
+   "severity": "medium",
+   "scenario": "Enable quadrant snapping on a closed outline with 200,000 zigzag segments crossing the horizontal centerline at distinct x coordinates. Its first probe synchronously compares each crossing against every prior crossing, making roughly 20 billion distance checks before storing the targets.",
+   "fix": [
+    "packages/geom/src/snap/pathSnap.ts"
+   ],
+   "size": "function",
+   "cause": "linear duplicate scan per crossing",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Quadrant deduplication on a narrow closed path drops a distinct quadrant snap point",
+   "where": "packages/geom/src/snap/pathSnap.ts:180 (quadrantPoints)",
+   "severity": "low",
+   "scenario": "Request quadrant points for a rectangle from (0, 0) with width 5e-7 and height 10. Its horizontal centerline crosses opposite edges at (0, 5) and (5e-7, 5). The right edge is visited first, so the fixed world-space deduplication drops the left edge even when the query uses a scale that puts the two edges several pixels apart.",
+   "size": "function",
+   "cause": "position-only deduplication with an absolute world threshold",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The resolver rejects a guide even though its nearest screen point is within reach",
+   "where": "packages/geom/src/snap/resolve.ts:141 (liveCandidates)",
+   "severity": "medium",
+   "scenario": "With an unconstrained move, raw delta and probe at (0, 0), toScreen(x, y) = (4x, y), and a target line x+y=10 with 12 px reach, the resolver tries (5, 5) and discards the line at 20.6 px. The line offers a feasible snap at (10/17, 160/17), about 9.7 px away.",
+   "size": "design",
+   "cause": "world projection used to decide reach in screen space",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A required candidate the input already satisfies is never added as a member",
+   "where": "packages/geom/src/snap/resolve.ts:183 (extend)",
+   "severity": "low",
+   "scenario": "Constrain input to y=0 and offer a required candidate on y=0. Every input move meets the candidate. The resolver discards it for adding zero codimension, then returns no members, violating the required-member contract even though the candidate appears in satisfied.",
+   "size": "function",
+   "cause": "dimension guard ignores required membership",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The satisfied list accepts malformed loci that the search rejects",
+   "where": "packages/geom/src/snap/resolve.ts:257 (satisfiedBy)",
+   "severity": "low",
+   "scenario": "Give the resolver an ordinary candidate anchored at (3, 0) with direction (NaN, 1), a probe at the origin, and raw delta (3, 0). liveCandidates rejects the invalid direction. satisfiedBy passes the locus to nearestOnFlat, which drops the direction and treats it as a point. The result lists the malformed candidate as satisfied and can show its mark.",
+   "size": "function",
+   "cause": "inconsistent validation of candidate loci",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Flat intersection reports contact across a gap larger than its tolerance",
+   "where": "packages/geom/src/snap/flat.ts:161 (intersectFlats)",
+   "severity": "low",
+   "scenario": "Intersect the zero-dimensional flats at [0] and [1e-170] with eps=1e-180. The squared gap underflows, so the function reports an intersection at [0] even though the points are farther apart than the requested tolerance.",
+   "size": "line",
+   "cause": "unscaled squared gap",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "geom.part2",
+ "carried": {
+  "area": "geom.part2",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1724084,
+    "minutes": 0.13911666666666667,
+    "at": "2026-11-25T21:18:47.740Z",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 1474,
+ "firstArea": "geom.part2_2"
+}

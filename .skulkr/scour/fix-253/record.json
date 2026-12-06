@@ -1,0 +1,248 @@
+{
+ "run": 253,
+ "area": "geom.snap",
+ "commit": "603c9cce01e218c7f47bf94a9040c5eb8016feab",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T08:40:24.869Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "603c9cce01e218c7f47bf94a9040c5eb8016feab",
+   "defects": [
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/resolve.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/resolve.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/resolve.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/resolve.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/resolve.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/resolve.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/resolve.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/resolve.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/geom/src/snap/pathSnap.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/pathSnap.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/pathSnap.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/pathSnap.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/snap/pathSnap.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/portCurve.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/portCurve.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/portCurve.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 54d4d2c64a (guided)",
+     "sha": "54d4d2c64a"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 391c11ad79 (guided)",
+     "sha": "391c11ad79"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 391c11ad79 (guided)",
+     "sha": "391c11ad79"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed cb66fe9766 (guided)",
+     "sha": "cb66fe9766"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 2794d435b9 (guided)",
+     "sha": "2794d435b9"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 56f739db70 (guided)",
+     "sha": "56f739db70"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed f6c97c91a1 (guided)",
+     "sha": "f6c97c91a1"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed e516fc9fb5 (guided)",
+     "sha": "e516fc9fb5"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed fbd649054d (guided)",
+     "sha": "fbd649054d"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 13b7e27b90 (guided)",
+     "sha": "13b7e27b90"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 66f9cf3dbe (guided)",
+     "sha": "66f9cf3dbe"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 66f9cf3dbe (guided)",
+     "sha": "66f9cf3dbe"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed b80dc7ed1d (guided)",
+     "sha": "b80dc7ed1d"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 4117acf966 (guided)",
+     "sha": "4117acf966"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 4117acf966 (guided)",
+     "sha": "4117acf966"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 6f16a8e588 (guided)",
+     "sha": "6f16a8e588"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour253-geom.snap-b1",
+   "verify": {
+    "ok": true,
+    "files": 27,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4882,
+     "total": 4882
+    },
+    "gui": true,
+    "tip": "9884bc20fbf9b9b19b53abca5d663dd49aaf9ba8"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 23.4633,
+   "guided": true
+  }
+ ]
+}
