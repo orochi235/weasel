@@ -30,6 +30,39 @@ Owner tags, after the priority (2026-10-26):
 
 ## Tools & gestures
 
+- **(P3) [agent] kernel3d line pass: cover each translucent line once (stencil), so its head seam, sharp-turn overlaps
+  and self-crossings blend once** (2026-12-05). Scour kernel3d_3 D8, ruled filed: the shaft runs `HEAD_OVERDRAW` under
+  the head and `LinePass` blends without depth or stencil, so a translucent arrow's seam, sharp turns and
+  self-crossings are covered twice. Covering each line once needs stencil (as the 2D marks use) in a context the host
+  owns, a redesign of `LinePass`, not a fix run. Closes when the scour defects' scenarios pass, with tests.
+
+- **(P3) [agent] kernel3d line pass: cap the arrowhead by the run's true projected length, not tip density times
+  length** (2026-12-05). Scour kernel3d_3 D11, D24, ruled filed: `layoutLine` and `LINE_VS` read a run's on-screen
+  length as tip density times its whole length, so a run whose early segments project shorter than its last keeps a
+  head past `maxShare` (D11), and a nearly end-on last segment shrinks the head and shaft of a long visible line (D24).
+  The vertex shader cannot sum a run's projected segments; the true length needs a per-draw CPU projection or new
+  packed data, a change to the pack/pass split. Closes when the scour defects' scenarios pass, with tests.
+
+- **(P3) [agent] 3D snap: cull candidates by screen distance about each probe's ray, not a world sphere at the probe's
+  depth** (2026-12-05). Scour kernel3d_5 D2, ruled filed: `worldPerPx` sizes one world sphere at the farthest probe's
+  depth and promises it drops nothing in reach, but a target farther along the view projects within `reachPx` from
+  outside it, and no finite sphere covers that cone. The fix changes core's `SnapCollect.reachWorld` contract, which
+  the 2D snap sources share. Closes when the scour defects' scenarios pass, with tests.
+
+- **(P3) [agent] Transform Again replays a 3D move as a screen offset: record and replay its world displacement**
+  (2026-12-05). Scour kernel3d_1 D7, ruled filed: Transform Again's memory
+  (`core/src/interactions/actions/transform-again/memory.ts`) holds only a 2D `translate {dx, dy}` and replays through
+  the pose descriptor without a landing, so any 3D move that lands a world point, an axis move included, replays wrong.
+  The fix records a world displacement in core's memory and replays it in editing's `transformSelection`, spanning
+  core, editing and kernel3d. Closes when the scour defects' scenarios pass, with tests.
+
+- **(P3) [agent] Snap sessions cast through their dep's view, not the gesture's: carry the asking view on `SnapBegin`**
+  (2026-12-05). Scour kernel3d_1 D16, ruled filed: the inherited `snap` dep casts through the view it was built for,
+  since `SnapBegin` (`snapDep.ts`) does not say which view the gesture runs in, so `createAxisMove({ viewId })`
+  hit-tests in one view and lands through another; an ordinary 3D move in a second view has the same gap. Carry the
+  asking view on `SnapBegin` and have `createSnap3dDep` cast through it when no `viewId` is pinned, as
+  `createAreaSelect3dDep` does. Spans core and kernel3d. Closes when the scour defects' scenarios pass, with tests.
+
 - **(P3) [human] Should a `tools` patch tool at a preset's own id skip the insert-builds check?**
   `resolveToolRegistry` (`packages/core/src/canvas/SceneCanvas/toolRegistry.ts`) leaves out a caller's
   `tools={{ rect: myRectTool }}` when its `insert` binding names a kind nothing on the canvas builds, but mounts
@@ -88,6 +121,12 @@ Owner tags, after the priority (2026-10-26):
 ---
 
 ## Paths & booleans
+
+- **(P3) [agent] Carry path edit's anchor selection in undo history** (2026-12-05). Scour path-tools.part1_2 D16, ruled
+  filed: path edit's anchor selection lives outside undo history, so every anchor command that adds or removes anchors
+  (Add Extremes here) leaves the selected indices pointing at different anchors after Undo or Redo. Carry the anchor
+  selection in the edit's history entry, as `CommitSelection` does for node selection, across core's `applyEdit` and
+  path-tools' callers. Closes when the scour defects' scenarios pass, with tests.
 
 - **(P3) [agent] geom paths: a closed subpath cannot hold its last anchor on its first without renumbering the anchors
   after it** (2026-12-05). Scour geom.constraints D25, ruled filed: Real: `pathToAnchors` folds a closing curve that
@@ -386,6 +425,25 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 ---
 
 ## Selection, actions & UI panels
+
+- **(P3) [agent] Hosts given as a `RefObject` attach once: an element swapped or mounted later behind the same ref gets
+  no input** (2026-12-05). Scour labkit.loupe.lite D9, D15, ruled filed: routing's `useGestureDispatcher` attaches once
+  per ref object (its effect keys on the ref), and labkit's `HostActions` and `LiteLoupe` read `hostRef.current` the
+  same way, so a host mounted or swapped later behind the ref never takes input or hover. The fix spans routing and
+  every ref-taking host. Closes when the scour defects' scenarios pass, with tests.
+
+- **(P3) [agent] Layouts read children's places against the resized pitch: give strategies the container's bounds from
+  before a resize** (2026-12-05). Scour guides.layout_2 D15, D16, ruled filed: a strategy gets only the new bounds, so
+  `slots`' order and `tileGrid`'s `childPoses` read old poses at the new pitch, and shrinking a two-column grid swaps
+  its children (`docs/unruled.md`, audit round forty-nine, notes it as a consequence, not a ruling). Core's layout pass
+  (`layoutPass.ts`) hands strategies the pre-resize bounds on `LayoutContainer`, and `slots`, `sequence` and
+  `tileGrid` order children against them. Spans core and guides. Closes when the scour defects' scenarios pass, with tests.
+
+- **(P3) [agent] A full 1×1 grow grid finds no target when its only resident is dropped back with an outside child**
+  (2026-12-05). Found reading `c31eb8ef8c` ("hand a layout strategy every member of a drop in one call") during scour
+  triage, not run: `tileDropOf` counts only outside members as needing extra cells (the `short` line in
+  `packages/guides/src/layout/strategies/tileDrop.ts`), but the dragged resident needs a cell too, so none is left for
+  it. Count every dropped member that needs a cell. Closes with a test of that drop.
 
 - **(P3) [agent] Headless measures lay parts out left to right whatever the DOM's direction** (2026-12-05). Scour
   ui.components.Button D19, ruled filed: Real, but not Button's alone: every headless measure in `@weasel-js/ui-logic`
@@ -857,6 +915,13 @@ these entries are what is left of them.
 ---
 
 ## Release-gate & build hygiene
+
+- **(P3) [design] Split `@weasel-js/plot`'s authoring half (`PlotView`, editing integrations, structure setters) from
+  its compiler entry, so a player installs neither editing nor text-tools** (2026-12-05). Scour plot.part1_3 D13, ruled
+  filed: CLAUDE.md ("What gets its own package") puts a feature's runtime and authoring halves in separate packages or
+  subpaths, and plot's one entry exports `compilePlot` and `plotSpecs` beside `PlotView` and the editing integrations,
+  with `@weasel-js/editing` a dependency and `@weasel-js/text-tools` a peer. A subpath stops the import but not the
+  install, so the fix is a package split, which breaks the 2.0 entry. Closes when the scour defects' scenarios pass, with tests.
 
 - **(P3) [agent] The vitest module cache keeps an importer built against a re-pointed package link** (2026-11-26).
   In a worktree whose `node_modules/@msb235/blits` symlink was moved from one blits checkout's `src` to another's,
