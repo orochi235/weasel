@@ -1,8 +1,9 @@
 import { render } from '@testing-library/react';
 import type { PrefLeaf, PrefUnion } from '@weasel-js/prefs';
+import type { PropertyControlProps } from '../Properties/PropertyField';
 import { expect, it } from 'vitest';
 import type { LeafContext } from '../PrefsSource/types';
-import { entryContext, renderLeaf, type LeafParts } from './renderLeaf';
+import { entryContext, renderLeaf, renderNestedLeaf, type LeafParts } from './renderLeaf';
 
 const union: PrefUnion = {
   kind: 'union', name: 'Shape', description: '', tag: 'type', default: { type: 'box', side: 1 },
@@ -38,4 +39,17 @@ it("drafts an entry of a list or a map as its collection with that entry replace
   entryContext(over({ a: 1, b: 2 }), 'b', item, 2, () => {}).drafts!.setValue(5);
   expect(drafted).toEqual([[1, 5, 3], [1, 3, 3], { a: 1, b: 5 }]);
   expect(listEntry.drafts!.cancel).toBe(cancel);
+});
+
+it("keeps None, a null paint, on a paint entry of a list rather than reading it back as the default", () => {
+  const paint = { kind: 'paint', name: 'Swatch', description: '', default: { kind: 'solid', color: '#ff0000ff' } } as PrefLeaf;
+  const list = { kind: 'list', name: 'Swatches', description: '', default: [], item: paint } as PrefLeaf;
+  const ctx = { path: 'swatches', pref: list, value: [null], mixed: false, unset: false, each: [[null]], source: { valueAt: () => ({ value: undefined }) }, update: () => {}, setValue: () => {} } as unknown as LeafContext;
+  const set: unknown[] = [];
+  let field: PropertyControlProps | undefined;
+  const parts = { surface: 'panel', object: () => null, control: (f: PropertyControlProps) => { field = f; return null; } } as unknown as LeafParts;
+  render(<>{renderNestedLeaf(entryContext(ctx, 0, paint, null, (v) => set.push(v)), parts)}</>);
+  expect(field).toMatchObject({ value: null });
+  (field as { onChange: (v: unknown) => void }).onChange(null);
+  expect(set).toEqual([null]);
 });

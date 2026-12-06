@@ -86,7 +86,8 @@ function entryDraft(whole: unknown, key: string | number, setWhole: (next: unkno
 /** A leaf drawn inside another's value: by the surface's renderer for its path or its kind, else the built-in. */
 export function renderNestedLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.name): ReactNode {
   const custom = rendererOf(parts.renderers, ctx.path, ctx.pref.kind);
-  return custom ? custom(ctx) : renderLeaf(ctx, { ...parts, nested: true }, name);
+  // An entry keeps an explicit `null` paint as None: only an object's field over a selection drops it.
+  return custom ? custom(ctx) : renderLeaf(ctx, { ...parts, nested: false }, name);
 }
 
 /** A built-in leaf's control in `form`: its bar form in a bar's, else its row form. `name` is its accessible name. */
