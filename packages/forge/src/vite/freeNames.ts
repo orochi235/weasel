@@ -28,11 +28,17 @@ const plus = (names: Names, more: Iterable<string>): Names => {
   return out;
 };
 
-/** The names `let`, `const`, `class` and `function` declare directly in `statements`, which shadow for the block. */
+/**
+ * The names `let`, `const`, `class`, `function`, and TypeScript's runtime declarations (an enum, a namespace, an
+ * import alias) declare directly in `statements`, which shadow for the block.
+ */
 function lexicalNames(statements: readonly t.Node[]): string[] {
   return statements.flatMap((s) => {
     if (s.type === 'VariableDeclaration' && s.kind !== 'var') return s.declarations.flatMap((d) => patternNames(d.id));
     if ((s.type === 'FunctionDeclaration' || s.type === 'ClassDeclaration') && s.id) return [s.id.name];
+    if ('declare' in s && s.declare) return [];
+    if (s.type === 'TSEnumDeclaration' || (s.type === 'TSModuleDeclaration' && s.id.type === 'Identifier')) return [s.id.name];
+    if (s.type === 'TSImportEqualsDeclaration' && s.importKind !== 'type') return [s.id.name];
     return [];
   });
 }
