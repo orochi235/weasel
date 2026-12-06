@@ -306,7 +306,7 @@ describe('Alt+Enter on a handle', () => {
     key(handle('File'));
     expect(onChange.mock.calls[1]![0]).toEqual({ docks: { top: [['view'], ['shape', 'file']], bottom: [] }, floating: {} });
     expect(document.activeElement).toBe(handle('File'));
-    expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('File toolbar docked, row 2, position 2 of 2');
+    expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('File toolbar docked, top dock, row 2, position 2 of 2');
   });
 
   it('docks into the first dock of the bar’s own list, not the first declared', () => {
@@ -319,7 +319,7 @@ describe('Alt+Enter on a handle', () => {
     render(<Own />);
     key(handle('Shape'));
     expect(later.mock.calls[0]![0].docks).toEqual({ top: [['view']], bottom: [['file', 'shape']] });
-    expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('Shape toolbar docked, row 1, position 2 of 2');
+    expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('Shape toolbar docked, bottom dock, row 1, position 2 of 2');
   });
 
   it('is offered, and does anything, only on a bar that may float', () => {

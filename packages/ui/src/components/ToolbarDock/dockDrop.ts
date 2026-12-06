@@ -271,10 +271,18 @@ export function placeWords(layout: ToolbarLayout, docks: readonly DockSpec[], ba
   const at = locateBar(layout, bar.id);
   if (!at) return '';
   const name = state ? `${bar.label} toolbar ${state}` : `${bar.label} toolbar`;
-  const line = isVerticalEdge(docks.find((d) => d.id === at.dock)?.edge) ? 'column' : 'row';
+  const spec = docks.find((d) => d.id === at.dock);
+  const line = isVerticalEdge(spec?.edge) ? 'column' : 'row';
   const rows = dockRows(layout, at.dock)!;
   // `layout` holds only drawn bars, so a row left empty draws nothing and is not counted.
   const shown = rows.slice(0, at.row).filter((r) => r.length > 0).length;
-  const where = `${name}, ${line} ${shown + 1}, position ${at.index + 1} of ${rows[at.row]!.length}`;
+  const where = `${name}, ${spec ? dockName(docks, spec) : at.dock}, ${line} ${shown + 1}, position ${at.index + 1} of ${rows[at.row]!.length}`;
   return at.end ? `${where}, at the end` : where;
+}
+
+/** `dock`'s name as announced: its label, or its edge and, where it shares that edge, its place among those docks. */
+function dockName(docks: readonly DockSpec[], dock: DockSpec): string {
+  if (dock.label) return dock.label;
+  const peers = docks.filter((d) => d.edge === dock.edge);
+  return peers.length > 1 ? `${dock.edge} dock ${peers.indexOf(dock) + 1}` : `${dock.edge} dock`;
 }

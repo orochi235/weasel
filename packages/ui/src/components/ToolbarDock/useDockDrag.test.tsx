@@ -129,7 +129,7 @@ describe('moving a bar from its handle with Alt+arrows', () => {
     expect(onChange.mock.calls[0]![0].docks.top).toEqual([['view', 'file', 'shape']]);
     expect(document.activeElement).toBe(handle('File'));
     const say = document.querySelector('[data-dock-announce]');
-    expect(say).toHaveTextContent('File toolbar, row 1, position 2 of 3');
+    expect(say).toHaveTextContent('File toolbar, top dock, row 1, position 2 of 3');
     expect(say).toHaveAttribute('aria-live', 'polite');
     expect(say).toHaveAttribute('aria-atomic', 'true');
     // A role of status would collide with an app's own status bar.
@@ -153,7 +153,7 @@ describe('moving a bar from its handle with Alt+arrows', () => {
     expect(onChange).not.toHaveBeenCalled();
     key(handle('Shape'), 'ArrowRight');
     expect(onChange.mock.calls[0]![0].atEnd).toEqual(['shape']);
-    expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('Shape toolbar, row 1, position 3 of 3, at the end');
+    expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('Shape toolbar, top dock, row 1, position 3 of 3, at the end');
   });
 
   it('moves to the next and previous row, at the same index clamped', () => {
@@ -162,7 +162,7 @@ describe('moving a bar from its handle with Alt+arrows', () => {
     key(handle('View'), 'ArrowDown');
     expect(onChange.mock.calls[0]![0].docks.top).toEqual([['file'], ['shape', 'view']]);
     expect(document.activeElement).toBe(handle('View'));
-    expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('View toolbar, row 2, position 2 of 2');
+    expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('View toolbar, top dock, row 2, position 2 of 2');
     key(handle('View'), 'ArrowUp');
     expect(onChange.mock.calls[1]![0].docks.top).toEqual([['file', 'view'], ['shape']]);
   });
@@ -273,7 +273,7 @@ describe('a left dock', () => {
     const onChange = setup(start([], [['file', 'view', 'shape']]));
     key(handle('File'), 'ArrowDown');
     expect(onChange.mock.calls[0]![0].docks.left).toEqual([['view', 'file', 'shape']]);
-    expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('File toolbar, column 1, position 2 of 3');
+    expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('File toolbar, left dock, column 1, position 2 of 3');
     key(handle('File'), 'ArrowUp');
     expect(onChange.mock.calls[1]![0].docks.left).toEqual([['file', 'view', 'shape']]);
   });
@@ -348,13 +348,13 @@ describe('a bar drawn as nothing', () => {
     const onChange = setup(start(row), offered);
     act(() => void fireEvent.keyDown(handle('File'), { key: 'ArrowRight', altKey: true }));
     expect(onChange.mock.calls[0]![0].docks.top).toEqual([['ghost', 'view', 'nil', 'file', 'shape']]);
-    expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('File toolbar, row 1, position 2 of 3');
+    expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('File toolbar, top dock, row 1, position 2 of 3');
   });
 
   it('leaves a row it alone sits in out of the row a move announces', () => {
     setup(start([['ghost'], ['file', 'view']]), [bars[0]!, bars[1]!, ghost]);
     act(() => void fireEvent.keyDown(handle('File'), { key: 'ArrowRight', altKey: true }));
-    expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('File toolbar, row 1, position 2 of 2');
+    expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('File toolbar, top dock, row 1, position 2 of 2');
   });
 });
 

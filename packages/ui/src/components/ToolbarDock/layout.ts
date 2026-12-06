@@ -12,6 +12,11 @@ export interface DockSpec {
   edge: DockEdge;
   /** A class for the dock's own element, holding its rows: the host's hook for styling one dock. */
   className?: string;
+  /**
+   * The dock's name in what a keyboard move announces. Unset, it is named by its edge, "top dock", and by its place
+   * among the docks on that edge, "top dock 2", where it shares one.
+   */
+  label?: string;
 }
 
 /**
