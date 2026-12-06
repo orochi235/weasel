@@ -64,6 +64,14 @@ describe('in a right-to-left page', () => {
 });
 
 describe('a stack', () => {
+  it('overlaps neighboring rows by exactly their one shared border line', () => {
+    const rows = ['a', 'b', 'c'].map((id) => ({ id, 'aria-label': id, spans: [{ id: `${id}1`, label: id, ms: 10 }] }));
+    render(<SpanStrips window={{ from: 0, to: 10 }} rows={rows} />);
+    const [a, b, c] = ['a', 'b', 'c'].map((name) => strip(name).getBoundingClientRect());
+    expect(b!.top - a!.bottom).toBeCloseTo(-1, 2);
+    expect(c!.top - b!.bottom).toBeCloseTo(-1, 2);
+  });
+
   it('keeps room for its strips beside a lead too long for it', () => {
     const lead = 'a task name far too long to sit beside its strip in a dock this narrow';
     render(<div style={{ width: 240 }}><SpanStrips window={{ from: 0, to: 10 }} rows={[{ id: 'r', 'aria-label': 'r', lead, spans: [{ id: 'a', label: 'a', ms: 10 }] }]} /></div>);
