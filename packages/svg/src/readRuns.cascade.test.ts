@@ -80,3 +80,24 @@ describe('a <tspan> paint', () => {
     expect(runWith(node, 'B')?.stroke).toMatchObject({ paint: { kind: 'solid', color: '#0000ff' }, width: 1 });
   });
 });
+
+describe('a <tspan> opacity', () => {
+  it('paints the text\'s fill at its alpha, keeping its glyphs', () => {
+    const node = textOf('<text fill="red">A<tspan opacity="0">B</tspan>C</text>');
+    expect(node.text).toBe('ABC');
+    expect(runWith(node, 'B')?.fill).toEqual({ paint: { kind: 'solid', color: '#ff0000', opacity: 0 } });
+  });
+
+  it('fades the initial black fill and an inherited stroke', () => {
+    const node = textOf('<text stroke="blue" stroke-width="2">A<tspan opacity="0.5">B</tspan></text>');
+    const b = runWith(node, 'B');
+    expect(b?.fill).toEqual({ paint: { kind: 'solid', color: '#000000', opacity: 0.5 } });
+    expect(b?.stroke).toMatchObject({ width: 2, paint: { kind: 'solid', color: '#0000ff', opacity: 0.5 } });
+  });
+
+  it('multiplies with an outer tspan\'s, over the inner tspan\'s own fill', () => {
+    const node = textOf('<text><tspan opacity="0.5">A<tspan opacity="0.5" fill="red">B</tspan></tspan></text>');
+    expect(runWith(node, 'A')?.fill?.paint).toMatchObject({ opacity: 0.5 });
+    expect(runWith(node, 'B')?.fill).toEqual({ paint: { kind: 'solid', color: '#ff0000', opacity: 0.25 } });
+  });
+});

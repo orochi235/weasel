@@ -15,6 +15,7 @@ import { readProperty, shiftInEms, type PropertyName, type PropertyValue } from 
 import { getOwn } from '@weasel-js/registry';
 import { readStroke, isNonScalingStroke, setsOwnFill, setsOwnStroke, coreStroke, coreTextFill } from './readPaint';
 import { withOutlinedStroke } from './strokeOutlineSvg';
+import { fadeRun } from './fadePaint';
 import { isCharacterData, shownText, tspanStretches } from './nestedTspans';
 import { drawsRun, undisplayed } from './hiddenElement';
 import { tagOf } from './svgTag';
@@ -66,7 +67,7 @@ export function readRuns(
   } else {
     // Every run is read before any is placed: the text's `x` list is folded
     // into spacing by measuring together the runs it reaches.
-    const styled = new ChainStyle(gradients, leafStyle, onWarn);
+    const styled = new ChainStyle(el, gradients, leafStyle, onWarn);
     const pieces = Array.from(el.childNodes).flatMap((child): (Piece & { hidden: boolean })[] => {
       if (child.nodeType === 1 && undisplayed(child as Element)) return [];
       if (child.nodeType === 1 && tagOf((child as Element)) === 'tspan') {
@@ -136,6 +137,7 @@ class ChainStyle {
   private readonly styles = new Map<Element, StyleContext>();
 
   constructor(
+    private readonly text: Element,
     private readonly gradients: GradientTable,
     private readonly leafStyle: StyleContext,
     private readonly onWarn: (m: string) => void,
@@ -155,10 +157,12 @@ class ChainStyle {
     return style;
   }
 
-  /** `text`'s run under `chain`: each tspan's own overrides over the ones around it. */
+  /** `text`'s run under `chain`: each tspan's own overrides over the ones around it, painted at their opacity. */
   run(chain: readonly Element[], text: string): StyledRun {
     const out: StyledRun = { text };
+    let opacity = 1;
     chain.forEach((e, i) => {
+      opacity *= ownValue(e, 'opacity') ?? 1;
       let own = this.runs.get(e);
       if (own === undefined) {
         own = readTspanRun(e, this.gradients, this.style(chain.slice(0, i)), fontSizeOf(this.leafStyle), this.onWarn);
@@ -166,6 +170,18 @@ class ChainStyle {
       }
       overlay(out, own);
     });
+    return opacity < 1 ? fadeRun(this.painted(out, chain), opacity) : out;
+  }
+
+  /** `run` with the fill and stroke it inherits from the node spelled out. */
+  private painted(run: StyledRun, chain: readonly Element[]): StyledRun {
+    const style = this.style(chain);
+    const out = { ...run };
+    if (out.fill === undefined) out.fill = coreTextFill(style, this.gradients, this.onWarn);
+    if (out.stroke === undefined) {
+      const stroke = coreStroke(withOutlinedStroke(this.text, readStroke(style, this.gradients, this.onWarn, isNonScalingStroke(this.text))));
+      if (stroke) out.stroke = stroke;
+    }
     return out;
   }
 }
