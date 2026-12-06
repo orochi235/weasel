@@ -1,5 +1,5 @@
 import { poseFrameOf } from '@weasel-js/geom';
-import { holdInPlace } from './held';
+import { holdInPlace, inWrittenFrames } from './held';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, insetBox, outsetBox, quantizedPreview, framedBounds, type InkExtents } from '@weasel-js/core';
 import type { NodeId, Bounds, GestureReaders, BoundsConstraint, GestureContext, ResizeAnchor, RotatedPose } from '@weasel-js/core';
@@ -126,11 +126,13 @@ function storedPose(
   id: NodeId,
   world: unknown,
 ): unknown {
+  return place.poseFrame.local(id, sceneWorld(place, id, world));
+}
+
+/** A world result for `id` carried into the plane its layer is stored in. */
+function sceneWorld(place: Pick<ResizeSession, 'scene' | 'view' | 'geometryOf'>, id: NodeId, world: unknown): unknown {
   const layer = place.scene.get(id)?.layer;
-  return place.poseFrame.local(
-    id,
-    carryPose(place.geometryOf(id), world, layer === undefined ? null : planeOf(place.view, layer)),
-  );
+  return carryPose(place.geometryOf(id), world, layer === undefined ? null : planeOf(place.view, layer));
 }
 
 /** Every write id's stored pose with the box taken from where the press found
@@ -189,13 +191,15 @@ function rawPosesInBox(
   };
 
   if (place.sharedBox) {
+    const worlds = new Map<NodeId, unknown>();
     for (const id of place.writeIds) {
       const next = worldOf(id);
       if (next === undefined) continue;
+      worlds.set(id, sceneWorld(place, id, next));
       const stored = storedPose(place, id, next);
       if (stored !== null) previews.set(id, stored);
     }
-    return { previews, proposed };
+    return { previews: inWrittenFrames(previews, worlds, place.poseFrame), proposed };
   }
 
   const id = place.writeIds[0];

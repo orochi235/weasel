@@ -44,7 +44,9 @@ export function captureTargets(
   ids: readonly NodeId[],
   expandIds: (ids: string[]) => string[],
 ): { writeIds: NodeId[]; isGroupPath: boolean } | null {
-  const expanded = shapeSources(scene, expandIds(ids as unknown as string[]));
+  // Each source taken on its own: a resize holds a written frame's contents where they draw, so a
+  // selected node in a selected frame is not carried by it and is written as a member of the box.
+  const expanded = [...new Set(expandIds(ids as unknown as string[]).flatMap((id) => shapeSources(scene, [id])))];
   if (expanded.length === 0) return null;
   const isGroupPath =
     ids.length === 1 && (expanded.length !== 1 || expanded[0] !== (ids[0] as string));

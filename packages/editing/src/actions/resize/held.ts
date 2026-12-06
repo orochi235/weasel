@@ -53,3 +53,24 @@ export function holdInPlace(
   }
   return previews;
 }
+
+/** `previews` with each written node stored in another written node's frame
+ *  re-posed in that frame's previewed pose, so it lands at `worlds`' pose
+ *  rather than moving with its frame too. Outer frames are posed first. */
+export function inWrittenFrames(
+  previews: Map<NodeId, unknown>,
+  worlds: ReadonlyMap<NodeId, unknown>,
+  poseFrame: PoseFrame<unknown>,
+): Map<NodeId, unknown> {
+  const depth = (id: NodeId): number => {
+    let d = 0;
+    for (let f = poseFrame.frame(id); f !== null && d < 1000; f = poseFrame.frame(f)) d++;
+    return d;
+  };
+  const nested = new Map<NodeId, HeldNode>();
+  for (const id of [...worlds.keys()].sort((a, b) => depth(a) - depth(b))) {
+    const frame = poseFrame.frame(id);
+    if (frame !== null && previews.has(frame)) nested.set(id, { frame, world: worlds.get(id), from: previews.get(id) });
+  }
+  return nested.size > 0 ? holdInPlace(previews, nested, poseFrame) : previews;
+}

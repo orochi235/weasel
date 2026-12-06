@@ -92,4 +92,13 @@ describe('resizing a frame', () => {
     expect(worldAt(scene, KID)).toEqual({ x: 150, y: 150 });
     expect(worldAt(scene, INNER)).toEqual({ x: 200, y: 120 });
   });
+
+  it('scales a selected child with the frame selected beside it, as a member of the box', () => {
+    const scene = makeScene();
+    const ops = resizeSelectionOps(scene, [BOX, KID], { x: 'max', y: 'max' }, { x: -0.5, y: 0, width: 1.5, height: 1 }, {}, 'Scale');
+    scene.applyBatch(ops, 'Scale', defaultCommitAdapter(scene));
+    expect(scene.get(BOX)!.pose).toMatchObject({ x: 0, y: 100, width: 300, height: 100 });
+    expect(scenePoseFrame(scene).world(KID)).toMatchObject({ x: 75, y: 150, width: 30, height: 20 });
+    expect(worldAt(scene, INNER)).toEqual({ x: 200, y: 120 });
+  });
 });
