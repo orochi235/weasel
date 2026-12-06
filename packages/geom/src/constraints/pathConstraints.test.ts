@@ -5,7 +5,9 @@ import { editAnchorSetTracked } from '../paths/anchorOrigins';
 import { pathToAnchors } from '../paths/anchors';
 import { reverseSubpaths } from '../paths/pathStructure';
 import type { PolygonPath } from '../path';
-import { pathAnchorPoints, remapConstraints, anchorsBefore, segmentBetween, solvePathConstraints } from './pathConstraints';
+import {
+  pathAnchorPoints, remapConstraints, anchorsBefore, segmentBetween, solvePathConstraints, withAnchorPoints,
+} from './pathConstraints';
 import { constrainPathEdit } from './pathsEdit';
 import type { PathConstraint } from './types';
 
@@ -234,5 +236,21 @@ describe('remapConstraints', () => {
       { kind: 'parallel', segments: [[1, 2], [4, 3]] },
       { kind: 'parallel', segments: [[2, 3], [1, 4]] },
     ]);
+  });
+});
+
+describe('withAnchorPoints', () => {
+  it('removes handles the new points leave out, and adds ones they bring', () => {
+    const curved = new PathBuilder().moveTo(0, 0).curveTo(20, -20, 80, 30, 100, 10).build() as PolygonPath;
+    const from = pathAnchorPoints(curved);
+    const straight = withAnchorPoints(curved, from, from.map(({ x, y }) => ({ x, y })));
+    expect(pathAnchorPoints(straight)).toEqual([{ x: 0, y: 0 }, { x: 100, y: 10 }]);
+
+    const line = new PathBuilder().moveTo(0, 0).lineTo(100, 10).build() as PolygonPath;
+    const bent = withAnchorPoints(line, pathAnchorPoints(line), [
+      { x: 0, y: 0, outHandle: { x: 20, y: -20 } },
+      { x: 100, y: 10, inHandle: { x: 80, y: 30 } },
+    ]);
+    expect(pathAnchorPoints(bent)).toEqual(pathAnchorPoints(curved));
   });
 });

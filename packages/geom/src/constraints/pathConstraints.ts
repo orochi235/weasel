@@ -51,7 +51,8 @@ export function solvePathConstraints(
 
 /**
  * `path` with its anchors and handles where `to` puts them, given `from`,
- * where they are now; `path` itself when nothing moved.
+ * where they are now: a moved anchor takes exactly the handles its point in
+ * `to` has, so one left out is removed. `path` itself when nothing moved.
  */
 export function withAnchorPoints(
   path: PolygonPath,
@@ -66,8 +67,10 @@ export function withAnchorPoints(
       const p = to[i];
       a.x = p.x;
       a.y = p.y;
-      if (a.inHandle && p.inHandle) a.inHandle = { ...p.inHandle };
-      if (a.outHandle && p.outHandle) a.outHandle = { ...p.outHandle };
+      if (p.inHandle) a.inHandle = { ...p.inHandle };
+      else delete a.inHandle;
+      if (p.outHandle) a.outHandle = { ...p.outHandle };
+      else delete a.outHandle;
     }
   });
   return next ?? path;
