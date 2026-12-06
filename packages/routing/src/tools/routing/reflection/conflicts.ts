@@ -122,8 +122,14 @@ function eligibleRule(action: Action): Rule | undefined {
  */
 export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
   const overrides = scopes.overrides;
-  const asBound = (e: Contribution<unknown>): Contribution<unknown> =>
-    (overrides?.size && e.bindings ? { ...e, bindings: overriddenBindings(e.bindings, e.id, overrides) } : e);
+  // An entry in both registry and ambient stays one object, so the passes below can tell it is one entry.
+  const bound = new Map<Contribution<unknown>, Contribution<unknown>>();
+  const asBound = (e: Contribution<unknown>): Contribution<unknown> => {
+    if (!overrides?.size || !e.bindings) return e;
+    let out = bound.get(e);
+    if (!out) bound.set(e, out = { ...e, bindings: overriddenBindings(e.bindings, e.id, overrides) });
+    return out;
+  };
   const registry = (Array.isArray(scopes.registry)
     ? (scopes.registry as readonly Contribution<unknown>[])
     : Object.values(scopes.registry as Readonly<Record<string, Contribution<unknown>>>)).map(asBound);
@@ -195,7 +201,8 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
   const ruleOf = (e: Contribution<unknown>): Rule => rules.get(e) ?? ALWAYS;
   const shadows: Conflict[] = [];
   for (const action of [...hotkeyActions, ...gatedHotkey]) {
-    for (const lower of [...registry, ...ambient, ...gatedActions]) {
+    // An entry in registry and ambient both takes one tier per input, so it is shadowed once.
+    for (const lower of new Set([...registry, ...ambient, ...gatedActions])) {
       if (tied(action.id, lower.id) || !rulesCanHoldTogether(ruleOf(action), ruleOf(lower), modes)) continue;
       const shadow = shadowOf(action, lower);
       if (shadow) shadows.push(shadow);

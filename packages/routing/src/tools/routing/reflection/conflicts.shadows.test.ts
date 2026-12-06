@@ -44,3 +44,18 @@ describe('findScopedConflicts — a hotkey action over a lower tier', () => {
     expect(c).toEqual([]);
   });
 });
+
+describe('findScopedConflicts — an entry in both registry and ambient', () => {
+  it('reports a hotkey action shadowing it once', () => {
+    const enter = { kind: 'key', key: 'Enter' };
+    const both = tool('t', enter, { focus: true, always: true });
+    expect(shadowsOf(findScopedConflicts({ registry: [both], ambient: [both], actions: [hotkey('h', enter)] }))).toEqual(['h,t']);
+  });
+
+  it('reports it once with binding overrides in force too', () => {
+    const enter = { kind: 'key', key: 'Enter' };
+    const both = { ...tool('t', enter, { focus: true, always: true }), bindings: [{ spec: enter, actionId: 't.run' }, { spec: { kind: 'key', key: 'q' }, actionId: 't.other' }] } as never;
+    const overrides = new Map([['nothing', null]]) as never;
+    expect(shadowsOf(findScopedConflicts({ registry: [both], ambient: [both], actions: [hotkey('h', enter)], overrides }))).toEqual(['h,t']);
+  });
+});
