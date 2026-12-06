@@ -1,6 +1,6 @@
 import { createRecordCache, type OwnedRecordCache, type StorageAdapter, type SyncStorageAdapter } from '@weasel-js/storage';
 import { useCallback, useSyncExternalStore } from 'react';
-import type { PrefGroup } from '@weasel-js/prefs-schema';
+import { prefLeaves, type PrefGroup } from '@weasel-js/prefs-schema';
 import { openPrefsCacheSync, type PrefsOptions } from './open';
 import { createPrefsStore, type PrefsStore } from './store';
 
@@ -76,6 +76,7 @@ function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions):
   const at = sharedAt(storage, prefix);
   const entry = heldOf(at, schema);
   if (!entry.store) {
+    prefLeaves(schema);
     at.open ??= openPrefsCacheSync(options);
     entry.store = createPrefsStore(
       schema,

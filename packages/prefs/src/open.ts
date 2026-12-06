@@ -7,7 +7,7 @@ import {
 } from '@weasel-js/storage';
 import type { PrefBlend } from './blend';
 import { type PrefsMigration, runPrefsMigrations, watchPrefsVersion } from './migrate';
-import type { PrefValidator, PrefGroup } from '@weasel-js/prefs-schema';
+import { prefLeaves, type PrefValidator, type PrefGroup } from '@weasel-js/prefs-schema';
 import { createPrefsStore, type PrefsStore } from './store';
 
 /** Options for `openPrefs` and `openPrefsSync`. */
@@ -32,6 +32,8 @@ export async function openPrefs<S extends PrefGroup>(
   schema: S,
   options: PrefsOptions,
 ): Promise<PrefsStore<S>> {
+  // A schema it refuses throws before storage is opened or migrated.
+  prefLeaves(schema);
   const cache = await openRecords({ storage: options.storage, prefix: options.prefix });
   const stop = watch(cache, options);
   if (runPrefsMigrations(cache, options.migrations ?? [])) await cache.flush();
@@ -44,6 +46,7 @@ export function openPrefsSync<S extends PrefGroup>(
   schema: S,
   options: PrefsOptions & { storage: SyncStorageAdapter },
 ): PrefsStore<S> {
+  prefLeaves(schema);
   const { cache, stop } = openPrefsCacheSync(options);
   return createPrefsStore(schema, cache, options.validators, stop, options.migrations?.length ?? 0, options.blends);
 }
