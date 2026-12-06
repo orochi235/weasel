@@ -120,7 +120,7 @@ export function addSvgDrafts<TData, TLayer extends string>(
 }
 
 /** The ids of `specs` whose drafts the document wrote locked, which are locked once every spec is in. */
-export function lockedSpecIds(drafts: readonly SvgSceneDraft<unknown>[], specs: readonly { id: NodeId }[]): NodeId[] {
-  const made = new Set<string>(specs.map((s) => s.id));
+export function lockedSpecIds(drafts: readonly SvgSceneDraft<unknown>[], specs: readonly { id?: NodeId }[]): NodeId[] {
+  const made = new Set<string | undefined>(specs.map((s) => s.id));
   return drafts.filter((d) => d.locked && made.has(d.id)).map((d) => d.id as NodeId);
 }
