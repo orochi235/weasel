@@ -1,11 +1,14 @@
 /** How a trial's config drafts and settling writes group into undo steps. */
 import { act, renderHook } from '@testing-library/react';
+import type { Op } from '@weasel-js/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { f } from '../config/builder';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { unruledConfigSchema } from '../instrument/serializers';
 import { createLabStore } from '../state/store';
+import { announceTrialRestart } from '../state/trialRestarts';
 import type { TrialConfigChangeHandler } from './trialConfigChange';
+import type { TrialHistorySource } from './trialHistory';
 import { addTrial } from './trialOps';
 import { type TrialWritesOptions, useTrialWrites } from './useTrialWrites';
 
@@ -85,5 +88,29 @@ describe('a gesture back where it started', () => {
     act(() => void t.history()?.undo());
     act(() => void t.history()?.undo());
     expect(t.config()).toBe(0);
+  });
+});
+
+describe("a trial's restart", () => {
+  it('ends the gesture in progress, so the next draft records a step of its own', () => {
+    const recorded: Op[] = [];
+    const own: TrialHistorySource = {
+      canUndo: () => recorded.length > 0,
+      canRedo: () => false,
+      undo: () => recorded.pop(),
+      redo: () => undefined,
+      subscribe: () => () => {},
+      record: (op) => void recorded.push(op),
+      clear: () => {
+        recorded.length = 0;
+      },
+    };
+    const { draft, store, trialId } = open({ mounted: { current: () => own, history: own } });
+    draft(1);
+    expect(recorded).toHaveLength(1);
+    act(() => announceTrialRestart(store, trialId));
+    expect(recorded).toHaveLength(0);
+    draft(2);
+    expect(recorded).toHaveLength(1);
   });
 });

@@ -75,14 +75,14 @@ export function useTrialWrites({
   const ownHistory = mounted?.current ?? NO_HISTORY;
   const marksNow = useLatest(marks ?? null);
   const lastWrite = useRef<WriteGesture | null>(null);
-  // Undoing an entry ends the gesture that recorded it, on whichever history holds it.
+  // Undoing an entry ends the gesture that recorded it, on whichever history holds it, as a restart ends any.
   const { snapshot, stored } = useTrialSnapshot({
     store,
     trialId,
     instrument,
     ownHistory,
     mounted: mounted?.history ?? null,
-    onUndone: () => {
+    onEnd: () => {
       lastWrite.current = null;
     },
   });
