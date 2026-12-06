@@ -130,10 +130,12 @@ export function CurveEditor(props: CurveEditorProps) {
     else if (offer) onCancel?.();
   }, [onChange, onCancel, valueRef]);
 
+  // A press that previewed only which anchor is active sent `onInput` nothing, so has nothing to cancel.
   const handleLayerCancel = useCallback(() => {
+    const offer = offered.current;
     offered.current = null;
     setHeld(null);
-    onCancel?.();
+    if (offer) onCancel?.();
   }, [onCancel]);
 
   return (

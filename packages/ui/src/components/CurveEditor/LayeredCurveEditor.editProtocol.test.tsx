@@ -301,3 +301,30 @@ describe('a one-shot edit that changes nothing', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('a press released without a change', () => {
+  it('closes the preview the press opened with a cancel', () => {
+    // Grabbing the anchor at t 500, value 10 previews it as active.
+    const state = functionLayerState([{ x: 0, y: 0 }, { x: 500, y: 10 }, { x: 1000, y: 5 }]);
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(editor(<FunctionLayer state={state} onInput={onInput} onChange={onChange} onCancel={onCancel} />));
+    down(100, 0);
+    up(100, 0);
+    expect(onInput).toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a CurveEditor caller nothing, having previewed nothing', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const value = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }, { x: 1, y: 1 }];
+    render(<CurveEditor value={value} onInput={onInput} onChange={onChange} onCancel={onCancel} width={200} height={100} />);
+    down(100, 50);
+    up(100, 50);
+    expect([onInput, onChange, onCancel].map((f) => f.mock.calls.length)).toEqual([0, 0, 0]);
+  });
+});
