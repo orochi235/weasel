@@ -97,3 +97,17 @@ describe('a record cache over localStorage reading back a contested record', () 
     await cache.close();
   });
 });
+
+describe('localStorageAdapter deleting a record JSON could not keep', () => {
+  it('warns about the key again when a later value loses data', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await localStorageAdapter.set('gone', { at: new Date(0) });
+    await localStorageAdapter.delete('gone');
+    await localStorageAdapter.set('gone', { at: new Date(1) });
+    expect(warn).toHaveBeenCalledTimes(2);
+    writeLocal('area', new Date(0), sessionStorage);
+    writeLocal('area', undefined, sessionStorage);
+    writeLocal('area', new Date(1), sessionStorage);
+    expect(warn).toHaveBeenCalledTimes(4);
+  });
+});

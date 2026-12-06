@@ -42,12 +42,12 @@ function webStorage(area: () => Storage, name: string, crossTab: boolean): WebSt
     return raw === null ? undefined : parse(raw);
   };
   const writeNow = (key: string, value: unknown): void => {
+    warnLoss(key, value);
     if (value === undefined) {
       area().removeItem(key);
       note(key, false);
       return;
     }
-    warnLoss(key, value);
     area().setItem(key, toJson(value));
     note(key, true);
   };
@@ -132,10 +132,10 @@ export function writeLocal(key: string, value: unknown, area?: StorageArea): boo
   try {
     // localStorage itself, passed as `area`, goes through the adapter so a live subscription learns the key.
     if (!area || (typeof localStorage !== 'undefined' && area === localStorage)) local.writeNow(key, value);
-    else if (value === undefined) area.removeItem(key);
     else {
       warnAreaLoss(key, value);
-      area.setItem(key, toJson(value));
+      if (value === undefined) area.removeItem(key);
+      else area.setItem(key, toJson(value));
     }
     return true;
   } catch {

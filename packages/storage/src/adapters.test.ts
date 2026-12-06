@@ -175,6 +175,16 @@ describe('urlHashAdapter', () => {
     warn.mockRestore();
   });
 
+  it('warns about a deleted key again when a later value loses data', async () => {
+    window.history.replaceState(null, '', '#');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await urlHashAdapter.set('lk:w:gone', { at: new Date(0) });
+    await urlHashAdapter.delete('lk:w:gone');
+    await urlHashAdapter.set('lk:w:gone', { at: new Date(1) });
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
+
   it('leaves no fragment once its last record is deleted', async () => {
     window.history.replaceState(null, '', '#');
     await urlHashAdapter.set('k', 1);

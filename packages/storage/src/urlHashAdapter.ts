@@ -77,6 +77,7 @@ export const urlHashAdapter: StorageAdapter = {
     writeHashMap(map);
   },
   delete: async (key) => {
+    warnLoss(key, undefined);
     const map = writableHashMap();
     // Nothing to remove: a fragment someone else wrote, an anchor say, stays as it is.
     if (!map.delete(key)) return;
