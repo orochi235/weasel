@@ -179,6 +179,9 @@ export const CTRL_EDITS: Readonly<Record<string, string>> = {
   a: 'Home', e: 'End', p: 'Home', n: 'End', b: 'ArrowLeft', f: 'ArrowRight', h: 'Backspace', d: 'Delete',
 };
 
+/** The keys besides letters that Apple's Ctrl leaves working in a one-line field. */
+const CTRL_PLAIN = new Set(['ArrowLeft', 'ArrowRight', 'Backspace', 'Delete', 'Home', 'End']);
+
 /** `edit` after Apple's Ctrl with `letter`: Ctrl+K cuts the selection or the rest of the line into `kill`, Ctrl+Y
  *  enters `kill` in place of the selection, and Ctrl+T swaps the clusters either side of the caret. Any letter it
  *  does not take is held. */
@@ -212,10 +215,13 @@ function transpose(edit: HudTextEdit): HudTextEdit {
  *  write. A character replaces the selection, Backspace and Delete take it or the character (or the word, or the
  *  rest of the line) either side of the caret, and the arrows, Home and End move the caret. A character here is a
  *  grapheme cluster: a letter with its marks, or a whole emoji sequence. Any other key is held and ignored. */
-export function editKey(edit: HudTextEdit, key: string, mods: EditMods = {}): { edit: HudTextEdit | null; commit?: string } {
-  const ends = editEnd({ key, shift: mods.shift === true });
+export function editKey(edit: HudTextEdit, key: string, held: EditMods = {}): { edit: HudTextEdit | null; commit?: string } {
+  const ends = editEnd({ key, shift: held.shift === true });
   if (ends) return ends === 'commit' ? { edit: null, commit: edit.draft } : { edit: null };
-  if (mods.ctrl) return { edit: ctrlEdit(edit, key.toLowerCase(), mods.shift === true) };
+  if (held.ctrl && /^[a-z]$/i.test(key)) return { edit: ctrlEdit(edit, key.toLowerCase(), held.shift === true) };
+  if (held.ctrl && !CTRL_PLAIN.has(key)) return { edit };
+  // Cocoa reads Ctrl+Left and Ctrl+Right as the line's ends, and Ctrl with Backspace, Delete, Home or End as the key.
+  const mods = held.ctrl ? { shift: held.shift === true, line: key === 'ArrowLeft' || key === 'ArrowRight' } : held;
   const to = moveFor(edit, key, mods);
   if (to !== undefined) return { edit: moveTo(edit, to, mods.shift === true) };
   const [from, end] = selectionOf(edit);

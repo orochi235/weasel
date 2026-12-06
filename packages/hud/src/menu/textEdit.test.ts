@@ -138,6 +138,11 @@ describe('editKey', () => {
     expect(run('abc', [['a', { ...ctrl, shift: true }]])).toMatchObject({ caret: 0, anchor: 3 });
     // One it does not take is held, not typed.
     expect(shown(run('abc', [['x', ctrl]]))).toBe('abc|');
+    expect(shown(run('abc', [['1', ctrl]]))).toBe('abc|');
+    // Keys that are not letters keep working: Backspace and Delete by the cluster, the arrows to the line's ends.
+    expect(shown(run('abc', [['Backspace', ctrl]]))).toBe('ab|');
+    expect(shown(run('abc', [['ArrowLeft', ctrl]]))).toBe('|abc');
+    expect(shown(run('abc', ['Home', ['ArrowRight', ctrl]]))).toBe('abc|');
   });
 
   it("keeps what a Mac's Ctrl+K cuts, and enters it again at the caret on Ctrl+Y", () => {
