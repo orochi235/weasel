@@ -11,7 +11,7 @@
  * other rides with its anchor, as an offset nothing changes.
  */
 
-import { CONSTRAINT_TOLERANCE, collapsedBy, unsatisfiedConstraints } from './check';
+import { CONSTRAINT_TOLERANCE, collapsedBy, residualSize, unsatisfiedConstraints } from './check';
 import { constraintApplies, pack, unpack, type ConstraintPoint, type HandleRef } from './points';
 import {
   frameAt, handleAt, nearestParam, residualRows, spaceSize, writeResiduals, type ResidualSpace,
@@ -121,7 +121,9 @@ function stepOf(sys: System, x: Float64Array, r: Float64Array, lambda: number): 
 }
 
 const sumSq = (r: Float64Array) => r.reduce((s, v) => s + v * v, 0);
-const maxAbs = (r: Float64Array) => r.reduce((s, v) => Math.max(s, Math.abs(v)), 0);
+/** The largest miss among `sys`'s constraints, each measured by {@link residualSize}. */
+const worstOf = (sys: System, r: Float64Array) =>
+  sys.rows.reduce((s, row) => Math.max(s, residualSize(r, row.at, residualRows(row.c))), 0);
 
 /** The coordinates `c` reads, its parameter at `param`. */
 function coordinatesOf(c: PathConstraint, count: number, param: number): number[] {
@@ -249,7 +251,7 @@ function solveWith(
     const y = new Float64Array(sys.size);
     y.set(x.subarray(0, start.length));
     const done = settle(sys, y, points, opts);
-    for (const row of sys.rows) worst.set(row.index, maxAbs(done.residuals.subarray(row.at, row.at + residualRows(row.c))));
+    for (const row of sys.rows) worst.set(row.index, residualSize(done.residuals, row.at, residualRows(row.c)));
     return { sys, y, iterations: done.iterations };
   };
   const whole = run(activeIndices, start);
@@ -320,7 +322,7 @@ function settle(
   let r = residualsOf(sys, y);
   let lambda = 1e-6;
   let iterations = 0;
-  while (!(maxAbs(r) <= tolerance) && iterations < maxIterations && lambda < 1e12) {
+  while (!(worstOf(sys, r) <= tolerance) && iterations < maxIterations && lambda < 1e12) {
     iterations++;
     loadJacobian(sys, y);
     const before = sumSq(r);

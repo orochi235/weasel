@@ -120,3 +120,14 @@ describe('a point array with a missing slot', () => {
     expect(solveConstraints(sparse(), [coincident]).unsatisfied).toEqual([0]);
   });
 });
+
+describe('a two-row residual', () => {
+  it('is judged by its length, as a fixed anchor is', () => {
+    const points = [P(0, 0), P(0.0009, 0.0009)];
+    expect(unsatisfiedConstraints(points, [{ kind: 'coincident', anchors: [0, 1] }])).toEqual([0]);
+    expect(unsatisfiedConstraints(points, [{ kind: 'fixed', anchor: 1 }], { reference: [undefined, P(0, 0)] })).toEqual([0]);
+    expect(unsatisfiedConstraints([P(-0.0009, 0.0009), P(-10, -10), P(10, 10)], [
+      { kind: 'onPath', anchor: 0, segment: [1, 2] },
+    ])).toEqual([0]);
+  });
+});

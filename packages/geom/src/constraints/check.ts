@@ -10,6 +10,11 @@ import type { AnchorPair, PathConstraint } from './types';
 /** The residual, in the path's units, under which a constraint counts as holding. */
 export const CONSTRAINT_TOLERANCE = 1e-3;
 
+/** The length of the residual `r` holds in `rows` rows from `at`: one constraint's miss as a distance, however many rows it takes. */
+export function residualSize(r: ArrayLike<number>, at: number, rows: number): number {
+  return rows === 1 ? Math.abs(r[at]) : Math.hypot(r[at], r[at + 1]);
+}
+
 /** The anchor pairs `c` measures as segments. */
 function segmentsOf(c: PathConstraint): AnchorPair[] {
   switch (c.kind) {
@@ -143,12 +148,8 @@ export function unsatisfiedConstraints(
     if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length);
     slack.fill(0);
     writeResiduals(c, x, spaceOf(i), r, 0, rounding, param);
-    for (let k = 0; k < residualRows(c); k++) {
-      if (!(Math.abs(r[k]) <= tolerance + slack[k])) {
-        out.push(i);
-        return;
-      }
-    }
+    const rows = residualRows(c);
+    if (!(residualSize(r, 0, rows) <= tolerance + residualSize(slack, 0, rows))) out.push(i);
   });
   return out;
 }
