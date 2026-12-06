@@ -83,7 +83,7 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
         onKeyDown={onRowClick ? (e) => {
           if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
           e.preventDefault();
-          onRowClick(row);
+          if (!e.repeat) onRowClick(row);
         } : undefined}
       >
         {drag && (

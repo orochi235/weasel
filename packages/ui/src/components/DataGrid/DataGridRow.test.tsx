@@ -28,6 +28,16 @@ describe('DataGridRow activation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apply a' }));
     expect(onRowClick).not.toHaveBeenCalled();
   });
+
+  it('activates a row once for a held key, not on each repeat', () => {
+    const onRowClick = vi.fn();
+    render(<DataGrid<Row> rows={ROWS} columns={[{ id: 'name', header: 'Name' }]} onRowClick={onRowClick} />);
+    const row = screen.getByText('Alpha').closest('tr')!;
+    fireEvent.keyDown(row, { key: ' ' });
+    fireEvent.keyDown(row, { key: ' ', repeat: true });
+    fireEvent.keyDown(row, { key: 'Enter', repeat: true });
+    expect(onRowClick).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('DataGridRow detail', () => {
