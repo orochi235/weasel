@@ -58,8 +58,9 @@ export function useEventLog(root: RefObject<HTMLElement | null>, groups: readonl
   const [log, setLog] = useState<LoggedEvent[]>([]);
   const next = useRef(1);
   const start = useRef(0);
-  // The newest line, read as the event arrives: a move folds into it, and is claimed on it, before the log renders.
-  const newest = useRef<LoggedEvent | null>(null);
+  // The newest line and the element and pointer it came from, read as the event arrives: a move from the same two
+  // folds into it, and is claimed on it, before the log renders.
+  const newest = useRef<{ line: LoggedEvent; from: EventTarget | null; pointer: number | undefined } | null>(null);
   const key = groups.join(',');
 
   useListenOn(root, (el) => {
@@ -70,12 +71,13 @@ export function useEventLog(root: RefObject<HTMLElement | null>, groups: readonl
       const at = Math.round(e.timeStamp - start.current);
       const target = describe(e.target);
       const top = newest.current;
-      const folds = top !== null && e.type === 'pointermove' && top.type === 'pointermove' && top.target === target;
-      const id = folds ? top.id : next.current++;
+      const pointer = e instanceof PointerEvent ? e.pointerId : undefined;
+      const folds = top !== null && e.type === 'pointermove' && top.line.type === 'pointermove' && top.from === e.target && top.pointer === pointer;
+      const id = folds ? top.line.id : next.current++;
       if (folds) setLog((prev) => (prev[0]?.id === id ? [{ ...prev[0], count: prev[0].count + 1, at }, ...prev.slice(1)] : prev));
       else {
         const line: LoggedEvent = { id, at, type: e.type, target, detail: detailOf(e), claimed: false, count: 1 };
-        newest.current = line;
+        newest.current = { line, from: e.target, pointer };
         setLog((prev) => [line, ...prev].slice(0, LOG_LIMIT));
       }
       // Read once every handler has run: this one sees the event on its way down, before anything has claimed it.

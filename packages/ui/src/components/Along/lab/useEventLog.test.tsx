@@ -58,3 +58,22 @@ test('a claim check still waiting when the log is torn down is dropped with it',
   hook.unmount();
   expect(vi.getTimerCount()).toBe(0);
 });
+
+test('moves from another element or another pointer start a line of their own, though they read the same', () => {
+  vi.useFakeTimers();
+  const root = document.createElement('div');
+  const a = document.createElement('span');
+  const b = document.createElement('span');
+  root.append(a, b);
+  document.body.append(root);
+  const hook = renderHook(() => useEventLog({ current: root }, ['moves']));
+  const move = (on: HTMLElement, pointerId: number) => act(() => {
+    on.dispatchEvent(new PointerEvent('pointermove', { pointerId, bubbles: true }));
+    vi.runAllTimers();
+  });
+  move(a, 1);
+  move(b, 1);
+  move(b, 2);
+  move(b, 2);
+  expect(hook.result.current.log.map((l) => l.count)).toEqual([2, 1, 1]);
+});
