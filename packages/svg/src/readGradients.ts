@@ -19,8 +19,8 @@ export type GradientTable = Map<string, Paint>;
 /** `interpolate` off a gradient element, or `undefined` — for the field's
  *  absence and for a space this package does not model alike. */
 function readInterpolate(el: Element, elements: ElementTable): 'oklab' | 'oklch' | undefined {
-  const raw = inheritedAttr(el, elements, `${WEASEL_NS_PREFIX}:interpolate`)
-    ?? el.getAttributeNS(WEASEL_NS, 'interpolate');
+  const raw = inheritedValue(el, elements, (e) => e.getAttributeNS(WEASEL_NS, 'interpolate')
+    ?? e.getAttribute(`${WEASEL_NS_PREFIX}:interpolate`));
   if (raw === 'oklab' || raw === 'oklch') return raw;
   return undefined;
 }
@@ -85,16 +85,22 @@ function hrefTarget(el: Element, elements: ElementTable): Element | null {
   return elements.get(raw.slice(1)) ?? null;
 }
 
-/** An attribute's value on `el` or, when absent, on the gradient it inherits
- *  from. `seen` breaks a reference cycle. */
-function inheritedAttr(
-  el: Element, elements: ElementTable, name: string, seen: Set<Element> = new Set(),
+/** What `read` finds on `el` or, when it finds nothing, on the gradient `el`
+ *  inherits from. `seen` breaks a reference cycle. */
+function inheritedValue(
+  el: Element, elements: ElementTable, read: (e: Element) => string | null, seen: Set<Element> = new Set(),
 ): string | null {
-  if (el.hasAttribute(name)) return el.getAttribute(name);
+  const own = read(el);
+  if (own != null) return own;
   seen.add(el);
   const ref = hrefTarget(el, elements);
   if (!ref || seen.has(ref)) return null;
-  return inheritedAttr(ref, elements, name, seen);
+  return inheritedValue(ref, elements, read, seen);
+}
+
+/** An attribute's value on `el` or, when absent, on the gradient it inherits from. */
+function inheritedAttr(el: Element, elements: ElementTable, name: string): string | null {
+  return inheritedValue(el, elements, (e) => e.getAttribute(name));
 }
 
 /** `el`'s own stops or, when it declares none, the stops it inherits. */
