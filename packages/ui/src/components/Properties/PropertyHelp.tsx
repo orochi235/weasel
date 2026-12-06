@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useHover } from 'react-aria';
 import { useKitSetting } from '@weasel-js/react';
@@ -48,16 +48,18 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
   const { hoverProps } = useHover({ onHoverChange: help.setOpen });
   const bare = inRow && drawn(children) && !icon;
   const { open, setOpen } = help;
+  const host = useTextHost(cue, inRow, bare);
   useEffect(() => {
-    if (!bare || !open) return;
+    const doc = cue.current?.ownerDocument;
+    if (!bare || !open || !doc) return;
     // React Aria dismisses on Escape only for a trigger it holds a ref to, and the label is not one.
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
       setOpen(false);
     };
-    document.addEventListener('keydown', onKeyDown, true);
-    return () => document.removeEventListener('keydown', onKeyDown, true);
+    doc.addEventListener('keydown', onKeyDown, true);
+    return () => doc.removeEventListener('keydown', onKeyDown, true);
   }, [bare, open, setOpen]);
   const tip = (
     <Tooltip {...(bare ? { triggerRef: cue } : {})}>
@@ -70,17 +72,16 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
       )}
     </Tooltip>
   );
-  // In the page's body: inside the row it would be part of a <label>'s text, and so of the control's name.
+  // Outside the row: inside it would be part of a <label>'s text, and so of the control's name.
   const text =
-    inRow &&
-    typeof document !== 'undefined' &&
+    host &&
     createPortal(
       <span id={help.id} hidden>
         {description && inlineMarkdownText(description)}
         {disabledReason && <> {disabledReason}</>}
         {autoValue != null && <> auto {autoValue}</>}
       </span>,
-      document.body,
+      host,
     );
   if (bare) {
     // The label stays in the accessible tree, so the control it names keeps its name; the keyboard reaches the
@@ -137,4 +138,19 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
       {tip}
     </TooltipTrigger>
   );
+}
+
+/**
+ * Where in-row help puts its hidden text: the shadow root or the body of the document the cue is in, so the
+ * control's `aria-describedby` reaches it. Null until mounted, since a server render has no such place.
+ */
+function useTextHost(cue: RefObject<HTMLElement | null>, inRow: boolean, bare: boolean): Element | DocumentFragment | null {
+  const [host, setHost] = useState<Element | DocumentFragment | null>(null);
+  useEffect(() => {
+    const el = cue.current;
+    const root = inRow ? el?.getRootNode() : undefined;
+    if (!el || !root) setHost(null);
+    else setHost(root.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? (root as DocumentFragment) : el.ownerDocument.body);
+  }, [cue, inRow, bare]);
+  return host;
 }
