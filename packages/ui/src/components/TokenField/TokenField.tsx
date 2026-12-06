@@ -81,7 +81,7 @@ export function TokenField<T>({
   const removable = !disabled && value.length > minItems;
   const edit = (at: number): void => { if (!disabled && locked?.(at) !== true) setEditing(at); };
   const { drag, ref } = useTokenDrag(value, (next, at) => { onChange(next); focus.request(at); }, edit);
-  const { draft, full, commit, type } = useTokenDraft({ value, onChange, create, maxItems, focusChip: focus.request });
+  const { draft, full, commit, type, composition } = useTokenDraft({ value, onChange, create, maxItems, focusChip: focus.request });
 
   const remove = (at: number): void => {
     if (!removable) return;
@@ -148,7 +148,8 @@ export function TokenField<T>({
         value={draft}
         placeholder={placeholder}
         disabled={disabled || full}
-        onChange={(e) => type(e.target.value)}
+        onChange={(e) => type(e.target.value, (e.nativeEvent as Partial<InputEvent>).isComposing === true)}
+        {...composition}
         onKeyDown={onInputKey}
         onBlur={() => commit(false)}
       />

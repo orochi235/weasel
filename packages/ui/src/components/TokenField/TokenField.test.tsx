@@ -49,6 +49,23 @@ describe('TokenField', () => {
     expect((field() as HTMLInputElement).value).toBe('にほ');
   });
 
+  it('splits an input method\'s text at its commas only once it is committed', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<Controlled initial={[]} onChange={onChange} />);
+    fireEvent.compositionStart(field());
+    fireEvent.change(field(), { target: { value: 'a,b' } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect((field() as HTMLInputElement).value).toBe('a,b');
+    fireEvent.change(field(), { target: { value: 'ab' } });
+    fireEvent.compositionEnd(field());
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.compositionStart(field());
+    fireEvent.change(field(), { target: { value: 'ab,c' } });
+    fireEvent.compositionEnd(field());
+    expect(onChange).toHaveBeenLastCalledWith(['ab']);
+    expect((field() as HTMLInputElement).value).toBe('c');
+  });
+
   it('keeps its placeholder once it holds tokens', () => {
     renderWithIcons(<TokenField aria-label="Tag" placeholder="Add tag…" value={['red']} onChange={() => {}} />);
     expect(field()).toHaveAttribute('placeholder', 'Add tag…');
