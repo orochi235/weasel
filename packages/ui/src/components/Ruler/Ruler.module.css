@@ -65,6 +65,19 @@
   border-left: 1px solid var(--wzl-border);
 }
 
+/* A line-look label sits in flow after its line, so an end mark draws its line after the label and moves back by its
+   own width: the label hangs inward, and the mark keeps the label's height. */
+.line .mark[data-side='end'] {
+  margin-left: 0;
+  border-left: 0;
+  border-right: 1px solid var(--wzl-border);
+  translate: -100% 0;
+}
+
+.line .mark[data-side='end'] .label {
+  padding-inline: 0 1px;
+}
+
 .line .label {
   display: block;
   /* An empty label keeps a line's height, so its tick still draws its line. */

@@ -26,6 +26,22 @@ test('draws a line at every tick in the line look, labeled or not', () => {
   expect(heights).toEqual([heights[0], heights[0], heights[0]]);
 });
 
+test('hangs an end mark’s label inward in the line look', () => {
+  const ruler = strip(
+    <Ruler look="line" scale={UNIT}>
+      <RulerMark at={1} label="end" side="end" />
+    </Ruler>,
+  );
+  const label = ruler.querySelector<HTMLElement>('[data-ruler-label]')!;
+  const mark = label.parentElement!.getBoundingClientRect();
+  const box = label.getBoundingClientRect();
+  // The mark's line is its right border, drawn just inside the ruler's end.
+  expect(mark.right).toBe(ruler.getBoundingClientRect().right);
+  expect(box.right).toBeLessThanOrEqual(mark.right - 1);
+  expect(box.width).toBeGreaterThan(0);
+  expect(mark.height).toBeGreaterThan(0);
+});
+
 test('hangs a start mark’s label inward in the line look', () => {
   const ruler = strip(
     <Ruler look="line" scale={UNIT}>
