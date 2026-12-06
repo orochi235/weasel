@@ -1,0 +1,257 @@
+{
+ "run": 239,
+ "area": "ui.components.TokenPanel_1",
+ "commit": "5fdac4d9be7c2068fd43cfc396973a8afa34a38d",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T04:01:45.716Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5fdac4d9be7c2068fd43cfc396973a8afa34a38d",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/Scale.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/TokenPanel/Scale.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/Scale.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/Scale.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/Scale.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/Scale.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/Scale.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/useThumbDrags.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/useThumbDrags.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/useThumbDrags.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/useThumbDrags.ts",
+      "packages/ui/src/components/Slider/Slider.tsx",
+      "packages/ui/src/components/Slider/useSliderPointer.ts",
+      "packages/ui/src/components/Slider/types.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/cssVars/useVarsEdits.ts",
+      "packages/ui/src/components/TokenPanel/TokenPanel.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/TokenPanel.tsx",
+      "packages/forge/src/shell/cssVars/useVarsEdits.ts",
+      "packages/forge/src/shell/cssVars/CssVarsPanel.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/TokenPanel.tsx",
+      "packages/forge/src/shell/cssVars/CssVarsPanel.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed eac441e5dc (guided)",
+     "sha": "eac441e5dc"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 86c700575c (guided)",
+     "sha": "86c700575c"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed a4123866fd (guided)",
+     "sha": "a4123866fd"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed be1c2d2c22 (guided)",
+     "sha": "be1c2d2c22"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 859c0fcea6 (guided)",
+     "sha": "859c0fcea6"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed ca53741ecd (guided)",
+     "sha": "ca53741ecd"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed b0c829a459 (guided)",
+     "sha": "b0c829a459"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed c8a62e7a62 (guided)",
+     "sha": "c8a62e7a62"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed c8a62e7a62 (guided)",
+     "sha": "c8a62e7a62"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed a4123866fd (guided)",
+     "sha": "a4123866fd"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed fbb417c4d2 (guided)",
+     "sha": "fbb417c4d2"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed a3e6d1da14 (guided)",
+     "sha": "a3e6d1da14"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed e777d7cbdd (guided)",
+     "sha": "e777d7cbdd"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 14a8af6d61 (guided)",
+     "sha": "14a8af6d61"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed cf35abd9b8 (guided)",
+     "sha": "cf35abd9b8"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 0dc608ed6b (guided)",
+     "sha": "0dc608ed6b"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour239-ui.components.TokenPanel_1-b1",
+   "verify": {
+    "ok": true,
+    "files": 23,
+    "testFiles": {
+     "failed": 0,
+     "passed": 518,
+     "total": 518
+    },
+    "gui": true,
+    "tip": "12f7a02c41520ec6cdf8957c5f840abebbb850e0"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 71.8657,
+   "guided": true
+  }
+ ],
+ "stopped": true,
+ "relanded": "2026-12-06T05:13:43.692Z"
+}
