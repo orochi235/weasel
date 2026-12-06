@@ -40,11 +40,13 @@ function visit(out: PasteWriter, node: Node, style: StyleState, mode: SpaceMode,
   }
   const block = isBlock(node);
   if (block) out.boundary(node);
+  const closeRow = node.tagName === 'TR' ? out.openRow() : undefined;
   if (CELLS.has(node.tagName)) out.openCell(node);
   const next = styleStateFromElement(node, style);
   const childMode = spaceMode(node, mode);
   const childVisible = isVisible(node, visible);
   for (const child of shownChildren(node)) visit(out, child, next, childMode, childVisible);
+  closeRow?.();
   if (block) out.boundary(node);
 }
 

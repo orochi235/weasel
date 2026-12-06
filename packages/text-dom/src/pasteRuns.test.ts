@@ -174,4 +174,10 @@ describe('htmlToRuns, an element by its own styles', () => {
     expect(htmlToRuns('<table><tr><td style="display:none">x</td><td>a</td><td>b</td></tr></table>'))
       .toEqual([{ text: 'a\tb' }]);
   });
+
+  it('keeps a nested table\'s rows apart from the row of the cell holding it', () => {
+    const inner = '<table><tr><td>B</td></tr><tr><td></td></tr></table>';
+    expect(htmlToRuns(`<table><tr><td>A</td></tr><tr><td>${inner}</td><td>C</td></tr></table>`))
+      .toEqual([{ text: 'A\nB\tC' }]);
+  });
 });

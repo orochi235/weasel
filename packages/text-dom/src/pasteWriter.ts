@@ -24,6 +24,8 @@ export interface PasteWriter {
   lineBreak(style: StyleState): void;
   /** The opening or close of a block. */
   boundary(node: HTMLElement): void;
+  /** The opening of a table row; the function returned closes it. */
+  openRow(): () => void;
   /** The opening of a table cell. */
   openCell(cell: HTMLElement): void;
   /** The runs written, once the walk is done. */
@@ -37,7 +39,7 @@ export function createPasteWriter(): PasteWriter {
   /** Whether the current line has text on it, and whether that text ends in a collapsed space. */
   let onLine = false;
   let spaced = false;
-  /** Whether the current table row has written text, and the cell opened since text was last written. */
+  /** Whether the innermost open table row has written text, and the cell opened since text was last written. */
   let rowWritten = false;
   let freshCell: HTMLElement | null = null;
   /** A break that ended a line of text, held until what follows says whether it ends its block. A `<br>` that
@@ -113,10 +115,16 @@ export function createPasteWriter(): PasteWriter {
       gap = { line: gap.line || onLine, tabs: 0 };
       onLine = false;
     },
+    openRow() {
+      // A table nested in a cell has rows of its own, and its text is the enclosing row's too.
+      const outer = rowWritten;
+      rowWritten = false;
+      return () => { rowWritten ||= outer; };
+    },
     /** A row's first cell starts its line; a later one follows the cells before it, after a tab, even where a
      *  block of theirs closed. */
     openCell(cell) {
-      if (isFirstCell(cell)) { rowWritten = false; return; }
+      if (isFirstCell(cell)) return;
       trimSpace();
       endHeld();
       if (rowWritten) { gap.line = false; onLine = true; }
