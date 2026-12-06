@@ -31,7 +31,8 @@ interface Placed extends PlacedPanel {
 /**
  * Places each open level once, when it opens: a level keeps its rect for as
  * long as its entries and the parent row it hangs from stay the same. A new
- * font family or theme, or a face landing, re-measures everything. With no family yet
+ * font family or theme, or a face landing, re-measures everything, and a new
+ * canvas size places everything again. With no family yet
  * — the hud has not drawn — widths are estimated rather than measured in a
  * guessed family.
  */
@@ -39,18 +40,21 @@ export function createPlacer(opts: PlaceOptions): (
   c: MenuController, fontFamily: string | null, tokens: ResolvedTheme,
 ) => PlacedPanel[] {
   let placed: Placed[] = [];
-  let measured: { family: string | null; faces: number; tokens: ResolvedTheme } | null = null;
+  let measured: { family: string | null; faces: number; tokens: ResolvedTheme; width: number; height: number } | null = null;
 
   return (c, fontFamily, tokens) => {
     const faces = faceGeneration();
-    if (measured?.family !== fontFamily || measured.faces !== faces || measured.tokens !== tokens) {
+    const { width, height } = opts.canvasSize();
+    if (
+      measured?.family !== fontFamily || measured.faces !== faces || measured.tokens !== tokens
+      || measured.width !== width || measured.height !== height
+    ) {
       placed = [];
-      measured = { family: fontFamily, faces, tokens };
+      measured = { family: fontFamily, faces, tokens, width, height };
     }
     const env = menuMeasureEnv(tokens, fontFamily ?? '',
       (t, s) => (fontFamily === null ? estimateWidth(t, s) : opts.measure(t, s, fontFamily)));
     const m = menuPanelMetrics(env);
-    const { width, height } = opts.canvasSize();
     const bounds = { x: 0, y: 0, width, height };
     const stack = c.stack();
     const next: Placed[] = [];
