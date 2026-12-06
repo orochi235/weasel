@@ -19,3 +19,19 @@ describe('findScopedConflicts — held tools, walked newest hold first', () => {
     expect(findScopedConflicts({ registry: [held('a', 'space', true), held('b', 'h', true)] })).toEqual([]);
   });
 });
+
+describe('findScopedConflicts — a tool held on a modifier key', () => {
+  const enter = { kind: 'key', key: 'Enter' };
+  const action = { id: 'h', label: 'h', scope: 'hotkey', defaultBinding: enter, invoker: { timing: 'immediate', run: () => {} } } as never;
+
+  it('compares its bindings only with that key down, where a hotkey action forbidding it never fires', () => {
+    const tool = entry('t', { focus: true, offhand: 'shift' }, [bind(enter, 't.go')]);
+    expect(owners(findScopedConflicts({ registry: [tool], actions: [action] }))).toEqual(['h,t shadows']);
+  });
+
+  it('still reports one that ties with that key down', () => {
+    const tool = entry('t', { focus: true, offhand: 'shift' }, [bind(enter, 't.go')]);
+    const shifted = { id: 'h', label: 'h', scope: 'hotkey', defaultBinding: { kind: 'key', key: 'Enter', mods: { shift: 'optional' } }, invoker: { timing: 'immediate', run: () => {} } } as never;
+    expect(owners(findScopedConflicts({ registry: [tool], actions: [shifted] }))).toEqual(['t,h']);
+  });
+});

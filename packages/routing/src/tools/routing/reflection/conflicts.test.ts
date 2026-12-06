@@ -211,13 +211,13 @@ describe('findScopedConflicts', () => {
 
   it('flags two hotkey-capable registry tools — the stack holds both', () => {
     const a = { ...tool('a', [clickRect('x')]), def: { hotkey: 'space' } } as never;
-    const b = { ...tool('b', [clickRect('y')]), def: { hotkey: 'alt' } } as never;
+    const b = { ...tool('b', [clickRect('y')]), def: { hotkey: 'h' } } as never;
     expect(findScopedConflicts({ registry: [a, b] })).toHaveLength(1);
   });
 
   it('flags two entries that declare an offhand trigger themselves', () => {
     const a = { ...tool('a', [clickRect('x')]), eligibility: { focus: true, offhand: 'space' } } as never;
-    const b = { ...tool('b', [clickRect('y')]), eligibility: { focus: true, offhand: 'alt' } } as never;
+    const b = { ...tool('b', [clickRect('y')]), eligibility: { focus: true, offhand: 'h' } } as never;
     expect(findScopedConflicts({ registry: [a, b] })).toHaveLength(1);
   });
 

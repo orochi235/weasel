@@ -6,6 +6,7 @@ import { ALWAYS, type Rule } from '../../../eligibility';
 import { buildRouteRegistry, type RegistryEntry, type GestureName } from './registry';
 import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, rulesCanHoldTogether, sameOutcome, targetKey, typesMeet, viewsTie, type Platform } from './conflictKeys';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
+import { heldModifierOf, withHeldModifier } from '../../../contributions/heldModifier';
 
 /** Two or more bindings declare the same exact (phase, gesture, arg, target,
  *  modifiers) tuple, so slot order alone picks one. */
@@ -29,17 +30,20 @@ export interface Conflict {
  * predicate target prints as one token), so `findScopedConflicts` dedupes on the bindings.
  */
 export function findConflictsKeyed(entries: readonly Contribution<unknown>[], opts: TieOptions): Keyed[] {
-  const { rules, modes, reorderable } = opts;
+  const { rules, modes, reorderable, heldOn } = opts;
   // Only actions carry a rule, so a tool's or contribution's bindings count as eligible always.
   const rows: RegistryEntry[] = [];
   const rowRules = new Map<RegistryEntry, Rule>();
   // A binding's id is the same in every pass `findScopedConflicts` makes over its owner.
   const rowIds = new Map<RegistryEntry, string>();
   const rowOwners = new Map<RegistryEntry, Contribution<unknown>>();
+  const rowHeld = new Map<RegistryEntry, HeldModifier>();
   for (const owner of entries) {
-    buildRouteRegistry([owner]).forEach((row, i) => {
+    const held = heldOn?.get(owner);
+    buildRouteRegistry([held ? heldAs(owner, held) : owner]).forEach((row, i) => {
       rows.push(row);
       rowOwners.set(row, owner);
+      if (held) rowHeld.set(row, held);
       rowRules.set(row, rules?.get(owner) ?? ALWAYS);
       rowIds.set(row, `${identityKeyOf(owner)}.${i}`);
     });
@@ -58,6 +62,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
       for (const platform of PLATFORMS) {
         const rank = specificity(entry.spec, platform === 'mac').join();
         for (const state of modifierTieKeys(entry, platform, chord)) {
+          if (!holds(state, rowHeld.get(entry))) continue;
           const key = compositeKey([platform, entry.gesture, arg, targetKey(entry), state, rank]);
           const bucket = groups.get(key);
           if (bucket) { if (!bucket.members.includes(entry)) bucket.members.push(entry); }
@@ -92,12 +97,28 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
     .map(([, { ids, conflict }]) => ({ ids, conflict }));
 }
 
+/** A modifier key an entry can be held on. */
+export type HeldModifier = NonNullable<ReturnType<typeof heldModifierOf>>;
+
+/** `owner` as it is while held on `modifier`. */
+function heldAs(owner: Contribution<unknown>, modifier: HeldModifier): Contribution<unknown> {
+  return owner.bindings ? { ...owner, bindings: owner.bindings.map((b) => withHeldModifier(b, modifier)) } : owner;
+}
+
+/** Whether a `modifierTieKeys` state has `modifier` down, or there is none to need. */
+function holds(state: string, modifier: HeldModifier | undefined): boolean {
+  return modifier === undefined || state.slice(0, state.lastIndexOf(':')).split('+').includes(modifier);
+}
+
 /** What decides whether two bindings of a pass can be live together. */
 export interface TieOptions {
   /** Every mode the canvas can be in. */
   modes: readonly ActiveMode[];
   /** Each entry's eligibility rule; absent, it is always eligible. */
   rules?: ReadonlyMap<Contribution<unknown>, Rule>;
+  /** Entries held on a modifier key, by the key: their bindings take it as the dispatcher reads them while held
+   *  (`withHeldModifier`), and only a press with it down reaches them. */
+  heldOn?: ReadonlyMap<Contribution<unknown>, HeldModifier>;
   /** Entries the dispatcher walks in no fixed order among themselves (held tools, newest hold first), so a
    *  binding of one that yields excuses a tie with another only when that one yields too. */
   reorderable?: ReadonlySet<Contribution<unknown>>;

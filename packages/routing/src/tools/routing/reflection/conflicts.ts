@@ -8,6 +8,8 @@ import { ALWAYS, type Rule } from '../../../eligibility';
 import { rulesCanHoldTogether } from './conflictKeys';
 import { findConflictsKeyed, type Conflict, type Keyed } from './conflictTies';
 import { shadowOf } from './shadows';
+import { heldModifierOf } from '../../../contributions/heldModifier';
+import type { HotkeyTrigger } from '../../../contributions/types';
 
 export type { Conflict } from './conflictTies';
 
@@ -161,7 +163,11 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
     || (t as { def?: { hotkey?: unknown } }).def?.hotkey !== undefined);
   const hotkey = [...held, ...hotkeyActions];
   // Held tools are walked newest hold first, so neither of two comes first for certain; hotkey actions follow them.
-  if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, modes, reorderable: new Set(held) }));
+  const heldOn = new Map(held.flatMap((t) => {
+    const key = heldModifierOf(t.eligibility?.offhand ?? (t as { def?: { hotkey?: HotkeyTrigger } }).def?.hotkey);
+    return key ? [[t, key] as const] : [];
+  }));
+  if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, modes, reorderable: new Set(held), heldOn }));
   // A hotkey-tier action outranks whichever tool holds the active slot and every ambient entry. A
   // pair already reported as a tie, a held tool's, is not reported again.
   const tied = (a: string, b: string): boolean => reported.some(({ conflict: c }) => c.ownerIds.includes(a) && c.ownerIds.includes(b));
