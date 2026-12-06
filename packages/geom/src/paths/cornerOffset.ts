@@ -7,6 +7,7 @@ import type { Path } from '../path';
 import { pathContainsPoint } from '../pathHitTest';
 import { PathBuilder } from './builder';
 import type { CornerTrace } from './cornerRestore';
+import { filledSideAt } from './contourSides';
 import { withCorner, withoutCorners } from './cornerSpec';
 import { cornerCuts } from './corners';
 
@@ -39,8 +40,9 @@ export function offsetCornerTraces(path: Path, distance: number): CornerTrace[] 
     if (bl < 1e-9) continue;
     const b = { x: bx / bl, y: by / bl };
     const half = Math.acos(Math.max(-1, Math.min(1, din.x * b.x + din.y * b.y)));
-    const probe = Math.min(inLen, outLen) * 0.01;
-    const sign = pathContainsPoint(sharp, v.x + b.x * probe, v.y + b.y * probe) ? 1 : -1;
+    const filled = (d: number) => pathContainsPoint(sharp, v.x + b.x * d, v.y + b.y * d);
+    const sign = filledSideAt(filled, Math.min(inLen, outLen) * 0.01);
+    if (sign === null) continue;
     // The drawn cut, which `contourCuts` may have clamped below `spec.radius` to fit short edges.
     const radius = Math.min(inLen, outLen) + (sign * distance) / Math.tan(half);
     if (!(radius > 0)) continue;

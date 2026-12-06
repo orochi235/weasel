@@ -51,3 +51,11 @@ describe('offsetCornerTraces', () => {
     expect(trace.end.x).toBeCloseTo(X + 10, 6);
   });
 });
+
+describe('offsetCornerTraces on a shallow wedge', () => {
+  it('reads a convex apex as convex when its far edge lies inside the first probe', () => {
+    const tri = withCorner(new PathBuilder().moveTo(-100, 0).lineTo(0, 0.2).lineTo(100, 0).close().build(), 1, { shape: 'round', radius: 50 });
+    const [trace] = offsetCornerTraces(tri, 1);
+    expect(trace.anchor.y).toBeGreaterThan(0.2);
+  });
+});
