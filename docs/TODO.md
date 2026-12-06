@@ -500,6 +500,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] ui: clear biome's errors in ShortcutSheet, SpanStrips, and Sequence's tests** (2026-12-06).
+  `npx biome lint` reports errors predating guided fix 301: `useSemanticElements` and `noNoninteractiveTabindex` in
+  `ShortcutSheet.tsx` and `SpanStrips.tsx`, and `noComponentHookFactories` in two older tests in `Sequence.test.tsx`.
+  Closes when biome lints those files clean.
+
 - **(P2) [maintainer] prefs: the store and the condition reader disagree on a `{ $by, $in }` value** (2026-12-06).
   Guided fix 295 (prefs-schema.kinds D1, D24) made the strict call, recorded in `docs/unruled.md` under "Audit scour
   fix 295": the condition reader takes `{ $by, $in }` as split by each stored scope's selector, except on an object,
