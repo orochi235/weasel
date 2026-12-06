@@ -77,6 +77,13 @@ function leafPose(
   if (sharedBox && poseFrameOf(start) !== null) {
     return remapRotatedLeaf(start as RotatedPose, src, dst);
   }
+  // A lone target collapsed flat has no extent to scale on that axis: it is posed at `dst` afresh,
+  // keeping its rotation, so a handle can reopen it.
+  if (!sharedBox && ((src.width === 0 && dst.width !== 0) || (src.height === 0 && dst.height !== 0))) {
+    const opened = g.fromBounds(dst, start);
+    const rotation = g.getRotation?.(start) ?? 0;
+    return rotation !== 0 && g.withRotation ? g.withRotation(opened, rotation) : opened;
+  }
   return g.remapBounds(start, src, dst);
 }
 

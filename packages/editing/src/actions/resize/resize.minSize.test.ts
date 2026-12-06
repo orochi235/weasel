@@ -162,3 +162,11 @@ describe('resize — a node\'s minimum size', () => {
     expectSamePose(scene.get(A)!.pose as RectPose, { x: 0, y: 0, width: 50, height: 100 });
   });
 });
+
+describe('resize — a node collapsed flat', () => {
+  it('reopens from its handle', () => {
+    const scene = makeScene({ pose: { x: 50, y: 0, width: 0, height: 100 }, minSize: { width: 0, height: 0 } });
+    drag(scene, [A], { x: 'min', y: 'free' }, { x: 50, y: 50 }, { x: 80, y: 50 });
+    expectSamePose(scene.get(A)!.pose as RectPose, { x: 50, y: 0, width: 30, height: 100 });
+  });
+});
