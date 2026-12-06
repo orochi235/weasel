@@ -1,4 +1,4 @@
-import { placeMenu, placeMenuUnder, placeSubmenu, type MenuController, type MenuEntry, type MenuRect } from '@weasel-js/menu';
+import { placeMenu, placeMenuUnder, placeSubmenu, type MenuController, type MenuEntry, type MenuRect, type MenuSide } from '@weasel-js/menu';
 import { faceGeneration } from '@weasel-js/font';
 import { menuPanelMetrics, menuRowSpans, type MenuPanelLayout } from '@weasel-js/ui-logic';
 import type { ResolvedTheme } from '@weasel-js/theme';
@@ -13,6 +13,8 @@ export interface PlaceOptions {
   anchor: XY;
   /** The button the menu hangs from, in canvas pixels; when set, `anchor` is not used. */
   under?: MenuRect;
+  /** Which side of `under` the menu opens on. Default `'bottom'`. */
+  side?: MenuSide;
   canvasSize(): { width: number; height: number };
   measure(text: string, fontSize: number, fontFamily: string): number;
 }
@@ -71,7 +73,7 @@ export function createPlacer(opts: PlaceOptions): (
       const box = measurePanel(entries, env);
       let at: XY;
       if (level === 0) {
-        at = opts.under ? placeMenuUnder(box, opts.under, bounds) : placeMenu(box, opts.anchor, bounds);
+        at = opts.under ? placeMenuUnder(box, opts.under, bounds, opts.side) : placeMenu(box, opts.anchor, bounds);
       } else {
         const parent = next[level - 1]!.rect;
         const row = menuRowSpans(c.entriesAt(level - 1), m)[parentRow!]!;

@@ -74,6 +74,12 @@ describe('createMenuWidget', () => {
     expect(w.accessibleName).toBe('Context menu');
   });
 
+  it('opens above the button it hangs from when the menu asks for the top side', () => {
+    const under = { x: 100, y: 400, width: 40, height: 20 };
+    const { w } = widget({ ...open, under, side: 'top' });
+    expect(w.bounds.y + w.bounds.height).toBe(400);
+  });
+
   it('draws a panel, one row of text per item, and a separator rule', () => {
     const { w } = widget();
     const cmds = w.draw(ctx);

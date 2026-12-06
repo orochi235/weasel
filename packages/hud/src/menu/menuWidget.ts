@@ -169,6 +169,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   const place = createPlacer({
     anchor: opts.toCanvas(opts.open.client),
     ...(opts.open.under ? { under: underOnCanvas(opts.open.under, opts.toCanvas) } : {}),
+    ...(opts.open.side ? { side: opts.open.side } : {}),
     canvasSize: opts.canvasSize,
     measure,
   });
