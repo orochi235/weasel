@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { pathToAnchors } from '@weasel-js/geom';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { setup } from './testing/penHarness';
 
@@ -201,6 +202,15 @@ describe('usePenTool', () => {
       expect(p.adapter.added.map((a) => a.closed)).toEqual([true]);
       expect(p.scratch.current).toBeNull();
       expect(p.scratch.finishedSubpaths).toEqual([]);
+    });
+
+    it('a double-click on the first of two anchors finishes open rather than closing onto itself', () => {
+      const p = setup({ closeHitRadius: 8 });
+      p.click(0, 0); p.click(100, 0);
+      p.doubleClick(0, 0);
+      expect(p.adapter.added).toHaveLength(1);
+      expect(p.adapter.added[0].closed).toBe(false);
+      expect(pathToAnchors(p.adapter.added[0].path).anchors[0].map((a) => [a.x, a.y])).toEqual([[0, 0], [100, 0], [0, 0]]);
     });
 
     it('a double-click from idle commits nothing and leaves the pen idle', () => {

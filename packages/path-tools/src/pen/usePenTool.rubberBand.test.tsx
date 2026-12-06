@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { act } from '@testing-library/react';
 import { createPointerStore } from '@weasel-js/routing/react';
 import { createSnapOutcomeStore } from '@weasel-js/core';
+import { pathFromD, type PolygonPath } from '@weasel-js/geom';
 import {
   gridSnapSourceForTests as gridSource, sceneOfPathsForTests as sceneOfPaths, snapSessionDepForTests as sessionDep,
 } from '@weasel-js/core/test-seams';
@@ -43,6 +44,17 @@ describe('usePenTool', () => {
       expect(cursor()).toBe('pointer');
       act(() => { pointer.set(at(40, 40)); });
       expect(p.scratch.closeHintActive).toBe(false);
+    });
+
+    it('hints a close where an open end beside the first anchor is nearer, and the click closes', () => {
+      const pointer = createPointerStore();
+      const p = setup({ deps: { pointer }, closeHitRadius: 8, paths: { b: pathFromD('M 12 0 L 40 -40') as PolygonPath } });
+      p.click(0, 0); p.click(100, 100); p.click(0, 100);
+      act(() => { pointer.set(at(6, 0)); });
+      expect(p.scratch.closeHintActive).toBe(true);
+      p.click(6, 0);
+      expect(p.adapter.added.map((a) => a.closed)).toEqual([true]);
+      expect(p.inserted).toEqual([]);
     });
 
     it('a handle drag keeps the snap marks of its first move', () => {
