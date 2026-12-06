@@ -92,6 +92,24 @@ describe('TokenField', () => {
     expect(document.activeElement).toBe(chip('a'));
   });
 
+  it('focuses the chip left after a removal when it has no remove button', () => {
+    function AtMin() {
+      const [value, setValue] = useState(['a', 'b']);
+      return <TokenField aria-label="Tag" minItems={1} value={value} onChange={setValue} />;
+    }
+    renderWithIcons(<AtMin />);
+    act(() => chip('b').focus());
+    fireEvent.keyDown(chip('b'), { key: 'Delete' });
+    expect(document.activeElement).toBe(chip('a'));
+  });
+
+  it('moves focus between chips at minItems, where they have no remove button', () => {
+    renderWithIcons(<TokenField aria-label="Tag" minItems={2} value={['a', 'b']} onChange={() => {}} />);
+    act(() => chip('a').focus());
+    fireEvent.keyDown(chip('a'), { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(chip('b'));
+  });
+
   it('moves focus between chips and the field with the arrow keys', () => {
     renderWithIcons(<Controlled initial={['a', 'b']} />);
     act(() => chip('a').focus());

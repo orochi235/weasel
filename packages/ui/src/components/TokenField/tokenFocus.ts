@@ -4,9 +4,14 @@ import { arrowDir } from '@weasel-js/ui-input';
 /** Where focus goes once the field has rendered an edit: a chip by index, or the text field. */
 export type TokenFocusRequest = number | 'input';
 
-/** A chip's focusable part: the label that takes its action, not its remove button. */
+/** What takes a chip's action and focus. */
+const ACTION = 'button, a[href], [role="button"], [tabindex="0"]';
+
+/** A chip's focusable part: the label that takes its action, not its remove button, or the chip itself when it
+ *  has no remove button and is the action. */
 export function labelOf(chip: HTMLElement | null | undefined): HTMLElement | null {
-  return chip?.querySelector<HTMLElement>('[role="button"], [tabindex="0"]') ?? null;
+  if (chip == null) return null;
+  return chip.matches(ACTION) ? chip : chip.querySelector<HTMLElement>('[role="button"], [tabindex="0"]');
 }
 
 /** What a key on a focused chip does: move focus or the chip itself one place, or remove the chip. */
