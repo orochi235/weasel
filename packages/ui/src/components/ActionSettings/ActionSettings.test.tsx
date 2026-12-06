@@ -106,3 +106,28 @@ describe('a variant carrying settings with an unnamed form, in the palette', () 
     expect(screen.getByRole('dialog', { name: 'Snap: Grid' })).toBeInTheDocument();
   });
 });
+
+describe('an action carrying settings, under a host that closes the palette late', () => {
+  it('opens its form only once the host has closed the palette', async () => {
+    const asked = vi.fn();
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <ActionsProvider>
+          <RegisterAction action={snapAction(vi.fn())} />
+          <button type="button" onClick={() => setOpen(true)}>open</button>
+          <button type="button" onClick={() => setOpen(false)}>close</button>
+          <CommandPalette open={open} onOpenChange={asked} />
+        </ActionsProvider>
+      );
+    }
+    renderWithIcons(<Harness />);
+    fireEvent.click(screen.getByText('open'));
+    fireEvent.click(screen.getByRole('option', { name: /Snap/ }));
+    await act(async () => {});
+    expect(asked).toHaveBeenCalledWith(false);
+    expect(screen.queryByRole('dialog', { name: 'Snap Settings' })).toBeNull();
+    fireEvent.click(screen.getByText('close', { ignore: '[role="dialog"] *' }));
+    expect(screen.getByRole('dialog', { name: 'Snap Settings' })).toBeInTheDocument();
+  });
+});

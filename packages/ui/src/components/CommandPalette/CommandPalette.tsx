@@ -169,16 +169,17 @@ export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPale
   const [query, setQuery] = useState('');
   // The key of the entry a key or the pointer picked; until then, or once it leaves the list, the first enabled one.
   const [picked, setPicked] = useState<string | null>(null);
+  // An entry carrying settings, whose form opens once the host has closed the palette; reopening it drops the form.
+  const [settingsOf, setSettingsOf] = useState<ActionItem | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
       setQuery('');
       setPicked(null);
+      setSettingsOf(null);
     }
   }
-  // An entry carrying settings, whose form opens once the palette has closed.
-  const [settingsOf, setSettingsOf] = useState<ActionItem | null>(null);
   const settings = useActionSettings(settingsOf ?? undefined);
   const items = usePaletteItems(open, query);
   const { registry, filtered } = items;
@@ -225,7 +226,7 @@ export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPale
 
   return (
     <>
-      {settingsOf && settings && (
+      {settingsOf && settings && !open && (
         <PrefsDialog
           {...settings}
           open
