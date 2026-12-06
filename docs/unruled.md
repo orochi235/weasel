@@ -928,6 +928,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   non-finite number), and leaves out fields its kind does not define, rather than carrying them to export.
 - 2026-12-06 (the fixer's call, scour fix 243): `parseSvg` reads a `<tspan data-weasel-lines>` count above
   `MAX_STATED_LINES` (10,000) as one line, warning, rather than holding a blank line for each it states.
+- 2026-12-06 (the fixer's call, scour fix 256): `serializeSvg` leaves out an `id` that `decorate.attrsOf` returns,
+  warning where it differs from the node's, rather than renaming the element its animations and references name.
 - 2026-12-05 (my call, scour fix 220): `fitCubicWithTangents` throws a `RangeError` for no samples, which left its
   control points undefined, and for a `passes` that is not a whole number of at least 0, where `Infinity` refined
   forever.

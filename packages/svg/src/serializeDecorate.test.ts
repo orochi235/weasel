@@ -91,3 +91,20 @@ describe('serializeSvg decorate on a hidden node', () => {
     expect(out).toMatch(/<path [^>]*display="none"[^>]*data-d="1"/);
   });
 });
+
+describe('serializeSvg decorate and the node id', () => {
+  it('keeps the node\'s id, warning, when a decoration names another', () => {
+    const warnings: string[] = [];
+    const out = serializeSvg([path({ id: 'shape' })], { decorate: { attrsOf: () => ({ id: 'other', 'data-d': '1' }) }, onWarn: (m) => warnings.push(m) });
+    expect(out).toMatch(/<path id="shape" [^>]*data-d="1"/);
+    expect(out).not.toContain('other');
+    expect(warnings.filter((m) => m.includes('"shape"') && m.includes('"other"'))).toHaveLength(1);
+  });
+
+  it('says nothing when a decoration restates the id', () => {
+    const warnings: string[] = [];
+    const out = serializeSvg([path({ id: 'shape' })], { decorate: { attrsOf: () => ({ id: 'shape' }) }, onWarn: (m) => warnings.push(m) });
+    expect(out.match(/id="shape"/g)).toHaveLength(1);
+    expect(warnings).toEqual([]);
+  });
+});

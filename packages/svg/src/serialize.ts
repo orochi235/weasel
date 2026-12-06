@@ -165,9 +165,12 @@ function nodeXml(
   // Hidden before it is decorated, so a decoration's `display` replaces the hidden one rather than doubling it.
   const shown = node.hidden ? hiddenXml(named) : named;
   if (id === undefined || !decorate) return shown;
-  const attrs = decorate.attrsOf?.(id);
+  const { id: renamed, ...attrs } = decorate.attrsOf?.(id) ?? {};
+  if (renamed !== undefined && renamed !== id) {
+    warn(`the decoration of node "${id}" sets its id to "${renamed}"; the id stays, as what refers to the node names it`);
+  }
   const children = decorate.childrenOf?.(id);
-  if ((attrs || children) && writesSiblings(shown)) {
+  if ((Object.keys(attrs).length > 0 || children) && writesSiblings(shown)) {
     warn(`the decoration of node "${id}" reaches only its first element; the node is written as more than one`);
   }
   return withDecoration(shown, attrs, children);

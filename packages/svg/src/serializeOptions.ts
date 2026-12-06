@@ -72,7 +72,8 @@ export interface SerializeOptions {
    * per node id, attributes to add to its outermost element and children to
    * write inside it. `style` and `childrenOf` are raw markup the caller is
    * responsible for; attribute values are escaped. A node without an id is
-   * never asked.
+   * never asked. An `id` from `attrsOf` is left out, with a warning where it
+   * differs: the node keeps its own, which its animations refer to.
    */
   decorate?: {
     style?: string;
