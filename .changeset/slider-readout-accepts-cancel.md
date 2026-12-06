@@ -2,6 +2,8 @@
 '@weasel-js/ui': patch
 ---
 
-A `PropertyField` slider's typed readout reads the units its `accepts` lists, as a typed number field does, and reports an edit left with Escape or unreadable text to `onCancel`.
+A `PropertyField` slider's typed readout reads the units `accepts` lists and reports an abandoned edit to `onCancel`.
+
+An edit is abandoned by Escape, or by text that reads as no number.
 
 <!-- entry: fix -->

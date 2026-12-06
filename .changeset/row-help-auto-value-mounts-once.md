@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A property row's help describes its control with the auto value's text, rather than mounting a second copy of a rich `autoValue` node in its hidden description.
+A property row's help describes its control with the text of a rich `autoValue`, rather than mounting a second copy of it.
 
 <!-- entry: fix -->
