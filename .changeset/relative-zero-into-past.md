@@ -2,6 +2,6 @@
 '@weasel-js/quantity': patch
 ---
 
-A live `relative` readout sitting at exactly now and counting into the past redraws at once, as `in 0 min.` turns `0 min. ago`, rather than a whole unit later.
+A live `relative` readout at exactly now, counting into the past, wakes at once. `in 0 min.` turns `0 min. ago` on the next step, and it used to sleep a whole unit.
 
 <!-- entry: fix -->

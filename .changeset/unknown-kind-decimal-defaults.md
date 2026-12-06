@@ -2,6 +2,6 @@
 '@weasel-js/quantity': patch
 ---
 
-A value whose display kind is not registered shows, speaks, and reads as a default `decimal`, keeping only its `infinity` and `tones`, so a missing kind's own options (`places: 'auto'`) no longer make `present`, `partsOf`, or `parseAs` throw.
+A value whose display kind is not registered shows as a default `decimal`, without the missing kind's options. Options such as `places: 'auto'` made `present`, `partsOf`, and `parseAs` throw; `infinity` and `tones` still apply.
 
 <!-- entry: fix -->
