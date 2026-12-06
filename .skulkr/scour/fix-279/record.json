@@ -1,0 +1,190 @@
+{
+ "run": 279,
+ "area": "path-tools.girth",
+ "commit": "4787bd6d894b367cfc70abc90f37fa9448115836",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T17:05:24.087Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4787bd6d894b367cfc70abc90f37fa9448115836",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/girth/widthEdit.ts",
+      "packages/stroke/src/strokeEdge.ts",
+      "packages/path-tools/src/girth/girthActions.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/girth/girthActions.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/girth/girthActions.ts",
+      "packages/path-tools/src/girth/widthEdit.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/girth/girthActions.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/girth/useGirthTool.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/girth/useGirthTool.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/girth/girthActions.ts",
+      "packages/path-tools/src/girth/useGirthTool.ts",
+      "packages/path-tools/src/girth/girthOverlay.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/girth/girthActions.ts",
+      "packages/path-tools/src/girth/widthEdit.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/girth/useGirthTool.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/ui/Fillet/Fillet.tsx",
+      "apps/site/demos/FilletPanel.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/useFilletControls.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 6767c666a3 (guided)",
+     "sha": "6767c666a3"
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 378e20189c (guided)",
+     "sha": "378e20189c"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed d03b0eccce (guided)",
+     "sha": "d03b0eccce"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 7c4df04e54 (guided)",
+     "sha": "7c4df04e54"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 32d46f3108 (guided)",
+     "sha": "32d46f3108"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed c7c3da2799 (guided)",
+     "sha": "c7c3da2799"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 1414e04e9a (guided)",
+     "sha": "1414e04e9a"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 25cf409c7e (guided)",
+     "sha": "25cf409c7e"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 42bfd3727b (guided)",
+     "sha": "42bfd3727b"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 8e43b3a65a (guided)",
+     "sha": "8e43b3a65a"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour279-path-tools.girth-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2517,
+     "total": 2517
+    },
+    "gui": true,
+    "tip": "bc62083fae450f5e09a4725ce1cd631d5dd2fc85"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 18.744033333333334,
+   "guided": true
+  }
+ ]
+}
