@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, watch as fsWatch, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ViteDevServer } from 'vite';
+import type { Plugin, ViteDevServer } from 'vite';
 import { messageOf } from '../messageOf.ts';
 import { LONGEST_TIMER_MS, recoveryIn } from './watchRecovery.ts';
 
