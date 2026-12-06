@@ -52,4 +52,20 @@ describe('storiesOf', () => {
     expect(seen[0]).toMatchObject({ parameters: { a: { x: 1, y: 2 } }, globals: { theme: 'dark' }, name: 'Dark tag', title: 'Kit/Tag' });
     expect(seen[1]).toMatchObject({ globals: { theme: 'light' }, name: 'No Name Tag' });
   });
+
+  describe('parameters', () => {
+    const parametersOf = (meta: Ctx, story: Ctx): Ctx => {
+      let seen: Ctx = {};
+      const [[, Story]] = storiesOf({ default: meta, S: { ...story, render: (_: Ctx, ctx: Ctx) => ((seen = ctx), null) } });
+      render(createElement(Story));
+      return seen.parameters as Ctx;
+    };
+
+    it('merges a nested dictionary from another realm or with no prototype into the meta\'s', () => {
+      const meta = { parameters: { panel: { label: 'Preview', side: 'left' } } };
+      expect(parametersOf(meta, { parameters: structuredClone({ panel: { side: 'right' } }) })).toEqual({ panel: { label: 'Preview', side: 'right' } });
+      const bare = Object.assign(Object.create(null) as Ctx, { side: 'right' });
+      expect(parametersOf(meta, { parameters: { panel: bare } })).toMatchObject({ panel: { label: 'Preview', side: 'right' } });
+    });
+  });
 });

@@ -1,4 +1,5 @@
 import { createElement, useState, type ComponentType, type ReactNode } from 'react';
+import { isPlainObject } from '@weasel-js/registry';
 
 // A story module's stories as components a test can render outside forge: a CSF story on its args, a native one on
 // its config's defaults. What only forge's frame provides (`useArgs`, a timeline's playhead) is not here.
@@ -33,14 +34,13 @@ const isNative = (value: unknown, kind: 'meta' | 'story'): boolean =>
   !!value && typeof value === 'object' && (value as Record<symbol, unknown>)[NATIVE] === kind;
 const matches = (key: string, filter: string[] | RegExp) =>
   Array.isArray(filter) ? filter.includes(key) : key.match(filter) !== null;
-const isPlain = (v: unknown): v is Ctx => !!v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype;
 
 /** Storybook's `combineParameters`: plain objects merge deeply, anything else is replaced. */
 function combine(...sources: (Ctx | undefined)[]): Ctx {
   const out: Ctx = {};
   for (const source of sources) {
     for (const [key, value] of Object.entries(source ?? {})) {
-      out[key] = isPlain(value) && isPlain(out[key]) ? combine(out[key], value) : value;
+      out[key] = isPlainObject(value) && isPlainObject(out[key]) ? combine(out[key], value) : value;
     }
   }
   return out;
