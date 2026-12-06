@@ -4460,7 +4460,8 @@ Calls the lanes made without a ruling:
 
 - 2026-11-26 (the fixer's call): a `Timeline` key drag torn down by an unmount (its row removed, or the timeline
   itself) sends neither `onInput` nor `onCancel`, since the tracks it began from may no longer be the consumer's.
-  Reverting to them as a canceled drag does, which handed back a removed track, was the alternative.
+  Reverting to them as a canceled drag does, which handed back a removed track, was the alternative. A row the
+  timeline folds away mid-drag is not removed: its drag is canceled as for Escape, preview put back (2026-12-05).
 ## Scour round seven (2026-11-27): core's viewport
 
 - 2026-11-27 (the fixer's call): `useDecayLoop`'s `start` throws a `TypeError` for `viewBounds` with a `boundary` but
@@ -4818,3 +4819,9 @@ Calls the lanes made without a ruling:
 - 2026-12-05 (the fixer's call): in a read-only `ItemList` with `onCutsChange`, each cut stays focusable and keeps its
   `aria-valuenow` range but reads `aria-disabled="true"`, since a separator takes no `aria-readonly`. Dropping it to a
   fixed cut (no tab stop, no value) was the alternative.
+## Audit scour fix 234 (2026-12-05): ui's Timeline
+
+- 2026-12-05 (the fixer's call): under right-to-left, a `Timeline` graph lane draws its value labels inside the plot,
+  along its left edge, since the plot only hangs outside labels off its physical left and that edge meets the lanes'
+  scrollport there, not the label column. Teaching the plot to hang them off its right edge, into the column the lane
+  reserves, was the alternative; it needs a new placement on `Plot2D`'s ticks.

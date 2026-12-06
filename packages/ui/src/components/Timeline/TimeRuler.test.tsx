@@ -26,6 +26,34 @@ const ruler = (): HTMLElement => screen.getByTestId('timeline-ruler');
 const tickLabels = (): (string | null)[] => [...ruler().querySelectorAll('[data-tick-at]')].map((el) => el.textContent);
 
 describe('TimeRuler', () => {
+  it('draws the playhead at its start in an empty window, where a lane draws a key at that time', () => {
+    render(<TimeRuler {...props} window={{ from: 0, to: 0 }} bounds={{ from: 0, to: 0 }} playhead={0} />);
+    expect(screen.getByTestId('timeline-playhead').style.left).toBe('0%');
+  });
+
+  it('starts no scrub from a press made with no onSeek, though one arrives before the release', () => {
+    const onSeek = vi.fn();
+    const { rerender } = render(<TimeRuler {...props} onSeek={undefined} />);
+    fireEvent.pointerDown(ruler(), { clientX: 250, button: 0 });
+    rerender(<TimeRuler {...props} onSeek={onSeek} />);
+    fireEvent.pointerMove(document, { clientX: 300 });
+    fireEvent.pointerUp(document, { clientX: 300 });
+    expect(onSeek).not.toHaveBeenCalled();
+  });
+
+  it('ends a scrub whose onSeek is taken away, so Escape after it seeks nothing', () => {
+    const onSeek = vi.fn();
+    const { rerender } = render(<TimeRuler {...props} onSeek={onSeek} />);
+    fireEvent.pointerDown(ruler(), { clientX: 300, button: 0 });
+    rerender(<TimeRuler {...props} onSeek={undefined} />);
+    onSeek.mockClear();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.pointerMove(document, { clientX: 350 });
+    rerender(<TimeRuler {...props} onSeek={onSeek} />);
+    fireEvent.pointerMove(document, { clientX: 400 });
+    expect(onSeek).not.toHaveBeenCalled();
+  });
+
   it('seeks through the window on screen when it changes mid-scrub', () => {
     const onSeek = vi.fn();
     const { rerender } = render(<TimeRuler {...props} onSeek={onSeek} />);

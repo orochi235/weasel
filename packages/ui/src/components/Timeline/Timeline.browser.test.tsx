@@ -2,7 +2,8 @@ import '@weasel-js/theme/tokens.css';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Track } from '@weasel-js/animator';
-import { Timeline } from '@weasel-js/ui/components/Timeline';
+import { Timeline, type TimelineProps } from '@weasel-js/ui/components/Timeline';
+import { Graph } from './Timeline.stories';
 
 afterEach(cleanup);
 
@@ -76,4 +77,46 @@ test("a graph lane's value labels sit inside the track's clip, in the label colu
     expect(box.right).toBeLessThan(edge);
     expect(box.left).toBeGreaterThanOrEqual(edge - margin);
   }
+});
+
+test('a deeply nested row keeps its track lined up with the ruler', async () => {
+  let deep = { kind: 'sampled', label: 'leaf', keys: [{ t: 0, value: 0 }], onTick: () => {} } as unknown as Track;
+  for (let i = 0; i < 8; i++) deep = { kind: 'timeline', label: `n${i}`, at: 0, timeline: { duration: 1000, tracks: [deep] } } as unknown as Track;
+  const { getAllByTestId, getByTestId } = render(
+    <div style={{ width: 600 }}>
+      <Timeline tracks={[deep]} duration={1000} playhead={0} onChange={() => {}} onSeek={() => {}} />
+    </div>,
+  );
+  for (let open = 0; open < 8; open++) {
+    await vi.waitFor(() => expect(getAllByTestId('timeline-disclosure')).toHaveLength(open + 1));
+    getAllByTestId('timeline-disclosure')[open]!.click();
+  }
+  await vi.waitFor(() => expect(getAllByTestId('timeline-lane-track')).toHaveLength(9));
+  const ruler = getByTestId('timeline-ruler').getBoundingClientRect();
+  for (const track of getAllByTestId('timeline-lane-track')) {
+    expect(track.getBoundingClientRect().left).toBeCloseTo(ruler.left, 0);
+  }
+});
+
+test('a key at the end of the window draws whole, focus ring included, inside the lanes', () => {
+  const { getAllByTestId } = render(
+    <div style={{ width: 600 }}>
+      <Timeline tracks={tracks} duration={1500} playhead={0} onChange={() => {}} onSeek={() => {}} />
+    </div>,
+  );
+  const key = getAllByTestId('timeline-key')[2]!;
+  // The focus ring's 2px outline and its 1px offset.
+  const ring = 3;
+  const lanes = key.closest('[data-lane-key]')!.parentElement!;
+  const scrollportRight = lanes.getBoundingClientRect().left + lanes.clientLeft + lanes.clientWidth;
+  expect(key.getBoundingClientRect().right + ring).toBeLessThanOrEqual(scrollportRight);
+});
+
+test("the Graph story's timeline fits its fixed-height frame and scrolls its lanes", () => {
+  const { getByTestId } = render(<>{Graph.render!(Graph.args as TimelineProps, {} as never)}</>);
+  const root = getByTestId('timeline-root');
+  const frame = root.parentElement!.getBoundingClientRect();
+  expect(root.getBoundingClientRect().bottom).toBeLessThanOrEqual(frame.bottom + 0.5);
+  const lanes = root.querySelector('[data-lane-key]')!.parentElement!;
+  expect(lanes.scrollHeight).toBeGreaterThan(lanes.clientHeight);
 });

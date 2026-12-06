@@ -12,7 +12,7 @@ import { PlayheadReadout, Transport, type TransportProps } from '../Transport/Tr
 import { buildLanes, rowTimes, type LaneRow } from './lanes';
 import { deleteKey, graftTrack, insertKey, keyTime, moveKey, samePath, setKeys, type KeyEdit, type KeySeed, type KeySelection } from './keys';
 import type { TimeWindow } from './timeScale';
-import { useFolds, useHeld, useKeyAndSegment, useKeyEditsHeldByPress, useTimeWindow } from './timelineState';
+import { ownLaneOf, TIMELINE_ROOT, useFolds, useHeld, useKeyAndSegment, useKeyEditsHeldByPress, useTimeWindow } from './timelineState';
 import { TimelineInspector } from './TimelineInspector';
 
 export type { KeySeed, KeySelection } from './keys';
@@ -81,7 +81,7 @@ export function Timeline(props: TimelineProps): ReactElement {
   const hold = useControlHold(props, { readonlyRole: false });
   const { win, bounds, setWindow } = useTimeWindow(props.window, duration, props.onWindowChange);
   const { selection, inspected, segmentSelection, selectKey, selectSegment, dropSegment, send, preview } = useKeyAndSegment(props.selection, tracks, props.onSelectionChange);
-  const { expanded, toggle } = useFolds({ selection, segmentSelection, selectKey, dropSegment });
+  const { expanded, toggle, foldedAway } = useFolds({ selection, segmentSelection, selectKey, dropSegment });
   const [mode, setMode] = useHeld<'dope' | 'graph'>(props.mode, 'dope', props.onModeChange);
   const pressHold = useKeyEditsHeldByPress();
   const latest = useLatest(tracks);
@@ -112,7 +112,7 @@ export function Timeline(props: TimelineProps): ReactElement {
       return;
     }
     if ((e.key !== 'Delete' && e.key !== 'Backspace') || hold.refuses || !onTimeline(e)) return;
-    const marked = markedKey(e.target as Element, rows);
+    const marked = markedKey(e.target as Element, e.currentTarget, rows);
     // Delete away from a key mark deletes the selection only from the root: a focused segment or disclosure is on some other row.
     const target = marked === undefined ? (e.target === e.currentTarget ? selection : null) : marked;
     if (target && deletable(target, rows)) {
@@ -127,12 +127,13 @@ export function Timeline(props: TimelineProps): ReactElement {
     <div
       className={[s.root, className].filter(Boolean).join(' ')}
       data-testid="timeline-root"
+      {...{ [TIMELINE_ROOT]: '' }}
       data-held={hold.held}
       tabIndex={-1}
       onKeyDown={onRootKeyDown}
       onKeyDownCapture={pressHold.onKeyDownCapture}
     >
-      {label ? <div className={s.label}>{label}</div> : null}
+      {label != null && label !== false && label !== '' ? <div className={s.label}>{label}</div> : null}
 
       {props.transport === false ? null : (
         <TransportRow
@@ -148,7 +149,7 @@ export function Timeline(props: TimelineProps): ReactElement {
             window={win}
             bounds={bounds}
             playhead={playhead}
-            onSeek={edits ? onSeek : ignore}
+            onSeek={edits ? onSeek : undefined}
             onWindowChange={hold.disabled ? undefined : setWindow}
           />
         </div>
@@ -169,6 +170,7 @@ export function Timeline(props: TimelineProps): ReactElement {
               limit={duration}
               hold={laneHold}
               onExpandedChange={() => toggle(row)}
+              foldedAway={() => foldedAway(row.key)}
               onSelectionChange={(keyIndex) => selectKey({ trackPath, keyIndex })}
               {...bindLaneEdits(tracks, () => latest.current, trackPath, { onInput, onChange, commit, preview }, props.seedKey)}
               onCancel={props.onCancel}
@@ -192,11 +194,9 @@ export function Timeline(props: TimelineProps): ReactElement {
   ));
 }
 
-const ignore = (): void => {};
-
-/** A press on the root or the lanes, not on the transport, the Graph switch, or the inspector beside them. */
+/** A press on the root or its own lanes, not on the transport, the Graph switch, or the inspector beside them. */
 const onTimeline = (e: ReactKeyboardEvent): boolean =>
-  e.target === e.currentTarget || Boolean((e.target as Element).closest?.('[data-lane-key]'));
+  e.target === e.currentTarget || ownLaneOf(e.target as Element, e.currentTarget as Element) !== null;
 
 /**
  * A lane's edits as edits to the whole track list: live ones through `onInput`, and finished ones through `onChange`,
@@ -211,7 +211,10 @@ function bindLaneEdits(tracks: readonly Track[], now: () => readonly Track[], tr
   preview: (r: KeyEdit | null) => void;
 }, seed?: KeySeed): Pick<LaneProps, 'onKeyInput' | 'onKeyRevert' | 'onKeyChange' | 'onKeysInput' | 'onKeysChange' | 'onInsert'> {
   const { onInput } = report;
+  // A key on the time it began from stays where it was among keys sharing that time, which `moveKey` would re-sort.
+  const unmoved = (keyIndex: number, toMs: number): boolean => keyTime(tracks, { trackPath, keyIndex }) === Math.max(0, toMs);
   const moved = (keyIndex: number, toMs: number): KeyEdit => {
+    if (unmoved(keyIndex, toMs)) return { tracks: graftTrack(now(), tracks, trackPath), selection: { trackPath, keyIndex } };
     const r = moveKey(tracks, { trackPath, keyIndex }, toMs);
     return { ...r, tracks: graftTrack(now(), r.tracks, trackPath) };
   };
@@ -228,7 +231,7 @@ function bindLaneEdits(tracks: readonly Track[], now: () => readonly Track[], tr
     },
     onKeyChange: (keyIndex, toMs) => {
       report.preview(null);
-      if (keyTime(tracks, { trackPath, keyIndex }) === Math.max(0, toMs)) return;
+      if (unmoved(keyIndex, toMs)) return;
       report.commit(moved(keyIndex, toMs));
     },
     onKeysInput: onInput && ((keys, keyIndex) => {
@@ -303,10 +306,11 @@ function deletable(sel: KeySelection, rows: readonly LaneRow[]): boolean {
   return row?.kind === 'sampled' && sel.keyIndex >= 0 && sel.keyIndex < (row.track as SampledTrack<unknown>).keys.length;
 }
 
-/** The key whose mark `el` is in, `null` for a mark on no row drawn, or `undefined` when `el` is on no mark. */
-function markedKey(el: Element, rows: readonly LaneRow[]): KeySelection | null | undefined {
+/** The key whose mark `el` is in, `null` for a mark on no row drawn, or `undefined` when `el` is on no mark of the
+ *  timeline at `root`. */
+function markedKey(el: Element, root: Element, rows: readonly LaneRow[]): KeySelection | null | undefined {
   const mark = el.closest?.('[data-keyframe-index]');
-  const lane = mark?.closest('[data-lane-key]');
+  const lane = mark && ownLaneOf(mark, root);
   if (!mark || !lane) return undefined;
   const row = rows.find((r) => r.key === lane.getAttribute('data-lane-key'));
   return row ? { trackPath: row.path, keyIndex: Number(mark.getAttribute('data-keyframe-index')) } : null;

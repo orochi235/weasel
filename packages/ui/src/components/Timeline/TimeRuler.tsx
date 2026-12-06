@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent, typ
 import { openPointerSession, type PointerSession } from '@weasel-js/routing';
 import { useLatest } from '@weasel-js/react';
 import s from './Timeline.module.css';
-import { decimalsOf, linearScale, type TickSet } from '@weasel-js/scale';
+import { decimalsOf, type TickSet } from '@weasel-js/scale';
 import { sliderAt, spanMap, spanPan, spanZoom, wheelPixels } from '@weasel-js/ui-input';
 import { Ruler, RulerMark, type RulerSpacing } from '../Ruler';
-import { MIN_SPAN_MS, TICK_SPACING_PX, timeText, type TimeWindow } from './timeScale';
+import { MIN_SPAN_MS, TICK_SPACING_PX, timeText, windowScale, type TimeWindow } from './timeScale';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import { alongTrack } from '../../alongTrack';
 import { useFieldLocale } from '../../useFieldLocale';
@@ -21,8 +21,9 @@ export interface TimeRulerProps {
   bounds: TimeWindow;
   /** Where the playhead line sits, in ms. */
   playhead: number;
-  /** Called with the time under the pointer while the ruler is pressed or dragged. */
-  onSeek: (t: number) => void;
+  /** Called with the time under the pointer while the ruler is pressed or dragged. Omitted, a press scrubs nothing,
+   *  and a scrub in flight when it goes ends where it is. */
+  onSeek?: (t: number) => void;
   /** Called with the new window when the wheel pans, or Ctrl+wheel zooms, within `bounds`. Omitted, the wheel is
    *  left to the page. */
   onWindowChange?: (w: TimeWindow) => void;
@@ -40,10 +41,12 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const sessionRef = useRef<PointerSession | null>(null);
   useEffect(() => () => { sessionRef.current?.cancel(); }, []);
+  const seeks = onSeek !== undefined;
+  useEffect(() => { if (!seeks) sessionRef.current?.cancel(); }, [seeks]);
 
   const locale = useFieldLocale();
   const ticks = useMemo((): RulerSpacing => ({ minSpacing: TICK_SPACING_PX, format: (ms, set) => formatMs(ms, set, locale) }), [locale]);
-  const scale = useMemo(() => linearScale({ domain: [win.from, win.to], range: [0, 1] }), [win.from, win.to]);
+  const scale = useMemo(() => windowScale({ from: win.from, to: win.to }, 1), [win.from, win.to]);
 
   const widthOf = (): number => trackRef.current?.getBoundingClientRect().width ?? 0;
   const msAt = (clientX: number): number => {
@@ -52,13 +55,14 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
   };
 
   // Read as the pointer moves: the window may change under a scrub.
-  const scrubTo = useLatest((clientX: number): void => onSeek(msAt(clientX)));
+  const scrubTo = useLatest((clientX: number): void => onSeek?.(msAt(clientX)));
+  const seekTo = useLatest((t: number): void => onSeek?.(t));
 
   // `capture: false`: the session tracks the pointer off the ruler on its own,
   // and capture would retarget pointerup and kill the click on non-native
   // children of the scrubbed track.
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
-    if (!isPrimaryPress(e) || sessionRef.current?.active) return;
+    if (!onSeek || !isPrimaryPress(e) || sessionRef.current?.active) return;
     const before = playhead;
     onSeek(msAt(e.clientX));
 
@@ -68,7 +72,7 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
       onEnd: end,
       onCancel: (reason) => {
         end();
-        if (reason === 'escape') onSeek(before);
+        if (reason === 'escape') seekTo.current(before);
       },
     }, { capture: false });
   };

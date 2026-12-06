@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { arrowMove } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
+import { isPrimaryPress } from '@weasel-js/gestures';
+import { openPointerSession, type PointerSession } from '@weasel-js/routing';
 import type { Track } from '@weasel-js/animator';
 import { samePath, type KeyEdit, type KeySelection } from './keys';
 import { trackAtPath } from './lanes';
@@ -95,7 +97,8 @@ export function useKeyAndSegment(
   return { selection, inspected, segmentSelection: segment?.sel ?? null, selectKey, selectSegment, dropSegment, send, preview: setPreviewed };
 }
 
-/** Which nested rows are open, by `LaneRow.fold`. Folding one drops a key or segment selection on a row under it. */
+/** Which nested rows are open, by `LaneRow.fold`. Folding one drops a key or segment selection on a row under it.
+ *  `foldedAway` says whether a row whose lane is unmounting went with a fold, rather than with its track. */
 export function useFolds(sel: {
   selection: KeySelection | null;
   segmentSelection: KeySelection | null;
@@ -103,6 +106,9 @@ export function useFolds(sel: {
   dropSegment: () => void;
 }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
+  // The rows folded since the last commit: their lanes unmount in it, before this is cleared.
+  const shut = useRef<string[]>([]);
+  useEffect(() => { shut.current = []; });
   const toggle = (row: { fold: string; key: string }): void => {
     const { fold, key } = row;
     const folding = expanded.has(fold);
@@ -112,12 +118,17 @@ export function useFolds(sel: {
       return next;
     });
     if (!folding) return;
-    const under = (s: KeySelection | null): boolean => s !== null && s.trackPath.join('.').startsWith(`${key}.`);
+    shut.current.push(key);
+    const under = (s: KeySelection | null): boolean => s !== null && isUnder(s.trackPath.join('.'), key);
     if (under(sel.selection)) sel.selectKey(null);
     else if (under(sel.segmentSelection)) sel.dropSegment();
   };
-  return { expanded, toggle };
+  const foldedAway = (rowKey: string): boolean => shut.current.some((key) => isUnder(rowKey, key));
+  return { expanded, toggle, foldedAway };
 }
+
+/** Whether the row at dotted path `rowKey` is nested under the row at `key`. */
+const isUnder = (rowKey: string, key: string): boolean => rowKey.startsWith(`${key}.`);
 
 const selectionKey = (sel: KeySelection | null | undefined): string =>
   (sel ? `${sel.trackPath.join('.')}:${sel.keyIndex}` : String(sel));
@@ -132,27 +143,40 @@ function trackReading(tracks: readonly Track[], path: readonly number[]): string
 
 /**
  * Refuses key edits from the keyboard while a press on the lanes is held: the drag's release commits its track as it
- * began from, and would undo them. `onPointerDownCapture` goes on the lanes, `onKeyDownCapture` on the root.
+ * began from, and would undo them. `onPointerDownCapture` goes on the lanes, `onKeyDownCapture` on the root. A press
+ * counts as held by the same rules as the drag it starts (a pen's eraser, a blur, a missed release), and is let go
+ * once the timeline unmounts.
  */
 export function useKeyEditsHeldByPress() {
   // Each pointer pressed on the lanes and not yet let go, so a second finger lifting leaves the first one's drag held.
-  const pressed = useRef(new Set<number>());
-  const onPointerDownCapture = (e: ReactPointerEvent): void => {
-    if (e.button !== 0) return;
-    const id = e.pointerId;
-    pressed.current.add(id);
-    const release = (ev: PointerEvent): void => {
-      if (ev.pointerId !== id || (ev.type === 'pointermove' && ev.buttons !== 0)) return;
-      pressed.current.delete(id);
-      for (const type of ['pointerup', 'pointercancel', 'pointermove'] as const) window.removeEventListener(type, release, true);
+  const pressed = useRef(new Map<number, PointerSession>());
+  useEffect(() => {
+    const held = pressed.current;
+    return () => {
+      for (const session of [...held.values()]) session.cancel();
     };
-    // Capture, so the press lets go before the drag's own release commits.
-    for (const type of ['pointerup', 'pointercancel', 'pointermove'] as const) window.addEventListener(type, release, true);
+  }, []);
+  const onPointerDownCapture = (e: ReactPointerEvent): void => {
+    if (!isPrimaryPress(e)) return;
+    const id = e.pointerId;
+    const letGo = (): void => { if (pressed.current.get(id) === session) pressed.current.delete(id); };
+    // Opened ahead of the drag's own session, so the press lets go before the drag's release commits.
+    const session = openPointerSession(e.currentTarget, e, { onEnd: letGo, onCancel: letGo }, { capture: false, escape: false });
+    pressed.current.set(id, session);
   };
   const onKeyDownCapture = (e: ReactKeyboardEvent): void => {
     if (pressed.current.size === 0) return;
-    if (e.target !== e.currentTarget && !(e.target as Element).closest?.('[data-lane-key]')) return;
+    if (e.target !== e.currentTarget && !ownLaneOf(e.target as Element, e.currentTarget)) return;
     if (arrowMove(e.key, e.shiftKey) || e.key === 'Delete' || e.key === 'Backspace') e.stopPropagation();
   };
   return { onPointerDownCapture, onKeyDownCapture };
+}
+
+/** Marks a timeline's root, so a timeline nested inside another (in its key editor) keeps its lanes to itself. */
+export const TIMELINE_ROOT = 'data-timeline-root';
+
+/** The lane `el` is in, when that lane belongs to the timeline at `root` rather than to one nested inside it. */
+export function ownLaneOf(el: Element, root: Element): Element | null {
+  const lane = el.closest?.('[data-lane-key]') ?? null;
+  return lane && lane.closest(`[${TIMELINE_ROOT}]`) === root ? lane : null;
 }

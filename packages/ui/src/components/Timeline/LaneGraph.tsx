@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement } from 'react';
 import { arrowMove } from '@weasel-js/quantity';
 import { useElementSize } from '@weasel-js/routing/react';
+import { inlineDirection } from '../../useRovingTabIndex';
 import { useLatest } from '@weasel-js/react';
 import { type Keyframe } from '@weasel-js/animator';
 import { maxOf, minOf } from '@weasel-js/geom';
@@ -144,6 +145,9 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
   };
 
   const [yLo, yHi] = valueRange(state.keys);
+  // The plot draws outside value labels only off its physical left, where an RTL lane meets the scrollport, not the
+  // label column; there they go inside.
+  const valueLabels = hostRef.current && inlineDirection(hostRef.current) === 'rtl' ? 'inside' : 'outside';
   const ticks = windowScale(win, size.width).spacedTicks({ minSpacing: TICK_SPACING_PX }).values;
 
   return (
@@ -161,7 +165,7 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
           // The ruler's ticks, carried into track time.
           xTicks={{ values: ticks.map((t) => t - offset), labels: false }}
           // Clears a key at the track's start edge, which hangs into the gutter.
-          yTicks={{ labels: 'outside', gap: 10 }}
+          yTicks={{ labels: valueLabels, gap: 10 }}
           history={false}
           // Read-only still selects; `edits` refuses what a press would change.
           readOnlyPresses

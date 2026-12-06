@@ -89,6 +89,31 @@ describe('Timeline in graph mode', () => {
   });
 });
 
+describe('Timeline graph drags under a hold that starts mid-drag', () => {
+  it('puts back the preview it sent and reports the cancel', () => {
+    const onInput = vi.fn();
+    const onCancel = vi.fn();
+    function Echo({ readOnly }: { readOnly: boolean }) {
+      const [tracks, setTracks] = useState<Track[]>(THREE);
+      return (
+        <Timeline
+          duration={1000} playhead={0} onSeek={() => {}} mode="graph" readOnly={readOnly} tracks={tracks}
+          onInput={(next) => { setTracks(next); onInput(next); }} onChange={setTracks} onCancel={onCancel}
+        />
+      );
+    }
+    const { rerender } = renderWithIcons(<Echo readOnly={false} />);
+    fireEvent.pointerDown(graphKeys()[1]!, { clientX: 200, clientY: 10, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 300, clientY: 10 });
+    expect(onInput).toHaveBeenCalled();
+    rerender(<Echo readOnly />);
+    fireEvent.pointerUp(document, { clientX: 300, clientY: 10 });
+    const last = onInput.mock.calls.at(-1)![0] as Track[];
+    expect((last[0] as { keys: Keyframe<number>[] }).keys.map((k) => k.t)).toEqual([0, 400, 800]);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Timeline Escape', () => {
   it('drops a selected segment only from the lanes or the root, not from the controls beside them', () => {
     renderWithIcons(<Host mode="dope" />);

@@ -29,6 +29,9 @@ export interface KeyDragArgs {
   onCancel?: () => void;
   /** False: a press selects the key and moves nothing, and a drag in flight is canceled. Default true. */
   drags?: boolean;
+  /** Asked as the lane unmounts mid-drag: true cancels the drag as Escape does, putting its preview back and reporting
+   *  it. Default: an unmounted drag reports nothing, since the tracks it began from may no longer be the consumer's. */
+  revertsOnUnmount?: () => boolean;
 }
 
 /**
@@ -40,8 +43,9 @@ export interface KeyDragArgs {
 export function useKeyDrag(a: KeyDragArgs) {
   const { trackRef, window: win, offset, limit = Infinity, snapTimes, times, onSelect, onKeyInput, onKeyChange, onRevert, onCancel, drags = true } = a;
   const sessionRef = useRef<PointerSession | null>(null);
-  // A drag torn down by an unmount reports nothing: its press-time tracks are no longer the consumer's.
+  // A drag torn down by an unmount reports nothing, unless `revertsOnUnmount` says its tracks are still the consumer's.
   const gone = useRef(false);
+  const reverts = useLatest(a.revertsOnUnmount);
   useEffect(() => {
     gone.current = false;
     return () => { gone.current = true; sessionRef.current?.cancel(); };
@@ -113,7 +117,7 @@ export function useKeyDrag(a: KeyDragArgs) {
       // The consumer previewed the move through `onKeyInput`; a drag that ends without a release puts it back.
       onCancel: () => {
         end();
-        if (!previewed || gone.current) return;
+        if (!previewed || (gone.current && !reverts.current?.())) return;
         onRevert?.();
         onCancel?.();
       },
