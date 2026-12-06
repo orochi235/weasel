@@ -4847,3 +4847,12 @@ Calls the lanes made without a ruling:
   never its children on their initial values. Rendering the children read-only meanwhile was the alternative.
 - 2026-12-06 (the fixer's call): a record cache whose writing stopped for good drops each later write rather than
   queuing it, and its `flush` and `close` resolve false once one was dropped.
+## Audit scour fix 248 (2026-12-06): forge's story shell
+
+- 2026-12-06 (the fixer's call): a story capture draws a mixed checkbox the story leaves to the platform's look as a
+  stand-in, a box in the checkbox's accent color (the platform's accent where it sets none) with a short bar across
+  it, since no markup asks for the platform's own mixed checkbox. The story's own `:indeterminate` rules apply over it.
+  Leaving it as the plain checked or unchecked box markup would draw was the alternative.
+- 2026-12-06 (the fixer's call): an export of a story's marks whose trial swaps to another story while the capture
+  waits for the story to paint fails, `the story changed while its capture waited`, rather than capture the old story
+  (gone by then) or the new one under the old story's marks.

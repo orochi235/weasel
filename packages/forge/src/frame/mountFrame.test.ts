@@ -83,6 +83,17 @@ describe('mountFrame', () => {
     expect(read).not.toHaveBeenCalled();
   });
 
+  it('reports the fault of an importer that throws before returning its promise', async () => {
+    location.hash = 'ui-a--one';
+    const mounted = mountFrame({
+      index: [{ id: 'ui-a--one', title: 'ui/A', file: FILE, exportName: 'One' }],
+      importers: { [FILE]: () => { throw new Error('lookup failed'); } },
+    });
+    handoff(location.origin, window.parent);
+    await mounted;
+    expect(reportImportFault).toHaveBeenCalledWith(expect.anything(), new Error('lookup failed'));
+  });
+
   it('loads a CSF module with the CSF loader', async () => {
     mount({ default: { title: 'ui/A', args: { label: 'x' } }, One: {} }, 'ui-a--one');
     handoff(location.origin, window.parent);

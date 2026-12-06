@@ -62,6 +62,20 @@ describe('storyMarks', () => {
     expect(before.ref.current).toBe(host);
   });
 
+  it("refuses a capture whose trial swapped stories while it waited, rather than picture the new story", async () => {
+    const hosts = createStoryHosts();
+    const old = document.createElement('div');
+    old.innerHTML = '<p>old story</p>';
+    let rendered = () => {};
+    hosts.attach('t9', old, () => new Promise((resolve) => { rendered = () => resolve(() => {}); }));
+    const base = storyMarks(hosts).targets(null, {}, { id: 't9', view: null })[0]!.base!();
+    const swapped = document.createElement('div');
+    swapped.innerHTML = '<p>new story</p>';
+    hosts.attach('t9', swapped);
+    rendered();
+    await expect(base).rejects.toThrow(/changed while its capture waited/);
+  });
+
   it('places the host in the content its scroller scrolls, which is the content box', () => {
     const hosts = createStoryHosts();
     const host = scrolled(320, 200, { width: 320, height: 900, top: 150 });
@@ -98,16 +112,17 @@ describe('captureHost', () => {
     expect(doc.getElementsByTagName('foreignObject')).toHaveLength(1);
   });
 
-  it('pictures the whole scrolled content, sizing the copy of the host to it', () => {
+  it("pictures the whole scrolled content, spilling from a copy of the host at the host's own size", () => {
     const host = scrolled(320, 200, { width: 320, height: 900, top: 150 });
     document.body.append(host);
     cleanups.push(() => host.remove());
     const doc = parse(captureHost(host).markup);
     expect(doc.documentElement.getAttribute('height')).toBe('900');
     expect(doc.documentElement.getAttribute('viewBox')).toBe('0 0 320 900');
-    expect(doc.getElementsByTagName('style')[0]?.textContent).toContain(
-      '[data-fg-capture] > .fg-story{width:320px;height:900px}',
-    );
+    // The host is the size container a story's `100cqb` reads, so its copy keeps the host's size for cells to lay out as live.
+    const css = doc.getElementsByTagName('style')[0]?.textContent ?? '';
+    expect(css).toContain('[data-fg-capture] > .fg-story{width:320px;height:200px;contain:none;overflow:visible}');
+    expect(css).toContain('[data-fg-capture] > .fg-story > .fg-story__scroll{overflow:visible}');
   });
 
   it('pictures a host still pending its first paint, which would otherwise draw at opacity 0', () => {
@@ -146,24 +161,28 @@ describe('captureHost', () => {
     expect(text!.getAttribute('value')).toBe('default');
   });
 
-  it("pictures each canvas by its pixels, at the size it was laid out at", () => {
+  it("pictures each canvas by its pixels, keeping the canvas so its rules and box hold", () => {
     const host = document.createElement('div');
-    host.innerHTML = '<canvas class="art" width="40" height="20"></canvas><canvas class="foreign"></canvas>';
+    host.innerHTML =
+      '<canvas class="art" width="40" height="20" style="width: 200px; border: 2px solid"></canvas><canvas class="foreign"></canvas>';
     document.body.append(host);
     cleanups.push(() => host.remove());
     const [art, foreign] = host.querySelectorAll('canvas');
-    sized(art!, 80, 40);
+    sized(art!, 204, 104);
     vi.spyOn(art!, 'toDataURL').mockReturnValue('data:image/png;base64,AAAA');
     vi.spyOn(foreign!, 'toDataURL').mockImplementation(() => {
       throw new DOMException('tainted', 'SecurityError');
     });
     const doc = parse(captureHost(host).markup);
-    const img = doc.getElementsByTagName('img')[0];
-    expect(img?.getAttribute('src')).toBe('data:image/png;base64,AAAA');
-    expect(img?.getAttribute('class')).toBe('art');
-    expect(img?.getAttribute('style')).toContain('width: 80px');
-    expect(doc.getElementsByTagName('canvas')).toHaveLength(1);
-    expect(host.querySelectorAll('canvas')).toHaveLength(2);
+    expect(doc.getElementsByTagName('img')).toHaveLength(0);
+    const [copy, blank] = Array.from(doc.getElementsByTagName('canvas'));
+    const style = copy?.getAttribute('style') ?? '';
+    expect(copy?.getAttribute('class')).toBe('art');
+    expect(style).toContain('data:image/png;base64,AAAA');
+    expect(style).toContain('width: 200px');
+    expect(style).not.toContain('204px');
+    expect(blank?.getAttribute('style')).toBeNull();
+    expect(art!.getAttribute('style')).not.toContain('data:');
   });
 
   it("restates the custom properties as they resolve on the host, which no :root rule reaches", () => {

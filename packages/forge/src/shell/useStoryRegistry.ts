@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { FrameSetup } from '../frame/FrameController';
 import type { FrameImporters } from '../frame/mountFrame';
 import { type Libraries, TITLE_LIBRARIES } from '../story/library';
+import { stableStringify } from '../protocol/messages';
 import { loadStories, type StoryLoader } from '../story/load';
 import type { IndexEntry } from '../story/types';
 import type { GlobalDeclarations } from './globals';
@@ -64,9 +65,10 @@ export function useStoryRegistry(index: readonly IndexEntry[], options: StoryReg
     });
   }, []);
 
-  // Keyed by content: a caller may rebuild an equal index every render, and an identity key would loop.
-  // Files count too: a story file renamed under the same ids lets go of the old file's import.
-  const indexIds = JSON.stringify(index.map((entry) => [entry.id, entry.file]));
+  // Keyed by content: a caller may rebuild an equal index every render, and an identity key would loop. All of it
+  // counts: a story file renamed under the same ids lets go of the old file's import, and an index page whose stories
+  // change loads again.
+  const indexIds = stableStringify(index);
   const [prunedFor, setPrunedFor] = useState(indexIds);
   if (prunedFor !== indexIds) {
     setPrunedFor(indexIds);

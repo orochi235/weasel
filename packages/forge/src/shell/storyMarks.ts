@@ -1,6 +1,7 @@
 import type { AnnotationsCapability, CaptureSource, ContentWindow } from '@weasel-js/labkit';
 import { cssRulesOf, sheetsOf } from '../frame/cssVarUse';
 import { scanCssVars } from '../frame/cssVars';
+import { keepCanvases, keepFormState, keepImages, LIVE_STATE_CSS, liveCss } from './captureLive';
 import type { StoryHosts } from './storyHosts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -34,57 +35,17 @@ export function storyBox(host: HTMLElement | null): StoryBox {
   };
 }
 
-/** Pairs of each element `selector` finds in `source` with its counterpart in `copy`, a deep clone of it. */
-function counterparts<E extends Element>(source: Element, copy: Element, selector: string): [E, E][] {
-  const copies = copy.querySelectorAll<E>(selector);
-  return Array.from(source.querySelectorAll<E>(selector), (el, i): [E, E] => [el, copies[i]!]);
-}
-
-/**
- * Writes each form control's live state onto its copy's attributes, which are all a clone and a serializer carry: what
- * was typed, ticked or picked. A password's value is left out, since the markup would hold it in the clear.
- */
-function keepFormState(source: Element, copy: Element): void {
-  for (const [el, out] of counterparts<HTMLInputElement>(source, copy, 'input')) {
-    if (el.type === 'checkbox' || el.type === 'radio') out.toggleAttribute('checked', el.checked);
-    else if (el.type !== 'password' && el.type !== 'file') out.setAttribute('value', el.value);
-  }
-  for (const [el, out] of counterparts<HTMLTextAreaElement>(source, copy, 'textarea')) out.textContent = el.value;
-  for (const [el, out] of counterparts<HTMLOptionElement>(source, copy, 'option')) out.toggleAttribute('selected', el.selected);
-}
-
-/**
- * Swaps each canvas in `copy` for an `<img>` of its source's pixels, since a clone carries no bitmap. A canvas that
- * refuses to be read (drawn from another origin) stays a blank canvas.
- */
-function keepCanvases(source: Element, copy: Element): void {
-  for (const [el, out] of counterparts<HTMLCanvasElement>(source, copy, 'canvas')) {
-    let src: string;
-    try {
-      src = el.toDataURL();
-    } catch {
-      continue;
-    }
-    const img = copy.ownerDocument.createElement('img');
-    for (const { name, value } of Array.from(out.attributes)) img.setAttribute(name, value);
-    // Styles written for `canvas` no longer match: the picture keeps the size the canvas was laid out at.
-    img.style.width = `${el.offsetWidth}px`;
-    img.style.height = `${el.offsetHeight}px`;
-    img.setAttribute('src', src);
-    out.replaceWith(img);
-  }
-}
-
 /**
  * A story host's whole content as an SVG picture, however far it scrolls: its DOM inside a `<foreignObject>`, with
- * the document's stylesheets beside it, and the host's copy sized to the content so its scroller shows all of it.
+ * the document's stylesheets beside it, and the host's copy at the host's size with its content spilling out unscrolled.
  *
  * The capture root is a `<div>`, so nothing a rule hangs off `:root`, `html` or `body` reaches the story — hence the
  * custom properties, as they resolve on the host, restated on the root: theme tokens travel by them.
  */
 export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: 'svg' }> {
   const doc = host.ownerDocument;
-  const { width: w, height: h } = storyBox(host).content;
+  const { content, shown } = storyBox(host);
+  const { width: w, height: h } = content;
   const root = doc.createElement('div');
   root.setAttribute('data-fg-capture', '');
   const tokens = scanCssVars(doc, undefined, host)
@@ -93,15 +54,20 @@ export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: '
     .join('');
   const style = doc.createElement('style');
   style.textContent = [
-    documentCss(doc),
+    liveCss(documentCss(doc)),
+    LIVE_STATE_CSS,
     `[data-fg-capture]{${tokens}}`,
-    `[data-fg-capture] > .fg-story{width:${w}px;height:${h}px}`,
+    // The host is the size container cells sized in `cqb` read: its copy keeps the host's size and lets the content
+    // spill, so the cells lay out as they do live, at the offsets the marks were placed at.
+    `[data-fg-capture] > .fg-story{width:${shown.width}px;height:${shown.height}px;contain:none;overflow:visible}`,
+    '[data-fg-capture] > .fg-story > .fg-story__scroll{overflow:visible}',
   ].join('\n');
   const copy = host.cloneNode(true) as HTMLElement;
   // Pending only hides the host from view until its fonts have painted; a still picture has no jump to hide.
   copy.removeAttribute('data-pending');
   keepFormState(host, copy);
   keepCanvases(host, copy);
+  keepImages(host, copy);
   root.append(style, copy);
   // XML, not HTML: an `<svg>` base is parsed again as XML, where `<br>` and friends have to be closed.
   const inner = new XMLSerializer().serializeToString(root);
@@ -129,10 +95,13 @@ export function storyMarks(hosts: StoryHosts): AnnotationsCapability<unknown, un
           // Out of view, a host holds no content; it is rendered for the capture rather than scrolled to, which
           // would move the reader's view.
           base: async () => {
+            const host = ref.current;
             const release = await hosts.show(trial.id);
             try {
-              if (!ref.current) throw new Error('[forge] the story has no host to capture');
-              return captureHost(ref.current);
+              if (!host) throw new Error('[forge] the story has no host to capture');
+              // The marks are this story's: a trial that swapped stories while it rendered has none of the new one's.
+              if (ref.current !== host) throw new Error('[forge] the story changed while its capture waited');
+              return captureHost(host);
             } finally {
               release();
             }
