@@ -55,6 +55,16 @@ describe('Ruler', () => {
     expect(crowded).toEqual([true, false]);
   });
 
+  it('lets no empty label crowd out a real one', () => {
+    const { container } = render(
+      <Ruler scale={scale} ticks={[{ at: 0, label: '0' }, { at: 50, label: null }, { at: 53, label: '53' }]}>
+        <RulerMark at={2} label={null} />
+      </Ruler>,
+    );
+    const crowded = ticksOf(container).map((t) => t.firstElementChild?.hasAttribute('data-crowded') ?? false);
+    expect(crowded).toEqual([false, false, false]);
+  });
+
   it('always shows a mark’s label, and hides tick labels that crowd it', () => {
     const { container } = render(
       <Ruler scale={scale} ticks={[{ at: 0, label: '0' }, { at: 50, label: '50' }]}>
