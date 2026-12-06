@@ -13,7 +13,7 @@ const EPS = 1e-9;
 
 /** What one trim draws of a {@link ClipRibbon}. */
 export interface ClipWindow {
-  /** The lengths a fragment must fall between, ends included. */
+  /** The lengths a fragment must fall between, ends included; a cut's bound is one float32 step inside it. */
   from: number;
   to: number;
   /** What the window draws beside the clipped ribbon, where a cut ends it, or `null` for nothing. */
@@ -78,15 +78,28 @@ export function clipWindow(ribbon: ClipRibbon, path: Path, trim: StrokeTrim | un
     drawSpan(ribbon, from, to, true, true, out);
     return { from: to + margin, to: from - margin, ends: meshOf(out, path, ribbon) };
   }
+  // Each cut bound is exclusive in the shader's float32, so a join whose lengths all equal the cut is clipped.
   if (cutsHead) {
     drawSpan(ribbon, from, headTo, true, false, out);
-    from = Math.min(from + seam, end(head) + margin / 2);
+    from = float32Past(Math.min(from + seam, end(head) + margin / 2), true);
   }
   if (cutsTail) {
     drawSpan(ribbon, tailFrom, to, false, true, out);
-    to = Math.max(to - seam, tail.offset - margin / 2);
+    to = float32Past(Math.max(to - seam, tail.offset - margin / 2), false);
   }
   return { from, to, ends: meshOf(out, path, ribbon) };
+}
+
+const F32 = new Float32Array(1);
+const I32 = new Int32Array(F32.buffer);
+
+/** The float32 one step above (`up`) or below the float32 nearest `x`. */
+function float32Past(x: number, up: boolean): number {
+  F32[0] = x;
+  const r = F32[0];
+  if (r === 0) return (up ? 1 : -1) * 2 ** -149;
+  I32[0] += (r > 0) === up ? 1 : -1;
+  return F32[0];
 }
 
 function meshOf(out: RibbonOut, path: Path, ribbon: ClipRibbon): Mesh | null {

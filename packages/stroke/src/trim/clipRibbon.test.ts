@@ -190,6 +190,10 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
     expect(disagreements(path, { ...BASE, cap: 'round' }, { start: 0.7 })).toEqual([]);
   });
 
+  it('ends at a cut on a join with no join', () => {
+    expect(disagreements(pathFromD('M0 0 L10 0 L10 10'), { ...BASE, join: 'miter' }, { end: 0.5 })).toEqual([]);
+  });
+
   it('draws nothing for an empty window', () => {
     expect(clipWindow(clipRibbon(ZIGZAG, BASE), ZIGZAG, { start: 0.6, end: 0.4 })).toBeNull();
   });
