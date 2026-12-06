@@ -1,0 +1,1091 @@
+{
+ "area": "apps.draw.src.replay",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "apps/draw/src/recording/useRecording.ts",
+  "apps/draw/src/recordingIO.ts",
+  "apps/draw/src/registry/RegistrySelect.tsx",
+  "apps/draw/src/registry/toolEnumSource.ts",
+  "apps/draw/src/registry/types.ts",
+  "apps/draw/src/releaseCompound.ts",
+  "apps/draw/src/replay.ts",
+  "apps/draw/src/saveSvg.ts",
+  "apps/draw/src/sceneLoading.ts",
+  "apps/draw/src/sessionRecords.ts",
+  "apps/draw/src/sidebarPanels.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.7079986,
+   "minutes": 1.4057833333333334,
+   "at": "2026-11-29T17:32:16.899Z",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.5820339999999999,
+   "minutes": 1.2657166666666666,
+   "at": "2026-11-29T17:33:33.042Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6864326000000001,
+   "minutes": 1.717,
+   "at": "2026-11-29T17:35:16.256Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.609345,
+   "minutes": 1.4811833333333333,
+   "at": "2026-11-29T17:36:45.322Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.8081577999999998,
+   "minutes": 2.069166666666667,
+   "at": "2026-11-29T17:38:49.697Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.5719134,
+   "minutes": 1.4506333333333334,
+   "at": "2026-11-29T17:40:17.022Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2159038,
+   "minutes": 0.11136666666666667,
+   "at": "2026-12-04T04:26:26.551Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.22007400000000002,
+   "minutes": 0.10418333333333334,
+   "at": "2026-12-04T13:57:10.864Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.14028900000000002,
+   "minutes": 0.11578333333333334,
+   "at": "2026-12-05T00:02:35.112Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "4be5d81b83a65064c415547a4b0bf3416d9990a8",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.37051239999999996,
+   "minutes": 2.574933333333333,
+   "at": "2026-12-05T19:18:03.474Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5793084000000002,
+   "minutes": 3.6500166666666667,
+   "at": "2026-12-05T19:21:42.762Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A recording's events are accepted without a numeric `t`, so realtime replay loses its pacing",
+   "where": "apps/draw/src/recordingIO.ts:18 (isRecordedEvent)",
+   "severity": "low",
+   "scenario": "a hand-edited or third-party recording whose events lack `t` (or carry it as a string) passes `asRecording`, which checks only `type`. In `replayRecording`'s realtime mode `sleep(ev.t - prevT)` then gets `NaN`: `NaN <= 0` is false, so `after(NaN)` runs `setTimeout(NaN)`, which fires at once. Every event lands in one burst with no error. A string `t` such as `\"120\"` happens to subtract correctly. The loader should reject an event without a finite `t`, as it already rejects an unknown `type`.",
+   "fix": [
+    "apps/draw/src/recordingIO.ts"
+   ],
+   "size": "line",
+   "cause": "validation checks type only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    6
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Flush-mode replay cannot be stopped while its tab is hidden",
+   "where": "apps/draw/src/replay.ts:31 (rafTick)",
+   "severity": "low",
+   "scenario": "in `mode: 'flush'`, between events the loop awaits `rafTick()`, which ignores `signal`. If the tab is in the background, `requestAnimationFrame` never fires, so aborting the replay (Stop, or unmounting) leaves the promise pending and the loop suspended until the tab is shown again, when it wakes, sees the abort and returns. Realtime mode's `sleep` is cut short by the abort, as `ReplayOptions.signal` says every wait is (\"a wait in progress is cut short\"); flush mode's wait is not.",
+   "fix": [
+    "apps/draw/src/replay.ts",
+    "apps/draw/src/replay.test.ts"
+   ],
+   "size": "function",
+   "cause": "rAF wait ignores the abort signal",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    6,
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     1,
+     6
+    ],
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A hover move from a pen or second pointer replays as mouse pointer 1",
+   "where": "apps/draw/src/replay.ts:64 (buildPointerEvent)",
+   "severity": "low",
+   "scenario": "with the `full` recording profile, hover moves are recorded while no press is held. The recorder (`recorder.ts:205`) then leaves out `pointerId` and `pointerType`, because `latest` is undefined. On replay `held.of` finds no press, so the move is built as `pointerType: 'mouse'` and `pointerId: 1`. A pen hover (Chrome gives it an id other than 1) replays as a mouse hover on a different pointer. Hover feedback and any per-pointer tracking that keys on id or type then differs from the session that was recorded. The fallback defaults stand in for fields the recorder never claimed were implied.",
+   "fix": [
+    "apps/draw/src/recorder.ts",
+    "apps/draw/src/replay.ts"
+   ],
+   "size": "line",
+   "cause": "omitted fields defaulted when no press is held",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "`backgroundHex` turns a non-hex background into black",
+   "where": "apps/draw/src/sidebarPanels.tsx:94 (backgroundHex)",
+   "severity": "low",
+   "scenario": "`toHex8` returns any color that doesn't start with `#` unchanged, so a background of `white`, `rgb(…)` or `transparent` falls through to `'#000000ff'`. `loadDoc`'s legacy `parseDoc` accepts any non-empty string as `backgroundColor`, so such a value can reach the Properties panel, where the background field then shows opaque black instead of the real color. Editing any other field there can write that black back. The fallback should convert the CSS color, not swap in black.",
+   "fix": [
+    "apps/draw/src/sidebarPanels.tsx",
+    "apps/draw/src/sidebarPanels.test.tsx"
+   ],
+   "size": "function",
+   "cause": "hex-only normalization with black fallback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5,
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     5
+    ],
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Stopping a replay mid-gesture leaves the synthesized pointer pressed",
+   "where": "apps/draw/src/replay.ts:163 (replayRecording)",
+   "severity": "medium",
+   "scenario": "Play a recording, then click Play again (session.ts:83 aborts) while a recorded drag is in flight, i.e. after a `pointerdown` and before its `pointerup`. The loop returns at `if (signal?.aborted) return;` and `held` still names the press. No `pointercancel` is dispatched, so the canvas's gesture dispatcher keeps an active drag or marquee with its preview, and that gesture's ongoing action never ends until the user's next real press. A recording that was stopped while a button was held ends the same way on a normal finish. Replay should dispatch a `pointercancel` for every press still in `held` when it aborts or runs out of events.",
+   "fix": [
+    "apps/draw/src/replay.ts",
+    "apps/draw/src/replay.test.ts"
+   ],
+   "size": "function",
+   "cause": "no teardown for held presses on abort/end",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4
+    ],
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "releaseCompoundPaths drops non-mark ids from the returned selection",
+   "where": "apps/draw/src/releaseCompound.ts:52 (releaseCompoundPaths)",
+   "severity": "low",
+   "scenario": "Select a group plus a compound path, then run Release compound path. For the group, `node.kind !== 'mark'` hits `continue` before `newIds.push(nid)`, so the group drops out of the selection afterward. The docstring promises \"the pieces, and any id left whole\". A non-mark id that exists should be pushed as left whole; only ids that are gone should be skipped.",
+   "size": "line",
+   "cause": "early `continue` skips the push",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4
+    ],
+    "codex": [
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "apps/draw/src/releaseCompound.ts",
+    "apps/draw/src/releaseCompound.test.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "asRecording accepts any object as the baseline scene, so replay fails late instead of at load",
+   "where": "apps/draw/src/recordingIO.ts:121 (asRecording)",
+   "severity": "medium",
+   "scenario": "A hand-edited or truncated recording has `scene: {}`, or a scene with no `view` or `version: 2`. Validation passes, then `beforeFirstEvent` calls `restore`, which calls `loadState(reviveSnapshot(undefined))` and `setView(undefined)`. Either the play fails with an internal error message rather than \"not a WeaselDraw recording\", or the camera is set to `undefined`. Event `t` is also never checked to be a number. Only reached with hand-edited files.",
+   "size": "function",
+   "cause": "shallow validation of nested snapshot",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    10
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "codex": [
+     10
+    ]
+   },
+   "fix": [
+    "apps/draw/src/recordingIO.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Replayed moves take their buttons from the press, so a button chorded on or released mid-drag is lost",
+   "where": "apps/draw/src/replay.ts:64 (buildPointerEvent)",
+   "severity": "low",
+   "scenario": "hold the left button, then press the right button mid-drag. The browser sends no second pointerdown, only a pointermove with `buttons: 3` (Pointer Events chorded-button rule). The recorder leaves `buttons` off moves (recorder.ts:195), and replay uses `from = press`, so the move replays with `buttons: 1`. A binding or action that reads `buttons` on the move (a right-button chord, or ending a drag when its button is released mid-gesture) does something different on replay than it did live.",
+   "fix": [
+    "apps/draw/src/recorder.ts",
+    "apps/draw/src/replay.ts"
+   ],
+   "size": "function",
+   "cause": "assumes `buttons` is constant across a gesture",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Playing a recording replaces the open drawing and clears its undo history, with no way to get the drawing back",
+   "where": "apps/draw/src/recording/useRecording.ts:27 (baselineOf → restore)",
+   "severity": "medium",
+   "scenario": "user has an unsaved drawing with undo history, presses Play and picks a recording → `restore` calls `scene.loadState(...)`, which replaces every node and clears undo/redo (types.ts:338 \"History (undo/redo) is cleared\"). After the replay ends (or is stopped), the user's drawing is gone and Cmd+Z cannot bring it back; autosave then persists the replayed scene. Should snapshot the pre-play state and restore it when the replay ends, or at least confirm before replacing.",
+   "fix": [
+    "apps/draw/src/recording/useRecording.ts",
+    "apps/draw/src/recording/session.ts"
+   ],
+   "size": "function",
+   "cause": "replay baseline loaded over the live document, no pre-play save",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Replayed pointermoves carry `button: 0` instead of -1, so they read as primary-button events",
+   "where": "apps/draw/src/replay.ts:72 (buildPointerEvent)",
+   "severity": "low",
+   "scenario": "the recorder omits `button` on moves (recorder.ts:199-207), so every replayed move is built with `button: rec.button ?? 0`, i.e. \"main button changed\" rather than the spec's -1 \"no button change\" that real moves carry. A handler that reads `button` on move (chorded-button detection, a second button pressed mid-drag) sees a different event than the live one.",
+   "fix": [
+    "apps/draw/src/replay.ts"
+   ],
+   "size": "line",
+   "cause": "down/up default reused for moves",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Releasing a compound path drops its per-anchor stroke widths and colors whenever splitting adds an `M`",
+   "where": "apps/draw/src/releaseCompound.ts:16 (strokesOf)",
+   "severity": "low",
+   "scenario": "a polygon path whose later subpath starts without its own `M` (e.g. `M … Z L …`, which `placeSubpaths` reports with a `-1` source for \"an added `M`\") with `stroke.vertexWidths` set → Release compound path. `total` is summed from the parts, which hold one more anchor than the source, so `vertexWidths.length !== total` and every piece loses its variable widths/colors. The pieces should keep the widths of the anchors they came from (`placeSubpaths` already returns `sources` mapping each part anchor to its source anchor).",
+   "fix": [
+    "apps/draw/src/releaseCompound.ts"
+   ],
+   "size": "function",
+   "cause": "slicing by summed part counts instead of the source-anchor map",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "claude": [
+     6
+    ],
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Changing paper size drops the page's orientation, so a landscape page becomes portrait",
+   "where": "apps/draw/src/useDocumentState.ts:27",
+   "severity": "",
+   "scenario": "On a landscape page, including one opened from a drawing with saved page dimensions, picking a new paper size switches the page to portrait and fits the view to the portrait dimensions",
+   "fix": [
+    "apps/draw/src/useDocumentState.ts"
+   ],
+   "size": "line",
+   "cause": "orientation not passed; helper defaults to portrait",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Canceling a simplify drag leaves the new tolerance saved in the tool preferences instead of restoring its starting value",
+   "where": "apps/draw/src/ui/PathCommands/PathCommands.tsx:53",
+   "severity": "low",
+   "scenario": "Drag the simplify tolerance slider and press Escape: the preview is canceled through simplify.onCancel, but the tolerance written during the slider's input stays in the tool preferences, so the next simplify operation starts from it",
+   "fix": [
+    "apps/draw/src/ui/PathCommands/PathCommands.tsx"
+   ],
+   "size": "function",
+   "cause": "slider input writes the persisted preference and cancel does not restore it",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Restoring a fresh recording corrupts inherited paint.",
+   "where": "apps/draw/src/recording/useRecording.ts:27 (baselineOf)",
+   "severity": "medium",
+   "scenario": "Record a scene with a mark whose fill or stroke is the supported `'inherit'` sentinel, then play the file. Restore runs the legacy paint migration on the current-format snapshot. The migration treats the sentinel as a CSS color string and wraps it in a paint object, so the mark loses its inherited paint instead of restoring the saved baseline.",
+   "fix": [
+    "apps/draw/src/persistence.ts"
+   ],
+   "size": "function",
+   "cause": "current paint sentinels interpreted as legacy colors",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Recorded events with malformed coordinates pass validation and can replay at the canvas origin.",
+   "where": "apps/draw/src/recordingIO.ts:18 (isRecordedEvent)",
+   "severity": "low",
+   "scenario": "Open a recording containing `{\"type\":\"pointerdown\",\"t\":0,\"target\":\"canvas\",\"clientX\":null,\"clientY\":null}` and a matching malformed release. Both pass validation and the native event constructor converts the null coordinates to zero, so replay can act on the canvas origin. The loader should flag the malformed event before any input is replayed.",
+   "fix": [
+    "apps/draw/src/recordingIO.ts",
+    "apps/draw/src/recordingIO.test.ts"
+   ],
+   "size": "function",
+   "cause": "payload fields unchecked",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Releasing a compound mark deletes its children.",
+   "where": "apps/draw/src/releaseCompound.ts:64 (releaseCompoundPaths)",
+   "severity": "medium",
+   "scenario": "Release a compound mark that owns child marks, a structure supported by the scene and Draw's SVG round trip. Removing the original mark removes its subtree, and the replacements contain only the split paths. The unrelated child artwork should survive the release.",
+   "fix": [
+    "apps/draw/src/releaseCompound.ts",
+    "apps/draw/src/releaseCompound.test.ts"
+   ],
+   "size": "function",
+   "cause": "subtree removed before its children are preserved",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Release is disabled when a subpath opens implicitly after a close command.",
+   "where": "apps/draw/src/releaseCompound.ts:36 (hasCompoundPath)",
+   "severity": "low",
+   "scenario": "Load a drawing whose saved polygon command buffer contains M, L, L, Z, L, L, Z. The line after close opens a second subpath, which `splitSubpaths` recognizes, but the release command stays disabled because the predicate counts only explicit move commands.",
+   "fix": [
+    "apps/draw/src/releaseCompound.ts",
+    "apps/draw/src/releaseCompound.test.ts"
+   ],
+   "size": "function",
+   "cause": "eligibility and splitting use different subpath boundaries",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Replay dispatches an event after its progress callback aborts playback.",
+   "where": "apps/draw/src/replay.ts:169 (replayRecording)",
+   "severity": "low",
+   "scenario": "A caller aborts its controller in `onEvent` to stop before the next event. The abort check has already run, so replay still dispatches that event even though the signal contract forbids dispatch after abort.",
+   "fix": [
+    "apps/draw/src/replay.ts",
+    "apps/draw/src/replay.test.ts"
+   ],
+   "size": "line",
+   "cause": "synchronous callback runs after the final abort check",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Replay interprets line-mode wheel deltas as pixel-mode deltas.",
+   "where": "apps/draw/src/replay.ts:107 (buildWheelEvent)",
+   "severity": "medium",
+   "scenario": "Record a line-mode mouse wheel event such as Firefox's three-line scroll. The live wheel channel normalizes the delta from lines to pixels. The recorder saves the raw delta and replay defaults the mode to pixels, so the same event produces a much smaller pan or zoom.",
+   "fix": [
+    "apps/draw/src/recorder.ts",
+    "apps/draw/src/replay.ts",
+    "apps/draw/src/replay.test.ts"
+   ],
+   "size": "function",
+   "cause": "wheel delta units are discarded",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Startup can pair starter artwork with document values from a rejected drawing.",
+   "where": "apps/draw/src/sceneLoading.ts:45 (loadInitialDoc)",
+   "severity": "low",
+   "scenario": "Reload a structurally valid saved snapshot with a node on an unknown layer and a red `draw:background` document value. The node loader rejects the drawing and builds the welcome scene, but the independent document loader accepts its values, giving the fresh starter drawing the rejected drawing's red background. Both parts should follow the same load outcome.",
+   "fix": [
+    "apps/draw/src/sceneLoading.ts",
+    "apps/draw/src/App.tsx"
+   ],
+   "size": "design",
+   "cause": "nodes and document values use different snapshot acceptance criteria",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Moving the canvas within the window changes where replay draws.",
+   "where": "apps/draw/src/replay.ts:68 (buildPointerEvent)",
+   "severity": "medium",
+   "scenario": "Record a drag, then change the workspace layout so its canvas origin shifts before replay. The baseline restores the camera, but replay sends the original window-relative coordinates to the relocated canvas. The dispatcher subtracts the current canvas offset, so the resulting world points shift. Replaying the same drag should target the same canvas-relative locations.",
+   "fix": [
+    "apps/draw/src/recorder.ts",
+    "apps/draw/src/replay.ts"
+   ],
+   "size": "design",
+   "cause": "events persist client coordinates without their source canvas offset",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Replay uses the current tool for gestures recorded without a tool change.",
+   "where": "apps/draw/src/recording/useRecording.ts:20 (baselineOf)",
+   "severity": "medium",
+   "scenario": "Activate Rectangle, start recording, draw one rectangle, and stop. Activate Hand before playing the saved file. The recording restores its scene and camera but leaves Hand active, so the same drag pans instead of recreating the rectangle. The tool that interpreted the first recorded gesture is missing from the baseline.",
+   "fix": [
+    "apps/draw/src/recording/useRecording.ts",
+    "apps/draw/src/recorder.ts",
+    "apps/draw/src/useEditorAmbient.ts"
+   ],
+   "size": "design",
+   "cause": "replay baseline omits active tool",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Recording import accepts a camera that cannot be restored.",
+   "where": "apps/draw/src/recordingIO.ts:25 (isSceneSnapshot)",
+   "severity": "medium",
+   "scenario": "Open a recording with a valid saved scene and a view containing x, y and zoom but no scale → replay loads the scene and installs a view that canvas code cannot read. The importer should normalize a supported legacy view or reject it before loading the scene.",
+   "fix": [
+    "apps/draw/src/recordingIO.test.ts"
+   ],
+   "size": "function",
+   "cause": "validation checks object presence but omits the camera fields",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The first replayed press can use the pre-replay camera.",
+   "where": "apps/draw/src/recording/useRecording.ts:28 (baselineOf, as wired by useRecording)",
+   "severity": "medium",
+   "scenario": "Play a recording whose first event presses a shape while the current view is panned or zoomed differently from the baseline → restoring the scene is synchronous, but Draw's camera setter queues a React render. Replay resumes after a microtask and can hit-test that press before the controlled camera commits, missing the recorded shape.",
+   "fix": [
+    "apps/draw/src/recording/session.ts",
+    "apps/draw/src/recording/useRecording.test.ts"
+   ],
+   "size": "function",
+   "cause": "baseline restore completes before the camera update commits",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An invalid saved background value can prevent Draw from opening.",
+   "where": "apps/draw/src/sceneLoading.ts:47 (loadInitialDoc)",
+   "severity": "low",
+   "scenario": "Reload a saved scene whose doc contains a numeric draw:background value → the loader passes it through as the scene background. Properties calls backgroundHex on it, and toHex8 throws when it tries startsWith. The loader should fall back to a valid background value.",
+   "fix": [
+    "apps/draw/src/sceneLoading.test.ts"
+   ],
+   "size": "line",
+   "cause": "stored document background is accepted without checking its type",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Last used tool offers tools that are unavailable at startup.",
+   "where": "apps/draw/src/registry/toolEnumSource.ts:10 (toolEnumSources)",
+   "severity": "low",
+   "scenario": "In Normal mode, open Last used tool → Sand is offered even though the palette hides it and its anchor-editing capability is unavailable in Normal mode. The preference accepts a tool that cannot operate in the mode Draw starts in.",
+   "fix": [
+    "apps/draw/src/Editor.tsx",
+    "apps/draw/src/registry/toolEnumSource.test.ts"
+   ],
+   "size": "function",
+   "cause": "the resolver filters presentation flags but ignores mode eligibility",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A locked child can make the enabled Release command throw.",
+   "where": "apps/draw/src/releaseCompound.ts:32 (hasCompoundPath)",
+   "severity": "low",
+   "scenario": "Select an unlocked compound mark that has a locked child → Release is enabled, then scene.remove checks the whole removal closure and throws on the child. The command should avoid the prohibited removal.",
+   "fix": [
+    "apps/draw/src/releaseCompound.test.ts"
+   ],
+   "size": "function",
+   "cause": "eligibility omits the lock checks required by the edit",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Old recording baselines bypass Draw's page migration.",
+   "where": "apps/draw/src/recording/useRecording.ts:27 (baselineOf)",
+   "severity": "low",
+   "scenario": "Play an older recording whose scene stores its pages in the core:pages document value → replay loads the old document value directly, while normal session loading converts those pages to page nodes. The replayed scene lacks the page nodes Draw uses for placement and clipping.",
+   "fix": [
+    "apps/draw/src/persistence.ts",
+    "apps/draw/src/recording/useRecording.test.ts"
+   ],
+   "size": "function",
+   "cause": "baseline restoration decodes and migrates paint but bypasses page adoption",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Toolbar row height change pans the camera too far under a scaled ancestor because the hook divides by camera zoom but not the ancestor's scale",
+   "where": "apps/draw/src/useHoldContentUnderChrome.ts:26",
+   "severity": "low",
+   "carried": {
+    "area": "apps.draw.src.hooks",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D1",
+    "sightings": []
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D30",
+   "claim": "Stale font-outline enrollment refusal resets the preference to false, overriding a newer enable",
+   "where": "apps/draw/src/useMachineFontOutlines.ts:19",
+   "severity": "low",
+   "scenario": "Preference turned off and back on while the first enrollment request is pending; the first request's later refusal resets the preference to false, disabling outlines the newer request enabled",
+   "fix": [
+    "apps/draw/src/useMachineFontOutlines.ts"
+   ],
+   "size": "line",
+   "cause": "refusal handler lacks request-ownership check",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.hooks",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Explicitly null initialFill/initialStroke (no paint) is replaced by the default white paint because the fallback uses nullish coalescing",
+   "where": "apps/draw/src/tools/colorContext/ColorContextProvider.tsx:104",
+   "severity": "low",
+   "carried": {
+    "area": "apps.draw.src.part3_1",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D1",
+    "sightings": []
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D32",
+   "claim": "Pressing `/` twice sets the fill to white instead of restoring the fill it had before the first toggle",
+   "where": "apps/draw/src/tools/colorContext/ColorContextProvider.tsx:167 (toggleNone)",
+   "severity": "medium",
+   "scenario": "fresh WeaselDraw, so the fill is the tool option default `INITIAL_FILL` (#7ab8d4, from `prefs.ts:74`). Press `/` and the fill goes to none. Press `/` again and the fill becomes `DEFAULT_FILL` (white), with the selection painted white too. That is invisible on the white page. The action's doc (`actions.ts:77`, \"Toggle focused paint between its current value and `none`\") promises the paint comes back as it was, and the shape tools' own default (`INITIAL_FILL`) is a third answer to the same question. The same happens to any picked color: pick red, press `/` twice, and you get white.",
+   "fix": [
+    "apps/draw/src/tools/colorContext/ColorContextProvider.tsx",
+    "apps/draw/src/tools/colorContext/actions.ts"
+   ],
+   "size": "function",
+   "cause": "the paint before none is not remembered; it restores a hardcoded default",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.part3_1",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D2",
+    "sightings": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "swap/reset write fill and stroke as two separate store sets, so subscribers see a half-applied state in between",
+   "where": "apps/draw/src/tools/colorContext/ColorContextProvider.tsx:117 (setPaints)",
+   "severity": "low",
+   "scenario": "press X with fill red, stroke blue. `setPaints` calls `values.set(…'fill', blue)`, which emits, and only then `values.set(…'stroke', red)`. Every subscriber to the tool option store (the provider itself, any tool reading `SHARED_TOOL_OPTIONS`) runs once while fill and stroke are both blue. With `drawToolOptionValues`, each set is its own prefs write, so the stored prefs pass through that state too. Both changes should land as one update.",
+   "fix": [
+    "apps/draw/src/tools/colorContext/ColorContextProvider.tsx",
+    "packages/routing/src/tools/toolOptions.ts"
+   ],
+   "size": "function",
+   "cause": "no batched write on ToolOptionValues",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.part3_1",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D3",
+    "sightings": [
+     4,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "setFill, setStroke and setFocused store paints without the `spelled` normalization the other setters apply",
+   "where": "apps/draw/src/tools/colorContext/ColorContextProvider.tsx:122 (setFill, setStroke, setFocused)",
+   "severity": "low",
+   "scenario": "`setFill(solid('#ff000080'))` stores the 8-digit hex with no `opacity`. `setFillColor`, `setFocusedAlpha`, `toggleNone` and `reset` store the `toolOptionPaint` spelling instead (`#ff0000ff` plus `opacity: 0.5`). The same paint is then held two ways depending on which setter wrote it, so it differs by identity and shape from the tool option leaf's own `toolOptionPaint` default. That is one decision answered two ways.",
+   "size": "line",
+   "cause": "normalization skipped on the raw setters",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.part3_1",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D4",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "renderWithIcons drops WeaselDraw's icon tables when a caller passes its own icons",
+   "where": "apps/draw/src/testIcons.ts:12 (renderWithIcons)",
+   "severity": "low",
+   "scenario": "a test calls `renderWithIcons(ui, { icons: [extraTable] })` to add one table → the spread `{ icons: DRAW_ICONS, ...options }` replaces `DRAW_ICONS` with `[extraTable]`, so draw's and path-tools' glyphs are missing from the registry (the kit's `iconsWrapper` adds only kit tables). It should register draw's tables plus the caller's: `icons: [...DRAW_ICONS, ...(options.icons ?? [])]`.",
+   "size": "line",
+   "cause": "spread overwrites instead of merging",
+   "confidence": "sure",
+   "fix": [
+    "apps/draw/src/testIcons.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.part3_1",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D5",
+    "sightings": [
+     5,
+     6,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "renderWithIcons forwards an explicit `icons: undefined` to the render options when a test passes no icons",
+   "where": "apps/draw/src/testIcons.ts:12 (renderWithIcons)",
+   "severity": "low",
+   "scenario": "a test calls `renderWithIcons(ui, { icons: [extraTable] })`, or passes `{ icons: undefined }` from a spread helper → `{ icons: DRAW_ICONS, ...options }` lets the caller's value replace `DRAW_ICONS`, so the render registers only the kit's tables plus `extraTable` (or only the kit's, for `undefined`), and draw/path-tools glyphs go missing. The doc says the helper is \"`render` inside withIcons\", which registers every draw table, so the caller's tables should be added to `DRAW_ICONS`, not swapped in for them.",
+   "fix": [
+    "apps/draw/src/testIcons.ts"
+   ],
+   "size": "line",
+   "cause": "spread order replaces the default table list",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.part3_1",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D6",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Saving a file drops each page's meta, so other packages' per-page state is lost on save and reload",
+   "where": "apps/draw/src/svgPages.ts:9 (pageElements), apps/draw/src/svgPages.ts:19 (pagesOfParsed)",
+   "severity": "low",
+   "scenario": "a page carrying `meta` (core's `Page.meta`, \"what other packages keep on the page, each under its owner's key\", e.g. `'diagram:graph'`) is written as `<wd:page id name width height>` only; reading the file back gives a page with no `meta`. Should round-trip, or the omission should be a stated choice. No draw code sets page meta at this commit, so ordinary draw use does not reach it yet.",
+   "fix": [
+    "apps/draw/src/svgPages.ts"
+   ],
+   "size": "function",
+   "cause": "page serializer covers only id/name/size",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.part3_1",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D7",
+    "sightings": [
+     7,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "drawToolOptionValues caches a single slot, so alternating between prefs stores rebuilds the values on every call",
+   "where": "apps/draw/src/toolOptions.ts:7 (drawToolOptionValues)",
+   "severity": "low",
+   "scenario": "a caller passes prefs store A, then B, then A again (two canvases or tests with their own `drawPrefs`). The third call builds a new `prefsToolOptionValues` for A, so the \"one store per prefs store\" in the doc does not hold. Anything that held the first object for A (a `ColorContextProvider` `values` prop, a `useSyncExternalStore` subscription, a memo dependency) now has a different object from later callers, and its per-owner snapshot cache starts over. It should return the same values for the same prefs store every time.",
+   "fix": [
+    "apps/draw/src/toolOptions.ts"
+   ],
+   "size": "line",
+   "cause": "single-entry cache where a WeakMap keyed by store is meant",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.part3_1",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D8",
+    "sightings": [
+     11
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.draw.src.part2",
+ "carried": {
+  "area": "apps.draw.src.part2",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1628834,
+    "minutes": 0.1284,
+    "at": "2026-11-25T21:12:25.530Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 824,
+ "spotFixes": [
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "to": "9dd0bcb4f8d8a5b24d4d85d2cb9582398f318a1d"
+  }
+ ],
+ "reviewAt": "9dd0bcb4f8d8a5b24d4d85d2cb9582398f318a1d",
+ "firstArea": "apps.draw.src.part2_3"
+}

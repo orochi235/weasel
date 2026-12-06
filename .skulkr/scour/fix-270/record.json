@@ -1,0 +1,262 @@
+{
+ "run": 270,
+ "area": "apps.draw.src.replay",
+ "commit": "79f2ec2563207791f1666060867807d16a1aa89c",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T15:00:30.730Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "79f2ec2563207791f1666060867807d16a1aa89c",
+   "defects": [
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recording/useRecording.ts",
+      "apps/draw/src/recorder.ts",
+      "apps/draw/src/useEditorAmbient.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recording/useRecording.ts",
+      "apps/draw/src/recording/session.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/persistence.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/persistence.ts",
+      "apps/draw/src/recording/useRecording.test.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recording/session.ts",
+      "apps/draw/src/recording/useRecording.test.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/replay.ts",
+      "apps/draw/src/replay.test.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recorder.ts",
+      "apps/draw/src/replay.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recorder.ts",
+      "apps/draw/src/replay.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recorder.ts",
+      "apps/draw/src/replay.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/replay.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recorder.ts",
+      "apps/draw/src/replay.ts",
+      "apps/draw/src/replay.test.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/replay.ts",
+      "apps/draw/src/replay.test.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/replay.ts",
+      "apps/draw/src/replay.test.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recordingIO.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recordingIO.ts",
+      "apps/draw/src/recordingIO.test.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/recordingIO.test.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 10f312e747 (guided)",
+     "sha": "10f312e747"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 546d9b5301 (guided)",
+     "sha": "546d9b5301"
+    },
+    {
+     "id": "D14",
+     "verdict": "not fixed",
+     "line": "[D14] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 9357b3f5b0 (guided)",
+     "sha": "9357b3f5b0"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 35740274f4 (guided)",
+     "sha": "35740274f4"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 9ff5a29762 (guided)",
+     "sha": "9ff5a29762"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "not fixed",
+     "line": "[D8] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 94c544cfe1 (guided)",
+     "sha": "94c544cfe1"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 718a4f60bb (guided)",
+     "sha": "718a4f60bb"
+    },
+    {
+     "id": "D19",
+     "verdict": "not fixed",
+     "line": "[D19] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 1a365d05cf (guided)",
+     "sha": "1a365d05cf"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 121ce0b77e (guided)",
+     "sha": "121ce0b77e"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed ae85773b60 (guided)",
+     "sha": "ae85773b60"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour270-apps.draw.src.replay-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 0,
+     "passed": 47,
+     "total": 47
+    },
+    "gui": true,
+    "tip": "4e1129783c0f6bda8bbe2db4a2d22a677183700d"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 38.68416666666667,
+   "guided": true
+  }
+ ]
+}
