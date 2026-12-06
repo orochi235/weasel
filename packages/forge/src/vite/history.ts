@@ -59,8 +59,8 @@ interface FileDates {
 
 /**
  * When each of `paths` was added and last changed, from one `git log --name-status -M` read newest first, a merge's
- * combined status among them. A file is
- * followed back through its renames, so one that moved keeps the date it was first written.
+ * combined status among them. A file is followed back through its renames, so one that moved keeps the date it was
+ * first written.
  */
 export function fileDates(log: string, paths: readonly string[]): Map<string, FileDates> {
   const out = new Map<string, FileDates>();
