@@ -187,6 +187,23 @@ describe('InlineRange edit protocol', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  it('a pointer other than the one that pressed does not end the drag', () => {
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(<Previewing onChange={onChange} onCancel={onCancel} />);
+    press();
+    slide(9);
+    fireEvent.pointerUp(document, { pointerId: 2 });
+    fireEvent.pointerCancel(document, { pointerId: 2 });
+    expect(onChange).not.toHaveBeenCalled();
+    slide(11);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    release();
+    settle();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('unmounting mid-drag cancels the edit', () => {
     const onCancel = vi.fn();
     const onChange = vi.fn();

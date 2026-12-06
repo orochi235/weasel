@@ -77,14 +77,19 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
       }
       commit();
     };
+    // The pointer that pressed: only its release or loss ends the drag. The unmount's call, with no event, always does.
+    let pointer: number | null = null;
+    const ours = (ev?: Event) => ev === undefined || pointer === null || (ev as PointerEvent).pointerId === pointer;
     // Whether a browser fires `change` before the release or after it, or not at all for a drag back to where it began.
     const unlisten = () => {
+      pointer = null;
       document.removeEventListener('pointerup', onRelease);
       document.removeEventListener('pointercancel', onLost);
       window.removeEventListener('keydown', onKey, true);
     };
     // A canceled drag the native range moved on after leaves its value as the echo, so a trailing `change` commits nothing.
-    const onRelease = () => {
+    const onRelease = (ev?: Event) => {
+      if (!ours(ev)) return;
       if (edit?.canceled) {
         released = read();
         edit = null;
@@ -92,13 +97,16 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
       unlisten();
     };
     // A pointer the browser took (a scroll, a pinch) cancels; the `change` that may trail it is an echo of the drag.
-    const onLost = () => {
+    const onLost = (ev?: Event) => {
+      if (!ours(ev)) return;
       if (edit && !edit.canceled) cancel(edit);
       if (edit) released = read();
       edit = null;
       unlisten();
     };
-    const onPress = () => {
+    // A second pointer pressing mid-drag leaves the first in charge; one left over from a press that never ended does not.
+    const onPress = (ev: Event) => {
+      if (pointer === null || edit === null) pointer = (ev as PointerEvent).pointerId;
       document.addEventListener('pointerup', onRelease);
       document.addEventListener('pointercancel', onLost);
       window.addEventListener('keydown', onKey, true);
