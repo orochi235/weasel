@@ -8,10 +8,15 @@ component can be compared side by side.
 ## What the index reads
 
 The story list is read from each file's source without running it, and a
-loaded story takes its title from that list. So a meta's `title` has to be
-readable there: a string, a template with no expression, or a `const` of the
-same file holding one. Any other title, such as an imported constant, is
-passed over for the title the file's path gives it. In a file whose meta is
+loaded story takes its title from that list. So a meta's `title`,
+`includeStories`, and `excludeStories` have to be readable there: a string (or
+for the filters an array of strings or a regex), a template with no
+expression, or a `const` of the same file holding one. Any other title, such as
+an imported constant, is passed over for the title the file's path gives it. A
+meta re-exported from another module (`export { default } from './settings'`)
+is not read at all, and the plugin warns of it: declare the meta in the story
+file. Stories an `export *` re-exports are not listed either, with a warning:
+export them by name. In a file whose meta is
 forge's `meta`, a story is an export that calls `story`, directly or through
 a function that returns the call, and an import or a re-export is followed to
 its declaration to see whether it is one. Anything else the file exports, such

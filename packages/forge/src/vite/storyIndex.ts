@@ -1,11 +1,11 @@
 import { globSync, readFileSync, statSync } from 'node:fs';
-import { basename } from 'node:path';
+import { basename, relative } from 'node:path';
 import { posixResolve } from './posixPath.ts';
 import type { Logger } from 'vite';
 import { byComponent } from '../story/indexPages.ts';
 import type { IndexEntry } from '../story/types.ts';
 import type { ResolveImport } from './componentGraph.ts';
-import { foreignCallees } from './indexFile.ts';
+import { foreignCallees, type UnreadExport } from './indexFile.ts';
 import { indexStory } from './indexStory.ts';
 import { isStoryFile } from './storyGlob.ts';
 import { warnShared } from './titleReport.ts';
@@ -40,6 +40,11 @@ export interface StoryIndex {
   reset(): void;
 }
 
+const unreadMessage = (what: UnreadExport, file: string): string =>
+  what === 'meta'
+    ? `[forge] ${file}: its meta is re-exported, so its title, includeStories and excludeStories are not read; declare the meta in this file`
+    : `[forge] ${file}: stories re-exported by export * are not listed; export them by name`;
+
 /** Reads the story files `options.stories` matches into the index, on first use. */
 export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
   const { stories, root, logger, logError } = options;
@@ -59,8 +64,19 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
     return [...new Set(files)];
   };
   const matches = (file: string): boolean => isStoryFile(root(), file, stories);
-  const read = (file: string) =>
-    indexStory(readFileSync(file, 'utf8'), file, { root: root(), stories }, wrappersOf.get(file));
+  /** Per story file, the source its unread exports were last warned of, so a re-read of the same source is quiet. */
+  const warnedAt = new Map<string, string>();
+  const read = (file: string) => {
+    const code = readFileSync(file, 'utf8');
+    const unread = new Set<UnreadExport>();
+    const entries = indexStory(code, file, { root: root(), stories }, wrappersOf.get(file), (what) => unread.add(what));
+    if (unread.size > 0 && warnedAt.get(file) !== code) {
+      warnedAt.set(file, code);
+      const at = relative(root(), file);
+      for (const what of unread) logger()?.warn(unreadMessage(what, at));
+    }
+    return entries;
+  };
   /** A file that fails to parse stays in the map with no entries, so an edit that fixes it re-indexes it. */
   const files = (): Map<string, IndexEntry[]> => {
     byFile ??= new Map(
@@ -125,6 +141,7 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
     if (own && event === 'unlink') {
       current.delete(file);
       wrappersOf.delete(file);
+      warnedAt.delete(file);
     } else if (own) {
       readInto(current, file);
     }
@@ -142,6 +159,7 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
     reset() {
       byFile = null;
       wrappersOf.clear();
+      warnedAt.clear();
       settledAll = null;
     },
   };

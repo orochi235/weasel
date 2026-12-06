@@ -26,9 +26,16 @@ import { combineTags, isolateOf, storyFilter, tagsOf, viewportOf } from './story
 import { type Foreign, type ForeignSpec, mayBeStory } from './nativeExports.ts';
 
 /**
+ * What a story file exports that the index cannot read: `meta`, a default re-exported from another module, whose
+ * title and story filters are not read; `star`, stories an `export *` re-exports, which are not listed.
+ */
+export type UnreadExport = 'meta' | 'star';
+
+/**
  * The stories `code` declares, in source order, without running it. `file` is absolute; `autoTitle` titles a meta
  * that names none. `wrappers` adds locals known to be forge's `meta` or `story` though imported from elsewhere, and
- * `foreign` says what a native file's other imports are, where something followed them.
+ * `foreign` says what a native file's other imports are, where something followed them. `unread` hears of each
+ * export of a story file the index cannot read.
  */
 export function indexFile(
   code: string,
@@ -36,9 +43,10 @@ export function indexFile(
   autoTitle: string,
   wrappers: Wrappers = new Map(),
   foreign?: Foreign,
+  unread?: (what: UnreadExport) => void,
 ): IndexEntry[] {
   try {
-    return indexProgram(parseFile(code, file), file, autoTitle, wrappers, foreign);
+    return indexProgram(parseFile(code, file), file, autoTitle, wrappers, foreign, unread);
   } catch (err) {
     throw new Error(`${file}: ${messageOf(err)}`, { cause: err });
   }
@@ -116,7 +124,14 @@ export function scan(program: t.Program, extra: Wrappers): { bindings: Bindings;
   return { bindings: bindingsOf(program), wrappers, imports };
 }
 
-export function indexProgram(program: t.Program, file: string, autoTitle: string, extra: Wrappers, foreign?: Foreign): IndexEntry[] {
+export function indexProgram(
+  program: t.Program,
+  file: string,
+  autoTitle: string,
+  extra: Wrappers,
+  foreign?: Foreign,
+  unread?: (what: UnreadExport) => void,
+): IndexEntry[] {
   const { bindings, wrappers, imports } = scan(program, extra);
 
   const metaNode = defaultExportOf(program, bindings);
@@ -147,6 +162,8 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
     }
   }
   if (!metaNode && !program.body.some(isDefaultExport)) return [];
+  if (!metaNode && program.body.some(reexportsDefault)) unread?.('meta');
+  if (program.body.some((stmt) => stmt.type === 'ExportAllDeclaration' && stmt.exportKind !== 'type')) unread?.('star');
   const assigned = assignedProps(program);
 
   const meta = objectOf(metaNode, bindings, wrappers);
@@ -200,6 +217,13 @@ function foreignSpec(name: string, node: t.Node | undefined, from: boolean | und
   const bare = uncast(node);
   return bare?.type === 'Identifier' ? foreign?.spec(bare.name) : undefined;
 }
+
+/** Whether `stmt` re-exports another module's export as this one's default. */
+const reexportsDefault = (stmt: t.Statement): boolean =>
+  stmt.type === 'ExportNamedDeclaration' &&
+  !!stmt.source &&
+  stmt.exportKind !== 'type' &&
+  stmt.specifiers.some((s) => s.type === 'ExportSpecifier' && s.exportKind !== 'type' && exportedName(s.exported) === 'default');
 
 /**
  * What the top-level declarator `d` binds `name` to, as the bindings read it: the declarator itself for a value
