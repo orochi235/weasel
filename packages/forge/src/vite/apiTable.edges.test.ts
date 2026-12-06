@@ -84,5 +84,13 @@ describe('PropReader.api, past the common cases', () => {
     expect(api('opts')?.sources).toEqual(expect.arrayContaining([at('pkgs/opts/src/one.ts'), at('pkgs/opts/src/two.ts')]));
   });
 
+  it('counts apart same-named types from one package, naming each by its file, and a merged interface as one', () => {
+    expect(api('opts')?.inherited).toEqual([
+      { from: 'Options (@ws/opts, src/one.ts)', count: 1 },
+      { from: 'Options (@ws/opts, src/two.ts)', count: 2 },
+      { from: 'Merged', count: 2 },
+    ]);
+  });
+
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 });

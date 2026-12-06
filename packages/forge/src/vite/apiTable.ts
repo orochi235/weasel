@@ -1,7 +1,8 @@
+import { basename, relative, sep } from 'node:path';
 import type ts from 'typescript';
 import type { ApiInherited, ApiMember, ApiProp, ApiRef, ApiTable } from '../story/api.ts';
 import { propsOf } from './componentProps.ts';
-import { packageNameOf } from './packageName.ts';
+import { packageNameOf, packageRootOf } from './packageName.ts';
 import { addTypeDef, addTypeDefs, createTypeDefs } from './typeDefs.ts';
 
 /** What reading one story file's component API needs. */
@@ -35,7 +36,7 @@ export function apiTable(reading: ApiReading, declaration: ts.Declaration | unde
   const { defaults, files: read } = declaration ? destructuredDefaults(reading, declaration) : { defaults: new Map<string, string>(), files: [] };
   for (const file of read) if (!IN_PACKAGES.test(file)) sources.add(file);
   const listed: ApiProp[] = [];
-  const inherited = new Map<string, { container: string | undefined; pkg: string; count: number }>();
+  const inherited = new Map<ts.Symbol | ts.Node | string, InheritedGroup>();
   let ref: ApiRef | null = null;
   const defs = createTypeDefs();
   const define = (symbol: ts.Symbol, text: string) =>
@@ -47,10 +48,10 @@ export function apiTable(reading: ApiReading, declaration: ts.Declaration | unde
     const files = filesOf(prop);
     if (files.length > 0 && files.every(reading.skipped)) {
       record(prop);
-      const container = containerName(reading.tsm, prop);
+      const container = containerOf(reading, prop);
       const pkg = packageOf(files[0]!);
-      const key = `${pkg}\0${container ?? ''}`;
-      const held = inherited.get(key) ?? { container, pkg, count: 0 };
+      const key = container?.symbol ?? pkg;
+      const held = inherited.get(key) ?? { container: container?.name, file: container?.file ?? files[0]!, pkg, count: 0 };
       inherited.set(key, { ...held, count: held.count + 1 });
       continue;
     }
@@ -73,14 +74,31 @@ export function apiTable(reading: ApiReading, declaration: ts.Declaration | unde
   };
 }
 
-/** One row per package and type the inherited props come from, named by the type, and by its package too when
- *  another package declares a type of the same name. */
-function inheritedRows(groups: readonly { container: string | undefined; pkg: string; count: number }[]): ApiInherited[] {
-  const named = (container: string) => groups.filter((g) => g.container === container).length;
-  return groups.map(({ container, pkg, count }) => ({
-    from: container === undefined ? pkg : named(container) > 1 ? `${container} (${pkg})` : container,
-    count,
-  }));
+/** Props inherited from one declaring type, or from one package's unnamed types. */
+interface InheritedGroup {
+  container: string | undefined;
+  /** The file declaring the type, or the first prop. */
+  file: string;
+  pkg: string;
+  count: number;
+}
+
+/** One row per declaring type the inherited props come from, named by the type, by its package too when another
+ *  package declares a type of that name, and by its file in the package when the package declares two. */
+function inheritedRows(groups: readonly InheritedGroup[]): ApiInherited[] {
+  return groups.map(({ container, file, pkg, count }) => {
+    if (container === undefined) return { from: pkg, count };
+    const named = groups.filter((g) => g.container === container);
+    if (named.length === 1) return { from: container, count };
+    const inPackage = named.filter((g) => g.pkg === pkg).length > 1;
+    return { from: inPackage ? `${container} (${pkg}, ${fileInPackage(file)})` : `${container} (${pkg})`, count };
+  });
+}
+
+/** `file`'s path from the root of the package holding it, else its own name. */
+function fileInPackage(file: string): string {
+  const root = packageRootOf(file);
+  return root ? relative(root.dir, file).split(sep).join('/') : basename(file);
 }
 
 function componentOf(tsm: typeof ts, declaration: ts.Declaration | undefined): Pick<ReadApi, 'component'> {
@@ -140,13 +158,18 @@ function packageOf(file: string): string {
   return name.startsWith('@') && parts[at + 2] ? `${name}/${parts[at + 2]}` : name;
 }
 
-/** The interface, type alias or class a property is declared in, by name. */
-function containerName(tsm: typeof ts, prop: ts.Symbol): string | undefined {
+/** The interface, type alias or class a property is declared in: its name, its symbol, which a merged interface's
+ *  declarations share, and its file. */
+function containerOf({ tsm, checker }: ApiReading, prop: ts.Symbol): { name: string; symbol: ts.Symbol | ts.Node; file: string } | undefined {
   const parent = prop.getDeclarations()?.[0]?.parent;
-  if (!parent) return undefined;
-  if (tsm.isInterfaceDeclaration(parent) || tsm.isClassDeclaration(parent)) return parent.name?.text;
-  if (tsm.isTypeLiteralNode(parent) && tsm.isTypeAliasDeclaration(parent.parent)) return parent.parent.name.text;
-  return undefined;
+  const owner =
+    parent && (tsm.isInterfaceDeclaration(parent) || tsm.isClassDeclaration(parent))
+      ? parent
+      : parent && tsm.isTypeLiteralNode(parent) && tsm.isTypeAliasDeclaration(parent.parent)
+        ? parent.parent
+        : undefined;
+  if (!owner?.name) return undefined;
+  return { name: owner.name.text, symbol: checker.getSymbolAtLocation(owner.name) ?? owner, file: owner.getSourceFile().fileName };
 }
 
 /** What `ref` holds: the type of `current` on the ref object it accepts, and its members but the platform's own. */
