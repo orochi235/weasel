@@ -189,6 +189,10 @@ export function useSelectedRow(
   // The focus that follows a press is the same pick, not a second one.
   const pressed = useRef<string | null>(null);
   const captured = useRef(false);
+  // A press whose release never reaches the document, as when the window loses it, is let go by the next press or
+  // when the form unmounts.
+  const letGo = useRef<(() => void) | null>(null);
+  useEffect(() => () => letGo.current?.(), []);
   // Every render, because the element may arrive a render late: a rail opens the group that holds it first.
   useEffect(() => {
     if (!pending.current || shown === null || ref.current === null) return;
@@ -211,15 +215,18 @@ export function useSelectedRow(
   };
   const press = (e: PointerEvent): void => {
     const path = pathAt(e);
+    letGo.current?.();
     held.current = null;
     pressed.current = path;
     // A press that becomes a drag ends with no click, and its pointer may come up outside the form.
     const doc = e.currentTarget.ownerDocument;
     const release = (): void => {
       pressed.current = null;
+      letGo.current = null;
       doc.removeEventListener('pointerup', release, true);
       doc.removeEventListener('pointercancel', release, true);
     };
+    letGo.current = release;
     doc.addEventListener('pointerup', release, true);
     doc.addEventListener('pointercancel', release, true);
     if (path === null) return;

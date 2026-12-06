@@ -108,3 +108,26 @@ describe('a form nested in a row', () => {
     expect(outer.mock.calls).toEqual([['host', { toggle: false }]]);
   });
 });
+
+describe('a press', () => {
+  it('leaves no listener on the document once the form unmounts, however many presses lost their release', () => {
+    const live = new Set<unknown>();
+    const add = vi.spyOn(document, 'addEventListener').mockImplementation(function (this: Document, type, fn) {
+      if (type === 'pointerup' || type === 'pointercancel') live.add(fn);
+    });
+    const remove = vi.spyOn(document, 'removeEventListener').mockImplementation(function (this: Document, type, fn) {
+      if (type === 'pointerup' || type === 'pointercancel') live.delete(fn);
+    });
+    try {
+      const { unmount } = render(<PrefsForm schema={FLAT} onChange={() => {}} onSelect={vi.fn()} />);
+      fireEvent.pointerDown(screen.getByText('A'));
+      fireEvent.pointerDown(screen.getByText('B'));
+      expect(live.size).toBe(1);
+      unmount();
+      expect(live.size).toBe(0);
+    } finally {
+      add.mockRestore();
+      remove.mockRestore();
+    }
+  });
+});
