@@ -98,6 +98,16 @@ export function useDetents<V extends DetentValue = number>(options: DetentsOptio
   const labelOf = (item: DetentItem<V>, i: number): ReactNode =>
     item.label ?? formatLabel?.(item.value, i) ?? String(item.value);
   const current = items[index];
+  // The detent a thumb list names, or none: a removed thumb leaves an empty list, and a drag that began over a longer
+  // list can name a detent `items` no longer has.
+  const detentOf = (next: readonly Thumb[]): number | undefined => {
+    const i = next[0]?.value;
+    return i !== undefined && Number.isInteger(i) && i >= 0 && i < items.length ? i : undefined;
+  };
+  const cancel = (): void => {
+    liveRef.current = index;
+    onCancel?.();
+  };
 
   return {
     min: 0,
@@ -109,20 +119,18 @@ export function useDetents<V extends DetentValue = number>(options: DetentsOptio
       ? [{ value: index, valueText: current.ariaLabel ?? plainText(labelOf(current, index), current.value) }]
       : [],
     onInput: onInput && ((next: Thumb[]) => {
-      const i = next[0].value;
-      if (i === liveRef.current) return;
+      const i = detentOf(next);
+      if (i === undefined || i === liveRef.current) return;
       liveRef.current = i;
       onInput(items[i].value, i);
     }),
     onChange: (next: Thumb[]) => {
       // The next edit starts from where the value is, which a consumer that declined the detent left unchanged.
+      const i = detentOf(next);
+      if (i === undefined) return cancel();
       liveRef.current = index;
-      const i = next[0].value;
       onChange?.(items[i].value, i);
     },
-    onCancel: () => {
-      liveRef.current = index;
-      onCancel?.();
-    },
+    onCancel: cancel,
   };
 }

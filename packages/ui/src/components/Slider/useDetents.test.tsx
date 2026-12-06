@@ -4,6 +4,7 @@ import { arcShape } from '@weasel-js/geom';
 import { Along } from '../Along';
 import { Slider } from './Slider';
 import { useDetents, type DetentsOptions } from './useDetents';
+import { stubRect } from './testing/stubRect';
 
 const RATES = [0.25, 0.5, 1, 2, 4];
 
@@ -242,5 +243,33 @@ describe('useDetents on a curve', () => {
       </Along>,
     );
     expect(container.querySelector('[role="slider"]')!.hasAttribute('aria-orientation')).toBe(false);
+  });
+});
+
+describe('useDetents with a thumb list it cannot decode', () => {
+  it('ends a drag as a cancel when the detent list shrinks under it', () => {
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const view = render(<Detents items={['a', 'b', 'c']} value="a" onChange={onChange} onCancel={onCancel} />);
+    const thumb = view.container.querySelector('[role="slider"]') as HTMLElement;
+    stubRect(thumb.parentElement!, { width: 200 });
+    fireEvent.pointerDown(thumb, { clientX: 0, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 200, clientY: 12 });
+    view.rerender(<Detents items={['a', 'b']} value="a" onChange={onChange} onCancel={onCancel} />);
+    fireEvent.pointerUp(document, { clientX: 200, clientY: 12 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends the removal of its only thumb as a cancel', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const Removable = () => <Slider aria-label="Rate" onRemoveThumb={() => true} {...useDetents({ items: RATES, value: 1, onInput, onChange, onCancel })} />;
+    const { container } = render(<Removable />);
+    fireEvent.contextMenu(container.querySelector('[role="slider"]')!);
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
