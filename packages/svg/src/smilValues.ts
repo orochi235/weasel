@@ -4,6 +4,7 @@
  */
 import { tryParseColor } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
+import { PATH_NUMBERS } from './smilPathData';
 
 /** A value a SMIL animation takes, as a clip key holds it. */
 export type SmilValue = number | number[] | string;
@@ -34,15 +35,29 @@ function number(raw: string): number | null {
   return NUMBER.test(s) ? Number(s) : null;
 }
 
+/** A list of numbers, as `points` and `stroke-dasharray` write one: a sign or a second decimal point starts the
+ *  next number with no separator before it, as in `10-5` or `1.5.5`. Null where anything else is in it. */
+export function numberList(raw: string): number[] | null {
+  const out: number[] = [];
+  for (const token of raw.trim().split(/[\s,]+/).filter(Boolean)) {
+    const n = number(token);
+    if (n !== null) {
+      out.push(n);
+      continue;
+    }
+    const run = token.match(PATH_NUMBERS);
+    if (!run || run.join('') !== token) return null;
+    out.push(...run.map(Number));
+  }
+  return out.length > 0 ? out : null;
+}
+
 /** One value as `kind` reads it, or null where it cannot: a length in a unit other than px, a
  *  paint that is no color (`none`, a gradient), a list with a non-number in it. */
 export function smilValue(kind: SmilKind, raw: string): SmilValue | null {
   switch (kind) {
     case 'number': return number(raw);
-    case 'list': {
-      const parts = raw.trim().split(/[\s,]+/).filter(Boolean).map(number);
-      return parts.length > 0 && parts.every((n) => n !== null) ? (parts as number[]) : null;
-    }
+    case 'list': return numberList(raw);
     case 'color': {
       if (/^\s*currentcolor\s*$/i.test(raw)) return null;
       const rgba = tryParseColor(raw.trim());
@@ -83,9 +98,8 @@ export function sameShape(values: readonly SmilValue[]): boolean {
 /** `<animateTransform>` values as numbers, filled out to the type's arity with SVG's defaults:
  *  `translate` [tx, ty], `scale` [sx, sy], `rotate` [angle, cx, cy], `skewX`/`skewY` [angle]. */
 export function transformValue(type: string, raw: string): number[] | null {
-  const parts = raw.trim().split(/[\s,]+/).filter(Boolean).map(number);
-  if (parts.length === 0 || parts.some((n) => n === null)) return null;
-  const n = parts as number[];
+  const n = numberList(raw);
+  if (!n) return null;
   switch (type) {
     case 'translate': return n.length <= 2 ? [n[0], n[1] ?? 0] : null;
     case 'scale': return n.length <= 2 ? [n[0], n[1] ?? n[0]] : null;

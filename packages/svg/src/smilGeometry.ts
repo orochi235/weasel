@@ -13,6 +13,7 @@ import { shapePath, sizeDisables, type ShapeGeometry } from './lowerLeaf';
 import type { AnimatedShape } from './types';
 import type { SvgDraftPose } from './draftPose';
 import { pathPartsOf, sameCommands, writePathData } from './smilPathData';
+import { numberList } from './smilValues';
 
 /** The part of a scene `svgClipBinder` reads and writes. A `Scene` of the drafts' poses satisfies it. */
 export interface SvgClipScene extends DataTargetScene<Record<string, unknown>> {
@@ -105,7 +106,7 @@ export function createGeometryTargets(scene: SvgClipScene): (id: string, shape: 
     const state = shapes.get(id) ?? { committed: { ...shape.geometry }, shown: new Map(), ply: {}, frame: frameOf(data.path, node.pose) };
     shapes.set(id, state);
     const start = getOwn(state.committed, attribute)!;
-    const asValue = (v: number | string): Value => (attribute === 'points' ? String(v).trim().split(/[\s,]+/).map(Number) : v);
+    const asValue = (v: number | string): Value => (attribute === 'points' ? numberList(String(v)) ?? [] : v);
     const target: Target<Value> = createTarget<Value>({
       get: () => asValue(getOwn(state.committed, attribute)!),
       set(value) {

@@ -212,3 +212,11 @@ describe('SMIL against the computed value', () => {
     expect(warnings).toEqual([]);
   });
 });
+
+describe('SMIL number lists', () => {
+  it('reads a sign or a second decimal point as the start of the next number', () => {
+    const { tracks } = read('<polygon id="p" points="0,0 1,1 2,2"><animate attributeName="points" values="0,0 10-5 1.5.5;0,0 1,1 2,2" dur="1s"/></polygon>'
+      + '<rect id="r" width="1" height="1"><animateTransform attributeName="transform" type="translate" values="10-5;0 0" dur="1s"/></rect>');
+    expect(tracks.map((t) => t.keys[0].value)).toEqual([[0, 0, 10, -5, 1.5, 0.5], [10, -5]]);
+  });
+});
