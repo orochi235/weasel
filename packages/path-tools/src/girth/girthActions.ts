@@ -6,7 +6,7 @@ import { meanScale, pathToAnchors, type PolygonPath, type Point } from '@weasel-
 import type { HalfWidths, VertexWidth } from '@weasel-js/paint';
 import { commitOps, reshapeTo, type AnyScene } from '@weasel-js/core';
 import {
-  anchorNormals, drawnWidthsOf, draggedWidth, gripAt, movedSide, setWidthPointAt, storedWith, widthEdgeAt, widthsOf,
+  anchorNormals, drawnWidthsOf, draggedWidth, girthTargetOf, gripAt, movedSide, setWidthPointAt, storedWith, widthEdgeAt, widthsOf,
   type GirthGrip, type GirthTarget,
 } from './widthEdit';
 
@@ -15,6 +15,8 @@ import {
  *  right edge and its `vertexWidths` entry (`NaN` for none), and, over an
  *  edge, the grab point on it and the width point a press there moves. */
 export interface GirthFocus {
+  /** The stroke's node. */
+  id?: string;
   anchors: readonly Point[];
   normals: readonly Point[];
   widths: readonly VertexWidth[];
@@ -35,6 +37,9 @@ export interface GirthEnv {
   reachPx(): number;
   /** A reach the tool fixes, which wins over the one in a drag's params, a replay's included; undefined for none. */
   reachOverride?(): number | undefined;
+  /** Told the scene each action reads and the mean view scale it resolves a `{ px }` width at, so the focus can
+   *  follow the scene's changes ({@link refocused}). */
+  noteScene?(scene: AnyScene, scale: number): void;
   /** Told the reach each drag resolved from its params, which the panel may have set, so `reachPx` can answer
    *  with it and a hover or a clear reaches as far as the next press would. */
   noteReach?(px: number): void;
@@ -77,11 +82,14 @@ const viewScaleOf = (deps: ActionDeps): Point => deps.view?.get().scale ?? { x: 
 const found = (deps: ActionDeps, env: GirthEnv, reachPx = env.reachPx(), s = viewScaleOf(deps)) => {
   const scene = deps.scene as AnyScene | undefined;
   if (!scene) return null;
-  return { scene, scale: meanScale(s), reach: { px: reachPx, scale: s } };
+  const scale = meanScale(s);
+  env.noteScene?.(scene, scale);
+  return { scene, scale, reach: { px: reachPx, scale: s } };
 };
 
 /** The focus on `target` drawn along `path` with `widths`. */
 const focusOf = (target: GirthTarget, path: PolygonPath, widths: readonly VertexWidth[], grab?: GirthFocus['grab']): GirthFocus => ({
+  id: target.id,
   anchors: pathToAnchors(path).anchors.flat().map((a) => ({ x: a.x, y: a.y })),
   normals: anchorNormals(path),
   widths,
@@ -92,6 +100,22 @@ const focusOf = (target: GirthTarget, path: PolygonPath, widths: readonly Vertex
 
 const restingFocus = (target: GirthTarget): GirthFocus =>
   focusOf(target, target.path, widthsOf(target, pathToAnchors(target.path).anchors.flat().length));
+
+/** The focuses a drag in flight shows, which hold its preview rather than the scene. */
+const live = new WeakSet<GirthFocus>();
+
+const sameAnchors = (a: readonly Point[], b: readonly Point[]) =>
+  a.length === b.length && a.every((p, i) => p.x === b[i].x && p.y === b[i].y);
+
+/** `focus` read again from `scene` after it changed: its stroke as it is now, keeping the grab point while the
+ *  anchors are where they were, or null once the stroke is gone. A drag's own focus is left as it is. */
+export function refocused(scene: AnyScene, focus: GirthFocus, scale: number): GirthFocus | null {
+  if (live.has(focus) || focus.id === undefined) return focus;
+  const target = girthTargetOf(scene, focus.id, scale);
+  if (!target) return null;
+  const rest = restingFocus(target);
+  return focus.grab && sameAnchors(rest.anchors, focus.anchors) ? { ...rest, grab: focus.grab } : rest;
+}
 
 /** The focus as it was, less its grab point. */
 function dropGrab(env: GirthEnv): void {
@@ -167,6 +191,7 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
       let shown: GirthFocus | null = null;
       const show = (next: GirthFocus) => {
         shown = next;
+        live.add(next);
         env.setFocus(next);
       };
       show(focusOf(grip.target, grip.path, grip.widths, { edge: edgeOf(grip, grip.start[grip.side]), at: grip.at }));

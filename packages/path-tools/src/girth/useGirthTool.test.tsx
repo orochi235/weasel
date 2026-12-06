@@ -224,6 +224,15 @@ describe('useGirthTool', () => {
     expect(t.marks()).toHaveLength(3);
   });
 
+  it('drops a width point an undo takes out from the anchors it marks', () => {
+    const t = setup();
+    t.drag([[50, 2], [50, 10]]);
+    // Three dots and the new width point's line.
+    expect(t.marks()).toHaveLength(4);
+    t.scene.undo();
+    expect(t.marks()).toHaveLength(2);
+  });
+
   describe('on a drawn rectangle', () => {
     const RECT: Path = { kind: 'rect', x: 0, y: 0, width: 100, height: 50 };
     const BOX = { x: 0, y: 0, width: 100, height: 50 };

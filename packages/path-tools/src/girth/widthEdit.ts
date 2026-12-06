@@ -11,7 +11,7 @@ import {
   resolveScreenLength,
 } from '@weasel-js/paint';
 import { nearestStrokeEdge, type StrokeEdgeHit, type StrokeSide } from '@weasel-js/stroke';
-import { pathNodesOf, withPath, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
+import { pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
 
 
 /** A stroked path node and its centerline in world space. */
@@ -86,6 +86,12 @@ function targetOf(scene: AnyScene, node: SceneNode<unknown, string, unknown>, sc
   if (!stroke?.paint) return null;
   const [found] = pathNodesOf(scene, [node.id]);
   return found ? { ...found, stroke, fallback: resolveScreenLength(stroke.width ?? 1, scale) } : null;
+}
+
+/** The node `id` names, as a stroke the Girth tool can edit, or null when it is gone or is not one. */
+export function girthTargetOf(scene: AnyScene, id: string, scale: number): GirthTarget | null {
+  const node = scene.get(id as NodeId);
+  return node ? targetOf(scene, node, scale) : null;
 }
 
 /** The scene's strokes the Girth tool can edit, topmost first. `scale` resolves a `{ px }` width. */
