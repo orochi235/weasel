@@ -53,7 +53,8 @@ export function textXml(
   // SVG user space has no camera, so a `{ px }` size writes as that many
   // user units — the reading it already has at scale 1.
   if (style?.fontSize != null) attrs.push(`font-size="${trimNumber(resolveScreenLength(style.fontSize, 1))}"`);
-  if (style?.fontFamily) attrs.push(`font-family="${escapeAttr(style.fontFamily)}"`);
+  // Always stated: SVG's own default family is the user agent's, often a serif, not the canvas's.
+  attrs.push(`font-family="${escapeAttr(resolved.fontFamily)}"`);
   if (style?.fontWeight != null) attrs.push(`font-weight="${escapeAttr(String(style.fontWeight))}"`);
   if (style?.fontStyle && style.fontStyle !== 'normal') attrs.push(`font-style="${style.fontStyle}"`);
   if (style?.fontVariantCaps === 'small-caps') attrs.push('font-variant="small-caps"');

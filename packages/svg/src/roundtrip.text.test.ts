@@ -264,3 +264,10 @@ describe("a run's opacity against the node's", () => {
     expect(serializeSvg([node])).toMatch(/<tspan[^>]*stroke-opacity="1"/);
   });
 });
+
+describe('text font family', () => {
+  it('states the canvas default family on text that sets none, where SVG would take the user agent\'s', () => {
+    const svg = serializeSvg([{ kind: 'text', x: 0, y: 0, width: 10, height: 10, text: 'a' }]);
+    expect(/<text[^>]*>/.exec(svg)![0]).toContain('font-family="sans-serif"');
+  });
+});
