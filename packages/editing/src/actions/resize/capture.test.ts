@@ -29,6 +29,7 @@ describe('captureBox', () => {
       getBounds: (p) => ({ x: p.left, y: p.top, width: p.w, height: p.h }),
       getRotation: (p) => p.geometry.angle,
       remapBounds: (p) => p,
+      fromBounds: (_b, t) => t,
     };
     const a: Custom = { left: 0, top: 0, w: 10, h: 10, geometry: { angle: 0 } };
     const b: Custom = { left: 20, top: 0, w: 10, h: 10, geometry: { angle: 0 } };
@@ -44,6 +45,7 @@ describe('captureBox', () => {
     const turned: PoseDescriptor<Bounds> = {
       getBounds: (p) => ({ x: p.x, y: p.y, width: p.width, height: p.height, rotation: Math.PI / 2, transform }),
       remapBounds: (_p, _s, d) => d,
+      fromBounds: (b) => b,
     };
     const pose: Bounds = { x: 0, y: 0, width: 40, height: 10 };
     const starts = startsOf([[A, pose, turned.getBounds(pose)]]);

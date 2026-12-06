@@ -72,7 +72,7 @@ describe('resizeAction on a multi-selection with a member turned through its pos
   };
 
   it('stretches the turned member along the axis it is drawn on', () => {
-    const scene = createScene<unknown, 'main', Custom>({ systemLayers: [{ id: 'main' }] });
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] }) as unknown as Scene<unknown, 'main', Custom>;
     scene.add({ id: U, kind: 'mark', layer: 'main', data: {}, pose: { left: 0, top: 0, w: 100, h: 100, angle: 0 } });
     scene.add({ id: T, kind: 'mark', layer: 'main', data: {}, pose: { left: 100, top: 40, w: 40, h: 20, angle: Math.PI / 2 } });
     const at = (p: { x: number; y: number }) => {
@@ -84,7 +84,7 @@ describe('resizeAction on a multi-selection with a member turned through its pos
     const handle = invoker.start(at(START), undefined);
     handle.onMove!(at({ x: 260, y: 100 }));
     handle.onEnd!(at({ x: 260, y: 100 }), 'commit');
-    const turned = scene.get(T)!.pose;
+    const turned = scene.get(T)!.pose as Custom;
     expect(turned.w).toBeCloseTo(40);
     expect(turned.h).toBeCloseTo(40);
     expect(turned.left + turned.w / 2).toBeCloseTo(240);
