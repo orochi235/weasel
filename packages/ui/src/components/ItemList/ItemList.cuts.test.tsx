@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { ItemList, type ItemListProps } from './ItemList';
 
@@ -176,5 +176,20 @@ describe('ItemList cuts', () => {
     rerender(<ItemList {...props} cuts={['e', 'c']} />);
     expect(screen.getByRole('button', { name: 'e open' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'c' })).toBeInTheDocument();
+  });
+
+  it('makes rows reachable for Mod+Enter when editable cuts are all the list does', () => {
+    for (const given of [['e'], []]) {
+      const onCutsChange = vi.fn();
+      render(<ItemList rows={ROWS} cuts={given} onCutsChange={onCutsChange} containerProps={{ 'aria-label': 'Q' }} />);
+      const cells = within(screen.getByRole('grid')).getAllByRole('gridcell');
+      expect(cells.filter((c) => c.tabIndex === 0)).toEqual([cells[0]]);
+      const cell = cells[2]!;
+      fireEvent.keyDown(cell, { key: 'Enter', ctrlKey: true, metaKey: true });
+      expect(onCutsChange).toHaveBeenLastCalledWith([...given, 'c']);
+      fireEvent.keyDown(cell, { key: 'Enter' });
+      expect(onCutsChange).toHaveBeenCalledTimes(1);
+      cleanup();
+    }
   });
 });
