@@ -13,6 +13,15 @@ const resolveTarget = (target: VisibleRafTarget | undefined): Element | null => 
   return el?.isConnected ? el : null;
 };
 
+/** Whether `el` lies wholly outside its window's viewport: the answer its first intersection report will give,
+ *  short of an ancestor's clipping, which only that report can tell. */
+const outsideViewport = (el: Element): boolean => {
+  const view = el.ownerDocument.defaultView;
+  if (!view) return false;
+  const r = el.getBoundingClientRect();
+  return r.bottom < 0 || r.right < 0 || r.top > view.innerHeight || r.left > view.innerWidth;
+};
+
 /** `el`'s root and, for one in a shadow tree, every root above it out to its document. */
 const rootsOf = (el: Element): Node[] => {
   const roots: Node[] = [];
@@ -63,8 +72,9 @@ export function useRafTarget(
     if (el === observedRef.current) return;
     if (observedRef.current) io.unobserve(observedRef.current);
     observedRef.current = el;
-    // An element that has gone away stops gating rather than stopping the loop.
-    intersectingRef.current = true;
+    // An element that has gone away stops gating rather than stopping the loop. One just named is read by its
+    // place until the observer first reports, which can come after a frame has run.
+    intersectingRef.current = el === null || !outsideViewport(el);
     if (el) io.observe(el);
   }, [optsRef]);
 
