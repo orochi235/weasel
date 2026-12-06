@@ -80,12 +80,13 @@ export function undoKeyStep(
 /**
  * True when AltGr typed the character `e` reports. A layout that types `[` with
  * AltGr reports Ctrl and Alt held with it, which are part of the keystroke
- * rather than a chord. A key that reports its own unshifted letter or digit
- * typed nothing through AltGr: Firefox on Windows reports AltGraph for a plain
- * Ctrl+Alt too, and that one is a chord.
+ * rather than a chord. A basic Latin letter, or a key that reports its own
+ * unshifted digit, typed nothing through AltGr: Firefox on Windows reports
+ * AltGraph for a plain Ctrl+Alt too, and that one is a chord. No common layout
+ * types a letter a-z through AltGr, wherever the layout puts it.
  */
 export function typedWithAltGraph(e: KeyboardEvent): boolean {
-  if (!e.ctrlKey || !e.altKey || !isOneChar(e.key) || !e.getModifierState?.('AltGraph')) return false;
+  if (!e.ctrlKey || !e.altKey || !isOneChar(e.key) || /^[a-z]$/i.test(e.key) || !e.getModifierState?.('AltGraph')) return false;
   const base = codeLetter(e.code);
   return base === undefined || base.toLowerCase() !== e.key.toLowerCase();
 }
