@@ -172,6 +172,12 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
     }
   });
 
+  it('draws a path of dots whole with no trim', () => {
+    const dots = pathFromD('M10 10 L10 10 M40 10 L40 10');
+    expect(clipWindow(clipRibbon(dots, { ...BASE, cap: 'round' }), dots, undefined)).not.toBeNull();
+    expect(disagreements(dots, { ...BASE, cap: 'round' }, undefined)).toEqual([]);
+  });
+
   it('draws nothing for an empty window', () => {
     expect(clipWindow(clipRibbon(ZIGZAG, BASE), ZIGZAG, { start: 0.6, end: 0.4 })).toBeNull();
   });

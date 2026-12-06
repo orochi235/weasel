@@ -84,7 +84,7 @@ export function edgesOf(
   const { trim, ...untrimmed } = stroke as Stroke;
   const opts = { flattenTolerance: TOLERANCE, startInset: insets.start, endInset: insets.end, metric };
   const ribbon = clipRibbon(path, untrimmed, opts);
-  const meshes = [tessellateStroke(path, stroke as Stroke, opts), ribbon.mesh, clipWindow(ribbon, path, trim!, seam)?.ends];
+  const meshes = [tessellateStroke(path, stroke as Stroke, opts), ribbon.mesh, clipWindow(ribbon, path, trim, seam)?.ends];
   const out: number[] = [];
   const [a, b, c, d, e, f] = view;
   const push = (x: number, y: number) => out.push(a * x + c * y + e, b * x + d * y + f);

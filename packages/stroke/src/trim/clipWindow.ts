@@ -22,7 +22,7 @@ export interface ClipWindow {
 
 /**
  * The window `trim` clips `ribbon` to, `path` being the authored path the
- * ribbon was built from. Null when it draws nothing. It ends where
+ * ribbon was built from; no trim, the whole ribbon. Null when it draws nothing. It ends where
  * `tessellateStroke` would cut the trimmed run, the run's insets taken, but
  * on the flattening's chord rather than on the curve beside it.
  *
@@ -34,10 +34,16 @@ export interface ClipWindow {
  * the ribbon there: so the ribbon is to be opaque. Every length, `seam`
  * included, is in the ribbon's measure: its metric's, where it has one.
  */
-export function clipWindow(ribbon: ClipRibbon, path: Path, trim: StrokeTrim, seam = 0): ClipWindow | null {
-  const span = trimSpan(path, trim);
+export function clipWindow(ribbon: ClipRibbon, path: Path, trim: StrokeTrim | undefined, seam = 0): ClipWindow | null {
   const subs = ribbon.subpaths;
-  if (!span || subs.length === 0) return null;
+  if (subs.length === 0) return null;
+  // No trim covers every subpath, a path of only dots included, whose trim `{}` spans no length.
+  if (trim === undefined) {
+    const tail = subs[subs.length - 1];
+    return { from: subs[0].offset - ribbon.margin, to: tail.offset + tail.length + ribbon.margin, ends: null };
+  }
+  const span = trimSpan(path, trim);
+  if (!span) return null;
   const first = Math.max(span.from.run, 0);
   const last = Math.min(span.to.run, subs.length - 1);
   if (first > last) return null;
