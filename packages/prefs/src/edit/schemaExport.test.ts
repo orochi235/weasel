@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
 import { changedAttributes, changedPaths, diffSchemas, formatChanges, KEEP, printSchema, printValue } from './schemaExport';
-import { moveNodes, renameKey, setAttribute } from './schemaEdit';
+import { joinPath, keyOf, keysOf, moveNodes, nodeAt, renameKey, setAttribute } from './schemaEdit';
 
 const ROOT: PrefGroup = {
   name: 'Root',
@@ -152,6 +152,17 @@ describe('diffSchemas', () => {
       { op: 'remove', path: 'a', kind: 'number' },
       { op: 'move', from: 'b', to: 'c' },
     ]);
+  });
+
+  it('tells a root key holding a slash from a key nested under a group', () => {
+    const leaf = (name: string): PrefGroup['children'][string] => ({ kind: 'boolean', name, description: '', default: true });
+    const tree: PrefGroup = { name: 'R', children: { 'file/open': leaf('Root'), file: { name: 'File', children: { open: leaf('Nested') } } } };
+    const root = joinPath(null, 'file/open');
+    expect([root, keyOf(root), keysOf(root)]).toEqual(['file~1open', 'file/open', ['file/open']]);
+    expect(nodeAt(tree, root)!.name).toBe('Root');
+    expect(nodeAt(tree, joinPath('file', 'open'))!.name).toBe('Nested');
+    const renamed: PrefGroup = { ...tree, children: { ...tree.children, 'file/open': leaf('Renamed') } };
+    expect(diffSchemas(tree, renamed)).toEqual([{ op: 'attr', path: root, key: 'name', from: 'Root', to: 'Renamed' }]);
   });
 
   it('formats one line per change', () => {

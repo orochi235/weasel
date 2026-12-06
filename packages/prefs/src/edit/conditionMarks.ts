@@ -38,7 +38,7 @@ export function conditionProblems(root: SchemaRoot, over?: SchemaRoot): Map<stri
   };
   /** The group the nodes under `node`, at tree path `path`, are declared in. */
   const groupUnder = (node: SchemaNode, path: string | null, group: string): string =>
-    isPrefLeaf(node as never) || isPrefSection(node as never) ? group : path === null ? '' : path.split('/').join('.');
+    isPrefLeaf(node as never) || isPrefSection(node as never) ? group : path === null ? '' : keysOf(path).join('.');
   /** The entry the nodes under `node` sit in. */
   const holderUnder = (node: SchemaNode, within: Holder): Holder => (slotOf(node) === 'item' ? (node as PrefList | PrefMap) : within);
   /** A node the tree draws no row for, and everything under it, counted at `path`. */
