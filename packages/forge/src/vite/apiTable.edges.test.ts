@@ -1,0 +1,88 @@
+// @vitest-environment node
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { ReadApi } from './apiTable';
+import { createPropReader, type PropReader } from './propTypes';
+
+const FILES: Record<string, string> = {
+  'react.ts': `export interface RefObject<T> { current: T }
+export type RefCallback<T> = (instance: T | null) => void;
+export type Ref<T> = RefCallback<T> | RefObject<T | null> | null;
+export function forwardRef<T, P>(render: (props: P, ref: Ref<T>) => unknown): (props: P & { ref?: Ref<T>; key?: string }) => null {
+  return render as never;
+}
+`,
+  'pkgs/opts/package.json': JSON.stringify({ name: '@ws/opts' }),
+  'pkgs/opts/src/one.ts': 'export interface Options { a?: boolean }\n',
+  'pkgs/opts/src/two.ts': 'export interface Options { b?: boolean; c?: boolean }\n',
+  'pkgs/opts/src/merged.ts': 'export interface Merged { m?: boolean }\nexport interface Merged { n?: boolean }\n',
+  'Opts.ts': `import type { Options as One } from './pkgs/opts/src/one';
+import type { Options as Two } from './pkgs/opts/src/two';
+import type { Merged } from './pkgs/opts/src/merged';
+export const Opts = (_props: One & Two & Merged & { own?: boolean }) => null;
+`,
+  'Anon.ts': 'export default function (_props: { size?: string }) { return null; }\n',
+  'Nullish.ts': `interface Field<T> { value?: T; picked: T }
+export interface NullishProps extends Field<string | null> {
+  label: string | null;
+  size?: 'sm' | 'md' | undefined;
+  hint: string | undefined;
+  city?: 'New  York' | 'Chicago';
+}
+export const Nullish = (_props: NullishProps) => null;
+`,
+  'Meter.ts': `import { forwardRef, type Ref } from './react';
+export class Meter {
+  private secret = 1;
+  protected guarded(): void {}
+  #hidden = 2;
+  get width(): number { return this.#hidden; }
+  get height(): number { return this.secret; }
+  set height(_v: number) {}
+  focus(id: string): void;
+  focus(index: number): void;
+  focus(_at: string | number): void {}
+}
+export const Gauge = forwardRef<Meter, {}>((_props, _ref) => null);
+export const Either = (_props: { ref?: Ref<HTMLInputElement> | Ref<HTMLTextAreaElement> }) => null;
+`,
+  'Labeled.ts': `export const Labeled = ({ ['aria-label']: _label = 'Field', [\`data-n\`]: _n = 2 }: { 'aria-label'?: string; 'data-n'?: number }) => null;\n`,
+};
+
+const STORIES: Record<string, string> = {
+  opts: `import { Opts } from './Opts';\nexport default { component: Opts };\n`,
+  anon: `import Anon from './Anon';\nexport default { component: Anon };\n`,
+  nullish: `import { Nullish } from './Nullish';\nexport default { component: Nullish };\n`,
+  gauge: `import { Gauge } from './Meter';\nexport default { component: Gauge };\n`,
+  either: `import { Either } from './Meter';\nexport default { component: Either };\n`,
+  labeled: `import { Labeled } from './Labeled';\nexport default { component: Labeled };\n`,
+};
+
+describe('PropReader.api, past the common cases', () => {
+  let root: string;
+  let reader: PropReader;
+  const at = (name: string) => join(root, name);
+  const api = (name: string): ReadApi | null => reader.api(at(`${name}.stories.ts`));
+  const prop = (table: ReadApi | null, name: string) => table?.props.find((p) => p.name === name);
+
+  beforeAll(async () => {
+    root = realpathSync(mkdtempSync(join(tmpdir(), 'forge-api-edges-')));
+    for (const [name, text] of Object.entries(FILES)) {
+      mkdirSync(dirname(at(name)), { recursive: true });
+      writeFileSync(at(name), text);
+    }
+    for (const [name, text] of Object.entries(STORIES)) writeFileSync(at(`${name}.stories.ts`), text);
+    const stories = Object.keys(STORIES).map((name) => at(`${name}.stories.ts`));
+    const made = await createPropReader(root, () => stories, { skip: (file) => file.includes('/pkgs/') });
+    if (!made) throw new Error('typescript did not load');
+    reader = made;
+  });
+
+  it('watches the files of a skipped workspace package its inherited props are declared in', () => {
+    expect(api('opts')?.sources).toEqual(expect.arrayContaining([at('pkgs/opts/src/one.ts'), at('pkgs/opts/src/two.ts')]));
+  });
+
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+});

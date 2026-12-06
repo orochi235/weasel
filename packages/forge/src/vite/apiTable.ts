@@ -46,6 +46,7 @@ export function apiTable(reading: ApiReading, declaration: ts.Declaration | unde
     if (RESERVED.has(name)) continue;
     const files = filesOf(prop);
     if (files.length > 0 && files.every(reading.skipped)) {
+      record(prop);
       const container = containerName(reading.tsm, prop);
       const pkg = packageOf(files[0]!);
       const key = `${pkg}\0${container ?? ''}`;
