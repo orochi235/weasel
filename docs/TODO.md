@@ -122,6 +122,12 @@ Owner tags, after the priority (2026-10-26):
 
 ## Paths & booleans
 
+- **(P3) [agent] `serializeSvg` with no `textLayout` cannot size an overflowing text line** (2026-12-06).
+  Scour fix 256 (svg.smil D2) made the export's frame take in each line `textLayout` lays the text out into, but a
+  caller that passes no `textLayout` still gets a frame cut at the text box, since nothing measures the line. Needs a
+  default measurer or a documented requirement. Closes when an export without `textLayout` frames an overflowing
+  line, with a test.
+
 - **(P3) [agent] Baking a turn or skew leaves a group's own box-relative paint unmapped** (ruled 2026-12-06).
   `withTransformsBaked` (`packages/svg`) maps each path's own `objectBoundingBox` gradient or pattern through a baked
   rotation or skew, but a group's own such paint passes through unmapped, so a child inheriting it exports it pointing
