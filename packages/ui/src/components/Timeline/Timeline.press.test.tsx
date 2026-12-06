@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import type { Track } from '@weasel-js/animator';
 import { renderWithIcons } from '../../testing/withIcons';
 import { Timeline } from './Timeline';
@@ -65,3 +65,22 @@ const fnId = (fn: unknown): number => {
   if (!ids.has(key)) ids.set(key, nextId++);
   return ids.get(key)!;
 };
+
+describe('Timeline inside another timeline\'s key editor', () => {
+  it('deletes no outer key for a Delete on a read-only inner timeline\'s key', () => {
+    const onChange = vi.fn();
+    renderWithIcons(
+      <Timeline
+        {...base} tracks={tracks()} onChange={onChange} selection={{ trackPath: [0], keyIndex: 1 }}
+        renderKeyEditor={() => (
+          <div data-testid="inner">
+            <Timeline {...base} readOnly tracks={tracks()} onChange={() => {}} />
+          </div>
+        )}
+      />,
+    );
+    const innerKey = within(screen.getByTestId('inner')).getAllByTestId('timeline-key')[0]!;
+    fireEvent.keyDown(innerKey, { key: 'Delete' });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

@@ -157,8 +157,17 @@ export function useKeyEditsHeldByPress() {
   };
   const onKeyDownCapture = (e: ReactKeyboardEvent): void => {
     if (pressed.current.size === 0) return;
-    if (e.target !== e.currentTarget && !(e.target as Element).closest?.('[data-lane-key]')) return;
+    if (e.target !== e.currentTarget && !ownLaneOf(e.target as Element, e.currentTarget)) return;
     if (arrowMove(e.key, e.shiftKey) || e.key === 'Delete' || e.key === 'Backspace') e.stopPropagation();
   };
   return { onPointerDownCapture, onKeyDownCapture };
+}
+
+/** Marks a timeline's root, so a timeline nested inside another (in its key editor) keeps its lanes to itself. */
+export const TIMELINE_ROOT = 'data-timeline-root';
+
+/** The lane `el` is in, when that lane belongs to the timeline at `root` rather than to one nested inside it. */
+export function ownLaneOf(el: Element, root: Element): Element | null {
+  const lane = el.closest?.('[data-lane-key]') ?? null;
+  return lane && lane.closest(`[${TIMELINE_ROOT}]`) === root ? lane : null;
 }
