@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest';
+import { parseSvg } from './parse';
+import { isDeclarationHonored, isDeclarationInvalid, readProperty } from './properties';
+import type { SvgNode, SvgPathNode } from './types';
+
+const parse = (body: string) => parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`);
+const leafOf = (n: SvgNode): SvgNode => (n.kind === 'group' ? leafOf(n.children[0]) : n);
+
+describe('a length with a unit CSS does not have', () => {
+  it('is dropped, so a lower-ranked stroke-width stands', () => {
+    const { nodes } = parse('<path d="M0 0L9 9" stroke="#000" stroke-width="4" style="stroke-width: 20xp"/>');
+    expect((leafOf(nodes[0]) as SvgPathNode).stroke).toMatchObject({ width: 4 });
+  });
+
+  it('is invalid for every length reader, where a real unit it does not convert is not', () => {
+    for (const prop of ['stroke-width', 'stroke-dasharray', 'stroke-dashoffset', 'font-size', 'letter-spacing', 'baseline-shift']) {
+      expect(isDeclarationInvalid(prop, '20xp'), prop).toBe(true);
+      expect(readProperty(prop as 'stroke-width', '20xp'), prop).toBeUndefined();
+      expect(isDeclarationInvalid(prop, '20cqw'), prop).toBe(false);
+    }
+    expect(isDeclarationHonored('stroke-width', '20xp')).toBe(false);
+  });
+});
+
+describe('a dash list with an empty entry', () => {
+  it.each(['8,,3', ',8 3', '8 3,', '8, ,3'])('is invalid as %s, so a lower-ranked dash list stands', (v) => {
+    expect(isDeclarationInvalid('stroke-dasharray', v)).toBe(true);
+    expect(isDeclarationHonored('stroke-dasharray', v)).toBe(false);
+    const { nodes } = parse(`<path d="M0 0L9 9" stroke="#000" stroke-dasharray="4 2" style="stroke-dasharray: ${v}"/>`);
+    expect((leafOf(nodes[0]) as SvgPathNode).stroke).toMatchObject({ dash: [4, 2] });
+  });
+
+  it('still reads commas and spaces mixed between entries', () => {
+    expect(readProperty('stroke-dasharray', '8 , 3,2 1')).toEqual([8, 3, 2, 1]);
+  });
+});
+
+describe('a text-decoration line CSS rejects', () => {
+  it.each(['none underline', 'underline none', 'underline underline', 'none none'])('is invalid as %s', (v) => {
+    expect(isDeclarationInvalid('text-decoration', v)).toBe(true);
+    expect(isDeclarationHonored('text-decoration', v)).toBe(false);
+    expect(readProperty('text-decoration', v)).toBeUndefined();
+  });
+
+  it('lets a lower-ranked line-through stand under none underline', () => {
+    const { nodes } = parse('<text text-decoration="line-through" style="text-decoration: none underline">a</text>');
+    const text = leafOf(nodes[0]) as SvgNode & { style?: Record<string, unknown> };
+    expect(text.style).toMatchObject({ strikethrough: true });
+    expect(text.style?.underline).toBeUndefined();
+  });
+
+  it('still takes none beside a color', () => {
+    expect(isDeclarationInvalid('text-decoration', 'none red')).toBe(false);
+  });
+});
+
+describe('a math function in a numeric property', () => {
+  it.each(['opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity', 'stroke-miterlimit', 'font-weight'])(
+    'keeps its place in the cascade for %s', (prop) => {
+      expect(isDeclarationInvalid(prop, 'calc(0.5 + 1)')).toBe(false);
+      expect(isDeclarationInvalid(prop, 'bogus')).toBe(true);
+    },
+  );
+
+  it('outranks a presentation attribute it cannot be read in place of', () => {
+    const { nodes } = parse('<style>path { fill-opacity: calc(0.5) }</style><path d="M0 0h9v9z" fill="#f00" fill-opacity="0.2"/>');
+    expect((leafOf(nodes[0]) as SvgPathNode).fill).not.toMatchObject({ opacity: 0.2 });
+  });
+});
+
+describe('font-style', () => {
+  it('drops a misspelled style, so a lower-ranked italic stands', () => {
+    expect(isDeclarationInvalid('font-style', 'itallic')).toBe(true);
+    const { nodes } = parse('<text font-style="italic" style="font-style: itallic">a</text>');
+    expect((leafOf(nodes[0]) as SvgNode & { style?: Record<string, unknown> }).style).toMatchObject({ fontStyle: 'italic' });
+  });
+
+  it('reads an oblique with an angle as italic, and keeps it valid', () => {
+    expect(isDeclarationInvalid('font-style', 'oblique 10deg')).toBe(false);
+    expect(isDeclarationInvalid('font-style', 'oblique bogus')).toBe(true);
+    const warnings: string[] = [];
+    expect(readProperty('font-style', 'Oblique 10deg', (w) => warnings.push(w))).toBe('italic');
+    expect(warnings).toHaveLength(1);
+  });
+});
+
+describe('text-transform', () => {
+  it('drops a misspelled transform, so a lower-ranked uppercase stands', () => {
+    expect(isDeclarationInvalid('text-transform', 'upper-case')).toBe(true);
+    const { nodes } = parse('<text text-transform="uppercase" style="text-transform: upper-case">a</text>');
+    expect((leafOf(nodes[0]) as SvgNode & { style?: Record<string, unknown> }).style).toMatchObject({ textTransform: 'uppercase' });
+  });
+
+  it.each(['uppercase lowercase', 'none uppercase', 'full-width full-width', 'math-auto uppercase'])('is invalid as %s', (v) => {
+    expect(isDeclarationInvalid('text-transform', v)).toBe(true);
+  });
+
+  it('reads the case out of a combination CSS allows, warning of the rest', () => {
+    const warnings: string[] = [];
+    expect(readProperty('text-transform', 'full-width Uppercase', (w) => warnings.push(w))).toBe('uppercase');
+    expect(warnings).toHaveLength(1);
+    expect(isDeclarationInvalid('text-transform', 'full-width uppercase')).toBe(false);
+  });
+});
+
+describe('display', () => {
+  it('drops an unknown display, so a lower-ranked none keeps the element hidden', () => {
+    expect(isDeclarationInvalid('display', 'bogus')).toBe(true);
+    expect(parse('<rect width="5" height="5" display="none" style="display: bogus"/>').nodes).toEqual([]);
+  });
+
+  it.each(['block', 'inline-block', 'block flow', 'inline flow-root list-item', 'contents', 'table-cell'])(
+    'keeps %s, which CSS has', (v) => {
+      expect(isDeclarationInvalid('display', v)).toBe(false);
+    },
+  );
+
+  it.each(['none block', 'block block', 'table-cell block', 'block inline'])('is invalid as %s', (v) => {
+    expect(isDeclarationInvalid('display', v)).toBe(true);
+  });
+});
+
+describe('a paint-server reference with a fallback', () => {
+  it('is invalid when the fallback is not a color or none', () => {
+    for (const prop of ['fill', 'stroke']) {
+      expect(isDeclarationInvalid(prop, 'url(#missing) bogus'), prop).toBe(true);
+      expect(isDeclarationHonored(prop, 'url(#missing) bogus'), prop).toBe(false);
+      expect(isDeclarationInvalid(prop, 'url(#a) url(#b)'), prop).toBe(true);
+    }
+    const { nodes } = parse('<path d="M0 0h9v9z" fill="#00ff00" style="fill: url(#missing) bogus"/>');
+    expect((leafOf(nodes[0]) as SvgPathNode).fill).toMatchObject({ color: '#00ff00' });
+  });
+
+  it('keeps the reference under a fallback function it cannot read, but does not honor it', () => {
+    expect(isDeclarationInvalid('fill', 'url(#a) color(display-p3 9 9 9 / bad)')).toBe(false);
+    expect(isDeclarationHonored('fill', 'url(#a) color(display-p3 9 9 9 / bad)')).toBe(false);
+    expect(isDeclarationHonored('fill', 'url(#a) red')).toBe(true);
+    expect(isDeclarationHonored('fill', 'url(#a) none')).toBe(true);
+  });
+});

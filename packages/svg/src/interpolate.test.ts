@@ -80,3 +80,17 @@ describe('gradient interpolation space in SVG', () => {
     expect(paintOf(svg).interpolate).toBeUndefined();
   });
 });
+
+describe('an interpolation space inherited through href', () => {
+  const doc = (defs: string) => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzl="urn:weasel-js:svg" xmlns:kit="urn:weasel-js:svg">`
+    + `<defs><linearGradient id="t" ${defs.split('|')[0]}><stop offset="0" stop-color="#f00"/><stop offset="1" stop-color="#00f"/></linearGradient>`
+    + `<linearGradient id="g" href="#t" ${defs.split('|')[1] ?? ''}/></defs><rect width="10" height="10" fill="url(#g)"/></svg>`;
+
+  it("takes the derived gradient's own space, written under any prefix, over its template's", () => {
+    expect(paintOf(doc('wzl:interpolate="oklab"|kit:interpolate="oklch"')).interpolate).toBe('oklch');
+  });
+
+  it("takes a template's space written under another prefix", () => {
+    expect(paintOf(doc('kit:interpolate="oklch"|')).interpolate).toBe('oklch');
+  });
+});

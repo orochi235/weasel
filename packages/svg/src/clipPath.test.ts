@@ -77,4 +77,44 @@ describe('clip-path', () => {
   it('says nothing about clip-path="none"', () => {
     expect(parse('<rect clip-path="none" width="9" height="9"/>').warnings).toEqual([]);
   });
+
+  it.each(['initial', 'Unset', 'revert'])('clears the clip silently under clip-path: %s', (word) => {
+    const out = parse(`<g clip-path="url(#c)" style="clip-path: ${word}">${INNER}</g>`);
+    expect(out.warnings).toEqual([]);
+    expect((out.nodes[0] as SvgGroupNode).clip).toBeUndefined();
+  });
+});
+
+describe('a <clipPath> the kit cannot model whole', () => {
+  const clipOf = (def: string) => {
+    const out = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg"><rect id="r" width="2" height="2"/>${def}<g clip-path="url(#k)">${INNER}</g></svg>`);
+    return { clip: (out.nodes[1] as SvgGroupNode).clip, warnings: out.warnings };
+  };
+
+  it('clips nothing, and warns, when a <use> sits beside its shape', () => {
+    const { clip, warnings } = clipOf('<clipPath id="k"><rect width="3" height="4"/><use href="#r"/></clipPath>');
+    expect(clip).toBeUndefined();
+    expect(warnings.some((w) => w.includes('<clipPath id="k"> holds 2 shapes'))).toBe(true);
+  });
+
+  it('clips nothing, and warns, when its one shape is a <use> or <text>', () => {
+    for (const child of ['<use href="#r"/>', '<text>a</text>']) {
+      const { clip, warnings } = clipOf(`<clipPath id="k">${child}</clipPath>`);
+      expect(clip).toBeUndefined();
+      expect(warnings.some((w) => w.includes('<clipPath id="k"> holds a <'))).toBe(true);
+    }
+  });
+});
+
+describe('a <clipPath> with no geometry', () => {
+  it.each([
+    ['an empty path', '<path d=""/>'],
+    ['a rect of no size', '<rect width="0" height="5"/>'],
+    ['no shape at all', ''],
+  ])('clips away all of its target: %s', (_name, child) => {
+    const out = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg"><clipPath id="k">${child}</clipPath><g clip-path="url(#k)">${INNER}</g></svg>`);
+    expect(out.warnings.filter((w) => /clip/i.test(w))).toEqual([]);
+    const clip = (out.nodes[0] as SvgGroupNode).clip!;
+    expect(clip).toMatchObject({ kind: 'rect', width: 0, height: 0 });
+  });
 });

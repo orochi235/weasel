@@ -7,6 +7,7 @@ import { readLength } from './lengths';
 import { ownValue } from './cascade';
 import { parseViewBoxAttr } from './viewBox';
 import { tagOf } from './svgTag';
+import { IGNORED_TAGS } from './lowerLeaf';
 
 const XLINK_NS = 'http://www.w3.org/1999/xlink';
 
@@ -22,7 +23,7 @@ export function parseImageElement(
     return null;
   }
   const node = imageNodeAt(el, el, href, ctm, onWarn, fontSize);
-  if (el.hasAttribute('preserveAspectRatio')
+  if (node && el.hasAttribute('preserveAspectRatio')
     && el.getAttribute('preserveAspectRatio') !== 'none') {
     onWarn('<image> preserveAspectRatio is not modeled; the box is taken literally');
   }
@@ -48,11 +49,16 @@ function imageNodeAt(
   ctm: Matrix,
   onWarn: (m: string) => void,
   fontSize?: number,
-): SvgImageNode {
+): SvgImageNode | null {
   const rawX = readLength(boxEl, 'x', 'x', 0, onWarn, fontSize);
   const rawY = readLength(boxEl, 'y', 'y', 0, onWarn, fontSize);
   const rawW = readLength(boxEl, 'width', 'x', 0, onWarn, fontSize);
   const rawH = readLength(boxEl, 'height', 'y', 0, onWarn, fontSize);
+  // SVG renders nothing for a negative size, and a transform must not turn one into a drawable box.
+  if (rawW < 0 || rawH < 0) {
+    onWarn(`<image href="${href}"> has a negative ${rawW < 0 ? 'width' : 'height'}, which SVG does not render; dropped`);
+    return null;
+  }
   const auto = (['width', 'height'] as const).filter((n) => (boxEl.getAttribute(n)?.trim().toLowerCase() ?? 'auto') === 'auto');
   if (auto.length > 0) {
     onWarn(`<image href="${href}"> has an auto ${auto.join(' and ')}, which takes the bitmap's own size; this reader does not decode the bitmap, so it reads as 0`);
@@ -68,20 +74,21 @@ function imageNodeAt(
 /**
  * Read back the cropped image form `serialize.ts` writes for a source rect or
  * a flip: `<g data-weasel-image>` → `<svg viewBox>` → unit-square `<image>`.
- * `null` when the group does not have that shape, so the caller parses it as
- * an ordinary group.
+ * `null` when the group does not have that shape, artwork beside the viewport
+ * or the image included, so the caller parses it as an ordinary group.
  */
 export function parseCroppedImage(
   g: Element,
   ctm: Matrix,
   onWarn: (m: string) => void,
 ): SvgImageNode | null {
-  const viewport = [...g.children].find((c) => tagOf(c) === 'svg');
-  const img = viewport && [...viewport.children].find((c) => tagOf(c) === 'image');
+  const viewport = soleDrawn(g, 'svg');
+  const img = viewport && soleDrawn(viewport, 'image');
   const href = img && imageHref(img);
   const source = viewport && parseViewBoxAttr(viewport.getAttribute('viewBox'));
   if (!img || !href || !source) return null;
   const node = imageNodeAt(viewport, g, href, ctm, onWarn);
+  if (!node) return null;
   if (source.x !== 0 || source.y !== 0 || source.width !== 1 || source.height !== 1) {
     node.source = source;
   }
@@ -90,6 +97,13 @@ export function parseCroppedImage(
   if (flip[0] < 0) toggle(node, 'flipX');
   if (flip[3] < 0) toggle(node, 'flipY');
   return node;
+}
+
+/** `parent`'s one child, a `<tag>`, beside nothing that draws: only metadata, in SVG's own tags or another
+ *  namespace's. Undefined when anything else is there. */
+function soleDrawn(parent: Element, tag: string): Element | undefined {
+  const drawn = [...parent.children].filter((c) => !tagOf(c).includes(':') && !IGNORED_TAGS.has(tagOf(c)));
+  return drawn.length === 1 && tagOf(drawn[0]) === tag ? drawn[0] : undefined;
 }
 
 function toggle(node: SvgImageNode, key: 'flipX' | 'flipY'): void {

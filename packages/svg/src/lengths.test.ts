@@ -139,10 +139,12 @@ describe('a CSS unit on a geometry attribute', () => {
     expect(warnings).toEqual([]);
   });
 
-  it('reads a unit named for an Object.prototype member as unconverted', () => {
+  it('ignores a unit named for an Object.prototype member rather than reading it off the prototype', () => {
     const { nodes, warnings } = parseSvg(`<svg ${NS}><rect width="5constructor" height="4tostring"/></svg>`);
-    expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 5, height: 4 });
-    expect(warnings).toHaveLength(2);
+    expect(nodes).toEqual([]);
+    expect(warnings).toEqual([
+      '<rect width="5constructor"> is not a length; it is ignored', '<rect height="4tostring"> is not a length; it is ignored',
+    ]);
   });
 
   it('resolves a viewport unit against the viewport media queries read', () => {
@@ -256,6 +258,12 @@ describe('a font-relative length', () => {
     const { nodes, warnings } = parseSvg(`<svg ${NS}><circle r="5cqw"/></svg>`);
     expect(boundsOfPath((nodes[0] as SvgPathNode).path).width).toBeCloseTo(10, 6);
     expect(warnings).toEqual(['<circle r="5cqw"> unit "cqw" is not converted; read as 5']);
+  });
+
+  it('ignores a length whose unit CSS does not have, as it does any other unreadable length', () => {
+    const { nodes, warnings } = parseSvg(`<svg ${NS}><rect width="20xp" height="5"/></svg>`);
+    expect(nodes).toEqual([]);
+    expect(warnings).toEqual(['<rect width="20xp"> is not a length; it is ignored']);
   });
 });
 
