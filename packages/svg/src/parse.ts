@@ -205,10 +205,21 @@ function readChild(
   if (!node) return [];
   const parsed = Array.isArray(node) ? node : [node];
   if (hidden) for (const n of parsed) n.hidden = true;
-  if (el.id && parsed.length === 1 && !insideUse()) parsed[0].id = el.id;
-  const animatedFrom = insideUse() ? undefined : animatedFromOf(el);
-  if (animatedFrom) for (const n of parsed) n.animatedFrom = animatedFrom;
+  if (insideUse()) return parsed;
+  // What animates the element (its geometry, its paint) reaches the shape, not the group its clip makes.
+  const own = parsed.length === 1 ? shapeOf(parsed[0]) : undefined;
+  if (el.id && own) own.id = el.id;
+  const animatedFrom = animatedFromOf(el);
+  if (animatedFrom) for (const n of own ? [own] : parsed) n.animatedFrom = animatedFrom;
   return parsed;
+}
+
+/** Groups `parseElement` makes to clip a leaf, which stand for no element of their own. */
+const clipWrappers = new WeakSet<SvgNode>();
+
+/** The node standing for the element `node` was parsed from: the leaf inside a clip wrapper, else `node`. */
+function shapeOf(node: SvgNode): SvgNode {
+  return clipWrappers.has(node) && node.kind === 'group' && node.children.length === 1 ? node.children[0] : node;
 }
 
 function parseElement(
@@ -253,7 +264,9 @@ function parseElement(
       const clip = clipFor(el, multiply(ctm, parseTransform(el.getAttribute('transform'))), clips, onWarn);
       const leaf = parseLeaf(el, tag, ctm, style, from, gradients, onWarn, uriToPrefix);
       if (!clip || !leaf) return leaf;
-      return { kind: 'group', clip, children: Array.isArray(leaf) ? leaf : [leaf] };
+      const wrapper: SvgNode = { kind: 'group', clip, children: Array.isArray(leaf) ? leaf : [leaf] };
+      clipWrappers.add(wrapper);
+      return wrapper;
     }
   }
   if (SUPPORTED_GROUP_TAGS.has(tag)) {

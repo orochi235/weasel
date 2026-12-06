@@ -91,6 +91,18 @@ describe('svgClipBinder', () => {
     expect(scene.overrides.read(id)?.path).toBeUndefined();
   });
 
+  it('relowers a clipped shape, whose id the shape keeps inside its clip group', () => {
+    const { at, scene, idOf } = play(doc(`
+      <clipPath id="c"><rect width="100" height="100"/></clipPath>
+      <rect id="r" width="10" height="10" clip-path="url(#c)">
+        <animate attributeName="width" from="10" to="20" dur="1s"/>
+      </rect>`));
+    // Not the clip's 100-unit outline, which the group holding the clip draws with.
+    expect(boundsOfPath((scene.get(idOf('r'))!.data as { path: Path }).path).width).toBe(10);
+    at(500);
+    expect(boundsOfPath(scene.overrides.read(idOf('r'))!.path!).width).toBeCloseTo(15, 3);
+  });
+
   it('interpolates a d whose values share their commands', () => {
     const { at, scene, idOf } = play(doc(`
       <path id="p" d="M0 0 L10 0 L10 10 Z" fill="#000">

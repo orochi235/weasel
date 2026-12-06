@@ -16,6 +16,13 @@ describe('an element id', () => {
     expect(nodes.map((n) => n.id)).toEqual(['r', 'u', undefined]);
   });
 
+  it("is a clipped shape's own, inside the group its clip makes", () => {
+    const { nodes } = parseSvg(svg('<clipPath id="c"><rect width="1" height="1"/></clipPath><rect id="box" width="5" height="5" clip-path="url(#c)"/>'));
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0].id).toBeUndefined();
+    expect(nodes[0]).toMatchObject({ kind: 'group', clip: {}, children: [{ kind: 'path', id: 'box' }] });
+  });
+
   it('is written back, and read back the same', () => {
     const { nodes } = parseSvg(svg('<g id="a&amp;b"><path id="p" d="M0 0L1 1" stroke="#000"/></g>'));
     const out = serializeSvg(nodes);
