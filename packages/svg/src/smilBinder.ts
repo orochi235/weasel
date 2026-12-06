@@ -99,6 +99,12 @@ export function svgClipBinder(
   const transforms = createTransformTargets(scene);
   const spreads = new Map<string, Target<unknown> | undefined>();
 
+  /** How much the lengths of the shape drafted as `node` grew on their way into it. */
+  const scaleOf = (node: string): number => {
+    const source = drafts.find((d) => d.id === node)?.source;
+    return lengthScale(scene, node, source === undefined ? undefined : getOwn(shapes, source)?.matrix);
+  };
+
   const transformOf = (id: string, type: string): Target<unknown> | undefined => {
     const record = getOwn(parsed.animatedTransforms, id);
     const draft = tree.bySource(id);
@@ -112,7 +118,7 @@ export function svgClipBinder(
     if (spreads.has(name)) return spreads.get(name);
     const own = tree.bySource(id);
     const nodes = drafts.filter((d) => d === own || d.animatedFrom?.[attribute]?.id === id).map((d) => d.id);
-    const target = createSpreadTarget(scene, nodes, paintLensFor(attribute, 1)!) as Target<unknown> | undefined;
+    const target = createSpreadTarget(scene, nodes, (node) => paintLensFor(attribute, scaleOf(node))!) as Target<unknown> | undefined;
     spreads.set(name, target);
     return target;
   };
@@ -151,7 +157,7 @@ export function svgClipBinder(
     if (!draft || !scene.get(draft.id as NodeId)) return undefined;
     const shape = getOwn(shapes, id);
     if (shape && Object.hasOwn(shape.geometry, attribute)) return geometry(draft.id, shape, attribute) as Target<unknown> | undefined;
-    const lens = paintLensFor(attribute, lengthScale(scene, draft.id, shape?.matrix));
+    const lens = paintLensFor(attribute, scaleOf(draft.id));
     return lens && sceneDataTarget(scene, draft.id, lens);
   };
 
