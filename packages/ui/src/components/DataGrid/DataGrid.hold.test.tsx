@@ -62,6 +62,9 @@ describe('DataGrid held', () => {
     const sort = screen.getByRole('button', { name: /^Name/ });
     expect(sort).not.toBeDisabled();
     expect(sort.getAttribute('aria-disabled')).toBe('true');
+    for (const button of [sort, screen.getAllByRole('button', { name: 'Show details' })[0]!, screen.getByRole('button', { name: 'Drag to reorder Alpha' })]) {
+      expect(button).toHaveAccessibleDescription('Loading');
+    }
   });
 
   it('read-only still activates, expands, and sorts, and moves nothing', () => {
@@ -82,5 +85,24 @@ describe('DataGrid held', () => {
     tryEverything();
     for (const fn of Object.values(calls)) expect(fn).not.toHaveBeenCalled();
     expect(screen.getByText('Alpha').closest('tr')).toHaveAccessibleDescription('Busy');
+  });
+});
+
+describe('DataGrid reorder while sorted', () => {
+  it('refuses moves, saying why, until the sort is cleared', () => {
+    const calls = renderGrid((n) => n, { renderDetail: undefined });
+    const sortBy = () => fireEvent.click(screen.getByRole('button', { name: /^Name/ }));
+    const handle = () => screen.getByRole('button', { name: 'Drag to reorder Alpha' });
+    sortBy();
+    expect(handle()).toHaveAttribute('aria-disabled', 'true');
+    expect(document.getElementById(handle().getAttribute('aria-describedby')!)?.textContent).toMatch(/sort/i);
+    fireEvent.keyDown(handle(), { key: 'ArrowDown', altKey: true });
+    sortBy();
+    fireEvent.keyDown(handle(), { key: 'ArrowUp', altKey: true });
+    expect(calls.onReorder).not.toHaveBeenCalled();
+    sortBy();
+    expect(handle()).not.toHaveAttribute('aria-disabled');
+    fireEvent.keyDown(handle(), { key: 'ArrowDown', altKey: true });
+    expect(calls.onReorder).toHaveBeenCalledWith(['a'], 2);
   });
 });

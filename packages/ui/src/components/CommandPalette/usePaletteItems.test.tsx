@@ -1,4 +1,5 @@
-import { renderHook } from '@testing-library/react';
+import { render, renderHook, screen } from '@testing-library/react';
+import { ActionDisabledReason } from '@weasel-js/routing';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { ActionsProvider, useAction } from '@weasel-js/routing/react';
@@ -28,5 +29,46 @@ describe('usePaletteItems', () => {
     expect(result.current.filtered.map((i) => i.label)).toEqual(['Group']);
     rerender({ open: false });
     expect(result.current.filtered.map((i) => i.label)).toEqual(['Group']);
+  });
+});
+
+function Placed() {
+  useAction({
+    id: 'dropPin',
+    label: 'Drop pin',
+    variants: [{ key: 'here', label: 'Here', params: { world: { x: 1, y: 2 } } }],
+    enabled: (_deps, at) => (at?.x === 1 && at.y === 2) || ActionDisabledReason.NotApplicable,
+    invoker: { timing: 'immediate' as const, run: () => {} },
+  });
+  return null;
+}
+
+describe('usePaletteItems enabled state', () => {
+  it('asks a variant whose params carry a world point at that point, as trigger does', () => {
+    const { result, rerender } = renderHook(({ open }) => usePaletteItems(open, 'pin'), {
+      wrapper: ({ children }: { children: ReactNode }) => <ActionsProvider><Placed />{children}</ActionsProvider>,
+      initialProps: { open: false },
+    });
+    rerender({ open: true });
+    expect(result.current.filtered.map((item) => result.current.enabledOf(item).enabled)).toEqual([true]);
+  });
+});
+
+function Labels({ open }: { open: boolean }) {
+  return <span data-testid="labels">{usePaletteItems(open, '').filtered.map((i) => i.label).join()}</span>;
+}
+
+describe('usePaletteItems while open', () => {
+  it('lists the actions the same mount registers, before or after it', () => {
+    render(<ActionsProvider><Labels open /><Group /></ActionsProvider>);
+    expect(screen.getByTestId('labels').textContent).toBe('Group');
+  });
+
+  it('drops an action unregistered while it is open', () => {
+    const view = (group: boolean) => <ActionsProvider>{group && <Group />}<Labels open /></ActionsProvider>;
+    const { rerender } = render(view(true));
+    expect(screen.getByTestId('labels').textContent).toBe('Group');
+    rerender(view(false));
+    expect(screen.getByTestId('labels').textContent).toBe('');
   });
 });

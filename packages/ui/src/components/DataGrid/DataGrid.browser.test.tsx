@@ -77,3 +77,34 @@ test('the empty state is centered, and the disclosure column centers its control
     expect(getComputedStyle(cell).paddingLeft).toBe('0px');
   }
 });
+
+test('a table drawn in a detail row keeps its own headers in place and its own cell padding', () => {
+  render(
+    <DataGrid<Row>
+      rows={ROWS} columns={[{ id: 'name', header: 'Name' }]} defaultExpandedIds={['a']}
+      renderDetail={(r) => <table><thead><tr><th>Inner</th></tr></thead><tbody><tr><td>{r.name} cell</td></tr></tbody></table>}
+    />,
+  );
+  expect(getComputedStyle(screen.getByText('Name').closest('th')!).position).toBe('sticky');
+  expect(getComputedStyle(screen.getByText('Inner')).position).toBe('static');
+  expect(getComputedStyle(screen.getByText('Alpha cell')).paddingTop).toBe('1px');
+  // The detail row's own padding still beats the grid's cell padding.
+  const detailCell = screen.getByText('Alpha cell').closest('table')!.closest('td')!;
+  expect(getComputedStyle(detailCell).paddingTop).toBe('4px');
+});
+
+test('a disabled grid, with or without a reason, draws its sort buttons and handles as refusing', () => {
+  for (const disabledReason of [undefined, 'Loading']) {
+    const { unmount } = render(
+      <DataGrid<Row> rows={ROWS} columns={[{ id: 'name', header: 'Name' }]} rowLabel={(r) => r.name} onReorder={() => {}} disabled {...(disabledReason ? { disabledReason } : {})} />,
+    );
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Name' })).cursor).toBe('not-allowed');
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Drag to reorder Alpha' })).cursor).toBe('not-allowed');
+    unmount();
+  }
+});
+
+test('the leading handle and disclosure headers stay pinned with the rest of the header', () => {
+  render(<DataGrid<Row> rows={ROWS} columns={[{ id: 'name', header: 'Name' }]} rowLabel={(r) => r.name} onReorder={() => {}} renderDetail={(r) => r.name} />);
+  for (const name of ['Reorder', 'Details']) expect(getComputedStyle(screen.getByText(name).closest('th')!).position).toBe('sticky');
+});

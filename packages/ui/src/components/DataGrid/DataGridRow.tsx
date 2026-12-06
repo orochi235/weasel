@@ -12,10 +12,12 @@ import s from './DataGrid.module.css';
 // A label clicks its control, and the row's docs promise anything focusable its own clicks.
 const INTERACTIVE = `${CONTROL_SELECTOR}, label, [tabindex]`;
 
-/** Did this event start on a control inside the row rather than on the row itself? */
+/** Did this event start on a control inside the row rather than on the row itself? One from outside the row's DOM
+ *  reached it through a portal a cell opened, such as a popover's button, and is that content's own. */
 function fromControl(e: MouseEvent | KeyboardEvent): boolean {
   const target = e.target as Element | null;
-  const hit = target?.closest?.(INTERACTIVE);
+  if (!target || !e.currentTarget.contains(target)) return true;
+  const hit = target.closest?.(INTERACTIVE);
   return !!hit && hit !== e.currentTarget && e.currentTarget.contains(hit);
 }
 
@@ -26,7 +28,8 @@ export function cellOf<Row>(col: DataGridColumn<Row>, row: Row): ReactNode {
 
 /** A row's place in the disclosure column, on a grid that has one. */
 export interface RowDetail<Row> {
-  expandable: boolean;
+  /** Whether the row offers the disclosure; unset, it does when `render` draws something for it. */
+  expandable: boolean | undefined;
   expanded: boolean;
   /** The detail row's id, which the disclosure controls. */
   id: string;
@@ -44,6 +47,8 @@ interface DataGridRowProps<Row> {
   hold: ControlHold;
   /** Present when rows reorder by drag. */
   drag?: ReorderDragHandlers;
+  /** Why the drag handle refuses a move the grid's hold allows: the rows are sorted, so a move would not show. */
+  dragRefused?: string;
   rowLabel?: (row: Row) => string;
   rowClassName?: (row: Row) => string | undefined;
   /** Rows take focus and activate; `onRowClick` is absent while held. */
@@ -57,10 +62,12 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
   const { row, index: i, columns, colCount, hold, drag, activates, onRowClick, detail } = props;
   const isDragging = drag?.state.draggedIds?.includes(row.id) ?? false;
   const side = drag ? dropSide(drag.state.targetIndex, i, props.rowCount) : null;
-  const isExpanded = !!detail?.expandable && detail.expanded;
-  const content = isExpanded ? detail.render(row) : null;
+  const content = detail && (detail.expandable === undefined || (detail.expandable && detail.expanded)) ? detail.render(row) : null;
   // What React draws as nothing, so `cond && <X/>` opens no empty row.
-  const hasDetail = content != null && typeof content !== 'boolean' && content !== '';
+  const draws = content != null && typeof content !== 'boolean' && content !== '';
+  const expandable = detail?.expandable ?? draws;
+  const isExpanded = expandable && !!detail?.expanded;
+  const hasDetail = isExpanded && draws;
   // A row lands after its own detail row, so a drop past the last row is drawn under that.
   const dropAfter = side === 'after' && s.dropAfter;
   const rowCls = [
@@ -81,7 +88,7 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
         onKeyDown={onRowClick ? (e) => {
           if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
           e.preventDefault();
-          onRowClick(row);
+          if (!e.repeat) onRowClick(row);
         } : undefined}
       >
         {drag && (
@@ -89,16 +96,18 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
             label={props.rowLabel?.(row) ?? `row ${i + 1}`}
             onPointerDown={drag.rowProps(row.id, i).onPointerDown}
             onNudge={(delta) => drag.nudge(row.id, i, delta)}
-            disabled={hold.refuses}
-            disabledReason={hold.access.reason}
+            disabled={hold.refuses || props.dragRefused !== undefined}
+            disabledReason={hold.refuses ? hold.access.reason : props.dragRefused}
+            aria-describedby={hold.focus['aria-describedby']}
           />
         )}
         {detail && (
           <td className={s.detailCell}>
-            {detail.expandable && (
+            {expandable && (
               <Disclosure
                 open={isExpanded}
                 disabled={hold.disabled}
+                aria-describedby={hold.focus['aria-describedby']}
                 onOpenChange={() => { if (!hold.disabled) detail.onToggle(); }}
                 label={isExpanded ? 'Hide details' : 'Show details'}
                 aria-controls={hasDetail ? detail.id : undefined}
@@ -122,7 +131,7 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
 }
 
 /** A row's leading cell, holding its drag handle. */
-function HandleCell(props: Pick<ReorderHandleProps, 'label' | 'onPointerDown' | 'onNudge' | 'disabled' | 'disabledReason'>) {
+function HandleCell(props: Pick<ReorderHandleProps, 'label' | 'onPointerDown' | 'onNudge' | 'disabled' | 'disabledReason' | 'aria-describedby'>) {
   return (
     <td className={s.handleCell}>
       <ReorderHandle className={s.handle} {...props} />

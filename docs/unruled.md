@@ -4926,3 +4926,17 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): a press in a `PrefsForm` picks a row only with the primary button and never as a
   context press, so a right-click, and a Mac's Ctrl-click, leave the selection as it stands for the menu to act on.
   A Mac's Ctrl-click had been a plain pick since 2026-11-14, which collapsed a multiple selection under the menu.
+## Audit scour fix 292 (2026-12-06): DataGrid and CommandPalette
+
+- 2026-12-06 (the fixer's call): without `rowExpandable`, a `DataGrid` row offers its disclosure only when
+  `renderDetail` draws something for it, so the grid renders every row's detail to find out; `rowExpandable` given,
+  it is trusted and detail stays rendered only when open. Keeping every row expandable and drawing the disclosure
+  as having nothing to show was the alternative.
+- 2026-12-06 (the fixer's call): while a column sorts a reorderable `DataGrid`, its drag handles refuse moves, held
+  with the reason "Clear the sort to reorder rows", since the sort state is the grid's own and a moved row would draw
+  back in its sorted place. Clearing the sort when a drag starts, or reporting the target in input order, were the
+  alternatives.
+- 2026-12-06 (the fixer's call): an open `CommandPalette` reads the registry again whenever it changes, so an action
+  registered after the palette opened (by the same mount, say) appears and one unregistered drops out, along with every
+  row's `enabled` state; a registry that does not change leaves the list as read on opening. Checking only at selection
+  whether the chosen action still exists was the alternative, and would have left the mount's own actions missing.

@@ -73,7 +73,7 @@ describe('an action carrying settings, in the palette', () => {
     renderWithIcons(<PaletteHarness run={run} />);
     // The palette reads the registry when it opens, so open it after the action registers.
     fireEvent.click(screen.getByText('open'));
-    fireEvent.mouseDown(screen.getByRole('option', { name: /Snap/ }));
+    fireEvent.click(screen.getByRole('option', { name: /Snap/ }));
     await act(async () => {});
     expect(run).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', { name: 'Snap Settings' })).toBeInTheDocument();
@@ -101,8 +101,35 @@ describe('a variant carrying settings with an unnamed form, in the palette', () 
     }
     renderWithIcons(<Harness />);
     fireEvent.click(screen.getByText('open'));
-    fireEvent.mouseDown(screen.getByRole('option', { name: 'Snap: Grid' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Snap: Grid' }));
     await act(async () => {});
     expect(screen.getByRole('dialog', { name: 'Snap: Grid' })).toBeInTheDocument();
+  });
+});
+
+/** A host that leaves the palette open when it asks to close, until its own close button. */
+function LateHost({ asked }: { asked: (open: boolean) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <ActionsProvider>
+      <RegisterAction action={snapAction(vi.fn())} />
+      <button type="button" onClick={() => setOpen(true)}>open</button>
+      <button type="button" onClick={() => setOpen(false)}>close</button>
+      <CommandPalette open={open} onOpenChange={asked} />
+    </ActionsProvider>
+  );
+}
+
+describe('an action carrying settings, under a host that closes the palette late', () => {
+  it('opens its form only once the host has closed the palette', async () => {
+    const asked = vi.fn();
+    renderWithIcons(<LateHost asked={asked} />);
+    fireEvent.click(screen.getByText('open'));
+    fireEvent.click(screen.getByRole('option', { name: /Snap/ }));
+    await act(async () => {});
+    expect(asked).toHaveBeenCalledWith(false);
+    expect(screen.queryByRole('dialog', { name: 'Snap Settings' })).toBeNull();
+    fireEvent.click(screen.getByText('close', { ignore: '[role="dialog"] *' }));
+    expect(screen.getByRole('dialog', { name: 'Snap Settings' })).toBeInTheDocument();
   });
 });

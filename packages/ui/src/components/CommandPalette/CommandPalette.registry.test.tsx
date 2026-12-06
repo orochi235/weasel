@@ -21,7 +21,8 @@ const action = (label: string): Action =>
 /** A registry standing in for a provider's, listing `labels` and recording what it triggers. */
 function registryOf(labels: readonly string[]) {
   const trigger = vi.fn();
-  return { list: () => labels.map(action), trigger } as unknown as ActionsRegistry & { trigger: typeof trigger };
+  const list = labels.map(action);
+  return { list: () => list, trigger, subscribe: () => () => {} } as unknown as ActionsRegistry & { trigger: typeof trigger };
 }
 
 const selected = () => screen.getAllByRole('option').find((o) => o.getAttribute('aria-selected') === 'true');

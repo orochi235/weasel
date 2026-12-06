@@ -141,7 +141,8 @@ function PaletteRow({ id, idx, item, items, highlighted, reasonLabels, onPointer
       {...appearance}
       className={cls}
       onMouseMove={(e) => { if (enabled) onPointerMove(idx, e); }}
-      onMouseDown={(e) => { e.preventDefault(); if (enabled && e.button === 0) onRun(item); }}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={(e) => { if (enabled && e.button === 0) onRun(item); }}
       title={hint}
     >
       <span className={styles.label}>{actionItemTitle(item)}</span>
@@ -158,7 +159,7 @@ function PaletteRow({ id, idx, item, items, highlighted, reasonLabels, onPointer
  * A dialog that lists every action registered with the surrounding
  * `<ActionsProvider>`, filters by label or tag, and runs the chosen one. The host
  * owns `open`. The list and each row's `enabled` state are read when it
- * opens and not again while it is open. A row found by a tag and not its
+ * opens, and again only when the registry gains or loses an action while it is open. A row found by a tag and not its
  * label names that tag beside the label. An entry whose action carries
  * settings opens their form in a dialog rather than running bare. With a `<SelectionContextProvider>`
  * in scope the footer says how much is selected.
@@ -168,16 +169,17 @@ export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPale
   const [query, setQuery] = useState('');
   // The key of the entry a key or the pointer picked; until then, or once it leaves the list, the first enabled one.
   const [picked, setPicked] = useState<string | null>(null);
+  // An entry carrying settings, whose form opens once the host has closed the palette; reopening it drops the form.
+  const [settingsOf, setSettingsOf] = useState<ActionItem | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
       setQuery('');
       setPicked(null);
+      setSettingsOf(null);
     }
   }
-  // An entry carrying settings, whose form opens once the palette has closed.
-  const [settingsOf, setSettingsOf] = useState<ActionItem | null>(null);
   const settings = useActionSettings(settingsOf ?? undefined);
   const items = usePaletteItems(open, query);
   const { registry, filtered } = items;
@@ -224,7 +226,7 @@ export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPale
 
   return (
     <>
-      {settingsOf && settings && (
+      {settingsOf && settings && !open && (
         <PrefsDialog
           {...settings}
           open

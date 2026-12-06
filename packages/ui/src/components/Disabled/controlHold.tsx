@@ -13,11 +13,13 @@ export interface FocusHoldAttrs {
 /** What every focus target a held control draws carries of the hold: its tab index and focus attributes. */
 export type MarkHold = { tabIndex: 0 | -1 } & FocusHoldAttrs;
 
-/** What a held control's own button takes: disabled with no reason, else marked and left reachable. */
+/** What a held control's own button takes: disabled with no reason, else marked, described by the reason, and left
+ *  reachable. */
 export interface ButtonHoldAttrs {
   disabled?: true;
   'aria-disabled'?: true;
   'data-disabled'?: '';
+  'aria-describedby'?: string;
 }
 
 /** What {@link useControlHold} gives a control that draws its own focus targets. */
@@ -76,7 +78,8 @@ export function useControlHold(own: HoldProps, { readonlyRole = true }: { readon
   };
   const describe = describedBy(reason.describedBy);
   if (describe) focus['aria-describedby'] = describe;
-  const marked: ButtonHoldAttrs = access.reachable ? { 'aria-disabled': true, 'data-disabled': '' } : { disabled: true };
+  const marked: ButtonHoldAttrs = !access.reachable ? { disabled: true }
+    : describe ? { 'aria-disabled': true, 'data-disabled': '', 'aria-describedby': describe } : { 'aria-disabled': true, 'data-disabled': '' };
   return {
     access,
     refuses,

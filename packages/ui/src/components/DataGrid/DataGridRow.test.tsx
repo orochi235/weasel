@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { DataGrid } from './DataGrid';
 
 interface Row { id: string; name: string }
@@ -19,18 +20,79 @@ describe('DataGridRow activation', () => {
     fireEvent.click(getByTestId('t'));
     expect(onRowClick).not.toHaveBeenCalled();
   });
+
+  it('leaves a click on a control a cell portals elsewhere to that control', () => {
+    const onRowClick = vi.fn();
+    const columns = [{ id: 'name', header: 'Name', render: (r: Row) => createPortal(<button type="button">Apply {r.id}</button>, document.body) }];
+    render(<DataGrid<Row> rows={ROWS} columns={columns} onRowClick={onRowClick} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Apply a' }));
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
+  it('activates a row once for a held key, not on each repeat', () => {
+    const onRowClick = vi.fn();
+    render(<DataGrid<Row> rows={ROWS} columns={[{ id: 'name', header: 'Name' }]} onRowClick={onRowClick} />);
+    const row = screen.getByText('Alpha').closest('tr')!;
+    fireEvent.keyDown(row, { key: ' ' });
+    fireEvent.keyDown(row, { key: ' ', repeat: true });
+    fireEvent.keyDown(row, { key: 'Enter', repeat: true });
+    expect(onRowClick).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('DataGridRow detail', () => {
+  it('starts a row closed when its id comes back after leaving an uncontrolled grid', () => {
+    const onExpandedChange = vi.fn();
+    const grid = (rows: Row[]) => (
+      <DataGrid<Row>
+        rows={rows} columns={[{ id: 'name', header: 'Name' }]}
+        renderDetail={(r) => <span>detail {r.name}</span>} onExpandedChange={onExpandedChange}
+      />
+    );
+    const { rerender } = render(grid(ROWS));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show details' })[0]!);
+    expect(screen.getByText('detail Alpha')).toBeInTheDocument();
+    rerender(grid([ROWS[1]!]));
+    rerender(grid([{ id: 'a', name: 'Another' }, ROWS[1]!]));
+    expect(screen.queryByText('detail Another')).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show details' })[1]!);
+    expect(onExpandedChange).toHaveBeenLastCalledWith(new Set(['b']));
+  });
+
+  it('offers no disclosure on a row renderDetail draws nothing for, unless rowExpandable says it does', () => {
+    const renderDetail = (r: Row) => (r.id === 'a' ? null : <span>detail {r.id}</span>);
+    const columns = [{ id: 'name', header: 'Name' }];
+    const { rerender } = render(<DataGrid<Row> rows={ROWS} columns={columns} renderDetail={renderDetail} />);
+    expect(screen.getAllByRole('button', { name: 'Show details' })).toHaveLength(1);
+    expect(screen.getByText('Alpha').closest('tr')!.querySelector('button')).toBeNull();
+    rerender(<DataGrid<Row> rows={ROWS} columns={columns} renderDetail={renderDetail} rowExpandable={() => true} />);
+    expect(screen.getAllByRole('button', { name: 'Show details' })).toHaveLength(2);
+  });
+
   it.each([false, '', undefined])('draws no detail row, and links none, when renderDetail returns %j', (none) => {
     const { container } = render(
       <DataGrid<Row>
         rows={ROWS} columns={[{ id: 'name', header: 'Name' }]}
         renderDetail={(r) => (r.id === 'a' ? none : <span>detail {r.id}</span>)} defaultExpandedIds={['a', 'b']}
+        rowExpandable={() => true}
       />,
     );
     expect(container.querySelectorAll('tbody tr[data-detail-of]')).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Hide details' })[0]).not.toHaveAttribute('aria-controls');
+  });
+
+  it('links the disclosure to its detail row when the row id is cut mid-surrogate pair', () => {
+    render(
+      <DataGrid<Row>
+        rows={[{ id: 'note \uD83D', name: 'Alpha' }]} columns={[{ id: 'name', header: 'Name' }]}
+        renderDetail={(r) => <span>detail {r.name}</span>}
+      />,
+    );
+    const toggle = screen.getByRole('button', { name: 'Show details' });
+    fireEvent.click(toggle);
+    const controls = toggle.getAttribute('aria-controls')!;
+    expect(controls).not.toMatch(/\s/);
+    expect(document.getElementById(controls)).toBe(screen.getByText('detail Alpha').closest('tr'));
   });
 });
 
