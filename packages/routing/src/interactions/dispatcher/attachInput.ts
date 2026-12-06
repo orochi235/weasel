@@ -54,15 +54,8 @@ export function attachInput(
   channels: InputChannels,
 ): () => void {
   let disposed = false;
-  // Dispatcher-only overlays (marquee, lasso) repaint on nothing else, and
-  // the event that closes a gesture still has to clear its overlay.
   let cursor: HoverCursorInput | null = null;
-  const redraw = dispatcherWatch(() => {
-    src.requestRedraw();
-    if (!disposed) cursor?.changed();
-  });
-  redraw.sync(src.dispatchers());
-  const offDispatchers = src.dispatchersChanged(() => { if (!disposed) redraw.sync(src.dispatchers()); });
+  const tracked = trackDispatchers(src, () => { if (!disposed) cursor?.changed(); }, () => disposed);
   const core = createDispatchCore({
     canvas,
     root: src.root,
@@ -72,11 +65,7 @@ export function attachInput(
     actions: src.actions,
     yieldKeys: src.yieldKeys,
     keys: channels.keyboard !== false,
-    // `d` may have left the live list with a gesture still held, whose ending must repaint.
-    uses: (d) => {
-      const live = src.dispatchers();
-      redraw.sync(live.includes(d) ? live : [...live, d]);
-    },
+    uses: tracked.uses,
     disposed: () => disposed,
   });
   const keys = keyboardInput(core);
@@ -146,7 +135,7 @@ export function attachInput(
   return () => {
     if (channels.pointer) src.heldPointer()?.(null);
     listeners.removeAll();
-    offDispatchers();
+    tracked.unsubscribe();
     releaseSurface?.();
     leaveSurfacePeers?.();
     offCarry?.();
@@ -157,11 +146,47 @@ export function attachInput(
     disposed = true;
     pointer.dispose();
     held?.release();
-    // Watched still, so a re-bind's cancel clears the overlay it leaves.
     // UI controls' handles stay: no listener of these drives them.
-    for (const d of src.dispatchers()) d.cancelAll('cancel', { keepUi: true });
-    redraw.stop();
+    for (const d of tracked.reach()) d.cancelAll('cancel', { keepUi: true });
+    tracked.stop();
     src.context().keymaps?.closeAll();
+  };
+}
+
+/**
+ * The dispatchers a listener set repaints for and ends at teardown: the live list, and any an event ran on that left
+ * it with a gesture still held. Dispatcher-only overlays (marquee, lasso) repaint on nothing else, and the event that
+ * closes a gesture still has to clear its overlay.
+ */
+function trackDispatchers(
+  src: Pick<InputSources, 'dispatchers' | 'dispatchersChanged' | 'requestRedraw'>,
+  changed: () => void,
+  disposed: () => boolean,
+) {
+  const redraw = dispatcherWatch(() => {
+    src.requestRedraw();
+    changed();
+  });
+  redraw.sync(src.dispatchers());
+  const used = new Set<Dispatcher>();
+  const unsubscribe = src.dispatchersChanged(() => {
+    if (disposed()) return;
+    const live = src.dispatchers();
+    for (const d of used) if (!live.includes(d) && d.inFlight().size === 0) used.delete(d);
+    redraw.sync(live);
+  });
+  return {
+    /** An event is about to run on `d`, which may have left the live list with a gesture still held, whose ending must repaint. */
+    uses(d: Dispatcher): void {
+      used.add(d);
+      const live = src.dispatchers();
+      redraw.sync(live.includes(d) ? live : [...live, d]);
+    },
+    /** Stop hearing the live list change. The watch stays, so a re-bind's cancel clears the overlay it leaves. */
+    unsubscribe,
+    /** Every dispatcher a cancel-everything has to reach. */
+    reach: (): Set<Dispatcher> => new Set([...src.dispatchers(), ...[...used].filter((d) => d.inFlight().size > 0)]),
+    stop: (): void => { redraw.stop(); },
   };
 }
 
