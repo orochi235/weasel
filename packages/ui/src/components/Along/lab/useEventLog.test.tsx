@@ -26,3 +26,22 @@ test('a move claimed after the first of a run marks the run’s line claimed', (
   expect(hook.result.current.log).toHaveLength(1);
   expect(hook.result.current.log[0]).toMatchObject({ count: 2, claimed: true });
 });
+
+test('a root replaced under the same ref, or first set after mount, is the one logged', () => {
+  const ref: { current: HTMLElement | null } = { current: null };
+  const hook = renderHook(() => useEventLog(ref, ['keys']));
+  const press = (el: HTMLElement) => act(() => {
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+  });
+  const first = document.createElement('div');
+  const second = document.createElement('div');
+  document.body.append(first, second);
+  ref.current = first;
+  hook.rerender();
+  press(first);
+  ref.current = second;
+  hook.rerender();
+  press(first);
+  press(second);
+  expect(hook.result.current.log).toHaveLength(2);
+});

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useRef, useState, type RefObject } from 'react';
+import { useListenOn } from '../useListenOn';
 
 /** One logged event: when, what, on what, and whether something on the way claimed it with `preventDefault`. */
 export interface LoggedEvent {
@@ -61,9 +62,7 @@ export function useEventLog(root: RefObject<HTMLElement | null>, groups: readonl
   const newest = useRef<LoggedEvent | null>(null);
   const key = groups.join(',');
 
-  useEffect(() => {
-    const el = root.current;
-    if (!el) return;
+  useListenOn(root, (el) => {
     start.current = start.current || performance.now();
     const types = key.split(',').flatMap((g) => LOGGED[g as LogGroup] ?? []);
     const onEvent = (e: Event): void => {
@@ -87,7 +86,7 @@ export function useEventLog(root: RefObject<HTMLElement | null>, groups: readonl
     return () => {
       for (const t of types) el.removeEventListener(t, onEvent, { capture: true });
     };
-  }, [root, key]);
+  }, key);
 
   const clear = useCallback(() => {
     newest.current = null;

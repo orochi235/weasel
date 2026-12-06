@@ -21,7 +21,7 @@ function mount(total: number, opts: { modReorders?: boolean; dragPx?: number; al
     root.append(item);
   }
   document.body.append(root);
-  const ref = { current: root };
+  const ref: { current: HTMLElement } = { current: root };
   const drawn = { offset: 0 };
   const size = { total };
   const hook = renderHook(() => {
@@ -36,7 +36,7 @@ function mount(total: number, opts: { modReorders?: boolean; dragPx?: number; al
     size.total = next;
     hook.rerender();
   };
-  return { root, items, hook, resize };
+  return { root, ref, items, hook, resize };
 }
 
 const wheel = (root: HTMLElement, deltaY: number, deltaMode = 0): WheelEvent => {
@@ -137,6 +137,18 @@ describe('useRunScroll', () => {
     });
     settle();
     expect(hook.result.current.offset).toBe(0);
+  });
+
+  test('a root replaced under the same ref takes the wheel in its place', () => {
+    const { ref, hook } = mount(160);
+    const next = document.createElement('footer');
+    document.body.append(next);
+    ref.current = next;
+    hook.rerender();
+    const e = wheel(next, 30);
+    settle();
+    expect(hook.result.current.offset).toBe(30);
+    expect(e.defaultPrevented).toBe(true);
   });
 
   test('a line-mode wheel moves 16 px a line, and a page-mode one a run length a page', () => {

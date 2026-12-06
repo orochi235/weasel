@@ -6,6 +6,7 @@ import { wheelPixels } from '@weasel-js/ui-input';
 import { useKitSetting, useLatest, usePrefersReducedMotion, useVisibleRaf } from '@weasel-js/react';
 import { boxPoint } from './boxPoint';
 import { screenDirection } from './rowRun';
+import { useListenOn } from './useListenOn';
 import type { RunItemsOf, RunKeyOf } from './useItemLengths';
 
 /** Ms over which a glide closes all but 1/e of the way to its target. */
@@ -112,14 +113,11 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
     if (scrollTo(now() + delta)) e.preventDefault();
   });
 
-  const active = max > 0;
-  useEffect(() => {
-    const el = root.current;
-    if (!active || el === null) return;
+  useListenOn(root, max > 0 ? (el) => {
     const onWheel = (e: WheelEvent): void => wheel.current(e);
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [root, active, wheel]);
+  } : null);
 
   useEffect(() => () => session.current?.cancel(), []);
 
