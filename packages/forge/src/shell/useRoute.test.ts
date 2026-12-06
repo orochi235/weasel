@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readRoute, readRouteEntry, readRouteParams, replaceRouteParams, setRoute, useRoute } from './useRoute';
+import { crossesInPlace, readRoute, readRouteEntry, readRouteParams, replaceRouteParams, setRoute, useRoute } from './useRoute';
 
 afterEach(() => {
   history.replaceState(null, '', '/');
@@ -94,5 +94,15 @@ describe('setRoute', () => {
     expect(location.hash).toBe('#/x');
     expect(history.length).toBe(entries + 1);
     expect(readRouteEntry()).toEqual({ step: 3, inPlace: true });
+  });
+
+  it('sees a jump between two entries cross an in-place swap that lies between them', () => {
+    history.replaceState(null, '', '/#/a');
+    setRoute('b');
+    const start = readRouteEntry();
+    setRoute('c', { inPlace: true });
+    setRoute('d');
+    expect(crossesInPlace(readRouteEntry(), start)).toBe(true);
+    expect(crossesInPlace(start, readRouteEntry())).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 import { stableStringify, useLatest } from '@weasel-js/core';
 import { getOwn } from '@weasel-js/registry';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FrameSetup } from '../frame/FrameController';
 import type { FrameImporters } from '../frame/mountFrame';
 import { loadIndexBundle } from '../story/indexBundle';
@@ -117,9 +117,10 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
   // Every entry asked for: a mounted face waits on each, so dropping one's load sends it back to ask again.
   const asked = useRef(new Set<string>());
 
-  // Each entry's source as the index last pruned against named it.
-  const sourcesRef = useRef<ReadonlyMap<string, string> | null>(null);
-  sourcesRef.current ??= sourceKeys(source.index);
+  // Each entry's source as the index last pruned against named it, and the entries whose source that changed. Kept as
+  // state, and copied to the refs and caches as it commits, so a render React discards leaves the loads as they were.
+  const [pruning, setPruning] = useState(() => ({ index: source.index, sources: sourceKeys(source.index), changed: new Set<string>() }));
+  const sourcesRef = useRef<ReadonlyMap<string, string>>(pruning.sources);
 
   // Imports that rejected: the next request imports the file again rather than answer the same failure.
   const rejected = useRef(new WeakSet<Promise<Record<string, unknown>>>());
@@ -150,11 +151,16 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
   const [madeWith, setMadeWith] = useState({ prepare, parameters, load, libraries });
   if (madeWith.prepare !== prepare || madeWith.parameters !== parameters || madeWith.load !== load || madeWith.libraries !== libraries) {
     setMadeWith({ prepare, parameters, load, libraries });
-    fileLoads.current.clear();
-    indexLoads.current.clear();
     keepOnly(new Set());
     regenerate(null, asked.current);
   }
+  const made = useRef(madeWith);
+  useLayoutEffect(() => {
+    if (made.current === madeWith) return;
+    made.current = madeWith;
+    fileLoads.current.clear();
+    indexLoads.current.clear();
+  }, [madeWith]);
   const request = useCallback(
     (entry: IndexEntry): void => {
       asked.current.add(entry.id);
@@ -189,21 +195,27 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
   }, [importers, reload]);
 
   const prune = (index: readonly IndexEntry[]) => {
-    const was = sourcesRef.current;
+    const was = pruning.sources;
     const now = sourceKeys(index);
+    const changed = new Set([...now].filter(([id, key]) => was.has(id) && was.get(id) !== key).map(([id]) => id));
+    setPruning({ index, sources: now, changed });
+    keepOnly(new Set([...now.keys()].filter((id) => !changed.has(id))));
+    regenerate(new Set(now.keys()), [...changed].filter((id) => asked.current.has(id)));
+  };
+
+  // The caches let go of what the committed index no longer holds.
+  useLayoutEffect(() => {
+    const { index, sources: now, changed } = pruning;
+    if (sourcesRef.current === now) return;
     sourcesRef.current = now;
-    const changed = new Set([...now].filter(([id, key]) => was?.has(id) && was.get(id) !== key).map(([id]) => id));
-    const kept = new Set([...now.keys()].filter((id) => !changed.has(id)));
     const files = new Set(index.map((entry) => entry.file));
     for (const cache of [imports.current, fileLoads.current]) {
       for (const file of [...cache.keys()]) if (!files.has(file)) cache.delete(file);
     }
     for (const file of [...missing.current]) if (!files.has(file)) missing.current.delete(file);
-    for (const id of [...indexLoads.current.keys()]) if (!kept.has(id)) indexLoads.current.delete(id);
+    for (const id of [...indexLoads.current.keys()]) if (!now.has(id) || changed.has(id)) indexLoads.current.delete(id);
     for (const id of [...asked.current]) if (!now.has(id)) asked.current.delete(id);
-    keepOnly(kept);
-    regenerate(new Set(now.keys()), [...changed].filter((id) => asked.current.has(id)));
-  };
+  }, [pruning]);
 
   return { loaded: states.loaded, faults: states.faults, generations: states.generations, request, reload, prune };
 }

@@ -1,9 +1,10 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook } from '@testing-library/react';
+import { startTransition, Suspense, useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { indexId } from '../story/indexPages';
 import { librariesFrom } from '../story/library';
 import type { IndexEntry, LoadedStory } from '../story/types';
-import { type StoryLoadSource, useStoryLoads } from './storyLoads';
+import { type StoryLoads, type StoryLoadSource, useStoryLoads } from './storyLoads';
 
 const entry = (name: string, file = '/x.stories.tsx'): IndexEntry => ({ id: `x--${name.toLowerCase()}`, title: 'X', name, exportName: name, file });
 const page: IndexEntry = { id: indexId('X'), title: 'X', name: 'Index', exportName: '', file: '/x.stories.tsx' };
@@ -93,5 +94,28 @@ describe('useStoryLoads, as what an entry loads from changes', () => {
     await act(async () => { slow.land(['A', 'B']); await tick(); });
     expect(result.current.loaded.has('x--b')).toBe(true);
     expect(result.current.loaded.has('x--a')).toBe(false);
+  });
+
+  it('keeps a pending load whose removal a discarded render pruned', async () => {
+    const both = [entry('A'), entry('B')];
+    const slow = deferred();
+    const importers = { '/x.stories.tsx': () => slow.module };
+    let loads!: StoryLoads;
+    // Prunes while rendering, as the registry does, then suspends when asked so React discards the render.
+    function Pruning({ index, suspend }: { index: readonly IndexEntry[]; suspend: boolean }) {
+      loads = useStoryLoads(source(index, importers));
+      const [prunedFor, setPrunedFor] = useState(index);
+      if (prunedFor !== index) {
+        setPrunedFor(index);
+        loads.prune(index);
+      }
+      if (suspend) throw new Promise(() => {});
+      return null;
+    }
+    const view = render(<Suspense fallback={null}><Pruning index={both} suspend={false} /></Suspense>);
+    act(() => loads.request(entry('A')));
+    act(() => startTransition(() => view.rerender(<Suspense fallback={null}><Pruning index={[entry('B')]} suspend /></Suspense>)));
+    await act(async () => { slow.land(['A', 'B']); await tick(); });
+    expect(loads.loaded.has('x--a')).toBe(true);
   });
 });

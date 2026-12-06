@@ -116,10 +116,15 @@ export type AnnotationPatch = Partial<
 /** A target's own picture, handed over for an export to draw marks on top of.
  *  labkit cannot rasterize it: it is the consumer's DOM. `svg` is the one that
  *  keeps the export vector all the way through. */
-export type CaptureSource =
+export type CaptureSource = (
   | { kind: 'svg'; markup: string }
   | { kind: 'image'; src: string }
-  | { kind: 'canvas'; canvas: HTMLCanvasElement };
+  | { kind: 'canvas'; canvas: HTMLCanvasElement }
+) & {
+  /** The content box as the base found it, sizing the export and its marks in place of the target's `content`, which
+   *  was measured before `base()` ran: a target that renders its content only for the capture knows it only then. */
+  content?: { width: number; height: number };
+};
 
 /** What an export produces, and at what resolution. */
 export interface CaptureOptions {

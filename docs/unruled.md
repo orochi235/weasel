@@ -1638,7 +1638,7 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-11 (forge second pass): in the components view, folders that two libraries open at one path list as
   two rows, keyed apart by a number (507b51f5a), and still share one fold state, which forge stores by path.
 - Open (forge second pass, 2026-11-11): a title whose story files sit in two libraries is one component row,
-  tagged with its first story's library, while the package filter lists both libraries. No ruling on whether such
+  tagged with its primary file's library (as its index page is, 2026-12-06), while the package filter lists both libraries. No ruling on whether such
   a title should be one row or one per library.
 - 2026-11-11 (my call, hud second pass): a HUD button reports each press, hover, and leave through registry's
   emitter, to the listeners held when the report starts: one added mid-report hears the next report, one taken off

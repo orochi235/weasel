@@ -24,7 +24,7 @@ function Crumbs({ entry }: { entry: IndexEntry }) {
               className="fg-crumbs__step"
               title={`Show ${step.label} in the story tree`}
               onPointerDown={(event) => event.stopPropagation()}
-              onClick={() => revealInTree(step.path as string)}
+              onClick={() => revealInTree(step.path as string, entry.id)}
             >
               {step.label}
             </button>

@@ -422,7 +422,7 @@ export const Inspector = defineInstrument({
 | `ref` | The element the overlay tracks and takes input from |
 | `content` | Intrinsic size in CSS pixels at zoom 1 — the box positions are fractions *of* |
 | `positionDependsOn` | Config keys whose change means a stored position no longer refers to the same picture |
-| `base` | The picture underneath the marks, for an export to draw over |
+| `base` | The picture underneath the marks, for an export to draw over. A base that measures the content itself, as one rendered only for the export does, returns it as `content`, which then sizes the export in place of the target's |
 | `view` | The pane's camera, mirrored so marks pan and zoom with what they mark |
 
 Positions cross the store boundary as fractions rather than pixels so a mark

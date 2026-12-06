@@ -8,35 +8,48 @@ export function folderPathsOf(path: string): string[] {
   return segments.map((_, i) => segments.slice(0, i + 1).join('/'));
 }
 
-/**
- * The row standing for the folder at `path` in `list` or below it, after the folders it sits in, outermost first: the
- * folder, or the story a component holding only that story was hoisted into.
- */
-function rowAt(list: readonly StoryNode[], path: string): [...StoryFolder[], StoryNode] | undefined {
+/** Whether `node` is the row standing for the folder at `path`: the folder, the gallery folded into it, or the story a
+ *  component holding only that story was hoisted into. */
+const standsFor = (node: StoryNode, path: string): boolean =>
+  node.kind === 'folder' ? node.path === path || node.folded === path : node.entry.title === path;
+
+/** Whether `node` is the row of the story `id`: the story, or the component whose index page it is. */
+const showsStory = (node: StoryNode, id: string): boolean =>
+  node.kind === 'folder' ? node.index?.id === id : node.entry.id === id;
+
+/** The first node in `list` or below it that `match` takes, after the folders it sits in, outermost first. */
+function chainTo(list: readonly StoryNode[], match: (node: StoryNode) => boolean): [...StoryFolder[], StoryNode] | undefined {
   for (const node of list) {
-    if (node.kind !== 'folder') {
-      if (node.entry.title === path) return [node];
-      continue;
-    }
-    if (node.path === path) return [node];
-    const inner = rowAt(node.children, path);
+    if (match(node)) return [node];
+    if (node.kind !== 'folder') continue;
+    const inner = chainTo(node.children, match);
     if (inner) return [node, ...inner];
   }
   return undefined;
 }
 
+/** The row for `path` in `list`: the one on the way to the story `from` when that way passes one, else the first. */
+function rowAt(list: readonly StoryNode[], path: string, from: string | undefined): [...StoryFolder[], StoryNode] | undefined {
+  const toStory = from === undefined ? undefined : chainTo(list, (node) => showsStory(node, from));
+  const at = toStory?.findIndex((node) => standsFor(node, path)) ?? -1;
+  if (toStory && at >= 0) return toStory.slice(0, at + 1) as [...StoryFolder[], StoryNode];
+  return chainTo(list, (node) => standsFor(node, path));
+}
+
 /**
  * The row a reveal of `path` shows (its folder, or the story hoisted in its place), the folders it sits in (outermost
  * first), and the view it is in: the first of `order` holding the path, failing all of them the nearest folder above it.
+ * Where several rows stand for one path, the one the story `from` sits in wins.
  */
 export function revealedRowIn<V>(
   path: string,
   order: readonly V[],
   nodesOf: (view: V) => readonly StoryNode[],
+  from?: string,
 ): { node: StoryNode; ancestors: StoryFolder[]; view: V } | undefined {
-  for (let at = path; at; at = at.includes('/') ? at.slice(0, at.lastIndexOf('/')) : '') {
+  for (const at of folderPathsOf(path).reverse()) {
     for (const view of order) {
-      const chain = rowAt(nodesOf(view), at);
+      const chain = rowAt(nodesOf(view), at, from);
       if (chain) return { node: chain.at(-1)!, ancestors: chain.slice(0, -1) as StoryFolder[], view };
     }
   }

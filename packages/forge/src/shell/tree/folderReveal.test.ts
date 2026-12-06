@@ -1,6 +1,8 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { IndexEntry } from '../../story/types';
+import { librariesFrom } from '../../story/library';
+import { buildComponents, componentNodes } from './buildComponents';
 import { buildTree } from './buildTree';
 import { revealedRowIn, useRowScroll } from './folderReveal';
 
@@ -19,6 +21,26 @@ describe('revealedRowIn', () => {
     const found = revealedRowIn('ui/KeyDiagram', ['tree'], () => tree);
     expect(found?.node).toMatchObject({ kind: 'story', entry: { id: lone.id } });
     expect(found?.ancestors.map((folder) => folder.path)).toEqual(['ui']);
+  });
+
+  it('reveals a folder a gallery was folded into by the gallery’s row', () => {
+    const gallery = (title: string): IndexEntry => ({ ...entry(title, 'Default'), tags: ['gallery'] });
+    const nodes = componentNodes(buildComponents([gallery('ui/Cursors/Gallery'), gallery('ui/Icons/Gallery')], librariesFrom()));
+    const found = revealedRowIn('ui/Cursors', ['gallery'], () => nodes);
+    expect(found?.node).toMatchObject({ kind: 'folder', label: 'Cursors', path: 'ui/Cursors/Gallery' });
+  });
+
+  it('reveals the folder at a path two packages share that holds the story the crumb was clicked from', () => {
+    const at = (title: string, pkg: string): IndexEntry => ({ ...entry(title, 'Default'), file: `/packages/${pkg}/${title}.stories.tsx` });
+    const libraries = librariesFrom([
+      { path: '/packages/a/', label: 'a' },
+      { path: '/packages/b/', label: 'b' },
+    ]);
+    const [inA, inB] = [at('ui/X', 'a'), at('ui/Gallery', 'b')];
+    const nodes = componentNodes(buildComponents([inA, at('X', 'a'), inB, at('Gallery', 'b')], libraries));
+    for (const [story, scope] of [[inA, 'a'], [inB, 'b']] as const) {
+      expect(revealedRowIn('ui', ['components'], () => nodes, story.id)?.node).toMatchObject({ kind: 'folder', path: 'ui', scope });
+    }
   });
 
   it('reveals a folder by its folder row', () => {

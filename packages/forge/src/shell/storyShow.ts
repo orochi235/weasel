@@ -1,19 +1,44 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-/** Calls `done` once `host`'s fonts are ready and a frame has painted after; returns the cancel. */
+/**
+ * Calls `done` once `host`'s fonts are ready and a frame has painted after, or at once then while its document is
+ * hidden, which runs no frames until it is shown; returns the cancel.
+ */
 export function afterPaint(host: HTMLElement, done: () => void): () => void {
   let canceled = false;
+  let frame = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const doc = host.ownerDocument;
   const finish = () => {
-    if (!canceled) done();
+    if (canceled) return;
+    canceled = true;
+    doc.removeEventListener('visibilitychange', onHide);
+    done();
   };
-  const { fonts } = host.ownerDocument;
+  const onHide = () => {
+    if (doc.visibilityState !== 'hidden') return;
+    cancelAnimationFrame(frame);
+    finish();
+  };
+  const { fonts } = doc;
   if (!fonts) finish();
   else {
-    const frame = () => requestAnimationFrame(finish);
-    void fonts.ready.then(frame, frame);
+    // A frame callback runs before that frame paints; a task it posts runs after.
+    const waitFrame = () => {
+      if (canceled) return;
+      if (doc.visibilityState === 'hidden') return finish();
+      doc.addEventListener('visibilitychange', onHide);
+      frame = requestAnimationFrame(() => {
+        timer = setTimeout(finish, 0);
+      });
+    };
+    void fonts.ready.then(waitFrame, waitFrame);
   }
   return () => {
     canceled = true;
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    doc.removeEventListener('visibilitychange', onHide);
   };
 }
 
@@ -27,6 +52,8 @@ export function useStoryShow(
 ): { live: boolean; show: () => Promise<() => void> } {
   const [held, setHeld] = useState(0);
   const [waiters] = useState<(() => void)[]>(() => []);
+  // Set while the host is unmounted, so a `show` called then answers at once rather than waiting on an effect.
+  const gone = useRef(false);
   // Bumped by every `show`, so a waiter is picked up even when a release in the same batch leaves `held` unchanged.
   const [asked, setAsked] = useState(0);
   const live = inView || held > 0;
@@ -34,6 +61,10 @@ export function useStoryShow(
   const show = useCallback(
     () =>
       new Promise<() => void>((resolve) => {
+        if (gone.current) {
+          resolve(() => {});
+          return;
+        }
         let released = false;
         const release = () => {
           if (released) return;
@@ -62,12 +93,13 @@ export function useStoryShow(
   }, [host, live, asked, waiters]);
 
   // A caller still waiting when the host goes finds it gone rather than hanging.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
       for (const resolve of waiters.splice(0)) resolve();
-    },
-    [waiters],
-  );
+    };
+  }, [waiters]);
 
   return { live, show };
 }

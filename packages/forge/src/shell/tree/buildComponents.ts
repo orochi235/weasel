@@ -13,7 +13,7 @@ export interface ComponentRow {
   path: string;
   /** The title's last segment: the component's own name. */
   label: string;
-  /** Which library it ships in. */
+  /** Which library it ships in: its primary file's. */
   library: string;
   /** The component's index page; absent when a filter kept the row only for some of its stories. */
   index?: IndexEntry;
@@ -29,11 +29,13 @@ export function buildComponents(index: readonly IndexEntry[], libraries: Librari
     let row = byTitle.get(entry.title);
     if (!row) {
       const segments = entry.title.split('/');
+      const page = pages.get(entry.title);
+      // The primary file speaks for the component, as its index page does.
       row = {
         path: entry.title,
         label: segments[segments.length - 1],
-        library: libraries.of(entry),
-        index: pages.get(entry.title),
+        library: libraries.of(page ?? entry),
+        index: page,
         entries: [],
       };
       byTitle.set(entry.title, row);

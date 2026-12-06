@@ -79,6 +79,16 @@ describe('createTrialFrames', () => {
     expect(varsReported(frames.get('t1'))).toBe(false);
   });
 
+  it('keeps a newer connection that reuses the old one’s sender when the old one disconnects', () => {
+    const frames = createTrialFrames();
+    const send = vi.fn();
+    const off = frames.connect('t1', { send, audit: vi.fn() });
+    const audit = vi.fn();
+    frames.connect('t1', { send, audit });
+    off();
+    expect(frames.get('t1').audit).toBe(audit);
+  });
+
   it('ignores a report for a trial that never connected', () => {
     const frames = createTrialFrames();
     frames.reportA11y('t1', { ok: false, message: 'nope' });

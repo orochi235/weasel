@@ -150,4 +150,23 @@ describe('capturing through the store', () => {
     const store = createMarkStore({ targets });
     await expect(store.capture('nope')).rejects.toThrow(/no annotation target/);
   });
+
+  it('sizes the export by the content box its base measured, over the one the target gave', async () => {
+    const store = createMarkStore({
+      targets: () => [
+        {
+          id: 'grows',
+          content: { width: 100, height: 60 },
+          base: (): CaptureSource => ({
+            kind: 'svg',
+            markup: SVG_BASE,
+            content: { width: 100, height: 300 },
+          }),
+        },
+      ],
+    });
+    const result = await store.capture('grows', { format: 'svg', scale: 1 });
+    expect([result.width, result.height]).toEqual([100, 300]);
+    expect(await result.blob.text()).toContain('viewBox="0 0 100 300"');
+  });
 });
