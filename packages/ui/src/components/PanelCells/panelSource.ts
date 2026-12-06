@@ -32,37 +32,41 @@ export interface PanelSourceInput {
 }
 
 /** The selected records as the targets of a `createSelectionSource`: a record holding nothing at a leaf has no such
- *  property, and reads as unset unless the leaf is `absentIsDefault`. */
+ *  property, and reads as unset unless the leaf is `absentIsDefault`. A leaf is answered at its key
+ *  (`panelLeafKey`), so an alias drawn from another schema than a leaf at its path reads that path and writes it
+ *  through its own schema. */
 export function panelSource(input: PanelSourceInput): SelectionSource {
   const { records, selection, writes, disabled, hidden, active } = input;
   const keysAt = new Map<string, string[]>();
-  const byPath = new Map<string, PanelLeaf>();
+  const byKey = new Map<string, PanelLeaf>();
   for (const l of input.leaves) {
     keysAt.set(l.path, [...(keysAt.get(l.path) ?? []), panelLeafKey(l)]);
-    if (!byPath.has(l.path) || l.own === undefined) byPath.set(l.path, l);
+    if (!byKey.has(l.path) || l.own === undefined) byKey.set(l.path, l);
+    if (l.own !== undefined) byKey.set(l.own, l);
   }
   // Leaves sharing a path (an alias and its target) each answer by their own key; the path is as free as the freest.
-  const keysOf = (path: string): readonly string[] => keysAt.get(path) ?? [path];
+  const keysOf = (key: string): readonly string[] => keysAt.get(key) ?? [key];
+  const pathOf = (key: string): string => byKey.get(key)?.path ?? key;
   return createSelectionSource({
-    leaves: Object.fromEntries([...byPath].map(([path, l]) => [path, l.leaf])),
-    read: (path) => records.map((r) => r.valueAt(path)),
+    leaves: Object.fromEntries([...byKey].map(([key, l]) => [key, l.leaf])),
+    read: (key) => records.map((r) => r.valueAt(pathOf(key))),
     shown: nodeLeafValue,
-    write: (path, next, options) => {
-      const at = byPath.get(path);
+    write: (key, next, options) => {
+      const at = byKey.get(key);
       if (!at) return;
       if (options?.draft === true) writes.draft(selection, at, next);
       else writes.commit(selection, at, next);
     },
     reset: (plan, label) => {
-      const due = [...new Set(plan.flatMap((w) => byPath.get(w.path) ?? []))];
+      const due = [...new Set(plan.flatMap((w) => byKey.get(w.path) ?? []))];
       if (due.length > 0) writes.reset(selection, due, label);
     },
-    stateAt: (path): PrefLeafStatus => {
-      const keys = keysOf(path);
+    stateAt: (key): PrefLeafStatus => {
+      const keys = keysOf(key);
       return {
-        enabled: keys.some((key) => !disabled.has(key)),
-        shown: keys.some((key) => !hidden.has(key)),
-        active: keys.some((key) => active?.has(key) === true),
+        enabled: keys.some((k) => !disabled.has(k)),
+        shown: keys.some((k) => !hidden.has(k)),
+        active: keys.some((k) => active?.has(k) === true),
       };
     },
   });
