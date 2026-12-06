@@ -162,6 +162,14 @@ describe('ResizeHandle', () => {
     expect(onChange).toHaveBeenCalledTimes(2);
   });
 
+  it('reports nothing for a key that leaves the size where it is', () => {
+    const { handle, onInput, onChange } = setup({ value: 600 });
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    fireEvent.keyDown(handle, { key: 'End' });
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('flips arrow direction when inverted', () => {
     const { handle, onInput } = setup({ invert: true, step: 4 });
     fireEvent.keyDown(handle, { key: 'ArrowLeft' });

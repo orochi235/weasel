@@ -154,6 +154,7 @@ export function ResizeHandle(props: ResizeHandleProps) {
     else if (e.key === 'End') settled = max;
     if (settled === undefined) return;
     e.preventDefault();
+    if (settled === value) return;
     onInput(settled);
     onChange?.(settled);
   }, [invert, max, min, onInput, onChange, orientation, step, value]);
