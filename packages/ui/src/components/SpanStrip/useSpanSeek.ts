@@ -14,8 +14,8 @@ type SeekHandlers = Pick<HTMLAttributes<HTMLDivElement>, 'onKeyDown' | 'onPointe
 /**
  * The strip's handlers as a slider: a primary press holds at that moment and a drag of that pointer follows it,
  * both sent with `held`; letting go sends the last moment without it, and a lost pointer or Escape sends back,
- * without it, where the press began. Other pointers are ignored while one holds. The arrows step, Home and End go
- * to either end. None without `onSeek`.
+ * without it, where the press began. Other pointers, and the keys, are ignored while one holds. The arrows step,
+ * Home and End go to either end. None without `onSeek`.
  */
 export function useSpanSeek(win: Span, at: number, onSeek: ((ms: number, held: boolean) => void) | undefined): SeekHandlers {
   const session = useRef<PointerSession | null>(null);
@@ -30,6 +30,7 @@ export function useSpanSeek(win: Span, at: number, onSeek: ((ms: number, held: b
   const clamp = (ms: number): number => Math.min(win.to, Math.max(win.from, ms));
   return {
     onKeyDown: (e) => {
+      if (session.current?.active) return;
       const move = arrowMove(e.key, e.shiftKey);
       const steps = move ? move.dx - move.dy : 0;
       const to = steps !== 0 ? clamp(at) + steps * KEY_STEP * length : e.key === 'Home' ? win.from : e.key === 'End' ? win.to : null;
