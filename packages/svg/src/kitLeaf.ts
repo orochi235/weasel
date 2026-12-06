@@ -164,7 +164,8 @@ function leafOnOutline(outline: Path, data: Pick<SvgKitLeafData, 'fill' | 'strok
     if (stroke) {
       const framed = strokeThroughMatrix(stroke, frame);
       const kept = heldStill(stroke.paint) ? carryUserScale(framed, { ...framed, paint: stroke.paint }) : framed;
-      node.stroke = strokeTrimOnPath(kept, local, node.path);
+      // The trim is measured on `local`, before the frame, so it goes in as written, not as the frame scaled it.
+      node.stroke = strokeTrimOnPath(stroke.trim === undefined ? kept : { ...kept, trim: stroke.trim }, local, node.path);
     }
   } else if (pose.rotation) node.rotation = pose.rotation;
   return node;
