@@ -103,3 +103,17 @@ it('starts a timed story where its description says, however long after loading 
   cleanup();
   expect(text(open(Ago))).toBe('58 sec. ago');
 });
+
+it('draws a reading measured a while ago as of now, from its first render', () => {
+  const at = performance.now();
+  advance(400);
+  // Measured 400 ms ago at 0.2 s: it reads 0.6 s now, which rounds to 0:01.
+  const { container, rerender } = render(<LiveQuantity reading={{ value: 0.2, at, rate: seconds }} display={duration()} locale="en-US" />);
+  expect(text(container)).toBe('0:01');
+  // Paused, it never wakes, so its last drawn time falls behind.
+  rerender(<LiveQuantity reading={{ value: 5, at: performance.now(), rate: 0 }} display={duration()} locale="en-US" />);
+  advance(10_000);
+  // A replacement measured 2 s ago at 8.4 s reads 10.4 s now.
+  rerender(<LiveQuantity reading={{ value: 8.4, at: performance.now() - 2000, rate: seconds }} display={duration()} locale="en-US" />);
+  expect(text(container)).toBe('0:10');
+});

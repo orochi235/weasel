@@ -48,10 +48,11 @@ function wakeFor(r: Reading, now: number, display: Display | undefined, unit: Un
 export function LiveQuantity({ reading, display, unit, locale: localeProp, mute, className, maxHold }: LiveQuantityProps) {
   const locale = useFieldLocale(localeProp);
   const box = useRef<HTMLSpanElement>(null);
-  const [state, setState] = useState<Followed>(() => ({ from: reading, shown: nextReading(undefined, reading, { maxHold }), now: reading.at }));
+  // Drawn as of the host's time, which a reading measured a while ago lags.
+  const [state, setState] = useState<Followed>(() => ({ from: reading, shown: nextReading(undefined, reading, { maxHold }), now: Math.max(reading.at, performance.now()) }));
   let current = state;
   if (state.from !== reading) {
-    current = { from: reading, shown: nextReading(state.shown, reading, { maxHold }), now: Math.max(state.now, reading.at) };
+    current = { from: reading, shown: nextReading(state.shown, reading, { maxHold }), now: Math.max(state.now, reading.at, performance.now()) };
     setState(current);
   }
   const { shown, now } = current;
