@@ -142,14 +142,15 @@ export function createTransformTargets(scene: SvgClipScene): (element: string, t
   };
   /** `leaf`'s pose under `by`, a change in the document's coordinates. */
   const poseOf = (leaf: Leaf, by: Affine): SvgDraftPose => poseMovedBy(leaf.rest, multiply(leaf.frame, multiply(by, leaf.frameInverse)));
-  /** Commits `leaf` under `by`: its pose, or an unbaked leaf's path and the box it fills. */
+  /** Commits `leaf` under `by`: its pose, or an unbaked leaf's path and the box it fills. A leaf deleted since is passed by. */
   const commit = (leaf: Leaf, by: Affine | null): void => {
+    const n = scene.get(leaf.node);
+    if (!n) return;
     if (!leaf.unbaked) {
       scene.setPose(leaf.node, by ? poseOf(leaf, by) : leaf.rest);
       return;
     }
-    const n = scene.get(leaf.node);
-    if (!n || !by) return;
+    if (!by) return;
     const path = transformPath(leaf.unbaked, by);
     const box = boundsOfPath(transformPath(path, leaf.frame));
     scene.update(leaf.node, { data: { ...n.data, path } });
@@ -195,7 +196,7 @@ export function createTransformTargets(scene: SvgClipScene): (element: string, t
         else el.shown.delete(type);
         for (const leaf of el.leaves) {
           const live = leaf.elements.some((x) => x.shown.size > 0);
-          const by = live ? changeAt(leaf, nowOf) : null;
+          const by = live && scene.get(leaf.node) ? changeAt(leaf, nowOf) : null;
           if (!by) {
             scene.overrides.clear(leaf.node, leaf.ply);
             continue;
