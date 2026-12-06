@@ -50,7 +50,8 @@ export function readPaint(
       onWarn(`${attr} references unknown gradient #${parsed.id}; painted as none`);
       return { kind: 'none' };
     }
-    return { kind: 'gradient', paint: opacity != null ? { ...paint, opacity } : paint };
+    // A pattern's picture may carry its own opacity, which `fill-opacity` multiplies.
+    return { kind: 'gradient', paint: opacity != null ? { ...paint, opacity: opacity * (paint.opacity ?? 1) } : paint };
   }
   const out: SvgPaint = { kind: 'solid', color: parsed.color };
   const a = paintAlpha(opacity, parsed.alpha);

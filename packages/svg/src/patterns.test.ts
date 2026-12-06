@@ -212,6 +212,21 @@ describe('pattern serialization', () => {
       expect(warnings.join(' ')).toContain('preserveAspectRatio');
     });
 
+    it("carries the picture's opacity onto the paint, under the fill-opacity", () => {
+      expect(firstFill(parseSvg(imagePattern('width="10" height="10"', 'width="10" height="10" opacity="0.25"')).nodes))
+        .toMatchObject({ kind: 'image', opacity: 0.25 });
+      const faded = imagePattern('width="10" height="10"', 'width="10" height="10" style="opacity:0.25"')
+        .replace('fill="url(#p)"', 'fill="url(#p)" fill-opacity="0.5"');
+      expect(firstFill(parseSvg(faded).nodes)).toMatchObject({ opacity: 0.125 });
+    });
+
+    it('reads a picture that is not displayed, or hidden, as a tile that paints nothing', () => {
+      for (const hide of ['display="none"', 'style="display:none"', 'visibility="hidden"']) {
+        const { nodes } = parseSvg(imagePattern('width="10" height="10"', `width="10" height="10" ${hide}`));
+        expect(firstFill(nodes)).toMatchObject({ kind: 'image', opacity: 0 });
+      }
+    });
+
     it('warns and drops one with no tile extent, which SVG cannot size', () => {
       const warnings: string[] = [];
       const svg = serializeSvg(patternedRect({ kind: 'image', src: 'tile.png' }), { onWarn: (m) => warnings.push(m) });

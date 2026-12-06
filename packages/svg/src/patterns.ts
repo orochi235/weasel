@@ -23,6 +23,7 @@ import { imageHref } from './readImage';
 import { exportedHref } from './bitmapHref';
 import { applyMatrix, formatMatrix, isIdentity, parseTransform, trimNumber } from './transform';
 import { tagOf } from './svgTag';
+import { deriveStyle, ownValue, visibilityHides } from './cascade';
 
 /** Collected pattern definitions, keyed by element id. */
 export type PatternTable = Map<string, Paint>;
@@ -148,7 +149,15 @@ function readImagePattern(el: Element, onWarn?: (m: string) => void): ImagePatte
   if (img.getAttribute('preserveAspectRatio')?.trim() !== 'none') {
     onWarn?.(`<pattern id="${el.getAttribute('id')}"> <image> preserveAspectRatio is not modeled; the tile is filled stretched`);
   }
-  return { kind: 'image', src, width, height, ...readPlacement(el, onWarn) };
+  const opacity = pictureOpacity(el, img);
+  return { kind: 'image', src, width, height, ...readPlacement(el, onWarn), ...(opacity !== 1 ? { opacity } : {}) };
+}
+
+/** How opaque a pattern's one picture draws: its `opacity`, or 0 where it is not displayed or is hidden. */
+function pictureOpacity(pattern: Element, img: Element): number {
+  if (ownValue(img, 'display') === 'none') return 0;
+  if (visibilityHides(deriveStyle(deriveStyle({}, pattern), img))) return 0;
+  return ownValue(img, 'opacity') ?? 1;
 }
 
 /** Whether two lengths read from different units name the same extent. */
