@@ -149,6 +149,11 @@ function propTable(
     const files = declaredIn(prop);
     if (files.length > 0 && files.every(skipped)) continue;
     const typeOf = (symbol: ts.Symbol) => checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(symbol, at));
+    // Recorded whether or not the prop gets a control: an edit to where it or its type is declared could give it one.
+    for (const symbol of symbols) {
+      record(reading, declaredIn(symbol));
+      recordTypeOf(reading, typeOf(symbol));
+    }
     const type = typeOf(prop);
     // Union members that declare the prop with different types get no control, rather than one fit to a single branch.
     const agree = symbols.every((other) => {
@@ -156,13 +161,10 @@ function propTable(
       return checker.isTypeAssignableTo(theirs, type) && checker.isTypeAssignableTo(type, theirs);
     });
     if (!agree) continue;
-    const argType = controlFor(reading, type, () =>
-      writtenOrder(tsm, checker, prop),
-    );
+    const argType = controlFor(reading, type, () => writtenOrder(tsm, checker, prop, (file) => record(reading, [file])));
     if (!argType) continue;
     const description = tsm.displayPartsToString(prop.getDocumentationComment(checker)).replace(/\s+/g, ' ').trim();
     setOwn(argTypes, prop.getName(), description ? { ...argType, description } : argType);
-    record(reading, files);
   }
   return { argTypes, sources: [...reading.sources] };
 }
@@ -174,6 +176,13 @@ const IN_PACKAGES = /[\\/]node_modules[\\/]/;
 
 function record({ sources }: Reading, files: readonly string[]): void {
   for (const file of files) if (!IN_PACKAGES.test(file)) sources.add(file);
+}
+
+/** Records the files declaring `type`'s alias and each union member's alias or own symbol, such as an imported `Tone`. */
+function recordTypeOf(reading: Reading, type: ts.Type): void {
+  for (const part of type.isUnion() ? [type, ...type.types] : [type]) {
+    for (const symbol of [part.aliasSymbol, part.getSymbol()]) if (symbol) record(reading, declaredIn(symbol));
+  }
 }
 
 function controlFor(reading: Reading, type: ts.Type, written: () => string[] | null): ArgType | null {
@@ -229,6 +238,7 @@ function shapeOf(reading: Reading, type: ts.Type, depth: number): ArgShape | nul
   const { tsm, checker } = reading;
   const { TypeFlags } = tsm;
   if (depth > MAX_DEPTH) return null;
+  recordTypeOf(reading, type);
   const whole = checker.getNonNullableType(type);
   const parts = whole.isUnion() ? whole.types : [whole];
   if (parts.length === 0) return null;
@@ -273,9 +283,9 @@ function shapeOf(reading: Reading, type: ts.Type, depth: number): ArgShape | nul
 
 /**
  * A prop's string literals in the order its type is written in, following a plain alias to where it is spelled out.
- * Null when any part of the type is computed.
+ * Null when any part of the type is computed. `followed` hears the file of each alias read through.
  */
-function writtenOrder(tsm: typeof ts, checker: ts.TypeChecker, prop: ts.Symbol): string[] | null {
+function writtenOrder(tsm: typeof ts, checker: ts.TypeChecker, prop: ts.Symbol, followed: (file: string) => void): string[] | null {
   const [declaration, ...others] = prop.getDeclarations() ?? [];
   if (!declaration || others.length > 0) return null;
   if (!tsm.isPropertySignature(declaration) && !tsm.isPropertyDeclaration(declaration)) return null;
@@ -306,6 +316,7 @@ function writtenOrder(tsm: typeof ts, checker: ts.TypeChecker, prop: ts.Symbol):
       const target = named && named.flags & tsm.SymbolFlags.Alias ? checker.getAliasedSymbol(named) : named;
       const [alias, ...rest] = target?.getDeclarations() ?? [];
       if (alias && rest.length === 0 && tsm.isTypeAliasDeclaration(alias) && !alias.typeParameters) {
+        followed(alias.getSourceFile().fileName);
         return literals(alias.type);
       }
       // An interface or class holds no string literal of its own.

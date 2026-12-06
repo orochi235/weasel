@@ -74,6 +74,12 @@ describe('storyExports', () => {
     expect(Object.getOwnPropertyDescriptor(read, '__proto__')?.value).toEqual({ control: { type: 'text' } });
   });
 
+  it('names the files of a component whose props get no control, so an edit making one editable reaches the story', () => {
+    const read = () => ({ argTypes: {}, sources: ['/repo/PickProps.ts'] });
+    const out = storyExports(readerOf({ read }), '/repo/pick.stories.ts', 'Pick', { controls: true, api: false }, vi.fn());
+    expect(out).toEqual({ code: '', sources: ['/repo/PickProps.ts'] });
+  });
+
   it('passes the fallback name to the reader', () => {
     const api = vi.fn(() => API);
     storyExports(readerOf({ api }), '/repo/chip.stories.ts', 'Chip', { controls: true, api: true }, vi.fn());
@@ -118,6 +124,17 @@ describe('propControls', () => {
     const out = await transform.call(ctx, 'export default {};\n', file);
     expect(out?.code).toContain('export default {};');
     expect(createPropReader).toHaveBeenCalledTimes(2);
+  });
+
+  it('watches the files read for a story that gets no controls', async () => {
+    vi.mocked(createPropReader).mockResolvedValueOnce(readerOf({ read: () => ({ argTypes: {}, sources: ['/repo/PickProps.ts'] }) }));
+    const file = '/repo/pick.stories.ts';
+    const plugin = propControls(() => [file], () => 'Pick', { controls: true, api: false }, {}, false);
+    (plugin.configResolved as (config: { root: string }) => void)({ root: '/repo' });
+    const addWatchFile = vi.fn();
+    const transform = plugin.transform as (this: unknown, code: string, id: string) => Promise<{ code: string } | undefined>;
+    await expect(transform.call({ warn: vi.fn(), addWatchFile }, 'export default {};\n', file)).resolves.toBeUndefined();
+    expect(addWatchFile).toHaveBeenCalledWith('/repo/PickProps.ts');
   });
 
   it('stops reloading a story file once it is deleted, when TypeDoc writes its JSON', async () => {

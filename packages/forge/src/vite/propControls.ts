@@ -50,10 +50,9 @@ export function storyExports(
   if (controls) {
     try {
       const table = reader.read(file);
-      if (table && Object.keys(table.argTypes).length > 0) {
-        code += `\nexport const ${PROP_ARG_TYPES_EXPORT} = ${jsonValue(table.argTypes)};\n`;
-        sources.push(...table.sources);
-      }
+      // Watched with no control too, since an edit there could make a prop editable.
+      if (table) sources.push(...table.sources);
+      if (table && Object.keys(table.argTypes).length > 0) code += `\nexport const ${PROP_ARG_TYPES_EXPORT} = ${jsonValue(table.argTypes)};\n`;
     } catch (err) {
       warn(`could not read the props for ${file}: ${messageOf(err)}`);
     }
@@ -158,10 +157,10 @@ export function propControls(
       const props = await reader;
       if (!props) return undefined;
       const added = storyExports(props, id, fallbackOf(id), readings, (message) => this.warn(message), typedoc);
-      if (!added.code) return undefined;
-      if (serving && typedoc) served.add(id);
       // A props type imported as a type is not in the module graph, so an edit to it would not reach the story.
       for (const source of new Set(added.sources)) if (!(serving && source === typedoc?.file)) this.addWatchFile(source);
+      if (!added.code) return undefined;
+      if (serving && typedoc) served.add(id);
       return { code: code + added.code, map: null };
     },
   };
