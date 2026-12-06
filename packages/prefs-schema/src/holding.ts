@@ -37,11 +37,25 @@ export type PrefLeavesFound = PrefHeld[] | typeof UNSEEN | undefined;
 const under = (at: string, key: string): string => (at === '' ? key : `${at}.${key}`);
 
 /** `at` is the path of the leaf the fields belong to, `undefined` for a section schema's own leaves. */
+/**
+ * The field whose key is `path`, else the one with the longest key `path` lies under: of a section's `style` and
+ * `style.border`, `style.border.width` is the latter's.
+ */
+export function fieldHolding(fields: [key: string, leaf: PrefLeaf][], path: string): [key: string, leaf: PrefLeaf] | undefined {
+  let found: [key: string, leaf: PrefLeaf] | undefined;
+  for (const field of fields) {
+    if (field[0] === path) return field;
+    if (path.startsWith(`${field[0]}.`) && (found === undefined || field[0].length > found[0].length)) found = field;
+  }
+  return found;
+}
+
 function amongFields(fields: [key: string, leaf: PrefLeaf][], path: string, at: string | undefined): PrefLeavesFound {
-  const exact = fields.find(([key]) => key === path);
-  if (exact) return [{ leaf: exact[1], ...(at === undefined ? {} : { within: at }) }];
-  const outer = fields.find(([key]) => path.startsWith(`${key}.`));
-  return outer && insideLeaf(outer[1], path.slice(outer[0].length + 1), under(at ?? '', outer[0]));
+  const found = fieldHolding(fields, path);
+  if (found === undefined) return undefined;
+  const [key, leaf] = found;
+  if (key === path) return [{ leaf, ...(at === undefined ? {} : { within: at }) }];
+  return insideLeaf(leaf, path.slice(key.length + 1), under(at ?? '', key));
 }
 
 function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {

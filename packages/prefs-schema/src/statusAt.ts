@@ -4,7 +4,8 @@
 import { prefAliasTarget, type PrefAlias } from './alias';
 import { prefConditionPaths, type PrefCondition } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
-import { isPrefLeaf, isPrefSection, prefLeafAt } from './helpers';
+import { isPrefLeaf, isPrefSection, prefLeafAt, prefSectionLeaves } from './helpers';
+import { fieldHolding } from './holding';
 import { resolvePrefGroupConditions } from './groupConditions';
 import { deferEntryConditions, type PrefConditionJudge } from './judge';
 import type { PrefList } from './list';
@@ -126,7 +127,8 @@ export function prefHeldVariants(union: PrefUnion, path: string, holds: PrefCond
 function statusAmong(
   held: PrefSection['members'], prefix: string, rest: string, owner: PrefOwner, holds: PrefConditionJudge, narrow: Narrow,
 ): PrefStatus | undefined {
-  return statusMatching(held, prefix, rest, owner, holds, narrow, true) ?? statusMatching(held, prefix, rest, owner, holds, narrow, false);
+  const found = fieldHolding(prefSectionLeaves(held), rest);
+  return found && statusMatching(held, prefix, rest, owner, holds, narrow, found[0]);
 }
 
 /** A leaf's status by its own conditions, narrowed as the walk narrows an alias by the leaf it shows. */
@@ -134,15 +136,15 @@ type Narrow = (leaf: PrefLeaf, own: PrefStatus) => PrefStatus;
 const UNNARROWED: Narrow = (_leaf, own) => own;
 
 function statusMatching(
-  held: PrefSection['members'], prefix: string, rest: string, owner: PrefOwner, holds: PrefConditionJudge, narrow: Narrow, exact: boolean,
+  held: PrefSection['members'], prefix: string, rest: string, owner: PrefOwner, holds: PrefConditionJudge, narrow: Narrow, match: string,
 ): PrefStatus | undefined {
   for (const [key, child] of Object.entries(held)) {
     if (!isPrefLeaf(child)) {
-      const found = statusMatching(child.members, prefix, rest, prefOwner(child, prefStatusUnder(owner.status, child, holds), owner.status, owner.entry, owner.switchOf), holds, narrow, exact);
+      const found = statusMatching(child.members, prefix, rest, prefOwner(child, prefStatusUnder(owner.status, child, holds), owner.status, owner.entry, owner.switchOf), holds, narrow, match);
       if (found) return found;
       continue;
     }
-    if (exact ? rest !== key : !rest.startsWith(`${key}.`)) continue;
+    if (key !== match) continue;
     const path = under(prefix, key);
     const sits = prefStatusIn(owner, path, holds);
     const status = narrow(child, prefStatusUnder(sits, child, holds));

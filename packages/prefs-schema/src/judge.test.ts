@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { PrefGroup } from './groups';
+import type { PrefGroup, PrefSection } from './groups';
 import type { PrefLeaf, PrefObject } from './schema';
+import { prefLeavesHolding } from './holding';
 import { prefJudge, prefReader } from './judge';
+import { prefStatusAt } from './statusAt';
 
 const num = (name: string, extra: Partial<PrefLeaf> = {}): PrefLeaf =>
   ({ kind: 'number', name, description: '', default: 5, ...extra }) as PrefLeaf;
@@ -118,5 +120,25 @@ describe('a field of a field an object omits', () => {
 
   it('reads a list field’s entries from the list’s default', () => {
     expect(read('style.phases.0')).toBe(7);
+  });
+});
+
+describe('a path two declared leaves lie on', () => {
+  const border = { kind: 'object', name: 'Border', description: '', default: {}, children: { width: num('Width', { default: 2 }) } } as PrefObject;
+  const style = { kind: 'app-style', name: 'Style', description: '', default: undefined } as unknown as PrefLeaf;
+
+  it('is read as the more specific leaf describes it, whichever is listed first', () => {
+    for (const members of [{ style, 'style.border': border }, { 'style.border': border, style }]) {
+      const section: PrefSection = { name: '', members };
+      expect(prefReader(section, {})('style.border.width')).toBe(2);
+      expect(prefLeavesHolding(section, 'style.border.width')).toEqual([{ leaf: border.children.width, within: 'style.border' }]);
+    }
+  });
+
+  it('takes its status from the more specific leaf, whichever is listed first', () => {
+    const hidden = { ...border, showIf: { path: 'off' } } as PrefObject;
+    for (const members of [{ style, 'style.border': hidden }, { 'style.border': hidden, style }]) {
+      expect(prefStatusAt({ name: '', members }, 'style.border.width', prefJudge({ name: '', members }, () => undefined)).shown).toBe(false);
+    }
   });
 });

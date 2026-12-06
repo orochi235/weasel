@@ -3,7 +3,7 @@
 import { prefConditionHolds, prefConditionReadsItem, type PrefCondition, type PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves, prefValueAt } from './helpers';
-import { prefSchemaHolding } from './holding';
+import { fieldHolding, prefSchemaHolding } from './holding';
 import { prefObjectBase, prefObjectField } from './object';
 import { prefValueAbsent } from './leafValue';
 import type { PrefList } from './list';
@@ -106,8 +106,7 @@ export function prefReader(schema: PrefGroup | PrefSection, values: unknown, ove
 /** The leaf of `schema` at `path`, or the one whose value `path` names a part of, with that leaf's own path. */
 function leafHolding(schema: PrefGroup | PrefSection, path: string): [key: string, leaf: PrefLeaf] | undefined {
   if (isPrefSection(schema)) {
-    const leaves = prefSectionLeaves(schema.members);
-    return leaves.find(([key]) => key === path) ?? leaves.find(([key]) => path.startsWith(`${key}.`));
+    return fieldHolding(prefSectionLeaves(schema.members), path);
   }
   const steps = path.split('.');
   let node: PrefGroup = schema;
@@ -133,8 +132,7 @@ function fieldValue(leaf: PrefLeaf, value: unknown, rest: string): unknown {
   }
   if (leaf.kind !== 'object') return prefValueAt(value, rest);
   const held = prefObjectBase(leaf as PrefObject, value);
-  const fields = prefSectionLeaves((leaf as PrefObject).children);
-  const found = fields.find(([key]) => key === rest) ?? fields.find(([key]) => rest.startsWith(`${key}.`));
+  const found = fieldHolding(prefSectionLeaves((leaf as PrefObject).children), rest);
   if (found === undefined) return prefValueAt(held, rest);
   const [key, field] = found;
   const own = prefObjectField(held, key);
