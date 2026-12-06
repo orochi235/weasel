@@ -1,8 +1,6 @@
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, RefObject } from 'react';
-import { clamp } from '@weasel-js/geom';
 import type { SliderGeometry } from './sliderGeometry';
-import { clampOrdered } from '@weasel-js/ui-input';
-import { resolveBounds } from './stops';
+import { draggedValue } from './thumbDragValues';
 import type { SliderProps, Thumb } from './types';
 import type { useThumbDrags } from './useThumbDrags';
 import { isInControlWithin, isPrimaryPress } from '@weasel-js/gestures';
@@ -13,22 +11,20 @@ const THUMB = '[role="slider"]';
 /** What the presses read: the thumbs and the props that steer them, the geometry and scale that turn a pointer into a value, and the drags they hand off to. */
 export interface SliderPointerArgs<T extends Thumb> {
   thumbs: readonly T[];
-  props: Pick<SliderProps<T>, 'trackClick' | 'onAddThumb' | 'onRemoveThumb' | 'allowShiftAll' | 'constraint' | 'step' | 'regionDrag'>;
-  min: number;
-  max: number;
+  props: Pick<SliderProps<T>, 'trackClick' | 'onAddThumb' | 'onRemoveThumb' | 'allowShiftAll' | 'constraint' | 'regionDrag'>;
   trackRef: RefObject<HTMLDivElement | null>;
   geometry: SliderGeometry;
   valueAt: (f: number, length: number, free?: boolean) => number;
   valueToFraction: (v: number) => number;
   onInput: (next: T[]) => void;
   onChange: (next: T[]) => void;
-  drags: Pick<ReturnType<typeof useThumbDrags<T>>, 'beginThumbDrag' | 'beginShiftAllDrag' | 'held'>;
+  drags: Pick<ReturnType<typeof useThumbDrags<T>>, 'beginThumbDrag' | 'beginShiftAllDrag' | 'held' | 'dragSpan'>;
 }
 
 /** The presses on a slider: a thumb, a thumb's context menu, and the bare track. */
 export function useSliderPointer<T extends Thumb>(a: SliderPointerArgs<T>) {
-  const { thumbs, props, min, max, trackRef, geometry, valueAt, valueToFraction, onInput, onChange, drags } = a;
-  const { constraint, step } = props;
+  const { thumbs, props, trackRef, geometry, valueAt, valueToFraction, onInput, onChange, drags } = a;
+  const { constraint } = props;
 
   const onThumbPointerDown = (index: number) => (e: ReactPointerEvent) => {
     if (!isPrimaryPress(e) || drags.held()) return;
@@ -91,10 +87,7 @@ export function useSliderPointer<T extends Thumb>(a: SliderPointerArgs<T>) {
       if (d < 0 || (d === 0 && m.g > valueToFraction(thumbs[i].value))) index = i;
     }
     const next = thumbs.map(t => ({ ...t })) as T[];
-    const [bLo, bHi] = resolveBounds(next[index], { thumbs: next, index }, min, max);
-    let moved = clamp(v, bLo, bHi);
-    if (constraint === 'ordered') moved = clampOrdered(moved, next, index, bLo, bHi, step);
-    next[index] = { ...next[index], value: moved };
+    next[index] = { ...next[index], value: draggedValue(next, index, v, drags.dragSpan) };
     onInput(next);
     // preventDefault above suppresses the focus the press would give; the arrow keys are on the thumb.
     track.querySelectorAll<HTMLElement>(THUMB)[index]?.focus();

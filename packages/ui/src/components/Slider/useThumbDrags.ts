@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { openPointerSession, type PointerSession } from '@weasel-js/routing';
 import { DROP_OFF, type SliderGeometry } from './sliderGeometry';
-import { draggedValue, shiftedValues } from './thumbDragValues';
+import { draggedValue, shiftedValues, type DragSpan } from './thumbDragValues';
 import type { SliderProps, Thumb } from './types';
 import type { useScale, useSpan } from './useSpan';
 import { useLatestHandlers } from './useLatestHandlers';
@@ -14,6 +14,18 @@ const NO_CAPTURE = { capture: false } as const;
 const copy = <T extends Thumb>(thumbs: readonly T[]): T[] => thumbs.map(t => ({ ...t }));
 
 type Handlers<T extends Thumb> = ReturnType<typeof useLatestHandlers<T>>;
+
+/** What a dragged or pressed thumb is held by: the span, its bounds and neighbors, and under strict snap the stops. */
+export function dragSpanFor(
+  span: Pick<ReturnType<typeof useSpan>, 'min' | 'max'>, step: number | undefined, constraint: SliderProps['constraint'],
+  scale: Pick<ReturnType<typeof useScale>, 'snap' | 'valueToFraction'>,
+): DragSpan {
+  const { snap, valueToFraction } = scale;
+  return {
+    min: span.min, max: span.max, step, ordered: constraint === 'ordered',
+    strict: snap.strict ? { stops: snap.stops, toFraction: valueToFraction } : undefined,
+  };
+}
 
 /** End a drag that began at `start`: commit what it moved, or on a cancel put the preview back and say so. A drag
  *  that moved nothing commits nothing, and one that never sent a preview (`previewed`) cancels nothing. */
@@ -40,6 +52,7 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
   const handlers = useLatestHandlers(props), { onInput, onChange } = handlers;
   const { even, min, max } = span;
   const { valueToFraction, fractionToValue, valueAt, snap } = scale;
+  const dragSpan = useMemo(() => dragSpanFor(span, step, constraint, scale), [span, step, constraint, scale]);
   // In-flight thumb buffer during a drag; null when not dragging.
   const dragBufferRef = useRef<T[] | null>(null);
   const sessionRef = useRef<PointerSession | null>(null);
@@ -67,7 +80,7 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
       let droppedOff = false;
       // A track press sends its seed as a preview before the drag begins.
       let previewed = seed !== undefined;
-      const bounds = { min, max, step, ordered: constraint === 'ordered' };
+      const bounds = dragSpan;
 
       const onMove = (ev: PointerEvent) => {
         const m = geometry.measure(ev.clientX, ev.clientY);
@@ -101,7 +114,7 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
 
       sessionRef.current = openPointerSession(origin, down, { onMove, onEnd, onCancel }, NO_CAPTURE);
     },
-    [thumbs, onInput, onChange, handlers, valueAt, min, max, step, constraint, props, geometry, release],
+    [thumbs, onInput, onChange, handlers, valueAt, dragSpan, props, geometry, release],
   );
 
   const beginShiftAllDrag = useCallback(
@@ -133,7 +146,7 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
 
   // `held`: a drag belongs to the finger that started it, so a second finger's press is not a new drag.
   return {
-    beginThumbDrag, beginShiftAllDrag, dragged, onInput, onChange,
+    beginThumbDrag, beginShiftAllDrag, dragged, dragSpan, onInput, onChange,
     held: () => sessionRef.current?.active === true,
     /** End a running drag as canceled: its start put back through `onInput`, then `onCancel`. */
     cancel: () => sessionRef.current?.cancel(),

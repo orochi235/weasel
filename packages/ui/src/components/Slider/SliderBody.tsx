@@ -73,7 +73,7 @@ export function SliderBody<T extends Thumb = Thumb>(
   useCancelWhenHeld(hold.refuses, drags.cancel, regions.cancel);
   // One press owns the slider: a second finger starts neither a thumb drag nor a region drag.
   const busy = () => drags.held() || regions.held();
-  const pointer = hold.pointer(useSliderPointer<T>({ thumbs, props, min, max, trackRef, geometry, valueAt, valueToFraction, onInput: drags.onInput, onChange: drags.onChange, drags: { ...drags, held: busy } }));
+  const pointer = hold.pointer(useSliderPointer<T>({ thumbs, props, trackRef, geometry, valueAt, valueToFraction, onInput: drags.onInput, onChange: drags.onChange, drags: { ...drags, held: busy } }));
   const keyDown = hold.keys(onThumbKeyDown<T>({ thumbs, stops, min, max, step, constraint, keyStep: props.keyStep, range: props.range, onInput: drags.onInput, onChange: drags.onChange, direction: run ? screenDirection(run) : direction, busy }));
 
   const placement = props.readoutPlacement ?? 'none';

@@ -4,21 +4,37 @@ import { clampOrdered } from '@weasel-js/ui-input';
 import { resolveBounds } from './stops';
 import type { Thumb } from './types';
 
-/** The value thumb `index` takes when dragged to `v`: held within its bounds, and between its neighbors when ordered. */
-export function draggedValue<T extends Thumb>(
-  thumbs: readonly T[],
-  index: number,
-  v: number,
-  span: { min: number; max: number; step: number | undefined; ordered: boolean },
-): number {
-  const [lo, hi] = resolveBounds(thumbs[index], { thumbs, index }, span.min, span.max);
-  const held = clamp(v, lo, hi);
-  return span.ordered ? clampOrdered(held, thumbs, index, lo, hi, span.step) : held;
+/** What steers a dragged thumb: the span, and under `strict` the stops it must rest on. */
+export interface DragSpan {
+  min: number;
+  max: number;
+  step: number | undefined;
+  ordered: boolean;
+  strict?: { stops: readonly number[]; toFraction: (v: number) => number };
 }
 
-/** How far thumb `index` can go, low and high: what its aria-valuemin and aria-valuemax say. */
-export function reachOf<T extends Thumb>(thumbs: readonly T[], index: number, span: Parameters<typeof draggedValue>[3]): [number, number] {
-  return [draggedValue(thumbs, index, -Infinity, span), draggedValue(thumbs, index, Infinity, span)];
+/** The value thumb `index` takes when dragged to `v`: held within its bounds, and between its neighbors when ordered.
+ *  Under `strict` it is the stop nearest `v` along the track that it can reach, or where it is when it reaches none. */
+export function draggedValue<T extends Thumb>(thumbs: readonly T[], index: number, v: number, span: DragSpan): number {
+  const [lo, hi] = resolveBounds(thumbs[index], { thumbs, index }, span.min, span.max);
+  const held = clamp(v, lo, hi);
+  const placed = span.ordered ? clampOrdered(held, thumbs, index, lo, hi, span.step) : held;
+  if (!span.strict) return placed;
+  const [from, to] = reachOf(thumbs, index, span);
+  const { stops, toFraction } = span.strict;
+  const f = toFraction(v);
+  let best: number | undefined;
+  for (const stop of stops) {
+    if (stop < from - 1e-9 || stop > to + 1e-9) continue;
+    if (best === undefined || Math.abs(toFraction(stop) - f) < Math.abs(toFraction(best) - f)) best = stop;
+  }
+  return best ?? thumbs[index]!.value;
+}
+
+/** How far thumb `index` can go, low and high, stops aside: what its aria-valuemin and aria-valuemax say. */
+export function reachOf<T extends Thumb>(thumbs: readonly T[], index: number, span: DragSpan): [number, number] {
+  const free = { ...span, strict: undefined };
+  return [draggedValue(thumbs, index, -Infinity, free), draggedValue(thumbs, index, Infinity, free)];
 }
 
 /** Where thumbs dragged together may land: a stop under `strict`, otherwise the `step` grid from `origin`. */
