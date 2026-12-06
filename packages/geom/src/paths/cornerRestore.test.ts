@@ -112,3 +112,12 @@ describe('operations keep the corners they leave whole', () => {
     ]);
   });
 });
+
+describe('restoreCorners matches a cut along its length', () => {
+  it('leaves a straight chamfer alone when the trace is a round cut between the same ends', () => {
+    const source = withCorners('M0 0 L100 0 L100 100', { 1: { shape: 'round', radius: 10 } });
+    const back = restoreCorners(pathFromD('M0 0 L90 0 L100 10 L100 100') as PolygonPath, cornerTraces(source));
+    expect(back.corners).toBeUndefined();
+    expect(anchorCount(back)).toBe(4);
+  });
+});

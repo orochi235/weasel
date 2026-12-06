@@ -108,6 +108,12 @@ function endsCut(a: Point, edge: Seg, p: Point, t: CornerTrace, tol: number): bo
     && nearestOnSegment(p.x, p.y, edge.p0.x, edge.p0.y, edge.p3.x, edge.p3.y).distance <= tol;
 }
 
+/** Whether segment `seg`, between two anchors on a cut, runs along it: a chord across a round cut has both ends on
+ *  it and its middle well off it. */
+function liesOnTrace(seg: Seg, t: CornerTrace, tol: number): boolean {
+  return [0.25, 0.5, 0.75].every((u) => onTrace(blossom(seg, u, u, u), t, tol));
+}
+
 function findRun(c: Contour, t: CornerTrace, tol: number): Run | null {
   const n = c.anchors.length;
   for (let i = c.closed ? 0 : 1; i < n; i++) {
@@ -117,7 +123,7 @@ function findRun(c: Contour, t: CornerTrace, tol: number): Run | null {
         if (!c.closed && j >= n - 1) break;
         const a = c.anchors[j % n];
         const seg = c.segs[(j - 1) % n];
-        if (!seg.line && !onTrace(blossom(seg, 0.5, 0.5, 0.5), t, tol)) break;
+        if (!liesOnTrace(seg, t, tol)) break;
         if (endsCut(a, c.segs[j % n], last, t, tol)) return { from: i, to: j % n, trace: t };
         if (!onTrace(a, t, tol)) break;
       }
