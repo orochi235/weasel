@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { useState } from 'react';
 import { asNodeId, createScene, isPageStructure, pagesOf, pathFromD } from '@weasel-js/core';
 import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from '../drawDocument';
 import { baselineOf } from './baseline';
@@ -68,5 +70,16 @@ describe('a recording baseline', () => {
     expect(() => restore({ version: 2, scene, view: { x: 0, y: 0, zoom: 2 } } as never)).toThrow("The recording's view is not one draw can show");
     expect(replayed.get(asNodeId('kept'))).toBeDefined();
     expect(setView).not.toHaveBeenCalled();
+  });
+
+  it('has the camera committed by the time restore returns, before the first replayed press', () => {
+    const start = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const camera = renderHook(() => useState(start));
+    const recorded = { x: 40, y: 30, scale: { x: 3, y: 3 } };
+    const scene = { version: 2, systemLayers: [{ id: 'default' }], nodes: [] };
+    baselineOf({ scene: newScene(), view: () => camera.result.current[0], setView: camera.result.current[1] })
+      .restore({ version: 2, scene, view: recorded } as never);
+    expect(camera.result.current[0]).toEqual(recorded);
+    camera.unmount();
   });
 });

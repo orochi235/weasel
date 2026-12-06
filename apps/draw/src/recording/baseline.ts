@@ -1,5 +1,6 @@
 import { encodeSnapshot, type View } from '@weasel-js/core';
 import type { RecordingHost } from '@weasel-js/replay';
+import { flushSync } from 'react-dom';
 import { DRAW_LOAD_OPTIONS, reviveSnapshot } from '../persistence';
 import { pagedDrawing } from '../sceneLoading';
 
@@ -32,7 +33,8 @@ export function baselineOf(target: RecordingTarget): Pick<RecordingHost<View>, '
     restore: (snapshot) => {
       const view = requireView(snapshot.view);
       target.scene.loadState(pagedDrawing(reviveSnapshot(snapshot.scene)) as never, DRAW_LOAD_OPTIONS);
-      target.setView(view);
+      // Committed now: replay's first press hit-tests against the camera as soon as this returns.
+      flushSync(() => target.setView(view));
     },
   };
 }
