@@ -282,7 +282,8 @@ function parseElement(
     const children = parseChildren(el.children, multiply(own, offset), childStyle, viewportPaintFrom(el, from, childStyle), gradients, clips, onWarn, uriToPrefix, keepHidden);
     const opacity = ownValue(el, 'opacity');
     const meta = collectElementMeta(el, uriToPrefix, onWarn);
-    if (opacity == null && !meta) return children;
+    // An id is the viewport's own, so it takes a group rather than naming its content.
+    if (opacity == null && !meta && (!el.id || insideUse())) return children;
     return { kind: 'group', children, ...(opacity != null ? { opacity } : {}), ...(meta ? { meta } : {}) };
   }
   return parseLeaf(el, tag, ctm, style, from, gradients, onWarn, uriToPrefix);
