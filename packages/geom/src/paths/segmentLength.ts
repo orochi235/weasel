@@ -83,6 +83,20 @@ export function hullLength(c: ArrayLike<number>, dim: number): number {
   return sum;
 }
 
+/** Past this size a coordinate's derivatives, up to 24 times it, can overflow. */
+const HUGE = Number.MAX_VALUE / 32;
+
+/** @internal The power of two that brings `c`'s largest coordinate under 1 when its derivatives could overflow,
+ *  else 1: lengths measured on `c` scaled by it, then divided by it, stay finite while the true length is. */
+export function unitFor(c: ArrayLike<number>): number {
+  let big = 0;
+  for (let i = 0; i < c.length; i++) big = Math.max(big, Math.abs(c[i]));
+  return big > HUGE ? 2 ** -Math.ceil(Math.log2(big)) : 1;
+}
+
+/** @internal `c` with every coordinate multiplied by `unit`. */
+export const scaledBy = (c: ArrayLike<number>, unit: number): number[] => Array.from(c, (x) => x * unit);
+
 /** @internal */
 export function finite(c: ArrayLike<number>): boolean {
   for (let i = 0; i < c.length; i++) if (!Number.isFinite(c[i])) return false;
@@ -148,6 +162,8 @@ function panelLength(c: ArrayLike<number>, dim: number, p0: number, p1: number, 
  */
 export function segmentLength(coords: ArrayLike<number>, dim: 2 | 3, a = 0, b = 1): number {
   if (!finite(coords)) return NaN;
+  const unit = unitFor(coords);
+  if (unit !== 1) return segmentLength(scaledBy(coords, unit), dim, a, b) / unit;
   if (coords.length === 2 * dim) return speed(coords, dim, 0) * (b - a);
   if (b < a) return -segmentLength(coords, dim, b, a);
   const size = hullLength(coords, dim);
@@ -223,6 +239,8 @@ export function segmentTAtLength(
   if (length <= 0 || !(total > 0) || !Number.isFinite(total)) return 0;
   if (length >= total) return 1;
   if (coords.length === 2 * dim) return length / total;
+  const unit = unitFor(coords);
+  if (unit !== 1) return segmentTAtLength(scaledBy(coords, unit), dim, length * unit, total * unit);
   const size = hullLength(coords, dim);
   const dips = speedDips(coords, dim);
   let lo = 0, hi = 1, t = length / total;
