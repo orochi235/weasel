@@ -89,9 +89,13 @@ export function coreStrokeAttrs(stroke: Stroke | null | undefined, registry: Pai
   return attrs;
 }
 
+/** Which ends of an element were cut back for their heads, which then take their seated defs, and the directions
+ *  the cut shaft leaves along there, which a fixed-angle head's def is seated along. */
+export interface MarkerSeat { start: boolean; end: boolean; startShaft?: number; endShaft?: number }
+
 /** `seat` says which ends of the element were cut back for their heads, which then take their seated defs. */
 export function strokeAttrsFor(
-  stroke: SvgStroke, registry: PaintServerRegistry, warn: Warn, seat?: { start: boolean; end: boolean },
+  stroke: SvgStroke, registry: PaintServerRegistry, warn: Warn, seat?: MarkerSeat,
 ): string[] {
   warnStrokeAlign(stroke.align, warn);
   // `SvgStroke.opacity` and the paint's own `opacity` are two models of one
@@ -127,7 +131,7 @@ function dashAttrs(stroke: { dash?: readonly number[]; dashOffset?: number }): s
 /** `marker-*` attributes for the heads `stroke` names that the marker registry knows. */
 function markerAttrs(
   stroke: Pick<Stroke, 'markerStart' | 'markerMid' | 'markerEnd'>, registry: PaintServerRegistry, warn: Warn,
-  seat?: { start: boolean; end: boolean },
+  seat?: MarkerSeat,
 ): string[] {
   const attrs: string[] = [];
   for (const [field, attr] of [
@@ -138,7 +142,8 @@ function markerAttrs(
     const ref = stroke[field];
     if (ref === undefined) continue;
     const seated = field === 'markerStart' ? seat?.start : field === 'markerEnd' ? seat?.end : false;
-    const id = registry.markerId(ref, seated ?? false);
+    const shaft = field === 'markerStart' ? seat?.startShaft : field === 'markerEnd' ? seat?.endShaft : undefined;
+    const id = registry.markerId(ref, seated ?? false, shaft);
     if (id === undefined) {
       warn(`marker "${typeof ref === 'string' ? ref : ref.key}" is not registered, so the stroke is written without it`);
       continue;

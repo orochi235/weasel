@@ -18,11 +18,13 @@ import { escapeAttr } from '@weasel-js/registry';
 /** The private namespace prefix; `gradients.ts` owns the namespace itself. */
 const WZL = 'wzl';
 
-/** One registered def: the marker it draws, at what size, and whether it is seated. */
+/** One registered def: the marker it draws, at what size, and whether it is seated. A seated head of a fixed
+ *  angle is seated along `shaft`, the direction in radians the cut shaft leaves along. */
 export interface MarkerDef {
   key: string;
   size?: ScreenLength;
   seated: boolean;
+  shaft?: number;
 }
 
 /** Whether `entry`'s def carries `wzl:inset`: SVG has no way to say how far
@@ -41,16 +43,23 @@ export function seats(ref: MarkerRef): boolean {
  * The def `ref` is written as, and its id. An unsized reference's seated id
  * is the marker key itself: `parseSvg` reads `url(#key)` back as the key when
  * the registry knows it. A sized one is suffixed with `--s` and its size, and an
- * unseated def of a seating entry with `--tip`.
+ * unseated def of a seating entry with `--tip`, and a seated def of a fixed-angle head with `--a` and the
+ * shaft's direction in degrees.
  */
-export function markerDefOf(ref: MarkerRef, seated: boolean): { id: string; def: MarkerDef } {
+export function markerDefOf(ref: MarkerRef, seated: boolean, shaft?: number): { id: string; def: MarkerDef } {
   const key = typeof ref === 'string' ? ref : ref.key;
   const size = typeof ref === 'string' ? undefined : ref.size;
   const asSeated = seated && seats(ref);
   const base = idOfKey(key);
   const sized = size === undefined ? base : `${base}--s${typeof size === 'number' ? trimNumber(size) : `${trimNumber(size.px)}px`}`;
-  const id = !asSeated && seats(ref) ? `${sized}--tip` : sized;
-  return { id, def: { key, ...(size === undefined ? {} : { size }), seated: asSeated } };
+  // A fixed-angle head is seated off its own axis, along the shaft, so each shaft direction is a def of its own.
+  const angle = asSeated && shaft !== undefined && typeof getMarker(key)?.orient === 'number'
+    ? trimNumber(shaft * RAD_TO_DEG) : undefined;
+  const id = !asSeated && seats(ref) ? `${sized}--tip` : angle !== undefined ? `${sized}--a${angle}` : sized;
+  return {
+    id,
+    def: { key, ...(size === undefined ? {} : { size }), seated: asSeated, ...(angle !== undefined ? { shaft: Number(angle) / RAD_TO_DEG } : {}) },
+  };
 }
 
 /** FNV-1a, for a key that tells apart two documents' same-named markers. */
@@ -106,12 +115,15 @@ export function markerDefXml(id: string, entry: MarkerEntry, def: MarkerDef, onW
     : id !== key ? ` ${WZL}:key="${escapeAttr(key)}"` : '';
   const inset = writesInset(entry) ? ` ${WZL}:inset="${trimNumber(entry.inset!)}"` : '';
   const seat = seated ? ` ${WZL}:seated="true"` : '';
-  const refX = seated ? trimNumber(-entry.inset! * unit) : '0';
+  // The head's tip sits `inset` along the shaft from the cut end, which a fixed `orient` turns off the marker's +x.
+  const off = seated && def.shaft !== undefined && typeof entry.orient === 'number' ? def.shaft - entry.orient : 0;
+  const refX = seated ? trimNumber(-entry.inset! * unit * Math.cos(off)) : '0';
+  const refY = seated ? trimNumber(-entry.inset! * unit * Math.sin(off)) : '0';
   // `overflow="visible"` overrides the UA default of `hidden`, which would
   // otherwise clip the arrowhead to the marker's viewport.
   return (
     `<marker id="${id}" ${units}${keyed}${inset}${seat}` +
-    ` refX="${refX}" refY="0" orient="${orient}" overflow="visible">` +
+    ` refX="${refX}" refY="${refY}" orient="${orient}" overflow="visible">` +
     `<path d="${d}" ${fill}${outline}/></marker>`
   );
 }

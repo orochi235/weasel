@@ -93,12 +93,12 @@ export class PaintServerRegistry {
   }
 
   /** The `<defs>` id for a marker reference, `seated` for a start or end head
-   *  the line was cut back for. `undefined` when nothing is registered under
+   *  the line was cut back for, whose shaft leaves along `shaft` there. `undefined` when nothing is registered under
    *  the key, so a caller emits no attribute at all rather than a `url(#…)`
    *  pointing at a def that will never be written. */
-  markerId(ref: MarkerRef, seated = false): string | undefined {
+  markerId(ref: MarkerRef, seated = false, shaft?: number): string | undefined {
     if (getMarker(typeof ref === 'string' ? ref : ref.key) === undefined) return undefined;
-    const { id: natural, def } = markerDefOf(ref, seated);
+    const { id: natural, def } = markerDefOf(ref, seated, shaft);
     let id = this.markerRenames.get(natural) ?? natural;
     if (!this.markers.has(id)) {
       // A def whose id is not its key records the key, so a renamed one still reads back as its marker.

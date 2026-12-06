@@ -4,16 +4,36 @@
  */
 import { markerInset, type Path } from '@weasel-js/core';
 import { splitByClosure, splitSubpaths } from '@weasel-js/geom';
+import { extractPolylines } from '@weasel-js/geom/tessellate';
 import { trimPathEnds } from '@weasel-js/stroke';
 import { seats } from './markerDefs';
 import { writesOutline } from './strokeOutlineSvg';
 import type { SvgStroke } from './types';
 
-/** A shaft cut back for its seated heads: `path` is `null` where they eat the whole line. */
+/** A shaft cut back for its seated heads: `path` is `null` where they eat the whole line. `startShaft` and
+ *  `endShaft` are the directions, in radians, the cut shaft leaves along at each end, pointing outward. */
 export interface SeatCut {
   path: Path | null;
   start: boolean;
   end: boolean;
+  startShaft?: number;
+  endShaft?: number;
+}
+
+/** The outward directions `path`'s one run leaves along at its ends, as the kit's flattening reads them. */
+function shaftEnds(path: Path): { startShaft: number; endShaft: number } | null {
+  const pts = extractPolylines(path)[0]?.points;
+  if (!pts || pts.length < 4) return null;
+  const n = pts.length / 2;
+  const away = (i: number, step: 1 | -1): number | null => {
+    for (let j = i + step; j >= 0 && j < n; j += step) {
+      const dx = pts[i * 2]! - pts[j * 2]!, dy = pts[i * 2 + 1]! - pts[j * 2 + 1]!;
+      if (Math.hypot(dx, dy) > 1e-9) return Math.atan2(dy, dx);
+    }
+    return null;
+  };
+  const startShaft = away(0, 1), endShaft = away(n - 1, -1);
+  return startShaft === null || endShaft === null ? null : { startShaft, endShaft };
 }
 
 /** How far the line stops short of a start or end head that seats. */
@@ -30,7 +50,9 @@ export function seatCutOf(path: Path, stroke: SvgStroke): SeatCut | null {
   const end = insetOf(stroke.markerEnd, width);
   if (!(start > 0) && !(end > 0)) return null;
   if (splitSubpaths(path).length !== 1 || splitByClosure(path).closed !== null) return null;
-  return { path: trimPathEnds(path, start, end), start: start > 0, end: end > 0 };
+  const cut = trimPathEnds(path, start, end);
+  const ends = cut && shaftEnds(cut);
+  return { path: cut, start: start > 0, end: end > 0, ...ends };
 }
 
 /** Whether `stroke`'s seated heads eat all of `path`, so the kit draws them with no line: SVG strokes a

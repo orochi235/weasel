@@ -11,10 +11,13 @@ import { drawsAsGroup, paintOnWhole } from './openSubpathFill';
 import { seatCutOf } from './seatCut';
 import type { SvgGroupNode, SvgPathNode } from './types';
 
-/** Which ends of a path element were cut back for a seated head, and the path as authored. */
+/** Which ends of a path element were cut back for a seated head, the directions the cut shaft leaves along
+ *  there (`SeatCut`), and the path as authored. */
 export interface Seat {
   start: boolean;
   end: boolean;
+  startShaft?: number;
+  endShaft?: number;
   authored: Path;
 }
 
@@ -33,7 +36,8 @@ export function withSeatedHeads(drawn: SeatedPathNode): SeatedPathNode | SvgGrou
   const cut = drawn.stroke && seatCutOf(drawn.path, drawn.stroke);
   // Heads that eat the whole line are drawn by the stroke's outline (`headsEatShaft`).
   if (!cut?.path) return drawn;
-  const seat: Seat = { start: cut.start, end: cut.end, authored: drawn.path };
+  const { path: _cut, ...ends } = cut;
+  const seat: Seat = { ...ends, authored: drawn.path };
   // A box-relative stroke paint stays on the line as authored, which the cut shaft's box is not.
   const paint = paintOnWhole(drawn.stroke!.paint, drawn.path);
   const stroke = paint === drawn.stroke!.paint ? drawn.stroke! : { ...drawn.stroke!, paint };
