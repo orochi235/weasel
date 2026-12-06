@@ -144,3 +144,54 @@ describe('measuredWidth — tracking per grapheme cluster', () => {
     expect(measuredWidth(ctx, '\u{1F468}\u200D\u{1F469}', style)).toBe(4);
   });
 });
+
+describe('measureText — a context that tracks itself', () => {
+  /** A context whose own `letterSpacing` widens every character, as a browser's does. */
+  function spacedCtx(spacing: string): CanvasRenderingContext2D {
+    const ctx = {
+      letterSpacing: spacing,
+      measureText(s: string) { return { width: s.length * (10 + parseFloat(ctx.letterSpacing)) } as TextMetrics; },
+    };
+    return ctx as unknown as CanvasRenderingContext2D;
+  }
+  const style = { ...DEFAULT_TEXT_STYLE, letterSpacing: 2 };
+
+  it('adds the style\'s tracking alone, not the context\'s too', () => {
+    const ctx = spacedCtx('2px');
+    expect(measuredWidth(ctx, 'ab', style)).toBe(24);
+    expect(ctx.letterSpacing).toBe('2px');
+  });
+
+  it('wraps and sets tab stops by the style\'s tracking alone', () => {
+    const ctx = spacedCtx('2px');
+    // 'ab cd' is 50 of glyphs and 10 of tracking: it fits in 60.
+    expect(measureText(ctx, 'ab cd', 60, style).lines).toEqual(['ab cd']);
+    expect(measureText(ctx, 'ab\tcd', 1000, { ...style, tabSize: 4 }).spans[0]).toEqual([
+      { text: 'ab', x: 0 }, { text: 'cd', x: 48 },
+    ]);
+    expect(ctx.letterSpacing).toBe('2px');
+  });
+});
+
+describe('measureText — textTransform', () => {
+  it('wraps and paints the transformed text, its line starts in the source', () => {
+    const style = { ...DEFAULT_TEXT_STYLE, textTransform: 'uppercase' as const };
+    // 'STRASSE HEUTE' is 130 wide where the source is 120.
+    const r = measureText(makeCtx(), 'straße heute', 125, style);
+    expect(r.lines).toEqual(['STRASSE', 'HEUTE']);
+    expect(r.spans).toEqual([[{ text: 'STRASSE', x: 0 }], [{ text: 'HEUTE', x: 0 }]]);
+    expect(r.lineStarts).toEqual([0, 7]);
+  });
+});
+
+describe('measureText — a soft hyphen after a tab', () => {
+  it('measures the hyphen in the stretch after the tab, as it is painted', () => {
+    // Letters 10 wide, a soft hyphen 0, a hyphen 5; measured beside a tab, a
+    // hyphen kerns 5 closer, which the stretch `b‐` painted alone never does.
+    const width = (s: string) => [...s].reduce((w, c) => w + (c === '\u00ad' ? 0 : c === '‐' ? 5 : 10), 0)
+      - (s.includes('\t') && s.includes('‐') ? 5 : 0);
+    const ctx = { measureText: (s: string) => ({ width: width(s) }) } as unknown as CanvasRenderingContext2D;
+    // The tab runs `b` out to 80, so `b‐` ends at 95, past 92: the line ends at the tab.
+    expect(measureText(ctx, 'x \tb\u00adcd', 92, DEFAULT_TEXT_STYLE).lines).toEqual(['x', 'b\u00adcd']);
+  });
+});

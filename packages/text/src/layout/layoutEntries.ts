@@ -82,6 +82,8 @@ export interface Hyphen {
   advance: number;
   /** The kerning between the entry before the soft hyphen and the hyphen. */
   kerningBefore: number;
+  /** As `Entry.tracking`: the soft hyphen takes none until it draws this. */
+  tracking: number;
 }
 
 /**
@@ -188,10 +190,9 @@ export function measureRuns(
         entries[n++] = blank;
         prev = undefined;
       } else if (cp === SOFT_HYPHEN) {
-        // Invisible on every tier, whatever glyph a face maps it to, until
-        // its line is known; kerning reads through it.
-        blank.tracking = tracking;
-        blank.hyphen = hyphenFor(run, resolved, fontSize, prev);
+        // Invisible and untracked on every tier, whatever glyph a face maps
+        // it to, until its line is known; kerning reads through it.
+        blank.hyphen = hyphenFor(run, resolved, fontSize, prev, tracking);
         entries[n++] = blank;
       } else if (cp === 9 || cp === 32) {
         if (cp === 32) { blank.tracking = tracking; blank.kerningBefore = kerningBefore; }
@@ -323,7 +324,9 @@ function whiteSpace(e: Entry, run: ResolvedRun, resolved: ResolveResult, metrics
 
 /** The hyphen a soft hyphen in `run` draws when a line wraps at it, kerned
  *  against `prev`: in the run's own tier first, then the dynamic tier. */
-function hyphenFor(run: ResolvedRun, resolved: ResolveResult, fontSize: number, prev: Entry | undefined): Hyphen | null {
+function hyphenFor(
+  run: ResolvedRun, resolved: ResolveResult, fontSize: number, prev: Entry | undefined, tracking: number,
+): Hyphen | null {
   const { fontFamily: family, fontWeight: weight, fontStyle: style } = run;
   let cp = HYPHEN;
   let hit = glyphIn(resolved, cp);
@@ -335,6 +338,7 @@ function hyphenFor(run: ResolvedRun, resolved: ResolveResult, fontSize: number, 
     cp, resolved: hit.resolved, metrics: hit.metrics, font: hit.font, glyph: hit.glyph,
     advance: hit.advance * (fontSize / hit.metrics.size),
     kerningBefore: prev ? prev.metrics.kernOf(prev.cp, cp) * (prev.fontSize / prev.metrics.size) : 0,
+    tracking,
   };
 }
 
@@ -345,7 +349,8 @@ const HYPHEN_MINUS = 0x2d;
 export function hyphenate(e: Entry, opensLine: boolean): void {
   const h = e.hyphen!;
   e.cp = h.cp; e.resolved = h.resolved; e.metrics = h.metrics; e.font = h.font; e.glyph = h.glyph;
-  e.advance = h.advance; e.kerningBefore = opensLine ? 0 : h.kerningBefore; e.shaped = null; e.drawsInk = true;
+  e.advance = h.advance; e.tracking = h.tracking; e.kerningBefore = opensLine ? 0 : h.kerningBefore;
+  e.shaped = null; e.drawsInk = true;
 }
 
 /** Fill the empty slot `e` with what shaping gave its code point, in place. */

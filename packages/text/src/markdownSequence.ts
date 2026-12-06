@@ -1,0 +1,99 @@
+/**
+ * The runs `layoutCanvasRuns` sets, as one sequence of code points, and the
+ * spans of their texts a line is drawn in.
+ */
+import { graphemeEnds, trackedEnd } from './measure/graphemes';
+import type { LineOrder } from './layout/bidiLines';
+
+/** The code points of a layout's runs in one sequence. */
+export interface RunSequence {
+  cps: number[];
+  /** Per code point, its run and its UTF-16 span in that run's text. */
+  runOf: number[];
+  startOf: number[];
+  endOf: number[];
+  /** Per run, where its text opens in the runs' texts joined. */
+  runBase: number[];
+  /** Per UTF-16 offset into the texts joined, how many tracked grapheme clusters close at or before it. */
+  closed: Uint32Array;
+}
+
+/** A UTF-16 span of one run's text, set on a line; `hyphen` when it closes a
+ *  line wrapped at the soft hyphen it ends in, which draws as U+2010, and
+ *  `direction` where a bidi engine ordered its line: the way its level reads. */
+export interface Piece { run: number; start: number; end: number; hyphen?: boolean; direction?: 'ltr' | 'rtl' }
+
+/** `runs` as one sequence. Clusters are found across the texts joined, since
+ *  a run boundary can fall inside one, as `measureRuns` finds them on the GL tier. */
+export function sequenceOf(runs: readonly { text: string }[]): RunSequence {
+  const cps: number[] = [];
+  const runOf: number[] = [];
+  const startOf: number[] = [];
+  const endOf: number[] = [];
+  const runBase: number[] = [];
+  let joined = '';
+  runs.forEach((r, ri) => {
+    runBase.push(joined.length);
+    joined += r.text;
+    let at = 0;
+    for (const ch of r.text) {
+      cps.push(ch.codePointAt(0)!);
+      runOf.push(ri);
+      startOf.push(at);
+      at += ch.length;
+      endOf.push(at);
+    }
+  });
+  const closed = new Uint32Array(joined.length + 1);
+  for (const end of graphemeEnds(joined)) if (trackedEnd(joined, end)) closed[end] = 1;
+  for (let i = 1; i < closed.length; i++) closed[i] += closed[i - 1];
+  return { cps, runOf, startOf, endOf, runBase, closed };
+}
+
+/** How many tracked grapheme clusters close inside `p`: how many times its run's
+ *  tracking follows it, the hyphen it closes on included. */
+export function clustersIn(seq: RunSequence, p: Piece): number {
+  const base = seq.runBase[p.run];
+  return seq.closed[base + p.end] - seq.closed[base + p.start] + (p.hyphen ? 1 : 0);
+}
+
+/** Code points `[from, to)` as spans of their runs' texts, a tab always a span of its own. */
+export function piecesOf(seq: RunSequence, from: number, to: number): Piece[] {
+  const { cps, runOf, startOf, endOf } = seq;
+  const out: Piece[] = [];
+  for (let k = from; k < to; k++) {
+    const last = out[out.length - 1];
+    if (last && last.run === runOf[k] && last.end === startOf[k] && cps[k] !== 9 && cps[k - 1] !== 9) {
+      out[out.length - 1] = { ...last, end: endOf[k] };
+    } else {
+      out.push({ run: runOf[k], start: startOf[k], end: endOf[k] });
+    }
+  }
+  return out;
+}
+
+/**
+ * The line of code points opening at `from` that `order` orders, as spans of
+ * their runs' texts in visual order, left to right. A span holds code points
+ * of one run at one level that stand side by side in its text, so the canvas
+ * orders each one itself, read in the direction its level reads; a tab is a
+ * span of its own.
+ */
+export function visualPiecesOf(seq: RunSequence, from: number, order: LineOrder): Piece[] {
+  const { cps, runOf, startOf, endOf } = seq;
+  const out: Piece[] = [];
+  let prev = -1;
+  for (const pos of order.visual) {
+    const k = from + pos;
+    const direction = order.levels[pos] % 2 === 1 ? 'rtl' : 'ltr';
+    const last = out[out.length - 1];
+    const joins = last !== undefined && last.run === runOf[k] && last.direction === direction
+      && cps[k] !== 9 && cps[prev] !== 9
+      && (direction === 'rtl' ? endOf[k] === last.start : last.end === startOf[k]);
+    if (!joins) out.push({ run: runOf[k], start: startOf[k], end: endOf[k], direction });
+    else if (direction === 'rtl') last.start = startOf[k];
+    else last.end = endOf[k];
+    prev = k;
+  }
+  return out;
+}

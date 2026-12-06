@@ -82,7 +82,14 @@ function segmentedEnds(seg: Intl.Segmenter, text: string, out: number[]): number
   return n;
 }
 
-/** Number of grapheme clusters in `text`: how many times it is tracked. */
-export function graphemeCount(text: string): number {
-  return graphemeEnds(text).length;
+/** Whether the cluster of `text` closing at `end` is tracked: every one but a
+ *  soft hyphen, a cluster of its own that takes no room until a line wraps at
+ *  it and it draws a hyphen in its place. */
+export const trackedEnd = (text: string, end: number): boolean => text.charCodeAt(end - 1) !== 0xad;
+
+/** How many times `text` is tracked: its grapheme clusters, less its soft hyphens. */
+export function trackedClusterCount(text: string): number {
+  let n = 0;
+  for (const end of graphemeEnds(text)) if (trackedEnd(text, end)) n++;
+  return n;
 }

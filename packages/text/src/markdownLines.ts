@@ -1,0 +1,109 @@
+/**
+ * Measuring and setting the lines of `layoutCanvasRuns`: the width of a span
+ * of its sequence, and a line's pieces placed along it.
+ */
+import type { FaceMetrics } from '@weasel-js/font';
+import type { StyledRun } from './runs';
+import type { CanvasMeasureFn, CanvasPositionedRun, CanvasRunsLine, MarkdownFont } from './markdownText';
+import { clustersIn, piecesOf, type Piece, type RunSequence } from './markdownSequence';
+import { hangs, type HyphenWidth } from './layout/lineBreak/wrapLines';
+import { lineBreakOpportunities, NO_BREAK } from './layout/lineBreak/lineBreaks';
+import { tabAdvance, widthWithTabs, type TabStop } from './layout/tabStops';
+
+/** A run of the sequence with everything resolved that measuring and painting it read. */
+export interface PlacedRun {
+  run: StyledRun;
+  face: FaceMetrics | undefined;
+  /** Baseline offset, positive down. */
+  y: number;
+  runSize: number;
+  /** The size it holds a line at. */
+  holds: number;
+  font: MarkdownFont;
+  tracking: number;
+}
+
+/** What a line of the sequence covers: its pieces in the order they are set, its
+ *  ink `[from, end)`, and the code points `[from, to)` whose sizes hold it, the
+ *  white space it hangs and the hard break closing it included. */
+export interface LineSpan { pieces: Piece[]; from: number; end: number; to: number }
+
+/** The measures and line setting `layoutCanvasRuns` wraps with. */
+export interface LineSetter {
+  widthOf(start: number, end: number): number;
+  hyphenOf: HyphenWidth;
+  setLine(line: LineSpan): CanvasRunsLine;
+}
+
+export function createLineSetter(
+  seq: RunSequence,
+  placed: readonly PlacedRun[],
+  measure: CanvasMeasureFn,
+  opts: { tabSize: number; fontSize: number; lineHeight: number },
+): LineSetter {
+  const pieceText = (p: Piece): string => {
+    const text = placed[p.run].run.text;
+    return p.hyphen ? `${text.slice(p.start, p.end - 1)}‐` : text.slice(p.start, p.end);
+  };
+  const pieceWidth = (p: Piece): number => {
+    const { font, tracking } = placed[p.run];
+    return measure(pieceText(p), font) + (tracking === 0 ? 0 : clustersIn(seq, p) * tracking);
+  };
+  // A tab is not tracked, but its stops are spaces with their tracking, as on the GL tier.
+  const stopOf = (run: number): TabStop => {
+    const { font, tracking } = placed[run];
+    const space = measure(' ', font);
+    return { stop: opts.tabSize * (space + tracking), min: space / 2 };
+  };
+  const tabs: number[] = [];
+  seq.cps.forEach((cp, k) => { if (cp === 9) tabs.push(k); });
+  const flatWidth = (start: number, end: number): number =>
+    piecesOf(seq, start, end).reduce((w, p) => w + pieceWidth(p), 0);
+  const widthOf = (start: number, end: number): number =>
+    widthWithTabs(start, end, tabs, (k) => stopOf(seq.runOf[k]), flatWidth);
+  const hyphenOf: HyphenWidth = (start, k) => {
+    const last = piecesOf(seq, start, k + 1).pop()!;
+    return pieceWidth({ ...last, hyphen: true }) - pieceWidth(last);
+  };
+
+  let breaks: Uint8Array | null = null;
+  /** The widest `[start, end)` measures to its ink before each break opportunity,
+   *  as `reachOf` finds it on the GL tier: tracking tighter than the glyphs can
+   *  carry a line's end back before a word ending earlier on it. */
+  const reachOf = (start: number, end: number): number => {
+    breaks ??= lineBreakOpportunities(seq.cps);
+    let reach = 0;
+    for (let k = start + 1; k < end; k++) {
+      if (breaks[k] === NO_BREAK) continue;
+      let ink = k;
+      while (ink > start && hangs(seq.cps[ink - 1])) ink--;
+      reach = Math.max(reach, widthOf(start, ink));
+    }
+    return reach;
+  };
+
+  function setLine({ pieces, from, end, to }: LineSpan): CanvasRunsLine {
+    let x = 0;
+    const runs: CanvasPositionedRun[] = [];
+    for (const p of pieces) {
+      const { run, face, font, tracking, y, runSize } = placed[p.run];
+      const tab = run.text[p.start] === '\t' ? stopOf(p.run) : null;
+      const width = tab ? tabAdvance(x, tab.stop, tab.min) : pieceWidth(p);
+      runs.push({
+        ...run, text: pieceText(p), x, width, y, font, lineSize: runSize, tracking,
+        ...(face ? { face } : {}),
+        ...(p.direction ? { direction: p.direction } : {}),
+      });
+      x += width;
+    }
+    // Every code point holds the line, as on the GL tier: a blank line is as tall
+    // as the break closing it, and white space it hangs still holds it.
+    let maxSize = 0;
+    for (let k = from; k < to; k++) maxSize = Math.max(maxSize, placed[seq.runOf[k]].holds);
+    const dips = pieces.some((p) => placed[p.run].tracking < 0);
+    const width = Math.max(x, dips ? reachOf(from, end) : 0);
+    return { runs, width, height: (maxSize > 0 ? maxSize : opts.fontSize) * opts.lineHeight };
+  }
+
+  return { widthOf, hyphenOf, setLine };
+}

@@ -93,7 +93,7 @@ function hyphenWidth(start: number, k: number): number {
   const e = cur[k];
   const h = e.hyphen;
   if (h === null) return 0;
-  return h.advance - e.advance + (k === start ? 0 : h.kerningBefore - e.kerningBefore);
+  return h.advance + h.tracking - e.advance - e.tracking + (k === start ? 0 : h.kerningBefore - e.kerningBefore);
 }
 
 function pushSpan(start: number, end: number, wrapped: boolean): void {

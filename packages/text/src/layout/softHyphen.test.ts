@@ -95,6 +95,15 @@ describe('a soft hyphen on the canvas tier', () => {
     expect(quads(out)).toBe(5);
   });
 
+  it('takes no tracking mid-line, and its hyphen is tracked at a line wrapped there', () => {
+    const tracked = (text: string, maxWidth: number) =>
+      layoutAndPaint([{ ...run(text, 'Dyn', 24), letterSpacing: 4 }], { ...OPTS, maxWidth });
+    expect(tracked(`aa${SHY}bb`, Infinity).lines[0].x1).toBeCloseTo(44 + 4 * 4);
+    const out = tracked(`aa${SHY}bb`, 40);
+    expect(drawn(out)).toEqual(['aa‐', 'bb']);
+    expect(out.lines[0].x1).toBeCloseTo(27 + 3 * 4);
+  });
+
   it('wraps at the soft hyphen before when the hyphen of a later one would not fit', () => {
     // `aab-` is 38, past 36; `aabcc` is 55. So the first line is `aa-`.
     expect(drawn(lay(`aa${SHY}b${SHY}cc`, 36))).toEqual(['aa‐', 'b_cc']);
@@ -189,6 +198,19 @@ describe('a soft hyphen in the 2D wraps', () => {
     expect(r.lines).toEqual(['aa‐', `b${SHY}cc`]);
     expect(r.spans[0].map((s) => s.text)).toEqual(['aa‐']);
     expect(measureText(ctx, `aa${SHY}bb`, Infinity, style).lines).toEqual([`aa${SHY}bb`]);
+  });
+
+  it('takes no tracking mid-line, and its hyphen is tracked at a line wrapped there', () => {
+    const ctx = { measureText: (s: string) => ({ width: widthOf(s) }) } as unknown as CanvasRenderingContext2D;
+    const style = { ...DEFAULT_TEXT_STYLE, letterSpacing: 4 };
+    // Mid-line the soft hyphen is untracked, so `aabb` is 40 + 4 * 4 = 56.
+    expect(measureText(ctx, `aa${SHY}bb`, 56, style).lines).toEqual([`aa${SHY}bb`]);
+    // `aa-` is 25 + 3 * 4 = 37.
+    expect(measureText(ctx, `aa${SHY}bb`, 37, style).lines).toEqual(['aa‐', 'bb']);
+    const measure: CanvasMeasureFn = (text) => widthOf(text);
+    expect(layoutCanvasRuns([{ text: `aa${SHY}bb`, letterSpacing: 4 }], Infinity, 10, measure).lines[0].width).toBe(56);
+    const wrapped = layoutCanvasRuns([{ text: `aa${SHY}bb`, letterSpacing: 4 }], 37, 10, measure);
+    expect(wrapped.lines.map((l) => l.width)).toEqual([37, 28]);
   });
 
   it('ends a markdown line wrapped at one in U+2010', () => {

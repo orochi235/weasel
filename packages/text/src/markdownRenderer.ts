@@ -6,7 +6,8 @@
 import { cssFamilyName, faceMetricsFor, type FaceMetrics } from '@weasel-js/font';
 import { markdownToRuns, type StyledRun } from './runs';
 import { fontString } from './textStyle';
-import { graphemeEnds } from './measure/graphemes';
+import { graphemeEnds, trackedEnd } from './measure/graphemes';
+import { glyphWidth } from './measure/measureText';
 import { glyphTurn } from './glyphTurn';
 import { DECORATION_KINDS, decorationRule, type DecorationKind } from './layout/decorationMetrics';
 import {
@@ -24,6 +25,10 @@ export type TextRenderer = (
 /** Whether `ctx` tracks text itself (`CanvasRenderingContext2D.letterSpacing`). */
 const tracksItself = (ctx: CanvasRenderingContext2D): boolean => typeof ctx.letterSpacing === 'string';
 
+/** Whether a positioned run draws glyphs: a tab is a run of its own that only advances,
+ *  where `fillText` would draw the font's space glyph for it. */
+const drawsGlyphs = (run: CanvasPositionedRun): boolean => run.text !== '\t';
+
 /** `font` as the canvas `font` shorthand, naming small caps where the face draws its own. */
 function canvasFont(font: MarkdownFont): string {
   if (!font.fontVariantCaps) return fontString(font);
@@ -33,36 +38,28 @@ function canvasFont(font: MarkdownFont): string {
 function canvasMeasure(ctx: CanvasRenderingContext2D): CanvasMeasureFn {
   return (text, font) => {
     ctx.font = canvasFont(font);
-    if (!tracksItself(ctx) || ctx.letterSpacing === '0px') return ctx.measureText(text).width;
-    const held = ctx.letterSpacing;
-    ctx.letterSpacing = '0px';
-    const width = ctx.measureText(text).width;
-    ctx.letterSpacing = held;
-    return width;
+    return glyphWidth(ctx, text);
   };
 }
 
-/** Paint `text` at `x` with `tracking` px after each grapheme cluster: through
+/** Paint `run` at `x` with its tracking after each grapheme cluster but a soft hyphen: through
  *  the context's own `letterSpacing` where it has one, else a cluster at a time.
  *  A `rotate` turns each cluster that many degrees clockwise about its pen on the baseline. */
 function paintTracked(
-  c: CanvasRenderingContext2D, text: string, x: number, y: number, tracking: number,
-  draw: (text: string, x: number, y: number) => void, rotate = 0,
+  c: CanvasRenderingContext2D, run: CanvasPositionedRun, x: number, y: number,
+  draw: (text: string, x: number, y: number) => void,
 ): void {
+  const { text, tracking, rotate } = run;
+  const rtl = run.direction === 'rtl';
   if (rotate) {
     if (tracksItself(c)) c.letterSpacing = '0px';
     const below = alphabeticBaselineBelow(c);
     const [cos, sin] = glyphTurn(rotate);
-    let pen = x;
-    let from = 0;
-    for (const end of graphemeEnds(text)) {
-      const cluster = text.slice(from, end);
+    for (const [cluster, pen] of clusterPens(c, text, x, tracking, rtl)) {
       c.save();
       c.transform(cos, sin, -sin, cos, pen, y + below);
       draw(cluster, 0, -below);
       c.restore();
-      pen += c.measureText(cluster).width + tracking;
-      from = end;
     }
     return;
   }
@@ -72,14 +69,34 @@ function paintTracked(
     return;
   }
   if (tracking === 0) { draw(text, x, y); return; }
-  let pen = x;
+  for (const [cluster, pen] of clusterPens(c, text, x, tracking, rtl)) draw(cluster, pen, y);
+}
+
+/** `text`'s grapheme clusters left to right, each with the pen it starts at: in
+ *  reverse when `rtl`, as a run at one right-to-left level shows them. A cluster
+ *  advances as far as it does beside the one to its right, kerning included, so
+ *  the pens land where measuring the whole run put its glyphs. */
+function clusterPens(
+  c: CanvasRenderingContext2D, text: string, x: number, tracking: number, rtl: boolean,
+): [string, number][] {
+  const clusters: string[] = [];
   let from = 0;
   for (const end of graphemeEnds(text)) {
-    const cluster = text.slice(from, end);
-    draw(cluster, pen, y);
-    pen += c.measureText(cluster).width + tracking;
+    clusters.push(text.slice(from, end));
     from = end;
   }
+  if (rtl) clusters.reverse();
+  const out: [string, number][] = [];
+  let pen = x;
+  clusters.forEach((cluster, i) => {
+    out.push([cluster, pen]);
+    const next = clusters[i + 1];
+    const advance = next === undefined
+      ? c.measureText(cluster).width
+      : c.measureText(rtl ? next + cluster : cluster + next).width - c.measureText(next).width;
+    pen += advance + (trackedEnd(cluster, cluster.length) ? tracking : 0);
+  });
+  return out;
 }
 
 /** Distance from the context's current `textBaseline` down to the alphabetic
@@ -114,7 +131,8 @@ function alignShare(ctx: CanvasRenderingContext2D): number {
  *
  * `text` is markdown, read by `markdownToRuns`, or runs already styled. The
  * block, and each line within it, is placed by the context's `textAlign`,
- * and each run by its `textBaseline`. The fill pass also paints underline, strikethrough and
+ * and each run by its `textBaseline`. Its `direction` is the base direction a
+ * registered bidi engine orders each line by, `'inherit'` read as `'auto'`. The fill pass also paints underline, strikethrough and
  * overline in their run's fill, placed by the same metrics as the GL tier;
  * the stroke pass paints no rules, as on the GL tier.
  */
@@ -127,7 +145,8 @@ export function createMarkdownRenderer(
 ): { renderer: TextRenderer; strokeRenderer: TextRenderer; width: number; height: number } {
   const parsed = typeof text === 'string' ? markdownToRuns(text) : text;
   const faceOf: FaceMetricsFn = (f) => faceMetricsFor(f.fontFamily, f.fontWeight, f.fontStyle);
-  const layout = layoutCanvasRuns(parsed, maxWidth, fontSize, canvasMeasure(ctx), { ...fontOpts, faceOf });
+  const direction = ctx.direction === 'ltr' || ctx.direction === 'rtl' ? ctx.direction : 'auto';
+  const layout = layoutCanvasRuns(parsed, maxWidth, fontSize, canvasMeasure(ctx), { ...fontOpts, faceOf, direction });
 
   /** Walk the layout, setting each run's font and handing over its
    *  left-aligned paint position and the index of its line. */
@@ -138,6 +157,7 @@ export function createMarkdownRenderer(
     drawRun: (run: CanvasPositionedRun, rx: number, ry: number, lineIndex: number) => void,
   ): void {
     const align = c.textAlign;
+    const reads = c.direction;
     const spacing = tracksItself(c) ? c.letterSpacing : null;
     const share = alignShare(c);
     const left = x - layout.width * share;
@@ -147,11 +167,13 @@ export function createMarkdownRenderer(
       const lineLeft = left + (layout.width - line.width) * share;
       for (const run of line.runs) {
         c.font = canvasFont(run.font);
+        if (run.direction) c.direction = run.direction;
         drawRun(run, lineLeft + run.x, lineY + run.y, li);
       }
       lineY += line.height;
     });
     c.textAlign = align;
+    c.direction = reads;
     if (spacing !== null) c.letterSpacing = spacing;
   }
 
@@ -183,7 +205,9 @@ export function createMarkdownRenderer(
       const fill = fontOpts.color
         ?? (run.italic && !run.bold ? 'rgba(255, 255, 255, 0.7)' : '#FFFFFF');
       _ctx.fillStyle = fill;
-      paintTracked(_ctx, run.text, rx, ry, run.tracking, (t, tx, ty) => _ctx.fillText(t, tx, ty), run.rotate);
+      if (drawsGlyphs(run)) {
+        paintTracked(_ctx, run, rx, ry, (t, tx, ty) => _ctx.fillText(t, tx, ty));
+      }
 
       if (!(run.underline || run.strikethrough || run.overline)) {
         flush();
@@ -217,8 +241,11 @@ export function createMarkdownRenderer(
   };
 
   const strokeRenderer: TextRenderer = (_ctx, _text, x, y) => {
-    walk(_ctx, x, y, (run, rx, ry) =>
-      paintTracked(_ctx, run.text, rx, ry, run.tracking, (t, tx, ty) => _ctx.strokeText(t, tx, ty), run.rotate));
+    walk(_ctx, x, y, (run, rx, ry) => {
+      if (drawsGlyphs(run)) {
+        paintTracked(_ctx, run, rx, ry, (t, tx, ty) => _ctx.strokeText(t, tx, ty));
+      }
+    });
   };
 
   return { renderer, strokeRenderer, width: layout.width, height: layout.height };

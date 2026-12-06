@@ -147,4 +147,26 @@ describe('textLineBoxes', () => {
     expect(px.width).toBeCloseTo(world.width);
     expect(px.height).toBeCloseTo(world.height);
   });
+
+  it('leaves hung spaces and tabs out of a line\'s box', () => {
+    const centered = (text: string) => textLineBoxes(pose({ text, style: { fontSize: 20, align: 'center' } }));
+    const bare = centered('AB');
+    expect(centered('AB\t')).toEqual(bare);
+    expect(centered('AB   ')).toEqual(bare);
+    expect(centered('   ')).toEqual([]);
+  });
+
+  it('covers the glyphs a line paints though tracking takes back their advance', () => {
+    // At 32, `A` advances 23: tracking of -23 leaves the pen where it started.
+    const [box] = textLineBoxes(pose({ text: 'A', style: { fontSize: 32, letterSpacing: -23 } }), { padding: 2 });
+    expect(box.x).toBeCloseTo(98);
+    expect(box.width).toBeCloseTo(23 + 4);
+    const [tighter] = textLineBoxes(pose({ text: 'A', style: { fontSize: 32, letterSpacing: -40 } }), { includeEmpty: true });
+    expect(tighter.x).toBeCloseTo(100);
+    expect(tighter.width).toBeCloseTo(23);
+  });
+
+  it('gives a line that draws no ink no box', () => {
+    expect(textLineBoxes(pose({ text: '\u00ad', style: { fontSize: 20 } }))).toEqual([]);
+  });
 });

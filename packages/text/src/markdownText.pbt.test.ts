@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { layoutCanvasRuns, type MarkdownFont, type CanvasPositionedRun } from './markdownText';
 import type { StyledRun } from './runs';
-import { graphemeCount } from './measure/graphemes';
+import { trackedClusterCount } from './measure/graphemes';
 import { isHardLineBreak, lineBreakOpportunities, NO_BREAK } from './layout/lineBreak/lineBreaks';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -71,7 +71,7 @@ describe('layoutCanvasRuns, property', () => {
           x += r.width;
           expect(r.text.length).toBeGreaterThan(0);
           if (r.text !== '\t' && !r.text.endsWith('‐')) {
-            expect(close(r.width, measure(r.text, r.font) + (r.tracking === 0 ? 0 : graphemeCount(r.text) * r.tracking))).toBe(true);
+            expect(close(r.width, measure(r.text, r.font) + (r.tracking === 0 ? 0 : trackedClusterCount(r.text) * r.tracking))).toBe(true);
           }
         }
         expect(close(line.width, x)).toBe(true);

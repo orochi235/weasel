@@ -3,6 +3,7 @@
  * ends them, with widths from `ctx.measureText` plus tracking. A word wider
  * than `maxWidth` is emitted on its own line unbroken.
  *
+ * `lines` and `spans` hold the text as drawn, after `style.textTransform`;
  * `lineStarts` is the UTF-16 offset of each line's first character in `text`.
  * Trailing spaces and tabs hang and are not included in `lines[i]`; neither is
  * the hard break that closed it.
@@ -18,16 +19,17 @@
  */
 
 import type { ResolvedTextStyle } from '../textStyle';
-import { graphemeCount } from './graphemes';
+import { trackedClusterCount } from './graphemes';
 import { endsHyphenated, hangs, wrapLines, type HyphenWidth } from '../layout/lineBreak/wrapLines';
 import { widthWithTabs, type TabStop } from '../layout/tabStops';
+import { transformRunTexts } from '../runs/textTransform';
 
 /**
  * Advance width of `text` in world units, tracking included.
  *
- * `letter-spacing` is not part of the CSS `font` shorthand, so `ctx` measures
- * glyphs only. `letterSpacing` is added after every grapheme cluster
- * including the last, as `layoutRuns` does — every 2D-side width has to go
+ * `ctx` measures glyphs only: its own `letterSpacing` is held at 0 while it
+ * measures. `letterSpacing` is added after every grapheme cluster
+ * including the last, a soft hyphen's aside, as `layoutRuns` does — every 2D-side width has to go
  * through here or the two paths disagree about where a line breaks.
  */
 export function measuredWidth(
@@ -35,8 +37,21 @@ export function measuredWidth(
   text: string,
   style: ResolvedTextStyle,
 ): number {
-  return ctx.measureText(text).width
-    + (style.letterSpacing === 0 ? 0 : graphemeCount(text) * style.letterSpacing);
+  return glyphWidth(ctx, text)
+    + (style.letterSpacing === 0 ? 0 : trackedClusterCount(text) * style.letterSpacing);
+}
+
+/** `ctx`'s width of `text` with the context's own `letterSpacing` held at 0,
+ *  for a caller that adds its style's tracking itself. */
+export function glyphWidth(ctx: CanvasRenderingContext2D, text: string): number {
+  const held = ctx.letterSpacing;
+  if (typeof held !== 'string' || held === '0px') return ctx.measureText(text).width;
+  ctx.letterSpacing = '0px';
+  try {
+    return ctx.measureText(text).width;
+  } finally {
+    ctx.letterSpacing = held;
+  }
 }
 
 /** A stretch of a line between tabs, and how far into the line it starts. */
@@ -59,10 +74,13 @@ const HYPHEN = '\u2010';
 /** Wrap `text` against `maxWidth` at the break opportunities `layoutRuns` wraps at, measuring with `ctx`. */
 export function measureText(
   ctx: CanvasRenderingContext2D,
-  text: string,
+  source: string,
   maxWidth: number,
   style: ResolvedTextStyle,
 ): MeasuredText {
+  const { text, srcMap } = style.textTransform === 'none'
+    ? { text: source, srcMap: undefined }
+    : transformRunTexts([source], [style.textTransform], [style.lang])[0];
   const cps: number[] = [];
   /** UTF-16 offset of each code point, then `text.length`. */
   const at: number[] = [];
@@ -78,14 +96,18 @@ export function measureText(
     measuredWidth(ctx, text.slice(at[start], at[end]), style);
   const tabs: number[] = [];
   cps.forEach((cp, k) => { if (cp === 9) tabs.push(k); });
-  const space = tabs.length === 0 ? 0 : ctx.measureText(' ').width;
+  const space = tabs.length === 0 ? 0 : glyphWidth(ctx, ' ');
   const tab: TabStop = { stop: style.tabSize * (space + style.letterSpacing), min: space / 2 };
   const widthOf = (
     start: number, end: number, piece?: (start: number, end: number, x: number) => void,
   ): number => widthWithTabs(start, end, tabs, () => tab, flatWidth, piece);
 
-  const hyphenOf: HyphenWidth = (start, k) =>
-    measuredWidth(ctx, text.slice(at[start], at[k]) + HYPHEN, style) - flatWidth(start, k + 1);
+  // Measured from the last tab before it, where the stretch it is painted in opens.
+  const hyphenOf: HyphenWidth = (start, k) => {
+    let from = start;
+    for (const t of tabs) if (t >= start && t < k) from = t + 1;
+    return measuredWidth(ctx, text.slice(at[from], at[k]) + HYPHEN, style) - flatWidth(from, k + 1);
+  };
   const wrapped = wrapLines(cps, maxWidth, (start, end) => widthOf(start, end), hyphenOf);
   const lines: string[] = [];
   const spans: MeasuredSpan[][] = [];
@@ -101,7 +123,10 @@ export function measureText(
     widthOf(l.start, end, (from, to, x) => row.push({ text: drawn(from, to), x }));
     spans.push(row);
   }
-  const lineStarts = wrapped.map((l) => at[l.start]);
+  const lineStarts = wrapped.map((l) => {
+    const u = at[l.start];
+    return srcMap === undefined ? u : u < text.length ? srcMap.starts[u] : srcMap.length;
+  });
   const height = lines.length * style.fontSize * style.lineHeight;
   return { lines, spans, lineStarts, height };
 }
