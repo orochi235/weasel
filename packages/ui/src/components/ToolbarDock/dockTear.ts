@@ -97,10 +97,14 @@ function emptyDropAt(empties: readonly EmptyBox[], p: DockPoint): DockTearStep['
  * One move of a drag that began at `press`. A docked bar that may float lifts once the pointer is more than `TEAR_PX`
  * across from its row, and follows the pointer, keeping where it was held and caught by the corners the way a floating
  * panel is. Within `TEAR_PX` of a dock row it may enter, it drops into the dock again, as a floating bar does; a
- * floating bar keeps following the pointer while it does. `torn` carries the lift from move to move.
+ * floating bar keeps following the pointer while it does. `torn` carries the lift from move to move. Only `docks`,
+ * those on offer now, take a drop: one the host took away since the press takes none.
  */
-export function tearStep(grab: DockGrab, bar: DockBar, press: DockPoint, p: DockPoint, torn: { now: boolean }): DockTearStep {
-  const drop = dropAt(grab.boxes, bar, p, bar.float ? TEAR_PX : 0) ?? emptyDropAt(grab.empties ?? [], p);
+export function tearStep(grab: DockGrab, bar: DockBar, press: DockPoint, p: DockPoint, torn: { now: boolean }, docks: readonly DockSpec[]): DockTearStep {
+  const offered = (id: string) => docks.some((d) => d.id === id);
+  const boxes = grab.boxes.filter((d) => offered(d.id));
+  const empties = (grab.empties ?? []).filter((e) => offered(e.id));
+  const drop = dropAt(boxes, bar, p, bar.float ? TEAR_PX : 0) ?? emptyDropAt(empties, p);
   const row = grab.row;
   if (bar.float && row && !torn.now) {
     const cross = row.vertical ? p.clientX : p.clientY;

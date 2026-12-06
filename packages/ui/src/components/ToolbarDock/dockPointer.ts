@@ -43,7 +43,7 @@ export function startBarDrag(session: BarDragSession, e: ReactPointerEvent<HTMLE
       const drawn = measureEmpties(root);
       if (drawn.length) g.empties = drawn;
     }
-    const step = tearStep(g, bar, press, p, torn);
+    const step = tearStep(g, bar, press, p, torn, now.current.docks);
     const was = now.current.layout;
     const next = step.drop ? movedLayout(was, bar.id, spreadTarget(was, bar.id, step.drop.target, g.drawn)) : step.float && movedLayout(was, bar.id, { float: step.float });
     return { next, mark: next && step.drop ? step.drop.mark : null, float: step.float };

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { ToolbarDock } from './ToolbarDock';
 import type { ToolbarLayout } from './layout';
-import { bar, bars, docks, handle, installDockGeometry, press, release, setup, start } from './testing/dockHarness';
+import { bar, bars, docks, handle, installDockGeometry, press, pt, release, setup, start } from './testing/dockHarness';
 
 installDockGeometry();
 
@@ -40,5 +40,20 @@ describe('the release of a drag', () => {
     rerender(dock(start([['file', 'view']], [], [['shape']])));
     release([160, 15]);
     expect(onChange.mock.calls[0]![0].docks).toEqual({ top: [['view', 'file']], left: [], bottom: [['shape']] });
+  });
+});
+
+describe('a drag while the host changes the dock', () => {
+  it('drops nothing into a dock the host took away mid-drag', () => {
+    const onChange = vi.fn<(l: ToolbarLayout) => void>();
+    const layout = start([['file', 'view']], [['shape']]);
+    const dock = (offered: typeof docks) => <ToolbarDock docks={offered} bars={bars} layout={layout} movable onLayoutChange={onChange} />;
+    const { rerender } = render(dock(docks));
+    press(handle('View'), [150, 15], [[150, 30], [15, 180]]);
+    rerender(dock(docks.filter((d) => d.id !== 'left')));
+    fireEvent.pointerMove(document, pt(15, 185));
+    expect(document.querySelector('[data-dock-drop]')).toBeNull();
+    release([15, 185]);
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
