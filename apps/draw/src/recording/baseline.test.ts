@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { asNodeId, createScene, pathFromD } from '@weasel-js/core';
+import { asNodeId, createScene, isPageStructure, pagesOf, pathFromD } from '@weasel-js/core';
 import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from '../drawDocument';
-import { baselineOf } from './useRecording';
+import { baselineOf } from './baseline';
 
 const newScene = () =>
   createScene<WeaselDrawData, WeaselDrawLayer, WeaselDrawPose>({ systemLayers: [{ id: 'default' }] });
@@ -26,7 +26,7 @@ describe('a recording baseline', () => {
     const setView = vi.fn();
     baselineOf({ scene: replayed, view: () => view, setView }).restore(fromFile);
 
-    expect(replayed.roots).toEqual([asNodeId('tri')]);
+    expect(replayed.get(asNodeId('stale'))).toBeUndefined();
     expect(replayed.get(asNodeId('tri'))!.data.path).toEqual(path);
     expect(setView).toHaveBeenCalledWith(view);
   });
@@ -40,8 +40,22 @@ describe('a recording baseline', () => {
     };
     baselineOf({ scene: replayed, view: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), setView: vi.fn() })
       .restore({ version: 2, scene, view: { x: 0, y: 0, scale: { x: 1, y: 1 } } } as never);
-    expect(replayed.roots).toEqual([asNodeId('g')]);
+    expect(replayed.get(asNodeId('g'))).toBeDefined();
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/"g".*layout.*"gone"/));
     warn.mockRestore();
+  });
+
+  it('brings back the pages an older baseline kept as a document value, each root on its page, as a reload does', () => {
+    const replayed = newScene();
+    const scene = {
+      version: 2, systemLayers: [{ id: 'default' }],
+      nodes: [{ id: 'm', kind: 'mark', layer: 'default', pose: { x: 900, y: 0, width: 10, height: 10 }, data: {} }],
+      doc: { 'core:pages': { pages: [{ id: 'p1', width: 816, height: 1056 }, { id: 'p2', width: 816, height: 1056 }] } },
+    };
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    baselineOf({ scene: replayed, view: () => view, setView: vi.fn() }).restore({ version: 2, scene, view } as never);
+    expect(pagesOf(replayed)?.pages.map((p) => p.id)).toEqual(['p1', 'p2']);
+    expect(replayed.get(asNodeId('m'))!.parent).toBe('p2');
+    expect(replayed.roots.filter((id) => !isPageStructure(replayed.get(id)!))).toEqual([]);
   });
 });

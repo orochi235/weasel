@@ -1,37 +1,14 @@
-import { encodeSnapshot, useLatest, type SurfaceContribution, type View } from '@weasel-js/core';
+import { useLatest, type SurfaceContribution, type View } from '@weasel-js/core';
 import { toast } from '@weasel-js/ui/components/Toast';
 import { useMemo, useReducer } from 'react';
 import { downloadBlob, pickFile } from '@weasel-js/editor';
-import { DRAW_LOAD_OPTIONS, reviveSnapshot } from '../persistence';
+import { baselineOf, type RecordingTarget } from './baseline';
 import { drawPrefs } from '../prefs';
 import { createRecordingSession, type RecordingHost } from '@weasel-js/replay';
 import { createRecordingContribution } from '@weasel-js/replay/canvas';
 
 /** The key that starts and stops a recording. */
 export const RECORD_KEY = 'F9';
-
-/** The parts of the editor a recording's baseline covers. */
-export interface RecordingTarget {
-  scene: { toJSON(): unknown; loadState(json: never, opts?: typeof DRAW_LOAD_OPTIONS): void };
-  view(): View;
-  setView(view: View): void;
-}
-
-/** The baseline half of a {@link RecordingHost}: the scene and the camera. */
-export function baselineOf(target: RecordingTarget): Pick<RecordingHost<View>, 'snapshot' | 'restore'> {
-  return {
-    snapshot: () => ({
-      version: 2,
-      // Encoded, so typed-array path data survives the recording's own JSON.
-      scene: encodeSnapshot(target.scene.toJSON()),
-      view: target.view(),
-    }),
-    restore: (snapshot) => {
-      target.scene.loadState(reviveSnapshot(snapshot.scene) as never, DRAW_LOAD_OPTIONS);
-      target.setView(snapshot.view);
-    },
-  };
-}
 
 /**
  * Draw's input recorder as a canvas contribution. Record saves a file when it

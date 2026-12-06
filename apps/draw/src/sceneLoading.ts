@@ -11,11 +11,11 @@ import {
   type SavedScene,
   type SerializedDoc,
 } from '@weasel-js/core';
-import { docFromSnapshot, paperSize, readStored } from '@weasel-js/editor';
+import { adoptSnapshotPages, docFromSnapshot, paperSize, readStored } from '@weasel-js/editor';
 import { BACKGROUND_KEY } from './docBackground';
 import { isDefaultBackground, loadDoc } from './docPersistence';
 import { DRAW_LAYERS, DRAW_REGISTRY, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose } from './drawDocument';
-import { nodeSpecsFromSnapshot } from './persistence';
+import { DRAW_LOAD_OPTIONS, nodeSpecsFromSnapshot } from './persistence';
 import { sessionRecords } from './sessionRecords';
 
 export const LS_KEY = 'weaseldraw:scene-v1';
@@ -58,12 +58,21 @@ function savedScene(value: unknown): DrawSnapshot {
   return json;
 }
 
+/** `json` naming its layers: draw's own for one saved before its snapshots listed them. */
+function withLayers(json: DrawSnapshot): DrawSnapshot {
+  return { ...json, systemLayers: (json.systemLayers as DrawSnapshot['systemLayers'] | undefined) ?? DRAW_LAYERS };
+}
+
 /** `json`'s nodes, its pages among them as page nodes; a drawing saved before draw had pages gets
- *  {@link fallbackPages}. The pages are built in a scene of the drawing's layers, draw's own for one saved
- *  before its snapshots listed them. */
+ *  {@link fallbackPages}. The pages are built in a scene of the drawing's layers. */
 function specsOf(json: DrawSnapshot): DrawSpec[] {
-  const systemLayers = (json.systemLayers as DrawSnapshot['systemLayers'] | undefined) ?? DRAW_LAYERS;
-  return nodeSpecsFromSnapshot({ ...json, systemLayers }, DRAW_REGISTRY, fallbackPages(), DRAW_LAYERS);
+  return nodeSpecsFromSnapshot(withLayers(json), DRAW_REGISTRY, fallbackPages(), DRAW_LAYERS);
+}
+
+/** A decoded drawing with its pages as page nodes, as a reload opens it: one saved with them as the
+ *  `core:pages` value or without any, as a recording's baseline may be, is rebuilt with them. */
+export function pagedDrawing(json: DrawSnapshot): DrawSnapshot {
+  return adoptSnapshotPages(withLayers(json), DRAW_REGISTRY, { ...DRAW_LOAD_OPTIONS, pages: fallbackPages() });
 }
 
 function starterScene(): DrawSpec[] {
