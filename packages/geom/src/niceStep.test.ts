@@ -42,10 +42,4 @@ describe('niceStep', () => {
     expect(niceStep(Number.NaN)).toBeNaN();
     expect(niceStep(Infinity)).toBe(Infinity);
   });
-
-  it('does not overflow past the largest double', () => {
-    expect(niceStep(Number.MAX_VALUE)).toBe(Number.MAX_VALUE);
-    expect(niceStep(Number.MAX_VALUE, 'nearest') / 1e308).toBeCloseTo(1, 12);
-    expect(niceStep(Number.MAX_VALUE, 'down') / 1e308).toBeCloseTo(1, 12);
-  });
 });

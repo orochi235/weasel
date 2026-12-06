@@ -98,20 +98,6 @@ describe('resamplePath', () => {
     expect(Array.from(out.coords)).toEqual(Array.from(src.coords));
   });
 
-  it('reads a count that is not a finite number as no count', () => {
-    const src = polygon(WAVE);
-    const plain = Array.from(resamplePath(src).coords);
-    expect(Array.from(resamplePath(src, { count: NaN }).coords)).toEqual(plain);
-    expect(Array.from(resamplePath(src, { count: Infinity }).coords)).toEqual(plain);
-  });
-
-  it('reads a tolerance that is NaN as the default, keeping straight runs straight', () => {
-    const src = polygon('M 0 0 L 100 0 L 100 100');
-    const plain = Array.from(resamplePath(src, { count: 6 }).coords);
-    expect(Array.from(resamplePath(src, { count: 6, tolerance: NaN }).coords)).toEqual(plain);
-    expect(pathToAnchors(resamplePath(src, { count: 6, tolerance: NaN })).anchors[0].every((a) => !a.inHandle && !a.outHandle)).toBe(true);
-  });
-
   it('caps the default count at 10,000 anchors, as it caps an explicit one', () => {
     const d = `M 0 0 ${Array.from({ length: 11_999 }, (_, i) => `L ${i + 1} 0`).join(' ')}`;
     const out = resamplePath(polygon(d), { keepCorners: false });

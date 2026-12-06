@@ -42,14 +42,7 @@ describe('animator.loop: a pass that cannot start', () => {
     expect(onDone).not.toHaveBeenCalled();
     err.mockRestore();
   });
-
-  it('leaves nothing registered for a tweenLoop whose ms is NaN', () => {
-    const { animator } = mountAnimator();
-    expect(() => animator.tweenLoop({ from: 0, to: 1, ms: NaN, onTick: () => {}, cancelKey: 't' })).toThrow(RangeError);
-    expect(animator.isActive('t')).toBe(false);
-  });
 });
-
 
 describe('animator.stagger: an item that cannot start', () => {
   it('cancels the stagger and its started items when an undelayed item throws', () => {

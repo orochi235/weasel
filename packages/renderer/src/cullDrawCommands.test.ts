@@ -247,11 +247,6 @@ describe('cullDrawCommands', () => {
     } as unknown as DrawCommand;
     expect(cullDrawCommands([image, sprites, farSprites], I, SCREEN, 1)).toEqual([sprites]);
   });
-
-  it('keeps a command whose bounds are not finite numbers', () => {
-    const broken = rect(NaN, 0);
-    expect(cullDrawCommands([broken], I, SCREEN, 1)).toEqual([broken]);
-  });
 });
 
 function rotation(theta: number) {

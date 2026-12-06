@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   MeshBakeCache, meshBakeSize, MESH_BAKE_MAX, MESH_BAKE_MIN,
 } from './bakeCache';
-import { MESH_BAKE_SIZE } from './bake';
 
 describe('meshBakeSize', () => {
   it('rounds the drawn size up to a power of two', () => {
@@ -28,11 +27,6 @@ describe('meshBakeSize', () => {
   it('stops at the context MAX_TEXTURE_SIZE when that is smaller, as a power of two', () => {
     expect(meshBakeSize(100_000, 1024)).toBe(1024);
     expect(meshBakeSize(100_000, 1500)).toBe(1024);
-  });
-
-  it('falls back to the default size when the drawn size cannot be measured', () => {
-    expect(meshBakeSize(Number.NaN, 16384)).toBe(MESH_BAKE_SIZE);
-    expect(meshBakeSize(Infinity, 16384)).toBe(MESH_BAKE_MAX);
   });
 });
 

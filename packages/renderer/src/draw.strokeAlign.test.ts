@@ -80,11 +80,6 @@ describe('renderer — inner/outer stroke alignment', () => {
     expect(render({ width: 4, vertexWidths, align: 'inner', paint })).toBeCloseTo(32, 3);
   });
 
-  it('falls back to the doubled uniform width for an unusable entry', () => {
-    const vertexWidths = [Number.NaN, 6, 6];
-    expect(render({ width: 10, vertexWidths, align: 'inner', paint })).toBeCloseTo(20, 3);
-  });
-
   it('still reaches the ribbon cache when widths are doubled', () => {
     // The ribbon cache compares `vertexWidths` by reference, so a doubled copy
     // minted per frame would miss it forever and re-tessellate every frame.

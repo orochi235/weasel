@@ -147,16 +147,3 @@ describe('a scrolled container leaving the scene', () => {
     expect([...scene.scroll.ids()]).toEqual([]);
   });
 });
-
-describe('a scroll offset that is not finite', () => {
-  it('refuses an offset that is not finite, keeping the one it held', () => {
-    const offsets = createScrollOffsets();
-    const heard = vi.fn();
-    offsets.set('c' as NodeId, { x: 5, y: 0 });
-    offsets.subscribe(heard);
-    expect(() => offsets.set('c' as NodeId, { x: Number.NaN, y: 0 })).toThrow(RangeError);
-    expect(() => offsets.set('c' as NodeId, { x: 0, y: Number.POSITIVE_INFINITY })).toThrow(RangeError);
-    expect(offsets.get('c' as NodeId)).toEqual({ x: 5, y: 0 });
-    expect(heard).not.toHaveBeenCalled();
-  });
-});

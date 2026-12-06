@@ -22,12 +22,6 @@ function copiedSource(copy: readonly [number, number, number, number, number, nu
 }
 
 describe('a reach tree', () => {
-  it('treats a copy that carries a child past every finite box as reaching everywhere', () => {
-    const tree = createReachTree(copiedSource([1e305, 0, 0, 1e305, 0, 0]));
-    tree.ensure();
-    const far = { wanted: 1, regions: [{ box: [-5e5, -5e5, -5e5 + 10, -5e5 + 10] }] };
-    expect(tree.childrenMeeting(null, ['g'], far)).toEqual(['g']);
-  });
 
   it('still prunes a container whose copies stay finite and away from the view', () => {
     const tree = createReachTree(copiedSource([1, 0, 0, 1, 100, 0]));

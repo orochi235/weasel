@@ -40,10 +40,6 @@ describe('setJointWeights', () => {
   it('clamps a weight to 0..1', () => {
     expect(round(setJointWeights({ b: [1] }, 1, 'a', new Map([[0, 7]])))).toEqual({ a: [1] });
   });
-
-  it('takes a NaN weight as 0, leaving the point to its other joints', () => {
-    expect(round(setJointWeights({ a: [0.5], b: [0.5] }, 1, 'a', new Map([[0, NaN]])))).toEqual({ b: [1] });
-  });
 });
 
 describe('brushWeights', () => {

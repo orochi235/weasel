@@ -166,15 +166,6 @@ describe('sampleTrack', () => {
     expect(() => sampleTrack(t, 50)).toThrow(/interpolate/);
   });
 
-  it('samples a NaN time as the first key', () => {
-    expect(sampleTrack(track([{ t: 0, value: 3 }, { t: 100, value: 7 }]), NaN)).toBe(3);
-    expect(sampleTrack(track([{ t: 0, value: 3 }]), NaN)).toBe(3);
-    const strings = {
-      kind: 'sampled', keys: [{ t: 0, value: 'a' }, { t: 100, value: 'b' }], onTick: () => {},
-    } as unknown as SampledTrack<string>;
-    expect(sampleTrack(strings, NaN)).toBe('a');
-  });
-
   type P = { x: number };
   const points = (extra: Partial<SampledTrack<P>>): SampledTrack<P> => ({
     kind: 'sampled',

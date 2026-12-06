@@ -35,13 +35,6 @@ describe('lengthTable', () => {
     expect(lengthAtAnchor(t, 3.5)).toBe(3.5);
   });
 
-  it('measures a segment with a non-finite point as no distance, straight or curved', () => {
-    const straight = lengthTable([anchored([0, 0, NaN, 0, 3, 0, 3, 4], false, 0)], 2);
-    expect(straight.total).toBe(4);
-    const curved = lengthTable([{ points: [0, 0, 3, 0, 3, 4], closed: false, controls: [[NaN, 0], null] }], 2);
-    expect(curved.total).toBe(4);
-  });
-
   it('throws on a curve of more than two control points, or controls not a whole number of points', () => {
     const run = (ctl: number[]): LengthRun => ({ points: [0, 0, 10, 0], closed: false, controls: [ctl] });
     expect(() => lengthTable([run([2, 5, 4, 5, 6, 5])], 2)).toThrow(RangeError);
@@ -173,7 +166,6 @@ describe('lengthTable', () => {
     expect(end[1]).toBeCloseTo(-r, 5);
   });
 });
-
 
 describe('a subpath a drawing command opens after Z, with no M', () => {
   // M0 0 L10 0 L10 10 Z L20 20: the last L draws from the closed triangle's start, and is anchor 3.

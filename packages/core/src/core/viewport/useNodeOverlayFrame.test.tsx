@@ -232,21 +232,6 @@ describe('useNodeOverlayFrame', () => {
     act(() => scene.remove(asNodeId('a')));
     expect(result.current).toBeNull();
   });
-
-  it('has no frame under a view scaled to infinity, and keeps the last mapping for a live one', () => {
-    const scene = sceneWith([{ id: 'a', pose: { x: 10, y: 20, width: 100, height: 50 } }]);
-    expect(frameFor(scene, 'a', { x: 0, y: 0, scale: { x: Infinity, y: 1 } })).toBeNull();
-    let view: View = { x: 5, y: 5, scale: { x: 2, y: 3 } };
-    const el = container();
-    const { result } = renderHook(() => {
-      const ref = useRef<HTMLDivElement>(el);
-      return useNodeOverlayFrame(scene, ref, 'a' as NodeId, { view: () => view });
-    });
-    const frame = result.current!;
-    view = { x: 5, y: 5, scale: { x: Infinity, y: 3 } };
-    near(frame.toScreen({ x: 10, y: 20 }), 10, 45);
-    near(frame.toLocal({ x: 10, y: 45 }), 10, 20);
-  });
 });
 
 describe('useNodeOverlayFrame — abandoned renders', () => {

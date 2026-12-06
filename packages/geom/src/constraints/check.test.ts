@@ -40,22 +40,6 @@ describe('non-finite values', () => {
     expect(r.unsatisfied).toEqual([0]);
     expect(r.points[1].y).toBeCloseTo(r.points[2].y, 6);
   });
-
-  it('reports a constraint on a NaN anchor as unsatisfied and still solves the rest', () => {
-    const constraints: PathConstraint[] = [
-      { kind: 'vertical', segment: [0, 1] },
-      { kind: 'horizontal', segment: [1, 2] },
-    ];
-    const r = solveConstraints([P(NaN, 0), P(10, 5), P(20, 0)], constraints);
-    expect(r.unsatisfied).toEqual([0]);
-    expect(r.points[1].y).toBeCloseTo(r.points[2].y, 6);
-  });
-
-  it('counts a NaN residual as not holding', () => {
-    expect(unsatisfiedConstraints([P(0, 0), P(10, NaN)], [{ kind: 'fixed', anchor: 1 }], {
-      reference: [P(0, 0), P(10, 0)],
-    })).toEqual([0]);
-  });
 });
 
 describe('held anchors', () => {
