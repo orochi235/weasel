@@ -466,6 +466,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] `assignRef` drops what a callback ref returns** (2026-12-06, found fixing scour 254
+  `ui.components.part7` D15). `packages/react/src/assignRef.ts` calls a React 19 callback ref and throws its cleanup
+  away, so the ref's cleanup never runs; ActionButton, MenuButton, ItemList, and several of core's canvas components
+  forward refs through it. Closes when the returned cleanup runs on detach, checked beside `assignRef`'s tests.
+
 - **(P3) [agent] Timeline draws and edits nested tracks as if every nested `rate` were 1** (2026-12-05). Scour
   ui.components.Timeline_2 D9, ruled filed. `buildLanes` (`packages/ui/src/components/Timeline/lanes.ts`) gives each row
   only an accumulated `offset`, so a nested `TimelineTrack` with `rate: 2` or a negative rate plays its keys elsewhere
