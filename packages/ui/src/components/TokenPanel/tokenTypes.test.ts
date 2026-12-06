@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inferTokenType, refitScale, tokenCategory, type TokenScale } from './tokenTypes';
+import { inferTokenType, refitScale, shownAlike, tokenCategory, type TokenScale } from './tokenTypes';
 
 describe('tokenCategory', () => {
   it('files each DTCG type under its section', () => {
@@ -79,5 +79,14 @@ describe('refitScale', () => {
     const fours = { ...scale, tokens: ['--a', '--b', '--c', '--d'], base: 0, rule: { kind: 'step' as const, step: 4 } };
     expect(refitScale(fours, 'factors', [0, 4, 8, 12])).toEqual({ ...fours, base: 4, rule: { kind: 'factors', factors: [0, 1, 2, 3] } });
     expect(refitScale({ ...fours, base: -2 }, 'factors', [-1, 0, 0, 0])).toEqual({ ...fours, base: -2, rule: { kind: 'factors', factors: [1, 1, 1, 1] } });
+  });
+});
+
+describe('shownAlike and refitScale', () => {
+  it('round as a number field shows a value, not as its binary value rounds', () => {
+    expect(shownAlike(0.00015, 0.0001)).toBe(false);
+    expect(shownAlike(0.00015, 0.0002)).toBe(true);
+    const scale: TokenScale = { tokens: ['--a'], base: 1, rule: { kind: 'step', step: 1 } };
+    expect(refitScale(scale, 'factors', [0.00015]).rule).toEqual({ kind: 'factors', factors: [0.0002] });
   });
 });

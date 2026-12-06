@@ -20,11 +20,14 @@ export type OnTokenChange = (name: string, value: string | null) => void;
 /** How the panel's number fields show an amount. */
 export const NUMBER_FORMAT = { maximumFractionDigits: 4, useGrouping: false } as const;
 
+// Rounds as a number field does, from the shortest decimal that reads back as the number: `toFixed` rounds the
+// binary value, so it writes 0.00015 as 0.0001 where a field shows 0.0002.
+const SHOWN = new Intl.NumberFormat('en-US', NUMBER_FORMAT);
+
 /** Whether a number field shows `a` and `b` as the same text. A field commits
  *  what it shows on blur, so an untouched one reports its value rounded. */
 export function shownAlike(a: number, b: number): boolean {
-  const places = NUMBER_FORMAT.maximumFractionDigits;
-  return a.toFixed(places) === b.toFixed(places);
+  return SHOWN.format(a) === SHOWN.format(b);
 }
 
 /** How a scale's steps follow from its base: one multiplier per step, a constant ratio, or a constant step. */
@@ -43,7 +46,7 @@ export interface TokenScale {
 
 /** A fitted multiplier, ratio or step, kept to the places a number field shows, so a refit regenerates the steps it
  *  was fitted to. */
-export const roundFit = (n: number) => Number(n.toFixed(NUMBER_FORMAT.maximumFractionDigits));
+export const roundFit = (n: number) => (Number.isFinite(n) ? Number(SHOWN.format(n)) : n);
 
 /**
  * The same scale under another rule, fitted to the amounts its steps have now.
