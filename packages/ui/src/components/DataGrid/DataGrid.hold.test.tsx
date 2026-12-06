@@ -62,6 +62,9 @@ describe('DataGrid held', () => {
     const sort = screen.getByRole('button', { name: /^Name/ });
     expect(sort).not.toBeDisabled();
     expect(sort.getAttribute('aria-disabled')).toBe('true');
+    for (const button of [sort, screen.getAllByRole('button', { name: 'Show details' })[0]!, screen.getByRole('button', { name: 'Drag to reorder Alpha' })]) {
+      expect(button).toHaveAccessibleDescription('Loading');
+    }
   });
 
   it('read-only still activates, expands, and sorts, and moves nothing', () => {

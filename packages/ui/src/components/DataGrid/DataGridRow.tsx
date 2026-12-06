@@ -98,6 +98,7 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
             onNudge={(delta) => drag.nudge(row.id, i, delta)}
             disabled={hold.refuses || props.dragRefused !== undefined}
             disabledReason={hold.refuses ? hold.access.reason : props.dragRefused}
+            aria-describedby={hold.focus['aria-describedby']}
           />
         )}
         {detail && (
@@ -106,6 +107,7 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
               <Disclosure
                 open={isExpanded}
                 disabled={hold.disabled}
+                aria-describedby={hold.focus['aria-describedby']}
                 onOpenChange={() => { if (!hold.disabled) detail.onToggle(); }}
                 label={isExpanded ? 'Hide details' : 'Show details'}
                 aria-controls={hasDetail ? detail.id : undefined}
@@ -129,7 +131,7 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
 }
 
 /** A row's leading cell, holding its drag handle. */
-function HandleCell(props: Pick<ReorderHandleProps, 'label' | 'onPointerDown' | 'onNudge' | 'disabled' | 'disabledReason'>) {
+function HandleCell(props: Pick<ReorderHandleProps, 'label' | 'onPointerDown' | 'onNudge' | 'disabled' | 'disabledReason' | 'aria-describedby'>) {
   return (
     <td className={s.handleCell}>
       <ReorderHandle className={s.handle} {...props} />

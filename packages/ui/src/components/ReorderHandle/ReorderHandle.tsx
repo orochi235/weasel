@@ -4,7 +4,7 @@ import { nudgeOf } from '@weasel-js/ui-input';
 import { DragGrip } from '../DragGrip';
 import s from './ReorderHandle.module.css';
 import { useDisabled, type DisableableProps } from '../Disabled';
-import { useHoldReason } from '../Disabled/HoldReason';
+import { describedBy, useHoldReason } from '../Disabled/HoldReason';
 
 /** Props for {@link ReorderHandle}. */
 export interface ReorderHandleProps extends DisableableProps {
@@ -23,6 +23,8 @@ export interface ReorderHandleProps extends DisableableProps {
   size?: number;
   /** The owner's sizing and placement. */
   className?: string;
+  /** What else describes the handle, such as the reason a container that holds it gives. */
+  'aria-describedby'?: string | undefined;
 }
 
 /** The button a reorderable item is dragged by, which Alt+Up/Down also move it from. */
@@ -74,7 +76,7 @@ export const ReorderHandle = forwardRef(function ReorderHandle(
       aria-pressed={pressed}
       disabled={disabled && reason === undefined}
       aria-disabled={(disabled && reason !== undefined) || undefined}
-      aria-describedby={why.describedBy}
+      aria-describedby={describedBy(props['aria-describedby'], why.describedBy)}
       onPointerDown={disabled ? undefined : onPointerDown}
       onKeyDown={onKeyDown}
       onClick={disabled ? undefined : onClick}
