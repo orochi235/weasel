@@ -30,3 +30,30 @@ describe('SelectionPanel marks on an object leaf\'s paired fields', () => {
     expect(selected()).toEqual(['data.o.a']);
   });
 });
+
+describe("SelectionPanel marks on a union's fields", () => {
+  const gradient = {
+    kind: 'union', name: 'Gradient', description: '', default: { type: 'linear', angle: 0 }, tag: 'type', block: true,
+    variants: {
+      linear: { kind: 'object', name: 'Linear', description: '', default: { angle: 0 }, children: { angle: num('Angle') } },
+      radial: { kind: 'object', name: 'Radial', description: '', default: { radius: 0 }, children: { radius: num('Radius') } },
+    },
+  } as unknown as PrefLeaf;
+  const properties: NodePropertiesEntry[] = [{ name: 'thing', schema: { name: 'K', members: { 'data.gradient': gradient } } }];
+
+  const selectedFor = (held: readonly unknown[]): Array<string | null> => {
+    const scene = createScene<unknown, 'default', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
+    held.forEach((g, i) => scene.add({ id: asNodeId(`n${i}`), kind: 'mark', layer: 'default', pose: {}, data: { gradient: g } }));
+    const { container } = render(
+      <SelectionPanel scene={scene} selection={{ current: held.map((_, i) => asNodeId(`n${i}`)) }} properties={properties} routing={routing}
+        marked={['data.gradient.angle']} />,
+    );
+    return [...container.querySelectorAll('[data-pref-path][data-selected]')].map((el) => el.getAttribute('data-pref-path'));
+  };
+
+  it("marks a field of the variant a uniform selection draws, and the union where the targets' variants differ", () => {
+    expect(selectedFor([{ type: 'linear', angle: 10 }, { type: 'linear', angle: 20 }])).toEqual(['data.gradient.angle']);
+    cleanup();
+    expect(selectedFor([{ type: 'linear', angle: 10 }, { type: 'radial', radius: 2 }])).toEqual(['data.gradient']);
+  });
+});

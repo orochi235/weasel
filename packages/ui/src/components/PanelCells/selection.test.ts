@@ -68,3 +68,18 @@ describe("panelMarkedPaths over an alias of an object leaf", () => {
     expect(sectionHolds(tab!, marked(schema, ['look.size'], over)[0])).toBe(true);
   });
 });
+
+describe('panelMarkedPaths over a union leaf', () => {
+  const gradient = {
+    kind: 'union', name: 'Gradient', description: '', default: { type: 'linear', angle: 0 }, tag: 'type',
+    variants: { linear: object('Linear', { angle: num('Angle') }), radial: object('Radial', { radius: num('Radius') }) },
+  } as unknown as PrefLeaf;
+  const schema: PrefSection = { name: 'K', members: { 'data.gradient': gradient } };
+  const sections = effectiveSections(['k'], [{ name: 'k', schema }]);
+
+  it('marks a field of the variant the union draws, and the union where it draws none', () => {
+    expect(panelMarkedPaths(sections, ['data.gradient.angle'], undefined, () => 'linear')).toEqual(['data.gradient.angle']);
+    expect(panelMarkedPaths(sections, ['data.gradient.angle'], undefined, () => null)).toEqual(['data.gradient']);
+    expect(panelMarkedPaths(sections, ['data.gradient.angle'])).toEqual(['data.gradient']);
+  });
+});

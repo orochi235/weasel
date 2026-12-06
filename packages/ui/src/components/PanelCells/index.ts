@@ -26,6 +26,6 @@ export { conditionedSections, selectionJudge } from './conditions';
 export { panelSource, type LeafNext, type LeafWrites, type PanelSourceInput } from './panelSource';
 export { panelSections } from './panelSections';
 export type { PanelCellScope } from './panelCells';
-export { PanelMarksContext, panelMarkedPaths, type PanelMarks } from './selection';
+export { PanelMarksContext, panelMarkedPaths, type PanelMarks, type PanelVariantAt } from './selection';
 export { boundAt, leafAcross } from './nodeBounds';
 export { nestedPaintValue } from '../Prefs/leafField';
