@@ -13,7 +13,7 @@ import {
 } from './smilValues';
 import { underlyingValueOf } from './underlyingValue';
 import { attributeReader } from './attributeValue';
-import { noteTransformStack } from './smilShapes';
+import type { TransformStack } from './smilShapes';
 import { lerpPathData } from './smilPathData';
 import { tagOf } from './svgTag';
 import { addsOf, hrefOf, nameOf, SMIL_TAGS, smilTargetOf } from './smilElement';
@@ -151,11 +151,14 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, key
 /**
  * The document's SMIL as a clip, or undefined where it has none. An animated element without an
  * `id` is given one, `smil-1` and on, so its node and its tracks name each other; read this before
- * the nodes are. Each element a track moves is entered in `targets` with what it moves: an attribute, or `transform`.
+ * the nodes are. Each element a track moves is entered in `targets` with what it moves: an attribute, or `transform`,
+ * and in `stacks` with the `<animateTransform>`s of it the clip takes, in document order.
  * Where every animation repeats forever from 0 on one period, the clip loops on it; otherwise each
  * that repeats forever is a nested timeline looping its own pass, and the clip plays for good.
  */
-export function readSmil(root: Element, warn: Warn, targets?: Map<Element, Set<string>>): Clip | undefined {
+export function readSmil(
+  root: Element, warn: Warn, targets?: Map<Element, Set<string>>, stacks = new Map<Element, TransformStack>(),
+): Clip | undefined {
   const doc = root.ownerDocument;
   const elements = Array.from(root.getElementsByTagName('*')).filter((el) => SMIL_TAGS.includes(tagOf(el)));
   if (elements.length === 0) return undefined;
@@ -163,8 +166,6 @@ export function readSmil(root: Element, warn: Warn, targets?: Map<Element, Set<s
   let minted = 0;
   const made: { tracks: ClipTrack[]; at: Interval }[] = [];
   const animated = new Set<string>();
-  // Each element's `<animateTransform>`s the clip takes, in document order: what its binder stacks.
-  const stacks = new Map<Element, { type: string; sum: boolean }[]>();
   for (const el of elements) {
     if (tagOf(el) === 'animatemotion') {
       warn(`${nameOf(el)} moves along a path, which the import does not carry yet`);
@@ -192,7 +193,6 @@ export function readSmil(root: Element, warn: Warn, targets?: Map<Element, Set<s
     if (transform) stacks.set(target, [...stack, { type, sum: addsOf(el).sum }]);
     if (targets) targets.set(target, (targets.get(target) ?? new Set<string>()).add(tagOf(el) === 'animatetransform' ? 'transform' : el.getAttribute('attributeName') ?? ''));
   }
-  for (const [target, stack] of stacks) noteTransformStack(target, stack);
   if (made.length === 0) return undefined;
   const [first] = made;
   const endless = ({ at }: (typeof made)[number]): boolean => !Number.isFinite(at.end) && Number.isFinite(at.pass);

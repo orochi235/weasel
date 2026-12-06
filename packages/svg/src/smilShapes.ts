@@ -15,13 +15,19 @@ interface Watch {
   readonly elements: ReadonlyMap<Element, ReadonlySet<string>>;
   readonly shapes: Record<string, AnimatedShape>;
   readonly transforms: Record<string, AnimatedTransform>;
+  /** Each element's `<animateTransform>`s the clip took, in document order, each with whether it adds. */
+  readonly stacks: ReadonlyMap<Element, TransformStack>;
 }
+
+/** An element's `<animateTransform>`s a clip took, in document order, each with whether it adds. */
+export type TransformStack = readonly { type: string; sum: boolean }[];
 
 const watches = new WeakMap<Document, Watch>();
 
-/** Records the elements of `elements` as `noteShape` and `noteTransform` reach them in `doc`. */
-export function watchShapes(doc: Document, elements: ReadonlyMap<Element, ReadonlySet<string>>): void {
-  if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {} });
+/** Records the elements of `elements` as `noteShape` and `noteTransform` reach them in `doc`, an element's transform
+ *  with its stack in `stacks`. */
+export function watchShapes(doc: Document, elements: ReadonlyMap<Element, ReadonlySet<string>>, stacks: ReadonlyMap<Element, TransformStack> = new Map()): void {
+  if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {}, stacks });
 }
 
 /** Whether SMIL animates `el`'s `attribute` (`transform` for an `<animateTransform>`). */
@@ -52,18 +58,9 @@ export function noteTransform(el: Element, above: Matrix, own: Matrix, shape?: P
   setOwn(watch.transforms, el.id, record);
 }
 
-type Stack = readonly { type: string; sum: boolean }[];
-
-const stacks = new WeakMap<Element, Stack>();
-
-/** Records `stack`, the `<animateTransform>`s of `el` the clip took, in document order, each with whether it adds. */
-export function noteTransformStack(el: Element, stack: Stack): void {
-  stacks.set(el, stack);
-}
-
-/** `el`'s `<animateTransform>`s the clip took, as {@link noteTransformStack} recorded them. */
+/** `el`'s `<animateTransform>`s the clip took, as `watchShapes` was given them. */
 function stackOf(el: Element): { type: string; sum: boolean }[] {
-  return [...(stacks.get(el) ?? [])];
+  return [...(watches.get(el.ownerDocument)?.stacks.get(el) ?? [])];
 }
 
 /** What was recorded in `doc`, which stops watching it. */

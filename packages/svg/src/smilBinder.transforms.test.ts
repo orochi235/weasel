@@ -132,10 +132,12 @@ describe('svgClipBinder on a transform whose leaves are deleted', () => {
     const [a, b] = ['a', 'b'].map((s) => drafts.find((d) => d.source === s)!.id as NodeId);
     const x = scene.get(b)!.pose.x;
     timeline.seek(100);
-    hosted.tick(clock += 16);
+    clock += 16;
+    hosted.tick(clock);
     scene.remove(a);
     timeline.seek(500);
-    expect(() => hosted.tick(clock += 16)).not.toThrow();
-    expect((scene.overrides.read(b)?.pose as RectPose).x).toBeCloseTo(x + 5);
+    clock += 16;
+    expect(() => hosted.tick(clock)).not.toThrow();
+    expect((scene.overrides.read(b)!.pose as RectPose).x).toBeCloseTo(x + 5);
   });
 });
