@@ -33,7 +33,7 @@ interface Box {
   owner: number;
   /** Split across: the row shares its line with another, or is a cell of a bar that runs across. */
   across: boolean;
-  /** Index of the cover whose title can sit over the box, or -1. */
+  /** Index of the cover whose title can sit over the box, the innermost section holding it, or -1. */
   cover: number;
   /** Indices of the fragments the box lies in, the outermost first. */
   fragments: number[];
@@ -61,6 +61,15 @@ function ownerOf(row: Element): Element | null {
   let at = row.parentElement?.closest(GROUP) ?? null;
   while (at && getComputedStyle(at).display === 'contents') at = at.parentElement?.closest(GROUP) ?? null;
   return at;
+}
+
+/** The index of the innermost of `sections` holding `el`, whose title is the one stuck over it, or -1. */
+function innermostCover(sections: ReadonlyArray<{ el: Element }>, el: Element): number {
+  for (let i = sections.length - 1; i >= 0; i--) {
+    const s = sections[i]!;
+    if (s.el !== el && s.el.contains(el)) return i;
+  }
+  return -1;
 }
 
 function measure(form: Element): Frame {
@@ -105,7 +114,7 @@ function measure(form: Element): Frame {
       scroller: scrollerOf(el),
       owner: owner ? index.get(owner) ?? -1 : -1,
       across: bar ? bar.getAttribute('data-orientation') !== 'vertical' : twoAcross && !el.hasAttribute('data-wide') && sharesLine(el),
-      cover: sections.findIndex((s) => s.el !== el && s.el.contains(el)),
+      cover: innermostCover(sections, el),
       fragments: [],
     };
   });

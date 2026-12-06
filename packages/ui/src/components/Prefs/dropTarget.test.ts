@@ -43,4 +43,24 @@ describe('prefDropTargetAt', () => {
     </div>`);
     expect(prefDropTargetAt(under!, 150, 150)).toBeNull();
   });
+
+  it('hides a row under the title stuck over it, that of the innermost section holding it', () => {
+    const form = draw(`<div data-pref-form data-dropping data-r="0,0,300,200">
+      <div id="under" data-pref-scroll data-r="0,0,300,200">
+        <div data-pref-path="o" data-r="0,0,300,1000">
+          <div data-pref-sticky data-r="0,0,300,10"></div>
+          <div data-pref-path="o.i" data-r="0,100,300,600">
+            <div data-pref-sticky data-r="0,100,300,130"></div>
+            <div data-pref-path="o.i.a" data-pref-leaf data-r="0,130,300,220"></div>
+            <div data-pref-path="o.i.b" data-pref-leaf data-r="0,220,300,300"></div>
+          </div>
+        </div>
+      </div>
+    </div>`);
+    const scroller = form.firstElementChild!;
+    expect(prefDropTargetAt(form, 150, 150)).toEqual({ path: 'o.i.a', where: 'before' });
+    // The inner title now sticks over the rows at 200 to 230 in the scroller's content.
+    scroller.scrollTop = 200;
+    expect(prefDropTargetAt(form, 150, 25)).toEqual({ path: 'o.i', where: 'into' });
+  });
 });
