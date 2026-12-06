@@ -179,7 +179,8 @@ function record({ sources }: Reading, files: readonly string[]): void {
 function controlFor(reading: Reading, type: ts.Type, written: () => string[] | null): ArgType | null {
   const { TypeFlags } = reading.tsm;
   const parts = type.isUnion() ? type.types : [type];
-  if (parts.every((part) => part.flags & TypeFlags.BooleanLike)) return { control: { type: 'boolean' } };
+  const booleans = booleanParts(reading, parts);
+  if (booleans !== 'none') return booleans === 'both' ? { control: { type: 'boolean' } } : null;
   if (textLike(reading, parts)) return { control: { type: 'text' } };
   if (type.flags & TypeFlags.Number) return { control: { type: 'number' } };
   // No control type: the options alone make it a select, and a story's own argType may still say radio.
@@ -194,6 +195,17 @@ function controlFor(reading: Reading, type: ts.Type, written: () => string[] | n
 }
 
 const SCALARS = { boolean: true, string: true, number: true };
+
+/**
+ * Whether `parts` are all boolean, and if so whether they admit both values: a lone `true` or `false` leaves a toggle
+ * nothing to choose, and its other value is one the type refuses.
+ */
+function booleanParts({ tsm, checker }: Reading, parts: readonly ts.Type[]): 'none' | 'one' | 'both' {
+  if (!parts.every((part) => part.flags & tsm.TypeFlags.BooleanLike)) return 'none';
+  if (parts.some((part) => part.flags & tsm.TypeFlags.Boolean)) return 'both';
+  const values = new Set(parts.map((part) => checker.typeToString(part)));
+  return values.has('true') && values.has('false') ? 'both' : 'one';
+}
 
 /** A string with nothing beside it that text could not stand for: a `ReactNode`, which also takes elements, has no
  *  text control, since a story's text would never be what the prop draws. */
@@ -220,7 +232,8 @@ function shapeOf(reading: Reading, type: ts.Type, depth: number): ArgShape | nul
   const whole = checker.getNonNullableType(type);
   const parts = whole.isUnion() ? whole.types : [whole];
   if (parts.length === 0) return null;
-  if (parts.every((part) => part.flags & TypeFlags.BooleanLike)) return { name: 'boolean' };
+  const booleans = booleanParts(reading, parts);
+  if (booleans !== 'none') return booleans === 'both' ? { name: 'boolean' } : null;
   if (textLike(reading, parts)) return { name: 'string' };
   if (whole.flags & TypeFlags.Number) return { name: 'number' };
   const literals = literalsOf(reading, parts);

@@ -85,6 +85,9 @@ export default { component: Wrapped };
 type Left = 'soft' | Shared;
 type Right = Shared | 'loud';
 export interface OddProps {
+  on?: true;
+  flag?: { enabled: true; color: string };
+  loose?: { enabled?: false; color: string };
   mood?: Left | Right;
 }
 export const Odd = (_props: OddProps) => null;
@@ -185,6 +188,13 @@ export const Odd = (_props: OddProps) => null;
 
   it("gives a control to each member's props for a union of prop types", () => {
     expect(Object.keys(reader.read(at('switch.stories.ts'))?.argTypes ?? {})).toEqual(['kind', 'href', 'disabled']);
+  });
+
+  it('gives no control to a type admitting one boolean value alone, at the top level or in a field', () => {
+    const argTypes = reader.read(at('odd.stories.ts'))?.argTypes ?? {};
+    expect(argTypes.on).toBeUndefined();
+    expect(argTypes.flag).toBeUndefined();
+    expect(argTypes.loose?.type).toEqual({ name: 'object', value: { color: { name: 'string' } } });
   });
 
   it('keeps the written order when one alias is reached through two branches of a union', () => {
