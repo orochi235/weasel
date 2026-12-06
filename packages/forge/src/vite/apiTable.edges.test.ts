@@ -92,5 +92,9 @@ describe('PropReader.api, past the common cases', () => {
     ]);
   });
 
+  it('names an anonymous default-exported function `default`, as TypeDoc does', () => {
+    expect(api('anon')?.component).toEqual({ name: 'default', file: at('Anon.ts') });
+  });
+
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 });

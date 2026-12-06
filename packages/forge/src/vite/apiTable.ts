@@ -104,10 +104,13 @@ function fileInPackage(file: string): string {
 function componentOf(tsm: typeof ts, declaration: ts.Declaration | undefined): Pick<ReadApi, 'component'> {
   if (!declaration) return {};
   const file = declaration.getSourceFile().fileName;
-  // `export default memo(…)` has no name of its own; TypeDoc documents it as `default`.
+  // `export default memo(…)` and `export default function () {}` have no name of their own; TypeDoc documents them as `default`.
   if (tsm.isExportAssignment(declaration)) return { component: { name: 'default', file } };
   const name = tsm.getNameOfDeclaration(declaration);
-  return name && tsm.isIdentifier(name) ? { component: { name: name.text, file } } : {};
+  if (name && tsm.isIdentifier(name)) return { component: { name: name.text, file } };
+  const anonymous = (tsm.isFunctionDeclaration(declaration) || tsm.isClassDeclaration(declaration)) &&
+    (tsm.getCombinedModifierFlags(declaration) & tsm.ModifierFlags.Default) !== 0;
+  return anonymous ? { component: { name: 'default', file } } : {};
 }
 
 const filesOf = (symbol: ts.Symbol): string[] =>
