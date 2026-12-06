@@ -5,7 +5,7 @@
  * interpolated length passes the window too.
  */
 import { describe, expect, it } from 'vitest';
-import { pathFromD, pointAlongPath, type Path } from '@weasel-js/geom';
+import { PATH_L, PATH_M, pathFromD, pointAlongPath, type Path } from '@weasel-js/geom';
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import type { Stroke, StrokeTrim } from '@weasel-js/paint';
 import { tessellateStroke } from '../tessellate/stroke';
@@ -50,12 +50,12 @@ function sampler(mesh: Mesh, keep?: Keep): (x: number, y: number) => boolean {
 
 /** The samples where the trimmed and the clipped ribbon disagree, its ends drawn as geometry
  *  for no length, a short one, and one longer than some windows. */
-function disagreements(path: Path, stroke: Stroke, trim: StrokeTrim, insets = { start: 0, end: 0 }): [number, number][] {
+function disagreements(path: Path, stroke: Stroke, trim: StrokeTrim | undefined, insets = { start: 0, end: 0 }): [number, number][] {
   return [0, 1.5, 9].flatMap((seam) => disagreementsAt(path, stroke, trim, insets, seam));
 }
 
 function disagreementsAt(
-  path: Path, stroke: Stroke, trim: StrokeTrim, insets: { start: number; end: number }, seam: number,
+  path: Path, stroke: Stroke, trim: StrokeTrim | undefined, insets: { start: number; end: number }, seam: number,
 ): [number, number][] {
   const cpu = tessellateStroke(path, { ...stroke, trim }, { startInset: insets.start, endInset: insets.end });
   const ribbon = clipRibbon(path, stroke, { startInset: insets.start, endInset: insets.end });
@@ -162,17 +162,82 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
     }
   });
 
+  it('draws a dot subpath the window reaches at its first or last run', () => {
+    const cases: [string, StrokeTrim][] = [
+      ['M0 0 L0 0 M10 0 L100 0', {}], ['M0 0 L0 0 M10 0 L100 0', { end: 0.5 }],
+      ['M10 0 L100 0 M120 0 L120 0', {}], ['M10 0 L100 0 M120 0 L120 0', { start: 0.5 }],
+    ];
+    for (const [d, trim] of cases) {
+      expect(disagreements(pathFromD(d), { ...BASE, cap: 'round' }, trim), `${d} ${JSON.stringify(trim)}`).toEqual([]);
+    }
+  });
+
+  it('draws a path of dots whole with no trim', () => {
+    const dots = pathFromD('M10 10 L10 10 M40 10 L40 10');
+    expect(clipWindow(clipRibbon(dots, { ...BASE, cap: 'round' }), dots, undefined)).not.toBeNull();
+    expect(disagreements(dots, { ...BASE, cap: 'round' }, undefined)).toEqual([]);
+  });
+
+  it('keeps a dash dot inside a window short enough that its two ends overlap', () => {
+    for (const cap of ['round', 'square'] as const) {
+      const stroke: Stroke = { ...BASE, cap, dash: [0, 10] };
+      expect(disagreements(pathFromD('M0 0 L100 0'), stroke, { start: 0.18, end: 0.22 }), cap).toEqual([]);
+    }
+  });
+
+  it('rebuilds an end whose last chord is shorter than any length it measures', () => {
+    const path = pathFromD('M0 0 L10 0 L10 0.0000000001');
+    const stroke: Stroke = { ...BASE, cap: 'round' };
+    const ends = clipWindow(clipRibbon(path, stroke), path, { start: 0.7 }, 2)?.ends;
+    expect(ends && sampler(ends)(9.75, 0.25)).toBe(true);
+    for (const seam of [0, 1.5]) expect(disagreementsAt(path, stroke, { start: 0.7 }, { start: 0, end: 0 }, seam)).toEqual([]);
+  });
+
+  it('ends at a cut on a join with no join', () => {
+    expect(disagreements(pathFromD('M0 0 L10 0 L10 10'), { ...BASE, join: 'miter' }, { end: 0.5 })).toEqual([]);
+  });
+
+  it('keeps a tapered corner the shape tessellation gives it while the overlap strip cuts its segments', () => {
+    const stroke: Stroke = { ...BASE, join: 'miter', vertexWidths: [10, 40, 40] };
+    expect(disagreements(pathFromD('M0 0 L100 0 L100 100'), stroke, { end: 101 / 200 })).toEqual([]);
+  });
+
   it('draws nothing for an empty window', () => {
     expect(clipWindow(clipRibbon(ZIGZAG, BASE), ZIGZAG, { start: 0.6, end: 0.4 })).toBeNull();
   });
 });
 
 describe('clipRibbon on a long path', () => {
+  it('caps a cut end far from the origin', () => {
+    const path: Path = {
+      kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_L]),
+      coords: Float32Array.of(1e17, 0, 1.0001e17, 0), fillRule: 'nonzero',
+    };
+    const ribbon = clipRibbon(path, { paint: { color: '#000' }, width: 1e11, cap: 'round' });
+    const ends = clipWindow(ribbon, path, { end: 0.5 }, 1e10)!.ends!;
+    const cut = Math.fround(1e17) + (Math.fround(1.0001e17) - Math.fround(1e17)) / 2;
+    const xs = ends.vertices.filter((_, i) => i % 2 === 0);
+    expect(Math.max(...xs) - cut).toBeGreaterThan(0.4e11);
+  });
+
   it('keeps its subpaths apart in the float32 lengths a window is read in', () => {
     const ribbon = clipRibbon(pathFromD('M0 0 L40000000 0 M0 10 L10 10'), { paint: { kind: 'solid', color: '#000' }, width: 2 });
     const [a, b] = ribbon.subpaths;
     const f = Math.fround;
     expect(f(a.offset + a.length + ribbon.margin / 2)).toBeLessThan(f(b.offset - ribbon.margin / 2));
     expect(f(a.offset + a.length)).toBeLessThan(f(a.offset + a.length + ribbon.margin / 2));
+  });
+});
+
+describe('clipRibbon with a start inset', () => {
+  it('measures a run from the vertex its inset snapped to, far from the origin', () => {
+    const path: Path = {
+      kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_L, PATH_L]),
+      coords: Float32Array.of(1000000, 0, 1000010, 0, 1000100, 0), fillRule: 'nonzero',
+    };
+    const [piece] = clipRibbon(path, { paint: { color: '#000' }, width: 2 }, { startInset: 9.75 }).pieces;
+    expect(piece.points[0]).toBe(1000010);
+    expect(piece.lengths![0]).toBe(10);
+    expect(piece.lengths!.at(-1)).toBe(100);
   });
 });

@@ -35,8 +35,7 @@ export function populatePolylineWidths(
   };
   const pts: number[] = [], ptA: number[] = [], ptB: number[] = [], ptT: number[] = [], ws: number[] = [], os: number[] = [];
   let sided = false;
-  const push = (i: number, k: number): void => {
-    const a = aA[i], b = aB[i], t = aT[i];
+  const push = (i: number, k: number, a = aA[i], b = aB[i], t = aT[i]): void => {
     let [left, right] = sides(a, k);
     if (a !== b) {
       const [lb, rb] = sides(b, k);
@@ -50,8 +49,22 @@ export function populatePolylineWidths(
     if (right !== left) sided = true;
   };
   const segCount = n < 2 ? 0 : pl.closed ? n : n - 1;
+  // The anchor a closed polyline dropped as a repeat of its first point ends the closing edge at its own width.
+  const close = pl.closed && n >= 2 ? pl.closeAnchor : undefined;
+  const pushClose = (k: number): void => (close === undefined ? push(0, k) : push(0, k, close, close, 0));
+  let rebuilt = true;
   if (!scale || segCount === 0) {
+    rebuilt = false;
     for (let i = 0; i < n; i++) push(i, 1);
+    // Where the dropped anchor's width matches the first, the closing edge needs no sample of its own.
+    if (close !== undefined) {
+      pushClose(1);
+      rebuilt = ws[n] !== ws[0] || os[n] !== os[0];
+      if (!rebuilt) {
+        pts.length -= 2;
+        for (const xs of [ptA, ptB, ptT, ws, os]) xs.pop();
+      }
+    }
   } else {
     const factors: number[] = [];
     for (let i = 0; i < segCount; i++) {
@@ -69,7 +82,9 @@ export function populatePolylineWidths(
       push(i, factors[i - 1]);
       if (i < segCount) push(i, factors[i]);
     }
-    if (pl.closed) push(0, factors[segCount - 1]);
+    if (pl.closed) pushClose(factors[segCount - 1]);
+  }
+  if (rebuilt) {
     pl.points = pts;
     pl.anchorA = Uint32Array.from(ptA);
     pl.anchorB = Uint32Array.from(ptB);
@@ -77,6 +92,7 @@ export function populatePolylineWidths(
   }
   pl.widths = Float32Array.from(ws);
   if (sided) pl.offsets = Float32Array.from(os);
+  else delete pl.offsets;
 }
 
 /** The widest a stroke of `width` draws: twice the farthest any edge sits

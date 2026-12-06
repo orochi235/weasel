@@ -10,16 +10,16 @@
  * to `wideStrokeUnion.bench.runs.jsonl` beside this file.
  *
  * A record's `sha` is the commit measured, or null when the tree was not one;
- * see `warp.bench.ts` in geom for how `head`, `dirty` and an armed tree decide it.
+ * `benchTree` in `scripts/lib/bench-tree.mjs` says how it is decided.
  */
-import { execSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { cpus, hostname, loadavg } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { pathFromD } from '@weasel-js/geom';
 import { trianglesToPath } from '@weasel-js/geom/booleans';
 import type { Stroke } from '@weasel-js/paint';
-import { checkTree, treeReport, treeStamp } from '../../../scripts/lib/fleet-tree.mjs';
+import { benchTree } from '../../../scripts/lib/bench-tree.mjs';
+import { treeReport, treeStamp } from '../../../scripts/lib/fleet-tree.mjs';
 import { tessellateStroke } from './tessellate/stroke';
 
 const RUNS = 3;
@@ -38,18 +38,13 @@ const arg = (name: string): string | undefined => {
 const label = arg('--label') ?? '';
 const most = Number(arg('--most') ?? Infinity);
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
-const git = (args: string) => execSync(`git ${args}`, { cwd: ROOT, encoding: 'utf8' }).trim();
-const head = git('rev-parse HEAD');
-const dirty = git('status --porcelain').split('\n').filter(Boolean).length;
-const armed = checkTree(ROOT, process.env);
+const runs = fileURLToPath(new URL('./wideStrokeUnion.bench.runs.jsonl', import.meta.url));
+const { stamp, check: armed, head, dirty, sha } = benchTree(ROOT, process.env, runs);
 if (armed.armed && armed.problems.length > 0) {
   process.stderr.write(`${treeReport(armed).text}\n`);
   process.exit(1);
 }
-const sha = armed.armed ? armed.commit : dirty === 0 ? head : null;
-const stamp = treeStamp(ROOT);
 const machine = { host: hostname(), cpus: cpus().length, cpu: cpus()[0]?.model, load: loadavg() };
-const runs = fileURLToPath(new URL('./wideStrokeUnion.bench.runs.jsonl', import.meta.url));
 
 const cases = Object.entries(SHAPES).flatMap(([shape, d]) =>
   STYLES.flatMap((style) => WIDTHS.map((width) => {

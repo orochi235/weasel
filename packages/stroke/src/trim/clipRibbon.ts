@@ -20,7 +20,7 @@ import type { Path } from '@weasel-js/geom';
 import { type Mesh, type Polyline, trimPolyline } from '@weasel-js/geom/tessellate';
 import type { Stroke } from '@weasel-js/paint';
 import { dashPolylines, type MeasuredPolyline, polylinesLength } from '../tessellate/dash';
-import { expandPolyline, type RibbonOut, type RibbonStyle } from '../tessellate/expandPolyline';
+import { expandPolyline, joinBevels, type RibbonOut, type RibbonStyle } from '../tessellate/expandPolyline';
 import { untrimmedWorldLength } from '../tessellate/ribbonWindow';
 import { widthHasInk, ribbonMesh, ribbonStyle, strokePolylines } from '../tessellate/stroke';
 import { coordsOutOfMetric, polylineIntoMetric, polylineOutOfMetric, type StrokeMetric } from '../tessellate/metric';
@@ -135,7 +135,7 @@ export function clipRibbon(
     } else {
       const run = trimPolyline(pl, si, ei);
       const from = out.verts.length / 2;
-      if (run) expandPieces(dash([measured(run, offset + (run === pl ? 0 : si))]), style, out, ribbon.pieces);
+      if (run) expandPieces(dash([measured(run, offset + (run === pl ? 0 : runStart(pl, run, si)))]), style, out, ribbon.pieces);
       tag(from, 0, 0, CLIP_OPEN);
     }
     offset += length + gap;
@@ -167,8 +167,25 @@ function cumulative(pl: Polyline): Float64Array {
 function expandPieces(pieces: MeasuredPolyline[], style: RibbonStyle, out: RibbonOut, into: MeasuredPolyline[]): void {
   for (const piece of pieces) {
     expandPolyline(piece, style, out, piece.lengths);
-    into.push(piece);
+    // A cut end rebuilds a join from a slice of its segments, which tapers less than the whole.
+    const bevels = joinBevels(piece, style);
+    into.push(bevels ? { ...piece, bevels } : piece);
   }
+}
+
+/** How far along `pl` the first point of `run`, `pl` cut `inset` from its start, lies: the inset, or
+ *  the length of the vertex a cut within float rounding of one snapped to. */
+function runStart(pl: Polyline, run: Polyline, inset: number): number {
+  const p = pl.points, [x, y] = run.points;
+  let length = 0, best = inset, off = Infinity;
+  for (let i = 1; i < p.length / 2; i++) {
+    length += Math.hypot(p[i * 2] - p[i * 2 - 2], p[i * 2 + 1] - p[i * 2 - 1]);
+    if (p[i * 2] === x && p[i * 2 + 1] === y && Math.abs(length - inset) < off) {
+      off = Math.abs(length - inset);
+      best = length;
+    }
+  }
+  return best;
 }
 
 /** `pl` with each point's length along it, starting from `start`. */

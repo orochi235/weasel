@@ -18,7 +18,7 @@
  * a space its ribbon is not.
  */
 import type { Mesh } from '@weasel-js/geom/tessellate';
-import { parseColor, type CommandPaint, type StrokeTrim } from '@weasel-js/paint';
+import { parseColor, type CommandPaint } from '@weasel-js/paint';
 import { clipWindow, type ClipRibbon, type ClipWindow, type StrokeSpaces } from '@weasel-js/stroke';
 import type { GLMeshHandle } from '../cache/GLMeshCache';
 import { strokeClipRibbon } from '../cache/strokeMeshCache';
@@ -45,7 +45,6 @@ export function drawClippedTrim(
   ctx: DrawContext, cmd: StrokedPathCommand, spaces: StrokeSpaces, drawEnds: (ends: Mesh) => void,
 ): boolean {
   const { stroke } = cmd;
-  const trim: StrokeTrim = stroke.trim ?? WHOLE;
   const variants = ctx.batchVariants;
   if (variants?.trimClip !== true) return false;
   const metric = spaces.ribbon?.metric;
@@ -54,7 +53,7 @@ export function drawClippedTrim(
   const ribbon = strokeClipRibbon(cmd.path, stroke, flattenToleranceOf(ctx), spaces);
   if (ribbon.mesh.indices.length === 0) return true;
   if (canBatchMesh(ctx, ribbon.mesh)) return false;
-  const window = clipWindow(ribbon, cmd.path, trim, metric ? onePixelInMetric(ctx) : oneScreenPixel(ctx));
+  const window = clipWindow(ribbon, cmd.path, stroke.trim, metric ? onePixelInMetric(ctx) : oneScreenPixel(ctx));
   if (window === null) return true;
 
   flushForOwnDraw(ctx);
@@ -125,8 +124,6 @@ function markAndCover(
   drawTriangles(ctx, painted, body.geometry, body.indexCount, { stencil: cover });
   if (ends) drawTriangles(ctx, painted, ends.geometry, ends.indexCount, { stencil: cover });
 }
-
-const WHOLE: StrokeTrim = {};
 
 /** The ribbon's mesh as an object of its own, uploaded without the trim's attribute. */
 const coverMesh = createPart((ribbon: ClipRibbon): Mesh => ({ ...ribbon.mesh }));

@@ -105,6 +105,12 @@ export function emitCap(
   }
 }
 
+/** How far a step along a unit direction from (x, y) goes to make a segment that direction: a unit step
+ *  vanishes beside a coordinate past 2^53, and one scaled to it stays a fraction of it. */
+export function stepAt(x: number, y: number): number {
+  return Math.max(1, Math.abs(x), Math.abs(y)) * 2 ** -20;
+}
+
 export function makeSeg(
   ax: number, ay: number, bx: number, by: number,
   posA: number, negA: number, posB: number, negB: number,
@@ -120,6 +126,40 @@ export function makeSeg(
   };
 }
 
+/** Which edge is outside the turn from `a` to `b`: the −n side, turning toward +n (true), or the +n side
+ *  (false); null going straight on. */
+function outsideOf(a: Seg, b: Seg): boolean | null {
+  const adx = a.bx - a.ax, ady = a.by - a.ay;
+  const bdx = b.bx - b.ax, bdy = b.by - b.ay;
+  const cross = adx * bdy - ady * bdx;
+  // Doubling straight back, only a round join covers anything, a half disc around the tip.
+  const reverses = cross === 0 && adx * bdx + ady * bdy < 0;
+  if (cross === 0 && !reverses) return null;
+  return cross > 0 || reverses;
+}
+
+/**
+ * Whether the outer edge at the join of `a` and `b` tapers along either by
+ * more than `varyingThreshold`, which forces a bevel: the miter apex math
+ * computes against outer edges parallel to the segment direction, an
+ * assumption that breaks on tapered trapezoids (outer edges fan in/out).
+ */
+function tapersPast(a: Seg, b: Seg, onPositive: boolean, varyingThreshold: number): boolean {
+  const outerA = onPositive ? [a.negA, a.negB] : [a.posA, a.posB];
+  const outerB = onPositive ? [b.negA, b.negB] : [b.posA, b.posB];
+  const taperA = maxOf(outerA) / Math.max(1e-9, minOf(outerA));
+  const taperB = maxOf(outerB) / Math.max(1e-9, minOf(outerB));
+  return taperA > varyingThreshold || taperB > varyingThreshold;
+}
+
+/** Whether the join of `a` and `b` bevels for their taper, whatever its style. */
+export function taperForcesBevel(a: Seg, b: Seg, varyingThreshold: number): boolean {
+  const onPositive = outsideOf(a, b);
+  return onPositive !== null && tapersPast(a, b, onPositive, varyingThreshold);
+}
+
+/** Emit join `j`, from segment `j` to the next. `bevel`, where given, decides whether it bevels for its
+ *  segments' taper in place of the taper of `segs` it is handed. */
 export function emitJoin(
   segs: Seg[], segBaseIdx: number[], j: number, join: Join,
   miterLimit: number,
@@ -129,6 +169,7 @@ export function emitJoin(
   segSrcIdx: number[],
   plA: Uint32Array, plB: Uint32Array, plT: Float32Array,
   inner = -1,
+  bevel?: boolean,
 ): void {
   const a = segs[j];
   const b = segs[(j + 1) % segs.length];
@@ -137,12 +178,8 @@ export function emitJoin(
 
   const adx = a.bx - a.ax, ady = a.by - a.ay;
   const bdx = b.bx - b.ax, bdy = b.by - b.ay;
-  const cross = adx * bdy - ady * bdx;
-  // Doubling straight back, either side is the outside: only a round join
-  // covers anything there, a half disc around the tip.
-  const reverses = cross === 0 && adx * bdx + ady * bdy < 0;
-  if (cross === 0 && !reverses) return;                          // straight on, no wedge
-  const onPositive = cross > 0 || reverses;
+  const onPositive = outsideOf(a, b);
+  if (onPositive === null) return;                               // straight on, no wedge
 
   const aOuterEnd = onPositive ? aBase + 3 : aBase + 2;
   const bOuterStart = onPositive ? bBase + 1 : bBase + 0;
@@ -161,16 +198,9 @@ export function emitJoin(
   const cornerT = plT[cornerSrc];
   // The join is drawn on the outer edge: the −n side when turning toward +n.
   // Both segments agree on it at the shared corner, so either sizes the
-  // miter limit. Force bevel when that edge tapers along either adjacent
-  // segment by more than `varyingThreshold` — the miter apex math computes
-  // against outer edges parallel to the segment direction, an assumption
-  // that breaks on tapered trapezoids (outer edges fan in/out).
-  const outerA = onPositive ? [a.negA, a.negB] : [a.posA, a.posB];
-  const outerB = onPositive ? [b.negA, b.negB] : [b.posA, b.posB];
-  const halfAtCorner = outerA[1];
-  const taperA = maxOf(outerA) / Math.max(1e-9, minOf(outerA));
-  const taperB = maxOf(outerB) / Math.max(1e-9, minOf(outerB));
-  const forceBevelForVarying = taperA > varyingThreshold || taperB > varyingThreshold;
+  // miter limit.
+  const halfAtCorner = onPositive ? a.negB : a.posB;
+  const forceBevelForVarying = bevel ?? tapersPast(a, b, onPositive, varyingThreshold);
 
   if (join === 'bevel' || forceBevelForVarying) {
     emitBevel(a, aOuterEnd, bOuterStart, onPositive, verts, idx, anchorA, anchorB, anchorT, cornerA, cornerB, cornerT, inner);

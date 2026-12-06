@@ -2,10 +2,11 @@ import type { Path } from '@weasel-js/geom';
 import { anchorParamsBetween, extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
 import { dashPattern, dashPhase } from '@weasel-js/paint';
 import { lerp } from '@weasel-js/geom';
+import type { RibbonPolyline } from './expandPolyline';
 
 /** A polyline whose points may also carry their arc length along a longer
  *  line it was cut from, which dashing carries to each dash. */
-export type MeasuredPolyline = Polyline & { lengths?: Float64Array; tangent?: readonly [number, number] };
+export type MeasuredPolyline = RibbonPolyline & { lengths?: Float64Array };
 
 /** One "on" run being collected: points with their anchor params and, when
  *  the source carries them, widths, offsets and lengths. */

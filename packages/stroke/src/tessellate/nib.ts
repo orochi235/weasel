@@ -1,3 +1,4 @@
+import { closingAnchor } from '@weasel-js/geom';
 import type { Polyline } from '@weasel-js/geom/tessellate';
 import type { StrokeNib } from '@weasel-js/paint';
 import type { WidthScale } from './vertexWidths';
@@ -45,10 +46,17 @@ export function applyNib(pl: Polyline, nib: StrokeNib, base: number): void {
     if (Number.isNaN(factors[i])) factors[i] = i > 0 ? factors[i - 1] : (factors.find((f) => !Number.isNaN(f)) ?? 1);
   }
   const A = pl.anchorA, B = pl.anchorB, T = pl.anchorT, W = pl.widths, O = pl.offsets;
+  // The closing edge ends at the anchor it reaches, on the closing sample where widths left one.
+  const close = closingAnchor(pl);
+  const closer = endsOnClose(pl) ? n - 1 : 0;
   const pts: number[] = [], aA: number[] = [], aB: number[] = [], aT: number[] = [], ws: number[] = [], os: number[] = [];
-  const push = (i: number, factor: number) => {
+  const push = (i: number, factor: number, anchor?: number) => {
     pts.push(P[i * 2], P[i * 2 + 1]);
-    aA.push(A ? A[i] : 0); aB.push(B ? B[i] : 0); aT.push(T ? T[i] : 0);
+    if (anchor === undefined) {
+      aA.push(A ? A[i] : 0); aB.push(B ? B[i] : 0); aT.push(T ? T[i] : 0);
+    } else {
+      aA.push(anchor); aB.push(anchor); aT.push(0);
+    }
     ws.push((W ? W[i] : base) * factor);
     if (O) os.push(O[i] * factor);
   };
@@ -57,11 +65,18 @@ export function applyNib(pl: Polyline, nib: StrokeNib, base: number): void {
     push(i, factors[i - 1]);
     if (i < segCount) push(i, factors[i]);
   }
-  if (pl.closed) push(0, factors[segCount - 1]);
+  if (pl.closed) push(closer, factors[segCount - 1], closer === 0 ? close : undefined);
   pl.points = pts;
   pl.anchorA = Uint32Array.from(aA);
   pl.anchorB = Uint32Array.from(aB);
   pl.anchorT = Float32Array.from(aT);
   pl.widths = Float32Array.from(ws);
   if (O) pl.offsets = Float32Array.from(os);
+}
+
+/** Whether closed `pl` already ends on a sample at its first point, as widths or a nib leave one to
+ *  end the closing edge. */
+export function endsOnClose(pl: Polyline): boolean {
+  const p = pl.points, n = p.length / 2;
+  return pl.closed && n >= 2 && p[n * 2 - 2] === p[0] && p[n * 2 - 1] === p[1];
 }
