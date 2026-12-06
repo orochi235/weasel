@@ -22,6 +22,24 @@ function recordingCtx() {
   return { ctx: ctx as unknown as CanvasRenderingContext2D, raw: ctx, draws, pens };
 }
 
+describe('createMarkdownRenderer pen positions', () => {
+  it('turns each glyph of a rotated run about the pen the layout measured, kerning included', () => {
+    const { ctx, pens } = recordingCtx();
+    const r = createMarkdownRenderer(ctx, [{ text: 'AV', rotate: 90 }, { text: 'B', bold: true }], 10);
+    r.renderer(ctx, '', 0, 0);
+    expect(pens).toEqual([0, 5]);
+    expect(r.width).toBe(25);
+  });
+
+  it('paints a tracked run a cluster at a time at its kerned pens', () => {
+    const { ctx, draws } = recordingCtx();
+    const r = createMarkdownRenderer(ctx, [{ text: 'AV', letterSpacing: 2 }], 10);
+    r.renderer(ctx, '', 0, 0);
+    expect(draws.map((d) => [d.text, d.x])).toEqual([['A', 0], ['V', 7]]);
+    expect(r.width).toBe(19);
+  });
+});
+
 describe('createMarkdownRenderer tabs', () => {
   it('paints nothing for a tab, only its advance', () => {
     const { ctx, draws } = recordingCtx();

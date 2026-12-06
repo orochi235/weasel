@@ -57,16 +57,11 @@ function paintTracked(
     if (tracksItself(c)) c.letterSpacing = '0px';
     const below = alphabeticBaselineBelow(c);
     const [cos, sin] = glyphTurn(rotate);
-    let pen = x;
-    let from = 0;
-    for (const end of graphemeEnds(text)) {
-      const cluster = text.slice(from, end);
+    for (const [cluster, pen] of clusterPens(c, text, x, tracking)) {
       c.save();
       c.transform(cos, sin, -sin, cos, pen, y + below);
       draw(cluster, 0, -below);
       c.restore();
-      pen += c.measureText(cluster).width + tracking;
-      from = end;
     }
     return;
   }
@@ -76,14 +71,30 @@ function paintTracked(
     return;
   }
   if (tracking === 0) { draw(text, x, y); return; }
-  let pen = x;
+  for (const [cluster, pen] of clusterPens(c, text, x, tracking)) draw(cluster, pen, y);
+}
+
+/** `text`'s grapheme clusters, each with the pen it starts at. A cluster advances
+ *  as far as it does beside the one after it, kerning included, so the pens land
+ *  where measuring the whole run put its glyphs. */
+function clusterPens(c: CanvasRenderingContext2D, text: string, x: number, tracking: number): [string, number][] {
+  const clusters: string[] = [];
   let from = 0;
   for (const end of graphemeEnds(text)) {
-    const cluster = text.slice(from, end);
-    draw(cluster, pen, y);
-    pen += c.measureText(cluster).width + tracking;
+    clusters.push(text.slice(from, end));
     from = end;
   }
+  const out: [string, number][] = [];
+  let pen = x;
+  clusters.forEach((cluster, i) => {
+    out.push([cluster, pen]);
+    const next = clusters[i + 1];
+    const advance = next === undefined
+      ? c.measureText(cluster).width
+      : c.measureText(cluster + next).width - c.measureText(next).width;
+    pen += advance + tracking;
+  });
+  return out;
 }
 
 /** Distance from the context's current `textBaseline` down to the alphabetic
