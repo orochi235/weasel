@@ -18,4 +18,15 @@ describe('useStableByContent', () => {
     rerender(<Probe list={changed} />);
     expect(seen[2]).toBe(changed);
   });
+
+  it('hands back -0 after 0 when the comparator tells them apart', () => {
+    const seen: number[] = [];
+    function Probe({ value }: { value: number }): null {
+      seen.push(useStableByContent(value, Object.is));
+      return null;
+    }
+    const { rerender } = render(<Probe value={0} />);
+    rerender(<Probe value={-0} />);
+    expect(Object.is(seen[1], -0)).toBe(true);
+  });
 });
