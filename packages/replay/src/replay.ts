@@ -211,6 +211,7 @@ export async function replayRecording(rec: Recording, opts: ReplayOptions): Prom
       }
       if (signal?.aborted) return;
       opts.onEvent?.(ev, i);
+      if (signal?.aborted) return;
       fire(ev);
       prevT = ev.t;
     }

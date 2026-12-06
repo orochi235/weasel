@@ -278,4 +278,16 @@ describe('replayRecording when stopped', () => {
     controller.abort();
     await expect(Promise.race([done.then(() => 'ended'), new Promise((r) => setTimeout(() => r('pending'), 50))])).resolves.toBe('ended');
   });
+
+  it('dispatches no event once its progress callback aborts the replay', async () => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const seen: string[] = [];
+    canvas.addEventListener('keydown', (e) => seen.push((e as KeyboardEvent).key));
+    const controller = new AbortController();
+    await replayRecording(baseRecording([
+      { type: 'keydown', t: 0, key: 'a', target: 'canvas' },
+      { type: 'keydown', t: 0, key: 'b', target: 'canvas' },
+    ]), { canvas, mode: 'realtime', signal: controller.signal, onEvent: (e) => { if (e.key === 'b') controller.abort(); } });
+    expect(seen).toEqual(['a']);
+  });
 });
