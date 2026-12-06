@@ -24,13 +24,13 @@ describe('<ControlPanel> withholding what would close a resolver cycle', () => {
       a: f
         .number(1)
         .label('A')
-        .auto((c) => (c.b !== undefined ? c.b : c.c))
+        .auto((c) => (c.b !== undefined ? c.b : c.c) as number)
         .initial(AUTO),
       b: f.number(5).label('B').auto(),
       c: f
         .number(3)
         .label('C')
-        .auto((c) => c.a)
+        .auto((c) => c.a as number)
         .initial(AUTO),
     });
     render(<Panel schema={schema} start={{ a: 1, b: 5, c: 3 }} />);
