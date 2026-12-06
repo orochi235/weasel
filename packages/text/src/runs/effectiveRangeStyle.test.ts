@@ -22,6 +22,14 @@ describe('effectiveRangeStyle', () => {
     expect(effectiveRangeStyle({ fontSize: 30 }, { fontSize: 24 }).fontSize).toBe(30);
   });
 
+  it("keeps a node's screen-pixel lengths as authored, as a run's", () => {
+    const node = { fontSize: { px: 20 }, letterSpacing: { px: 2 } };
+    const inherited = effectiveRangeStyle({}, node);
+    expect(inherited.fontSize).toEqual({ px: 20 });
+    expect(inherited.letterSpacing).toEqual({ px: 2 });
+    expect(effectiveRangeStyle({ fontSize: { px: 20 }, letterSpacing: { px: 2 } }, node)).toEqual(inherited);
+  });
+
   it('carries MIXED through for an overriding key', () => {
     expect(effectiveRangeStyle({ fontSize: MIXED }, { fontSize: 24 }).fontSize).toBe(MIXED);
   });

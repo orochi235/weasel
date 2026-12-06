@@ -95,8 +95,9 @@ export function effectiveRangeStyle(
   const node = style ?? {};
   const out: RangeStyle = {
     fontFamily: resolved.fontFamily,
-    fontSize: resolved.fontSize,
-    letterSpacing: resolved.letterSpacing,
+    // As authored, so a node's `{ px }` length reads as a run's would.
+    fontSize: node.fontSize ?? resolved.fontSize,
+    letterSpacing: node.letterSpacing ?? resolved.letterSpacing,
     textTransform: resolved.textTransform,
     fontVariantCaps: resolved.fontVariantCaps,
   };
