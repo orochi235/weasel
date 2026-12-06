@@ -90,7 +90,8 @@ export function createPasteWriter(): PasteWriter {
   return {
     text(data, style, mode) {
       if (mode === 'spaces') {
-        if (data.length > 0) write(data.replace(/\n/g, ' '), style);
+        // Tabs and line breaks draw as spaces here.
+        if (data.length > 0) write(data.replace(/[\t\n]/g, ' '), style);
       } else if (mode === 'keep') {
         data.split('\n').forEach((line, i) => {
           if (i > 0) lineBreak(style, true);

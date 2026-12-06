@@ -146,4 +146,8 @@ describe('htmlToRuns, white space', () => {
   it('collapses white space an element resets to its initial value inside a pre', () => {
     expect(htmlToRuns('<pre><span style="white-space: initial">a   b</span></pre>')).toEqual([{ text: 'a b' }]);
   });
+
+  it('reads tabs as spaces where markup preserves spaces only', () => {
+    expect(htmlToRuns('<span style="white-space-collapse: preserve-spaces">a\tb\nc</span>')).toEqual([{ text: 'a b c' }]);
+  });
 });
