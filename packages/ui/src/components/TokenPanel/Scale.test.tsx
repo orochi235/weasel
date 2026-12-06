@@ -113,6 +113,18 @@ describe('Scale slider', () => {
     expect(onChange.mock.calls).toEqual([['--s-0', '10px']]);
     fireEvent.pointerUp(document, at(10));
   });
+
+  it('drops the override a drag wrote when it ends where it began', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<Live start={px('s', [8, 16, 32])} onChange={onChange} />);
+    const at = rail(slider('s', '--s-1'), 8 / 1.5, 32 * 1.5);
+    fireEvent.pointerDown(slider('s', '--s-1'), { ...at(16), button: 0 });
+    fireEvent.pointerMove(document, at(20));
+    fireEvent.pointerMove(document, at(16));
+    fireEvent.pointerUp(document, at(16));
+    expect(onChange.mock.calls.at(-1)).toEqual(['--s-1', null]);
+    expect(screen.queryByRole('button', { name: 'Reset --s-1' })).toBeNull();
+  });
 });
 
 describe('Scale slider on a generated scale', () => {

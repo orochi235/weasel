@@ -117,6 +117,9 @@ export function ScaleSlider({
       // when it does not round away to nothing.
       if (fitted && factor > 0 && at >= 0 && at < fitted.length) {
         fitted = fitted.map((f, j) => (j === at ? factor : f));
+      } else if (thumb.value === from.thumb || amount === from.amount) {
+        // Back where it began: the step it wrote goes back to what it was, override or none.
+        if (was.touched.delete(thumb.token)) onChange(thumb.token, from.entry.overridden ? from.entry.value : null);
       } else {
         was.touched.add(thumb.token);
         onChange(thumb.token, `${amount}${unit}`);
