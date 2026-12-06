@@ -1,5 +1,4 @@
 import type * as t from '@babel/types';
-import type { StoryViewport } from '../protocol/messages.ts';
 import { storyId, storyNameFromExport } from '../story/ids.ts';
 import type { IndexEntry } from '../story/types.ts';
 import { messageOf } from '../messageOf.ts';
@@ -12,7 +11,6 @@ import {
   exportedName,
   isDefaultExport,
   isPrimitiveValue,
-  isUndefined,
   objectOf,
   parseFile,
   prop,
@@ -24,6 +22,7 @@ import {
   type Wrappers,
 } from './ast.ts';
 import { bindingsOf } from './topLevel.ts';
+import { combineTags, isolateOf, storyFilter, tagsOf, viewportOf } from './storySpec.ts';
 import { type Foreign, mayBeStory } from './nativeExports.ts';
 
 /**
@@ -157,7 +156,7 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
   const exclude = storyFilter(meta, 'excludeStories', bindings, wrappers);
   const componentNode = uncast(prop(meta, 'component', bindings, wrappers));
   const componentName = componentNode && dottedName(componentNode);
-  const metaIsolate = isolateOf(meta, bindings, wrappers, 'default');
+  const metaIsolate = isolateOf(meta, bindings, wrappers, 'default') ?? undefined;
   const metaTags = tagsOf(meta, bindings, wrappers);
   const native = wrappers.has(calleeOf(metaNode, bindings) ?? '');
 
@@ -168,7 +167,8 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
     .filter((e) => !native || (e.from ? (foreign?.reexport(e.name) ?? true) : mayBeStory(e.node, { bindings, wrappers, imports, foreign })))
     .map(({ name, local, node, doc, from }) => {
       const spec = withAssigned(objectOf(node, bindings, wrappers), from ? undefined : assigned.get(local));
-      const isolate = isolateOf(spec, bindings, wrappers, name) ?? metaIsolate;
+      const own = isolateOf(spec, bindings, wrappers, name);
+      const isolate = own === undefined ? metaIsolate : (own ?? undefined);
       const tags = combineTags(metaTags, tagsOf(spec, bindings, wrappers));
       const viewport = native ? viewportOf(spec, bindings, wrappers) : undefined;
       return {
@@ -229,60 +229,4 @@ function assignedProps(program: t.Program): Map<string, t.ObjectProperty[]> {
 function withAssigned(spec: t.ObjectExpression | null, props: readonly t.ObjectProperty[] | undefined): t.ObjectExpression | null {
   if (!props) return spec;
   return { type: 'ObjectExpression', properties: [...(spec?.properties ?? []), ...props] } as unknown as t.ObjectExpression;
-}
-
-/**
- * The reason `obj` isolates its story: `isolate` on a native meta or story, `parameters.forge.isolate` in CSF.
- * `undefined` there sets none.
- * It must be a string literal, inline or in a top-level `const`, because the shell reads it without importing the module.
- */
-function isolateOf(obj: t.ObjectExpression | null, bindings: Bindings, wrappers: Wrappers, exportName: string): string | undefined {
-  const parameters = objectOf(prop(obj, 'parameters', bindings, wrappers), bindings, wrappers);
-  const forge = objectOf(prop(parameters, 'forge', bindings, wrappers), bindings, wrappers);
-  const value = prop(obj, 'isolate', bindings, wrappers) ?? prop(forge, 'isolate', bindings, wrappers);
-  if (value === undefined || isUndefined(value, bindings)) return undefined;
-  const literal = stringOf(value, bindings);
-  if (literal === undefined) throw new Error(`${exportName}: isolate must be a string literal`);
-  return literal;
-}
-
-/** A native story's `viewport`, when both sides are number literals. */
-function viewportOf(obj: t.ObjectExpression | null, bindings: Bindings, wrappers: Wrappers): StoryViewport | undefined {
-  const value = objectOf(prop(obj, 'viewport', bindings, wrappers), bindings, wrappers);
-  const width = valueOf(prop(value, 'width', bindings, wrappers), bindings);
-  const height = valueOf(prop(value, 'height', bindings, wrappers), bindings);
-  return width?.type === 'NumericLiteral' && height?.type === 'NumericLiteral'
-    ? { width: width.value, height: height.value }
-    : undefined;
-}
-
-/** `obj`'s `tags`: the string literals of an array literal. */
-function tagsOf(obj: t.ObjectExpression | null, bindings: Bindings, wrappers: Wrappers): string[] | undefined {
-  return stringsOf(valueOf(prop(obj, 'tags', bindings, wrappers), bindings), bindings)?.flatMap((tag) => tag ?? []);
-}
-
-/** A story's tags as Storybook combines them: the meta's, then its own, where `!tag` at either level removes `tag`. */
-function combineTags(meta: string[] | undefined, own: string[] | undefined): string[] | undefined {
-  if (meta === undefined && own === undefined) return undefined;
-  const out = new Set<string>();
-  for (const tag of [...(meta ?? []), ...(own ?? [])]) {
-    if (tag.startsWith('!')) out.delete(tag.slice(1));
-    else out.add(tag);
-  }
-  return [...out];
-}
-
-/** `includeStories`/`excludeStories` as a predicate, when written as an array of strings or a regex literal. */
-function storyFilter(obj: t.ObjectExpression | null, key: string, bindings: Bindings, wrappers: Wrappers): ((name: string) => boolean) | null {
-  const value = valueOf(prop(obj, key, bindings, wrappers), bindings);
-  if (value?.type === 'RegExpLiteral') {
-    const re = new RegExp(value.pattern, value.flags.replace(/[gy]/g, ''));
-    return (name) => re.test(name);
-  }
-  const names = stringsOf(value, bindings);
-  if (names?.every((n) => n !== undefined)) {
-    const set = new Set(names);
-    return (name) => set.has(name);
-  }
-  return null;
 }

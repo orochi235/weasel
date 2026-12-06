@@ -28,4 +28,29 @@ export const Fn = () => null;
 `;
     expect(index(code).map((e) => e.exportName)).toEqual(['Primary', 'Fn']);
   });
+
+  it("lets a CSF story clear its meta's isolation by replacing parameters.forge, as the loader's merge does", () => {
+    const code = `export default { title: 'ui/A', parameters: { forge: { isolate: 'sandbox' } } };
+export const Cleared = { parameters: { forge: null } };
+export const NoReason = { parameters: { forge: { isolate: null } } };
+export const Kept = { parameters: { forge: undefined } };
+export const Merged = { parameters: { forge: { timeline: true } } };
+export const Unread = { parameters: null };
+`;
+    expect(index(code).map((e) => [e.exportName, e.isolate])).toEqual([
+      ['Cleared', undefined],
+      ['NoReason', undefined],
+      ['Kept', 'sandbox'],
+      ['Merged', 'sandbox'],
+      ['Unread', 'sandbox'],
+    ]);
+  });
+
+  it("reads a native story's isolate: null as not set, as the loader falls back to the meta's", () => {
+    const code = `import { meta, story } from '@weasel-js/forge';
+export default meta({ title: 'ui/A', isolate: 'whole file' });
+export const A = story({ isolate: null, render: () => null });
+`;
+    expect(index(code).map((e) => e.isolate)).toEqual(['whole file']);
+  });
 });
