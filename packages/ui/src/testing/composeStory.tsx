@@ -89,6 +89,9 @@ function native(meta: { title?: string; decorators?: NativeDecorator[] }, spec: 
   };
 }
 
+/** Exports forge's loader never takes as stories: the meta, the bundler's, and forge's own. */
+const RESERVED = new Set(['default', '__namedExportsOrder', '__esModule', '__forgeArgTypes', '__forgeApi']);
+
 /** Each story `mod` exports, by export name, chosen as forge's loader chooses them. */
 export function storiesOf(mod: Record<string, unknown>): [string, ComponentType][] {
   const out: [string, ComponentType][] = [];
@@ -101,7 +104,7 @@ export function storiesOf(mod: Record<string, unknown>): [string, ComponentType]
   }
   const meta = (mod.default ?? {}) as Csf;
   for (const [name, value] of Object.entries(mod)) {
-    if (name === 'default' || name.startsWith('__') || !value) continue;
+    if (RESERVED.has(name) || !value) continue;
     if (meta.includeStories && !matches(name, meta.includeStories)) continue;
     if (meta.excludeStories && matches(name, meta.excludeStories)) continue;
     if (typeof value !== 'function' && typeof value !== 'object') continue;

@@ -27,6 +27,13 @@ describe('storiesOf', () => {
     expect(names({ default: { component }, Basic: {}, __namedExportsOrder: ['Basic'] })).toEqual(['Basic']);
   });
 
+  it('takes a double-underscore export the meta includes, and leaves out only the reserved ones', () => {
+    const component = () => 'tag';
+    const reserved = { __esModule: true, __forgeArgTypes: {}, __forgeApi: {} };
+    expect(names({ default: { component, includeStories: ['__Example'] }, __Example: {}, Other: {} })).toEqual(['__Example']);
+    expect(names({ default: { component }, __Example: {}, ...reserved })).toEqual(['__Example']);
+  });
+
   it("keeps a CSF 2 function story's hoisted args and decorators", () => {
     const Primary = Object.assign((args: Ctx) => `label=${String(args.label)}`, {
       args: { label: 'Go' },
