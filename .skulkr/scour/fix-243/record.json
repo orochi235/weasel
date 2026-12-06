@@ -1,0 +1,242 @@
+{
+ "run": 243,
+ "area": "svg.readers",
+ "commit": "78bcdf3851a202ccdf8b9e2044e4771aa3f804f8",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 15,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T06:35:53.319Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "78bcdf3851a202ccdf8b9e2044e4771aa3f804f8",
+   "defects": [
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readPaint.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/nestedTspans.ts",
+      "packages/svg/src/readRuns.ts"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readRuns.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readRuns.ts",
+      "packages/svg/src/nestedTspans.ts",
+      "packages/svg/src/tspanLines.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readRuns.ts",
+      "packages/svg/src/tspanLines.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readRuns.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readRuns.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readRuns.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readRuns.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readRuns.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readRuns.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readRuns.ts",
+      "packages/svg/src/readPaint.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readRuns.ts",
+      "packages/svg/src/readPaint.ts"
+     ]
+    },
+    {
+     "id": "D45",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/tspanLines.ts",
+      "packages/svg/src/readRuns.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/textWhitespace.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 76b8830aa0 (guided)",
+     "sha": "76b8830aa0"
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] (scour): fixed f6f7e9a6b7 (guided)",
+     "sha": "f6f7e9a6b7"
+    },
+    {
+     "id": "D8",
+     "verdict": "not fixed",
+     "line": "[D8] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 26d07895cc (guided)",
+     "sha": "26d07895cc"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 591d191699 (guided)",
+     "sha": "591d191699"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed bbd50d356d (guided)",
+     "sha": "bbd50d356d"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 0959f13eb3 (guided)",
+     "sha": "0959f13eb3"
+    },
+    {
+     "id": "D12",
+     "verdict": "not fixed",
+     "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed bbd50d356d (guided)",
+     "sha": "bbd50d356d"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed 00df5de4cc (guided)",
+     "sha": "00df5de4cc"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed fc4a5531de (guided)",
+     "sha": "fc4a5531de"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 3f6ab6a9a7 (guided)",
+     "sha": "3f6ab6a9a7"
+    },
+    {
+     "id": "D45",
+     "verdict": "fixed",
+     "line": "[D45] (scour): fixed 8860105e71 (guided)",
+     "sha": "8860105e71"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 8b8ee18252 (guided)",
+     "sha": "8b8ee18252"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour243-svg.readers-b1",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 702,
+     "total": 702
+    },
+    "gui": true,
+    "tip": "2a1c12f3aea5e346c1f2b2af46c8540785c2de96"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 27.084066666666665,
+   "guided": true
+  }
+ ]
+}
