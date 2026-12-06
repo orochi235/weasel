@@ -4,6 +4,7 @@
  * fill once under `'nonzero'`. Curves stay curves.
  */
 import { cubicEvalAt } from '../curve';
+import { nearestOnPath } from '../nearest';
 import type { Path, PolygonPath } from '../path';
 import { PathBuilder } from './builder';
 import { outsideSide } from './contourSides';
@@ -37,8 +38,8 @@ type Seg = CubicSegment;
  * (`mergeRegion`), so each edge has fill on one side; one with none pays only
  * the search for them. Each contour is then replaced by its offset, so where
  * grown parts meet the contours
- * overlap rather than merge, and a hole grown shut winds back on itself and
- * fills. At an inside corner the two offset edges are cut back to where they
+ * overlap rather than merge, and a hole grown shut fills: its offset is
+ * dropped once no point of it lies the distance from the hole. At an inside corner the two offset edges are cut back to where they
  * cross; where they do not, the gap is passed through the corner's original
  * point, which closes it with a loop inside the fill. `mergeRegion`
  * redraws the result as its outline alone, for a stroke.
@@ -70,6 +71,7 @@ export function growRegion(path: Path, distance: number, opts: GrowRegionOptions
   contours.forEach((segs, i) => {
     const side = contours.length > 1 ? outsideSide(contours, i) : null;
     const grown = growContour(segs, side === null ? ctx : { ...ctx, sigma: side });
+    if (collapsed(segs, grown, ctx)) return;
     emitContour(b, side !== null && side !== sigma ? reversedPieces(grown) : grown.flatMap((g) => [...g.pieces, ...g.join]));
   });
   return b.build();
@@ -270,6 +272,24 @@ function degenerate(s: Seg): boolean {
 
 const startOf = (s: Seg): Pt => [s.c[0], s.c[1]];
 const endOf = (s: Seg): Pt => [s.c[6], s.c[7]];
+
+/** Whether no point of `grown` lies as far from its source contour as the
+ *  distance, short of the tolerance: a hole grown past its own center, whose
+ *  offset folds back inside it and would reopen it. */
+function collapsed(source: readonly Seg[], grown: readonly Grown[], ctx: Ctx): boolean {
+  const reach = ctx.d - ctx.tol;
+  if (!(reach > 0)) return false;
+  const src = new PathBuilder();
+  emitContour(src, source);
+  const { commands, coords } = src.build();
+  for (const g of grown) for (const s of [...g.pieces, ...g.join]) {
+    for (const t of [0, 0.5]) {
+      const [x, y] = cubicEvalAt(...s.c, t);
+      if ((nearestOnPath(commands, coords, x, y)?.distance ?? Infinity) > reach) return false;
+    }
+  }
+  return true;
+}
 
 /** `grown`'s pieces and joins in order, traveled the other way. */
 function reversedPieces(grown: readonly Grown[]): Seg[] {

@@ -136,6 +136,15 @@ describe('growRegion', () => {
     expect(inPath(growRegion(pathFromD(ring), 2.5), 5, 5)).toBe(true);
   });
 
+  it('fills a curved hole once growth passes its center', () => {
+    const k = 0.5522847498 * 5;
+    // The square runs clockwise on screen, the circle the other way.
+    const hole = `M5 0 C5 ${-k} ${k} -5 0 -5 C${-k} -5 -5 ${-k} -5 0 C-5 ${k} ${-k} 5 0 5 C${k} 5 5 ${k} 5 0 Z`;
+    const g = growRegion(pathFromD(`M-20 -20 L20 -20 L20 20 L-20 20 Z ${hole}`), 10);
+    for (const [x, y] of [[0, 0], [3, 0], [0, -4.5], [-2, 2]] as const) expect(inPath(g, x, y)).toBe(true);
+    expect(inPath(growRegion(pathFromD(`M-20 -20 L20 -20 L20 20 L-20 20 Z ${hole}`), 2), 0, 0)).toBe(false);
+  });
+
   it('trims two straight edges meeting at an inside corner to where they cross', () => {
     const g = growRegion(pathFromD('M0 0 L10 0 L10 4 L4 4 L4 10 L0 10 Z'), 1);
     // Six edges and nothing else: mitered outside corners and the trimmed inside one add no anchor.
