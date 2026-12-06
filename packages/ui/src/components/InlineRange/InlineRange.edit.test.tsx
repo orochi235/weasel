@@ -98,6 +98,32 @@ describe('InlineRange edit protocol', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('cancels a drag that previewed and came back to where it began', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(<Previewing onInput={onInput} onChange={onChange} onCancel={onCancel} />);
+    press();
+    slide(8);
+    slide(5);
+    release();
+    settle();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onInput.mock.calls.at(-1)).toEqual([5]);
+  });
+
+  it('commits nothing for a drag back to the step the thumb began on, when the value is off the grid', () => {
+    const onChange = vi.fn();
+    render(<InlineRange aria-label="Width" min={0} max={20} step={1} value={4.2} onValueChange={onChange} />);
+    press();
+    slide(6);
+    slide(4);
+    release();
+    settle();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('a commit-only caller sees the drag, and the draft goes at the commit', () => {
     const onChange = vi.fn();
     render(<InlineRange aria-label="Width" min={0} max={20} value={5} onValueChange={onChange} />);
@@ -147,6 +173,100 @@ describe('InlineRange edit protocol', () => {
     expect(onWindow).toHaveBeenCalledTimes(1);
   });
 
+  it('commits nothing for a canceled drag whose change comes after its release', () => {
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(<Previewing onChange={onChange} onCancel={onCancel} />);
+    press();
+    slide(9);
+    fireEvent.keyDown(range(), { key: 'Escape' });
+    slide(12);
+    release();
+    fireEvent.change(range(), { target: { value: '12' } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('a pointer other than the one that pressed does not end the drag', () => {
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(<Previewing onChange={onChange} onCancel={onCancel} />);
+    press();
+    slide(9);
+    fireEvent.pointerUp(document, { pointerId: 2 });
+    fireEvent.pointerCancel(document, { pointerId: 2 });
+    expect(onChange).not.toHaveBeenCalled();
+    slide(11);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    release();
+    settle();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('a drag that loses its pointer capture cancels and lets go', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(<Previewing onInput={onInput} onChange={onChange} onCancel={onCancel} />);
+    press();
+    slide(9);
+    fireEvent.lostPointerCapture(range(), { pointerId: 1 });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onInput.mock.calls.at(-1)).toEqual([5]);
+    fireEvent.pointerUp(document, { pointerId: 1 });
+    fireEvent.change(range(), { target: { value: '9' } });
+    const escape = fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(escape).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('a drag released after its capture is let go normally commits', () => {
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(<Previewing onChange={onChange} onCancel={onCancel} />);
+    press();
+    slide(9);
+    release();
+    fireEvent.lostPointerCapture(range(), { pointerId: 1 });
+    settle();
+    expect(onChange.mock.calls).toEqual([[9]]);
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('a drag in an iframe hears its release and Escape in the iframe', () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const doc = frame.contentDocument!;
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const { unmount } = render(<Previewing onChange={onChange} onCancel={onCancel} />, { container: doc.body.appendChild(doc.createElement('div')) });
+    const input = doc.querySelector('input')!;
+    fireEvent.pointerDown(input, { pointerId: 1, button: 0 });
+    fireEvent.input(input, { target: { value: '9' } });
+    fireEvent.keyDown(doc.body, { key: 'Escape' });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    fireEvent.pointerUp(doc.body, { pointerId: 1 });
+    fireEvent.pointerDown(input, { pointerId: 1, button: 0 });
+    fireEvent.input(input, { target: { value: '12' } });
+    fireEvent.pointerUp(doc.body, { pointerId: 1 });
+    expect(onChange.mock.calls).toEqual([[12]]);
+    unmount();
+    frame.remove();
+  });
+
+  it('a blur mid-drag leaves the drag to commit once, at its release', () => {
+    const onChange = vi.fn();
+    render(<Previewing onChange={onChange} />);
+    press();
+    slide(8);
+    fireEvent.blur(range());
+    slide(10);
+    release();
+    settle();
+    expect(onChange.mock.calls).toEqual([[10]]);
+  });
+
   it('unmounting mid-drag cancels the edit', () => {
     const onCancel = vi.fn();
     const onChange = vi.fn();
@@ -156,6 +276,31 @@ describe('InlineRange edit protocol', () => {
     unmount();
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps a drag open when a new forwarded ref replaces the old on the same input', () => {
+    const onCancel = vi.fn();
+    const onChange = vi.fn();
+    const seen: (HTMLInputElement | null)[] = [];
+    function Parent() {
+      const [v, setV] = useState(5);
+      return (
+        <InlineRange
+          ref={(el) => { seen.push(el); }}
+          aria-label="Width" min={0} max={20} value={v}
+          onValueInput={setV} onValueChange={onChange} onValueCancel={onCancel}
+        />
+      );
+    }
+    render(<Parent />);
+    press();
+    slide(7);
+    slide(9);
+    settle();
+    release();
+    expect(seen.length).toBeGreaterThan(1);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onChange.mock.calls).toEqual([[9]]);
   });
 
   it('keeps the native handlers beside the value callbacks', () => {

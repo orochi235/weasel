@@ -41,6 +41,18 @@ describe('parseInline', () => {
     ]);
   });
 
+  it('keeps a link whole inside a mark, so a mark in its address cannot close it', () => {
+    expect(parseInline('*See [results](/search?q=*.ts)*')).toEqual([
+      { type: 'em', children: [
+        { type: 'text', text: 'See ' },
+        { type: 'link', href: '/search?q=*.ts', children: [{ type: 'text', text: 'results' }] },
+      ] },
+    ]);
+    expect(parseInline('**[a](/x**y)**')).toEqual([
+      { type: 'strong', children: [{ type: 'link', href: '/x**y', children: [{ type: 'text', text: 'a' }] }] },
+    ]);
+  });
+
   it('keeps balanced parentheses in a link address', () => {
     expect(parseInline('[x](https://en.wikipedia.org/wiki/Foo_(bar)) after')).toEqual([
       { type: 'link', href: 'https://en.wikipedia.org/wiki/Foo_(bar)', children: [{ type: 'text', text: 'x' }] },
@@ -55,6 +67,15 @@ describe('parseInline', () => {
     ]);
   });
 
+  it('closes strong or strikethrough text at the end of a longer run, leaving the rest to a mark inside', () => {
+    expect(parseInline('**bold *em***')).toEqual([
+      { type: 'strong', children: [{ type: 'text', text: 'bold ' }, { type: 'em', children: [{ type: 'text', text: 'em' }] }] },
+    ]);
+    expect(parseInline('~~a ~~b~~~~')).toEqual([
+      { type: 'del', children: [{ type: 'text', text: 'a ' }, { type: 'del', children: [{ type: 'text', text: 'b' }] }] },
+    ]);
+  });
+
   it('reads a run of marks that never close in time linear in its length', () => {
     const fastest = (src: string): number => {
       let best = Infinity;
@@ -65,7 +86,7 @@ describe('parseInline', () => {
       }
       return best;
     };
-    for (const mark of ['[', '[a', '**a ', '~~a ']) {
+    for (const mark of ['[', '[a', '**a ', '~~a ', '<kbd>']) {
       const short = mark.repeat(Math.ceil(5_000 / mark.length));
       const long = mark.repeat(Math.ceil(40_000 / mark.length));
       expect(parseInline(long)).toEqual([{ type: 'text', text: long }]);

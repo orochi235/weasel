@@ -124,7 +124,7 @@ describe('a slider with stops', () => {
     render(<Detents />);
     const el = screen.getByRole('slider');
     expect(el.style.getPropertyValue('--wzl-range-stop-at')).toBe(
-      'calc(50% + 0 * (var(--wzl-slider-thumb-size) - 1px)) 50%',
+      'var(--wzl-range-start, left) calc(50% + 0 * (var(--wzl-slider-thumb-size) - 1px)) top 50%',
     );
   });
 
