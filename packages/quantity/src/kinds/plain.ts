@@ -55,8 +55,8 @@ export const integerKind: DisplayKind<IntegerDisplay> = {
 
 /**
  * Below 1,000 at `places` decimals, from 1,000 up at three significant figures
- * with a magnitude suffix (`40.0K`, `2.00M`), so a readout holds one width.
- * Spoken long: `2 million`.
+ * with a magnitude suffix (`40.0K`, `2.00M`), so a readout holds one width;
+ * past 999T, with an exponent (`1.00e15`). Spoken long: `2 million`.
  */
 export type CompactDisplay = {
   kind: 'compact';

@@ -27,7 +27,8 @@ export function formatNumber(value: number, options?: Intl.NumberFormatOptions):
  * suffix (`40.0K`, `294K`, `2.00M`), so the readout holds one width whatever the
  * value. The number is written in `locale` (`40,0K` in `de-DE`) and the suffix
  * stays the `K`/`M`/`B`/`T` that {@link parseNumber} reads in any locale, where
- * `Intl`'s own compact words (`2 Mio.`) would not read back.
+ * `Intl`'s own compact words (`2 Mio.`) would not read back. Past 999T, with
+ * no suffix left, the three figures take an exponent instead (`1.00e15`).
  */
 export function formatCompact(value: number, places = 0, locale = defaultLocale()): string {
   return formatCompactIn(value, places, locale);
