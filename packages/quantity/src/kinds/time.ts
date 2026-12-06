@@ -148,7 +148,8 @@ function counted(seconds: number, d: RelativeDisplay): Counted {
     const count = Math.trunc(seconds / UNIT_SECONDS[unit]);
     const limit = d.thresholds?.[unit] ?? DEFAULT_THRESHOLDS[unit];
     if (count < limit || i === units.length - 1) return { unit, count, floor };
-    floor = limit * UNIT_SECONDS[unit];
+    // The count is whole, so this unit takes over again only once it falls below the threshold rounded up.
+    floor = Math.ceil(limit) * UNIT_SECONDS[unit];
   }
   throw new Error('unreachable');
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { instant, present, tag } from '../index';
+import { instant, nextChangeFor, present, relative, tag, type RelativeDisplay } from '../index';
 
 const en = { locale: 'en-US' };
 
@@ -23,3 +23,21 @@ describe('instant', () => {
     expect(present(tag(-9e12, instant({ iso: 'date', timeZone: 'UTC' })), undefined, en).text).toBe('−9000000000000');
   });
 });
+
+describe('relative wakes', () => {
+  const text = (seconds: number, d: RelativeDisplay) => present(tag(seconds, d), undefined, en).text;
+
+  /** The wait from `seconds` at `rate`, checked to land on the text's change and not before it. */
+  function wake(seconds: number, d: RelativeDisplay, rate: number): number {
+    const t = nextChangeFor(tag(seconds, d), rate, undefined, en);
+    expect(text(seconds + rate * t, d)).not.toBe(text(seconds, d));
+    expect(text(seconds + rate * t * 0.99, d)).toBe(text(seconds, d));
+    return t;
+  }
+
+  it('wakes where a fractional threshold lets the smaller unit back', () => {
+    expect(wake(3, relative({ thresholds: { second: 1.5 } }), -1)).toBeCloseTo(1, 2);
+  });
+
+});
+
