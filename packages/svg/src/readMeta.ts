@@ -3,6 +3,7 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 
 import type { NamespaceMeta, NamespacedElement } from './types';
+import { NESTING_LIMIT } from './nestingLimit';
 
 /** `record[key]` as an own entry, made with `make` where it holds none: a name read from the file may be
  *  `constructor` or `__proto__`. */
@@ -17,6 +18,7 @@ function ownSlot<V>(record: Record<string, V>, key: string, make: () => NoInfer<
 export function collectDocumentMeta(
   root: Element,
   uriToPrefix: Map<string, string>,
+  onWarn: (m: string) => void,
 ): NamespaceMeta | undefined {
   if (uriToPrefix.size === 0) return undefined;
   const meta: NamespaceMeta = {};
@@ -41,7 +43,7 @@ export function collectDocumentMeta(
     if (!prefix) continue;
     const bucket = ownSlot(meta, prefix, () => ({}));
     const list = ownSlot((bucket.elements ??= {}), c.localName, () => []);
-    list.push(collectNamespacedElement(c, uriToPrefix));
+    list.push(collectNamespacedElement(c, uriToPrefix, onWarn));
   }
 
   return Object.keys(meta).length > 0 ? meta : undefined;
@@ -49,9 +51,12 @@ export function collectDocumentMeta(
 
 const XML_NS = 'http://www.w3.org/XML/1998/namespace';
 
+/** `el` and what it holds, `depth` levels down from the metadata's top, which is 1. */
 function collectNamespacedElement(
   el: Element,
   uriToPrefix: Map<string, string>,
+  onWarn: (m: string) => void,
+  depth = 1,
 ): NamespacedElement {
   const result: NamespacedElement = { attrs: {} };
   for (let i = 0; i < el.attributes.length; i++) {
@@ -74,10 +79,14 @@ function collectNamespacedElement(
     const prefix = uriToPrefix.get(c.namespaceURI);
     if (!prefix) continue;  // child in undeclared NS: drop
     hasChildElements = true;
+    if (depth >= NESTING_LIMIT) {
+      onWarn(`metadata nests more than ${NESTING_LIMIT} deep; what is deeper is dropped`);
+      break;
+    }
     // A child in another namespace than its parent's keeps its prefix, so it is written back in its own.
     const key = c.namespaceURI === el.namespaceURI ? c.localName : `${prefix}:${c.localName}`;
     const list = ownSlot((result.children ??= {}), key, () => []);
-    list.push(collectNamespacedElement(c, uriToPrefix));
+    list.push(collectNamespacedElement(c, uriToPrefix, onWarn, depth + 1));
   }
 
   if (!hasChildElements && el.textContent != null && el.textContent.trim() !== '') {
@@ -91,6 +100,7 @@ function collectNamespacedElement(
 export function collectElementMeta(
   el: Element,
   uriToPrefix: Map<string, string>,
+  onWarn: (m: string) => void,
 ): NamespaceMeta | undefined {
   if (uriToPrefix.size === 0) return undefined;
   const meta: NamespaceMeta = {};
@@ -111,7 +121,7 @@ export function collectElementMeta(
     if (!prefix) continue;
     const bucket = ownSlot(meta, prefix, () => ({}));
     const list = ownSlot((bucket.elements ??= {}), c.localName, () => []);
-    list.push(collectNamespacedElement(c, uriToPrefix));
+    list.push(collectNamespacedElement(c, uriToPrefix, onWarn));
   }
   return Object.keys(meta).length > 0 ? meta : undefined;
 }

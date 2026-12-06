@@ -46,11 +46,11 @@ import { collectDocumentMeta, collectElementMeta } from './readMeta';
 import { SCENE_META_NAMESPACES } from './sceneMeta';
 import { rootFactsOf, wrapRoot } from './rootElement';
 import { appendAll } from './appendAll';
+import { NESTING_LIMIT } from './nestingLimit';
 
 const quiet = (): void => {};
 
-/** How deep elements may nest, `<use>` references included, before what is deeper is left undrawn. */
-export const NESTING_LIMIT = 512;
+export { NESTING_LIMIT } from './nestingLimit';
 
 /** How deep the walk is now. */
 let nesting = 0;
@@ -98,7 +98,7 @@ function readDocument(
   // Build a URI → prefix index for fast lookup during traversal.
   const uriToPrefix = new Map(Object.entries(namespaces).map(([prefix, uri]) => [uri, prefix]));
 
-  const documentMeta = collectDocumentMeta(root, uriToPrefix);
+  const documentMeta = collectDocumentMeta(root, uriToPrefix, onWarn);
 
   // Both paint-server kinds resolve through one `url(#id)` table, so a
   // patterned fill needs no separate lookup path at every use site.
@@ -226,7 +226,7 @@ function parseElement(
   if (tag === 'g' && el.hasAttribute('data-weasel-image')) {
     const image = parseCroppedImage(el, ctm, onWarn);
     if (image) {
-      const meta = collectElementMeta(el, uriToPrefix);
+      const meta = collectElementMeta(el, uriToPrefix, onWarn);
       if (meta) image.meta = meta;
       return image;
     }
@@ -278,7 +278,7 @@ function parseLeaf(
   if (tag === 'text') {
     const textNode = parseTextElement(el, ctm, style, gradients, onWarn);
     if (textNode && !Array.isArray(textNode) && textNode.kind === 'text') {
-      const meta = collectElementMeta(el, uriToPrefix);
+      const meta = collectElementMeta(el, uriToPrefix, onWarn);
       if (meta) textNode.meta = meta;
       Object.assign(textNode, inheritsFrom(el, from, deriveStyle(style, el)));
     }
@@ -287,7 +287,7 @@ function parseLeaf(
   if (tag === 'image') {
     const imageNode = parseImageElement(el, ctm, onWarn, fontSizeOf(deriveStyle(style, el)));
     if (imageNode) {
-      const meta = collectElementMeta(el, uriToPrefix);
+      const meta = collectElementMeta(el, uriToPrefix, onWarn);
       if (meta) imageNode.meta = meta;
     }
     return imageNode;
@@ -356,7 +356,7 @@ function parseLeaf(
   if (tag === 'line' && (leafStyle['fill'] ?? null) == null) {
     node.fill = { kind: 'none' };
   }
-  const meta = collectElementMeta(el, uriToPrefix);
+  const meta = collectElementMeta(el, uriToPrefix, onWarn);
   if (meta) node.meta = meta;
   return node;
 }
@@ -376,7 +376,7 @@ function parseGroup(
   const clip = clipFor(el, childCtm, clips, onWarn);
   if (clip) group.clip = clip;
   if (opacity != null) group.opacity = opacity;
-  const meta = collectElementMeta(el, uriToPrefix);
+  const meta = collectElementMeta(el, uriToPrefix, onWarn);
   if (meta) group.meta = meta;
   return group;
 }
