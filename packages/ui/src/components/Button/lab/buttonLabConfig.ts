@@ -1,6 +1,5 @@
 import type { CSSProperties } from 'react';
 import { DEG_TO_RAD } from '@weasel-js/geom';
-import { getOwn } from '@weasel-js/registry';
 
 /** The weights the lab offers. */
 export const BUTTON_LAB_WEIGHTS = ['200', '300', '350', '400', '500', '600'] as const;
@@ -109,11 +108,9 @@ export function knobReads(c: ButtonLabConfig, path: string): boolean {
 /** Each custom property the lab sets that differs from what ships, the previewed look reads, and the theme does not
  *  own, with its tuned value. */
 export function knobDeltas(c: ButtonLabConfig): [prop: string, value: string][] {
-  const now = buttonVarsOf(c);
-  const was = buttonVarsOf(BUTTON_LAB_DEFAULTS);
   return KNOB_VARS
-    .filter(({ path, prop }) => !PREVIEW_ONLY.has(prop) && now[prop] !== getOwn(was, prop) && knobReads(c, path))
-    .map(({ prop }) => [prop, now[prop]!]);
+    .filter(({ path, prop, value }) => !PREVIEW_ONLY.has(prop) && value(c) !== value(BUTTON_LAB_DEFAULTS) && knobReads(c, path))
+    .map(({ prop, value }) => [prop, value(c)]);
 }
 
 /** The vars as a style: they are knob values, which no class can hold. */
