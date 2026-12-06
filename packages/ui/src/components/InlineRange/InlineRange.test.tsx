@@ -38,6 +38,11 @@ describe('InlineRange', () => {
     expect(fillOf(screen.getByLabelText('Any'))).toBe('37.5%');
   });
 
+  it('reads `any` in any case, as the native step does', () => {
+    render(<InlineRange aria-label="Any" min={0} max={1} step="ANY" value={0.4} onChange={() => {}} />);
+    expect(fillOf(screen.getByLabelText('Any'))).toBe('40%');
+  });
+
   // A degenerate range divides by zero, which would render `NaN%` and drop the
   // background entirely rather than failing loudly.
   it('survives a zero-width range', () => {

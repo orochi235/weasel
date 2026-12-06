@@ -40,10 +40,10 @@ function marksStyle(marks: readonly number[]): Record<string, string> {
 const fillAt = (f: number) => `calc(${f * 100}% + ${0.5 - f} * var(--wzl-slider-thumb-size))`;
 
 /** Where the native thumb draws `value`: clamped, then on the step grid counted from `min`, as a range input
- *  sanitizes it. A `step` that is not a positive number means 1, and `any` means no grid. */
+ *  sanitizes it. A `step` that is not a positive number means 1, and `any`, in any case, means no grid. */
 function thumbValue(value: number, min: number, max: number, stepAttr: number | string | undefined): number {
   const hi = Math.max(min, max);
-  const step = stepAttr === 'any' ? undefined : Number(stepAttr) > 0 ? Number(stepAttr) : 1;
+  const step = /^any$/i.test(String(stepAttr)) ? undefined : Number(stepAttr) > 0 ? Number(stepAttr) : 1;
   const q = snapToStep(Math.min(Math.max(value, min), hi), step, min);
   return step !== undefined && q > hi ? snapToStep(q - step, step, min) : q;
 }
