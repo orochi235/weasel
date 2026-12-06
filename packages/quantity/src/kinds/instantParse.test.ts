@@ -1,0 +1,62 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { instant, parseAs, present, tag, type InstantDisplay } from '../index';
+
+const at = Date.UTC(2026, 10, 26, 14, 32) / 1000;
+const runtimeZone = process.env['TZ'];
+
+afterEach(() => {
+  if (runtimeZone === undefined) delete process.env['TZ'];
+  else process.env['TZ'] = runtimeZone;
+});
+
+/** `seconds` written through `display` in `locale`, then read back through it. */
+function roundTrip(seconds: number, display: InstantDisplay, locale = 'en-US'): number {
+  const text = present(tag(seconds, display), undefined, { locale }).text;
+  return parseAs(text, display, { locale });
+}
+
+describe('instant text read back', () => {
+  it('reads its own text in its own zone, whatever the runtime\'s', () => {
+    process.env['TZ'] = 'America/New_York';
+    expect(roundTrip(at, instant({ timeZone: 'UTC' }))).toBe(at);
+    expect(roundTrip(at, instant({ iso: 'minute', timeZone: 'UTC' }))).toBe(at);
+    expect(roundTrip(at, instant({ iso: 'date', timeZone: 'Asia/Tokyo' }))).toBe(Date.UTC(2026, 10, 26) / 1000 - 9 * 3600);
+  });
+
+  it('reads an offset or Z the text names over its zone', () => {
+    const d = instant({ timeZone: 'Asia/Tokyo' });
+    expect(parseAs('2026-11-26T14:32Z', d)).toBe(at);
+    expect(parseAs('2026-11-26T19:32+05:00', d)).toBe(at);
+    expect(parseAs('Thu Nov 26 2026 09:32:00 GMT-0500 (Eastern Standard Time)', d)).toBe(at);
+  });
+
+  it('reads a locale\'s numeric dates in its own order', () => {
+    const d = instant({ fields: { year: 'numeric', month: '2-digit', day: '2-digit' }, timeZone: 'UTC' });
+    expect(present(tag(at, d), undefined, { locale: 'en-GB' }).text).toBe('26/11/2026');
+    expect(parseAs('26/11/2026', d, { locale: 'en-GB' })).toBe(Date.UTC(2026, 10, 26) / 1000);
+    expect(parseAs('11/26/2026', d, { locale: 'en-US' })).toBe(Date.UTC(2026, 10, 26) / 1000);
+    expect(parseAs('26/11/2026', d, { locale: 'en-US' })).toBeNaN();
+  });
+
+  it('reads back in every locale and style it writes', () => {
+    const styles: InstantDisplay[] = [
+      instant({ timeZone: 'Europe/Berlin' }),
+      instant({ fields: { dateStyle: 'full', timeStyle: 'medium' }, timeZone: 'America/New_York' }),
+      instant({ fields: { dateStyle: 'short', timeStyle: 'short' }, timeZone: 'UTC' }),
+      instant({ fields: { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }, timeZone: 'UTC' }),
+    ];
+    for (const locale of ['en-US', 'en-GB', 'de-DE', 'fr-FR', 'ja-JP', 'ar-EG', 'hi-IN', 'ko-KR']) {
+      for (const d of styles) expect(roundTrip(at, d, locale), `${locale} ${JSON.stringify(d.fields)}`).toBe(at);
+    }
+  });
+
+  it('takes a time-only text\'s date from the origin', () => {
+    const d = instant({ fields: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, timeZone: 'UTC', origin: Date.UTC(2026, 10, 26) });
+    expect(parseAs('14:32', d)).toBe(14 * 3600 + 32 * 60);
+  });
+
+  it('refuses a date that does not exist', () => {
+    expect(parseAs('2026-11-31 10:00', instant({ iso: 'minute', timeZone: 'UTC' }))).toBeNaN();
+    expect(parseAs('2026-11-26 25:00', instant({ iso: 'minute', timeZone: 'UTC' }))).toBeNaN();
+  });
+});

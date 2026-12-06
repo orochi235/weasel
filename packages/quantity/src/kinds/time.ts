@@ -1,19 +1,26 @@
 import { getOwn } from '@weasel-js/registry';
-import type { DisplayKind, Part } from '../kind';
+import { signed, type DisplayKind, type Part } from '../kind';
 import type { Unit } from '../units';
+import { instantMsOf } from './instantParse';
+import { MAX_DATE_MS, wallOf } from './instantZone';
 
-/** Seconds in one of each time unit a value can be tagged with, by name and by symbol. */
-const SECONDS: Readonly<Record<string, number>> = {
-  ms: 0.001, millisecond: 0.001,
-  s: 1, second: 1,
-  min: 60, minute: 60,
-  h: 3600, hour: 3600,
-  d: 86400, day: 86400,
+/** Milliseconds in one of each time unit a value can be tagged with, by name and by symbol. */
+const MILLISECONDS: Readonly<Record<string, number>> = {
+  ms: 1, millisecond: 1,
+  s: 1000, second: 1000,
+  min: 60_000, minute: 60_000,
+  h: 3_600_000, hour: 3_600_000,
+  d: 86_400_000, day: 86_400_000,
 };
+
+// Whole milliseconds per unit, so an instant tagged `ms` reaches epoch milliseconds without a trip through a fraction.
+function msPer(unit: Unit | undefined): number {
+  return (unit === undefined ? undefined : getOwn(MILLISECONDS, unit)) ?? 1000;
+}
 
 /** Seconds in one `unit`: a value tagged `ms` counts thousandths. Untagged, or in a unit that is not a time, 1. */
 export function secondsPer(unit: Unit | undefined): number {
-  return (unit === undefined ? undefined : getOwn(SECONDS, unit)) ?? 1;
+  return msPer(unit) / 1000;
 }
 
 /**
@@ -22,6 +29,8 @@ export function secondsPer(unit: Unit | undefined): number {
  * span in the same space as {@link DurationDisplay}'s: seconds, or the time unit
  * the value is tagged with, counted from `origin`. An instant plus a duration
  * is an instant, and two instants apart are a duration, by plain arithmetic.
+ * Text reads back in the display's own locale form or as ISO 8601, a wall time
+ * with no offset in the display's `timeZone`.
  */
 export type InstantDisplay = {
   kind: 'instant';
@@ -42,24 +51,24 @@ export function instant(options: Omit<InstantDisplay, 'kind'> = {}): InstantDisp
 }
 
 const DEFAULT_FIELDS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
-const ISO_FIELDS: Intl.DateTimeFormatOptions = {
-  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
-};
-
 function epochMs(value: number, d: InstantDisplay, unit: Unit | undefined): number {
-  return (d.origin ?? 0) + value * secondsPer(unit) * 1000;
+  return (d.origin ?? 0) + value * msPer(unit);
+}
+
+/** A proleptic Gregorian year as ISO 8601 writes it: 1 BC is `0000`, and past 0–9999 a sign and six digits, as `Date` does. */
+function isoYear(year: number): string {
+  if (year >= 0 && year <= 9999) return String(year).padStart(4, '0');
+  return `${year < 0 ? '-' : '+'}${String(Math.abs(year)).padStart(6, '0')}`;
 }
 
 function isoParts(ms: number, d: InstantDisplay): Part[] {
-  const got: Record<string, string> = {};
-  for (const p of new Intl.DateTimeFormat('en-US', { ...ISO_FIELDS, timeZone: d.timeZone }).formatToParts(ms)) got[p.type] = p.value;
+  const wall = wallOf(ms, d.timeZone)!;
   const lit = (value: string): Part => ({ type: 'literal', value });
-  const parts: Part[] = [
-    { type: 'year', value: got['year']! }, lit('-'), { type: 'month', value: got['month']! }, lit('-'), { type: 'day', value: got['day']! },
-  ];
+  const two = (type: string, n: number): Part => ({ type, value: String(n).padStart(2, '0') });
+  const parts: Part[] = [{ type: 'year', value: isoYear(wall.year) }, lit('-'), two('month', wall.month), lit('-'), two('day', wall.day)];
   if (d.iso === 'date') return parts;
-  parts.push(lit(' '), { type: 'hour', value: got['hour']! }, lit(':'), { type: 'minute', value: got['minute']! });
-  if (d.iso === 'second') parts.push(lit(':'), { type: 'second', value: got['second']! });
+  parts.push(lit(' '), two('hour', wall.hour), lit(':'), two('minute', wall.minute));
+  if (d.iso === 'second') parts.push(lit(':'), two('second', wall.second));
   return parts;
 }
 
@@ -68,13 +77,15 @@ export const instantKind: DisplayKind<InstantDisplay> = {
   kind: 'instant',
   format: (value, d, ctx) => {
     const ms = epochMs(value, d, ctx.unit);
-    if (!Number.isFinite(ms)) return [{ type: 'number', value: String(value) }];
+    if (!(Math.abs(ms) <= MAX_DATE_MS)) return [{ type: 'number', value: signed(String(value)) }];
     if (d.iso !== undefined) return isoParts(ms, d);
     const f = new Intl.DateTimeFormat(ctx.locale, { ...(d.fields ?? DEFAULT_FIELDS), timeZone: d.timeZone });
     return f.formatToParts(ms).map((p) => ({ type: p.type, value: p.value }));
   },
-  // What `Date` reads: ISO 8601, and the forms the engine's own `toString` writes.
-  parse: (text, d, ctx) => (Date.parse(text.trim()) - (d.origin ?? 0)) / 1000 / secondsPer(ctx.unit),
+  parse: (text, d, ctx) => {
+    const reading = { fields: d.fields ?? DEFAULT_FIELDS, iso: d.iso !== undefined, timeZone: d.timeZone, origin: d.origin ?? 0 };
+    return (instantMsOf(text, reading, ctx.locale) - reading.origin) / msPer(ctx.unit);
+  },
 };
 
 /** The units a {@link RelativeDisplay} counts in, smallest first. */
@@ -118,7 +129,7 @@ export function relative(options: Omit<RelativeDisplay, 'kind'> = {}): RelativeD
 interface Counted {
   unit: RelativeUnit;
   count: number;
-  /** Where the unit below would take over, in seconds from now; 0 at the smallest. */
+  /** Where a unit below would next take over, in seconds from now; 0 at the smallest. */
   floor: number;
 }
 
@@ -130,7 +141,8 @@ function counted(seconds: number, d: RelativeDisplay): Counted {
     const count = Math.trunc(seconds / UNIT_SECONDS[unit]);
     const limit = d.thresholds?.[unit] ?? DEFAULT_THRESHOLDS[unit];
     if (count < limit || i === units.length - 1) return { unit, count, floor };
-    floor = limit * UNIT_SECONDS[unit];
+    // The count is whole, so this unit takes over again only once it falls below the threshold rounded up.
+    floor = Math.max(floor, Math.ceil(limit) * UNIT_SECONDS[unit]);
   }
   throw new Error('unreachable');
 }
@@ -143,6 +155,12 @@ function relativeParts(value: number, d: RelativeDisplay, locale: string, unit: 
   // −0 for a past time under one unit, so it reads `0 sec. ago` rather than `in 0 sec.`.
   return f.formatToParts(seconds < 0 ? -count : count, shown).map((p) =>
     p.type === 'literal' ? { type: 'literal', value: p.value } : { type: 'number', value: p.value });
+}
+
+/** Whether `d`'s text changes as a zero count of `unit` turns from future to past: `in 0 sec.` to `0 sec. ago`. */
+function turnShows(d: RelativeDisplay, locale: string, unit: RelativeUnit): boolean {
+  const f = new Intl.RelativeTimeFormat(locale, { style: d.style ?? 'short', numeric: d.numeric ?? 'always' });
+  return f.format(0, unit) !== f.format(-0, unit);
 }
 
 /** A hair past a boundary, in seconds: a wake there finds the text already changed. */
@@ -161,11 +179,14 @@ export const relativeKind: DisplayKind<RelativeDisplay> = {
     if (speed === 0 || !Number.isFinite(seconds)) return Infinity;
     const away = Math.abs(seconds);
     const c = counted(away, d);
-    const step = UNIT_SECONDS[c.unit];
     // Moving away from now, the count next rises a whole unit; toward it, it falls at the larger of its own
     // floor and where the unit below takes over, and at now itself the sign turns.
-    const receding = seconds === 0 ? true : Math.sign(seconds) === Math.sign(rate);
-    const span = receding ? (c.count + 1) * step - away : away - Math.max(c.count * step, c.floor) + PAST;
-    return span / speed;
+    const receding = seconds === 0 ? rate > 0 : Math.sign(seconds) === Math.sign(rate);
+    if (receding) return ((c.count + 1) * UNIT_SECONDS[c.unit] - away) / speed;
+    const below = Math.max(c.count * UNIT_SECONDS[c.unit], c.floor);
+    if (below > 0) return (away - below + PAST) / speed;
+    // Where the text reads the same either side of now (`now`), it next changes as the count rises past it.
+    const nearest = counted(0, d).unit;
+    return (turnShows(d, ctx.locale, nearest) ? away + PAST : away + UNIT_SECONDS[nearest]) / speed;
   },
 };

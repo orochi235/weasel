@@ -116,6 +116,17 @@ describe('formatCompact', () => {
     expect(formatCompact(-1500, 0, 'ar-EG')).toBe('−١٫٥٠K');
     expect(parseNumber(formatCompact(-1500, 0, 'ar-EG'), undefined, 'ar-EG')).toBe(-1500);
   });
+
+  it('writes past 999T in exponent notation at the same three figures', () => {
+    expect(formatCompact(999e12)).toBe('999T');
+    expect(formatCompact(1e15)).toBe('1.00e15');
+    expect(formatCompact(9.996e14)).toBe('1.00e15');
+    expect(formatCompact(-1.234e21)).toBe('−1.23e21');
+    expect(parseNumber(formatCompact(-1.234e21))).toBe(-1.23e21);
+    for (const locale of ['de-DE', 'ar-EG']) {
+      expect(parseNumber(formatCompact(4.56e17, 0, locale), undefined, locale), locale).toBe(4.56e17);
+    }
+  });
 });
 
 describe('parseNumber', () => {

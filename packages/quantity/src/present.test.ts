@@ -15,8 +15,10 @@ import {
   METRIC_MM,
   multiplier,
   nearestFraction,
+  nextChangeFor,
   ordinal,
   parseAs,
+  partsOf,
   percent,
   present,
   qty,
@@ -25,6 +27,7 @@ import {
   retag,
   roman,
   tag,
+  textOf,
   unit,
   zoom,
   type Display,
@@ -64,6 +67,14 @@ describe('quantity shape', () => {
     const q = tag(1.5, { kind: 'someone-elses', frob: 3 });
     expect(qty(q).text).toBe('1.5');
     expect(qty(q).with(2).raw).toEqual({ value: 2, display: { kind: 'someone-elses', frob: 3 } });
+  });
+
+  it("shows an unknown kind as decimal's defaults, not with its own options", () => {
+    const q = tag(12, { kind: 'labelled', places: 'auto', maxPlaces: 'many' });
+    expect(qty(q).text).toBe('12');
+    expect(textOf(partsOf(q))).toBe('12');
+    expect(parseAs('12.5', { kind: 'labelled', places: 'auto' })).toBe(12.5);
+    expect(nextChangeFor(q, 1)).toBeGreaterThan(0);
   });
 
   it('shows a kind named for an Object.prototype member as decimal', () => {

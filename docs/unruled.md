@@ -4856,3 +4856,10 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): an export of a story's marks whose trial swaps to another story while the capture
   waits for the story to paint fails, `the story changed while its capture waited`, rather than capture the old story
   (gone by then) or the new one under the old story's marks.
+
+## Audit scour fix 249 (2026-12-06): quantity's instants
+
+- 2026-12-06 (the fixer's call): an `instant` display reading text with no year, month or day (a time-only `14:32`)
+  takes the missing fields from its `origin` in its `timeZone`, so its own text reads back; a two-digit year reads as
+  the year ending in those digits nearest the current one. A locale whose calendar is not the Gregorian (`th-TH`'s
+  Buddhist) reads only ISO text, and its own form is NaN.

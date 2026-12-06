@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { instant, nextChangeFor, present, relative, tag, type RelativeDisplay } from '../index';
+
+const en = { locale: 'en-US' };
+
+describe('instant', () => {
+  it('shows the millisecond a ms-tagged value names', () => {
+    const fields = { hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3, hourCycle: 'h23' } as const;
+    const q = tag(1073741824001, instant({ fields, timeZone: 'UTC' }), 'ms');
+    expect(present(q, undefined, en).text).toBe('13:37:04.001');
+  });
+
+  it('writes an ISO year with its era and four digits', () => {
+    const iso = (text: string) => present(tag(Date.parse(text), instant({ iso: 'date', timeZone: 'UTC' }), 'ms'), undefined, en).text;
+    expect(iso('0001-03-01T00:00:00Z')).toBe('0001-03-01');
+    expect(iso('0000-03-01T00:00:00Z')).toBe('0000-03-01');
+    expect(iso('-000044-03-15T00:00:00Z')).toBe('-000044-03-15');
+    expect(iso('+012026-11-26T00:00:00Z')).toBe('+012026-11-26');
+  });
+
+  it('writes a time past what a Date holds as its number', () => {
+    expect(present(tag(9e15, instant({ timeZone: 'UTC' }), 'ms'), undefined, en).text).toBe('9000000000000000');
+    expect(present(tag(-9e12, instant({ iso: 'date', timeZone: 'UTC' })), undefined, en).text).toBe('−9000000000000');
+  });
+});
+
+describe('relative wakes', () => {
+  const text = (seconds: number, d: RelativeDisplay) => present(tag(seconds, d), undefined, en).text;
+
+  /** The wait from `seconds` at `rate`, checked to land on the text's change and not before it. */
+  function wake(seconds: number, d: RelativeDisplay, rate: number): number {
+    const t = nextChangeFor(tag(seconds, d), rate, undefined, en);
+    expect(text(seconds + rate * t, d)).not.toBe(text(seconds, d));
+    expect(text(seconds + rate * t * 0.99, d)).toBe(text(seconds, d));
+    return t;
+  }
+
+  it('wakes where a fractional threshold lets the smaller unit back', () => {
+    expect(wake(3, relative({ thresholds: { second: 1.5 } }), -1)).toBeCloseTo(1, 2);
+  });
+
+  it('wakes at the highest boundary among the smaller units', () => {
+    expect(wake(121, relative({ thresholds: { second: 120, minute: 1 } }), -1)).toBeCloseTo(1, 2);
+  });
+
+  it('wakes at once when zero heads into the past', () => {
+    const d = relative({ smallest: 'minute' });
+    const t = nextChangeFor(tag(0, d), -1, undefined, en);
+    expect(t).toBeLessThan(0.01);
+    expect(text(-t, d)).toBe('0 min. ago');
+  });
+
+  it('wakes past now when the text reads the same either side of it', () => {
+    expect(wake(0.5, relative({ numeric: 'auto' }), -1)).toBeCloseTo(1.5, 2);
+    expect(wake(0, relative({ numeric: 'auto' }), -1)).toBeCloseTo(1, 2);
+  });
+});
+

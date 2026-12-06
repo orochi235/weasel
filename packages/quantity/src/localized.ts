@@ -27,17 +27,20 @@ export function formatNumber(value: number, options?: Intl.NumberFormatOptions):
  * suffix (`40.0K`, `294K`, `2.00M`), so the readout holds one width whatever the
  * value. The number is written in `locale` (`40,0K` in `de-DE`) and the suffix
  * stays the `K`/`M`/`B`/`T` that {@link parseNumber} reads in any locale, where
- * `Intl`'s own compact words (`2 Mio.`) would not read back.
+ * `Intl`'s own compact words (`2 Mio.`) would not read back. Past 999T, with
+ * no suffix left, the three figures take an exponent instead (`1.00e15`).
  */
 export function formatCompact(value: number, places = 0, locale = defaultLocale()): string {
   return formatCompactIn(value, places, locale);
 }
 
 /**
- * Reads a typed number: anything {@link parseSignedNumber} reads, plus the
- * locale's group and decimal separators (`40,000` and `2.5` in `en-US`,
- * `40.000` and `2,5` in `de-DE`) and a `k`/`m`/`b`/`t` suffix in either case
- * (`2.5m` is 2,500,000). Empty text is NaN rather than zero.
+ * Reads a typed number: a finite decimal with an optional sign (either minus)
+ * and exponent (`−2.5e3`), the locale's group and decimal separators (`40,000`
+ * and `2.5` in `en-US`, `40.000` and `2,5` in `de-DE`), and a `k`/`m`/`b`/`t`
+ * suffix in either case (`2.5m` is 2,500,000). Narrower than
+ * {@link parseSignedNumber}: `0x10`, `0b11`, `Infinity`, and a number past the
+ * double range (`1e400`) are NaN, and so is empty text.
  *
  * Text the locale's form does not read is tried as `en-US`, so `1.5` is still
  * one and a half in `de-DE`; where both read, the locale wins. A locale that

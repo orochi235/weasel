@@ -57,15 +57,21 @@ export function formatCompactIn(value: number, places: number, locale: string): 
     const plain = { useGrouping: false, minimumFractionDigits: places, maximumFractionDigits: places };
     return signed(unsignedZero(value, (n) => n.toLocaleString(locale, plain)));
   }
-  const parts = COMPACT_EN.formatToParts(Math.abs(value));
+  let parts = COMPACT_EN.formatToParts(Math.abs(value));
   const of = (type: string) => parts.filter((p) => p.type === type).map((p) => p.value).join('');
+  // Intl's English suffixes stop at T; past 999T the same three figures go in exponent notation, which parses back.
+  const beyond = of('integer').replaceAll(',', '').length > 3;
+  if (beyond) parts = SCIENTIFIC_EN.formatToParts(Math.abs(value));
   const shown = of('fraction').length;
   const mantissa = Number(`${of('integer').replaceAll(',', '')}.${of('fraction') || '0'}`)
     .toLocaleString(locale, { minimumFractionDigits: shown, maximumFractionDigits: shown });
-  return `${value < 0 ? MINUS_SIGN : ''}${mantissa}${of('compact')}`;
+  const suffix = beyond ? `e${Number(of('exponentInteger')).toLocaleString(locale, { useGrouping: false })}` : of('compact');
+  return `${value < 0 ? MINUS_SIGN : ''}${mantissa}${suffix}`;
 }
 
-const COMPACT_EN = new Intl.NumberFormat('en-US', { notation: 'compact', minimumSignificantDigits: 3, maximumSignificantDigits: 3 });
+const SIGNIFICANT_3 = { minimumSignificantDigits: 3, maximumSignificantDigits: 3 } as const;
+const COMPACT_EN = new Intl.NumberFormat('en-US', { notation: 'compact', ...SIGNIFICANT_3 });
+const SCIENTIFIC_EN = new Intl.NumberFormat('en-US', { notation: 'scientific', ...SIGNIFICANT_3 });
 
 /** Whether `value` shows below a thousand at `places` places, where a compact
  *  readout writes it plain. Asked of the value as shown: 999.6 reads `1000`. */
