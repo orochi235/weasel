@@ -187,6 +187,12 @@ describe('readTypedoc on a lone component', () => {
     expect(docs?.props.get('onSelect')?.description).toBe('Called on a pick.');
   });
 
+  it('matches a source TypeDoc wrote as an absolute path, and only that path', () => {
+    const docs = readTypedoc(lone('/repo/src/Button.tsx', [label]), 0);
+    expect(docs.component('Button', '/repo/src/Button.tsx')?.props.get('label')?.description).toBe('The label.');
+    expect(docs.component('Button', '/other/repo/src/Button.tsx')).toBeNull();
+  });
+
   it('matches a source TypeDoc wrote above its base path, with ../', () => {
     const docs = readTypedoc(lone('../other/src/Button.tsx', [label]), 0).component('Button', '/repo/other/src/Button.tsx');
     expect(docs?.props.get('label')?.description).toBe('The label.');

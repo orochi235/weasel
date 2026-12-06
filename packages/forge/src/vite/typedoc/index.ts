@@ -76,6 +76,7 @@ const suffixOf = (e: TdReflection, at: string): number =>
     0,
     ...(e.sources ?? []).map(({ fileName }) => {
       const tail = slashed(fileName).replace(/^(?:\.\.?\/)+/, '');
+      if (/^(?:\/|[A-Za-z]:\/)/.test(tail)) return at === tail ? tail.length : 0;
       return at.endsWith(`/${tail}`) ? tail.length : 0;
     }),
   );
