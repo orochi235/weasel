@@ -19,8 +19,8 @@ export type ClipTable = ReadonlyMap<string, Path>;
  * Lower every `<clipPath>` in the document to one outline.
  *
  * SVG unions a `<clipPath>`'s shapes and a `Path` carries a single outline,
- * so only a one-shape def is modeled; the rest warn and clip nothing, which
- * shows the whole group rather than hiding it.
+ * so only a def of one shape the kit lowers is modeled; the rest warn and clip
+ * nothing, which shows the whole group rather than hiding it.
  */
 export function collectClipPaths(root: Element, onWarn: (m: string) => void): ClipTable {
   const out = new Map<string, Path>();
@@ -31,18 +31,8 @@ export function collectClipPaths(root: Element, onWarn: (m: string) => void): Cl
       onWarn(`<clipPath id="${id}"> uses clipPathUnits="${units}", which is not modeled`);
       continue;
     }
-    const shapes: Element[] = [];
-    for (let i = 0; i < el.children.length; i++) {
-      if (SUPPORTED_LEAF_TAGS.has(tagOf(el.children[i]))) shapes.push(el.children[i]);
-    }
-    if (shapes.length !== 1) {
-      onWarn(
-        `<clipPath id="${id}"> holds ${shapes.length} shapes the kit can lower;`
-        + ' only a single-shape clip is modeled, so it clips nothing',
-      );
-      continue;
-    }
-    const shape = shapes[0];
+    const shape = soleShape(id, el, onWarn);
+    if (!shape) continue;
     const local = multiply(
       parseTransform(el.getAttribute('transform'), onWarn),
       parseTransform(shape.getAttribute('transform'), onWarn),
@@ -53,6 +43,22 @@ export function collectClipPaths(root: Element, onWarn: (m: string) => void): Cl
     out.set(id, evenodd ? { ...path, fillRule: 'evenodd' } : path);
   }
   return out;
+}
+
+/** The elements a `<clipPath>` takes its silhouette from. */
+const CLIP_CONTENT = new Set([...SUPPORTED_LEAF_TAGS, 'use', 'text']);
+
+/** The one shape a `<clipPath>` holds that the kit lowers; undefined, with a warning, for any other content. */
+function soleShape(id: string, el: Element, onWarn: (m: string) => void): Element | undefined {
+  const shapes = Array.from(el.children).filter((c) => CLIP_CONTENT.has(tagOf(c)));
+  if (shapes.length !== 1) {
+    onWarn(`<clipPath id="${id}"> holds ${shapes.length} shapes; only a single-shape clip is modeled, so it clips nothing`);
+    return undefined;
+  }
+  const tag = tagOf(shapes[0]);
+  if (SUPPORTED_LEAF_TAGS.has(tag)) return shapes[0];
+  onWarn(`<clipPath id="${id}"> holds a <${tag}>, which the kit does not lower into a clip; it clips nothing`);
+  return undefined;
 }
 
 /** The outline a `clip-path` attribute names, in the element's own user space

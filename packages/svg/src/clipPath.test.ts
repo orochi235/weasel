@@ -78,3 +78,24 @@ describe('clip-path', () => {
     expect(parse('<rect clip-path="none" width="9" height="9"/>').warnings).toEqual([]);
   });
 });
+
+describe('a <clipPath> the kit cannot model whole', () => {
+  const clipOf = (def: string) => {
+    const out = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg"><rect id="r" width="2" height="2"/>${def}<g clip-path="url(#k)">${INNER}</g></svg>`);
+    return { clip: (out.nodes[1] as SvgGroupNode).clip, warnings: out.warnings };
+  };
+
+  it('clips nothing, and warns, when a <use> sits beside its shape', () => {
+    const { clip, warnings } = clipOf('<clipPath id="k"><rect width="3" height="4"/><use href="#r"/></clipPath>');
+    expect(clip).toBeUndefined();
+    expect(warnings.some((w) => w.includes('<clipPath id="k"> holds 2 shapes'))).toBe(true);
+  });
+
+  it('clips nothing, and warns, when its one shape is a <use> or <text>', () => {
+    for (const child of ['<use href="#r"/>', '<text>a</text>']) {
+      const { clip, warnings } = clipOf(`<clipPath id="k">${child}</clipPath>`);
+      expect(clip).toBeUndefined();
+      expect(warnings.some((w) => w.includes('<clipPath id="k"> holds a <'))).toBe(true);
+    }
+  });
+});
