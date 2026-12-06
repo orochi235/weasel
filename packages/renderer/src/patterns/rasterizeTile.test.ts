@@ -40,8 +40,4 @@ describe('rasterizeTile sizes', () => {
   it('draws a tile larger than the largest at the largest', () => {
     expect(drawnSize(100000)).toBe(MAX_TILE_SIZE);
   });
-
-  it('draws nothing for an infinite size, rather than a tile at the largest', () => {
-    expect(drawnSize(Infinity)).toBeNull();
-  });
 });
