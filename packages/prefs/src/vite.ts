@@ -58,7 +58,10 @@ export function weaselPrefsCss(options: WeaselPrefsCssOptions): Plugin {
   return {
     name: 'weasel-prefs-css',
     configResolved(resolved) {
+      // A plugin reused for another root must not serve the sheet it built for the last one.
       config = resolved;
+      sheet = null;
+      files = new Set();
     },
     resolveId(id) {
       return id === ID ? RESOLVED : undefined;

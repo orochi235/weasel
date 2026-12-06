@@ -1,0 +1,54 @@
+// @vitest-environment node
+import { join } from 'node:path';
+import type { Plugin, ResolvedConfig } from 'vite';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+/** What each module path exports, and the files importing it reads, as the mocked `runnerImport` answers. */
+const modules = new Map<string, { module: Record<string, unknown>; dependencies: string[] }>();
+let onImport: (file: string) => void = () => {};
+
+vi.mock('vite', async (actual) => ({
+  ...(await actual<typeof import('vite')>()),
+  runnerImport: vi.fn(async (file: string) => {
+    const found = modules.get(file);
+    onImport(file);
+    await Promise.resolve();
+    if (!found) throw new Error(`no module ${file}`);
+    return found;
+  }),
+}));
+
+const { weaselPrefsCss } = await import('./vite');
+const { pref } = await import('@weasel-js/prefs-schema');
+
+const schemaWith = (gap: number) => ({ SCHEMA: pref.group('Prefs', { gap: pref.number('Gap', gap) }) });
+const configAt = (root: string) => ({ root, resolve: { alias: [], conditions: [] } }) as unknown as ResolvedConfig;
+const RESOLVED = '\0virtual:weasel-prefs.css';
+
+const loader = (plugin: Plugin) => {
+  const watched: string[] = [];
+  const context = { addWatchFile: (file: string) => watched.push(file) };
+  return {
+    watched,
+    configure: (root: string) => (plugin.configResolved as (config: ResolvedConfig) => void)(configAt(root)),
+    load: () => (plugin.load as (this: unknown, id: string) => Promise<string>).call(context, RESOLVED),
+    change: (file: string) => (plugin.watchChange as (id: string, change: { event: 'update' }) => void).call(context, file, { event: 'update' }),
+  };
+};
+
+beforeEach(() => {
+  modules.clear();
+  onImport = () => {};
+});
+
+describe('weaselPrefsCss across loads', () => {
+  it('builds each root\'s own sheet when one plugin serves two roots in turn', async () => {
+    modules.set(join('/a', 'prefs.ts'), { module: schemaWith(4), dependencies: [] });
+    modules.set(join('/b', 'prefs.ts'), { module: schemaWith(9), dependencies: [] });
+    const plugin = loader(weaselPrefsCss({ schemas: { './prefs.ts': 'SCHEMA' } }));
+    plugin.configure('/a');
+    expect(await plugin.load()).toContain('--gap: 4;');
+    plugin.configure('/b');
+    expect(await plugin.load()).toContain('--gap: 9;');
+  });
+});
