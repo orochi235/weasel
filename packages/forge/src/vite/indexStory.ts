@@ -39,6 +39,6 @@ export async function indexStoryResolved(
   resolve: ResolveImport,
   decide = createWrapperResolver((path) => readFileSync(path, 'utf8')),
 ): Promise<{ entries: IndexEntry[]; resolution: WrapperResolution }> {
-  const resolution = await decide(file, foreignCallees(code, file), resolve);
+  const resolution = await decide(file, foreignCallees(code, file), resolve, code);
   return { entries: indexStory(code, file, source, resolution), resolution };
 }

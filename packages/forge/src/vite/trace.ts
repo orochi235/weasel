@@ -12,8 +12,11 @@ export interface Trace {
   declaring(at: string, name: string): Promise<string | null>;
 }
 
-/** Follows imports and re-exports to the binding a name was declared as. Each file is parsed once per tracer. */
-export function createTracer(read: (file: string) => string): (resolve: ResolveImport) => Trace {
+/**
+ * Follows imports and re-exports to the binding a name was declared as. Each file is parsed once per tracer; `entry`,
+ * where given, is a file's source as the caller has it, read in place of what `read` would give for it.
+ */
+export function createTracer(read: (file: string) => string): (resolve: ResolveImport, entry?: { file: string; code: string }) => Trace {
   const modules = new Map<string, ModuleInfo | null>();
   const info = (file: string): ModuleInfo | null => {
     if (!modules.has(file)) {
@@ -28,11 +31,23 @@ export function createTracer(read: (file: string) => string): (resolve: ResolveI
     return modules.get(file) ?? null;
   };
 
-  return (resolve) => {
+  return (resolve, entry) => {
+    let entryInfo: ModuleInfo | null | undefined;
+    const infoFor = (file: string): ModuleInfo | null => {
+      if (entry?.file !== file) return info(file);
+      if (entryInfo === undefined) {
+        try {
+          entryInfo = moduleInfo(entry.code, file);
+        } catch {
+          entryInfo = null;
+        }
+      }
+      return entryInfo;
+    };
     const trace: Trace = {
       reads: new Set(),
       unresolved: false,
-      info,
+      info: infoFor,
       async target(spec, importer) {
         const id = (await resolve(spec, importer).catch(() => null))?.split('?')[0];
         if (!id) trace.unresolved = true;
@@ -42,7 +57,7 @@ export function createTracer(read: (file: string) => string): (resolve: ResolveI
     };
     const declaring = async (at: string, name: string, depth: number, seen: Set<string>): Promise<string | null> => {
       trace.reads.add(at);
-      const mod = info(at);
+      const mod = infoFor(at);
       if (!mod || depth > 32 || seen.has(`${at}#${name}`)) return null;
       seen.add(`${at}#${name}`);
       const exp = mod.exports.get(name);

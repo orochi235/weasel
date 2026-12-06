@@ -96,7 +96,8 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
       if (!current.has(file)) continue;
       let next: WrapperResolution;
       try {
-        next = await decide(file, foreignCallees(readFileSync(file, 'utf8'), file), resolveImport);
+        const code = readFileSync(file, 'utf8');
+        next = await decide(file, foreignCallees(code, file), resolveImport, code);
       } catch {
         // `read` has already logged a file that fails to parse.
         continue;

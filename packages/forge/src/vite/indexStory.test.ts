@@ -78,4 +78,15 @@ export const table = [1, 2];
       [`${ROOT}/forge/index.ts`, `${ROOT}/src/helpers.ts`, `${ROOT}/src/other.ts`, `${ROOT}/src/shared.ts`].sort(),
     );
   });
+
+  it('follows the imports of the code it is given, not of the file as it is on disk', async () => {
+    const onDisk: Record<string, string> = {
+      ...mixed,
+      [STORY]: `import { meta } from '@weasel-js/forge';\nimport { sized } from './plain';\nexport default meta({ title: 'ui/Mixed' });\nexport const Small = sized(1);\n`,
+      [`${ROOT}/src/plain.ts`]: `export const sized = (n) => n * 2;\n`,
+    };
+    const transformed = (onDisk[STORY] as string).replace("'./plain'", "'./shared'");
+    const { entries } = await indexStoryResolved(transformed, STORY, source, resolveMixed, createWrapperResolver((path) => onDisk[path] ?? ''));
+    expect(entries.map((e) => e.exportName)).toEqual(['Small']);
+  });
 });
