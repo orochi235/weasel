@@ -958,6 +958,10 @@ only story runner in the repo.
   restating its scoped styles), a capture redesign beyond a fix run. Closes when the scour defects' scenarios pass,
   with tests.
 
+- **(P3) [agent] forge: clear biome's `noVoidTypeReturn` errors in `freeNames.ts`** (2026-12-06). `npx biome lint`
+  on `packages/forge/src/**/freeNames.ts` reports `noVoidTypeReturn` at many lines, predating guided fix 287; ci.yml
+  runs no biome on forge, so nothing catches it. Closes when biome lints the file clean.
+
 - **(P3) [agent] A story frame's ready report can be dropped when it beats the workshop to an edit** (2026-12-05).
   Guided fix 221 (scour forge.shell.info D23) has the story registry (`packages/forge/src/shell/useStoryRegistry.ts`)
   drop a ready report on a reload of its entry. An isolated story's frame reloads itself on an edit, so if its new
