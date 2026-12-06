@@ -6,7 +6,7 @@ import { multiply, parseTransform } from './transform';
 import { collectElementsByTag } from './elements';
 import { ownProp, styleValue } from './cascade';
 import { styleAt } from './styleAt';
-import { readProperty } from './properties';
+import { CSS_WIDE_KEYWORDS, readProperty } from './properties';
 import { SUPPORTED_LEAF_TAGS, lowerLeaf } from './lowerLeaf';
 import { isStrokeOutline } from './strokeOutlineSvg';
 import { tagOf } from './svgTag';
@@ -74,6 +74,12 @@ function soleShape(id: string, el: Element, onWarn: (m: string) => void): Elemen
   return undefined;
 }
 
+/** Whether `raw` is a CSS-wide keyword that gives `clip-path`, which does not inherit, its initial `none`. */
+function resetsToNone(raw: string): boolean {
+  const word = raw.trim().toLowerCase();
+  return word !== 'inherit' && CSS_WIDE_KEYWORDS.has(word);
+}
+
 /** The outline a `clip-path` attribute names, in the element's own user space
  *  — the space `ctm` maps into, which is also where its children's geometry
  *  lands. */
@@ -84,7 +90,7 @@ export function clipFor(
   onWarn: (m: string) => void,
 ): Path | undefined {
   const raw = ownProp(el, 'clip-path');
-  if (raw == null) return undefined;
+  if (raw == null || resetsToNone(raw)) return undefined;
   const ref = readProperty('clip-path', raw);
   if (ref === 'none') return undefined;
   if (!ref) {

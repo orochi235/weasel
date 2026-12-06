@@ -77,6 +77,12 @@ describe('clip-path', () => {
   it('says nothing about clip-path="none"', () => {
     expect(parse('<rect clip-path="none" width="9" height="9"/>').warnings).toEqual([]);
   });
+
+  it.each(['initial', 'Unset', 'revert'])('clears the clip silently under clip-path: %s', (word) => {
+    const out = parse(`<g clip-path="url(#c)" style="clip-path: ${word}">${INNER}</g>`);
+    expect(out.warnings).toEqual([]);
+    expect((out.nodes[0] as SvgGroupNode).clip).toBeUndefined();
+  });
 });
 
 describe('a <clipPath> the kit cannot model whole', () => {
