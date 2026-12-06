@@ -203,6 +203,26 @@ describe('the dispatcher with a keymap open', () => {
     expect(dragStart).toHaveBeenCalledTimes(starts ? 1 : 0);
   });
 
+  it('stays open through a click whose double click lands on a body it binds, and keeps the press for it', () => {
+    stack.push('loupe', 'Loupe');
+    const enter = act('enter');
+    const dragStart = vi.fn().mockReturnValue({ onEnd: vi.fn() });
+    const drag: Action = { id: 'drag', label: 'drag', defaultBinding: { kind: 'drag' }, invoker: { timing: 'ongoing', start: dragStart } };
+    const entry: Contribution<never> = {
+      id: 'loupe', eligibility: { keymap: true }, bindings: [{ spec: { kind: 'doubleClick', target: 'kind:child' }, actionId: 'enter' }],
+    };
+    const ctx = makeCtx({ actions: makeRegistry([drag, enter]), entriesById: new Map([['loupe', entry]]), keymaps: stack });
+    const body = { bodyTarget: 'unselected-body', bodyKind: 'group', doubleClickBody: { bodyTarget: 'unselected-body', bodyKind: 'child' } } as const;
+    const d = createDispatcher();
+    const p = { pointerId: 1, pointerType: 'mouse' as const, x: 0, y: 0, clientX: 0, clientY: 0, ...mods, ...body };
+    stack.batch(() => d.handleInput({ kind: 'pointerdown', ...p } as InputEvent, ctx));
+    expect(dragStart).not.toHaveBeenCalled();
+    stack.batch(() => d.handleInput({ ...click, ...body }, ctx));
+    expect(stack.open().map((k) => k.id)).toEqual(['loupe']);
+    stack.batch(() => d.handleInput({ kind: 'doubleclick', x: 0, y: 0, ...mods, bodyTarget: 'unselected-body', bodyKind: 'child' }, ctx));
+    expect(enter.run).toHaveBeenCalledOnce();
+  });
+
   it('closes, and swallows nothing, once its entry is gone', () => {
     stack.push('loupe', 'Loupe');
     const d = createDispatcher();

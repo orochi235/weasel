@@ -226,6 +226,15 @@ describe('a double click', () => {
     expect(double).toMatchObject({ bodyTarget: 'unselected-body', bodyKind: 'group' });
   });
 
+  it('carries what a double-click names on the press and the click, for a keymap to probe with', () => {
+    const h = harness();
+    const doubleClickBody = { bodyTarget: 'unselected-body', bodyKind: 'group' } as const;
+    h.down(1, 0, { bodyTarget: 'unselected-body', bodyKind: 'path', doubleClickBody });
+    h.recognizer.release(h.at(1, 0));
+    expect(h.events.find((e) => e.kind === 'pointerdown')).toMatchObject({ doubleClickBody });
+    expect(h.events.find((e) => e.kind === 'click')).toMatchObject({ bodyKind: 'path', doubleClickBody });
+  });
+
   it('spans two recognizers that share a click memory', () => {
     const clicks = { last: null };
     harness({ more: { clicks } }).click();

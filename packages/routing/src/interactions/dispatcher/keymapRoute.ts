@@ -52,6 +52,15 @@ function settlesInto(press: InputEvent & { kind: 'pointerdown' }): readonly Inpu
   return button === 'secondary' ? SECONDARY_SETTLES_INTO : [];
 }
 
+/** `event` as the `kind` a press or click may yet settle into, for asking whether the keymap binds it. A double click
+ *  lands on the body the press says one would, as the recognizer's does. */
+function settled(event: InputEvent & { kind: 'pointerdown' | 'click' }, kind: InputEvent['kind']): InputEvent {
+  const { doubleClickBody, ...rest } = event;
+  if (kind !== 'doubleclick' || doubleClickBody === undefined) return { ...rest, kind } as InputEvent;
+  const { bodyTarget: _bodyTarget, bodyKind: _bodyKind, ...unbodied } = rest;
+  return { ...unbodied, kind, ...doubleClickBody } as InputEvent;
+}
+
 /** Whether the keymap `id` names is still installed and allowed by the active mode. */
 function stillLive(id: string, ctx: DispatcherContext): boolean {
   const entry = ctx.entriesById.get(id);
@@ -125,14 +134,14 @@ export function routeThroughKeymap(
   }
 
   // A press the keymap may yet take as a click is kept from the drag a tool would start on it.
-  if (event.kind === 'pointerdown' && settlesInto(event).some((kind) => passes.binds({ ...event, kind } as InputEvent))) {
+  if (event.kind === 'pointerdown' && settlesInto(event).some((kind) => passes.binds(settled(event, kind)))) {
     return 'unhandled';
   }
 
   const outcome = passes.run('none', event);
   const stroke = STROKES.has(event.kind) || (event.kind === 'pointerdown' && outcome === 'handled');
   // A click the keymap passes on may be the first of a double click it binds.
-  const firstOfDouble = event.kind === 'click' && passes.binds({ ...event, kind: 'doubleclick' } as InputEvent);
+  const firstOfDouble = event.kind === 'click' && passes.binds(settled(event, 'doubleclick'));
   if (stroke && !firstOfDouble) effects.inputSeen();
   return outcome;
 }
