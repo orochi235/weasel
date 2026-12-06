@@ -42,12 +42,8 @@ export function collect(index: TdIndex, type: TdType | undefined, props: Map<str
       if (type.name === 'RefAttributes' && base) handle.push(base);
       else if ((type.name === 'Omit' || type.name === 'Pick') && base && keyType) {
         const keys = keysOf(index, keyType);
-        const taken = new Map<string, TdReflection>();
-        collect(index, base, taken, handle, new Set(seen));
-        for (const [name, child] of taken) {
-          if (keys && keys.has(name) === (type.name === 'Omit')) continue;
-          if (!props.has(name)) props.set(name, child);
-        }
+        // Which keys it keeps is unknown, so none of its docs can be laid on a prop safely.
+        if (keys) collectKept(index, base, (name) => keys.has(name) === (type.name === 'Pick'), props, handle, seen);
       } else for (const argument of type.typeArguments ?? []) collect(index, argument, props, handle, seen);
       return;
     }
@@ -58,9 +54,29 @@ export function collect(index: TdIndex, type: TdType | undefined, props: Map<str
   }
 }
 
-/** The string literals `type` names, as `Omit` and `Pick` take them; undefined where it names any other type. */
+/** What `base` declares under the names `kept` keeps, as `Omit` and `Pick` leave it; its ref handles only if it keeps `ref`. */
+function collectKept(
+  index: TdIndex,
+  base: TdType,
+  kept: (name: string) => boolean,
+  props: Map<string, TdReflection>,
+  handle: TdType[],
+  seen: Set<number>,
+) {
+  const taken = new Map<string, TdReflection>();
+  const handles: TdType[] = [];
+  collect(index, base, taken, handles, new Set(seen));
+  for (const [name, child] of taken) if (kept(name) && !props.has(name)) props.set(name, child);
+  if (kept('ref')) handle.push(...handles);
+}
+
+/**
+ * The string literals `type` names, as `Omit` and `Pick` take them, and the keys of a project type `keyof` names;
+ * undefined where it names any other type.
+ */
 function keysOf(index: TdIndex, type: TdType): Set<string> | undefined {
   if (type.type === 'literal') return typeof type.value === 'string' ? new Set([type.value]) : undefined;
+  if (type.type === 'typeOperator' && type.operator === 'keyof') return namesOf(index, type.target as TdType | undefined);
   if (type.type === 'union') {
     const keys = new Set<string>();
     for (const part of type.types ?? []) {
@@ -96,4 +112,13 @@ export function handleOf(index: TdIndex, type: TdType): TdType | undefined {
 export function membersOf(index: TdIndex, type: TdType | undefined, members: Map<string, TdReflection>, seen: Set<number>) {
   const ignored: TdType[] = [];
   collect(index, type, members, ignored, seen);
+}
+
+/** The names of the members a project interface, class or object type declares; undefined for any other type. */
+function namesOf(index: TdIndex, type: TdType | undefined): Set<string> | undefined {
+  if (type?.type === 'reflection') return new Set((type.declaration?.children ?? []).map((child) => child.name));
+  const declared = type && inProject(index, type);
+  if (!declared) return undefined;
+  if (declared.kind === Kind.TypeAlias) return namesOf(index, declared.type);
+  return declared.kind === Kind.Interface || declared.kind === Kind.Class ? new Set((declared.children ?? []).map((child) => child.name)) : undefined;
 }

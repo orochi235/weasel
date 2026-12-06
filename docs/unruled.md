@@ -4940,3 +4940,10 @@ Calls the lanes made without a ruling:
   registered after the palette opened (by the same mount, say) appears and one unregistered drops out, along with every
   row's `enabled` state; a registry that does not change leaves the list as read on opening. Checking only at selection
   whether the chosen action still exists was the alternative, and would have left the mount's own actions missing.
+
+## Audit scour fix 299 (2026-12-06): forge's vite plugin
+
+- 2026-12-06 (the fixer's call): forge's API panel takes no TypeDoc comments from an `Omit` or `Pick` whose keys it
+  cannot read (a `keyof` of a type outside the project, a generic `K`), so those props show their own reader's rows
+  without descriptions. It reads `keyof` of a project interface, class, or object type. Taking the whole source type,
+  as before, was the alternative, and laid a dropped prop's docs on a same-named prop of the component's own.

@@ -271,6 +271,44 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     expect(picked.props.get('label')).toEqual({ description: 'The text.' });
   });
 
+  it("takes what a Pick or Omit keyed by a project type's keyof keeps, and nothing where its keys are unknown", () => {
+    const visible: TdReflection = { id: 110, name: 'Visible', variant: 'declaration', kind: 256, sources, children: [prop(111, 'onClick', 'Shown.')] };
+    const keyOf = (target: TdType): TdType => ({ type: 'typeOperator', operator: 'keyof', target });
+    const own = object(311, [prop(312, 'label', 'A number.')]);
+    const picked = (keys: TdType) =>
+      readTypedoc(project(visible, fn(300, { type: 'intersection', types: [react('Pick', to(100, 'ButtonProps'), keys), own] })), 0).component('Thing', FILE)!;
+    const byKeyof = picked(keyOf(to(110, 'Visible')));
+    expect([...byKeyof.props.keys()]).toEqual(['onClick', 'label']);
+    expect(byKeyof.props.get('label')).toEqual({ description: 'A number.' });
+    const unknown = picked(keyOf(react('HTMLAttributes')));
+    expect([...unknown.props.keys()]).toEqual(['label']);
+    expect(unknown.props.get('label')).toEqual({ description: 'A number.' });
+  });
+
+  it("reads a ref handle an Omit drops as no handle of the component's", () => {
+    const focusOn = (id: number, name: string, text: string): TdReflection => ({
+      id,
+      name,
+      variant: 'declaration',
+      kind: 128,
+      sources,
+      children: [
+        {
+          id: id + 1,
+          name: 'focus',
+          variant: 'declaration',
+          kind: 2048,
+          signatures: [{ id: id + 2, name: 'focus', variant: 'signature', kind: 4096, comment: said(text), type: { type: 'intrinsic', name: 'void' } }],
+        },
+      ],
+    });
+    const forwarded: TdType = { type: 'intersection', types: [to(100, 'ButtonProps'), react('RefAttributes', to(410, 'OldHandle'))] };
+    const props: TdType = { type: 'intersection', types: [react('Omit', forwarded, lit('ref')), react('RefAttributes', to(420, 'NewHandle'))] };
+    const thing = readTypedoc(project(focusOn(410, 'OldHandle', 'Old.'), focusOn(420, 'NewHandle', 'New.'), fn(300, props)), 0).component('Thing', FILE)!;
+    expect(thing.members.get('focus')?.description).toBe('New.');
+    expect(thing.props.get('label')).toEqual({ description: 'The text.' });
+  });
+
   const handle: TdReflection = {
     id: 400,
     name: 'ThingHandle',
