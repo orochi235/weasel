@@ -42,4 +42,9 @@ describe("one pass of a SMIL animation's values", () => {
     expect(tracks.map(keys)).toEqual([[[0, 20], [1000, 30]], [[0, 20], [1000, 30]]]);
     expect(warnings.filter((w) => !w.startsWith('unsupported element'))).toEqual([]);
   });
+
+  it('cuts a path morph partway through its pass at the shape it has reached', () => {
+    const { tracks } = read('<path id="p" d="M0 0L10 0"><animate attributeName="d" from="M0 0L10 0" to="M0 0L30 0" dur="2s" repeatCount="0.5" fill="freeze"/></path>');
+    expect(keys(tracks[0])).toEqual([[0, 'M0 0L10 0'], [1000, 'M0 0L20 0']]);
+  });
 });

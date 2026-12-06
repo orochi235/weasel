@@ -5,7 +5,7 @@
  */
 import { sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type ClipTimelineTrack, type SampledTrack } from '@weasel-js/animator';
 import { clockValue, timeList, type TimeRef } from './smilTime';
-import { addScaled, addValues, distance, NEUTRAL, ownTransformValue, sameShape, smilKind, smilValue, transformValue, type SmilKind, type SmilValue } from './smilValues';
+import { addScaled, addValues, distance, lerpPathData, NEUTRAL, ownTransformValue, sameShape, smilKind, smilValue, transformValue, type SmilKind, type SmilValue } from './smilValues';
 import { underlyingValueOf } from './underlyingValue';
 import { tagOf } from './svgTag';
 import { addsOf, hrefOf, smilTargetOf } from './smilElement';
@@ -172,8 +172,9 @@ function passKeys(el: Element, values: SmilValue[], pass: number, steps: boolean
 }
 
 /** The keys of every pass from `begin` to `end`, the last cut where the active duration ends, each
- *  pass's values moved by `step` times the passes before it, as `accumulate="sum"` adds them. */
-function laidOut(pass: ClipKey[], at: Interval, lerps: boolean, el: Element, warn: Warn, step?: (value: SmilValue, passes: number) => SmilValue): ClipKey[] {
+ *  pass's values moved by `step` times the passes before it, as `accumulate="sum"` adds them. A cut pass of values
+ *  that `lerps` ends on its value there, through `interpolate` where given. */
+function laidOut(pass: ClipKey[], at: Interval, lerps: boolean, el: Element, warn: Warn, step?: (value: SmilValue, passes: number) => SmilValue, interpolate?: (a: string, b: string, u: number) => string): ClipKey[] {
   const span = Number.isFinite(at.end) ? at.end - at.begin : at.pass;
   const out: ClipKey[] = [];
   for (let start = 0, n = 0; start < span; start += at.pass, n += 1) {
@@ -181,7 +182,7 @@ function laidOut(pass: ClipKey[], at: Interval, lerps: boolean, el: Element, war
     const moved = (v: SmilValue): SmilValue => (step && n > 0 ? step(v, n) : v);
     for (const k of pass) if (k.t <= cut) out.push({ ...k, t: at.begin + start + k.t, value: moved(k.value as SmilValue) });
     if (cut < at.pass) {
-      const track: SampledTrack<unknown> = { kind: 'sampled', keys: pass.map((k) => ({ ...k })) as never };
+      const track: SampledTrack<unknown> = { kind: 'sampled', keys: pass.map((k) => ({ ...k })) as never, ...(interpolate ? { interpolate: interpolate as never } : {}) };
       if (!lerps) warn(`${nameOf(el)} ends partway through a pass of values that step; it holds the last one reached`);
       out.push({ t: at.begin + span, value: moved((lerps ? sampleTrack(track, cut) : [...pass].reverse().find((k) => k.t <= cut)!.value) as SmilValue) });
     }
@@ -230,7 +231,7 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, war
   const pass = passKeys(el, values, at.pass, steps, warn);
   if (!pass) return null;
   const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;
-  const keys = laidOut(pass, at, !steps && kind !== 'path', el, warn, step);
+  const keys = laidOut(pass, at, !steps, el, warn, step, kind === 'path' ? lerpPathData : undefined);
   if (el.getAttribute('fill') !== 'freeze' && Number.isFinite(at.end)) {
     // A transform lets go to the element's own: an added one adds nothing, and an empty list unsets a replacing one.
     const rest = !transform ? base : sums ? [...getOwn(NEUTRAL, type)!] : [];

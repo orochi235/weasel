@@ -8,10 +8,11 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
 import { boundsOfPath, transformPath, type DataTargetScene, type NodeId, type Path, type PoseOverride } from '@weasel-js/core';
-import { lerp, type Affine, type Rect } from '@weasel-js/geom';
+import type { Affine, Rect } from '@weasel-js/geom';
 import { shapePath, type ShapeGeometry } from './lowerLeaf';
 import type { AnimatedShape } from './types';
 import type { SvgDraftPose } from './draftPose';
+import { PATH_NUMBERS } from './smilValues';
 
 /** The part of a scene `svgClipBinder` reads and writes. A `Scene` of the drafts' poses satisfies it. */
 export interface SvgClipScene extends DataTargetScene<Record<string, unknown>> {
@@ -32,26 +33,15 @@ interface Shape {
   readonly frame: Affine;
 }
 
-const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi;
-
 /** A path string's numbers as axes, put back into its own commands: what moves a `d` whose
  *  values share the commands of the one it starts from, as SMIL interpolates one. */
 export function pathDataAxes(template: string): TargetAxes<string> {
-  const gaps = template.split(NUMBER);
+  const gaps = template.split(PATH_NUMBERS);
   return {
     count: gaps.length - 1,
-    to: (d) => (d.match(NUMBER) ?? []).map(Number),
+    to: (d) => (d.match(PATH_NUMBERS) ?? []).map(Number),
     from: (n) => gaps.reduce((out, gap, i) => (i === 0 ? gap : `${out}${+n[i - 1].toFixed(6)}${gap}`), ''),
   };
-}
-
-/** `from` to `to` at `t`, number by number, where both have the same commands; `from` until halfway where not. */
-export function lerpPathData(from: string, to: string, t: number): string {
-  const a = from.match(NUMBER) ?? [];
-  const b = to.match(NUMBER) ?? [];
-  const gaps = from.split(NUMBER);
-  if (a.length !== b.length || gaps.join() !== to.split(NUMBER).join()) return t < 0.5 ? from : to;
-  return gaps.reduce((out, gap, i) => (i === 0 ? gap : `${out}${+lerp(Number(a[i - 1]), Number(b[i - 1]), t).toFixed(6)}${gap}`), '');
 }
 
 /** The map from `path`'s own bounds to `box`, scaled alike on both axes, as an import places a shape. */
