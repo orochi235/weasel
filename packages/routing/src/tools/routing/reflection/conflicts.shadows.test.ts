@@ -102,3 +102,15 @@ describe('findScopedConflicts — shadows and view-scoped bindings', () => {
     expect(shadowsOf(findScopedConflicts({ registry: [tool('t', enter)], actions: [action([])] }))).toEqual([]);
   });
 });
+
+describe('findScopedConflicts — a `*` arg', () => {
+  it('reads a key named `*` as that key, shadowing no other', () => {
+    const c = findScopedConflicts({ registry: [tool('t', { kind: 'key', key: 'Enter' })], actions: [hotkey('h', { kind: 'key', key: '*' })] });
+    expect(shadowsOf(c)).toEqual([]);
+  });
+
+  it('reads a wheel with no direction as every direction', () => {
+    const c = findScopedConflicts({ registry: [tool('t', { kind: 'wheel', direction: 'up' })], actions: [hotkey('h', { kind: 'wheel' })] });
+    expect(shadowsOf(c)).toEqual(['h,t']);
+  });
+});

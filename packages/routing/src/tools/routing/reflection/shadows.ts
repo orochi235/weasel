@@ -1,7 +1,7 @@
 import type { Contribution } from '../../../contributions/types';
 import type { Conflict } from './conflictTies';
 import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, targetKey, typesMeet, type Platform } from './conflictKeys';
-import { buildRouteRegistry, type RegistryEntry } from './registry';
+import { buildRouteRegistry, getGestureDescriptor, type RegistryEntry } from './registry';
 
 /**
  * How `action`, a hotkey-tier entry, shadows `lower`, an entry of a lower tier: one conflict for each of the action's
@@ -58,6 +58,14 @@ function pressesOf(e: RegistryEntry, platform: Platform): { arg: string; held: s
 
 function pressesMeet(a: RegistryEntry, b: RegistryEntry, platform: Platform): boolean {
   const theirs = pressesOf(b, platform);
+  const any = (e: RegistryEntry, arg: string): boolean => arg === WILD && wildArg(e);
   return pressesOf(a, platform).some((x) => theirs.some((y) =>
-    x.held === y.held && (x.arg === y.arg || x.arg === WILD || y.arg === WILD)));
+    x.held === y.held && (x.arg === y.arg || any(a, x.arg) || any(b, y.arg))));
+}
+
+/** Whether `*` in an entry's arg means every value, as for a drag's button or a wheel's direction, rather than the
+ *  literal `*` a key names. */
+function wildArg(e: RegistryEntry): boolean {
+  const values = getGestureDescriptor(e.gesture).arg?.values;
+  return Array.isArray(values) && values.includes(WILD);
 }
