@@ -169,7 +169,7 @@ describe('letter-spacing / text-decoration', () => {
 
   it('reads text-transform from an attribute or an ancestor, and ignores an unknown value', () => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 20">
-      <g style="text-transform: lowercase"><text x="0" y="0">A<tspan text-transform="full-width">b</tspan></text></g>
+      <g style="text-transform: lowercase"><text x="0" y="0">A<tspan text-transform="half-width">b</tspan></text></g>
     </svg>`;
     const { nodes } = parseSvg(svg);
     const g = nodes[0];
@@ -178,6 +178,17 @@ describe('letter-spacing / text-decoration', () => {
     if (t.kind !== 'text') throw new Error('expected text');
     expect(t.style?.textTransform).toBe('lowercase');
     expect(t.runs?.[1]?.textTransform).toBeUndefined();
+  });
+
+  it('reads full-width, which sets no case, as clearing an inherited case transform', () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 20">
+      <g style="text-transform: lowercase"><text x="0" y="0">A<tspan text-transform="full-width">b</tspan></text></g>
+    </svg>`;
+    const g = parseSvg(svg).nodes[0];
+    if (g.kind !== 'group') throw new Error('expected group');
+    const t = g.children[0];
+    if (t.kind !== 'text') throw new Error('expected text');
+    expect(t.runs?.[1]?.textTransform).toBe('none');
   });
 
   it('writes fontVariantCaps as font-variant on the text and its tspans, and reads it back', () => {
