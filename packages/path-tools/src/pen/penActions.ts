@@ -79,7 +79,7 @@ function createPlaceAnchorAction(env: PenActionEnv): Action {
         // The press point, not the release: a click may drift up to the
         // drag threshold.
         if (pickUpEndpoint(scratch, deps, press.x, press.y, closePxOf(env))) {
-          scratch.lastPress = 'pickedUp';
+          recordPress(scratch, 'pickedUp');
           trail.update(deps);
           return;
         }
@@ -87,7 +87,7 @@ function createPlaceAnchorAction(env: PenActionEnv): Action {
 
         if (closes) {
           closeCurrent(env, deps);
-          scratch.lastPress = 'closed';
+          recordPress(scratch, 'closed');
           trail.update(deps);
           return;
         }
@@ -96,7 +96,7 @@ function createPlaceAnchorAction(env: PenActionEnv): Action {
         scratch.current ??= startSubpath(scratch);
         scratch.current.anchors.push({ x: wx, y: wy });
         if (join) { commitJoin(scratch, deps, hit, env.settings()); scratch.justClosed = true; }
-        scratch.lastPress = join ? 'joined' : 'appended';
+        recordPress(scratch, join ? 'joined' : 'appended');
         trail.update(deps);
       },
     },
@@ -127,7 +127,7 @@ function createFinishOpenAction(env: PenActionEnv): Action {
           return undefined;
         }
         if (p?.viaDoubleClick && scratch.lastPress === 'appended' && scratch.current) {
-          takeBackDoubleClick(scratch.current, deps, closePxOf(env));
+          takeBackDoubleClick(scratch, scratch.current, deps, closePxOf(env));
           if (scratch.current.anchors.length === 0) scratch.current = null;
         }
 
@@ -139,11 +139,17 @@ function createFinishOpenAction(env: PenActionEnv): Action {
   });
 }
 
+function recordPress(s: PenScratch, what: NonNullable<PenScratch['lastPress']>): void {
+  s.pressBefore = s.lastPress;
+  s.lastPress = what;
+}
+
 /** Drop the anchor a double click's second click appended, and the one its
  *  first click appended too when that landed on the anchor already last. */
-function takeBackDoubleClick(sub: PenSubpath, deps: ActionDeps, closePx: number): void {
+function takeBackDoubleClick(s: PenScratch, sub: PenSubpath, deps: ActionDeps, closePx: number): void {
   const { anchors } = sub;
   anchors.pop();
+  if (s.pressBefore !== 'appended') return;
   const [before, last] = anchors.slice(-2);
   if (before && last && withinCloseRadius(deps, before.x, before.y, last.x, last.y, closePx)) anchors.pop();
 }

@@ -114,6 +114,13 @@ describe('usePenTool', () => {
       expect(sub[1].outHandle).toEqual({ x: 150, y: 0 });
     });
 
+    it('a double-click on an end picks the path up and finishes it unchanged, however short its last segment', () => {
+      const p = setup({ paths: { n1: poly('M 0 0 L 100 0 L 105 0') } });
+      p.doubleClick(105, 0);
+      expect(pointsOf(p.scene.n1)).toEqual([[[0, 0], [100, 0], [105, 0]]]);
+      expect(p.applyEdit).not.toHaveBeenCalled();
+    });
+
     it('keeps an edit made to the node elsewhere between pickup and commit', () => {
       const p = setup({ paths: { n1: poly('M 0 0 L 100 0') } });
       p.click(100, 0);

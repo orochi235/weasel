@@ -22,6 +22,7 @@ export function resetScratch(s: PenScratch): void {
   s.continuing = null;
   s.justClosed = false;
   s.lastPress = undefined;
+  s.pressBefore = undefined;
 }
 
 /** Total anchors across finished subpaths plus the in-progress one. */
