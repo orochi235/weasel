@@ -68,6 +68,21 @@ describe('resizeAction — cancel', () => {
   });
 });
 
+describe('resizeAction — a constraint whose start throws', () => {
+  it('cancels and settles the constraints started before it, and rethrows', () => {
+    const calls: string[] = [];
+    const first = {
+      onStart: () => { calls.push('start'); },
+      onCancel: () => { calls.push('cancel'); },
+      onSettled: (_: unknown, committed: boolean) => { calls.push(`settled ${committed}`); },
+    };
+    const broken = { onStart: () => { throw new Error('no start'); }, onCancel: () => { calls.push('broken cancel'); } };
+    const s = setup({ constraints: [first, broken] as never });
+    expect(() => invoker().start(s.base, undefined)).toThrow('no start');
+    expect(calls).toEqual(['start', 'cancel', 'settled false']);
+  });
+});
+
 describe('resizeAction — lifecycle via the resizePolicy dep', () => {
   it('label names the history entry', () => {
     const s = setup({ label: 'Stretch' });

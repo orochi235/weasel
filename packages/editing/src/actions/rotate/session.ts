@@ -1,7 +1,7 @@
 import type { ActionDeps, BindingOptions, InvocationCtx } from '@weasel-js/routing';
 import { operandMethods, unionAabb, nodeDescriptors, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxesIn, type DrawnBoxes, createBareSnapSession, SNAP_ANGLE_STEP } from '@weasel-js/core/engine';
 import type { CommitSelectionMethods, GestureContext, RotateBehavior, PoseDescriptor, SnapBegin, SnapSession } from '@weasel-js/core/engine';
-import { pointerStateOf, transformFinisher, type TransformFinisher, sceneGestureFrames, gestureReaders, type GestureReaders, readRunLifecycle, type RunLifecycle, carryPose, invertPlane, planeOf, shapeSources, withoutPageStructure, isNoInkExtents } from '@weasel-js/core';
+import { pointerStateOf, transformFinisher, type TransformFinisher, sceneGestureFrames, gestureReaders, type GestureReaders, readRunLifecycle, runBehaviorStart, type RunLifecycle, carryPose, invertPlane, planeOf, shapeSources, withoutPageStructure, isNoInkExtents } from '@weasel-js/core';
 import { resolveParams } from '@weasel-js/routing';
 import type { RotateParams, Op, NodeId, Scene, Bounds } from '@weasel-js/core';
 import { moveGestureAdapter } from '../move/gestureAdapter';
@@ -208,7 +208,7 @@ export function beginRotate(
   const { origins, pivot } = turn;
   const readers = gestureReaders(ctx.deps);
   const gestureCtx = buildGestureContext(ctx, scene, origins, readers, operandMethods(selection));
-  for (const b of behaviors) b.onStart?.(gestureCtx);
+  runBehaviorStart(behaviors, gestureCtx);
   const theta0 = origins.values().next().value?.rotation ?? 0;
 
   const session: RotateSession = {

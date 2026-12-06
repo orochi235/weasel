@@ -17,7 +17,7 @@
  * transiently too.
  */
 
-import { gestureReaders, screenTolerance, pointerStateOf, applyOpsTo, reduceBehaviorEnd, runBehaviorCancel, runBehaviorSettled, targetsOf, selectionFromHits, finiteThroughout } from '@weasel-js/core';
+import { gestureReaders, screenTolerance, pointerStateOf, applyOpsTo, reduceBehaviorEnd, runBehaviorCancel, runBehaviorSettled, runBehaviorStart, targetsOf, selectionFromHits, finiteThroughout } from '@weasel-js/core';
 import { defineAction, resolveParams, setScratch } from '@weasel-js/routing';
 import type { InvocationCtx, OngoingHandle, OngoingOverlay, Point2 } from '@weasel-js/routing';
 import type { LassoSelectDep, ViewApi, LassoHitMode, LassoSelectAdapter, GestureContext, LassoSelectBehavior, LassoSelectPose } from '@weasel-js/core/engine';
@@ -115,7 +115,7 @@ export const lassoSelectAction = defineAction({
         };
         // The live array, so a behavior reads every vertex added since.
         setScratch(gesture.scratch, LASSO_VERTICES, vertices);
-        for (const b of behaviors) b.onStart?.(gesture);
+        runBehaviorStart(behaviors, gesture);
       }
       const scratch: LassoScratch = {
         dep,

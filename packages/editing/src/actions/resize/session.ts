@@ -2,7 +2,7 @@ import type { PoseLinear } from '@weasel-js/geom';
 import { operandMethods, nodeDescriptors, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxesIn, createBareSnapSession } from '@weasel-js/core/engine';
 import type { CommitSelectionMethods, GeometryProjection, PoseDescriptor, InkExtents, SnapBegin, SnapSession } from '@weasel-js/core/engine';
 import type { ActionDeps, InvocationCtx } from '@weasel-js/routing';
-import { transformFinisher, type TransformFinisher, gestureReaders, type GestureReaders, readRunLifecycle, type RunLifecycle, localToWorld, outsetBox } from '@weasel-js/core';
+import { transformFinisher, type TransformFinisher, gestureReaders, type GestureReaders, readRunLifecycle, runBehaviorStart, type RunLifecycle, localToWorld, outsetBox } from '@weasel-js/core';
 import type { Op, NodeId, Scene, Bounds, BoundsConstraint, GestureContext, ResizeAnchor, MinSize } from '@weasel-js/core';
 import { buildGestureContext, captureBox, captureStarts, captureTargets, resolvePolicy, type ResizeStarts } from './capture';
 import { derivedBoxOwner } from '../derivedBox';
@@ -203,7 +203,7 @@ export function beginResize(
   const startWorld = { x: ctx.drag?.start.x ?? 0, y: ctx.drag?.start.y ?? 0 };
   const readers = gestureReaders(ctx.deps);
   const gestureCtx = buildGestureContext(ctx, scene, ids, ruleOrigin, startWorld, readers);
-  for (const b of constraints) b.onStart?.(gestureCtx);
+  runBehaviorStart(constraints, gestureCtx);
 
   const session: ResizeSession = {
     ...place,

@@ -164,6 +164,30 @@ function runEvery<T>(items: readonly T[], step: (item: T) => void): void {
   if (errors.length > 0) throw errors[0];
 }
 
+/** Runs every behavior's `onStart` in order. When one throws, those already
+ *  started are canceled and settled, as a gesture closing without a commit
+ *  leaves them, and its error is rethrown: no handle exists yet to close them. */
+export function runBehaviorStart<TCtx>(
+  behaviors: readonly { onStart?(ctx: TCtx): void; onCancel?(ctx: TCtx): void; onSettled?(ctx: TCtx, committed: boolean): void }[],
+  ctx: TCtx,
+): void {
+  const started: typeof behaviors[number][] = [];
+  try {
+    for (const b of behaviors) {
+      b.onStart?.(ctx);
+      started.push(b);
+    }
+  } catch (err) {
+    try {
+      runBehaviorCancel(started, ctx);
+    } catch { /* the start's own error is the one reported */ }
+    try {
+      runBehaviorSettled(started, ctx, false);
+    } catch { /* as above */ }
+    throw err;
+  }
+}
+
 /** Runs every behavior's `onCancel`, for a gesture closing without a commit.
  *  One that throws does not stop the rest; its error is rethrown after. */
 export function runBehaviorCancel<TCtx>(

@@ -1,6 +1,6 @@
 import type { ActionDeps, BindingOptions, InvocationCtx } from '@weasel-js/routing';
 import type { Op, NodeId, Scene } from '@weasel-js/core';
-import { gestureReaders, type GestureReaders, sceneGestureFrames, reduceBehaviorEnd, pointerStateOf, boundsOffset, poseDescriptorOf } from '@weasel-js/core';
+import { gestureReaders, type GestureReaders, sceneGestureFrames, reduceBehaviorEnd, runBehaviorStart, pointerStateOf, boundsOffset, poseDescriptorOf } from '@weasel-js/core';
 import type { CloneBehavior, CloneBehaviorResult, CloneEnd, GestureContext, GroupTransform } from '@weasel-js/core/engine';
 import { defaultCommitAdapter, operandMethods, translatePoseViaDescriptor, type PoseDescriptor } from '@weasel-js/core/engine';
 
@@ -51,7 +51,7 @@ export function startCloneBehaviors(
       gctx.current.set(id as string, translatePoseViaDescriptor(pose, dx, dy, descriptorOf(id)));
     }
   };
-  for (const b of list) b.onStart?.(gctx);
+  runBehaviorStart(list, gctx);
   return {
     list,
     gctx,

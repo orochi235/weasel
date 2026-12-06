@@ -3,7 +3,7 @@ import { operandMethods, SNAP_ANGLE_STEP, snapMods } from '@weasel-js/core/engin
 import type { OperandsDep, GestureContext, InsertBehavior, InsertPoint, InsertDep, CommitSelection } from '@weasel-js/core/engine';
 import { resolveParams } from '@weasel-js/routing';
 import type { InsertParams, Op, NodeId, Scene } from '@weasel-js/core';
-import { runBehaviorCancel, runBehaviorSettled } from '@weasel-js/core';
+import { runBehaviorStart } from '@weasel-js/core';
 import { createSpanSnap, type SpanSnap, pointerStateOf, gestureReaders, type GestureReaders, insertParent } from '@weasel-js/core';
 import { moveGestureAdapter } from '../move/gestureAdapter';
 import { insertKind } from './shape';
@@ -132,26 +132,6 @@ export function beginInsert(
   return { session, readers, frame };
 }
 
-/** Run each behavior's `onStart`. When one throws, those already started are
- *  canceled and settled, as an ended insert would leave them, and its error is rethrown. */
-function startBehaviors(behaviors: readonly InsertBehavior<unknown>[], gestureCtx: GestureContext<unknown>): void {
-  const started: InsertBehavior<unknown>[] = [];
-  try {
-    for (const b of behaviors) {
-      b.onStart?.(gestureCtx);
-      started.push(b);
-    }
-  } catch (err) {
-    try {
-      runBehaviorCancel(started, gestureCtx);
-    } catch { /* the start's own error is the one reported */ }
-    try {
-      runBehaviorSettled(started, gestureCtx, false);
-    } catch { /* as above */ }
-    throw err;
-  }
-}
-
 /** Pick the insert's container, snap its start, and run each behavior's
  *  `onStart`. A throw closes the snap session it opened. */
 function pressStart(
@@ -186,7 +166,7 @@ function pressStart(
         : undefined) as unknown as GestureContext<unknown>['adapter'],
       scratch: {},
     };
-    startBehaviors(behaviors, gestureCtx);
+    runBehaviorStart(behaviors, gestureCtx);
     // A snap target in range outranks a behavior's own snapping.
     if (snap.startHeld()) gestureCtx.origin.set(GESTURE_KEY, origin);
     const startPoint = gestureCtx.origin.get(GESTURE_KEY) as InsertPoint;
