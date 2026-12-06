@@ -219,4 +219,9 @@ describe('ids that name Object.prototype members', () => {
     const out = moveBar({ docks: {}, floating: {} }, 'a', { dock: 'toString', row: 0, index: 0 });
     expect(out.docks).toEqual({ toString: [['a']] });
   });
+
+  it('moves a bar to a fractional row as to the row it falls in', () => {
+    const was: ToolbarLayout = { docks: { top: [['a'], ['b']] }, floating: {} };
+    expect(moveBar(was, 'c', { dock: 'top', row: 0.5, index: 1 }).docks.top).toEqual([['a', 'c'], ['b']]);
+  });
 });
