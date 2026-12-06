@@ -38,20 +38,33 @@ export function pressRecordOf(type: RecordedEvent['type'], pe: PointerEvent, t: 
   };
 }
 
-/** A move. `pointerType` doesn't change from the matching pointerdown, and `button`/`buttons`
+/** Where a move stands among the presses held when it was recorded. */
+export interface MoveContext {
+  /** The latest pointer held, if any. */
+  latest: number | undefined;
+  /** Whether the move's own pointer is held. */
+  held: boolean;
+  /** Whether its buttons differ from its press's, or changed on this move. */
+  chord: boolean;
+}
+
+/** A move. A held pointer's `pointerType` doesn't change from its pointerdown, and `button`/`buttons`
  *  only when another button is pressed or released mid-drag, so a move carries them only then
  *  (`chord`) and replay otherwise takes them from the press. `pointerId` names that press unless
- *  it is `latest`, the latest one held, which replay assumes when it is absent. */
-export function moveRecordOf(pe: PointerEvent, t: number, target: Target, latest: number | undefined, chord: boolean): RecordedEvent {
+ *  it is `latest`, the latest one held, which replay assumes when it is absent. A pointer no press
+ *  speaks for, as a hovering pen, names itself, past what replay assumes (`mouse` pointer 1). */
+export function moveRecordOf(pe: PointerEvent, t: number, target: Target, at: MoveContext): RecordedEvent {
+  const named = at.held ? at.latest !== undefined && at.latest !== pe.pointerId : at.latest !== undefined || pe.pointerId !== 1;
   return {
     type: 'pointermove',
     t,
     clientX: pe.clientX,
     clientY: pe.clientY,
-    ...(chord ? { button: pe.button, buttons: pe.buttons } : {}),
+    ...(at.chord ? { button: pe.button, buttons: pe.buttons } : {}),
     ...modifiersOf(pe),
     ...penOf(pe),
-    ...(latest !== undefined && latest !== pe.pointerId ? { pointerId: pe.pointerId } : {}),
+    ...(!at.held && pe.pointerType !== 'mouse' ? { pointerType: pe.pointerType } : {}),
+    ...(named ? { pointerId: pe.pointerId } : {}),
     target,
   };
 }

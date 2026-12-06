@@ -81,7 +81,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       const changed = moves.changesButtons(pe.pointerId, t, pe.buttons);
       if (!changed && !moves.keeps(pe.pointerId, t)) return;
       const chord = changed || moves.differsFromPress(pe.pointerId, pe.buttons);
-      events.push(moveRecordOf(pe, t, classifyTarget(pe.target), moves.latest(), chord));
+      events.push(moveRecordOf(pe, t, classifyTarget(pe.target), { latest: moves.latest(), held: moves.held.has(pe.pointerId), chord }));
       return;
     }
     moves.track(type, pe.pointerId, pe.buttons);

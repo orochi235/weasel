@@ -183,10 +183,10 @@ describe('createInputRecorder', () => {
     expect(out.events.map((e) => e.type)).toEqual(['pointerdown', 'pointercancel']);
   });
 
-  it('pointermove records omit button/buttons/pointerType/pointerId and the modifier bitmask when no modifiers held', () => {
+  it('pointermove records omit button/buttons/pointerType/pointerId and the modifier bitmask for a mouse hover with no modifiers held', () => {
     const rec = createInputRecorder({ canvas: () => canvas });
     rec.start({ profile: 'full' });
-    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 5, clientY: 6 }));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 5, clientY: 6, pointerId: 1, pointerType: 'mouse' }));
     const out = rec.stop();
     const e = out.events[0];
     expect(e.type).toBe('pointermove');
@@ -405,6 +405,22 @@ describe('createInputRecorder', () => {
     const moves = rec.stop().events.filter((e) => e.type === 'pointermove');
     expect(moves.map((e) => [e.button, e.buttons])).toEqual([[undefined, undefined], [2, 3], [2, 1]]);
   });
+  it("names a hovering pointer's type and id, which no press supplies, and replays it as that pointer", async () => {
+    const rec = createInputRecorder({ canvas: () => canvas });
+    rec.start({ profile: 'full', throttleMs: 0 });
+    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 5, pointerType: 'pen', pressure: 0 }));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, pointerType: 'mouse' }));
+    const out = rec.stop();
+    expect(out.events[0]).toMatchObject({ pointerType: 'pen', pointerId: 5 });
+    expect(out.events[1].pointerType).toBeUndefined();
+
+    const { replayRecording } = await import('./replay');
+    const heard: string[] = [];
+    canvas.addEventListener('pointermove', (e) => heard.push(`${e.pointerType}:${e.pointerId}`));
+    await replayRecording(out, { canvas, mode: 'flush' });
+    expect(heard).toEqual(['pen:5', 'mouse:1']);
+  });
+
   it("records a pen's pressure, tilt and twist on its presses and moves, and no mouse's", () => {
     const rec = createInputRecorder({ canvas: () => canvas });
     rec.start({ throttleMs: 0 });
