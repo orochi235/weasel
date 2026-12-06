@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PrefGroup } from '@weasel-js/prefs';
+import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import type { SerializedHistory } from '@weasel-js/history';
 import { packDraft, packSteps, SWAP, unpackDraft, unpackSteps } from './draft';
 import { moveNodes, nodeAt, renameKey, setAttribute } from './schemaEdit';
@@ -37,6 +37,16 @@ describe('a schema draft', () => {
     const marked: PrefGroup = { name: 'Root', children: { $type: leaf('Type'), box: { name: 'Box', children: { $data: leaf('Data'), $num: leaf('Num') } } } };
     const back = unpackDraft(JSON.parse(JSON.stringify(packDraft(marked, marked))), marked);
     expect(back).toEqual(marked);
+  });
+
+  it('comes back holding a list made from a registered type whose object entry it left as the type has it', () => {
+    const tags = { type: 'tags', kind: 'list', name: 'Tags', description: '', default: [], item: {
+      kind: 'object', name: '', description: '', default: {}, children: { label: { kind: 'string', name: 'Label', description: '', default: '' } },
+    } } as PrefLeaf;
+    const schema: PrefGroup = { name: 'Root', children: { tags: { ...tags }, size: { kind: 'number', name: 'Size', description: '', default: 1 } } };
+    const edited = setAttribute(schema, 'size', 'name', 'Weight');
+    const back = unpackDraft(JSON.parse(JSON.stringify(packDraft(edited, schema, [tags]))), schema, [tags]);
+    expect(back).toEqual(edited);
   });
 
   it('keeps a node’s code when the node was moved and re-keyed', () => {

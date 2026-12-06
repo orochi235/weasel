@@ -139,7 +139,8 @@ function packNode(node: SchemaNode, path: string | null, ctx: Packing): unknown 
   const out = packAttrs(node, [path], ctx);
   const fields = (held: ChildMap) => escaped(Object.fromEntries(Object.entries(held).map(([k, child]) => [k, packNode(child, joinPath(path, k), ctx)])));
   if (kids) out[ownSlotOf(node)!] = fields(kids);
-  else if (slotOf(node) === 'item') (out.item as Record<string, unknown>).children = fields(childrenOf(node)!);
+  // A leaf made from a type writes its entry only where it differs from the type's, which brings back the rest.
+  else if (slotOf(node) === 'item' && isPlainObject(out.item)) out.item.children = fields(childrenOf(node)!);
   return out;
 }
 
