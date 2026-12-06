@@ -1,4 +1,5 @@
 /** A task's start and end as written in Mermaid: `after a b`, `until a b`, a duration (`3d`, `1.5h`), or a date. */
+import { plainDecimal } from './decimal';
 import type { GanttEnd, GanttStart, GanttUnit } from './types';
 
 const DURATION = /^(\d+(?:\.\d+)?|\.\d+)(ms|[smhdwMy])$/;
@@ -14,15 +15,6 @@ export function parseGanttStart(text: string): GanttStart {
   if (t === '') return { kind: 'previous' };
   const after = /^after\s+(.+)$/.exec(t);
   return after !== null ? { kind: 'after', ids: ids(after[1]!) } : { kind: 'date', date: t };
-}
-
-/** `v` in decimal digits, never an exponent, which a duration does not read: the shortest digits that read back as it. */
-function plainDecimal(v: number): string {
-  const m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(String(v));
-  if (m === null) return String(v);
-  const digits = m[2]! + (m[3] ?? '');
-  const exp = Number(m[4]);
-  return m[1]! + (exp < 0 ? `0.${'0'.repeat(-exp - 1)}${digits}` : digits.padEnd(exp + 1, '0'));
 }
 
 /** `end` as written: `until a b`, a duration, or a date. */

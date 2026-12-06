@@ -1,4 +1,5 @@
 /** Dates as a gantt writes them: Day.js formats read and written, strftime for the axis. Every instant is UTC. */
+import { plainDecimal, shiftedDecimal } from './decimal';
 
 const TOKENS = ['YYYY', 'SSS', 'YY', 'MM', 'DD', 'HH', 'mm', 'ss', 'M', 'D', 'H', 'm', 's', 'X', 'x'] as const;
 type Token = (typeof TOKENS)[number];
@@ -61,7 +62,8 @@ export function parseGanttDate(text: string, format: string): number | null {
   let group = 1;
   for (const p of parts) {
     if (!('token' in p)) continue;
-    const n = Number(m[group++]);
+    const text = m[group++]!;
+    const n = Number(text);
     switch (p.token) {
       case 'X': return Number.isFinite(n * 1000) ? n * 1000 : null;
       case 'x': return Number.isFinite(n) ? n : null;
@@ -102,7 +104,7 @@ export function formatGanttDate(t: number, format: string): string {
     M: () => String(d.getUTCMonth() + 1), DD: () => pad(d.getUTCDate()), D: () => String(d.getUTCDate()),
     HH: () => pad(d.getUTCHours()), H: () => String(d.getUTCHours()), mm: () => pad(d.getUTCMinutes()), m: () => String(d.getUTCMinutes()),
     ss: () => pad(d.getUTCSeconds()), s: () => String(d.getUTCSeconds()), SSS: () => pad(d.getUTCMilliseconds(), 3),
-    X: () => String(t / 1000), x: () => String(t),
+    X: () => shiftedDecimal(plainDecimal(t), -3), x: () => plainDecimal(Math.floor(t)),
   };
   return parts.map((p) => ('token' in p ? field[p.token]() : p.literal)).join('');
 }
