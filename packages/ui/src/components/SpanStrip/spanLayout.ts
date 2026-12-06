@@ -10,7 +10,8 @@ export interface SpanStripSpan {
   /** Shown in the segment, cut short with an ellipsis where it does not fit. */
   label: string;
   /** What the segment shows in place of `label`, so part of it can be marked up; `label` stays its words for the
-   *  tooltip and for screen readers. Default: `label`. */
+   *  tooltip and for screen readers. It renders twice, once more in the inert copy the played fill is drawn in, so it
+   *  must be presentational: no effects, data loading, or fixed ids. Default: `label`. */
   content?: ReactNode;
   /** Its length; a negative or NaN one counts as none. */
   ms: number;
