@@ -57,3 +57,17 @@ describe('a drag while the host changes the dock', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('a drag when the dock stops being movable', () => {
+  it('ends the drag, and the release moves nothing', () => {
+    const onChange = vi.fn<(l: ToolbarLayout) => void>();
+    const dock = (movable: boolean) => <ToolbarDock docks={docks} bars={bars} layout={start([['file', 'view', 'shape']])} movable={movable} onLayoutChange={onChange} />;
+    const { rerender } = render(dock(true));
+    press(handle('File'), [50, 15], [[60, 15], [260, 15]]);
+    rerender(dock(false));
+    expect(document.querySelector('[data-dock-dragging], [data-dock-drop]')).toBeNull();
+    fireEvent.pointerMove(document, pt(250, 15));
+    release([250, 15]);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

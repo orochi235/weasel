@@ -77,7 +77,7 @@ export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = fal
   const byId = useMemo(() => new Map(bars.map((b) => [b.id, b])), [bars]);
   const root = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
-  const move = useDockDrag({ root, layer, docks, bars, layout: resolved, onLayoutChange });
+  const move = useDockDrag({ root, layer, docks, bars, layout: resolved, onLayoutChange, movable });
   const { view, layout: shown } = move;
   const empties = view ? docks.filter((d) => view.empties.includes(d.id)) : [];
 

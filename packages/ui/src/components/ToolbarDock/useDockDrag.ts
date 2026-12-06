@@ -36,6 +36,8 @@ export interface DockDragArgs {
   layout: ToolbarLayout;
   /** Unset, the handles move nothing. */
   onLayoutChange?: (layout: ToolbarLayout) => void;
+  /** Whether the handles move bars; turned off, it ends a drag under way, as Escape would. */
+  movable: boolean;
 }
 
 /** The handlers one bar's handle takes. */
@@ -67,7 +69,7 @@ const ARROWS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
  * floats it where it is or docks it again; either keeps focus on the handle and sets `announcement`. A bar drawn as
  * nothing is stepped over and keeps its place.
  */
-export function useDockDrag({ root, layer, docks, bars, layout: given, onLayoutChange }: DockDragArgs): DockDrag {
+export function useDockDrag({ root, layer, docks, bars, layout: given, onLayoutChange, movable }: DockDragArgs): DockDrag {
   const dragPx = useKitSetting('gestures.dragPx');
   const [held, setHeld] = useState<{ next: ToolbarLayout; over: ToolbarLayout } | null>(null);
   const layout = held?.over === given ? held.next : given;
@@ -78,6 +80,9 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, onLayoutC
   const [announcement, setAnnouncement] = useState('');
 
   useEffect(() => () => drag.current?.cancel(), []);
+  useEffect(() => {
+    if (!movable) drag.current?.cancel();
+  }, [movable]);
   // A bar taken away mid-drag ends its drag, as Escape would.
   useEffect(() => {
     if (view && !bars.some((b) => b.id === view.barId)) drag.current?.cancel();
@@ -104,7 +109,7 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, onLayoutC
     const el = root.current;
     const into = layer.current;
     const bar = barOf(barId);
-    if (!el || !into || !bar || !latest.current.onLayoutChange || drag.current !== null || !isPrimaryPress(e)) return;
+    if (!el || !into || !bar || !movable || !latest.current.onLayoutChange || drag.current !== null || !isPrimaryPress(e)) return;
     const done = () => {
       drag.current = null;
     };
