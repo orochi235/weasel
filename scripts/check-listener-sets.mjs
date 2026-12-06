@@ -36,7 +36,6 @@ const ALLOWED = new Map([
   ['packages/audio/src/testing/fakeWorker.ts', "a fake of a Worker, reproducing the platform's semantics rather than the kit's"],
   ['packages/core/src/canvas/renderWorker/testing/fakeWorker.ts', "a fake of a Worker, reproducing the platform's semantics rather than the kit's"],
   ['packages/core/src/testing/matchMedia.ts', "a double of matchMedia, reproducing the platform's semantics rather than the kit's"],
-  ['packages/react/src/testing/stubMatchMedia.ts', ["a stub of matchMedia, reproducing the platform's semantics rather than the kit's", 2]],
   ['apps/devtools-extension/src/testing/fakePorts.ts', "a fake of the browser's port events, reproducing the platform's semantics rather than the kit's"],
 ]);
 
