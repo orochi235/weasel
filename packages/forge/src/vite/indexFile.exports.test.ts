@@ -13,4 +13,19 @@ Primary[\`parameters\`] = { forge: { isolate: 'separate document' } };
 `;
     expect(index(code).map((e) => [e.name, e.isolate])).toEqual([['Compact', 'separate document']]);
   });
+
+  it('leaves out a CSF export the loader skips for being a primitive', () => {
+    const code = `export default { title: 'ui/A' };
+const LIMIT = 3;
+export const DefaultCount = 3;
+export const Label = \`count\`;
+export const Limit = LIMIT;
+export const Negative = -1;
+export const Nothing = undefined;
+export const Empty = null;
+export const Primary = {};
+export const Fn = () => null;
+`;
+    expect(index(code).map((e) => e.exportName)).toEqual(['Primary', 'Fn']);
+  });
 });

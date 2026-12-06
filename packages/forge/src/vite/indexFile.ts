@@ -11,6 +11,7 @@ import {
   docOf,
   exportedName,
   isDefaultExport,
+  isPrimitiveValue,
   isUndefined,
   objectOf,
   parseFile,
@@ -162,6 +163,8 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
 
   return inNamedExportsOrder(exported, bindings)
     .filter(({ name }) => (!include || include(name)) && (!exclude || !exclude(name)))
+    // The loader takes only an object or a function from a CSF file.
+    .filter((e) => native || !isPrimitiveValue(e.node, bindings))
     .filter((e) => !native || (e.from ? (foreign?.reexport(e.name) ?? true) : mayBeStory(e.node, { bindings, wrappers, imports, foreign })))
     .map(({ name, local, node, doc, from }) => {
       const spec = withAssigned(objectOf(node, bindings, wrappers), from ? undefined : assigned.get(local));

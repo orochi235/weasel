@@ -110,6 +110,25 @@ export function isLiteralValue(node: t.Node | undefined, bindings: Bindings, dep
   }
 }
 
+const PRIMITIVES: ReadonlySet<string> = new Set([
+  'StringLiteral',
+  'NumericLiteral',
+  'BooleanLiteral',
+  'NullLiteral',
+  'BigIntLiteral',
+  'TemplateLiteral',
+  'UnaryExpression',
+  'BinaryExpression',
+  'UpdateExpression',
+]);
+
+/** Whether `node` is a primitive, written out or made by an operator, through casts and top-level `const`s. */
+export function isPrimitiveValue(node: t.Node | undefined, bindings: Bindings): boolean {
+  if (isUndefined(node, bindings)) return true;
+  const value = valueOf(node, bindings);
+  return value !== undefined && PRIMITIVES.has(value.type);
+}
+
 /** The value of a plain string literal or an expression-free template literal. */
 export function stringLiteral(node: t.Node): string | undefined {
   if (node.type === 'StringLiteral') return node.value;
