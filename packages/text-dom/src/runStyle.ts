@@ -153,10 +153,8 @@ function jsonAttr(el: Element, name: string, fits: (v: unknown) => boolean): str
   }
 }
 
-export function styleStateFromElement(el: Element, parent: StyleState): StyleState {
-  if (isSmallCapsPiece(el)) return parent;
-  const next: StyleState = { ...parent };
-  const tag = el.tagName;
+/** The emphasis `el`'s tag gives it, over `next`. */
+function readTag(tag: string, next: StyleState): void {
   if (tag === 'B' || tag === 'STRONG') {
     next.bold = true;
     next.fontWeight = undefined;
@@ -168,91 +166,116 @@ export function styleStateFromElement(el: Element, parent: StyleState): StyleSta
   if (tag === 'S' || tag === 'STRIKE' || tag === 'DEL') next.strikethrough = true;
   if (tag === 'SUP') next.script = 'super';
   if (tag === 'SUB') next.script = 'sub';
-  if (el instanceof HTMLElement) {
-    // 700 and 400 are the bold flag on and off, which is what pasted markup
-    // means by them. A run's own weight is written with an attribute beside
-    // the CSS, so a stored 400 or 700 comes back as the weight it was.
-    const fw = el.style.fontWeight;
-    const ownWeight = Number(el.getAttribute('data-font-weight') ?? fw);
-    if (el.hasAttribute('data-font-weight') || !['', '700', 'bold', '400', 'normal'].includes(fw)) {
-      if (Number.isFinite(ownWeight) && ownWeight > 0) {
-        next.fontWeight = ownWeight;
-        next.bold = el.hasAttribute(BOLD_ATTR);
-      }
-    } else if (fw !== '') {
-      next.bold = fw === '700' || fw === 'bold';
-      next.fontWeight = undefined;
+}
+
+/** `el`'s own weight, over `next`. */
+function readWeight(el: HTMLElement, next: StyleState): void {
+  // 700 and 400 are the bold flag on and off, which is what pasted markup
+  // means by them. A run's own weight is written with an attribute beside
+  // the CSS, so a stored 400 or 700 comes back as the weight it was.
+  const fw = el.style.fontWeight;
+  const ownWeight = Number(el.getAttribute('data-font-weight') ?? fw);
+  if (el.hasAttribute('data-font-weight') || !['', '700', 'bold', '400', 'normal'].includes(fw)) {
+    if (Number.isFinite(ownWeight) && ownWeight > 0) {
+      next.fontWeight = ownWeight;
+      next.bold = el.hasAttribute(BOLD_ATTR);
     }
-    const fs = el.style.fontStyle;
-    if (fs === 'italic') next.italic = true;
-    if (fs === 'normal') next.italic = false;
-    // `text-decoration` does not inherit, it *propagates*, and a descendant
-    // cannot cancel what an ancestor drew — so OR the flags in rather than
-    // overwriting, and an explicit `none` cancels nothing.
-    //
-    // A declaration block carrying only the longhand serializes the shorthand
-    // as `''`, so fall back to `text-decoration-line`.
-    const td = el.style.textDecoration || el.style.textDecorationLine;
-    if (td && !td.includes('none')) {
-      next.underline ||= td.includes('underline');
-      next.strikethrough ||= td.includes('line-through');
-      next.overline ||= td.includes('overline');
-    }
-    // A percentage is `fontScale`; any other unit is an absolute size.
-    const pxSize = pxAttr(el, FONT_SIZE_PX_ATTR) ?? numberAttr(el, FONT_SIZE_ATTR);
-    if (pxSize !== undefined) {
-      next.fontSize = pxSize;
-    } else if (el.style.fontSize && !el.hasAttribute(SCRIPT_ATTR)) {
-      const size = parseFloat(el.style.fontSize);
-      if (Number.isFinite(size)) {
-        if (el.style.fontSize.trim().endsWith('%')) next.fontScale = settle(size / 100);
-        else next.fontSize = size;
-      }
-    }
-    const heldScale = parseFloat(el.getAttribute(FONT_SCALE_ATTR) ?? '');
-    if (Number.isFinite(heldScale)) next.fontScale = heldScale;
-    const va = el.style.verticalAlign;
-    if (va === 'super' || va === 'sub') next.script = va === 'super' ? 'super' : 'sub';
-    if (va === 'baseline') next.script = undefined;
-    const held = el.getAttribute(SCRIPT_ATTR);
-    if (held === 'super' || held === 'sub') next.script = held;
-    const rawShift = el.getAttribute('data-baseline-shift');
-    if (rawShift != null) {
-      const shift = parseFloat(rawShift);
-      if (Number.isFinite(shift)) next.baselineShift = shift;
-    }
-    const tt = el.style.textTransform;
-    if (TRANSFORMS.has(tt)) next.textTransform = tt as TextTransform;
-    const fv = cssFontVariant(el);
-    if (fv) next.fontVariantCaps = fv;
-    // Empty states the language is unknown, which the run model reads as none.
-    if (el.hasAttribute('lang')) next.lang = el.lang || undefined;
-    // The attribute holds the run's family; the CSS holds the face it maps to.
-    const family = el.getAttribute('data-font-family') ?? el.style.fontFamily;
-    if (family) next.fontFamily = family;
-    const strokeJson = jsonAttr(el, STROKE_ATTR, paintsOrNone);
-    if (strokeJson !== undefined) next.strokeJson = strokeJson;
-    const rotate = parseFloat(el.getAttribute(ROTATE_ATTR) ?? '');
-    if (Number.isFinite(rotate)) next.rotate = rotate;
-    const fillJson = jsonAttr(el, FILL_ATTR, isRunFill);
-    if (fillJson !== undefined) {
-      next.fillJson = fillJson;
-      next.color = undefined;
-    } else if (el.style.color) {
-      next.color = el.style.color;
-      next.fillJson = undefined;
-    }
-    const ls = el.style.letterSpacing;
-    const pxSpacing = pxAttr(el, LETTER_SPACING_PX_ATTR) ?? numberAttr(el, LETTER_SPACING_ATTR);
-    if (pxSpacing !== undefined) {
-      next.letterSpacing = pxSpacing;
-    } else if (ls === 'normal') {
-      next.letterSpacing = undefined;
-    } else if (ls) {
-      const px = parseLetterSpacing(ls);
-      if (px != null) next.letterSpacing = px;
+  } else if (fw !== '') {
+    next.bold = fw === '700' || fw === 'bold';
+    next.fontWeight = undefined;
+  }
+}
+
+/** `el`'s own text decoration, over `next`. */
+function readDecoration(el: HTMLElement, next: StyleState): void {
+  // `text-decoration` does not inherit, it *propagates*, and a descendant
+  // cannot cancel what an ancestor drew — so OR the flags in rather than
+  // overwriting, and an explicit `none` cancels nothing.
+  //
+  // A declaration block carrying only the longhand serializes the shorthand
+  // as `''`, so fall back to `text-decoration-line`.
+  const td = el.style.textDecoration || el.style.textDecorationLine;
+  if (td && !td.includes('none')) {
+    next.underline ||= td.includes('underline');
+    next.strikethrough ||= td.includes('line-through');
+    next.overline ||= td.includes('overline');
+  }
+}
+
+/** `el`'s own size and script, over `next`. */
+function readSizeAndScript(el: HTMLElement, next: StyleState): void {
+  // A percentage is `fontScale`; any other unit is an absolute size.
+  const pxSize = pxAttr(el, FONT_SIZE_PX_ATTR) ?? numberAttr(el, FONT_SIZE_ATTR);
+  if (pxSize !== undefined) {
+    next.fontSize = pxSize;
+  } else if (el.style.fontSize && !el.hasAttribute(SCRIPT_ATTR)) {
+    const size = parseFloat(el.style.fontSize);
+    if (Number.isFinite(size)) {
+      if (el.style.fontSize.trim().endsWith('%')) next.fontScale = settle(size / 100);
+      else next.fontSize = size;
     }
   }
+  const heldScale = parseFloat(el.getAttribute(FONT_SCALE_ATTR) ?? '');
+  if (Number.isFinite(heldScale)) next.fontScale = heldScale;
+  const va = el.style.verticalAlign;
+  if (va === 'super' || va === 'sub') next.script = va === 'super' ? 'super' : 'sub';
+  if (va === 'baseline') next.script = undefined;
+  const held = el.getAttribute(SCRIPT_ATTR);
+  if (held === 'super' || held === 'sub') next.script = held;
+  const rawShift = el.getAttribute('data-baseline-shift');
+  if (rawShift != null) {
+    const shift = parseFloat(rawShift);
+    if (Number.isFinite(shift)) next.baselineShift = shift;
+  }
+}
+
+/** `el`'s own fill, stroke, turn, and letter spacing, over `next`. */
+function readPaintAndSpacing(el: HTMLElement, next: StyleState): void {
+  const strokeJson = jsonAttr(el, STROKE_ATTR, paintsOrNone);
+  if (strokeJson !== undefined) next.strokeJson = strokeJson;
+  const rotate = parseFloat(el.getAttribute(ROTATE_ATTR) ?? '');
+  if (Number.isFinite(rotate)) next.rotate = rotate;
+  const fillJson = jsonAttr(el, FILL_ATTR, isRunFill);
+  if (fillJson !== undefined) {
+    next.fillJson = fillJson;
+    next.color = undefined;
+  } else if (el.style.color) {
+    next.color = el.style.color;
+    next.fillJson = undefined;
+  }
+  const ls = el.style.letterSpacing;
+  const pxSpacing = pxAttr(el, LETTER_SPACING_PX_ATTR) ?? numberAttr(el, LETTER_SPACING_ATTR);
+  if (pxSpacing !== undefined) {
+    next.letterSpacing = pxSpacing;
+  } else if (ls === 'normal') {
+    next.letterSpacing = undefined;
+  } else if (ls) {
+    const px = parseLetterSpacing(ls);
+    if (px != null) next.letterSpacing = px;
+  }
+}
+
+export function styleStateFromElement(el: Element, parent: StyleState): StyleState {
+  if (isSmallCapsPiece(el)) return parent;
+  const next: StyleState = { ...parent };
+  readTag(el.tagName, next);
+  if (!(el instanceof HTMLElement)) return next;
+  readWeight(el, next);
+  const fs = el.style.fontStyle;
+  if (fs === 'italic') next.italic = true;
+  if (fs === 'normal') next.italic = false;
+  readDecoration(el, next);
+  readSizeAndScript(el, next);
+  const tt = el.style.textTransform;
+  if (TRANSFORMS.has(tt)) next.textTransform = tt as TextTransform;
+  const fv = cssFontVariant(el);
+  if (fv) next.fontVariantCaps = fv;
+  // Empty states the language is unknown, which the run model reads as none.
+  if (el.hasAttribute('lang')) next.lang = el.lang || undefined;
+  // The attribute holds the run's family; the CSS holds the face it maps to.
+  const family = el.getAttribute('data-font-family') ?? el.style.fontFamily;
+  if (family) next.fontFamily = family;
+  readPaintAndSpacing(el, next);
   return next;
 }
 
