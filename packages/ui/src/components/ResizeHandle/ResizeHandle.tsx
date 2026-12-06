@@ -131,8 +131,11 @@ export function ResizeHandle(props: ResizeHandleProps) {
       // user is no longer looking at.
       onCancel: (reason) => {
         const { startValue, last } = drag.current!;
-        if (reason === 'escape' && last !== startValue) latest.current.onInput(startValue);
-        finish(reason === 'escape' ? startValue : last);
+        if (reason !== 'escape') { finish(last); return; }
+        const { min, max } = latest.current;
+        const restored = clamp(startValue, min, max);
+        if (last !== restored) latest.current.onInput(restored);
+        finish(restored);
       },
     });
     e.preventDefault();

@@ -255,6 +255,20 @@ describe('ResizeHandle', () => {
     expect(onInput).not.toHaveBeenCalled();
   });
 
+  it('puts the pane back within bounds that changed during the drag on Escape', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const props = { value: 260, max: 600, onInput, onChange, 'aria-label': 'Resize sidebar' };
+    const { container, rerender } = render(<ResizeHandle min={200} {...props} />);
+    const handle = container.querySelector<HTMLElement>('[role="separator"]')!;
+    fireEvent.pointerDown(handle, { button: 0, pointerId: 3, clientX: 500 });
+    fireEvent.pointerMove(document, { pointerId: 3, clientX: 590 });
+    rerender(<ResizeHandle min={300} {...props} />);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onInput).toHaveBeenLastCalledWith(300);
+    expect(onChange).toHaveBeenCalledWith(300);
+  });
+
   it('settles rather than stranding when the handle unmounts mid-drag', () => {
     const { handle, onInput, onChange, unmount } = setup();
     fireEvent.pointerDown(handle, { button: 0, pointerId: 3, clientX: 500 });
