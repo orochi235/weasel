@@ -15,6 +15,7 @@ import type { FaceMetrics } from './faceMetrics';
 /** A registered face: its parsed metrics and the atlas image to sample. */
 export interface FontEntry {
   font: BmFont;
+  /** Holds its texels straight (`premultiplyAlpha: 'none'`), as the renderer uploads it. */
   bitmap: ImageBitmap;
 }
 

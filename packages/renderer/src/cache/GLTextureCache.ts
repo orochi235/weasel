@@ -57,13 +57,15 @@ export class GLTextureCache {
    *  image can be a clamped shader texture in one draw and a repeating pattern
    *  tile in the next. */
   upload(id: string, source: TexSource, wrap: TextureWrap = 'clamp'): string {
-    // A font atlas's channels are a distance field, not a color: kept straight.
+    // A font atlas's channels are a distance field, not a color: kept straight, from a bitmap made straight.
     if (this.collidesWithPage(id)) return id;
     this.registered.delete(id);
-    return this.ensure(id, source, wrap, false);
+    return this.ensure(id, source, wrap, false, 'straight');
   }
 
-  private ensure(id: string, source: TexSource, wrap: TextureWrap, premultiply: boolean): string {
+  private ensure(
+    id: string, source: TexSource, wrap: TextureWrap, premultiply: boolean, bitmapAlpha?: 'straight',
+  ): string {
     const cached = this.map.get(id);
     if (cached) {
       const was = this.premultiplied.get(id);
@@ -72,7 +74,7 @@ export class GLTextureCache {
           + 'each upload under it replaces the other\'s pixels');
       }
       if (this.rewrites(id, source, premultiply)) {
-        this.gpu.writeTexture(cached, { source, premultiply });
+        this.gpu.writeTexture(cached, { source, premultiply, bitmapAlpha });
         this.sources.set(id, source);
         this.premultiplied.set(id, premultiply);
       }
@@ -80,7 +82,7 @@ export class GLTextureCache {
       return id;
     }
 
-    const tex = this.gpu.createTexture('rgba8', sampled(wrap), { source, premultiply });
+    const tex = this.gpu.createTexture('rgba8', sampled(wrap), { source, premultiply, bitmapAlpha });
     this.map.set(id, tex);
     this.wraps.set(id, wrap);
     this.sources.set(id, source);

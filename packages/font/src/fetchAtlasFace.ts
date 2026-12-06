@@ -21,6 +21,7 @@ export async function fetchAtlasFace(metricsUrl: string, atlasUrl: string): Prom
   ]);
 
   const font = parseBmFont(rawJson);
-  const bitmap = await createImageBitmap(blob);
+  // A distance field, not a color: premultiplying would scale the field by alpha.
+  const bitmap = await createImageBitmap(blob, { premultiplyAlpha: 'none' });
   return { font, bitmap };
 }

@@ -967,12 +967,6 @@ these entries are what is left of them.
   Closes when output deeper than 8 bits lands and the ramp's error is measured under one step of it, or
   on 2027-01-01 with none, delete it.
 
-- **(P2) [agent] WebGPU premultiplies a bitmap uploaded with `premultiply: false`** (ruled 2026-11-28:
-  `premultiply: false` means straight texels on both backends). WebGL honors it (`glResources.ts`); WebGPU's `upload`
-  (`wgpuResources.ts`) passes `premultipliedAlpha: data.premultiply` to `copyExternalImageToTexture`, which
-  premultiplies a default-option `ImageBitmap` anyway. The font atlas uploads this way. Closes when both backends keep
-  a straight-alpha atlas straight, proven by the text parity browser test.
-
 - **(P3) [design] `colorAt` under `<SceneCanvas worker>` samples the default draw, not the worker's** (scour
   core.canvas.SceneCanvas.part2_2 D1). `useSceneColorAt` paints the kit's `defaultDrawOne` on the main thread, so a
   custom `drawOne` in the worker, and the page ghosts, sample wrong. A true answer comes from the worker, which makes

@@ -11,8 +11,9 @@ import { registerFont } from '@weasel-js/font';
 import { registerTexture, unregisterTexture, type TextureHandle } from '@weasel-js/renderer';
 import type { DrawCommand } from '../../DrawCommand';
 import {
-  closeBackends, openBackends, parityDevice, releaseDevice, renderBoth, renderEach, report, requireGpu,
+  closeBackends, diff, openBackends, parityDevice, releaseDevice, renderBoth, renderEach, report, requireGpu,
 } from '@weasel-js/renderer/testing/parityHarness';
+import { straightAtlasUrl } from './straightAtlas.fixture';
 import metricsUrl from '../../../../../assets/fonts/inter/inter.json?url';
 import atlasUrl from '../../../../../assets/fonts/inter/inter.png?url';
 
@@ -140,6 +141,35 @@ describe('WebGL and WebGPU draw the same pixels', () => {
       }],
       style: {},
     } as DrawCommand], 2);
+  });
+
+  it('text off an atlas with straight translucent texels draws as off its opaque twin', async () => {
+    // A distance field ignores alpha, so a straight upload draws the same glyphs; a premultiplied one scales the field.
+    const faint = `${FAMILY}-faint`;
+    const url = await straightAtlasUrl(atlasUrl, 64);
+    try {
+      await registerFont(faint, { weight: 400, style: 'normal' }, metricsUrl, url);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+    const text = (fontFamily: string): DrawCommand[] => [GROUND, {
+      kind: 'text', x: 4, y: 10,
+      runs: [{
+        text: 'Weasel', fontFamily, fontSize: 18, fontWeight: 400, fontStyle: 'normal',
+        fill: { paint: { kind: 'solid', color: '#222222' } }, letterSpacing: 0,
+        underline: false, strikethrough: false, overline: false, baselineShift: 0,
+      }],
+      style: {},
+    } as DrawCommand];
+    const b = await openBackends({ width: W, height: H, dpr: 2 });
+    const straight = await renderEach(b, text(faint));
+    const opaque = await renderEach(b, text(FAMILY));
+    const parity = diff(straight.gl, straight.gpu, b.width);
+    expect(parity.over, report('straight translucent atlas', parity)).toBe(0);
+    for (const backend of ['gl', 'gpu'] as const) {
+      const d = diff(straight[backend], opaque[backend], b.width);
+      expect(d.over, report(`straight translucent atlas against its opaque twin on ${backend}`, d)).toBe(0);
+    }
   });
 
   it('text from a text layer, at rest and small enough for area coverage', async () => {
