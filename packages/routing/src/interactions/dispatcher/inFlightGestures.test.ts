@@ -54,3 +54,22 @@ describe('taking every gesture out of flight', () => {
   });
 });
 
+describe('opening a handle whose subscription is told at once', () => {
+  it('leaves nothing behind when a listener takes it out of flight meanwhile', () => {
+    let g!: ReturnType<typeof createInFlightGestures>;
+    g = createInFlightGestures(() => { g.takeAll(); });
+    const off = vi.fn();
+    const opened = g.open('g1', { subscribe: (changed) => { changed(); return off; } }, 'owner');
+    expect(opened).toBe(false);
+    expect(off).toHaveBeenCalledOnce();
+    expect(g.handles.size).toBe(0);
+    expect(g.engagedOwners().size).toBe(0);
+  });
+
+  it('takes it out of flight again when its subscription throws', () => {
+    const g = createInFlightGestures();
+    expect(() => g.open('g1', { subscribe: () => { throw new Error('subscribe failed'); } }, 'owner')).toThrow();
+    expect(g.handles.size).toBe(0);
+    expect(g.engagedOwners().size).toBe(0);
+  });
+});

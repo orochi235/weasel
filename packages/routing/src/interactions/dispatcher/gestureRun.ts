@@ -314,12 +314,24 @@ export function invokeAction(
       runOnEnd(gestureId, handle, uiInvocationCtx({}), 'cancel');
       return 'fired';
     }
-    run.inFlight.open(gestureId, handle, match.ownerId, {
-      action,
-      over: match.binding.opts?.over === true,
-      params: () => resolveParams(bindingOptionsOf(match.binding)?.params),
-      ...(started ? { started } : {}),
-    });
+    let open: boolean;
+    try {
+      open = run.inFlight.open(gestureId, handle, match.ownerId, {
+        action,
+        over: match.binding.opts?.over === true,
+        params: () => resolveParams(bindingOptionsOf(match.binding)?.params),
+        ...(started ? { started } : {}),
+      });
+    } catch (err) {
+      // As a throw from `start`: the press is spent, and nothing is left in flight.
+      console.error(`weasel dispatcher: action "${action.id}" threw on subscribe`, err);
+      const endCtx = ctxFor(run, event, {}, gestureId);
+      run.facts.drop(gestureId);
+      runOnEnd(gestureId, handle, endCtx, 'cancel');
+      return 'fired';
+    }
+    // A listener its subscription told at once canceled it, and ended it.
+    if (!open) return 'fired';
     if (event.kind === 'pointerdown') run.opened.set(gestureId, { event, action: action.id, passed: new Set(), keymapPass });
     return 'fired';
   }

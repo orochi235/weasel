@@ -17,9 +17,11 @@ export interface InFlightGestures {
   readonly handles: ReadonlyMap<string, OngoingHandle>;
   /**
    * Put `handle` in flight. `ownerId` is the entry whose binding opened it,
-   * `null` for an ambient action or a UI-driven handle.
+   * `null` for an ambient action or a UI-driven handle. `false` when the handle left flight again while its
+   * `subscribe` ran (a listener canceled it), which ended it already. Throws what `subscribe` throws, the handle
+   * out of flight and not yet ended.
    */
-  open(gestureId: string, handle: OngoingHandle, ownerId: string | null, by?: OpenedBy): void;
+  open(gestureId: string, handle: OngoingHandle, ownerId: string | null, by?: OpenedBy): boolean;
   /** Whether the gesture in flight under `gestureId` was opened by an `over` binding. */
   openedOver(gestureId: string): boolean;
   /** Take a gesture out of flight, returning its handle so the caller can end it. */
@@ -79,9 +81,23 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
     open(gestureId, handle, ownerId, by) {
       unhear(gestureId);
       handles.set(gestureId, handle);
-      if (handle.subscribe) heard.set(gestureId, handle.subscribe(changed));
       owners.set(gestureId, ownerId);
       if (by) openedBy.set(gestureId, by);
+      if (!handle.subscribe) return true;
+      let off: () => void;
+      try {
+        off = handle.subscribe(changed);
+      } catch (err) {
+        if (handles.get(gestureId) === handle) forget(gestureId);
+        throw err;
+      }
+      // A listener the subscription told at once may have canceled it already.
+      if (handles.get(gestureId) !== handle) {
+        unsubscribe(gestureId, off);
+        return false;
+      }
+      heard.set(gestureId, off);
+      return true;
     },
     openedOver: (gestureId) => openedBy.get(gestureId)?.over === true,
     take(gestureId) {

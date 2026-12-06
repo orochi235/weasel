@@ -16,6 +16,12 @@ export interface UiOngoing {
   clear(): void;
 }
 
+/** Cancel a handle that never went in flight, logging a throw from its `onEnd`. */
+function cancelQuietly(actionId: string, handle: OngoingHandle, deps: ActionDeps): void {
+  try { handle.onEnd?.(uiInvocationCtx(deps), 'cancel'); }
+  catch (e) { console.error(`weasel dispatcher: action "${actionId}" threw on onEnd`, e); }
+}
+
 export function createUiOngoing(
   inFlight: InFlightGestures,
   notify: () => void,
@@ -99,12 +105,20 @@ export function createUiOngoing(
       if (isEmptyOngoingHandle(handle)) return null;
       if (endings() !== before) {
         // `start` tore the dispatcher down, and nothing would end what it returned.
-        try { handle.onEnd?.(uiInvocationCtx(deps), 'cancel'); }
-        catch (e) { console.error(`weasel dispatcher: action "${actionId}" threw on onEnd`, e); }
+        cancelQuietly(actionId, handle, deps);
         return null;
       }
 
-      inFlight.open(gestureId, handle, null);
+      let open: boolean;
+      try {
+        open = inFlight.open(gestureId, handle, null);
+      } catch (e) {
+        console.error(`weasel dispatcher: action "${actionId}" threw on subscribe`, e);
+        cancelQuietly(actionId, handle, deps);
+        return null;
+      }
+      // A listener its subscription told at once canceled it, and ended it.
+      if (!open) return null;
       byAction.set(actionId, gestureId);
       notify();
       return control(actionId, gestureId, handle, deps);
