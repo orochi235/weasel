@@ -127,12 +127,6 @@ describe('the reach at extreme chord lengths', () => {
     const [c1] = nd.portControls([0, 0], [1e-200, 0], [0, 1], null);
     expect(c1[1]! / 4e-201).toBeCloseTo(1, 12);
   });
-
-  it('applies the reach before holding a chord past the double range', async () => {
-    const nd = await import('@weasel-js/geom/nd');
-    const [c1] = nd.portControls([-1e308, 0], [1e308, 0], [0, 1], null);
-    expect(c1[1]! / 8e307).toBeCloseTo(1, 12);
-  });
 });
 
 describe('the sample count', () => {

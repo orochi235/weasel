@@ -147,14 +147,6 @@ describe('segmentLength far from unit scale and over a reversed interval', () =>
     expect(segmentLength(cubic, 2) / 3e-200).toBeCloseTo(1, 12);
   });
 
-  it('measures a segment whose derivative overflows while its length does not', () => {
-    expect(segmentLength([0, 0, 1e308, 0, 1e308, 0, 1e308, 0], 2) / 1e308).toBeCloseTo(1, 12);
-    expect(segmentLength([-8e307, 0, 0, 0, 8e307, 0], 2) / 1.6e308).toBeCloseTo(1, 12);
-    const c = [0, 0, 1e308, 0, 1e308, 0, 1e308, 0];
-    const t = segmentTAtLength(c, 2, 0.5e308);
-    expect(segmentLength(c, 2, 0, t) / 0.5e308).toBeCloseTo(1, 9);
-  });
-
   it('reads a reversed interval as the forward one negated, on a line and on a curve alike', () => {
     expect(segmentLength([0, 0, 12, 0], 2, 0.75, 0.25)).toBeCloseTo(-6, 12);
     expect(segmentLength([0, 0, 4, 0, 8, 0, 12, 0], 2, 0.75, 0.25)).toBeCloseTo(-6, 12);

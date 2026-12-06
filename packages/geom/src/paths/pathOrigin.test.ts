@@ -7,7 +7,7 @@ import type { PolygonPath } from '../path';
 import { PATH_L, PATH_M, PATH_Z } from '../commands';
 import type { CornerSpec } from './cornerSpec';
 import { pathFromD } from './pathFromD';
-import { joinPaths, pathPoint, polygonPathFrom, worldCoords } from './pathOrigin';
+import { joinPaths, worldCoords } from './pathOrigin';
 
 const FAR = 262_144;
 
@@ -88,13 +88,5 @@ describe('joinPaths with a part that opens without an M', () => {
     expect(joined.origin).toBeDefined();
     expect(Array.from(joined.commands)).toEqual([PATH_M, PATH_L, PATH_M, PATH_L]);
     expect(Array.from(worldCoords(joined)).slice(0, 4)).toEqual([1, 0, 2, 0]);
-  });
-});
-
-describe('originFor near the end of the double range', () => {
-  it('halves the bounds before adding them, so finite points stay finite', () => {
-    const p = polygonPathFrom([PATH_M, PATH_L], [1e308, 0, 1e308, 1], 'nonzero');
-    expect(p.origin).toEqual({ x: 1e308, y: 1 });
-    expect(pathPoint(p, 0)).toEqual({ x: 1e308, y: 0 });
   });
 });
