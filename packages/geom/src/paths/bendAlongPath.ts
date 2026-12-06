@@ -6,8 +6,7 @@
  * stay where they were, so a corner of the shape stays a corner.
  */
 import type { Path, PolygonPath } from '../path';
-import { cubicEvalAt } from '../curve';
-import { boundsOfPath } from './bounds';
+import { cubicBounds, cubicEvalAt } from '../curve';
 import { PathBuilder } from './builder';
 import { pathToCubicContours, type CubicSegment } from './cubicContours';
 import type { Point } from './cubicMath';
@@ -49,7 +48,7 @@ export function bendAlongPath(shape: Path, spine: Path, opts: BendAlongPathOptio
   const contours = pathToCubicContours(shape);
   if (contours.length === 0) return null;
 
-  const box = boundsOfPath(shape);
+  const box = boundsOf(contours);
   const stretch = (opts.fit ?? 'stretch') === 'stretch';
   const along = stretch && box.width > 0 ? measure.length / box.width : 1;
   const baseY = box.y + box.height * (opts.baseline ?? 0.5);
@@ -68,6 +67,19 @@ export function bendAlongPath(shape: Path, spine: Path, opts: BendAlongPathOptio
     if (closed) b.close();
   }
   return b.build();
+}
+
+/** The box round the contours the bend draws, so a point it leaves out, a lone move, moves nothing it draws. */
+function boundsOf(contours: readonly { segs: readonly CubicSegment[] }[]): { x: number; y: number; width: number; height: number } {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const { segs } of contours) {
+    for (const { c } of segs) {
+      const [x0, y0, x1, y1] = cubicBounds(...c);
+      minX = Math.min(minX, x0); minY = Math.min(minY, y0);
+      maxX = Math.max(maxX, x1); maxY = Math.max(maxY, y1);
+    }
+  }
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
 
 /** The point `s` along the spine and `v` off it along its normal. Past

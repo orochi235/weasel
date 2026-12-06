@@ -56,3 +56,21 @@ describe('bendAlongPath', () => {
     expect(bendAlongPath(rectPath(0, 0, 1, 1), linePath({ x: 5, y: 5 }, { x: 5, y: 5 }))).toBeNull();
   });
 });
+
+describe('bendAlongPath and what it leaves out', () => {
+  it('bends a shape the same with an isolated move added', () => {
+    const spine = linePath({ x: 0, y: 0 }, { x: 100, y: 0 });
+    const plain = boundsOfPath(bendAlongPath(pathFromD('M0 0 L10 0 L10 4 L0 4 Z'), spine)!);
+    const moved = boundsOfPath(bendAlongPath(pathFromD('M0 0 L10 0 L10 4 L0 4 Z M1000 1000'), spine)!);
+    expect(moved.x).toBeCloseTo(plain.x, 6);
+    expect(moved.y).toBeCloseTo(plain.y, 6);
+    expect(moved.width).toBeCloseTo(100, 6);
+    expect(moved.height).toBeCloseTo(4, 6);
+  });
+
+  it('leaves a contour of no length out of the box it stretches', () => {
+    const spine = linePath({ x: 0, y: 0 }, { x: 100, y: 0 });
+    const out = bendAlongPath(pathFromD('M0 0 L10 0 L10 4 L0 4 Z M500 500 L500 500'), spine)!;
+    expect(boundsOfPath(out).width).toBeCloseTo(100, 6);
+  });
+});
