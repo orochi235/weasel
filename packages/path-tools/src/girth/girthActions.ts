@@ -33,6 +33,8 @@ export interface GirthEnv {
   /** Screen px around a stroke's edge within which a press takes hold of it,
    *  and along the path within which it takes the anchor there. */
   reachPx(): number;
+  /** A reach the tool fixes, which wins over the one in a drag's params, a replay's included; undefined for none. */
+  reachOverride?(): number | undefined;
   /** Told the reach each drag resolved from its params, which the panel may have set, so `reachPx` can answer
    *  with it and a hover or a clear reaches as far as the next press would. */
   noteReach?(px: number): void;
@@ -41,7 +43,7 @@ export interface GirthEnv {
 /** What `girth.drag` reads from its params. */
 export type GirthDragParams = {
   /** Screen px around a stroke's edge within which a press takes hold of it, and along the path within which it
-   *  takes the anchor there rather than inserting one. Default: the tool's `reachPx`. */
+   *  takes the anchor there rather than inserting one. Default: the tool's `reachPx`, which wins when the tool fixes one. */
   reachPx?: number;
   /** Move only the grabbed edge, writing a `{ left, right }` pair; Alt flips it. Default `false`. */
   oneSided?: boolean;
@@ -111,6 +113,8 @@ const edgeOf = (grip: GirthGrip, moved: number): Point => ({
 });
 
 function reachOf(params: Readonly<GirthDragParams> | undefined, env: GirthEnv): number {
+  const fixed = env.reachOverride?.();
+  if (fixed !== undefined) return fixed;
   if (!isFiniteNumber(params?.reachPx) || params.reachPx <= 0) return env.reachPx();
   env.noteReach?.(params.reachPx);
   return params.reachPx;

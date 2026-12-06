@@ -50,6 +50,7 @@ export function useGirthTool(options: UseGirthToolOptions = {}): Tool {
         changed.emit();
       },
       reachPx: () => opts.current.reachPx ?? held.reach ?? DEFAULT_GIRTH_REACH_PX,
+      reachOverride: () => opts.current.reachPx,
       noteReach: (px) => {
         held.reach = px;
       },
