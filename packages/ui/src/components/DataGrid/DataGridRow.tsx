@@ -12,10 +12,12 @@ import s from './DataGrid.module.css';
 // A label clicks its control, and the row's docs promise anything focusable its own clicks.
 const INTERACTIVE = `${CONTROL_SELECTOR}, label, [tabindex]`;
 
-/** Did this event start on a control inside the row rather than on the row itself? */
+/** Did this event start on a control inside the row rather than on the row itself? One from outside the row's DOM
+ *  reached it through a portal a cell opened, such as a popover's button, and is that content's own. */
 function fromControl(e: MouseEvent | KeyboardEvent): boolean {
   const target = e.target as Element | null;
-  const hit = target?.closest?.(INTERACTIVE);
+  if (!target || !e.currentTarget.contains(target)) return true;
+  const hit = target.closest?.(INTERACTIVE);
   return !!hit && hit !== e.currentTarget && e.currentTarget.contains(hit);
 }
 

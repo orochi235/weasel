@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { DataGrid } from './DataGrid';
 
 interface Row { id: string; name: string }
@@ -17,6 +18,14 @@ describe('DataGridRow activation', () => {
     const columns = [{ id: 'name', header: 'Name', render: (r: Row) => (r.id === 'a' ? cell : r.name) }];
     const { getByTestId } = render(<DataGrid<Row> rows={ROWS} columns={columns} onRowClick={onRowClick} />);
     fireEvent.click(getByTestId('t'));
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
+  it('leaves a click on a control a cell portals elsewhere to that control', () => {
+    const onRowClick = vi.fn();
+    const columns = [{ id: 'name', header: 'Name', render: (r: Row) => createPortal(<button type="button">Apply {r.id}</button>, document.body) }];
+    render(<DataGrid<Row> rows={ROWS} columns={columns} onRowClick={onRowClick} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Apply a' }));
     expect(onRowClick).not.toHaveBeenCalled();
   });
 });
