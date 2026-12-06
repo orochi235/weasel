@@ -168,10 +168,20 @@ const ARROWS: Partial<Record<string, { x: number; y: number }>> = {
 /** How nearly a step must point the arrow's way to take it: within about 70 degrees. */
 const MIN_ALIGN = 0.35;
 
+/** A swatch's center on screen as {@link ringStep} reads it, with the way along its ring toward the next swatch, a unit
+ *  vector, and whether it is held at its ring's end, wholly past it, and so drawn short of where focusing it scrolls it. */
+export interface RingSpot {
+  x: number;
+  y: number;
+  ahead?: { x: number; y: number };
+  past?: boolean;
+}
+
 /** Where an arrow moves focus from swatch `i` on rings: whichever of its neighbors along the ring, or of the nearest
  *  swatch on the ring in and the ring out, lies most nearly the arrow's way on screen, so Down goes down on a bottom arc
- *  and Left goes in on a right one. -1 where none lies that way. */
-export function ringStep(arrow: { x: number; y: number }, i: number, columns: number, rings: number, centers: readonly ({ x: number; y: number } | undefined)[]): number {
+ *  and Left goes in on a right one. -1 where none lies that way. A neighbor along the ring held past its end lies the
+ *  ring's own way, not where it is drawn. */
+export function ringStep(arrow: { x: number; y: number }, i: number, columns: number, rings: number, centers: readonly (RingSpot | undefined)[]): number {
   const from = centers[i];
   if (from === undefined) return -1;
   // The last ring holds every swatch past the others, so it can be longer than `columns`.
@@ -187,8 +197,9 @@ export function ringStep(arrow: { x: number; y: number }, i: number, columns: nu
   for (const j of steps) {
     const to = centers[j];
     if (to === undefined) continue;
-    const dx = to.x - from.x;
-    const dy = to.y - from.y;
+    const ahead = (to.past || from.past) && ringOf(j) === ring ? from.ahead : undefined;
+    const dx = ahead ? Math.sign(j - i) * ahead.x : to.x - from.x;
+    const dy = ahead ? Math.sign(j - i) * ahead.y : to.y - from.y;
     const len = Math.hypot(dx, dy);
     if (len === 0) continue;
     const align = (dx * arrow.x + dy * arrow.y) / len;
@@ -201,7 +212,7 @@ export function ringStep(arrow: { x: number; y: number }, i: number, columns: nu
 }
 
 /** Which of the swatches `lo` to `hi` (exclusive) lies nearest `from` on screen, or -1 for none. */
-function nearestOnRing(from: { x: number; y: number }, lo: number, hi: number, centers: readonly ({ x: number; y: number } | undefined)[]): number {
+function nearestOnRing(from: RingSpot, lo: number, hi: number, centers: readonly (RingSpot | undefined)[]): number {
   let best = -1;
   let bestDistance = Infinity;
   for (let j = Math.max(0, lo); j < Math.min(hi, centers.length); j++) {
@@ -223,12 +234,22 @@ function ringKeyDown(i: number, columns: number, rings: number, swatches: () => 
     if (arrow === undefined) return fallback(e);
     e.preventDefault();
     const all = swatches();
-    const centers = all.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    });
+    const centers = all.map(ringSpotOf);
     const next = ringStep(arrow, i, columns, rings, centers);
     if (next >= 0) all[next]?.focus();
+  };
+}
+
+/** Where `swatch` is, as {@link ringStep} reads it: its center on screen, the way its ring runs there from the angle
+ *  it is placed at, and whether it is held past the ring's end. */
+function ringSpotOf(swatch: HTMLElement): RingSpot {
+  const r = swatch.getBoundingClientRect();
+  const angle = (parseFloat(swatch.style.getPropertyValue('--at-angle')) * Math.PI) / 180;
+  return {
+    x: r.left + r.width / 2,
+    y: r.top + r.height / 2,
+    ...(Number.isFinite(angle) ? { ahead: { x: Math.cos(angle), y: Math.sin(angle) } } : {}),
+    ...(swatch.getAttribute('data-clipped') === 'past' ? { past: true } : {}),
   };
 }
 
