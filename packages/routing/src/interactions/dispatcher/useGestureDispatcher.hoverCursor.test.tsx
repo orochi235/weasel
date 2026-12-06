@@ -114,6 +114,28 @@ describe('hover-cursor pump', () => {
     expect(trace.live()).toBeNull();
   });
 
+  it('withdraws the live trace prediction as soon as a key starts a gesture under the resting pointer', () => {
+    vi.useFakeTimers();
+    try {
+      const trace = createDispatchTrace(200, true);
+      const hold: Action = {
+        id: 'test.hold', label: 'hold', defaultBinding: { kind: 'keyHeld', key: 'h' },
+        invoker: { timing: 'ongoing', start: () => ({ onEnd: () => {} }) },
+      };
+      const { container } = render(
+        <Harness><Probe actionDef={hold} trace={trace} classifyTarget={() => ({ bodyTarget: 'empty' })} /></Harness>,
+      );
+      const canvas = container.querySelector('canvas')!;
+      act(() => { fire(canvas, 'pointermove', { clientX: 40, clientY: 40 }); });
+      expect(trace.live()).not.toBeNull();
+      act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h', code: 'KeyH' })); });
+      expect(trace.live()).toBeNull();
+      act(() => { window.dispatchEvent(new KeyboardEvent('keyup', { key: 'h', code: 'KeyH' })); });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('swaps to the in-flight action cursor once the gesture starts', () => {
     const grabbing: Action = { ...panAction, activeCursor: 'grabbing' };
     const { container } = render(

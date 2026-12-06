@@ -8,7 +8,7 @@ import { actionCursor } from '../../actions/action';
 import type { DispatchCore } from '../dispatchCore';
 import type { Dispatcher, ResolveOnlyResult } from '../dispatcherApi';
 import type { InputEvent } from '../matcher';
-import { underPointer } from '../underPointer';
+import { underPointer, type UnderPointer } from '../underPointer';
 import { anyBinding } from '../walk';
 import { hoverReports, type Hover } from './hoverFacts';
 
@@ -93,6 +93,28 @@ function routeIdle(core: Pick<DispatchCore, 'routeAt'>, pointersHeld: () => numb
   return at;
 }
 
+/** The cursor an idle pointer at `h` shows, `whereAt` answering what the last hover found there, with the trace
+ *  offered what a press there would do. */
+function idleCursor(
+  core: Pick<DispatchCore, 'routeAt' | 'toWorld' | 'target' | 'dispatcherNow' | 'ctxNow'>,
+  h: Hover,
+  whereAt: (h: Hover) => UnderPointer | undefined,
+): CursorSpec | null {
+  // Only idle: mid-gesture the cursor is the in-flight action's, so a pinned
+  // pointer is never unpinned by a hover refresh.
+  core.routeAt(null, h.clientX, h.clientY);
+  const w = core.toWorld(h.clientX, h.clientY);
+  const where = whereAt(h) ?? underPointer(core.target(), h, w);
+  const ctx = core.ctxNow();
+  const d = core.dispatcherNow();
+  const press: InputEvent = { kind: 'pointerdown', x: w.x, y: w.y, clientX: h.clientX, clientY: h.clientY, ...where };
+  if (ctx.trace?.recording()) ctx.trace.setLive(() => d.explain(press, ctx));
+  if (where.affordance?.cursor) return where.affordance.cursor;
+  const click: InputEvent = { kind: 'click', x: w.x, y: w.y, pressX: w.x, pressY: w.y, ...where };
+  const cursorOf = (r: ResolveOnlyResult | null) => (r ? actionCursor(r.action, r.params) : undefined);
+  return cursorOf(d.resolveOnly(press, ctx)) ?? cursorOf(core.dispatcherNow().resolveOnly(click, ctx)) ?? null;
+}
+
 export interface HoverCursorSources {
   paintedCursor: () => PaintedCursorState | undefined;
   /** Pointers down on the canvas with any button, `heldPointers`' count. */
@@ -113,7 +135,7 @@ function flyingOn(core: Pick<DispatchCore, 'dispatcherNow'>, dispatchers: () => 
 
 export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): HoverCursorInput {
   const { paintedCursor, pointersHeld } = src;
-  const { canvas, routeAt, toWorld, target, dispatcherNow, ctxNow } = core;
+  const { canvas, dispatcherNow, ctxNow } = core;
   const override = cursorOverride(canvas, paintedCursor, src.cursorSink ?? (() => undefined));
   let last: Hover | null = null;
   /** Whether a gesture was in flight at the last notify. */
@@ -124,32 +146,20 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
   const reports = hoverReports(core, pointersHeld);
   const heard = hoverHeard(pointersHeld, ctxNow);
 
+  /** Mid-gesture, the in-flight action's cursor, and no prediction of what a press would do. */
+  const showFlying = (on: Dispatcher): void => {
+    ctxNow().trace?.setLive(null);
+    override.apply(on.inFlightCursor());
+  };
+
   const resolve = (): void => {
     if (!canvas || !last) return;
     const on = flyingOn(core, src.dispatchers);
     if (pointersHeld() > 0 || on) {
-      ctxNow().trace?.setLive(null);
-      override.apply((on ?? dispatcherNow()).inFlightCursor());
+      showFlying(on ?? dispatcherNow());
       return;
     }
-    const h = last;
-    // Only idle: mid-gesture the branch above returned, so a pinned pointer
-    // is never unpinned by a hover refresh.
-    routeAt(null, h.clientX, h.clientY);
-    const w = toWorld(h.clientX, h.clientY);
-    const where = reports.whereAt(h) ?? underPointer(target(), h, w);
-    const ctx = ctxNow();
-    const d = dispatcherNow();
-    const press: InputEvent = { kind: 'pointerdown', x: w.x, y: w.y, clientX: h.clientX, clientY: h.clientY, ...where };
-    if (ctx.trace?.recording()) ctx.trace.setLive(() => d.explain(press, ctx));
-    if (where.affordance?.cursor) {
-      override.apply(where.affordance.cursor);
-      return;
-    }
-    const click: InputEvent = { kind: 'click', x: w.x, y: w.y, pressX: w.x, pressY: w.y, ...where };
-    const cursorOf = (r: ResolveOnlyResult | null) => (r ? actionCursor(r.action, r.params) : undefined);
-    const cursor = cursorOf(d.resolveOnly(press, ctx)) ?? cursorOf(dispatcherNow().resolveOnly(click, ctx));
-    override.apply(cursor ?? null);
+    override.apply(idleCursor(core, last, reports.whereAt));
   };
 
   const refresh = (): void => {
@@ -220,7 +230,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
       const on = flyingOn(core, src.dispatchers);
       flying = on !== null;
       if (!canvas || !last) return;
-      if (on) override.apply(on.inFlightCursor());
+      if (on) showFlying(on);
       // The last gesture ended with no release or keyup over the pointer to resolve the idle cursor.
       else if (was) refreshSoon();
     },
