@@ -65,12 +65,8 @@ function pumpDrag(
   const origin = facts.origin;
   const ox = origin?.x ?? cx;
   const oy = origin?.y ?? cy;
-  // Live accumulator during the drag — copying it on every move would be
-  // quadratic — but a snapshot on the last event, because `onEnd` is where
-  // an action is entitled to keep the trail, and the dispatcher clears the
-  // accumulator the moment it returns.
-  const live = facts.points;
-  const points = live && event.kind === 'pointerup' ? [...live] : live;
+  // The live accumulator: copying it on every move would be quadratic. `endingCtx` copies it for an `onEnd`.
+  const points = facts.points;
   // Screen-space delta — populated when both the event and origin carry
   // client coords. View-mutating drag actions must read this rather than
   // the world `delta` (world deltas are self-referential mid-pan).
@@ -125,6 +121,13 @@ function multiTouchOf(
       ? { pinch: { startSpread, currentSpread: spread, centroid } }
       : {}),
   };
+}
+
+/** `ctx` as an `onEnd` is handed it: with its own copy of the trail, which an action is entitled to keep, rather
+ *  than the accumulator its `onMove` calls were handed and the dispatcher clears once it returns. */
+export function endingCtx(ctx: InvocationCtx): InvocationCtx {
+  const points = ctx.drag?.points;
+  return points === undefined ? ctx : { ...ctx, drag: { ...ctx.drag!, points: [...points] } };
 }
 
 /**

@@ -13,7 +13,7 @@ import { gestureIdFor, isMultiTouchGestureId } from './gestureIds';
 import { isEmptyOngoingHandle, type InFlightGestures } from './inFlightGestures';
 import { immediateRunParams } from './inputFacts';
 import { deferredStart } from './deferredStart';
-import { buildInvocationCtx, uiInvocationCtx } from './invocationCtx';
+import { buildInvocationCtx, endingCtx, uiInvocationCtx } from './invocationCtx';
 import type { InputEvent, MatchResult } from './matcher';
 import type { AttemptResult } from './walk';
 
@@ -73,7 +73,7 @@ function feed<R>(gestureId: string, key: 'onMove' | 'onWheel', call: () => R): R
  *  so an `onEnd` that throws, or that reads the dispatcher, sees it gone. */
 function endGesture(run: GestureRun, gestureId: string, event: InputEvent, reason: Reason): boolean {
   if (!run.inFlight.handles.has(gestureId)) return false;
-  const endCtx = ctxFor(run, event, {}, gestureId);
+  const endCtx = endingCtx(ctxFor(run, event, {}, gestureId));
   const handle = run.inFlight.take(gestureId)!;
   run.facts.drop(gestureId);
   run.opened.delete(gestureId);
@@ -325,7 +325,7 @@ export function invokeAction(
     } catch (err) {
       // As a throw from `start`: the press is spent, and nothing is left in flight.
       console.error(`weasel dispatcher: action "${action.id}" threw on subscribe`, err);
-      const endCtx = ctxFor(run, event, {}, gestureId);
+      const endCtx = endingCtx(ctxFor(run, event, {}, gestureId));
       run.facts.drop(gestureId);
       runOnEnd(gestureId, handle, endCtx, 'cancel');
       return 'fired';
