@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TOKEN_MANIFEST } from '@weasel-js/theme';
 import { BUTTON_LAB_DEFAULTS as D, buttonVarsOf, type ButtonLabConfig } from './buttonLabConfig';
-import { exportDeltas } from './buttonLabExport';
+import { exportDeltas, MD_SIZES_SHIPS, WEIGHT_SHIPS } from './buttonLabExport';
 
 const css = readFileSync(resolve(__dirname, '../Button.module.css'), 'utf8');
 /** Each literal `--btn-*` value the stylesheet's `.button` rule ships. */
@@ -12,6 +12,7 @@ const shipped = new Map(
     .filter(([, , v]) => !v!.includes('var('))
     .map(([, k, v]) => [k!, v!.trim()]),
 );
+const logic = readFileSync(resolve(__dirname, '../../../../../ui-logic/src/button.ts'), 'utf8');
 const token = (name: string) => TOKEN_MANIFEST.find((t) => t.name === name)!.defaultValue;
 const tuned = (patch: (c: ButtonLabConfig) => void): ButtonLabConfig => {
   const c = structuredClone(D);
@@ -51,8 +52,24 @@ describe('button lab export', () => {
       '  --btn-fontsize: 16px;',
       '  --btn-height: var(--wzl-button-h, 40px);',
       '}',
+      "/* packages/ui-logic/src/button.ts, md's row of SIZES */",
+      "  md: { height: 40, padX: '--wzl-space-6', icon: 14, font: 16 },",
     ].join('\n'));
     expect(out).not.toMatch(/^\s*--wzl-/m);
+  });
+
+  it("edits ui-logic's metrics to what the exported .size_md and .button values draw", () => {
+    const { height, padX, icon, font } = MD_SIZES_SHIPS;
+    expect(logic).toContain(`md: { height: ${height}, padX: ${padX}, icon: ${icon}, font: ${font} },`);
+    expect(logic).toContain(WEIGHT_SHIPS);
+    const out = exportDeltas(tuned((c) => {
+      c.target = 'button'; c.shape.height = 40; c.shape.padx = 20; c.shape.fontsize = 16.5; c.shape.fontweight = '600';
+    }));
+    const css = (prop: string) => new RegExp(`${prop}: (?:var\\([^,]+, )?([\\d.]+)px`).exec(out)?.[1];
+    const md = /md: \{ height: ([\d.]+), padX: ([\d.]+), icon: 14, font: ([\d.]+) \}/.exec(out);
+    expect(md?.slice(1)).toEqual([css('--btn-height'), css('--btn-padx'), css('--btn-fontsize')]);
+    expect(out).toContain('--btn-fontweight: var(--wzl-button-font-weight, 600);');
+    expect(out).toContain("weight: envFontWeight(env, '--wzl-button-font-weight', 600),");
   });
 
   it('exports a segmented bar to its own stylesheet, naming no Button rule', () => {

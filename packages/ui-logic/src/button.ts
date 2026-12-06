@@ -59,8 +59,9 @@ export interface ButtonMetrics {
 /** The spinner's drawn size at either button size. */
 export const BUTTON_SPINNER_SIZE = 14;
 
-/** Each size's tokens and defaults, as `Button.module.css`'s `.size_*` rules set them. */
-const SIZES: Record<ButtonSize, { height: string; padX: string; icon: number; font: string }> = {
+/** Each size's tokens and defaults, as `Button.module.css`'s `.size_*` rules set them: a token's name, or px where a
+ *  rule sets a length. */
+const SIZES: Record<ButtonSize, { height: number | string; padX: number | string; icon: number; font: number | string }> = {
   xs: { height: '--wzl-control-h-xs', padX: '--wzl-space-2', icon: 12, font: '--wzl-font-size-sm' },
   sm: { height: '--wzl-control-h-sm', padX: '--wzl-space-4', icon: 12, font: '--wzl-font-size-sm' },
   md: { height: '--wzl-control-h', padX: '--wzl-space-6', icon: 14, font: '--wzl-font-size' },
