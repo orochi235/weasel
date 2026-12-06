@@ -98,6 +98,17 @@ describe('InlineRange edit protocol', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('commits nothing for a drag back to the step the thumb began on, when the value is off the grid', () => {
+    const onChange = vi.fn();
+    render(<InlineRange aria-label="Width" min={0} max={20} step={1} value={4.2} onValueChange={onChange} />);
+    press();
+    slide(6);
+    slide(4);
+    release();
+    settle();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('a commit-only caller sees the drag, and the draft goes at the commit', () => {
     const onChange = vi.fn();
     render(<InlineRange aria-label="Width" min={0} max={20} value={5} onValueChange={onChange} />);

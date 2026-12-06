@@ -86,13 +86,14 @@ export const InlineRange = forwardRef(function InlineRange(
   } = props;
   const field = useFieldControl({ id: own.id, 'aria-label': own['aria-label'], 'aria-labelledby': own['aria-labelledby'], 'aria-describedby': own['aria-describedby'] });
   const hold = useNativeHold({ disabled, disabledReason, readOnly, readOnlyReason, 'aria-describedby': field['aria-describedby'] });
-  const edit = useRangeEdit(given, { onValueInput, onValueChange, onValueCancel }, hold.refuses);
+  const thumb = (v: number) => thumbValue(v, min, max, own.step);
+  const edit = useRangeEdit(given, { onValueInput, onValueChange, onValueCancel }, hold.refuses, thumb);
   const merged = useMemo(() => mergeRefs(edit.ref, ref), [edit.ref, ref]);
   const value = edit.shown;
   const named = { ...own, onChange: own.onChange ?? NOOP, ...field };
   const rest = hold.refuses ? { ...named, ...REFUSED } : named;
   const span = max - min;
-  const filled = span > 0 ? ((thumbValue(value, min, max, own.step) - min) / span) * 100 : 0;
+  const filled = span > 0 ? ((thumb(value) - min) / span) * 100 : 0;
   const marked = marks !== undefined && marks.length > 0;
   const vars = {
     ...(fill ? { '--slider-fill': `${filled}%`, '--slider-fill-at': fillAt(filled / 100) } : {}),

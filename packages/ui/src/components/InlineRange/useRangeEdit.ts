@@ -21,16 +21,17 @@ interface OpenEdit {
 }
 
 /**
- * The edit protocol over a native range. The value to draw, and a ref callback for the input.
+ * The edit protocol over a native range. The value to draw, and a ref callback for the input. `thumb` is where the
+ * native thumb draws a value, so an edit that ends where the thumb began commits nothing.
  *
  * A native range fires `input` through a drag and `change` once at its end (once per key step from the keyboard),
  * and React's `onChange` sees only the first, so both are read off listeners of the element's own.
  */
-export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean) {
+export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean, thumb: (v: number) => number) {
   const draft = useEditDraft<number>(value, { onInput: cb.onValueInput, onChange: cb.onValueChange, onCancel: cb.onValueCancel }, Object.is);
   // A range given none of them is a plain native one, drawing `value` throughout.
   const reports = cb.onValueInput !== undefined || cb.onValueChange !== undefined || cb.onValueCancel !== undefined;
-  const live = useLatest({ draft, refuses: refuses || !reports });
+  const live = useLatest({ draft, refuses: refuses || !reports, thumb });
   const attach = useCallback((el: HTMLInputElement) => {
     let edit: OpenEdit | null = null;
     // What a release committed, so the `change` a browser fires after it is not a second edit.
@@ -47,7 +48,7 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
       const done = edit;
       edit = null;
       if (done && !done.canceled && live.current.refuses) cancel(done);
-      else if (done && !done.canceled && done.last !== done.from) live.current.draft.onChange(done.last);
+      else if (done && !done.canceled && done.last !== live.current.thumb(done.from)) live.current.draft.onChange(done.last);
       return done;
     };
     const onInput = () => {
@@ -64,7 +65,7 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
         const at = read();
         const echo = at === released;
         released = null;
-        if (echo || at === live.current.draft.shown) return;
+        if (echo || at === live.current.thumb(live.current.draft.shown)) return;
         onInput();
       }
       commit();
