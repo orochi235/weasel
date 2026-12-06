@@ -17,6 +17,15 @@ describe('CSS animation import', () => {
     expect(t?.keys).toEqual([{ t: 0, value: 0 }, { t: 2000, value: 1 }]);
   });
 
+  it('reads a shape length in percentages as the shape resolves it, from its own', () => {
+    const { track: t } = track(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><style>@keyframes grow { to { width: 75% } } #r { animation: grow 1s linear forwards }</style>'
+      + '<rect id="r" width="50%" height="10"/></svg>',
+      'r.width',
+    );
+    expect(t?.keys.map((k) => k.value)).toEqual([100, 150]);
+  });
+
   it('loops a rotation that runs forever, about its transform-origin', () => {
     const { parsed, track: t } = track(
       doc('@keyframes spin { to { transform: rotate(1turn) } } #g { animation: spin 1s linear infinite; transform-origin: 5px 5px }',

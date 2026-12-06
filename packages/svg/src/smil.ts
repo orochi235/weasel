@@ -8,10 +8,11 @@ import type { Clip, ClipKey, ClipSampledTrack, ClipTimelineTrack, ClipTrack } fr
 import { createTimes, type Interval } from './smilTime';
 import { placed } from './smilLayout';
 import {
-  addScaled, addValues, distance, neutralOf, ownTransformValue, sameShape, smilKind, smilValue, transformValue, withNoneAsZeros,
+  addScaled, addValues, distance, neutralOf, ownTransformValue, sameShape, smilKind, transformValue, withNoneAsZeros,
   type SmilKind, type SmilValue,
 } from './smilValues';
 import { underlyingValueOf } from './underlyingValue';
+import { attributeReader } from './attributeValue';
 import { lerpPathData } from './smilPathData';
 import { tagOf } from './svgTag';
 import { addsOf, hrefOf, nameOf, SMIL_TAGS, smilTargetOf } from './smilElement';
@@ -108,7 +109,7 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, war
   const attribute = el.getAttribute('attributeName') ?? '';
   const type = el.getAttribute('type') ?? 'translate';
   const kind: SmilKind = transform ? 'list' : smilKind(attribute);
-  const read = (raw: string): SmilValue | null => (transform ? transformValue(type, raw) : smilValue(kind, raw));
+  const read = transform ? (raw: string): SmilValue | null => transformValue(type, raw) : attributeReader(target, attribute);
   if (!transform && attribute === '') {
     warn(`${nameOf(el)} names no attributeName`);
     return null;

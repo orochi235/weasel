@@ -45,3 +45,16 @@ describe('SMIL values', () => {
     expect(smilValue('list', 'none')).toBeNull();
   });
 });
+
+describe('SMIL shape lengths', () => {
+  const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">${body}</svg>`;
+  const keysOf = (body: string) => (parseSvg(svg(body)).clip?.tracks[0] as { keys: { value: unknown }[] } | undefined)?.keys.map((k) => k.value);
+
+  it('starts a to animation from a percentage width, resolved as the shape resolves it', () => {
+    expect(keysOf('<rect width="50%" height="10"><animate attributeName="width" to="150" dur="1s" fill="freeze"/></rect>')).toEqual([100, 150]);
+  });
+
+  it('reads percentages and units in the values themselves', () => {
+    expect(keysOf('<circle r="5"><animate attributeName="cx" values="10%;1in" dur="1s" fill="freeze"/></circle>')).toEqual([20, 96]);
+  });
+});

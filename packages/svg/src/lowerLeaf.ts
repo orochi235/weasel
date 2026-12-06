@@ -11,7 +11,7 @@ import {
 import { hasOpenSubpath, worldCoords, type Rect } from '@weasel-js/geom';
 import { IDENTITY_MATRIX, type Matrix } from './types';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
-import { readLength } from './lengths';
+import { readLength, type LengthAxis } from './lengths';
 import { cutStamp } from './cutStamp';
 import { isAnimated } from './smilShapes';
 
@@ -99,6 +99,11 @@ const LENGTHS: Readonly<Record<string, readonly (readonly [string, 'x' | 'y' | '
   ellipse: [['cx', 'x'], ['cy', 'y'], ['rx', 'x', 'auto'], ['ry', 'y', 'auto']],
   line: [['x1', 'x'], ['y1', 'y'], ['x2', 'x'], ['y2', 'y']],
 };
+
+/** The axis a percentage of `<tag>`'s length attribute `name` resolves along; undefined where `name` is none of its lengths. */
+export function lengthAxisOf(tag: string, name: string): LengthAxis | undefined {
+  return getOwn(LENGTHS, tag)?.find(([n]) => n === name)?.[1];
+}
 
 /** The attributes `shapePath` lowers a `<tag>` from, read off `el`. */
 export function shapeGeometry(el: Element, tag: string, onWarn: (msg: string) => void, fontSize?: number): ShapeGeometry {
