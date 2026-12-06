@@ -194,7 +194,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
       onContextMenu={hold.gate(onSvgContextMenu)}
       onKeyDown={presses ? onSvgKeyDown : hold.gate(onSvgKeyDown)}
     >
-      <LayerHostContext.Provider value={host}>{children}</LayerHostContext.Provider>
+      <LayerHostContext.Provider value={host}>{hold.scope(children)}</LayerHostContext.Provider>
     </Plot2D>
   );
 }
