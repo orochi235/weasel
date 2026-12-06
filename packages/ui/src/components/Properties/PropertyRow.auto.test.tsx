@@ -13,7 +13,7 @@ describe('auto rows', () => {
         </PropertyRow>
       </RowScope>,
     );
-    expect(container.querySelector('label')?.className).toMatch(/rowAuto/);
+    expect(container.querySelector('[data-property-row]')?.className).toMatch(/rowAuto/);
     expect(screen.getByRole('button', { name: 'Pin Gap' })).toBeInTheDocument();
 
     rerender(
@@ -84,15 +84,7 @@ describe('auto rows', () => {
   it('leaves a row label naming its control, not the toggle it doubles as', () => {
     const { container } = render(
       <RowScope auto onAutoChange={() => {}}>
-        <PropertyField
-          kind="number"
-          control="slider"
-          label="Gap"
-          value={12}
-          min={0}
-          max={48}
-          onChange={() => {}}
-        />
+        <PropertyField kind="number" label="Gap" value={12} min={0} max={48} onChange={() => {}} />
       </RowScope>,
     );
     const label = container.querySelector('label') as HTMLLabelElement;
@@ -114,7 +106,7 @@ describe('auto rows', () => {
         />
       </RowScope>,
     );
-    expect(container.querySelector('label')?.className).toMatch(/rowAuto/);
+    expect(container.querySelector('[data-property-row]')?.className).toMatch(/rowAuto/);
     expect(screen.getByRole('button', { name: 'Pin Gap' })).toBeInTheDocument();
   });
 
