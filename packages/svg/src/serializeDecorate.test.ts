@@ -78,3 +78,16 @@ describe('serializeSvg decorate', () => {
     expect(warnings.filter((m) => m.includes('decoration'))).toEqual([]);
   });
 });
+
+describe('serializeSvg decorate on a hidden node', () => {
+  it('writes one display, the decoration\'s, so the document parses', () => {
+    const out = serializeSvg([path({ id: 'a', hidden: true })], { decorate: { attrsOf: () => ({ display: 'none' }) } });
+    expect(out.match(/display=/g)).toHaveLength(1);
+    expect(new DOMParser().parseFromString(out, 'image/svg+xml').querySelector('parsererror')).toBeNull();
+  });
+
+  it('still hides a hidden node a decoration gives other attributes', () => {
+    const out = serializeSvg([path({ id: 'a', hidden: true })], { decorate: { attrsOf: () => ({ 'data-d': '1' }) } });
+    expect(out).toMatch(/<path [^>]*display="none"[^>]*data-d="1"/);
+  });
+});

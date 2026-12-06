@@ -162,17 +162,19 @@ function nodeXml(
   const leaf = node.kind === 'path' || node.kind === 'text' ? fitLeafXml(kind, leafInherits(node, drawn), painted) : kind;
   const { id } = node;
   const named = id === undefined ? leaf : leaf.replace(/^<[\w:]+/, (open) => `${open} id="${escapeAttr(id)}"`);
-  let xml = named;
-  if (id !== undefined && decorate) {
-    const attrs = decorate.attrsOf?.(id);
-    const children = decorate.childrenOf?.(id);
-    if ((attrs || children) && writesSiblings(named)) {
-      warn(`the decoration of node "${id}" reaches only its first element; the node is written as more than one`);
-    }
-    xml = withDecoration(named, attrs, children);
+  // Hidden before it is decorated, so a decoration's `display` replaces the hidden one rather than doubling it.
+  const shown = node.hidden ? hiddenXml(named) : named;
+  if (id === undefined || !decorate) return shown;
+  const attrs = decorate.attrsOf?.(id);
+  const children = decorate.childrenOf?.(id);
+  if ((attrs || children) && writesSiblings(shown)) {
+    warn(`the decoration of node "${id}" reaches only its first element; the node is written as more than one`);
   }
-  if (!node.hidden) return xml;
-  // An outlined stroke's outline follows its path, and hides with it.
+  return withDecoration(shown, attrs, children);
+}
+
+/** `xml` hidden: its first element, and an outlined stroke's outline, which follows its path. */
+function hiddenXml(xml: string): string {
   return xml.replace(/^<[\w:]+/, (open) => `${open} display="none"`)
     .replace(/<path (?=[^>]*:role="stroke-outline")/, '<path display="none" ');
 }
