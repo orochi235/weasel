@@ -30,6 +30,9 @@ export interface NullishProps extends Field<string | null> {
   size?: 'sm' | 'md' | undefined;
   hint: string | undefined;
   city?: 'New  York' | 'Chicago';
+  tone?:
+    | 'calm' // quiet
+    | 'loud';
 }
 export const Nullish = (_props: NullishProps) => null;
 `,
@@ -103,6 +106,11 @@ describe('PropReader.api, past the common cases', () => {
     expect(prop(table, 'hint')?.type).toBe('string | undefined');
     expect(prop(table, 'value')?.type).toBe('string | null');
     expect(prop(table, 'picked')?.type).toBe('string | null');
+  });
+
+  it('writes a type on one line, keeping the spaces inside a string literal and dropping comments', () => {
+    expect(prop(api('nullish'), 'city')?.type).toBe("'New  York' | 'Chicago'");
+    expect(prop(api('nullish'), 'tone')?.type).toBe("'calm' | 'loud'");
   });
 
   afterAll(() => rmSync(root, { recursive: true, force: true }));

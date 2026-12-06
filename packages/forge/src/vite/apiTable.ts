@@ -165,7 +165,16 @@ function writtenType(reading: ApiReading, symbol: ts.Symbol): string {
   return withNullish(reading, [checker.typeToString(type, undefined, tsm.TypeFormatFlags.NoTruncation)], [type], nullish);
 }
 
-const spaced = (node: ts.Node): string => node.getText().replace(/\s+/g, ' ');
+/** A string literal, or a run of whitespace and comments. */
+const LITERAL_OR_GAP = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`|(?:\s|\/\/[^\n]*|\/\*[\s\S]*?\*\/)+/g;
+
+/** `node`'s text on one line: each gap between tokens one space, string literals as written, no leading `|` or `&`. */
+const spaced = (node: ts.Node): string =>
+  node
+    .getText()
+    .replace(LITERAL_OR_GAP, (match) => (/^['"`]/.test(match) ? match : ' '))
+    .trim()
+    .replace(/^[|&] /, '');
 
 const holds = (type: ts.Type, flag: ts.TypeFlags): boolean =>
   type.isUnion() ? type.types.some((part) => (part.flags & flag) !== 0) : (type.flags & flag) !== 0;
