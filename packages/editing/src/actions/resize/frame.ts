@@ -1,9 +1,8 @@
 import { poseFrameOf } from '@weasel-js/geom';
 import { holdInPlace } from './held';
 import type { InvocationCtx } from '@weasel-js/routing';
-import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, insetBox, outsetBox, quantizedPreview } from '@weasel-js/core';
+import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, insetBox, outsetBox, quantizedPreview, framedBounds } from '@weasel-js/core';
 import type { NodeId, Bounds, GestureReaders, BoundsConstraint, GestureContext, ResizeAnchor, RotatedPose } from '@weasel-js/core';
-import { boundsForRules } from './ruleBounds';
 import { boxFrame } from './boxFrame';
 import type { ResizeBox, ResizeFrame, ResizeSession } from './session';
 import { clampToMinSize, clampToMinSizeKeepingAspect } from './behaviors/clampMinSize';
@@ -193,7 +192,7 @@ export function nextFrame(session: ResizeSession, readers: GestureReaders, moveC
 
   const { previews, proposed, lone } = posesInBox(session, constrained, { aspect: mods.constrain });
   const key = gctx.draggedIds[0]!;
-  const ruled = lone ? boundsForRules(lone.g, lone.world) : proposed;
+  const ruled = lone ? framedBounds(lone.world, lone.g) : proposed;
   gctx.current = new Map<string, Bounds>([[key, outsetBox(ruled, box.extents)]]);
   return { previews, proposed };
 }

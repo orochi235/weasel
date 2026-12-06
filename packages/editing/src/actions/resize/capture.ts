@@ -4,7 +4,6 @@ import { localToWorld, pointerStateOf, sceneGestureFrames, carryPose, invertPlan
 import { moveGestureAdapter } from '../move/gestureAdapter';
 import type { NodeId, Scene, Bounds, GestureReaders, BoundsConstraint, GestureContext, ResizeAnchor } from '@weasel-js/core';
 import type { ResizePolicy, PoseFrame, DrawnBoxes } from '@weasel-js/core/engine';
-import { boundsForRules } from './ruleBounds';
 import { boxFrame } from './boxFrame';
 import type { ResizeBox } from './session';
 import {
@@ -140,7 +139,7 @@ export function captureBox(
   const extents = boxExtents(starts, bounds, lone);
   return {
     box: { bounds, anchor, rotation, transform, fixedWorld, extents },
-    ruleOrigin: outsetBox(boundsForRules(originGeometry, originPose), extents),
+    ruleOrigin: outsetBox(framed ?? bounds, extents),
   };
 }
 
