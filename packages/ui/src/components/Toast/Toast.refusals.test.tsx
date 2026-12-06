@@ -7,7 +7,7 @@ import {
 import type { ReactNode } from 'react';
 import { renderWithIcons } from '../../testing/withIcons';
 import { ToastRegion } from './Toast';
-import { createToastQueue } from './queue';
+import { createToastQueue, racQueueOf } from './queue';
 
 function Duplicate() {
   const registry = useActionsRegistry() as ActionsRegistry;
@@ -73,5 +73,24 @@ describe('ToastRegion and a refused command', () => {
     const told = screen.getAllByText('Selection required');
     expect(told).toHaveLength(1);
     expect(told[0]!.closest('.second')).not.toBeNull();
+  });
+
+  it('keeps telling the latest region when an older one on the same queue unmounts', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const a = createToastQueue();
+    const b = createToastQueue();
+    const regions = (first: boolean) => (
+      <App>
+        {first && <ToastRegion queue={a} />}
+        <ToastRegion queue={b} />
+        <ToastRegion queue={a} />
+      </App>
+    );
+    const { rerender } = renderWithIcons(regions(true));
+    rerender(regions(false));
+    press();
+    expect(racQueueOf(a).visibleToasts).toHaveLength(1);
+    expect(racQueueOf(b).visibleToasts).toHaveLength(0);
+    warn.mockRestore();
   });
 });

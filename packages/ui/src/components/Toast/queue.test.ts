@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createToastQueue, racQueueOf, toast, defaultToastQueue } from './queue';
+import { createToastQueue, holdRegion, racQueueOf, toast, defaultToastQueue } from './queue';
 
 describe('ToastQueue', () => {
   it('adds toasts with grade, title, description', () => {
@@ -117,8 +117,9 @@ describe('view-transition wrapping', () => {
       return { finished: Promise.resolve(), ready: Promise.resolve() };
     });
     vtDoc.startViewTransition = startViewTransition;
+    const q = createToastQueue();
+    const release = holdRegion(q, () => undefined);
     try {
-      const q = createToastQueue();
       q.add('info', 'animated');
       expect(startViewTransition).toHaveBeenCalledTimes(1);
       // The update ran inside the transition callback, not before it.
@@ -130,6 +131,49 @@ describe('view-transition wrapping', () => {
       await new Promise((r) => setTimeout(r, 0));
       expect(document.documentElement.classList.contains('wzl-toast-vt')).toBe(false);
     } finally {
+      release();
+      delete vtDoc.startViewTransition;
+    }
+  });
+
+  it('starts no transition for a queue no region shows, so it cannot cut short another', () => {
+    const startViewTransition = vi.fn((cb: () => void) => {
+      cb();
+      return { finished: Promise.resolve(), ready: Promise.resolve() };
+    });
+    vtDoc.startViewTransition = startViewTransition;
+    try {
+      const q = createToastQueue();
+      q.add('info', 'unseen');
+      expect(startViewTransition).not.toHaveBeenCalled();
+      expect(document.documentElement.classList.contains('wzl-toast-vt')).toBe(false);
+      expect(racQueueOf(q).visibleToasts).toHaveLength(1);
+    } finally {
+      delete vtDoc.startViewTransition;
+    }
+  });
+
+  it('leaves no unhandled rejection when the transition fails, and still releases the marker class', async () => {
+    const failed = new Error('a subscriber threw');
+    const seen: unknown[] = [];
+    const onUnhandled = (reason: unknown) => { seen.push(reason); };
+    process.on('unhandledRejection', onUnhandled);
+    vtDoc.startViewTransition = (cb: () => void) => {
+      cb();
+      const finished = Promise.reject(failed);
+      const ready = Promise.reject(failed);
+      return { finished, ready };
+    };
+    const q = createToastQueue();
+    const release = holdRegion(q, () => undefined);
+    try {
+      q.add('info', 'animated');
+      await new Promise((r) => setTimeout(r, 0));
+      expect(seen).toEqual([]);
+      expect(document.documentElement.classList.contains('wzl-toast-vt')).toBe(false);
+    } finally {
+      release();
+      process.off('unhandledRejection', onUnhandled);
       delete vtDoc.startViewTransition;
     }
   });

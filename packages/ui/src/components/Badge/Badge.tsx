@@ -1,6 +1,6 @@
 import {
   forwardRef, useRef, useState,
-  type CSSProperties, type FocusEvent, type HTMLAttributes, type ReactNode, type Ref,
+  type CSSProperties, type FocusEvent, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref,
 } from 'react';
 import s from './Badge.module.css';
 import { SHAPES, type BadgeShapeParams } from './shapes';
@@ -69,8 +69,8 @@ export interface BadgeOwnProps extends AppearanceProps {
    * On a badge with `onRemove`, the label is the trigger rather than the root.
    */
   tooltip?: ReactNode;
-  /** Attributes for the label of a removable badge that has an action, the element that takes the action and
-   *  focus: handlers that must see a press or a key on the label itself. Ignored where the label is not split off. */
+  /** Attributes for the element that takes the badge's action and focus: the label of a removable badge that has
+   *  an action, or else the root. Handlers that must see a press or a key on that element itself. */
   labelProps?: HTMLAttributes<HTMLElement>;
 }
 
@@ -160,7 +160,13 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   const params = withDefaults<Record<string, unknown>>(shapeModule.defaults ?? {}, shapeParams as Record<string, unknown> | undefined);
 
   const phase = useCrawlPhase(crawl);
-  const cls = [s.badge, className].filter(Boolean).join(' ');
+  // Unsplit, the root is the element that takes the action, so it carries what the label would.
+  const own = split ? undefined : labelProps;
+  const cls = [s.badge, className, own?.className].filter(Boolean).join(' ');
+  const rootClick = own?.onClick === undefined ? onClick : (e: MouseEvent<HTMLElement>) => {
+    own.onClick!(e);
+    if (!e.defaultPrevented) onClick?.();
+  };
   const appearance = useAppearance({ stance, grade, emphasis, tint });
 
   // Compose-mode: explicit `base` prop wins; otherwise the shape may declare its own
@@ -181,6 +187,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
 
   const commonProps = {
     ...domProps,
+    ...own,
     ...appearance,
     ...(tooltipOnPlainBadge && !split && domProps.role === undefined && { role: 'img' }),
     className: cls,
@@ -190,9 +197,9 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     'data-size': size,
     'data-break': breakStyle,
     'data-focused': focused ? 'true' : undefined,
-    onFocus: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocused(true); onFocus?.(e); },
-    onBlur: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocused(false); onBlur?.(e); },
-    'aria-label': split ? undefined : ariaLabel,
+    onFocus: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocused(true); own?.onFocus?.(e); onFocus?.(e); },
+    onBlur: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocused(false); own?.onBlur?.(e); onBlur?.(e); },
+    'aria-label': split ? undefined : ariaLabel ?? own?.['aria-label'],
   };
 
   const decoSvg = (
@@ -226,7 +233,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   );
 
   return (
-    <BadgeRoot element={element} split={split} rootProps={commonProps} rootRef={ref} href={href} onClick={onClick} tooltip={tooltip}>
+    <BadgeRoot element={element} split={split} rootProps={commonProps} rootRef={ref} href={href} onClick={rootClick} tooltip={tooltip}>
       {inner}
     </BadgeRoot>
   );

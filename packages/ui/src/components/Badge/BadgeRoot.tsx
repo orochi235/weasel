@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { MouseEvent, ReactNode, Ref } from 'react';
 import { Focusable, Tooltip, TooltipTrigger } from '../Tooltip';
 
 interface BadgeRootProps {
@@ -8,7 +8,7 @@ interface BadgeRootProps {
   rootProps: object;
   rootRef: Ref<HTMLElement>;
   href?: string;
-  onClick?: () => void;
+  onClick?: (e: MouseEvent<HTMLElement>) => void;
   tooltip?: ReactNode;
   children: ReactNode;
 }

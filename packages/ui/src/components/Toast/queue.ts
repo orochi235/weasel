@@ -1,7 +1,7 @@
 import { UNSTABLE_ToastQueue } from 'react-aria-components';
 import { flushSync } from 'react-dom';
 import { prefersReducedMotion } from '@weasel-js/react';
-import { isDev, LONGEST_TIMER_MS } from '@weasel-js/registry';
+import { createPart, isDev, LONGEST_TIMER_MS } from '@weasel-js/registry';
 import type { Grade } from '../appearance';
 
 /** Kit-owned payload rendered inside each toast. */
@@ -59,9 +59,9 @@ function viewTransitionWrapUpdate(fn: () => void): void {
   // untouched `ready` surfaces the rejection as a console error, so
   // consume it.
   vt.ready.catch(() => {});
-  void vt.finished.finally(() => {
-    if (--activeToastTransitions === 0) root.classList.remove('wzl-toast-vt');
-  });
+  // `finished` rejects too when the update throws; that error is the update's to report, not this cleanup's.
+  const settle = (): void => { if (--activeToastTransitions === 0) root.classList.remove('wzl-toast-vt'); };
+  vt.finished.then(settle, settle);
 }
 
 // The wrapped RAC queue lives in a module-scoped WeakMap so the public
@@ -72,15 +72,18 @@ const RAC_QUEUES = new WeakMap<ToastQueue, UNSTABLE_ToastQueue<ToastContent>>();
 // By queue: the default-ttl reader of each mounted `ToastRegion`, the latest last.
 const REGIONS = new WeakMap<ToastQueue, Array<() => number | undefined>>();
 const warnedTwice = new WeakSet<ToastQueue>();
-const warnedTtls = new Set<string>();
+// A queue's record of the last bad `toast.ttlMs` warned of, so a value that keeps changing holds one entry, not one
+// per value.
+const ttlWarningOf = createPart((_queue: ToastQueue): { last?: number } => ({}));
 
 /** What the latest region on `queue` reads for `toast.ttlMs`, or the constant where it reads nothing usable. */
 function defaultTtl(queue: ToastQueue): number {
   const read = REGIONS.get(queue)?.at(-1)?.();
   if (read === undefined) return DEFAULT_TTL_MS;
   if (read > 0) return read;
-  if (isDev() && !warnedTtls.has(String(read))) {
-    warnedTtls.add(String(read));
+  const warned = ttlWarningOf(queue);
+  if (isDev() && !Object.is(warned.last, read)) {
+    warned.last = read;
     console.warn(`weasel: the toast.ttlMs kit setting is ${read}, but a toast's delay must be above 0; timing toasts by ${DEFAULT_TTL_MS} ms instead.`);
   }
   return DEFAULT_TTL_MS;
@@ -123,7 +126,8 @@ export class ToastQueue {
       this,
       new UNSTABLE_ToastQueue<ToastContent>({
         maxVisibleToasts: 5,
-        wrapUpdate: viewTransitionWrapUpdate,
+        // With no region drawing the queue there is nothing to animate, and a transition would skip any other one.
+        wrapUpdate: (fn) => ((REGIONS.get(this)?.length ?? 0) > 0 ? viewTransitionWrapUpdate(fn) : fn()),
       }),
     );
   }

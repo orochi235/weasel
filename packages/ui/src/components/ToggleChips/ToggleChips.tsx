@@ -7,6 +7,7 @@ import { useRovingTabIndex } from '../../useRovingTabIndex';
 import { ButtonTooltip, useButtonAccess, type TooltipFields } from '../Tooltip/buttonTooltip';
 import { holdScope, type DisableableProps, type ReadOnlyProps } from '../Disabled';
 import { useFieldControl } from '../Field/fieldSemantics';
+import { elementKeyFor } from '../../optionKey';
 import s from './ToggleChips.module.css';
 
 /** One chip of a {@link ToggleChips}, identified by its `value`. Its `label` is drawn as given: text, a `Badge`, anything. */
@@ -45,14 +46,18 @@ export function ToggleChips<V extends string | number = string>(props: ToggleChi
   const plain = createSelectionModel<V>({ ...props, mode: 'multiple' }, values);
   const model = props.refill ? refilling(plain, values.length, usable) : plain;
   const guard = useSweepGuard();
-  const roving = useRovingTabIndex({ itemSelector: `.${s.chip}`, ...selectionRoving(model, items.length, usable) });
+  // Only a set a sweep can change keeps touches from scrolling what it sits in.
+  const sweeps = Boolean(props.sweep) && items.some((_, i) => usable(i));
+  // Held for a reason, every chip is `aria-disabled` yet must stay reachable to tell it; a chip held with none is
+  // natively disabled and passed over anyway.
+  const roving = useRovingTabIndex({ itemSelector: `.${s.chip}`, disabled: held ? 'stop' : 'skip', ...selectionRoving(model, items.length, usable) });
 
   const set = (
-    <div ref={roving.rootRef} onKeyDown={roving.onKeyDown} role="group" {...naming} className={[s.root, props.sweep && s.sweep, className].filter(Boolean).join(' ')}>
+    <div ref={roving.rootRef} onKeyDown={roving.onKeyDown} role="group" {...naming} className={[s.root, sweeps && s.sweep, className].filter(Boolean).join(' ')}>
       {items.map((item, i) => {
         const state = model.stateOf(i);
         return (
-          <ButtonTooltip key={String(item.value)} tip={item} disabled={item.disabled} disabledReason={item.disabledReason} holdsValue>
+          <ButtonTooltip key={elementKeyFor(item.value)} tip={item} disabled={item.disabled} disabledReason={item.disabledReason} holdsValue>
             <button
               type="button"
               aria-pressed={state === 'mixed' ? 'mixed' : state === 'on'}

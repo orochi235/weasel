@@ -4,11 +4,12 @@ import { inlineDirection } from '../../useRovingTabIndex';
 import f from '../Field/Field.module.css';
 import { TokenChip } from './TokenChip';
 import { useTokenDrag } from './tokenDrag';
-import { TokenEditor, TokenText } from './TokenEditor';
+import { TokenEdit } from './TokenEditor';
 import { useTokenDraft } from './tokenDraft';
 import { chipKey, useTokenFocus } from './tokenFocus';
 import s from './TokenField.module.css';
-import { useControlAccess, type HoldProps } from '../Disabled';
+import type { HoldProps } from '../Disabled';
+import { useNativeHold } from '../Disabled/nativeHold';
 
 /** Props for {@link TokenField}. Disabled or read-only, nothing is typed, edited, moved, or removed. */
 export interface TokenFieldProps<T = string> extends HoldProps {
@@ -32,7 +33,7 @@ export interface TokenFieldProps<T = string> extends HoldProps {
   minItems?: number;
   /** Tokens cannot be added at this many. */
   maxItems?: number;
-  /** Shown in the text field while there are no tokens. */
+  /** Shown in the empty text field, whether or not there are tokens, to mark where a new one is typed. */
   placeholder?: string;
   /** Whether the token at `index` opens no editor. It can still be moved and removed. */
   locked?: (index: number) => boolean;
@@ -72,23 +73,26 @@ export function TokenField<T>({
   placeholder,
   locked,
   'aria-label': ariaLabel,
-  className, ...hold
+  className, ...own
 }: TokenFieldProps<T>) {
-  const disabled = useControlAccess(hold).state !== 'enabled';
+  // Held for a reason, the text field stays focusable, read-only, and described by the reason.
+  const hold = useNativeHold(own);
+  const disabled = hold.refuses;
   const [editing, setEditing] = useState<number | null>(null);
   const focus = useTokenFocus();
   const movable = reorder && !disabled;
   const removable = !disabled && value.length > minItems;
-  const edit = (at: number): void => { if (!disabled && locked?.(at) !== true) setEditing(at); };
-  const { drag, ref } = useTokenDrag(value, (next, at) => { onChange(next); focus.request(at); }, edit);
-  const { draft, full, commit, type } = useTokenDraft({ value, onChange, create, maxItems, focusChip: focus.request });
+  const editable = (at: number): boolean => !disabled && at < value.length && locked?.(at) !== true;
+  const edit = (at: number): void => { if (editable(at)) setEditing(at); };
+  const { drag, ref, idOf } = useTokenDrag(value, (next, at) => { onChange(next); focus.request(at); }, edit);
+  const { draft, full, commit, type, composition } = useTokenDraft({ value, onChange, create, maxItems, focusChip: focus.request, held: disabled });
 
   const remove = (at: number): void => {
     if (!removable) return;
     onChange(value.filter((_, i) => i !== at));
     focus.request(value.length === 1 ? 'input' : Math.max(0, at - 1));
   };
-  const set = (at: number, next: T): void => onChange(value.map((v, i) => (i === at ? next : v)));
+  const set = (at: number, next: T): void => { if (editable(at)) onChange(value.map((v, i) => (i === at ? next : v))); };
 
   const onInputKey = (e: KeyboardEvent<HTMLInputElement>): void => {
     if (imeKey(e.nativeEvent)) return;
@@ -97,7 +101,7 @@ export function TokenField<T>({
     if (SEPARATORS.has(e.key) && (e.key !== 'Enter' || draft.trim() !== '')) {
       e.preventDefault();
       if (draft.trim() !== '') commit(true);
-    } else if (value.length > 0 && caretAtStart && ((e.key === 'Backspace' && draft === '') || arrowDir(e.key, { orientation: 'horizontal', dir: inlineDirection(e.currentTarget) }) === -1)) {
+    } else if (value.length > 0 && caretAtStart && ((e.key === 'Backspace' && draft === '') || (!e.metaKey && !e.ctrlKey && arrowDir(e.key, { orientation: 'horizontal', dir: inlineDirection(e.currentTarget) }) === -1))) {
       e.preventDefault();
       focus.request(value.length - 1);
     }
@@ -107,12 +111,14 @@ export function TokenField<T>({
     if (act === null) return;
     e.preventDefault();
     if (act.kind === 'remove') remove(at);
-    else if (act.kind === 'move') { if (movable && drag.nudge(String(at), at, act.by)) focus.request(at + act.by); }
+    else if (act.kind === 'move') { if (movable && drag.nudge(idOf(at), at, act.by)) focus.request(at + act.by); }
     else focus.request(at + act.by >= value.length ? 'input' : Math.max(0, at + act.by));
   };
 
-  const open = editing !== null && editing < value.length ? editing : null;
-  return (
+  // The current hold, lock, and list govern an open editor: one they no longer allow closes and stays closed.
+  const open = editing !== null && editable(editing) ? editing : null;
+  if (editing !== null && open === null) setEditing(null);
+  return hold.wrap(
     <div
       ref={ref}
       className={[f.frame, s.field, className].filter(Boolean).join(' ')}
@@ -128,6 +134,7 @@ export function TokenField<T>({
           text={label(token)}
           problem={problem?.(value, i)}
           tooltip={tooltip?.(token)}
+          id={idOf(i)}
           index={i}
           count={value.length}
           drag={drag.state}
@@ -136,7 +143,7 @@ export function TokenField<T>({
           onRemove={removable ? () => remove(i) : undefined}
           labelProps={{
             onKeyDown: (e) => onChipKey(e, i),
-            ...(movable && { onPointerDown: drag.rowProps(String(i), i).onPointerDown }),
+            ...(movable && { onPointerDown: drag.rowProps(idOf(i), i).onPointerDown }),
           }}
         />
       ))}
@@ -147,24 +154,25 @@ export function TokenField<T>({
         aria-label={ariaLabel ? `Add to ${ariaLabel}` : 'Add'}
         value={draft}
         placeholder={placeholder}
-        disabled={disabled || full}
-        onChange={(e) => type(e.target.value)}
+        {...hold.attrs}
+        disabled={hold.attrs.disabled === true || full}
+        readOnly={disabled}
+        onChange={(e) => type(e.target.value, (e.nativeEvent as Partial<InputEvent>).isComposing === true)}
+        {...composition}
         onKeyDown={onInputKey}
         onBlur={() => commit(false)}
       />
       {open !== null && (
-        <TokenEditor
+        <TokenEdit
+          token={value[open]!}
+          index={open}
           anchor={focus.chips.current[open] ?? null}
-          title={`Edit ${label(value[open]!) || 'empty token'}`}
+          label={label}
+          create={create}
+          renderEditor={renderEditor}
+          set={(next) => set(open, next)}
           onClose={() => { setEditing(null); focus.request(open); }}
-        >
-          {renderEditor
-            ? renderEditor(value[open]!, (next) => set(open, next), open)
-            : <TokenText value={label(value[open]!)} onCommit={(text) => {
-                const next = create(text);
-                if (next !== undefined) set(open, next);
-              }} />}
-        </TokenEditor>
+        />
       )}
     </div>
   );

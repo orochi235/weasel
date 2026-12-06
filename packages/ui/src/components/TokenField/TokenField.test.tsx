@@ -49,6 +49,23 @@ describe('TokenField', () => {
     expect((field() as HTMLInputElement).value).toBe('にほ');
   });
 
+  it('splits an input method\'s text at its commas only once it is committed', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<Controlled initial={[]} onChange={onChange} />);
+    fireEvent.compositionStart(field());
+    fireEvent.change(field(), { target: { value: 'a,b' } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect((field() as HTMLInputElement).value).toBe('a,b');
+    fireEvent.change(field(), { target: { value: 'ab' } });
+    fireEvent.compositionEnd(field());
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.compositionStart(field());
+    fireEvent.change(field(), { target: { value: 'ab,c' } });
+    fireEvent.compositionEnd(field());
+    expect(onChange).toHaveBeenLastCalledWith(['ab']);
+    expect((field() as HTMLInputElement).value).toBe('c');
+  });
+
   it('keeps its placeholder once it holds tokens', () => {
     renderWithIcons(<TokenField aria-label="Tag" placeholder="Add tag…" value={['red']} onChange={() => {}} />);
     expect(field()).toHaveAttribute('placeholder', 'Add tag…');
@@ -92,6 +109,24 @@ describe('TokenField', () => {
     expect(document.activeElement).toBe(chip('a'));
   });
 
+  it('focuses the chip left after a removal when it has no remove button', () => {
+    function AtMin() {
+      const [value, setValue] = useState(['a', 'b']);
+      return <TokenField aria-label="Tag" minItems={1} value={value} onChange={setValue} />;
+    }
+    renderWithIcons(<AtMin />);
+    act(() => chip('b').focus());
+    fireEvent.keyDown(chip('b'), { key: 'Delete' });
+    expect(document.activeElement).toBe(chip('a'));
+  });
+
+  it('moves focus between chips at minItems, where they have no remove button', () => {
+    renderWithIcons(<TokenField aria-label="Tag" minItems={2} value={['a', 'b']} onChange={() => {}} />);
+    act(() => chip('a').focus());
+    fireEvent.keyDown(chip('a'), { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(chip('b'));
+  });
+
   it('moves focus between chips and the field with the arrow keys', () => {
     renderWithIcons(<Controlled initial={['a', 'b']} />);
     act(() => chip('a').focus());
@@ -99,6 +134,20 @@ describe('TokenField', () => {
     expect(document.activeElement).toBe(chip('b'));
     fireEvent.keyDown(chip('b'), { key: 'ArrowRight' });
     expect(document.activeElement).toBe(field());
+  });
+
+  it('leaves a Meta- or Control-modified arrow to the browser, on a chip and in the field', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<Controlled initial={['a', 'b']} onChange={onChange} reorder />);
+    act(() => chip('a').focus());
+    for (const mod of [{ metaKey: true }, { ctrlKey: true }, { ctrlKey: true, altKey: true }]) {
+      expect(fireEvent.keyDown(chip('a'), { key: 'ArrowRight', ...mod })).toBe(true);
+      expect(document.activeElement).toBe(chip('a'));
+    }
+    act(() => field().focus());
+    expect(fireEvent.keyDown(field(), { key: 'ArrowLeft', metaKey: true })).toBe(true);
+    expect(document.activeElement).toBe(field());
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('mirrors the arrow keys in a right-to-left field', () => {
@@ -132,6 +181,48 @@ describe('TokenField', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('drops nothing when the host changes the tokens during a drag', () => {
+    const onChange = vi.fn();
+    const at = (value: string[]) => <TokenField aria-label="Tag" reorder value={value} onChange={onChange} />;
+    const { rerender } = renderWithIcons(at(['A', 'B', 'C']));
+    const group = screen.getByRole('group', { name: 'Tag' });
+    group.setPointerCapture = vi.fn();
+    group.releasePointerCapture = vi.fn();
+    // Each chip 50px wide on one line, wherever it stands now.
+    const stub = () => {
+      for (const slot of group.querySelectorAll<HTMLElement>('[data-token]')) {
+        slot.getBoundingClientRect = () => {
+          const i = [...group.querySelectorAll('[data-token]')].indexOf(slot);
+          return { x: i * 50, y: 0, left: i * 50, top: 0, right: i * 50 + 50, bottom: 20, width: 50, height: 20 } as DOMRect;
+        };
+      }
+    };
+    stub();
+    fireEvent.pointerDown(chip('B'), { pointerId: 1, button: 0, clientX: 75, clientY: 10 });
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 110, clientY: 10 });
+    rerender(at(['X', 'A', 'B', 'C']));
+    stub();
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 195, clientY: 10 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 195, clientY: 10 });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('moves a dragged chip to where it is dropped', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<TokenField aria-label="Tag" reorder value={['A', 'B', 'C']} onChange={onChange} />);
+    const group = screen.getByRole('group', { name: 'Tag' });
+    group.setPointerCapture = vi.fn();
+    group.releasePointerCapture = vi.fn();
+    group.querySelectorAll<HTMLElement>('[data-token]').forEach((slot, i) => {
+      slot.getBoundingClientRect = () => ({ x: i * 50, y: 0, left: i * 50, top: 0, right: i * 50 + 50, bottom: 20, width: 50, height: 20 } as DOMRect);
+    });
+    fireEvent.pointerDown(chip('A'), { pointerId: 1, button: 0, clientX: 25, clientY: 10 });
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 90, clientY: 10 });
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 145, clientY: 10 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 145, clientY: 10 });
+    expect(onChange).toHaveBeenLastCalledWith(['B', 'C', 'A']);
+  });
+
   it('edits a token in its popover', () => {
     const onChange = vi.fn();
     renderWithIcons(<Controlled initial={['a', 'b']} onChange={onChange} />);
@@ -161,10 +252,47 @@ describe('TokenField', () => {
     expect(onChange).toHaveBeenLastCalledWith([{ value: 'a', label: 'Apple' }, { value: 'v', label: 'Avocado' }]);
   });
 
+  it('closes an open editor once the field is held or the token locked, and keeps it closed', () => {
+    const onChange = vi.fn();
+    const at = (props: { readOnly?: boolean; disabled?: boolean; locked?: (i: number) => boolean }) => (
+      <TokenField aria-label="Tag" value={['a', 'b']} onChange={onChange} {...props} />
+    );
+    for (const held of [{ readOnly: true }, { disabled: true }, { locked: () => true }]) {
+      const { rerender, unmount } = renderWithIcons(at({}));
+      fireEvent.click(chip('b'));
+      expect(screen.getByRole('dialog', { name: 'Edit b' })).toBeTruthy();
+      rerender(at(held));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      rerender(at({}));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      unmount();
+    }
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('forgets the editor of a token the host removes, so a later token does not open it', () => {
+    const at = (value: string[]) => <TokenField aria-label="Tag" value={value} onChange={() => {}} />;
+    const { rerender } = renderWithIcons(at(['a', 'b']));
+    fireEvent.click(chip('b'));
+    rerender(at(['a']));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    rerender(at(['a', 'c']));
+    // A second render, as any later one would, reads the new chip's ref as the editor's anchor.
+    rerender(at(['a', 'c']));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('stops removing at minItems and adding at maxItems', () => {
     renderWithIcons(<TokenField aria-label="Tag" value={['a', 'b']} onChange={() => {}} minItems={2} maxItems={2} />);
     expect(screen.queryByRole('button', { name: 'Remove a' })).toBeNull();
     expect((field() as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it('moves a chip with Alt+Arrow at minItems, where it has no remove button', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<TokenField aria-label="Tag" reorder minItems={2} value={['a', 'b']} onChange={onChange} />);
+    fireEvent.keyDown(chip('a'), { key: 'ArrowRight', altKey: true });
+    expect(onChange).toHaveBeenLastCalledWith(['b', 'a']);
   });
 
   it('opens no editor on a locked token, which can still be removed', () => {
@@ -181,6 +309,23 @@ describe('TokenField', () => {
     expect((field() as HTMLInputElement).disabled).toBe(true);
     expect(screen.queryByRole('button', { name: 'Remove a' })).toBeNull();
   });
+  it('keeps a field held for a reason reachable, and tells the reason', () => {
+    const onChange = vi.fn();
+    for (const held of [{ readOnly: true, readOnlyReason: 'Managed by your workspace' }, { disabled: true, disabledReason: 'Managed by your workspace' }]) {
+      const { unmount } = renderWithIcons(<TokenField aria-label="Tag" value={['a']} onChange={onChange} {...held} />);
+      const input = field() as HTMLInputElement;
+      expect(input.disabled).toBe(false);
+      expect(input.readOnly).toBe(true);
+      expect(input).toHaveAccessibleDescription('Managed by your workspace');
+      act(() => input.focus());
+      expect(document.activeElement).toBe(input);
+      fireEvent.change(input, { target: { value: 'b,' } });
+      fireEvent.blur(input);
+      unmount();
+    }
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('leaves Backspace to the text when the caret is at its start', () => {
     const onChange = vi.fn();
     renderWithIcons(<Controlled initial={['a']} onChange={onChange} />);
