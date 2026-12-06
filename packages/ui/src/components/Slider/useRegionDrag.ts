@@ -1,5 +1,5 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
-import { openPointerSession, type PointerSession } from '@weasel-js/routing';
+import { openPointerSession, swallowNextClick, type PointerSession } from '@weasel-js/routing';
 import { useKitSetting } from '@weasel-js/react';
 import { clamp } from '@weasel-js/geom';
 import type { SliderGeometry } from './sliderGeometry';
@@ -82,8 +82,9 @@ export function useRegionDrag<T extends Thumb>({ props, min, max, scale, geometr
       return thumbs.map((t, i) => (values && (i === pair[0] || i === pair[1]) ? { ...t, value: values[i - pair[0]]! } : { ...t }));
     };
 
+    const region = e.currentTarget;
     // No capture: a region draws content of its own, and capture would retarget pointerup and kill the click on it.
-    sessionRef.current = openPointerSession(e.currentTarget, e, {
+    sessionRef.current = openPointerSession(region, e, {
       onMove: (ev) => {
         if (!latest && !pastDragThreshold(press, ev, dragPx)) return;
         const m = geometry.measure(ev.clientX, ev.clientY);
@@ -93,6 +94,8 @@ export function useRegionDrag<T extends Thumb>({ props, min, max, scale, geometr
       },
       onEnd: () => {
         sessionRef.current = null;
+        // A press that became a drag is not also a click on what the region drew.
+        if (latest) swallowNextClick(region);
         if (latest && !sameThumbValues(latest, thumbs)) onChange(latest);
       },
       onCancel: () => {

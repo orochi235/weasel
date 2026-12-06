@@ -143,6 +143,18 @@ describe('Slider regions', () => {
     expect(values(onInput)).toEqual([75]);
   });
 
+  it('does not click what a region drew at the end of a drag released over it', () => {
+    const onClick = vi.fn();
+    const { container, onChange } = setup({ renderRegion: ({ index }) => (index === 1 ? <button type="button" onClick={onClick}>wide</button> : null) });
+    const button = container.querySelector('button')!;
+    fireEvent.pointerDown(button, { clientX: 160, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 180, clientY: 12 });
+    fireEvent.pointerUp(button, { clientX: 180, clientY: 12 });
+    fireEvent.click(button);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   it('takes no second finger: a region press during a thumb drag, nor a thumb press during a region drag', () => {
     const { container, region, onInput, onChange } = setup();
     const thumb = container.querySelectorAll<HTMLElement>('[role="slider"]')[0]!;
