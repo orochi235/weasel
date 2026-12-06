@@ -32,6 +32,11 @@ export function Hoisted() { { var Button = 2; } return Button; }
     expect(refsOf('enum Mode { A = first() }\nenum Mode { B = second() }\n', 'Mode')).toEqual(['first', 'second']);
     expect(refsOf('var Widget = () => <Child />;\nvar Widget;\n', 'Widget')).toEqual(['Child']);
   });
+  it('records what a namespace refers to under its name', () => {
+    expect(refsOf('namespace Parts { export const Item = Child; }\n', 'Parts')).toEqual(['Child']);
+    expect(refsOf('export namespace Parts { export const Item = Child; }\n', 'Parts')).toEqual(['Child']);
+    expect(refsOf('declare namespace Parts { const Item: typeof Child; }\n', 'Parts')).toEqual([]);
+  });
 });
 
 describe('moduleInfo exports and imports', () => {

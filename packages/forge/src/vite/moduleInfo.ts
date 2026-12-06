@@ -112,7 +112,8 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
       case 'VariableDeclaration':
         return decl.declare ? [] : declareVariables(decl, { declare, assign, aliases, picked });
       case 'TSEnumDeclaration':
-        if (decl.declare) return [];
+      case 'TSModuleDeclaration':
+        if (decl.declare || decl.id.type !== 'Identifier') return [];
         declare(decl.id.name, decl);
         return [decl.id.name];
       default:
