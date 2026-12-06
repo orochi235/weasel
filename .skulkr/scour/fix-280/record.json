@@ -1,0 +1,179 @@
+{
+ "run": 280,
+ "area": "path-tools.pen.actions",
+ "commit": "4787bd6d894b367cfc70abc90f37fa9448115836",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T17:05:31.727Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4787bd6d894b367cfc70abc90f37fa9448115836",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penActions.ts",
+      "packages/path-tools/src/pen/penTrail.ts",
+      "packages/path-tools/src/pen/penTargets.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penActions.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/usePenTool.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penActions.ts",
+      "packages/path-tools/src/pen/usePenTool.ts",
+      "packages/path-tools/src/pen/penScratch.ts",
+      "packages/path-tools/src/pen/penContinuation.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penActions.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penActions.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penActions.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penJoin.ts",
+      "packages/editing/src/deps/insert.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penContinuation.ts",
+      "packages/path-tools/src/pen/penJoin.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penHandle.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed ec749b37d8 (guided)",
+     "sha": "ec749b37d8"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed ec749b37d8 (guided)",
+     "sha": "ec749b37d8"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 4fb0974bec (guided)",
+     "sha": "4fb0974bec"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 9f8989ce6e (guided)",
+     "sha": "9f8989ce6e"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed b1f92b40ed (guided)",
+     "sha": "b1f92b40ed"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 0bf74418cb (guided)",
+     "sha": "0bf74418cb"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed de9e3c0220 (guided)",
+     "sha": "de9e3c0220"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 3e48e9b1da (guided)",
+     "sha": "3e48e9b1da"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 778974c158 (guided)",
+     "sha": "778974c158"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 83a054eb0a (guided)",
+     "sha": "83a054eb0a"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour280-path-tools.pen.actions-b1",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 566,
+     "total": 566
+    },
+    "gui": true,
+    "tip": "7cf55a7319aee3278b184a57bfe766fc7120e23c"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 44.19356666666667,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-06T17:38:07.610Z",
+ "relanded": "2026-12-06T17:50:00.542Z"
+}
