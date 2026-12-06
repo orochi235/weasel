@@ -1,10 +1,11 @@
 import { createEmitter } from '@weasel-js/registry';
 import { cloneEqual, cloneEqualNow } from './cloneEqual';
 import { createFirstRead } from './firstRead';
+import { createLocalWrites } from './localWrites';
 import { onLeave } from './onLeave';
 import { createRemote } from './remote';
-import type { StorageAdapter, SyncStorageAdapter } from './types';
-import { DELETED, createWriteQueue } from './writeQueue';
+import type { StorageAdapter, StorageChange, SyncStorageAdapter } from './types';
+import { createWriteQueue } from './writeQueue';
 
 /** One record changing, as a cache listener hears it. `value` is `undefined`
  *  for a delete. `local` changes were made through this cache; `remote` ones
@@ -125,9 +126,7 @@ function buildCache(
     retryMs,
     retryMaxMs,
     live: () => !closed && !stopped,
-    listen: () => {
-      unsubscribe = storage.subscribe?.(prefix, remote.apply);
-    },
+    listen: () => subscription.start(),
     take: (changes) => {
       // Skips every name with a write queued while unread, so those win.
       remote.apply(changes);
@@ -135,8 +134,6 @@ function buildCache(
     },
   });
   const writable = (): boolean => !firstRead.unread() && !stopped;
-
-  const emit = changed.emit;
 
   const queue = createWriteQueue({
     storage,
@@ -162,30 +159,30 @@ function buildCache(
     sameNow: storage.sameStored?.bind(storage) ?? cloneEqualNow,
     retryMs,
     retryMaxMs,
-    applied: emit,
+    applied: changed.emit,
     overruled: overruledEmitter.emit,
   });
 
-  let unsubscribe = writable() ? storage.subscribe?.(prefix, remote.apply) : undefined;
+  const subscription = createSubscription(storage, prefix, (changes) => remote.apply(changes));
+  if (writable()) subscription.start();
 
   const stopFlushingOnLeave = onLeave(() => void queue.flush(true));
 
-  // Once writing stops for good or the cache closes, a write is never sent: holding it would grow with every edit.
-  let lost = false;
-  const enqueue = (name: string, value: unknown): void => {
-    if (stopped || closed) lost = true;
-    else queue.add(name, value);
-  };
-  const flush = async (): Promise<boolean> => (await queue.flush()) && !lost;
+  const local = createLocalWrites({
+    values,
+    queue,
+    remote,
+    unread: firstRead.unread,
+    done: () => stopped || closed,
+    emit: changed.emit,
+  });
+  const flush = local.flush;
 
-  const remove = (name: string): void => {
-    // An unread cache cannot tell what storage holds, so it queues the delete.
-    if (!firstRead.unread() && !values.has(name)) return;
-    values.delete(name);
-    remote.supersede(name);
-    enqueue(name, DELETED);
-    emit([{ name, value: undefined, origin: 'local' }]);
-    queue.schedule();
+  const detach = (): void => {
+    firstRead.stopRetrying();
+    remote.stop();
+    subscription.stop();
+    stopFlushingOnLeave();
   };
 
   const cache: OwnedRecordCache = {
@@ -196,31 +193,22 @@ function buildCache(
     has: (name) => values.has(name),
     get: (name) => values.get(name),
     entries: (namePrefix = '') => [...values].filter(([name]) => name.startsWith(namePrefix)),
-    set: (name, value) => {
-      if (value === undefined) return remove(name);
-      values.set(name, value);
-      remote.supersede(name);
-      enqueue(name, value);
-      emit([{ name, value, origin: 'local' }]);
-      queue.schedule();
-    },
-    delete: remove,
+    set: local.set,
+    delete: local.remove,
     subscribe: changed.subscribe,
     flush,
     pending: (name) => queue.owns(name),
     read: firstRead.read,
     whenRead: firstRead.whenRead,
     close: async () => {
-      if (closed) return queue.size === 0 && !lost;
+      if (closed) return queue.size === 0 && !local.lost();
       firstRead.stopRetrying();
       // A write made, or a flush asked for, while this one is on its way is sent before the cache closes.
       let sent = await flush();
       while (sent && queue.busy) sent = await flush();
       closed = true;
       queue.stopRetrying();
-      remote.stop();
-      unsubscribe?.();
-      stopFlushingOnLeave();
+      detach();
       return sent;
     },
     onOverruled: overruledEmitter.subscribe,
@@ -230,15 +218,29 @@ function buildCache(
     stopWriting: () => {
       stopped = true;
       queue.discard();
-      firstRead.stopRetrying();
-      remote.stop();
-      unsubscribe?.();
-      stopFlushingOnLeave();
+      detach();
     },
   };
   return { cache, failed: firstRead.failed };
 }
 
+/** A cache's lasting subscription to other writers' changes, started once its records are read. */
+function createSubscription(
+  storage: StorageAdapter,
+  prefix: string,
+  on: (changes: StorageChange[]) => void,
+): { start(): void; stop(): void } {
+  let stop: (() => void) | undefined;
+  return {
+    start: () => {
+      stop = storage.subscribe?.(prefix, on);
+    },
+    stop: () => {
+      stop?.();
+      stop = undefined;
+    },
+  };
+}
 
 /** Read every record under `prefix` and hold them. A failed read opens the
  *  cache empty with writing off, so it never overwrites what it could not

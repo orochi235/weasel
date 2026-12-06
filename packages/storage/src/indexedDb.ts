@@ -186,36 +186,42 @@ export function createIndexedDbAdapter({
       return () => requests.map(([key, request]): StorageChange => [key, request.result as unknown]);
     });
 
-  if (typeof BroadcastChannel !== 'undefined') {
-    adapter.subscribe = (prefix, on) => {
-      const ch = getChannel();
-      if (!ch) return () => {};
-      let live = true;
-      // Announcements carry no commit order, so a tab suspended before announcing can announce an older value
-      // late. Each is read back and delivered in turn as what the database holds; failing that, as announced.
-      let delivering: Promise<unknown> = Promise.resolve();
-      const handler = (e: MessageEvent<StorageChange[]>): void => {
-        const mine = e.data.filter(([key]) => key.startsWith(prefix));
-        if (mine.length === 0) return;
-        const stored = delivering.then(() => readStored([...new Set(mine.map(([key]) => key))]));
-        delivering = stored.catch(() => {});
-        void stored.then(
-          (changes) => {
-            if (live) on(changes);
-          },
-          () => {
-            if (live) on(mine);
-          },
-        );
-      };
-      ch.addEventListener('message', handler);
-      return () => {
-        live = false;
-        ch.removeEventListener('message', handler);
-      };
-    };
-  }
+  if (typeof BroadcastChannel !== 'undefined') adapter.subscribe = createSubscribe(getChannel, readStored);
   return adapter;
+}
+
+/** A `subscribe` hearing other tabs' announcements on `channel`, each read back with `readStored`. */
+function createSubscribe(
+  channel: () => NodeChannel | null,
+  readStored: (keys: string[]) => Promise<StorageChange[]>,
+): NonNullable<StorageAdapter['subscribe']> {
+  return (prefix, on) => {
+    const ch = channel();
+    if (!ch) return () => {};
+    let live = true;
+    // Announcements carry no commit order, so a tab suspended before announcing can announce an older value
+    // late. Each is read back and delivered in turn as what the database holds; failing that, as announced.
+    let delivering: Promise<unknown> = Promise.resolve();
+    const handler = (e: MessageEvent<StorageChange[]>): void => {
+      const mine = e.data.filter(([key]) => key.startsWith(prefix));
+      if (mine.length === 0) return;
+      const stored = delivering.then(() => readStored([...new Set(mine.map(([key]) => key))]));
+      delivering = stored.catch(() => {});
+      void stored.then(
+        (changes) => {
+          if (live) on(changes);
+        },
+        () => {
+          if (live) on(mine);
+        },
+      );
+    };
+    ch.addEventListener('message', handler);
+    return () => {
+      live = false;
+      ch.removeEventListener('message', handler);
+    };
+  };
 }
 
 /** IndexedDB under the default database and store. */
