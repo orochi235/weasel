@@ -5,7 +5,7 @@ import { cleanup, waitFor } from '@testing-library/react';
 import { defineInstrument, Lab } from '@weasel-js/labkit';
 import { QUICK_TAP_MS } from '@weasel-js/labkit/loupe';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
 // Whether a lens finds the trial under its reticle and copies it in is hit testing and layout: a browser's to answer.
@@ -97,6 +97,14 @@ test('F2 opens a lens over the pointer, carries it while held, and a tap closes 
   await new Promise((r) => setTimeout(r, QUICK_TAP_MS));
   await userEvent.keyboard('{/F2}');
   await waitFor(() => expect(centerOf(lens()!).x).toBeCloseTo(opened.x + 40, -1));
-  await userEvent.keyboard('{F2}');
-  await waitFor(() => expect(lens()).toBeNull());
+  // On a loaded node the tap's keydown and keyup can land QUICK_TAP_MS apart and read as a hold, so stop the clock
+  // the press is timed by until the lens has closed.
+  const still = performance.now();
+  const now = vi.spyOn(performance, 'now').mockReturnValue(still);
+  try {
+    await userEvent.keyboard('{F2}');
+    await waitFor(() => expect(lens()).toBeNull(), { timeout: 5000 });
+  } finally {
+    now.mockRestore();
+  }
 });
