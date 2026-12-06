@@ -293,8 +293,9 @@ export function styleStateFromElement(el: Element, parent: StyleState): StyleSta
   // Empty states the language is unknown, which the run model reads as none.
   if (el.hasAttribute('lang')) next.lang = el.lang || undefined;
   // The attribute holds the run's family; the CSS holds the face it maps to.
-  const family = el.getAttribute('data-font-family') ?? el.style.fontFamily;
-  if (family) next.fontFamily = family;
+  const runFamily = el.getAttribute('data-font-family');
+  if (runFamily !== null) next.fontFamily = runFamily;
+  else if (el.style.fontFamily) next.fontFamily = el.style.fontFamily;
   readPaintAndSpacing(el, next);
   return next;
 }

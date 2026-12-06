@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { domToRuns, runsToDom } from './domRuns';
 import { htmlToRuns } from './pasteRuns';
 
 describe('styleStateFromElement, through a paste', () => {
@@ -33,5 +34,13 @@ describe('styleStateFromElement, through a paste', () => {
     expect(htmlToRuns('x<sup><span style="vertical-align:baseline">2</span></sup>'))
       .toEqual([{ text: 'x' }, { text: '2', script: 'super' }]);
     expect(htmlToRuns('x<sup style="vertical-align:baseline">2</sup>')).toEqual([{ text: 'x2' }]);
+  });
+});
+
+describe('styleStateFromElement, through the overlay', () => {
+  it('keeps a run\'s empty font family', () => {
+    const el = document.createElement('div');
+    runsToDom([{ text: 'a', fontFamily: '' }], el);
+    expect(domToRuns(el)).toEqual([{ text: 'a', fontFamily: '' }]);
   });
 });
