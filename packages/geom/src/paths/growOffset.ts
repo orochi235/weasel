@@ -17,9 +17,20 @@ export interface Ctx {
   miterLimit: number;
 }
 
-/** A circular arc about `c` of radius `r`, from normal `n0` turning by `sweep`. */
-export function arc(c: Pt, r: number, n0: Pt, sweep: number): Seg[] {
-  const parts = Math.max(1, Math.ceil(Math.abs(sweep) / (Math.PI / 2)));
+/** The most cubics one round join is cut into, however tight the tolerance. */
+const MAX_ARC_PARTS = 256;
+
+/** How far a cubic drawing `step` radians of a circle of radius `r` strays from it at most. */
+const arcError = (r: number, step: number): number => {
+  const q = Math.abs(step) / 4;
+  return (r * 2 * Math.sin(q) ** 6) / (27 * Math.cos(q) ** 2);
+};
+
+/** A circular arc about `c` of radius `r`, from normal `n0` turning by
+ *  `sweep`, in as many cubics as keep it within `tol` of the circle. */
+export function arc(c: Pt, r: number, n0: Pt, sweep: number, tol: number): Seg[] {
+  let parts = Math.max(1, Math.ceil(Math.abs(sweep) / (Math.PI / 2)));
+  while (parts < MAX_ARC_PARTS && arcError(r, sweep / parts) > tol) parts++;
   const step = sweep / parts;
   const h = (4 / 3) * Math.tan(step / 4) * r;
   const start = Math.atan2(n0[1], n0[0]);

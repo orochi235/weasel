@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { PATH_C, PATH_L } from '../commands';
+import { PATH_C, PATH_CMD_LENGTHS, PATH_L } from '../commands';
+import { cubicEvalAt } from '../curve';
 import type { Path } from '../path';
 import { pathContainsPoint } from '../pathHitTest';
 import { boundsOfPath } from './bounds';
@@ -60,6 +61,25 @@ describe('growRegion', () => {
     expect(boundsOfPath(g).width).toBeCloseTo(12, 5);
     expect(inPath(g, -0.9, -0.9)).toBe(false);
     expect(inPath(g, -0.6, -0.6)).toBe(true);
+  });
+
+  it('keeps a round corner within the tolerance of its circle, however large', () => {
+    const g = growRegion(pathFromD('M0 0 L100 0 L100 100 L0 100 Z'), 100, { join: 'round', tolerance: 0.001 });
+    let x = 0, y = 0, i = 0, worst = 0;
+    g.commands.forEach((cmd) => {
+      const c = Array.from(g.coords.subarray(i, i + PATH_CMD_LENGTHS[cmd]!));
+      i += c.length;
+      if (cmd === PATH_C) {
+        const corner = [c[4]! < 50 ? 0 : 100, c[5]! < 50 ? 0 : 100];
+        for (let t = 0.05; t < 1; t += 0.05) {
+          const [px, py] = cubicEvalAt(x, y, c[0]!, c[1]!, c[2]!, c[3]!, c[4]!, c[5]!, t);
+          worst = Math.max(worst, Math.abs(Math.hypot(px - corner[0]!, py - corner[1]!) - 100));
+        }
+      }
+      if (c.length) [x, y] = c.slice(-2) as [number, number];
+    });
+    expect(worst).toBeGreaterThan(0);
+    expect(worst).toBeLessThanOrEqual(0.001);
   });
 
   it('caps both ends of a zero-area line outward under a round join', () => {

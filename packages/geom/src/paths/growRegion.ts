@@ -140,7 +140,7 @@ function joinPieces(prev: Grown, next: Grown, v: Pt, tin: Pt, tout: Pt, ctx: Ctx
   }
   const nin = normal(tin, ctx.sigma),
     nout = normal(tout, ctx.sigma);
-  if (ctx.join === 'round') return arc(v, ctx.d, nin, uTurn ? ctx.sigma * Math.PI : Math.atan2(cross, dot));
+  if (ctx.join === 'round') return arc(v, ctx.d, nin, uTurn ? ctx.sigma * Math.PI : Math.atan2(cross, dot), ctx.tol);
   const cos = nin[0] * nout[0] + nin[1] * nout[1];
   if (1 + cos < 1e-9 || Math.sqrt(2 / (1 + cos)) > ctx.miterLimit) return [lineSegment(a[0], a[1], b[0], b[1])];
   const k = ctx.d / (1 + cos);
