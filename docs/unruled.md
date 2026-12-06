@@ -2129,7 +2129,9 @@ Calls the lanes made without a ruling:
   track ("parks a mixed slider").
 - A `Slider` drag that moves several thumbs (shift-all, or a region) lands them where one dragged thumb could: under
   `snap: 'strict'` each moves the same number of stops, as many as the pointer crossed, so they stay on stops and
-  may not keep their gap; otherwise each lands on the `step` grid (2026-11-20).
+  may not keep their gap; otherwise each lands on the `step` grid (2026-11-20). A region keeps its span instead
+  (2026-12-06, scour fix 285): one of its thumbs lands on a magnetic stop or the grid, and the other moves the same
+  track distance, so on a non-linear track or beside an off-grid stop it may land off the grid.
 - Open: a `ControlPanel` group drawn `as: 'bar'` hands its cells no `errors`, `changed` or `auto`, so an error, a
   changed mark or an auto readout on a bar leaf does not show. A paired row shows errors and `changed`, not `auto`.
 - Open: `selectTool.pickBest` steers only the internal select tool's own pick; the dispatcher, hover and `onClick`
