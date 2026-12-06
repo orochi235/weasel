@@ -202,6 +202,21 @@ describe('ringStep', () => {
     expect(step(L, 2, arc)).toBe(1);
   });
 
+  test('from the last ring, longer than columns, an arrow reaches the nearest swatch on the ring before', () => {
+    // Three to a ring: the outer ring holds 0 to 2, the last ring 3 to 6, one more than the ring before.
+    const rings = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 0 }, { x: 0, y: 10 }, { x: 10, y: 10 }, { x: 20, y: 10 }, { x: 30, y: 10 }];
+    expect(ringStep(U, 6, 3, 2, rings)).toBe(2);
+    expect(ringStep(U, 5, 3, 2, rings)).toBe(2);
+    expect(ringStep(D, 2, 3, 2, rings)).toBe(5);
+  });
+
+  test('a swatch held at its ring\'s end is reached by the ring\'s own way, not where it is drawn', () => {
+    // A closed ring too short for two: the second is wholly past its end, drawn at the seam behind the first.
+    const held = [{ x: 10, y: 0, ahead: { x: 1, y: 0 } }, { x: 0, y: 0, past: true }];
+    expect(ringStep(R, 0, 6, 1, held)).toBe(1);
+    expect(ringStep(L, 0, 6, 1, held)).toBe(-1);
+  });
+
   test('the last ring, holding more than columns, steps along itself', () => {
     const line = [0, 1, 2, 3, 4, 5, 6].map((x) => ({ x: x * 10, y: 0 }));
     expect(ringStep(R, 4, 3, 2, line)).toBe(5);

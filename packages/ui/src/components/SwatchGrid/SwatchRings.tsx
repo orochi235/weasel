@@ -168,20 +168,25 @@ const ARROWS: Partial<Record<string, { x: number; y: number }>> = {
 /** How nearly a step must point the arrow's way to take it: within about 70 degrees. */
 const MIN_ALIGN = 0.35;
 
-/** Where an arrow moves focus from swatch `i` on rings: whichever of its neighbors along the ring or on the next ring
- *  in or out lies most nearly the arrow's way on screen, so Down goes down on a bottom arc and Left goes in on a right
- *  one. -1 where none lies that way. */
+/** Where an arrow moves focus from swatch `i` on rings: whichever of its neighbors along the ring, or of the nearest
+ *  swatch on the ring in and the ring out, lies most nearly the arrow's way on screen, so Down goes down on a bottom arc
+ *  and Left goes in on a right one. -1 where none lies that way. */
 export function ringStep(arrow: { x: number; y: number }, i: number, columns: number, rings: number, centers: readonly ({ x: number; y: number } | undefined)[]): number {
   const from = centers[i];
   if (from === undefined) return -1;
   // The last ring holds every swatch past the others, so it can be longer than `columns`.
   const ringOf = (j: number): number => Math.min(Math.floor(j / columns), rings - 1);
   const ring = ringOf(i);
+  const steps: number[] = [i - 1, i + 1].filter((j) => j >= 0 && j < centers.length && ringOf(j) === ring);
+  for (const r of [ring - 1, ring + 1]) {
+    const near = nearestOnRing(from, r * columns, r === rings - 1 ? centers.length : (r + 1) * columns, centers);
+    if (r >= 0 && r < rings && near >= 0) steps.push(near);
+  }
   let best = -1;
   let bestAlign = MIN_ALIGN;
-  for (const [j, apart] of [[i - 1, 0], [i + 1, 0], [i - columns, 1], [i + columns, 1]] as const) {
+  for (const j of steps) {
     const to = centers[j];
-    if (to === undefined || Math.abs(ringOf(j) - ring) !== apart) continue;
+    if (to === undefined) continue;
     const dx = to.x - from.x;
     const dy = to.y - from.y;
     const len = Math.hypot(dx, dy);
@@ -190,6 +195,22 @@ export function ringStep(arrow: { x: number; y: number }, i: number, columns: nu
     if (align > bestAlign) {
       best = j;
       bestAlign = align;
+    }
+  }
+  return best;
+}
+
+/** Which of the swatches `lo` to `hi` (exclusive) lies nearest `from` on screen, or -1 for none. */
+function nearestOnRing(from: { x: number; y: number }, lo: number, hi: number, centers: readonly ({ x: number; y: number } | undefined)[]): number {
+  let best = -1;
+  let bestDistance = Infinity;
+  for (let j = Math.max(0, lo); j < Math.min(hi, centers.length); j++) {
+    const to = centers[j];
+    if (to === undefined) continue;
+    const distance = Math.hypot(to.x - from.x, to.y - from.y);
+    if (distance < bestDistance) {
+      best = j;
+      bestDistance = distance;
     }
   }
   return best;
