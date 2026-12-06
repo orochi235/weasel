@@ -32,6 +32,22 @@ describe('useBoxes', () => {
     expect(measured(true)).toEqual([{ width: 10, height: 20 }]);
   });
 
+  it('reads the laid-out size of an element from another window', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const el = frame.contentDocument!.createElement('div');
+    frame.contentDocument!.body.append(el);
+    tipped(el);
+    let seen: readonly BoxSize[] = [];
+    function Probe() {
+      seen = useBoxes(() => [el], { untransformed: true });
+      return null;
+    }
+    render(<Probe />);
+    expect(seen).toEqual([{ width: 10, height: 20 }]);
+    frame.remove();
+  });
+
   it('measures an element that replaces another, the count unchanged', () => {
     let seen: readonly BoxSize[] = [];
     let swap = () => {};
