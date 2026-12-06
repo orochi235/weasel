@@ -80,6 +80,15 @@ describe('searchedChange', () => {
     expect(searchedChange(() => 'same', 3, 1)).toBe(Infinity);
   });
 
+  it('finds a change near the top of the double range', () => {
+    const t = searchedChange((v) => (v < 1e307 ? 'low' : 'high'), 1.7e308, -1);
+    expect(t).toBeGreaterThan(1.6e308);
+    expect(t).toBeLessThan(1.61e308);
+    const top = searchedChange((v) => (v > 1.5e308 ? 'top' : 'below'), 1e300, 1);
+    expect(top).toBeGreaterThan(1.49e308);
+    expect(top).toBeLessThan(1.51e308);
+  });
+
   it('ends at the smallest step when the text changes at once', () => {
     expect(searchedChange(String, 0, 1)).toBe(Number.MIN_VALUE);
   });

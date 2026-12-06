@@ -22,12 +22,12 @@ export function searchedChange(text: (value: number) => string, value: number, r
   let lo = 0;
   let hi = Math.max(Math.abs(value) * 1e-12, 1e-12);
   for (let i = 0; same(hi); i++) {
-    if (i === DECADES) return Infinity;
+    if (i === DECADES || hi === Number.MAX_VALUE) return Infinity;
     lo = hi;
-    hi *= 10;
+    hi = Math.min(hi * 10, Number.MAX_VALUE);
   }
   while (hi - lo > hi * TOLERANCE) {
-    const mid = (lo + hi) / 2;
+    const mid = lo + (hi - lo) / 2;
     // No double between the bounds: they are as close as they can be.
     if (mid <= lo || mid >= hi) break;
     if (same(mid)) lo = mid;
