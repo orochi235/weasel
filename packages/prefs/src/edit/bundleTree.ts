@@ -43,6 +43,35 @@ export function bundleIdOf(key: string, group: SchemaNode): string {
   return key === base || (key.startsWith(base) && /^([2-9]|[1-9]\d+)$/.test(key.slice(base.length))) ? held : key;
 }
 
+/** The id of the preset a bundle group was made from, which no edit changes; `undefined` for one made in the editor. */
+export const presetOf = (group: SchemaNode | undefined): string | undefined => (group as { preset?: string } | undefined)?.preset;
+
+/** What an atom holds, as the presets a bundle tree was made from describe it. */
+export type AtomRecord = Pick<PresetDescription, 'id' | 'actions' | 'tools' | 'includes'>;
+
+/** Every atom the presets `root` was made from describe, placed in the tree or not. */
+export const atomRecordsOf = (root: SchemaRoot): readonly AtomRecord[] => (root as { atoms?: readonly AtomRecord[] }).atoms ?? [];
+
+/** The edited id of each bundle group made from a preset, by that preset's id. */
+export function editedIds(root: SchemaRoot): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const [key, group] of bundleGroupsOf(root)) {
+    const preset = presetOf(group);
+    if (preset !== undefined && !out.has(preset)) out.set(preset, bundleIdOf(key, group));
+  }
+  return out;
+}
+
+/** Each bundle group of `root`, in order, with its key, its section's key, and its section. */
+function bundleGroupsOf(root: SchemaRoot): Array<[key: string, group: SchemaNode, pkgKey: string, pkg: SchemaNode]> {
+  const out: Array<[string, SchemaNode, string, SchemaNode]> = [];
+  for (const [pkgKey, pkg] of Object.entries(childrenOf(root) ?? {})) {
+    if (isPrefLeaf(pkg)) continue;
+    for (const [key, group] of Object.entries(childrenOf(pkg) ?? {})) if (!isPrefLeaf(group)) out.push([key, group, pkgKey, pkg]);
+  }
+  return out;
+}
+
 /** Whether the node at `path` is a bundle: a group in a package's section. */
 export function isBundleAt(root: SchemaRoot, path: string): boolean {
   const node = nodeAt(root, path);
@@ -91,7 +120,7 @@ function leavesOf(d: PresetDescription, byId: ReadonlyMap<string, PresetDescript
 /**
  * The tree the Bundles asset edits: a section per package, a group in it per bundle, holding a leaf for each action,
  * tool, and atom it names and a link to each bundle it includes. An atom no bundle includes sits in its package's
- * section on its own.
+ * section on its own. The root records every atom's description, for what is reached through one no row places.
  */
 export function bundleTree(presets: readonly PresetDescription[]): PrefGroup {
   const byId = new Map(presets.map((d) => [d.id, d]));
@@ -128,7 +157,8 @@ export function bundleTree(presets: readonly PresetDescription[]): PrefGroup {
     const section: PrefGroup = { name: pkg, description: '', as: 'section', children: kids };
     return [packageKeys.get(pkg)!, section];
   }));
-  return { name: 'Bundles', description: '', children };
+  const atoms: AtomRecord[] = presets.filter((d) => d.atom).map(({ id, actions, tools, includes }) => ({ id, actions, tools, includes }));
+  return { name: 'Bundles', description: '', atoms, children } as PrefGroup;
 }
 
 /** The member a leaf of `root` names, `undefined` for one that names none. A link names the bundle it reaches, and
@@ -147,16 +177,10 @@ export function memberOf(root: SchemaRoot, leaf: SchemaNode): BundleMember | und
 
 /** Every bundle `root` holds, in its order, each with its tree path. */
 export function readBundles(root: SchemaRoot): Array<Bundle & { path: string }> {
-  const out: Array<Bundle & { path: string }> = [];
-  for (const [pkgKey, pkg] of Object.entries(childrenOf(root) ?? {})) {
-    if (isPrefLeaf(pkg)) continue;
-    for (const [key, group] of Object.entries(childrenOf(pkg) ?? {})) {
-      if (isPrefLeaf(group)) continue;
-      const members = Object.values(childrenOf(group) ?? {}).flatMap((leaf) => memberOf(root, leaf) ?? []);
-      out.push({ id: bundleIdOf(key, group), package: pkg.name, label: group.name, members, path: joinPath(pkgKey, key) });
-    }
-  }
-  return out;
+  return bundleGroupsOf(root).map(([key, group, pkgKey, pkg]) => {
+    const members = Object.values(childrenOf(group) ?? {}).flatMap((leaf) => memberOf(root, leaf) ?? []);
+    return { id: bundleIdOf(key, group), package: pkg.name, label: group.name, members, path: joinPath(pkgKey, key) };
+  });
 }
 
 /** The atoms `root` names, by id, from the first leaf naming each. */

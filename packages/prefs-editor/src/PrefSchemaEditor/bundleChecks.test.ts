@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { describePresets, type PresetDescription } from '@weasel-js/core';
 import * as corePresets from '@weasel-js/core/presets';
 import { FEATURE_PRESETS } from '@weasel-js/editing';
-import { aliasNodes, BUNDLE_LINKS, bundleLoads, bundleProblems, bundleTree, copyNodes } from '@weasel-js/prefs/edit';
+import { aliasNodes, BUNDLE_LINKS, bundleLoads, bundleProblems, bundleTree, copyNodes, removeNodes } from '@weasel-js/prefs/edit';
 
 const d = (id: string, more: Partial<PresetDescription> = {}): PresetDescription =>
   ({ id, label: id, package: 'pkg', atom: false, actions: [], tools: [], includes: [], ...more });
@@ -75,5 +75,12 @@ describe('bundleLoads', () => {
   it('gathers what a bundle reaches through its includes and its atoms', () => {
     const tree = bundleTree([d('atom', { atom: true, actions: ['z'] }), d('inner', { actions: ['y'] }), d('top', { actions: ['x'], includes: ['inner', 'atom'] })]);
     expect(bundleLoads(tree, 'top')).toEqual({ holders: ['top', 'inner', 'atom'], names: ['atom:atom', 'action:x', 'action:y', 'action:z'] });
+  });
+
+  it('keeps an atom reached only through another atom once its last row is removed', () => {
+    const tree = bundleTree([d('second', { atom: true, actions: ['s'] }), d('first', { atom: true, includes: ['second'] }), d('b', { includes: ['first', 'second'] })]);
+    const loads = bundleLoads(removeNodes(tree, ['pkg/b/second']), 'b');
+    expect(loads.holders).toEqual(['b', 'first', 'second']);
+    expect(loads.names).toContain('action:s');
   });
 });

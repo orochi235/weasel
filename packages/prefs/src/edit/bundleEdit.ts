@@ -1,8 +1,5 @@
-import { bundleKey, isBundleAt } from './bundleTree';
+import { bundleKey, isBundleAt, presetOf } from './bundleTree';
 import { joinPath, nodeAt, parentPath, renameKey, setAttribute, type SchemaNode, type SchemaRoot } from './schemaEdit';
-
-/** The id of the preset a bundle group was made from, which no edit changes; `undefined` for one made in the editor. */
-export const presetOf = (group: SchemaNode | undefined): string | undefined => (group as { preset?: string } | undefined)?.preset;
 
 /** The id a bundle group keyed `key` by hand takes: the preset it was made from, where `key` is that id's own key. */
 function idForKey(group: SchemaNode | undefined, key: string): string {

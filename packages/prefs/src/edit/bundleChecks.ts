@@ -1,4 +1,4 @@
-import { atomsIn, memberKey, memberOf, readBundles, type BundleMember } from './bundleTree';
+import { atomRecordsOf, atomsIn, memberKey, memberOf, readBundles, type AtomRecord, type BundleMember } from './bundleTree';
 import { childrenOf, joinPath, type SchemaNode, type SchemaRoot } from './schemaEdit';
 
 const ATOM_KEY = memberKey({ kind: 'atom', id: '' });
@@ -19,9 +19,15 @@ interface Holder {
   includes: string[];
 }
 
+/**
+ * Every bundle and atom of `root`. An atom comes from the presets the tree was made from, placed or not.
+ */
 function holdersOf(root: SchemaRoot): Map<string, Holder> {
   const out = new Map<string, Holder>();
-  for (const [id, atom] of atomsIn(root)) {
+  const placed = [...atomsIn(root).values()].map((a): AtomRecord => ({ id: a.atom, actions: a.actions, tools: a.tools, includes: a.includes }));
+  for (const atom of [...atomRecordsOf(root), ...placed]) {
+    const id = atom.id;
+    if (out.has(id)) continue;
     const names = [...atom.actions.map((a) => memberKey({ kind: 'action', id: a })), ...atom.tools.map((t) => memberKey({ kind: 'tool', id: t }))];
     out.set(id, { id, names, includes: [...atom.includes] });
   }
