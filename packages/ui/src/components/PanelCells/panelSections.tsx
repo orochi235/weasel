@@ -40,11 +40,15 @@ interface DrawnSection {
 /** Whether `section`'s `enableIf` turns it off. */
 const sectionOff = (section: PanelSection, scope: PanelCellScope): boolean => scope.disabled.has(section.path);
 
-/** One line of bar forms, with no heading and no row labels; a section nested in it puts its cells on the line too. */
+/**
+ * One line of bar forms, with no heading and no row labels; a section nested in it puts its cells on the line too,
+ * and a `resettable` one ends it with its reset.
+ */
 function barSection(section: PanelSection, scope: PanelCellScope, marks: PanelMarks): DrawnSection | undefined {
   const cells = panelRowsOf(section).flatMap((row) => rowCells(row, scope, 'bar'));
   if (cells.length === 0) return undefined;
   const off = sectionOff(section, scope);
+  const reset = sectionReset(section, scope);
   const bar = (
     <Bar framed overflow={section.overflow} lead={section.lead} icon={section.icon} off={off} label={section.name === '' ? undefined : section.name}>
       {cells.map((cell) => (
@@ -52,6 +56,7 @@ function barSection(section: PanelSection, scope: PanelCellScope, marks: PanelMa
           {cell.hidden ? <>{cell.content}<HiddenBadge /></> : cell.content}
         </BarItem>
       ))}
+      {reset && <BarItem key="reset" id={`reset:${section.key}`}>{reset}</BarItem>}
     </Bar>
   );
   return { section, content: bar, off, allHidden: cells.every((cell) => cell.hidden) };
