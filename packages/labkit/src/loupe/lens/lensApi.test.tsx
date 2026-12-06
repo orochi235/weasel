@@ -425,4 +425,35 @@ describe('a lens API whose scene is in a host container’s px', () => {
     act(() => api.follow({ x: 400, y: 300 }));
     expect(center(`${lensId}:reticle`)).toEqual({ x: 245, y: 195 });
   });
+
+  it('keeps a Follow reticle under a still pointer when the camera moves', () => {
+    const scene = createLensScene<null>();
+    const frame = boxed(10, 10, 1000, 800);
+    let view = { x: 50, y: 50, scale: { x: 2, y: 2 } };
+    const listeners = new Set<() => void>();
+    const attachment = {
+      view: () => view,
+      subscribe: (fn: () => void) => {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+    };
+    const api = createLensApi(scene, {
+      body: { current: frame },
+      attachment,
+      pointer: { current: null },
+      focus: { current: null },
+      sources: { current: {} },
+    });
+    const lensId = api.add({ x: 300, y: 250 })!;
+    act(() => api.apply(setAimOps(scene, lensId, 'follow')));
+    act(() => api.follow({ x: 400, y: 300 }));
+    view = { x: 0, y: 0, scale: { x: 4, y: 4 } };
+    act(() => {
+      for (const fn of listeners) fn();
+    });
+    expect(lensClient(scene, lensId, frame, attachment)?.reticle).toEqual({ x: 400, y: 300 });
+    act(() => api.unfollow(lensId));
+    expect(listeners.size).toBe(0);
+  });
 });

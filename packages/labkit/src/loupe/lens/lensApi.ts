@@ -184,17 +184,21 @@ function createLatch<C>(
 /** The lens API the lens actions drive, in client px at its edges and the scene's px, through its camera, inside. */
 export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): LensApi<C> {
   let next = 0;
-  // Each held lens, and the aim it was held under: the hold is on the node that aim moves.
+  // Each held lens, and the aim it was held under: the hold is on the node that aim moves. The pointer is kept in
+  // client px, so a camera move re-projects a pointer that has not moved.
   const holds = new Map<
     string,
     {
       hold: PoseHold<RectPose>;
       aim: string | undefined;
-      at: LoupePoint;
+      client: LoupePoint;
       /** The pose this hold last published, and on which node. */
       set?: { id: string; pose: RectPose };
     }
   >();
+  const frameOf = () => refs.frame?.current ?? refs.body.current;
+  const toScene = (client: LoupePoint, frame: HTMLElement) =>
+    clientToScene(frame, refs.attachment?.view(), client);
   // Subscribed only while a lens is held, so an api a host drops leaves no listener on a scene that outlives it.
   let unsubscribe: (() => void) | null = null;
   const release = (lensId: string) => {
@@ -205,29 +209,33 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
       unsubscribe = null;
     }
   };
-  // An undo, a redo or a write from outside the actions can also change a held lens's aim, and a new factor the
-  // size of the patch a held reticle marks.
-  const watch = () => {
-    unsubscribe ??= scene.subscribe(() => {
-      for (const [lensId, { aim, at }] of [...holds]) {
-        if (settingsOf(scene, lensId)?.aim !== aim) release(lensId);
-        else hold(lensId, at);
-      }
-    });
+  // An undo, a redo or a write from outside the actions can also change a held lens's aim, a new factor the size of
+  // the patch a held reticle marks, and the host's camera where a still pointer lands in the scene.
+  const refresh = () => {
+    for (const [lensId, { aim }] of [...holds]) {
+      if (settingsOf(scene, lensId)?.aim !== aim) release(lensId);
+      else hold(lensId);
+    }
   };
-  const hold = (lensId: string, at: LoupePoint) => {
+  const watch = () => {
+    if (unsubscribe !== null) return;
+    const offScene = scene.subscribe(refresh);
+    const offView = refs.attachment?.subscribe(refresh);
+    unsubscribe = () => {
+      offScene();
+      offView?.();
+    };
+  };
+  const hold = (lensId: string) => {
     const held = holds.get(lensId);
-    const aimed = held && aimAt(scene, lensId, at);
+    const frame = frameOf();
+    const aimed = held && frame && aimAt(scene, lensId, toScene(held.client, frame));
     if (!held || !aimed) return;
-    held.at = at;
     // Against this hold's own pose, not the folded one: another writer's matching pose would leave it unpublished.
     if (held.set?.id === aimed.id && samePose(held.set.pose, aimed.pose)) return;
     held.set = aimed;
     held.hold.set([[aimed.id as never, aimed.pose]]);
   };
-  const frameOf = () => refs.frame?.current ?? refs.body.current;
-  const toScene = (client: LoupePoint, frame: HTMLElement) =>
-    clientToScene(frame, refs.attachment?.view(), client);
   const apply = (ops: readonly Op[]) => {
     if (ops.length > 0) sceneToAdapter(scene).applyOps([...ops], 'lens');
   };
@@ -269,16 +277,13 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
       const lensId = named ?? current();
       const frame = frameOf();
       if (lensId === null || !frame) return;
-      const at = toScene(client, frame);
-      if (aimAt(scene, lensId, at) === null) return;
-      if (!holds.has(lensId))
-        holds.set(lensId, {
-          hold: scene.overrides.hold(),
-          aim: settingsOf(scene, lensId)?.aim,
-          at,
-        });
+      if (aimAt(scene, lensId, toScene(client, frame)) === null) return;
+      const held = holds.get(lensId);
+      if (held) held.client = client;
+      else
+        holds.set(lensId, { hold: scene.overrides.hold(), aim: settingsOf(scene, lensId)?.aim, client });
       watch();
-      hold(lensId, at);
+      hold(lensId);
     },
     unfollow: release,
     sourceAvailable: (kind: LensSourceKind) => sourceStatus(refs.sources.current[kind]),
