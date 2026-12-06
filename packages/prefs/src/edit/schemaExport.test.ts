@@ -55,6 +55,15 @@ describe('printSchema', () => {
     expect(Object.keys(back.children)).toEqual(['a', 'odd-key']);
   });
 
+  it("keeps the undefined default a clearable enum and an alias must declare", () => {
+    const tree: PrefGroup = { name: 'R', children: {
+      e: { kind: 'enum', name: 'E', description: '', default: undefined, clearable: true, options: [{ value: 'p', label: 'P' }] },
+      a: { kind: 'alias', name: 'A', description: '', default: undefined, of: 'e' },
+    } };
+    const back = new Function(`return (${printSchema(tree)});`)();
+    expect(Object.hasOwn(back.children.e, 'default') && Object.hasOwn(back.children.a, 'default')).toBe(true);
+  });
+
   it('quotes keys that are not identifiers and prints option rows one per line', () => {
     const text = printSchema(ROOT);
     expect(text).toContain("'odd-key': {");
