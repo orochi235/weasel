@@ -7,6 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { PATH_L, PATH_M, type Path, type PolygonPath } from '@weasel-js/geom';
 import { derivedPose, type PosedNode, type PoseSource } from './effectivePose';
 import { resolveDerivedPath } from './derivedPath';
+import { deriveRecorded, emptyDepRecord, sameDeps } from './depMemo';
 import type { DerivedDep, NodeId, RectPose } from './types';
 
 const box = (x: number, y: number): RectPose => ({ x, y, width: 10, height: 10 });
@@ -154,5 +155,27 @@ describe('a derivation memo — a re-derive that throws', () => {
     a.pose = box(60, 0);
     expect(() => resolveDerivedPath(wire as never, depOf, () => [])).toThrow(/range/);
     expect(() => resolveDerivedPath(wire as never, depOf, () => [])).toThrow(/range/);
+  });
+});
+
+describe('a derivation memo — a dependency’s children', () => {
+  /** A dependency whose children, and the first child's path, change behind the memo's back. */
+  function parentWith(state: { kids: DerivedDep<RectPose>[] | undefined }): DerivedDep<RectPose> {
+    const node = { id: id('p'), data: {} } as unknown as DerivedDep<RectPose>['node'];
+    return { node, pose: box(0, 0), path: null, get children() { return state.kids; } };
+  }
+  function childWith(state: { path: Path }): DerivedDep<RectPose> {
+    const node = { id: id('c'), data: {} } as unknown as DerivedDep<RectPose>['node'];
+    return { node, pose: box(0, 0), get path() { return state.path; } };
+  }
+
+  it('keeps a child’s path read when the children are read again', () => {
+    const child = { path: segment(box(0, 0), box(1, 1)) };
+    const state = { kids: [childWith(child)] };
+    const record = emptyDepRecord<RectPose>();
+    const parent = parentWith(state);
+    deriveRecorded(record, [parent], ([dep]) => [dep!.children![0]!.path, dep!.children!.length]);
+    child.path = segment(box(0, 0), box(2, 2));
+    expect(sameDeps(record, [id('p')], () => parent)).toBe(false);
   });
 });

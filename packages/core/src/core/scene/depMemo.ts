@@ -52,6 +52,7 @@ export function emptyDepRecord<TPose>(): DepRecord<TPose> {
 class RecordedDep<TPose> implements DerivedDep<TPose> {
   readonly node: Node<unknown, string, TPose>;
   readonly pose: TPose;
+  private kids: readonly (DerivedDep<TPose> | undefined)[] | undefined | typeof UNREAD = UNREAD;
 
   constructor(
     private readonly dep: DerivedDep<TPose>,
@@ -75,10 +76,12 @@ class RecordedDep<TPose> implements DerivedDep<TPose> {
   }
 
   get children(): readonly (DerivedDep<TPose> | undefined)[] | undefined {
+    // Read once: a second read must not clear what was read through the first.
+    if (this.kids !== UNREAD) return this.kids;
     const kids = this.dep.children;
-    if (kids === undefined) return undefined;
+    if (kids === undefined) return (this.kids = undefined);
     const into = (this.record.children[this.index] = emptyDepRecord<TPose>());
-    return recordDeps(into, kids);
+    return (this.kids = recordDeps(into, kids));
   }
 }
 
