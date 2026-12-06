@@ -125,8 +125,12 @@ function entryDocs(entry: TdReflection, comment: TdReflection['comment'], linker
   return docs;
 }
 
+/** A function type's call signatures, as a property holding a function declares them; none for any other type. */
+const callSignaturesOf = (type: TdType | undefined): TdReflection[] =>
+  type?.type === 'reflection' && !type.declaration?.children?.length ? (type.declaration?.signatures ?? []) : [];
+
 function memberDocs(member: TdReflection, linker: Linker): MemberDocs {
-  const signatures = member.kind === Kind.Method ? (member.signatures ?? []) : [];
+  const signatures = member.kind === Kind.Method ? (member.signatures ?? []) : callSignaturesOf(member.type);
   return {
     ...entryDocs(member, commentOf(member) ?? (member.getSignature ?? member.setSignature)?.comment, linker),
     signatures: signatures.map(signatureText),

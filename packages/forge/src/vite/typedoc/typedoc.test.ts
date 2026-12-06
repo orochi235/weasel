@@ -388,6 +388,29 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     expect(thing.members.get('focus')).toEqual({ description: 'Moves focus here.', signatures: ['() => void'] });
   });
 
+  it("reads every call signature of a ref handle's function-valued property", () => {
+    const param = (id: number, name: string, type: string): TdReflection => ({ id, name, variant: 'param', kind: 32768, type: { type: 'intrinsic', name: type } });
+    const call = (id: number, name: string, type: string): TdReflection => ({
+      id,
+      name: '__type',
+      variant: 'signature',
+      kind: 4096,
+      parameters: [param(id + 1, name, type)],
+      type: { type: 'intrinsic', name: 'void' },
+    });
+    const open: TdReflection = {
+      id: 521,
+      name: 'open',
+      variant: 'declaration',
+      kind: 1024,
+      comment: said('Opens a row.'),
+      type: { type: 'reflection', declaration: { id: 522, name: '__type', variant: 'declaration', kind: 65536, signatures: [call(523, 'id', 'string'), call(525, 'index', 'number')] } },
+    };
+    const props: TdType = { type: 'intersection', types: [to(100, 'ButtonProps'), react('RefAttributes', object(520, [open]))] };
+    const thing = readTypedoc(project(fn(500, props)), 0).component('Thing', FILE)!;
+    expect(thing.members.get('open')).toEqual({ description: 'Opens a row.', signatures: ['(id: string) => void', '(index: number) => void'] });
+  });
+
   it('reads the props and instance members of a class component', () => {
     const thing: TdReflection = {
       id: 600,
