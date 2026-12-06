@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { intoFrames } from './intoFrames';
 
@@ -69,6 +69,55 @@ describe('intoFrames', () => {
     const at = intoFrames(host, 30, 20);
     expect(at.el).toBe(inner);
     expect([at.x, at.y]).toEqual([30, 20]);
+  });
+
+  describe('through a transformed frame', () => {
+    /** jsdom parses no transform; the browser's `DOMMatrixReadOnly` reads the `matrix(…)` a computed style gives. */
+    class Matrix {
+      a: number;
+      b: number;
+      c: number;
+      d: number;
+      constructor(css: string) {
+        [this.a, this.b, this.c, this.d] = (css.match(/-?[\d.]+/g) ?? []).map(Number) as number[];
+      }
+    }
+    const view = window as { DOMMatrixReadOnly?: unknown };
+    let had: unknown;
+    beforeEach(() => {
+      had = view.DOMMatrixReadOnly;
+      view.DOMMatrixReadOnly = Matrix;
+    });
+    afterEach(() => {
+      view.DOMMatrixReadOnly = had;
+    });
+
+    it('lands a point near a mirrored frame’s visible left edge near its document’s right edge', () => {
+      const { frame, hit } = frameAt(
+        { left: 10, top: 20, width: 200, height: 100 },
+        { w: 200, h: 100 },
+      );
+      frame.style.transform = 'matrix(-1, 0, 0, 1, 0, 0)';
+      const at = intoFrames(frame, 30, 70);
+      expect(hit).toHaveBeenCalledWith(180, 50);
+      expect(at.scale).toEqual({ x: 1, y: 1 });
+    });
+
+    it('turns a point back through a frame rotated a quarter turn inside a scaled ancestor', () => {
+      const outer = document.body.appendChild(document.createElement('div'));
+      outer.style.transform = 'matrix(2, 0, 0, 2, 0, 0)';
+      // 200 × 100, turned clockwise and doubled: drawn 200 wide and 400 tall.
+      const { frame, hit } = frameAt(
+        { left: 0, top: 0, width: 200, height: 400 },
+        { w: 200, h: 100 },
+        outer,
+      );
+      frame.style.transform = 'matrix(0, 1, -1, 0, 0, 0)';
+      // The frame's top left is drawn at the box's top right; 40 px along its top edge is 80 down from there.
+      const at = intoFrames(frame, 200 - 20, 80);
+      expect(hit).toHaveBeenCalledWith(40, 10);
+      expect(at.scale).toEqual({ x: 2, y: 2 });
+    });
   });
 
   it('stops at a shadow host its own shadow root answers with', () => {
