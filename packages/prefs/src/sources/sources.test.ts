@@ -38,6 +38,14 @@ describe('createValuesSource', () => {
     source.write('view.gap', AUTO);
     expect(onAutoChange).toHaveBeenLastCalledWith('view.gap', true);
   });
+
+  it('ignores AUTO written at a leaf the owner says cannot be auto, as setAuto does', () => {
+    const onAutoChange = vi.fn();
+    const source = createValuesSource(SCHEMA, () => ({}), () => {}, { auto: new Set(), onAutoChange, canAuto: () => false });
+    source.write('view.gap', AUTO);
+    source.setAuto!('view.gap', true);
+    expect(onAutoChange).not.toHaveBeenCalled();
+  });
 });
 
 describe('createValuesSource reads through its getter', () => {

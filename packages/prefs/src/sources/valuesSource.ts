@@ -46,8 +46,8 @@ export function createValuesSource(
     return auto?.has(path) ?? false;
   };
   const write = (path: string, value: unknown): void => {
-    if (value === AUTO) onAutoChange?.(path, true);
-    else set(path, value);
+    if (value !== AUTO) set(path, value);
+    else if (autoAt(path) !== undefined) onAutoChange?.(path, true);
   };
   const source: PrefsSource = {
     schema,
