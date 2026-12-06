@@ -9,6 +9,7 @@ import { panelCommands, OPENED_VALUES, measurePanel } from './panelCommands';
 import { charEnv, menuTokens, THEME_METRICS as m } from './menu.fixture';
 import { createMenuWidget } from './menuWidget';
 import { caretAt, numberChips } from './valueRows';
+import { clusterStops as clusterStopsOf } from './segments';
 import { startEdit } from './textEdit';
 
 const ctx = {
@@ -61,6 +62,13 @@ describe('panelCommands: value rows', () => {
     const plusColor = (cmds: readonly DrawCommand[]) => JSON.stringify(cmds.filter((c) => c.kind === 'path' && c.stroke && !c.fill).at(-1));
     expect(plusColor(at(16))).toContain('#eee');
     expect(plusColor(at(Infinity))).toContain('#888');
+  });
+
+  it('mutes the minus chip of a blank row at its minimum, where a press would step from', () => {
+    const blank = panelCommands(ctx, b, [zoomRow({ value: undefined, min: 0, max: 10 })], null, undefined, { ...OPENED_VALUES, number: () => undefined });
+    const [minus, plus] = blank.filter((c) => c.kind === 'path' && c.stroke && !c.fill).slice(-2).map((c) => JSON.stringify(c));
+    expect(minus).toContain('#888');
+    expect(plus).toContain('#eee');
   });
 
   it('draws a color row as its label, a swatch of the color in the icon column, and the hex, muted', () => {
@@ -125,6 +133,22 @@ describe('caretAt', () => {
     const draft = 'ae\u0301';
     const between = 200 - m.padX - 3 - measure('\u0301');
     expect(caretAt(draft, 200, m, between, measure)).toBe(1);
+  });
+
+  it('finds the nearest boundary in a long draft with a few dozen measures, as a search of every boundary would', () => {
+    const measure = vi.fn((text: string) => Array.from(text).length * 7);
+    caretAt('x'.repeat(10_000), 400, m, 300, measure);
+    expect(measure.mock.calls.length).toBeLessThan(60);
+    const right = 400 - m.padX - 3;
+    for (const draft of ['ab cd', 'ae\u0301 x', 'hello']) {
+      const n = Array.from(draft).length;
+      for (let x = right - n * 7; x <= right + 4; x += 1.5) {
+        const xAt = (i: number) => right - (n - i) * 7;
+        let best = 0;
+        for (const i of clusterStopsOf(draft)) if (Math.abs(xAt(i) - x) < Math.abs(xAt(best) - x)) best = i;
+        expect(caretAt(draft, 400, m, x, measure)).toBe(best);
+      }
+    }
   });
 });
 

@@ -3,7 +3,8 @@ import { pathFromD, textCommandFromRuns } from '@weasel-js/core';
 import { menuNumberCanStep, menuNumberText, type MenuColorEntry, type MenuEntry, type MenuNumberEntry } from '@weasel-js/menu';
 import type { WidgetBounds } from '../widget';
 import type { MenuPanelMetrics } from '@weasel-js/ui-logic';
-import { clusterStops, selectionOf, shownEdit, type HudTextEdit } from './textEdit';
+import { selectionOf, shownEdit, type HudTextEdit } from './textEdit';
+import { clusterStops } from './segments';
 import { typedLine, type TypedLine } from './typedLine';
 import { solidFill } from '@weasel-js/paint';
 
@@ -53,8 +54,8 @@ export function numberCommands(
   const cy = b.y + r.y + r.height / 2;
   const color = (live: boolean) => (live && !e.disabled ? ink.fg : ink.muted);
   const cx = (s: Span) => b.x + s.x + s.width / 2;
-  const low = value !== undefined && !menuNumberCanStep(e, value, -1);
-  const high = value !== undefined && !menuNumberCanStep(e, value, 1);
+  const low = !menuNumberCanStep(e, value, -1);
+  const high = !menuNumberCanStep(e, value, 1);
   return [
     mark(`M ${cx(minus) - 4} ${cy} L ${cx(minus) + 4} ${cy}`, color(!low)),
     textCommandFromRuns(
@@ -105,9 +106,7 @@ export function caretAt(
 ): number | undefined {
   const line = fieldLine(draft, w, m, measure, field);
   if (x < Math.max(line.left, field?.left ?? -Infinity) - m.padX) return undefined;
-  let best = 0;
-  for (const i of clusterStops(draft)) if (Math.abs(line.xAt(i) - x) < Math.abs(line.xAt(best) - x)) best = i;
-  return best;
+  return line.nearest(x, clusterStops(draft));
 }
 
 /** Panel-local x of the caret `edit` draws, after any composition in progress, in a row whose value column starts

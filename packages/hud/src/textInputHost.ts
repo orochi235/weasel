@@ -104,6 +104,22 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     if (ie.inputType === 'insertText' && ie.data) target()?.insert(ie.data);
     input.value = '';
   };
+  // The input holds no text of its own, so the clipboard reads and writes the edit's selection instead.
+  const onCopy = (e: ClipboardEvent) => {
+    const t = target();
+    if (!t || !e.clipboardData) return;
+    e.preventDefault();
+    const text = e.type === 'cut' ? t.cut?.() : t.selection?.();
+    if (text) e.clipboardData.setData('text/plain', text);
+  };
+  const onPaste = (e: ClipboardEvent) => {
+    const t = target();
+    if (!t || !e.clipboardData) return;
+    e.preventDefault();
+    // A one-line field drops line breaks from what is pasted, as a text input does.
+    const text = e.clipboardData.getData('text/plain').replace(/[\r\n]/g, '');
+    if (text) t.insert(text);
+  };
   const onBlur = (e: FocusEvent) => {
     // A window switch: the input stays the active element and gets DOM focus back on return.
     if (doc.activeElement === input) return;
@@ -118,6 +134,9 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
   input.addEventListener('compositionupdate', onUpdate);
   input.addEventListener('compositionend', onEnd);
   input.addEventListener('input', onInput);
+  input.addEventListener('copy', onCopy);
+  input.addEventListener('cut', onCopy);
+  input.addEventListener('paste', onPaste);
   input.addEventListener('blur', onBlur);
   element.addEventListener('focus', onElementFocus);
   const unfocus = hud.subscribeFocus(follow);

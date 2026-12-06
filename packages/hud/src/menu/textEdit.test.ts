@@ -40,6 +40,11 @@ describe('editKey', () => {
     expect(shown(run('x👩‍👩‍👧', ['ArrowLeft', ['ArrowRight', { shift: true }]]))).toBe('x👩‍👩‍👧|');
   });
 
+  it('puts the caret past a cluster that typing joins, so Backspace takes all of it', () => {
+    expect(shown(run('́', ['Home', 'e']))).toBe('é|');
+    expect(shown(run('́', ['Home', 'e', 'Backspace']))).toBe('|');
+  });
+
   it('types and deletes at the caret', () => {
     expect(shown(run('abc', ['ArrowLeft', 'X']))).toBe('abX|c');
     expect(shown(run('abc', ['ArrowLeft', 'Backspace']))).toBe('a|c');
@@ -82,6 +87,12 @@ describe('editKey', () => {
     expect(shown(run('one, two', ['Home', ['Delete', alt], ['Delete', alt]]))).toBe('|');
     expect(shown(run('ab cd', [['ArrowLeft', { shift: true }], ['Backspace', alt]]))).toBe('ab c|');
     expect(shown(run('ab', ['Home', ['Backspace', alt]]))).toBe('|ab');
+  });
+
+  it('takes Chinese and Thai written without spaces a word at a time', () => {
+    const alt = { word: true };
+    expect(shown(run('我喜欢中文', [['Backspace', alt]]))).toBe('我喜欢|');
+    expect(shown(run('ภาษาไทยง่าย', ['Home', ['ArrowRight', alt]]))).toBe('ภาษา|ไทยง่าย');
   });
 
   it('deletes to the start or end of the line, or the selection when there is one', () => {
@@ -127,6 +138,11 @@ describe('editKey', () => {
     expect(run('abc', [['a', { ...ctrl, shift: true }]])).toMatchObject({ caret: 0, anchor: 3 });
     // One it does not take is held, not typed.
     expect(shown(run('abc', [['x', ctrl]]))).toBe('abc|');
+    expect(shown(run('abc', [['1', ctrl]]))).toBe('abc|');
+    // Keys that are not letters keep working: Backspace and Delete by the cluster, the arrows to the line's ends.
+    expect(shown(run('abc', [['Backspace', ctrl]]))).toBe('ab|');
+    expect(shown(run('abc', [['ArrowLeft', ctrl]]))).toBe('|abc');
+    expect(shown(run('abc', ['Home', ['ArrowRight', ctrl]]))).toBe('abc|');
   });
 
   it("keeps what a Mac's Ctrl+K cuts, and enters it again at the caret on Ctrl+Y", () => {

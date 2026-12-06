@@ -11,9 +11,13 @@ export interface MenuNumberValues {
 
 const bounds = (e: MenuNumberEntry): SpinBounds => ({ step: e.step ?? 1, min: e.min, max: e.max, endless: e.endless });
 
-/** Whether a step up (`dir` 1) or down (-1) from `value` moves a number row anywhere. */
-export function menuNumberCanStep(e: MenuNumberEntry, value: number, dir: 1 | -1): boolean {
-  return canSpin(dir > 0 ? 'ArrowUp' : 'ArrowDown', value, bounds(e));
+/** Where a number row holding `value` steps from: the value, or with none its minimum, or 0. */
+const stepFrom = (e: MenuNumberEntry, value: number | undefined): number => value ?? e.min ?? 0;
+
+/** Whether a step up (`dir` 1) or down (-1) from `value` moves a number row anywhere. A row with no value steps
+ *  from its minimum, or 0 with none, as {@link MenuNumberValues.spin} does. */
+export function menuNumberCanStep(e: MenuNumberEntry, value: number | undefined, dir: 1 | -1): boolean {
+  return canSpin(dir > 0 ? 'ArrowUp' : 'ArrowDown', stepFrom(e, value), bounds(e));
 }
 
 /** Number rows that remember what was set while the menu is open; `changed` hears each write, and nothing is
@@ -25,7 +29,7 @@ export function createNumberValues(changed: () => void, closed: () => boolean): 
     if (!Number.isNaN(next)) write(e, next);
   };
   const spin = (e: MenuNumberEntry, key: string): boolean => {
-    const next = spinKey(key, numberValue(e) ?? e.min ?? 0, bounds(e));
+    const next = spinKey(key, stepFrom(e, numberValue(e)), bounds(e));
     if (next === null) return false;
     setNumber(e, next);
     return true;

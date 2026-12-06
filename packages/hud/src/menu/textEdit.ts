@@ -2,6 +2,7 @@ import type { MenuController, MenuEntry, MenuTextEntry } from '@weasel-js/menu';
 import { isApplePlatform, modHeld, textOwnsChord } from '@weasel-js/gestures';
 import { editEnd } from '@weasel-js/ui-input';
 import { getOwn } from '@weasel-js/registry';
+import { clusterStops, wordSpans } from './segments';
 
 /** A text row being typed into in a HUD menu: which row, what has been typed so far, and the caret and the other
  *  end of the selection, as code-point offsets into `draft`. `anchor` equals `caret` when nothing is selected.
@@ -36,10 +37,19 @@ export function editMods(
 }
 
 const WORD = /[\p{L}\p{N}\p{M}_]/u;
-
-/** The start of the word before `from` (dir -1) or the end of the word after it (dir 1), skipping what lies between,
- *  widened to the cluster boundary past it, so a cluster mixing word and other code points is never split. */
+/** The start of the word before `from` (dir -1) or the end of the word after it (dir 1), skipping what lies between.
+ *  Words are the platform's word segments; without a segmenter, runs of letters, digits, and marks, widened to the
+ *  cluster boundary past them, so a cluster mixing word and other code points is never split. */
 export function wordStop(chars: readonly string[], from: number, dir: -1 | 1): number {
+  const spans = wordSpans(chars);
+  if (spans) {
+    if (dir < 0) {
+      for (let k = spans.length - 1; k >= 0; k--) if (spans[k]![0] < from) return spans[k]![0];
+      return 0;
+    }
+    for (const [, end] of spans) if (end > from) return end;
+    return chars.length;
+  }
   const at = (i: number) => WORD.test(chars[dir < 0 ? i - 1 : i] ?? '');
   const inside = (i: number) => (dir < 0 ? i > 0 : i < chars.length);
   let i = from;
@@ -52,20 +62,6 @@ export function wordStop(chars: readonly string[], from: number, dir: -1 | 1): n
   }
   for (const stop of stops) if (stop >= i) return stop;
   return chars.length;
-}
-
-let segmenter: Intl.Segmenter | null | undefined;
-
-/** Code-point offsets into `draft` that start a grapheme cluster, its end included: where a caret can stand.
- *  Every offset, where the platform has no `Intl.Segmenter`. */
-export function clusterStops(draft: string): number[] {
-  segmenter ??= typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
-  const n = Array.from(draft).length;
-  if (!segmenter) return Array.from({ length: n + 1 }, (_, i) => i);
-  const stops = [0];
-  let at = 0;
-  for (const { segment } of segmenter.segment(draft)) stops.push((at += Array.from(segment).length));
-  return stops;
 }
 
 /** The cluster boundary one cluster before `from` (dir -1) or after it (dir 1), clamped to the draft. */
@@ -90,12 +86,15 @@ export function selectionOf(edit: HudTextEdit): [number, number] {
   return edit.caret < edit.anchor ? [edit.caret, edit.anchor] : [edit.anchor, edit.caret];
 }
 
-/** `edit` with `[from, to)` replaced by `text` and the caret after it. */
+/** `edit` with `[from, to)` replaced by `text` and the caret after it, past the end of the cluster it lands in
+ *  when the edit joins what is either side of it into one, as a base letter typed before a lone mark does. */
 function splice(edit: HudTextEdit, from: number, to: number, text: string): HudTextEdit {
   const chars = Array.from(edit.draft);
-  const caret = from + Array.from(text).length;
+  const draft = [...chars.slice(0, from), text, ...chars.slice(to)].join('');
+  const after = from + Array.from(text).length;
+  const caret = clusterStops(draft).find((stop) => stop >= after) ?? after;
   const { preedit: _, ...rest } = edit;
-  return { ...rest, draft: [...chars.slice(0, from), text, ...chars.slice(to)].join(''), caret, anchor: caret };
+  return { ...rest, draft, caret, anchor: caret };
 }
 
 /** `edit` composing `text`, or with no composition when `text` is empty. */
@@ -150,6 +149,9 @@ export const CTRL_EDITS: Readonly<Record<string, string>> = {
   a: 'Home', e: 'End', p: 'Home', n: 'End', b: 'ArrowLeft', f: 'ArrowRight', h: 'Backspace', d: 'Delete',
 };
 
+/** The keys besides letters that Apple's Ctrl leaves working in a one-line field. */
+const CTRL_PLAIN = new Set(['ArrowLeft', 'ArrowRight', 'Backspace', 'Delete', 'Home', 'End']);
+
 /** `edit` after Apple's Ctrl with `letter`: Ctrl+K cuts the selection or the rest of the line into `kill`, Ctrl+Y
  *  enters `kill` in place of the selection, and Ctrl+T swaps the clusters either side of the caret. Any letter it
  *  does not take is held. */
@@ -183,10 +185,13 @@ function transpose(edit: HudTextEdit): HudTextEdit {
  *  write. A character replaces the selection, Backspace and Delete take it or the character (or the word, or the
  *  rest of the line) either side of the caret, and the arrows, Home and End move the caret. A character here is a
  *  grapheme cluster: a letter with its marks, or a whole emoji sequence. Any other key is held and ignored. */
-export function editKey(edit: HudTextEdit, key: string, mods: EditMods = {}): { edit: HudTextEdit | null; commit?: string } {
-  const ends = editEnd({ key, shift: mods.shift === true });
+export function editKey(edit: HudTextEdit, key: string, held: EditMods = {}): { edit: HudTextEdit | null; commit?: string } {
+  const ends = editEnd({ key, shift: held.shift === true });
   if (ends) return ends === 'commit' ? { edit: null, commit: edit.draft } : { edit: null };
-  if (mods.ctrl) return { edit: ctrlEdit(edit, key.toLowerCase(), mods.shift === true) };
+  if (held.ctrl && /^[a-z]$/i.test(key)) return { edit: ctrlEdit(edit, key.toLowerCase(), held.shift === true) };
+  if (held.ctrl && !CTRL_PLAIN.has(key)) return { edit };
+  // Cocoa reads Ctrl+Left and Ctrl+Right as the line's ends, and Ctrl with Backspace, Delete, Home or End as the key.
+  const mods = held.ctrl ? { shift: held.shift === true, line: key === 'ArrowLeft' || key === 'ArrowRight' } : held;
   const to = moveFor(edit, key, mods);
   if (to !== undefined) return { edit: moveTo(edit, to, mods.shift === true) };
   const [from, end] = selectionOf(edit);
@@ -204,6 +209,8 @@ export function editKey(edit: HudTextEdit, key: string, mods: EditMods = {}): { 
   return { edit };
 }
 
+const CLIPBOARD_KEYS = new Set(['c', 'x', 'v']);
+
 /** The text row a HUD menu is typing into, kept by the widget since it has no field: what is typed, written through
  *  `c` on Enter. `changed` hears every change to what is drawn. */
 export function createTextEditor(c: Pick<MenuController, 'textValue' | 'setText'>, changed: () => void) {
@@ -215,6 +222,11 @@ export function createTextEditor(c: Pick<MenuController, 'textValue' | 'setText'
     edit = null;
     if (was && commit !== undefined) c.setText(was.entry, commit);
     changed();
+  };
+  const selectedText = () => {
+    if (!edit) return '';
+    const [from, to] = selectionOf(edit);
+    return Array.from(edit.draft).slice(from, to).join('');
   };
   return {
     current: () => edit,
@@ -252,9 +264,20 @@ export function createTextEditor(c: Pick<MenuController, 'textValue' | 'setText'
       edit = insertText(edit, text);
       changed();
     },
-    /** Feed a key to the edit; false when nothing is being typed. */
+    /** The selected text, '' with none or with nothing being typed. */
+    selectedText,
+    /** Take the selected text out of the draft and give it back, as a cut does; '' with nothing selected. */
+    cut(): string {
+      const text = selectedText();
+      if (!edit || !text) return text;
+      edit = insertText(edit, '');
+      changed();
+      return text;
+    },
+    /** Feed a key to the edit; false when nothing is being typed, and for the clipboard's Mod+C, Mod+X, and Mod+V,
+     *  which the platform turns into copy, cut, and paste. */
     key(key: string, mods: EditMods = {}): boolean {
-      if (!edit) return false;
+      if (!edit || (mods.mod && CLIPBOARD_KEYS.has(key.toLowerCase()))) return false;
       const next = editKey(edit, key, mods);
       kill = next.edit?.kill ?? kill;
       if (next.edit) { edit = next.edit; changed(); } else end(next.commit);

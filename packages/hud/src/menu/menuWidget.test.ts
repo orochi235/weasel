@@ -74,6 +74,12 @@ describe('createMenuWidget', () => {
     expect(w.accessibleName).toBe('Context menu');
   });
 
+  it('opens above the button it hangs from when the menu asks for the top side', () => {
+    const under = { x: 100, y: 400, width: 40, height: 20 };
+    const { w } = widget({ ...open, under, side: 'top' });
+    expect(w.bounds.y + w.bounds.height).toBe(400);
+  });
+
   it('draws a panel, one row of text per item, and a separator rule', () => {
     const { w } = widget();
     const cmds = w.draw(ctx);
@@ -302,6 +308,22 @@ describe('createMenuWidget text rows on a Mac', () => {
     w.onKey!(keydown('Enter'));
     expect(set).toHaveBeenLastCalledWith('y');
     vi.restoreAllMocks();
+  });
+});
+
+describe('createMenuWidget clipboard', () => {
+  it('lets Mod+C, Mod+X, and Mod+V through while typing, and cuts the selection for the platform', () => {
+    const set = vi.fn();
+    const row: MenuEntry = { kind: 'text', key: 'name', label: 'Name', value: 'abc', set };
+    const { w } = widget({ ...open, source: 'keyboard', entries: [row] });
+    w.onKey!(keydown('Enter'));
+    for (const k of ['c', 'x', 'v']) expect(w.onKey!(keydown(k, { code: `Key${k.toUpperCase()}`, ctrlKey: true }))).toBe(false);
+    w.onKey!(keydown('ArrowLeft', { shiftKey: true }));
+    expect(w.textInput!.selection!()).toBe('c');
+    expect(w.textInput!.cut!()).toBe('c');
+    w.textInput!.insert('XY');
+    w.onKey!(keydown('Enter'));
+    expect(set).toHaveBeenLastCalledWith('abXY');
   });
 });
 

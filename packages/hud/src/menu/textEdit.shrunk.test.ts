@@ -13,7 +13,10 @@ describe('textEdit counterexamples', () => {
 
   it('deletes a word back to a cluster boundary, never into a cluster', () => {
     expect(editKey(startEdit(entry, ' ́'), 'Backspace', { word: true }).edit).toMatchObject({ draft: '', caret: 0 });
+    // The skin-tone modifier joins its letter and the next into one word, as the platform's word segmenter reads it.
     expect(editKey({ ...startEdit(entry, 'a🏽b'), caret: 0, anchor: 0 }, 'Delete', { word: true }).edit)
-      .toMatchObject({ draft: 'b', caret: 0 });
+      .toMatchObject({ draft: '', caret: 0 });
+    expect(editKey({ ...startEdit(entry, 'a🏽 b'), caret: 0, anchor: 0 }, 'Delete', { word: true }).edit)
+      .toMatchObject({ draft: ' b', caret: 0 });
   });
 });

@@ -3,7 +3,7 @@ import { FIXTURE_FONT, registerFont } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import type { OpenMenu } from '@weasel-js/core';
 import type { HudDrawCtx } from '../widget';
-import { ellipsize, textWidth } from './textWidth';
+import { ellipsize, estimateWidth, textWidth } from './textWidth';
 import { createMenuWidget } from './menuWidget';
 import { menuTokens, THEME_METRICS as m } from './menu.fixture';
 
@@ -35,6 +35,17 @@ describe('textWidth', () => {
   it('sums the atlas advances, and kerning, scaled from the atlas size', () => {
     expect(textWidth('AAB', 13, FAMILY)).toBeCloseTo((A + A + B + AB_KERN) * 13 / SIZE, 6);
     expect(textWidth('BA', 20, FAMILY)).toBeCloseTo((B + A) * 20 / SIZE, 6);
+  });
+
+  it('gives a soft hyphen no width, and kerns the letters either side of it as a pair', () => {
+    expect(textWidth('A\u00adB', 13, FAMILY)).toBeCloseTo(textWidth('AB', 13, FAMILY), 6);
+  });
+});
+
+describe('estimateWidth', () => {
+  it('counts an emoji as one character, and an invisible one as none', () => {
+    expect(estimateWidth('a😀', 10)).toBeCloseTo(estimateWidth('ab', 10), 6);
+    expect(estimateWidth('co\u00adop', 10)).toBeCloseTo(estimateWidth('coop', 10), 6);
   });
 });
 
@@ -83,6 +94,22 @@ describe('ellipsize', () => {
   it('drops a space before the ellipsis, and gives nothing where the ellipsis alone does not fit', () => {
     expect(ellipsize('Ab cdefgh', w('Ab …'), 10, face)).toBe('Ab…');
     expect(ellipsize('Abc', w('…') - 1, 10, face)).toBe('');
+  });
+
+  it('takes the longest prefix that fits, where kerning against the ellipsis lets a longer one fit than a shorter', async () => {
+    const glyph = (ch: string, xadvance: number) => ({
+      id: ch.codePointAt(0)!, x: 0, y: 0, width: xadvance, height: 28, xoffset: 0, yoffset: 4, xadvance, page: 0,
+    });
+    const font = {
+      ...FIXTURE_FONT,
+      chars: [glyph('A', 8), glyph('B', 8), glyph('C', 2), glyph('D', 8), glyph('E', 8), glyph('…', 14)],
+      kernings: [{ first: 'C'.codePointAt(0)!, second: 0x2026, amount: -5 }],
+    };
+    global.fetch = vi.fn(async (url: string) => (url.endsWith('.json')
+      ? { ok: true, json: async () => font }
+      : { ok: true, blob: async () => new Blob(['PNG'], { type: 'image/png' }) })) as never;
+    await registerFont('Kerned', {}, '/kerned.json', '/kerned.png');
+    expect(ellipsize('ABCDE', 29, SIZE, 'Kerned')).toBe('ABC…');
   });
 
   it('cuts between grapheme clusters, never inside one', () => {

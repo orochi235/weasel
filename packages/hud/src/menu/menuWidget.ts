@@ -80,7 +80,7 @@ function menuTextInput(
     }
     return null;
   };
-  return { read, subscribe, compose: typing.compose, insert: typing.insert };
+  return { read, subscribe, compose: typing.compose, insert: typing.insert, selection: typing.selectedText, cut: typing.cut };
 }
 
 /** Where row `i`'s value column starts, panel-local: the column typed text stays in. */
@@ -114,6 +114,8 @@ function menuKey(c: MenuController, typing: ReturnType<typeof createTextEditor>,
   const mods = editMods(evt);
   // A chord is read by the key's letter, so a non-Latin layout's select-all and Ctrl keys reach the edit.
   if (typing.key(mods.mod || mods.ctrl ? chordKey(evt) : evt.key, mods)) return true;
+  // A key an edit lets through (copy, cut, paste) goes on to the platform, which fires the clipboard event.
+  if (typing.current()) return false;
   const level = c.stack().length - 1;
   const at = c.stack()[level];
   const row = at == null ? undefined : c.entriesAt(level)[at];
@@ -169,6 +171,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   const place = createPlacer({
     anchor: opts.toCanvas(opts.open.client),
     ...(opts.open.under ? { under: underOnCanvas(opts.open.under, opts.toCanvas) } : {}),
+    ...(opts.open.side ? { side: opts.open.side } : {}),
     canvasSize: opts.canvasSize,
     measure,
   });
