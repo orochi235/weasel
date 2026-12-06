@@ -107,6 +107,16 @@ describe('useGirthTool', () => {
     expect(countPathAnchors(t.data().path!)).toBe(2);
   });
 
+  it('commits the width at the release when it lands past the last move', () => {
+    const t = setup();
+    let handle: OngoingHandle | null = null;
+    t.drag([[100, 2], [100, 7]], { release: [100, 12], peek: (h) => { handle = h; } });
+    expect(t.widths()).toEqual([NaN, 24]);
+    t.scene.undo();
+    handle!.replay!({});
+    expect(t.widths()).toEqual([NaN, 24]);
+  });
+
   it('shows the dragged width live and writes nothing until the drag ends', () => {
     const t = setup();
     t.drag([[100, 2], [100, 10]], {

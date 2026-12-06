@@ -160,18 +160,22 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
       let preview: { pose: unknown; data: unknown } | null = null;
       let last: { p: Point; alt: boolean } | null = null;
       env.setFocus(focusOf(grip.target, grip.path, grip.widths, { edge: edgeOf(grip, grip.start[grip.side]), at: grip.at }));
+      const follow = (p: Point, alt: boolean) => {
+        last = { p, alt };
+        const next = widthsAt(grip, press, p, alt, read());
+        widths = next.widths;
+        preview = storedWith(grip, widths);
+        env.setFocus(focusOf(grip.target, grip.path, widths, { edge: edgeOf(grip, next.moved), at: grip.at }));
+      };
       return {
         kind: GIRTH_DRAG_ID,
-        onMove: (move) => {
-          const p = move.drag?.current ?? move.world;
-          last = { p, alt: move.modifiers.alt };
-          const next = widthsAt(grip, press, p, move.modifiers.alt, read());
-          widths = next.widths;
-          preview = storedWith(grip, widths);
-          env.setFocus(focusOf(grip.target, grip.path, widths, { edge: edgeOf(grip, next.moved), at: grip.at }));
-        },
+        onMove: (move) => follow(move.drag?.current ?? move.world, move.modifiers.alt),
         // The dispatcher hands `onEnd` a context with empty deps.
-        onEnd: (_end, reason) => {
+        onEnd: (end, reason) => {
+          // A release away from the last move is a sample of its own.
+          const p = end.drag?.current;
+          const prev = last?.p ?? press;
+          if (reason === 'commit' && p && (p.x !== prev.x || p.y !== prev.y)) follow(p, end.modifiers.alt);
           const done = widths;
           widths = null;
           preview = null;

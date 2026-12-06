@@ -110,8 +110,15 @@ class Drag implements fc.Command<Model, H> {
       const path = nodes[this.k % nodes.length]!.pose as PolygonPath;
       const j = this.i % pathToAnchors(path).anchors.flat().length;
       const n = anchorNormals(path)[j]!;
-      for (const mv of this.moves) handle.onMove?.(ctx(h, { x: press.x + this.side * n.x * mv.d, y: press.y + this.side * n.y * mv.d }, press, mv.alt));
-      handle.onEnd?.({ ...ctx(h, press, press, false), deps: {} as never }, this.commit ? 'commit' : 'cancel');
+      let at = press;
+      let alt = false;
+      for (const mv of this.moves) {
+        at = { x: press.x + this.side * n.x * mv.d, y: press.y + this.side * n.y * mv.d };
+        alt = mv.alt;
+        handle.onMove?.(ctx(h, at, press, alt));
+      }
+      // The release lands where the last move did.
+      handle.onEnd?.({ ...ctx(h, at, press, alt), deps: {} as never }, this.commit ? 'commit' : 'cancel');
     });
     if (!this.commit) expect(changed, 'a canceled drag changes nothing').toBe(false);
     if (changed && this.replay && handle.replay) {
