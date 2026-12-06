@@ -242,4 +242,10 @@ describe('PropertyRow with the help icon', () => {
       vi.useRealTimers();
     }
   });
+
+  it('describes an inline slider\'s readout, its tab stop, rather than the track before it', () => {
+    render(<PropertyField kind="number" control="slider" layout="inline" label="Size" description="How big." value={4} min={0} max={10} onChange={() => {}} />);
+    expect(screen.getByRole('spinbutton', { name: 'Size' })).toHaveAccessibleDescription('How big.');
+    expect(screen.getByRole('slider', { name: 'Size' })).not.toHaveAttribute('aria-describedby');
+  });
 });

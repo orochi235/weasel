@@ -25,7 +25,7 @@ export interface RowHelp {
 /**
  * A row's help with no tab stop of its own. The row is the ancestor of `cue` that `within` selects, and what
  * shares the cue's parent (the label, an auto toggle) is the row's own, but for a readout marked
- * {@link ROW_READOUT_ATTR}. The first control outside that is
+ * {@link ROW_READOUT_ATTR}. The first control outside that, the first one in the tab order where there is one, is
  * described by the help's text, so a screen reader reads it with the control, and the help opens when the
  * keyboard brings focus to a control in the row, so a reader with no pointer sees it. With no `within` it does
  * nothing.
@@ -53,7 +53,9 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
       return !!el && !!cue.current?.parentElement?.contains(el) && !el.closest(`[${ROW_READOUT_ATTR}]`);
     };
     const describe = (): void => {
-      const first = [...row.querySelectorAll(CONTROLS)].find((el) => !own(el));
+      const controls = [...row.querySelectorAll(CONTROLS)].filter((el) => !own(el));
+      // The tab stop, where the first control is not one: an inline slider's track gives its readout the stop.
+      const first = controls.find((el) => (el as HTMLElement).tabIndex >= 0) ?? controls[0];
       if (first !== described) release();
       described = first;
       if (first && !first.getAttribute('aria-describedby')?.split(/\s+/).includes(id)) {
