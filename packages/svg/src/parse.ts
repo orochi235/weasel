@@ -10,7 +10,7 @@
 
 import {
   type Matrix, type ParseOptions, type ParseResult,
-  type SvgNode, type SvgPathNode, IDENTITY_MATRIX,
+  type SvgNode, type SvgPathNode,
 } from './types';
 import {
   multiply, parseTransform, decomposeRotation, rebaseTransform, rotationComponent, isIdentity,
@@ -108,8 +108,9 @@ function readDocument(
   let markers: ReturnType<typeof ingestMarkers>;
   // The root is no child of anything, so readChild's display check is made here.
   const hidden = isHiddenElement(root, EMPTY_STYLE);
+  const rootCtm = parseTransform(root.getAttribute('transform'), onWarn);
   try {
-    nodes = hidden && !keepHidden ? [] : parseChildren(root.children, IDENTITY_MATRIX, rootStyle, NO_GROUP_PAINT, gradients, clips, onWarn, uriToPrefix, keepHidden);
+    nodes = hidden && !keepHidden ? [] : parseChildren(root.children, rootCtm, rootStyle, NO_GROUP_PAINT, gradients, clips, onWarn, uriToPrefix, keepHidden);
     markers = ingestMarkers(root, nodes, gradients, onWarn);
   } catch (e) {
     // Past the nesting limit nothing recurses, so this is a stack some other walk ran out of.
