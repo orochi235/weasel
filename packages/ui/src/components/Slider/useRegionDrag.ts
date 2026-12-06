@@ -46,7 +46,8 @@ function regionReach<T extends Thumb>(thumbs: readonly T[], index: number, f: re
 }
 
 /** The press handler for region `index`: dragged, it moves the thumbs either side of it by the same track distance. An
- *  end region has a track end for one side, and does not move. `held` says whether a region drag is running. */
+ *  end region has a track end for one side, and does not move. `held` says whether a region drag is running, and
+ *  `cancel` ends one as canceled. */
 export function useRegionDrag<T extends Thumb>({ props, min, max, scale, geometry, busy }: RegionDragArgs<T>) {
   const { onInput, onChange, onCancel } = useLatestHandlers(props);
   const { valueToFraction, fractionToValue, snap } = scale;
@@ -102,5 +103,5 @@ export function useRegionDrag<T extends Thumb>({ props, min, max, scale, geometr
       },
     }, { capture: false });
   };
-  return { down, held };
+  return { down, held, cancel: () => sessionRef.current?.cancel() };
 }

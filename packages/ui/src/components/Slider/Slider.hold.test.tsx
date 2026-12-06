@@ -132,3 +132,44 @@ describe('Slider held', () => {
     expect(thumb).toHaveAccessibleDescription('Playing');
   });
 });
+
+describe('Slider becoming held mid-drag', () => {
+  it.each([['disabled', { disabled: true }], ['read-only', { readOnly: true }]] as const)('cancels a thumb drag once %s', (_, held) => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const at = (props: Partial<SliderProps>) => (
+      <Slider aria-label="Level" min={0} max={100} thumbs={[{ value: 10 }]} onInput={onInput} onChange={onChange} onCancel={onCancel} {...props} />
+    );
+    const view = render(at({}));
+    const thumb = screen.getByRole('slider');
+    stubRect(thumb.parentElement!, { left: 0, width: 200 });
+    fireEvent.pointerDown(thumb, { clientX: 20, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 120, clientY: 12 });
+    view.rerender(at(held));
+    fireEvent.pointerMove(document, { clientX: 160, clientY: 12 });
+    fireEvent.pointerUp(document, { clientX: 160, clientY: 12 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onInput.mock.calls.at(-1)![0][0].value).toBe(10);
+  });
+
+  it('cancels a region drag once a Disabled scope engages', () => {
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const at = (off: boolean) => (
+      <Disabled when={off}>
+        <Slider aria-label="Band" min={0} max={100} thumbs={[{ value: 20 }, { value: 60 }]} renderRegion={() => <span />} regionDrag onChange={onChange} onCancel={onCancel} />
+      </Disabled>
+    );
+    const view = render(at(false));
+    stubRect(view.container.querySelector('[data-slider-rail]')!, { left: 0, width: 400 });
+    const region = view.container.querySelector<HTMLElement>('[data-slider-region="1"]')!;
+    fireEvent.pointerDown(region, { clientX: 160, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 200, clientY: 12 });
+    view.rerender(at(true));
+    fireEvent.pointerUp(document, { clientX: 200, clientY: 12 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+});

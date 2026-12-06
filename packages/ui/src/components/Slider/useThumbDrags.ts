@@ -132,5 +132,10 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
   );
 
   // `held`: a drag belongs to the finger that started it, so a second finger's press is not a new drag.
-  return { beginThumbDrag, beginShiftAllDrag, dragged, held: () => sessionRef.current?.active === true, onInput, onChange };
+  return {
+    beginThumbDrag, beginShiftAllDrag, dragged, onInput, onChange,
+    held: () => sessionRef.current?.active === true,
+    /** End a running drag as canceled: its start put back through `onInput`, then `onCancel`. */
+    cancel: () => sessionRef.current?.cancel(),
+  };
 }

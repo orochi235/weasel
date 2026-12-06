@@ -18,7 +18,7 @@ import type { SliderProps, Thumb } from './types';
 import { useBoxes } from './useBoxes';
 import { useSliderPointer } from './useSliderPointer';
 import { trackCtxOf, useSliderGeometry } from './useSliderGeometry';
-import { useSliderHold } from './useSliderHold';
+import { useCancelWhenHeld, useSliderHold } from './useSliderHold';
 import { useScale, useSpan } from './useSpan';
 import { useThumbDrags } from './useThumbDrags';
 
@@ -70,6 +70,7 @@ export function SliderBody<T extends Thumb = Thumb>(
   const drags = useThumbDrags<T>({ props, span, scale, geometry });
   const hold = useSliderHold(props);
   const regions = useSliderRegions<T>({ props: hold.refuses ? { ...props, regionDrag: false } : props, min, max, scale, geometry, direction, busy: drags.held });
+  useCancelWhenHeld(hold.refuses, drags.cancel, regions.cancel);
   // One press owns the slider: a second finger starts neither a thumb drag nor a region drag.
   const pointer = hold.pointer(useSliderPointer<T>({ thumbs, props, min, max, trackRef, geometry, valueAt, valueToFraction, onInput: drags.onInput, onChange: drags.onChange, drags: { ...drags, held: () => drags.held() || regions.held() } }));
   const keyDown = hold.keys(onThumbKeyDown<T>({ thumbs, stops, min, max, step, constraint, keyStep: props.keyStep, range: props.range, onInput: drags.onInput, onChange: drags.onChange, direction: run ? screenDirection(run) : direction }));

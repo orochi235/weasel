@@ -32,10 +32,10 @@ export interface SliderRegionsArgs<T extends Thumb> extends RegionDragArgs<T> {
 }
 
 /** `at(i)`: the region before thumb `i`, or after the last for `i === thumbs.length`; null where the slider draws none.
- *  `held`: whether a region drag is running. */
-export function useSliderRegions<T extends Thumb>(args: SliderRegionsArgs<T>): { at: (i: number) => ReactNode; held: () => boolean } {
+ *  `held`: whether a region drag is running; `cancel` ends one as canceled. */
+export function useSliderRegions<T extends Thumb>(args: SliderRegionsArgs<T>): { at: (i: number) => ReactNode; held: () => boolean; cancel: () => void } {
   const { props, min, max, scale, geometry, direction } = args;
-  const { down: regionDown, held } = useRegionDrag<T>(args);
+  const { down: regionDown, held, cancel } = useRegionDrag<T>(args);
   const at = (i: number): ReactNode => {
     // Only a straight track draws regions: a stretch of a curve has no box to fill.
     if (!props.renderRegion || geometry.curved) return null;
@@ -48,5 +48,5 @@ export function useSliderRegions<T extends Thumb>(args: SliderRegionsArgs<T>): {
       </SliderRegion>
     );
   };
-  return { at, held };
+  return { at, held, cancel };
 }

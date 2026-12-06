@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent, PointerEvent, ReactElement, ReactNode } from 'react';
+import { useEffect, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactElement, type ReactNode } from 'react';
 import type { ControlAccess } from '@weasel-js/ui-logic';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
@@ -52,4 +52,12 @@ export function useSliderHold(own: HoldProps): SliderHold {
     pointer: (live) => (refuses ? REFUSED : live),
     keys: (live) => (refuses ? () => ignore : live),
   };
+}
+
+/** Cancels whatever drag `cancels` ends once the slider becomes held: a control that now refuses edits takes none
+ *  from a drag that began before. */
+export function useCancelWhenHeld(refuses: boolean, ...cancels: (() => void)[]): void {
+  useEffect(() => {
+    if (refuses) for (const cancel of cancels) cancel();
+  });
 }
