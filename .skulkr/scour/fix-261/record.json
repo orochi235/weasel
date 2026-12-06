@@ -1,0 +1,249 @@
+{
+ "run": 261,
+ "area": "tiles",
+ "commit": "1b6ebf719875ff2f3fbfe4e5a94a6ea6f7fa306e",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T10:45:30.559Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "1b6ebf719875ff2f3fbfe4e5a94a6ea6f7fa306e",
+   "defects": [
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/pyramid.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/pyramid.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/pyramid.ts",
+      "packages/core/src/core/layers/tileSplit.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/scheme.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/pyramid.ts"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/pyramid.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/pyramid.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/pyramid.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/pyramid.ts"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/pyramid.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/pyramid.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/stream.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/stream.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/stream.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/cache.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "packages/tiles/src/cache.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed a52a9c7f0d (guided)",
+     "sha": "a52a9c7f0d"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 35170b18a0 (guided)",
+     "sha": "35170b18a0"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 5efd71851b (guided)",
+     "sha": "5efd71851b"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 8aeb9d3cda (guided)",
+     "sha": "8aeb9d3cda"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 8aeb9d3cda (guided)",
+     "sha": "8aeb9d3cda"
+    },
+    {
+     "id": "D40",
+     "verdict": "fixed",
+     "line": "[D40] (scour): fixed 1b2f811945 (guided)",
+     "sha": "1b2f811945"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed 1b2f811945 (guided)",
+     "sha": "1b2f811945"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 1b2f811945 (guided)",
+     "sha": "1b2f811945"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 1b2f811945 (guided)",
+     "sha": "1b2f811945"
+    },
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed 3308edfe5b (guided)",
+     "sha": "3308edfe5b"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed c2b88ae1ab (guided)",
+     "sha": "c2b88ae1ab"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 56b78ba69d (guided)",
+     "sha": "56b78ba69d"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed a2960c8fdd (guided)",
+     "sha": "a2960c8fdd"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed cda51d4cf9 (guided)",
+     "sha": "cda51d4cf9"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 2ab4cbdb94 (guided)",
+     "sha": "2ab4cbdb94"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed 455db3b6de (guided)",
+     "sha": "455db3b6de"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour261-tiles-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2550,
+     "total": 2550
+    },
+    "gui": true,
+    "tip": "71a68c17e49a7fcb6ccd6e40d476b6454c71f841"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 36.11865,
+   "guided": true
+  }
+ ]
+}
