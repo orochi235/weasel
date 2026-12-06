@@ -4,14 +4,14 @@
  * between two — and the per-vertex widths a drag leaves behind.
  */
 import {
-  editAnchorSetTracked, insertAnchorOnSegment, nearestSegmentT, pathToAnchors, type PolygonPath, type Point,
+  editAnchorSetTracked, insertAnchorOnSegment, nearestSegmentT, pathToAnchors, scaleDelta, type PolygonPath, type Point,
 } from '@weasel-js/geom';
 import {
   type HalfWidths, type Stroke, type VertexWidth, vertexHalfWidths, vertexWidthFromSides,
   resolveScreenLength,
 } from '@weasel-js/paint';
 import { nearestStrokeEdge, type StrokeEdgeHit, type StrokeSide } from '@weasel-js/stroke';
-import { pathNodesOf, withPath, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
+import { pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
 
 
 /** A stroked path node and its centerline in world space. */
@@ -53,6 +53,22 @@ export interface GirthGrip {
   factor: number;
 }
 
+/** A reach in screen px, and the view's zoom on each axis that lands a world distance on screen. */
+export interface GirthReach {
+  px: number;
+  scale: Point;
+}
+
+/** How far a world-space delta runs on screen. */
+function screenLength(dx: number, dy: number, reach: GirthReach): number {
+  const s = scaleDelta(dx, dy, reach.scale);
+  return Math.hypot(s.x, s.y);
+}
+
+/** Whether an edge's gap, measured along its normal, lands within the reach on screen. */
+const gapWithin = (edge: StrokeEdgeHit, gap: number, reach: GirthReach): boolean =>
+  screenLength(edge.nx * gap, edge.ny * gap, reach) <= reach.px;
+
 function anchorPoints(path: PolygonPath): Point[] {
   return pathToAnchors(path).anchors.flat().map((a) => ({ x: a.x, y: a.y }));
 }
@@ -72,37 +88,55 @@ function targetOf(scene: AnyScene, node: SceneNode<unknown, string, unknown>, sc
   return found ? { ...found, stroke, fallback: resolveScreenLength(stroke.width ?? 1, scale) } : null;
 }
 
-/** The topmost stroke, and its edge nearest `(x, y)`, that `accept` takes.
- *  `scale` resolves a `{ px }` width. */
-function edgeAt(
-  scene: AnyScene, x: number, y: number, scale: number, accept: (edge: StrokeEdgeHit) => boolean,
-): { target: GirthTarget; edge: StrokeEdgeHit } | null {
+/** The node `id` names, as a stroke the Girth tool can edit, or null when it is gone or is not one. */
+export function girthTargetOf(scene: AnyScene, id: string, scale: number): GirthTarget | null {
+  const node = scene.get(id as NodeId);
+  return node ? targetOf(scene, node, scale) : null;
+}
+
+/** The scene's strokes the Girth tool can edit, topmost first. `scale` resolves a `{ px }` width. */
+function* targetsTopDown(scene: AnyScene, scale: number): Generator<GirthTarget> {
   const nodes = scene.renderOrderNodes();
   for (let i = nodes.length - 1; i >= 0; i--) {
     const target = targetOf(scene, nodes[i], scale);
-    if (!target) continue;
+    if (target) yield target;
+  }
+}
+
+/** The topmost stroke, and its edge nearest `(x, y)`, that `accept` takes. */
+function edgeAt(
+  scene: AnyScene, x: number, y: number, scale: number, accept: (edge: StrokeEdgeHit) => boolean,
+): { target: GirthTarget; edge: StrokeEdgeHit } | null {
+  for (const target of targetsTopDown(scene, scale)) {
     const edge = nearestStrokeEdge(target.path, target.stroke, x, y, { scale });
     if (edge && accept(edge)) return { target, edge };
   }
   return null;
 }
 
-/** The topmost stroke whose ink is within `reach` of `(x, y)`. */
-export function widthTargetAt(scene: AnyScene, x: number, y: number, scale: number, reach: number): GirthTarget | null {
-  return edgeAt(scene, x, y, scale, (edge) => edge.gap <= reach)?.target ?? null;
+/** The topmost stroke with a set width point whose line across it passes within `reach` of `(x, y)` on
+ *  screen, and that point's index: a stroke above it with none there does not hide it. */
+export function setWidthPointAt(
+  scene: AnyScene, x: number, y: number, scale: number, reach: GirthReach,
+): { target: GirthTarget; index: number } | null {
+  for (const target of targetsTopDown(scene, scale)) {
+    const index = widthPointNear(target, x, y, reach);
+    if (index >= 0) return { target, index };
+  }
+  return null;
 }
 
-/** The topmost stroke edge within `reach` of `(x, y)`, and the width point a
+/** The topmost stroke edge within `reach` of `(x, y)` on screen, and the width point a
  *  press there moves: the anchor within `reach` along the path, or a new one. */
-export function widthEdgeAt(scene: AnyScene, x: number, y: number, scale: number, reach: number): GirthEdgeHit | null {
-  const found = edgeAt(scene, x, y, scale, (edge) => Math.abs(edge.gap) <= reach);
+export function widthEdgeAt(scene: AnyScene, x: number, y: number, scale: number, reach: GirthReach): GirthEdgeHit | null {
+  const found = edgeAt(scene, x, y, scale, (edge) => gapWithin(edge, Math.abs(edge.gap), reach));
   if (!found) return null;
   const { edge } = found;
   let index: number | null = null;
-  let bestD = reach;
+  let bestD = reach.px;
   const anchors = anchorPoints(found.target.path);
   anchors.forEach((p, i) => {
-    const d = Math.hypot(p.x - edge.x, p.y - edge.y);
+    const d = screenLength(p.x - edge.x, p.y - edge.y, reach);
     if (d <= bestD) { bestD = d; index = i; }
   });
   return { ...found, index, at: index === null ? { x: edge.x, y: edge.y } : anchors[index] };
@@ -137,21 +171,32 @@ export function anchorNormals(path: PolygonPath): Point[] {
   }));
 }
 
-/** The index of the set width point whose line across the stroke passes
- *  within `reach` of `(x, y)`, nearest first, or -1. */
-export function widthPointNear(target: GirthTarget, x: number, y: number, reach: number): number {
+/** Each set width point's edges' distances from `path` as `target`'s stroke draws them with `widths`, the nib
+ *  and alignment applied; null where none is set. */
+export function drawnWidthsOf(target: GirthTarget, path: PolygonPath, widths: readonly VertexWidth[]): (HalfWidths | null)[] {
+  const stroke: Stroke = { ...target.stroke, width: target.fallback, vertexWidths: [...widths] };
+  return anchorPoints(path).map((a, i) => {
+    if (!isWidthSet(widths[i])) return null;
+    const hit = nearestStrokeEdge(path, stroke, a.x, a.y);
+    return hit ? { left: hit.left, right: hit.right } : vertexHalfWidths(widths[i], target.fallback);
+  });
+}
+
+/** The index of the set width point whose line across the stroke, as drawn, passes
+ *  within `reach` of `(x, y)` on screen, nearest first, or -1. */
+export function widthPointNear(target: GirthTarget, x: number, y: number, reach: GirthReach): number {
   const anchors = anchorPoints(target.path);
   const normals = anchorNormals(target.path);
-  const widths = widthsOf(target, anchors.length);
+  const drawn = drawnWidthsOf(target, target.path, widthsOf(target, anchors.length));
   let best = -1;
-  let bestD = reach;
+  let bestD = reach.px;
   anchors.forEach((a, i) => {
-    if (!isWidthSet(widths[i])) return;
-    const { left, right } = vertexHalfWidths(widths[i], target.fallback);
+    const sides = drawn[i];
+    if (!sides) return;
     const n = normals[i];
     // Along the normal, clamped to the line from the left edge to the right.
-    const along = Math.min(right, Math.max(-left, (x - a.x) * n.x + (y - a.y) * n.y));
-    const d = Math.hypot(x - (a.x + n.x * along), y - (a.y + n.y * along));
+    const along = Math.min(sides.right, Math.max(-sides.left, (x - a.x) * n.x + (y - a.y) * n.y));
+    const d = screenLength(x - (a.x + n.x * along), y - (a.y + n.y * along), reach);
     if (d <= bestD) { bestD = d; best = i; }
   });
   return best;

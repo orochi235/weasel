@@ -2,18 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { extractPolylines } from '@weasel-js/geom/tessellate';
 import { boundsOfPath, countPathAnchors, PathBuilder, pathDistanceToPoint, polylineFromPoints, type Path } from '@weasel-js/geom';
-import type { Stroke } from '@weasel-js/paint';
-import type { DrawCommand } from '@weasel-js/renderer';
-import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
-import {
-  createScene, defaultPaintBounds, resolveEditablePathOf, type RectPose, type RenderLayer,
-} from '@weasel-js/core';
+import type { OngoingHandle } from '@weasel-js/routing';
+import { defaultPaintBounds, resolveEditablePathOf } from '@weasel-js/core';
 import { useGirthTool } from './useGirthTool';
+import { centerOf, LINE, setup, VIEW, type Data } from './girthTool.fixture';
 
-type Data = { path?: Path; stroke?: Stroke };
-
-const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
-const LINE = polylineFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }]);
 // Its apex is (50, -45), where it runs in +x: its left edge is above it.
 const ARC = new PathBuilder().moveTo(0, 0).curveTo(30, -60, 70, -60, 100, 0).build();
 
@@ -28,58 +21,6 @@ function shapeGap(a: Path, b: Path): number {
     }
   }
   return worst;
-}
-
-const centerOf = (cmd: DrawCommand) => {
-  const b = boundsOfPath((cmd as { path: Path }).path);
-  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-};
-
-function setup(path: Path = LINE, stroke: Stroke = { paint: { color: '#000' }, width: 4 }, given?: RectPose) {
-  const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-  const pose = given ?? (path === LINE ? { x: 0, y: 0, width: 100, height: 0 } : { x: 0, y: -45, width: 100, height: 45 });
-  const line = scene.add({ kind: 'mark', layer: 'main', pose, data: { path, stroke } });
-  const { result } = renderHook(() => useGirthTool());
-  let view = VIEW;
-  const deps = { scene, view: { get: () => view, set: (v: typeof VIEW) => { view = v; } } } as unknown as ActionDeps;
-  const actionOf = (id: string): Action => (result.current.actions ?? []).find((x) => x.id === id)!;
-  const ctx = (x: number, y: number, start = { x, y }, alt = false): InvocationCtx => ({
-    world: { x, y }, screen: { x, y }, modifiers: { alt, ctrl: false, meta: false, shift: false }, deps,
-    drag: { start, current: { x, y }, delta: { x: x - start.x, y: y - start.y } },
-  });
-  /** Press at the first point and move through the rest. */
-  const drag = (
-    points: [number, number][],
-    o: { reason?: 'commit' | 'cancel'; alt?: boolean; peek?: (h: OngoingHandle) => void } = {},
-  ) => {
-    const invoker = actionOf('girth.drag').invoker;
-    if (invoker?.timing !== 'ongoing') throw new Error('girth.drag is not ongoing');
-    const start = { x: points[0][0], y: points[0][1] };
-    const handle = invoker.start(ctx(start.x, start.y, start, o.alt), undefined);
-    for (const [x, y] of points.slice(1)) handle.onMove?.(ctx(x, y, start, o.alt));
-    o.peek?.(handle);
-    handle.onEnd?.({ ...ctx(0, 0), deps: {} as ActionDeps }, o.reason ?? 'commit');
-  };
-  const run = (id: string, params: Record<string, unknown>) => {
-    const invoker = actionOf(id).invoker;
-    if (invoker?.timing !== 'immediate') throw new Error(`${id} is not immediate`);
-    invoker.run(deps, params);
-  };
-  const altClick = (x: number, y: number) => run('girth.clear', { press: { x, y }, mods: { alt: true } });
-  const hover = (x: number, y: number) => run('girth.hover', { world: { x, y } });
-  const data = () => scene.get(line)!.data;
-  const widths = () => data().stroke?.vertexWidths;
-  const overlay = result.current.overlay as RenderLayer<unknown>;
-  const marks = () => overlay.draw(undefined, VIEW, { width: 400, height: 400, dpr: 1 }) as DrawCommand[];
-  const bounds = () => defaultPaintBounds(scene.get(line)!, scene.get(line)!.pose, VIEW)!;
-  /** A press and release at `at` with `params`, as a drag carrying the panel's session params starts. */
-  const pressWith = (at: { x: number; y: number }, params: Record<string, unknown>) => {
-    const invoker = actionOf('girth.drag').invoker;
-    if (invoker?.timing !== 'ongoing') throw new Error('girth.drag is not ongoing');
-    invoker.start(ctx(at.x, at.y), { params }).onEnd?.({ ...ctx(0, 0), deps: {} as ActionDeps }, 'cancel');
-  };
-  const zoom = (k: number) => { view = { ...view, scale: { x: view.scale.x * k, y: view.scale.y * k } }; };
-  return { scene, line, drag, pressWith, altClick, hover, run, data, widths, marks, bounds, zoom };
 }
 
 describe('useGirthTool', () => {
@@ -166,6 +107,16 @@ describe('useGirthTool', () => {
     expect(countPathAnchors(t.data().path!)).toBe(2);
   });
 
+  it('commits the width at the release when it lands past the last move', () => {
+    const t = setup();
+    let handle: OngoingHandle | null = null;
+    t.drag([[100, 2], [100, 7]], { release: [100, 12], peek: (h) => { handle = h; } });
+    expect(t.widths()).toEqual([NaN, 24]);
+    t.scene.undo();
+    handle!.replay!({});
+    expect(t.widths()).toEqual([NaN, 24]);
+  });
+
   it('shows the dragged width live and writes nothing until the drag ends', () => {
     const t = setup();
     t.drag([[100, 2], [100, 10]], {
@@ -182,6 +133,13 @@ describe('useGirthTool', () => {
     t.drag([[50, 2], [50, 10]], { reason: 'cancel' });
     expect(t.widths()).toBeUndefined();
     expect(countPathAnchors(t.data().path!)).toBe(2);
+  });
+
+  it('leaves the marks a tool switch cleared when the drag it interrupts cancels', () => {
+    const t = setup();
+    // The tool deactivates before the dispatcher cancels its drags.
+    t.drag([[100, 2], [100, 10]], { reason: 'cancel', peek: () => t.tool.current.onDeactivate?.() });
+    expect(t.marks()).toEqual([]);
   });
 
   it('passes over a press away from any edge', () => {
@@ -211,6 +169,15 @@ describe('useGirthTool', () => {
     t.altClick(0, 0);
     expect(t.widths()).toEqual([NaN, { left: 1, right: 3 }]);
     t.altClick(100, 0);
+    expect(t.widths()).toBeUndefined();
+  });
+
+  it('clears a width point under a stroke drawn over it that has none there', () => {
+    const t = setup(LINE, { paint: { color: '#000' }, width: 4, vertexWidths: [NaN, 8] });
+    // A diagonal stroke on top, crossing the width point at (100, 0).
+    const path = polylineFromPoints([{ x: 50, y: -50 }, { x: 150, y: 50 }]);
+    t.scene.add({ kind: 'mark', layer: 'main', pose: { x: 50, y: -50, width: 100, height: 100 }, data: { path, stroke: { paint: { color: '#000' }, width: 4 } } });
+    t.altClick(100, 3);
     expect(t.widths()).toBeUndefined();
   });
 
@@ -257,6 +224,15 @@ describe('useGirthTool', () => {
     expect(t.marks()).toHaveLength(3);
   });
 
+  it('drops a width point an undo takes out from the anchors it marks', () => {
+    const t = setup();
+    t.drag([[50, 2], [50, 10]]);
+    // Three dots and the new width point's line.
+    expect(t.marks()).toHaveLength(4);
+    t.scene.undo();
+    expect(t.marks()).toHaveLength(2);
+  });
+
   describe('on a drawn rectangle', () => {
     const RECT: Path = { kind: 'rect', x: 0, y: 0, width: 100, height: 50 };
     const BOX = { x: 0, y: 0, width: 100, height: 50 };
@@ -280,6 +256,16 @@ describe('useGirthTool', () => {
       // Drawn 4 inside the top side; pulled 4 farther in, it is 8 wide.
       t.drag([[50, 4], [50, 8]]);
       expect(setWidths(t)).toEqual([8]);
+    });
+
+    it('draws an inner stroke\'s width line across the ink inside the rectangle', () => {
+      const t = rectSetup('inner');
+      t.drag([[50, 4], [50, 8]]);
+      t.run('girth.unhover', {});
+      // The line comes first, ahead of the dots, and runs from the path 8 inward.
+      const b = boundsOfPath((t.marks()[0] as { path: Path }).path);
+      expect(b.y).toBeCloseTo(0);
+      expect(b.y + b.height).toBeCloseTo(8);
     });
 
     it('grabs an outer stroke by the edge it draws outside the rectangle', () => {

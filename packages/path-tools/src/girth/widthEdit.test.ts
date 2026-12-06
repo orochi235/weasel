@@ -18,6 +18,6 @@ describe('widthPointNear', () => {
     const target: GirthTarget = {
       id: 'p' as GirthTarget['id'], node, shown: node, local: (pose) => pose, path, stroke, fallback: 4,
     };
-    expect(widthPointNear(target, -104, -100, 2)).toBe(widths.length - 1);
+    expect(widthPointNear(target, -104, -100, { px: 2, scale: { x: 1, y: 1 } })).toBe(widths.length - 1);
   });
 });

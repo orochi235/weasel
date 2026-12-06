@@ -1,11 +1,11 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { createEmitter } from '@weasel-js/registry';
+import { createEmitter, isFiniteNumber } from '@weasel-js/registry';
 import type { ToolKeybinding } from '@weasel-js/routing';
-import { ANY_MODS, defineTool, type Tool } from '@weasel-js/core';
+import { ANY_MODS, defineTool, type AnyScene, type Tool } from '@weasel-js/core';
 import {
   createGirthActions, DEFAULT_GIRTH_REACH_PX, GIRTH_CLEAR_ID, GIRTH_DRAG_ID, GIRTH_HOVER_ID, GIRTH_UNHOVER_ID,
-  type GirthEnv, type GirthFocus,
+  refocused, type GirthEnv, type GirthFocus,
 } from './girthActions';
 import { createGirthOverlay } from './girthOverlay';
 import { icon } from '../icons.gen';
@@ -18,9 +18,13 @@ export interface UseGirthToolOptions {
   keybinding?: ToolKeybinding | null;
   /** Screen px around a stroke's edge within which a press takes hold of it,
    *  and along the path within which it takes the anchor there rather than
-   *  inserting one. Default 6. Given, it wins over the reach the last-operation panel last set for a drag. */
+   *  inserting one. Default 6. Given, it wins over the reach the last-operation panel last set for a drag;
+   *  one that is not a positive finite number is ignored. */
   reachPx?: number;
 }
+
+/** `px` when it is a reach a press can use. */
+const usableReach = (px: number | undefined): number | undefined => (isFiniteNumber(px) && px > 0 ? px : undefined);
 
 /**
  * Girth tool: shapes a stroke's width along its length, into its
@@ -35,24 +39,50 @@ export interface UseGirthToolOptions {
  * its anchors, with a line across the stroke at each that has a width.
  */
 export function useGirthTool(options: UseGirthToolOptions = {}): Tool {
-  const opts = useLatest({ reachPx: options.reachPx });
+  const opts = useLatest({ reachPx: usableReach(options.reachPx) });
   const env = useMemo(() => {
     const changed = createEmitter();
     const held: { focus: GirthFocus | null; reach: number | null } = { focus: null, reach: null };
-    const value: GirthEnv & { listen(fn: () => void): () => void } = {
+    const setFocus = (next: GirthFocus | null) => {
+      held.focus = next;
+      changed.emit();
+    };
+    const watched: { scene: AnyScene | null; scale: number; version: number; off: (() => void) | null } = {
+      scene: null, scale: 1, version: -1, off: null,
+    };
+    const follow = (scene: AnyScene) => {
+      const version = scene.getContentVersion();
+      if (version === watched.version) return;
+      watched.version = version;
+      const next = held.focus && refocused(scene, held.focus, watched.scale);
+      if (next !== held.focus) setFocus(next);
+    };
+    const value: GirthEnv & { listen(fn: () => void): () => void; dispose(): void } = {
       focus: () => held.focus,
-      setFocus: (next) => {
-        held.focus = next;
-        changed.emit();
-      },
+      setFocus,
       reachPx: () => opts.current.reachPx ?? held.reach ?? DEFAULT_GIRTH_REACH_PX,
+      reachOverride: () => opts.current.reachPx,
       noteReach: (px) => {
         held.reach = px;
       },
+      noteScene: (scene, scale) => {
+        watched.scale = scale;
+        if (scene === watched.scene) return;
+        watched.off?.();
+        watched.scene = scene;
+        watched.version = scene.getContentVersion();
+        watched.off = scene.subscribe(() => follow(scene));
+      },
       listen: changed.subscribe,
+      dispose: () => {
+        watched.off?.();
+        watched.off = null;
+        watched.scene = null;
+      },
     };
     return value;
   }, [opts]);
+  useEffect(() => () => env.dispose(), [env]);
 
   const actions = useMemo(() => createGirthActions(env), [env]);
   const overlay = useMemo(() => createGirthOverlay({ focus: env.focus, subscribe: env.listen }), [env]);
