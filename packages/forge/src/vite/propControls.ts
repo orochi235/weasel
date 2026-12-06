@@ -137,7 +137,9 @@ export function propControls(
       }
     },
     configureServer(server) {
-      if (typedoc) stops.push(reloadOnTypedoc(server, typedoc.file, served));
+      if (!typedoc) return;
+      stops.push(reloadOnTypedoc(server, typedoc.file, served));
+      server.watcher.on('unlink', (path) => served.delete(posixResolve(path)));
     },
     closeServer() {
       stops.shift()?.();
