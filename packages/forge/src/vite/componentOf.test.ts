@@ -18,6 +18,18 @@ export const Button = (_props: ButtonProps) => null;
     'alias.stories.ts': `import { define } from './define';\nimport { Button } from './Button';\nconst spec = { title: 'ui/Overview', component: Button };\nexport default define(spec);\n`,
     'aliasCast.stories.ts': `import { defineCast } from './define';\nimport { Button } from './Button';\nexport default defineCast({ title: 'ui/Overview', component: Button });\n`,
     'cast.stories.ts': `import type { ComponentType } from './types';\nimport { Button } from './Button';\nexport default { title: 'Inputs/Text Field', component: Button as ComponentType };\n`,
+    'Flagged.ts': `declare const flag: boolean;
+const Plain = (_props: { label: string }) => null;
+const Toned = (_props: { label: string; tone?: 'calm' | 'loud' }) => null;
+export const Flagged: typeof Plain | typeof Toned = flag ? Plain : Toned;
+export const Reversed: typeof Toned | typeof Plain = flag ? Toned : Plain;
+export function Overloaded(): null;
+export function Overloaded(props: { label: string; size?: number }): null;
+export function Overloaded(_props?: { label: string; size?: number }) { return null; }
+`,
+    'flagged.stories.ts': `import { Flagged } from './Flagged';\nexport default { component: Flagged };\n`,
+    'reversed.stories.ts': `import { Reversed } from './Flagged';\nexport default { component: Reversed };\n`,
+    'overloaded.stories.ts': `import { Overloaded } from './Flagged';\nexport default { component: Overloaded };\n`,
     'types.ts': `export type ComponentType = (props: never) => null;\n`,
   };
   const stories = Object.keys(files).filter((name) => name.endsWith('.stories.ts'));
@@ -45,5 +57,14 @@ export const Button = (_props: ButtonProps) => null;
   it("reads a meta's component written through a cast", () => {
     expect(api('cast', 'TextField')?.component?.name).toBe('Button');
     expect(names(api('cast', 'TextField'))).toEqual(['label', 'tone']);
+  });
+
+  it("reads a union of components by the props every member accepts, whichever comes first", () => {
+    expect(names(api('flagged'))?.sort()).toEqual(['label', 'tone']);
+    expect(names(api('reversed'))?.sort()).toEqual(['label', 'tone']);
+  });
+
+  it('reads an overloaded component by its first overload that takes props', () => {
+    expect(names(api('overloaded'))).toEqual(['label', 'size']);
   });
 });

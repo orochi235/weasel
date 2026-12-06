@@ -63,10 +63,16 @@ function found(checker: ts.TypeChecker, source: ts.SourceFile, symbol: ts.Symbol
   // The value's own type: a meta typed `Meta` alone would otherwise give a props type of `any`.
   const type = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(symbol, source));
   const declaration = symbol.getDeclarations()?.[0];
+  const called = (signatures: readonly ts.Signature[]): FoundComponent => {
+    const param = signatures.find((call) => call.getParameters().length > 0)?.getParameters()[0];
+    return { props: param ? checker.getTypeOfSymbolAtLocation(param, source) : null, declaration };
+  };
+  // A union's own signature takes what every member accepts, the intersection of their props.
+  const whole = type.isUnion() ? type.getCallSignatures() : [];
+  if (whole.length > 0) return called(whole);
   for (const part of type.isUnion() ? type.types : [type]) {
-    const [call] = part.getCallSignatures();
-    const [param] = call?.getParameters() ?? [];
-    if (call) return { props: param ? checker.getTypeOfSymbolAtLocation(param, source) : null, declaration };
+    const calls = part.getCallSignatures();
+    if (calls.length > 0) return called(calls);
     const instance = part.getConstructSignatures()[0]?.getReturnType();
     const held = instance?.getProperty('props');
     if (held) return { props: checker.getTypeOfSymbolAtLocation(held, source), declaration };
