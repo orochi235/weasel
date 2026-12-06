@@ -290,9 +290,10 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
     sourceAvailable: (kind: LensSourceKind) => sourceStatus(refs.sources.current[kind]),
     readoutAvailable: (readout: LensReadout) =>
       readoutStatus(readout, refs.readouts ?? false, refs.sources.current),
-    ...(refs.compare && {
-      openCompareMenu: (lensId: string) => refs.compare?.current?.(lensId),
-    }),
+    // Read on each use: a host's menu ref is null while its menu is unmounted.
+    get openCompareMenu() {
+      return refs.compare?.current ? (lensId: string) => refs.compare?.current?.(lensId) : undefined;
+    },
     ...createLatch(
       scene,
       () => openGlass(api),

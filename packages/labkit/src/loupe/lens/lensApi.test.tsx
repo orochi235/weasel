@@ -47,6 +47,21 @@ describe('a host’s lens API', () => {
     expect(menu).toHaveBeenCalledWith('l0');
   });
 
+  it('offers no compare menu while the host’s menu ref is empty', () => {
+    const compare = { current: null as ((lensId: string) => void) | null };
+    const api = createLensApi(createLensScene<null>(), {
+      body: { current: document.createElement('div') },
+      pointer: { current: null },
+      focus: { current: null },
+      sources: { current: {} },
+      compare,
+    });
+    expect(api.openCompareMenu).toBeUndefined();
+    compare.current = vi.fn();
+    api.openCompareMenu?.('l0');
+    expect(compare.current).toHaveBeenCalledWith('l0');
+  });
+
   it('offers Token and Contrast only to a host that draws them, and the grid only with a Pixels source', () => {
     const { api } = setup();
     expect(api.readoutAvailable?.('token')).toBe(NO_HOST_READOUT);

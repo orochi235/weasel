@@ -68,7 +68,7 @@ export interface LensActionApi<C> {
   /** `true`, or why the lens cannot draw the readout; a readout already on can always be turned off. Absent, every
    *  readout is offered. */
   readoutAvailable?(readout: LensReadout): true | string;
-  /** Opens the host's compare menu on a lens; a host with none leaves it out, and `loupe.compare.menu` is disabled. */
+  /** Opens the host's compare menu on a lens; absent while the host has none, and `loupe.compare.menu` is disabled. */
   openCompareMenu?(lensId: string): void;
   /** The lens latched on to follow the pointer, while it is up; absent or null, none is. */
   latched?(): string | null;
