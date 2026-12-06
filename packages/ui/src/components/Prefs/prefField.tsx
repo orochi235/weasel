@@ -1,7 +1,7 @@
 import { numericWeight } from '@weasel-js/text';
 import { isPaint, type Paint } from '@weasel-js/paint';
 import { clampToBounds, endlessAllows, withInfinity } from '@weasel-js/quantity';
-import { isBuiltinPref, prefDisplayBounds, prefUnitAccepts, resolvePrefUnit, type PrefBoolean, type PrefEnum, type PrefEnumOption, type PrefField, type PrefLeaf, type PrefNumber, type PrefPaint, type PrefValueBase } from '@weasel-js/prefs';
+import { isBuiltinPref, prefDisplayBounds, prefUnitAccepts, resolvePrefUnit, type PrefBoolean, type PrefEnum, type PrefEnumOption, type PrefField, type PrefLeaf, type PrefNumber, type PrefPaint } from '@weasel-js/prefs';
 import { defaultDisplay } from '../Properties/NumberControls';
 import { resolveIcon } from '../Icon/resolveIcon';
 import { RampSwatch } from '../RampSwatch';
@@ -11,6 +11,7 @@ import { type LiveControl, type ParamsSurface, withCommitPolicy } from './commit
 import type { PrefFieldChoice } from './schema';
 import { prefNumberScale } from './prefNumberScale';
 import { withSurfaceControl } from './surfaceControls';
+import { isReadout } from './readout';
 
 /** What {@link prefFieldProps} is told about one leaf's value. */
 export interface PrefFieldState {
@@ -68,7 +69,7 @@ export function prefFieldProps(
   const made = clearable(leaf, state, enabledFieldProps(leaf, state));
   if (made === null) return null;
   const field = surface === undefined ? made : withCommitPolicy(withSurfaceControl(made, surface), surface, settles, textWaitMs);
-  const shown = (leaf as PrefValueBase<string, unknown>).readout === true ? { ...field, readOnly: true } : field;
+  const shown = isReadout(leaf) ? { ...field, readOnly: true } : field;
   if (!state.disabled) return shown;
   return leaf.disabledReason === undefined ? { ...shown, disabled: true } : { ...shown, disabled: true, disabledReason: leaf.disabledReason };
 }

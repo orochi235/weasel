@@ -19,6 +19,7 @@ import { rendererOf } from '../PrefsSource/rendererOf';
 import { aliasOfNothing, prefDrawsNoControl, PrefWords } from './PrefWords';
 import type { LeafContext, LeafRenderer } from './renderContext';
 import { UnionPicker } from './UnionPicker';
+import { isReadout, readoutUnder } from './readout';
 import s from './Prefs.module.css';
 
 /** What a surface draws its own way, around the one switch. */
@@ -46,7 +47,7 @@ export function entryContext(
     ...ctx,
     ...conditions,
     path,
-    pref: name === undefined ? drawn : { ...drawn, name },
+    pref: readoutUnder(ctx.pref, name === undefined ? drawn : { ...drawn, name }),
     value,
     mixed: false,
     unset: value === undefined,
@@ -98,7 +99,7 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
   }
   if (pref.kind === 'object') return parts.object(ctx);
   if (mixed && (pref.kind === 'list' || pref.kind === 'map')) {
-    return <PrefMixed onReplace={ctx.disabled ? undefined : () => setValue(pref.kind === 'list' ? [] : {})} />;
+    return <PrefMixed onReplace={ctx.disabled || isReadout(pref) ? undefined : () => setValue(pref.kind === 'list' ? [] : {})} />;
   }
   if (pref.kind === 'list') {
     return (
@@ -117,6 +118,7 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
         value={value}
         onChange={setValue}
         disabled={entriesDisabled(ctx)}
+        readOnly={isReadout(map)}
         renderValue={(held, set, entryName, key) => renderNestedLeaf(entryContext(ctx, key, map.item, held, set, entryName), parts)}
       />
     );
@@ -132,12 +134,12 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
         return next !== null && typeof next === 'object' ? { ...next, [union.tag]: key } : next;
       });
     return (
-      <UnionPicker pref={union} value={mixed ? ctx.each[0] : value} mixed={split} disabled={ctx.disabled} onChange={setValue}>
+      <UnionPicker pref={union} value={mixed ? ctx.each[0] : value} mixed={split} disabled={ctx.disabled} readOnly={isReadout(union)} onChange={setValue}>
         {(variant, key) => {
           const draft = ctx.drafts && tagged(key, ctx.drafts.update);
           return parts.object({
             ...ctx,
-            pref: variant,
+            pref: readoutUnder(union, variant),
             update: tagged(key, ctx.update),
             ...(draft ? { drafts: { ...ctx.drafts, update: draft, setValue: (v: unknown) => draft(() => v) } } : {}),
           });

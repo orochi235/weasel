@@ -5,6 +5,7 @@ import { TokenField } from '../TokenField';
 import { entriesDisabled, entryDisabledAt } from './entry';
 import type { LeafContext } from './renderContext';
 import { entryContext } from './renderLeaf';
+import { isReadout } from './readout';
 
 /**
  * Whether a list's entries are plain text, drawn by {@link PrefTextList} as `ListEditor`'s own fields or as
@@ -27,7 +28,7 @@ const prefListTextDefault = (pref: PrefList | undefined): string =>
 /** Props for {@link PrefTextList}: a text list's entries and limits, as `ListEditor` takes them. */
 export type PrefTextListProps = Pick<
   ListEditorProps<string>,
-  'value' | 'onChange' | 'minItems' | 'maxItems' | 'placeholder' | 'disabled' | 'entryDisabled' | 'aria-label'
+  'value' | 'onChange' | 'minItems' | 'maxItems' | 'placeholder' | 'disabled' | 'readOnly' | 'entryDisabled' | 'aria-label'
 > & { pref: PrefList };
 
 /** A text list's control: a field per entry, or a chip per entry where the list's `control` is `tokens`. */
@@ -63,6 +64,7 @@ export function ListLeaf({
     minItems: pref.minItems,
     maxItems: pref.maxItems,
     disabled: entriesDisabled(ctx),
+    readOnly: isReadout(pref),
   };
   if (prefListIsText(pref, drawsStrings)) {
     const texts = prefListTexts(ctx.value, pref);

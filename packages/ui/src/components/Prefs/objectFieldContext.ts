@@ -1,6 +1,7 @@
 import { prefObjectBase, prefObjectField, prefObjectOf, prefObjectWithField, sharedReading, type PrefLeaf, type PrefObject } from '@weasel-js/prefs';
 import type { LeafContext } from '../PrefsSource/types';
 import { leafAtValues } from './leafAtValues';
+import { readoutUnder } from './readout';
 
 /**
  * The context of the field `key` of the object leaf `ctx` draws, on any params surface. A field reads as the
@@ -51,7 +52,7 @@ export function objectFieldContext(
   const draft = !atOwnPath && ctx.drafts ? through(ctx.drafts.update) : undefined;
   return {
     path,
-    pref: ctx.values === undefined ? child : leafAtValues(child, ctx.values),
+    pref: readoutUnder(pref, ctx.values === undefined ? child : leafAtValues(child, ctx.values)),
     source: ctx.source,
     value,
     mixed: shared.mixed,
