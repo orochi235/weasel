@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
+import { ListBox, ListBoxItem } from 'react-aria-components';
 import { describe, expect, it, vi } from 'vitest';
 import { caseStrays, exportedComponents, type Kit, settle, staleUnmounted } from './fontCascade';
 
@@ -13,6 +14,12 @@ function Broken(): never {
 let overlay: Element = document.body;
 const Popover = () => createPortal(<span className="wrong">menu</span>, overlay);
 const PopoverStory = () => <Popover />;
+
+const Collection = () => (
+  <ListBox aria-label="Choices">
+    <ListBoxItem id="a">A</ListBoxItem>
+  </ListBox>
+);
 
 const Loaded = () => <span className="wrong">loaded</span>;
 const Late = lazy(() => new Promise<{ default: typeof Loaded }>((done) => setTimeout(() => done({ default: Loaded }), 150)));
@@ -92,5 +99,9 @@ describe('caseStrays', () => {
     } finally {
       sheet.remove();
     }
+  });
+
+  it("leaves alone a portal into a container outside the page, as React Aria's collections make", async () => {
+    await expect(caseStrays(Collection, { kit: noKit, mounted: new Set() })).resolves.toEqual([]);
   });
 });

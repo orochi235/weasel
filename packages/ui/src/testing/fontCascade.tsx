@@ -174,10 +174,14 @@ function portalNodes(portal: Fiber): Node[] {
   return out;
 }
 
-/** What the React root in `container` drew: the container, and what its portals put elsewhere, each once. */
+/** What the React root in `container` drew: the container, and what its portals put elsewhere in the page, each once. */
 function drawnRoots(container: Element): Node[] {
   const roots: Node[] = [container];
-  for (const fiber of fibersUnder(container)) if (fiber.tag === HOST_PORTAL) roots.push(...portalNodes(fiber));
+  for (const fiber of fibersUnder(container)) {
+    // React Aria builds a collection by portaling into a document of its own, which no reader sees.
+    const into = (fiber.stateNode as { containerInfo?: unknown } | null)?.containerInfo;
+    if (fiber.tag === HOST_PORTAL && into instanceof Node && into.isConnected) roots.push(...portalNodes(fiber));
+  }
   return roots.filter((node, i) => !roots.some((other, j) => j !== i && other !== node && other.contains(node)));
 }
 
