@@ -22,6 +22,7 @@
 export { parseSvg } from './parse';
 export { serializeSvg } from './serialize';
 export { svgBoundsOf } from './serializeBounds';
+export type { TextLayoutOf } from './textBounds';
 export { escapeAttr, escapeText } from '@weasel-js/registry';
 export { svgNeeds, warmSvg } from './warm';
 export { svgTextOutlines } from './textOutlines';
