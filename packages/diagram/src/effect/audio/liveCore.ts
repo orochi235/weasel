@@ -42,8 +42,9 @@ export interface LiveCore {
   previewPort(id: string): string | undefined;
   /** Publishes `next` over the state, notifying subscribers when it changed. */
   set(next: Partial<LiveAudioRunnerState>): void;
-  /** Brings the graph from `from` to the plan `pipeline` and `sources` now give. */
-  sync(from: LivePlan): void;
+  /** Brings the graph from `from` to the plan `pipeline` and `sources` now give, carrying the previews shown
+   *  unless `fresh`, as after a reset, when the graph they were drawn from is gone. */
+  sync(from: LivePlan, fresh?: boolean): void;
 }
 
 /** The core of a runner over `opts.pipeline`, holding a fresh graph on `opts.engine` synced to it. */
@@ -77,7 +78,7 @@ export function createLiveCore(opts: LiveAudioRunnerOptions): LiveCore {
       core.state = merged;
       core.listeners.emit();
     },
-    sync(from) {
+    sync(from, fresh = false) {
       const planned = livePlan(core.pipeline, nodes, core.sources);
       previewPorts = new Map(uniqueStages(core.pipeline).flatMap((st) => {
         const port = shownPorts(st)[0]?.id;
@@ -88,7 +89,7 @@ export function createLiveCore(opts: LiveAudioRunnerOptions): LiveCore {
       core.plan = synced.plan;
       previews.follow(book.graph, synced.removed, Object.keys(core.plan.nodes));
       core.errors = synced.errors;
-      const run = previews.carry(synced.errors, core.state.run, core.previewPort);
+      const run = previews.carry(synced.errors, fresh ? undefined : core.state.run, core.previewPort);
       if (!sameShown(run, core.state.run)) core.set({ run });
     },
   };

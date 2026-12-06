@@ -54,7 +54,7 @@ export function reset(core: LiveCore): void {
   book.broken.clear();
   book.startFailed.clear();
   core.previews.restart();
-  core.sync(EMPTY_PLAN);
+  core.sync(EMPTY_PLAN, true);
   core.set({ playing: false });
   if (failed) throw failed.error;
 }

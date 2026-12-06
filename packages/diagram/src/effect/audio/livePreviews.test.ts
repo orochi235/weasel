@@ -184,4 +184,14 @@ describe('live runner previews', () => {
     runner.setPipeline(named('wave'));
     expect(runner.state.run!.stages.a!.previews).toEqual({ wave: shown });
   });
+
+  it('shows no preview after a reset until the next frame draws one', () => {
+    const { runner } = setup();
+    runner.setPreviews('scope');
+    runner.frame();
+    runner.reset();
+    expect(runner.state.run!.stages.a?.previews).toBeUndefined();
+    runner.frame();
+    expect(runner.state.run!.stages.a?.previews?.out).toMatchObject({ kind: 'scope' });
+  });
 });
