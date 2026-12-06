@@ -1,5 +1,7 @@
 import type { ShortcutGroup, ShortcutRow, ShortcutsDescription } from '@weasel-js/routing';
-import { detectPlatform, formatShortcutParts, type Platform } from '@weasel-js/gestures';
+import {
+  detectPlatform, formatShortcut, keyLegendsFromShortcut, MODIFIER_LABELS, SHORTCUT_LEADER_SEPARATOR, type Platform, type ShortcutInput,
+} from '@weasel-js/gestures';
 import { foldText } from '@weasel-js/registry';
 import { keyLegendsFromFormatted } from '../Keycaps/keyLegendsFromFormatted';
 
@@ -10,37 +12,65 @@ export function sheetPlatform(apple: boolean): Platform {
   return here === 'macos' ? 'linux' : here;
 }
 
-/** The keys of each of `row`'s shortcuts, its leaders' included, every one under each name it goes by: as shown (`⇧`, `⌘`) and spelled out
- *  (`Shift`, `Cmd`), folded for comparing. */
-function keyNames(row: ShortcutRow, platform: Platform): Set<string>[] {
-  return row.shortcuts.map((s) => {
-    const names = (['auto', 'text'] as const).flatMap((legend) => {
-      const parts = formatShortcutParts(s, { platform, legend });
-      return parts ? [...parts.leader.flatMap((l) => l.keys), ...parts.keys].map((k) => foldText(k.label)) : [];
-    });
-    return new Set(names);
+/** The names a shortcut's keys go by: as shown (`⇧`, `⌘`) and spelled out (`Shift`, `Cmd`), under every spelling a
+ *  key lists (`/` and `?`), folded for comparing. */
+function strokeNames(shortcut: Omit<ShortcutInput, 'leader'>, platform: Platform): string[] {
+  const { key } = shortcut;
+  const spellings = typeof key === 'string' || key.length === 0 ? [key] : key;
+  return (['auto', 'text'] as const).flatMap((legend) => spellings.flatMap((spelling) =>
+    (keyLegendsFromShortcut({ ...shortcut, key: spelling }, { platform, legend }) ?? []).map((k) => foldText(k.label))));
+}
+
+/** Each of `row`'s shortcuts as its strokes, its leaders' first, each the names of the keys pressed together in it;
+ *  a leader's stroke goes by its keymap's label too, as the sheet shows it (`Loupe ▸ 2`). */
+function keyStrokes(row: ShortcutRow, platform: Platform): Set<string>[][] {
+  return row.shortcuts.map(({ leader = [], ...own }) => [
+    ...leader.map((l) => new Set([...strokeNames(l.shortcut, platform), foldText(l.label)])),
+    new Set(strokeNames(own, platform)),
+  ]);
+}
+
+const LEADER_MARK = SHORTCUT_LEADER_SEPARATOR.trim();
+
+/** Whether `folded` is part of a keymap path `row` shows: its keymaps' labels (`View ▸ Loupe`), or, written with the
+ *  path's `▸`, the whole shortcut as the sheet shows it (`Loupe ▸ ⌘2`). */
+function onShownPath(row: ShortcutRow, folded: string, platform: Platform): boolean {
+  return row.shortcuts.some((s) => {
+    if (!s.leader?.length) return false;
+    if (foldText(s.leader.map((l) => l.label).join(SHORTCUT_LEADER_SEPARATOR)).includes(folded)) return true;
+    return folded.includes(LEADER_MARK) && foldText(formatShortcut(s, { platform }) ?? '').includes(folded);
   });
 }
 
-/** A query as the keys it names: split at spaces and `+`, a run of modifier glyphs split one per key (`⇧⌘Z`). A `+`
- *  joins keys, spaced or not, and ending the query it is ignored, as it is mid-typing (`Ctrl+`); it is the plus key
- *  only alone in the query or after another `+` (`Ctrl++`, `Ctrl + +`). */
-function queryKeys(query: string): string[] {
-  const q = query.trim();
-  if (q === '+') return [foldText(q)];
-  return q.replace(/\s*\+\s*/g, '+').split(/\s+/)
-    .map((part) => (part.endsWith('+') && !part.endsWith('++') ? part.slice(0, -1) : part))
-    .flatMap((part) => keyLegendsFromFormatted(part).map((k) => foldText(k.label)))
-    .filter((k) => k !== '');
+/** Whether `part` ends in a `+` that only joins it to a key not typed yet. */
+function joinerEnds(part: string): boolean {
+  if (!part.endsWith('+')) return false;
+  const before = [...part].at(-2);
+  return before !== undefined && before !== '+' && !MODIFIER_LABELS.has(before);
 }
 
-/** Whether `row` answers `query`: by its label, or by one of its keys naming every key the query names. */
+/** A query as the chords it names, each the keys pressed together: split at spaces, each part's keys joined by `+`
+ *  or a run of modifier glyphs (`⇧⌘Z`). A `+` joins keys, spaced or not, and ending a part it is ignored, as it is
+ *  mid-typing (`Ctrl+`); it is the plus key alone in the query, after another `+` (`Ctrl++`, `Ctrl + +`), or after a
+ *  modifier glyph, which a Mac writes with no `+` between (`⌘+`). */
+function queryChords(query: string): string[][] {
+  const q = query.trim();
+  if (q === '+') return [[foldText(q)]];
+  return q.replace(/\s*\+\s*/g, '+').split(/\s+/).filter((part) => part !== LEADER_MARK)
+    .map((part) => (joinerEnds(part) ? part.slice(0, -1) : part))
+    .map((part) => keyLegendsFromFormatted(part).map((k) => foldText(k.label)).filter((k) => k !== ''))
+    .filter((chord) => chord.length > 0);
+}
+
+/** Whether `row` answers `query`: by its label, by a keymap path it shows, or by one of its shortcuts holding every
+ *  chord the query names, each within one of its strokes. */
 export function rowMatches(row: ShortcutRow, query: string, platform: Platform): boolean {
   const q = foldText(query.trim());
   if (q === '') return true;
-  if (foldText(row.label).includes(q)) return true;
-  const wanted = queryKeys(query);
-  return wanted.length > 0 && keyNames(row, platform).some((names) => wanted.every((k) => names.has(k)));
+  if (foldText(row.label).includes(q) || onShownPath(row, q, platform)) return true;
+  const chords = queryChords(query);
+  return chords.length > 0 && keyStrokes(row, platform).some((strokes) =>
+    chords.every((chord) => strokes.some((names) => chord.every((k) => names.has(k)))));
 }
 
 /** `groups` holding only the rows `query` finds, and only the groups left with a row. */

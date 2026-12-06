@@ -262,6 +262,16 @@ describe('SpanStrips without a playhead', () => {
     expect(played.map((el) => el.style.getPropertyValue('--span-fill'))).toEqual(['1.0000', '0.4000', '0.0000']);
     expect(container.querySelectorAll('[role=list] > [aria-hidden]')).toHaveLength(0);
   });
+  it('fills a span with a NaN fill not at all, and gives one with a NaN length none', () => {
+    const { container } = render(
+      <SpanStrips window={{ from: 0, to: 2 }} rows={[{ id: 'a', 'aria-label': 'core.ops', spans: [
+        { id: 'x', label: 'x', ms: 1, fill: 0 / 0 }, { id: 'y', label: 'y', ms: Number.NaN },
+      ] }]} />,
+    );
+    const played = [...container.querySelectorAll<HTMLElement>('[aria-hidden] > [data-state]')];
+    expect(played.map((el) => el.style.getPropertyValue('--span-fill'))).toEqual(['0.0000', '1.0000']);
+    expect(played.map((el) => el.style.getPropertyValue('--span-share'))).toEqual(['0.50000', '0.00000']);
+  });
 });
 
 describe('rulerTicks', () => {

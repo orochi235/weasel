@@ -1163,6 +1163,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## ui, prefs, and theme
 
+- 2026-12-06 (the fixer's call, scour fix 301): `SpanStrips`' column of leads is as wide as its widest lead up to 40%
+  of the stack (`fit-content(40%)`), a longer lead cut short with an ellipsis, so the strips keep the rest. A
+  consumer-set cap, such as a `--span-strips-lead` property, was the alternative.
+- 2026-12-06 (the fixer's call, scour fix 301): a `SpanStrip` span whose `fill` or `ms` is NaN reads it as 0, so it
+  draws empty or takes no length. Treating a NaN fill as no fill given, which draws it full, was the alternative.
 - Open (2026-11-18, accessibility sweep): theme tokens drawn as text miss WCAG's 4.5:1 on the surfaces they sit
   on, measured by axe over every ui and labkit story in both modes (`apps/forge/a11y.suite.tsx`, which
   lists the stories in `a11y.known.ts`). The status bases as text on `gray-50`: danger `#d94a3f` 3.85:1, warning
@@ -3918,7 +3923,8 @@ Calls the lanes made without a ruling:
 - 2026-11-22 (the fixer's call): `scaleBar` (and so `ScaleBar`) throws a `RangeError` for an empty `lengths`, which
   had measured a NaN length; falling back to the 1-2-5 default, as for no `lengths`, was the alternative.
 - 2026-11-22 (the fixer's call): a `Sequence` grid's `cap` bounds its cells, not each axis: an axis shorter than
-  √`cap` keeps every step and the other takes what that leaves, else both keep ⌊√`cap`⌋. Two open sweeps had drawn
+  √`cap` keeps every step and the other takes what that leaves, else the rows keep ⌊√`cap`⌋ and the columns
+  ⌊`cap` / rows⌋ (scour fix 301: four by four under a cap of 12 is 3 × 4, not 3 × 3). Two open sweeps had drawn
   `cap`² live cells. Capping rows alone, at ⌊`cap` / columns⌋, was the alternative.
 
 ## Audit round sixty-nine (2026-11-22): chart app, part two

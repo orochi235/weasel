@@ -4,6 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { rangeSweep, sweepUntil, valuesSweep } from '@weasel-js/ui-input';
 import { Sequence } from './Sequence';
 
+function Toggle({ id }: { id: string }) {
+  const [on, setOn] = useState(false);
+  return <button type="button" aria-pressed={on} onClick={() => setOn(true)}>{id}</button>;
+}
+
 describe('Sequence', () => {
   it('renders a cell per step, captioned with the sweep’s label', () => {
     render(
@@ -43,6 +48,13 @@ describe('Sequence', () => {
     expect(screen.getByText('Showing the first 4 steps.')).toBeInTheDocument();
   });
 
+  it('lets Tab reach a strip, so a keyboard can scroll cells that hold nothing focusable', () => {
+    const { rerender } = render(<Sequence aria-label="Digits" layout="strip" sweep={valuesSweep([1, 2])}>{(d) => d}</Sequence>);
+    expect(screen.getByRole('list', { name: 'Digits' })).toHaveAttribute('tabindex', '0');
+    rerender(<Sequence aria-label="Digits" sweep={valuesSweep([1, 2])}>{(d) => d}</Sequence>);
+    expect(screen.getByRole('list', { name: 'Digits' })).not.toHaveAttribute('tabindex');
+  });
+
   it('ends where `sweepUntil` says, with no cap note', () => {
     render(
       <Sequence aria-label="Squares" sweep={sweepUntil(rangeSweep({ from: 0, to: 9, step: 1 }), (n) => n * n > 10)}>
@@ -80,6 +92,17 @@ describe('Sequence', () => {
     expect(document.querySelectorAll('tbody td')).toHaveLength(16);
   });
 
+  it('keeps a whole column more where its cells fit the cap', () => {
+    render(
+      <Sequence aria-label="Fours" sweep={valuesSweep([1, 2, 3, 4])} across={valuesSweep(['a', 'b', 'c', 'd'])} cap={12}>
+        {(r, c) => `${r}${c}`}
+      </Sequence>,
+    );
+    expect(screen.getAllByRole('rowheader')).toHaveLength(3);
+    expect(screen.getAllByRole('columnheader')).toHaveLength(4);
+    expect(screen.getByText('Showing the first 3 × 4 steps.')).toBeInTheDocument();
+  });
+
   it('keeps a step\'s state with that step when the sweep around it changes', () => {
     function Cell({ d }: { d: number }) {
       const [on, setOn] = useState(false);
@@ -105,6 +128,25 @@ describe('Sequence', () => {
     const { rerender } = render(grid(0));
     fireEvent.click(screen.getByRole('button', { name: '2b' }));
     rerender(grid(1));
+    expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual(['2b']);
+  });
+
+  it('keeps each cell mounted when only the sweep\'s labels change', () => {
+    const list = (unit: string) => (
+      <Sequence aria-label="Lengths" sweep={valuesSweep([1, 2, 3], (v) => `${v} ${unit}`)}>{(n) => <Toggle id={String(n)} />}</Sequence>
+    );
+    const { rerender } = render(list('cm'));
+    fireEvent.click(screen.getByRole('button', { name: '2' }));
+    rerender(list('in'));
+    expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual(['2']);
+    const grid = (unit: string) => (
+      <Sequence aria-label="Pairs" sweep={valuesSweep([1, 2], (v) => `${v} ${unit}`)} across={valuesSweep(['a', 'b'], (v) => `${v} ${unit}`)}>
+        {(n, c) => <Toggle id={`${n}${c}`} />}
+      </Sequence>
+    );
+    rerender(grid('cm'));
+    fireEvent.click(screen.getByRole('button', { name: '2b' }));
+    rerender(grid('in'));
     expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual(['2b']);
   });
 });

@@ -29,8 +29,17 @@ function Capped({ shown }: { shown: string | number }): ReactElement {
   return <p className={s.capped}>Showing the first {shown} steps.</p>;
 }
 
+/** A React key per step: its value where that is a primitive, so a caption or formatter that changes leaves its cell
+ *  mounted, else its label. */
+function stepKeysFor<V>(steps: readonly V[], sweep: Sweep<V>): string[] {
+  return repeatKeys(steps, (value) => (typeof value === 'object' && value !== null) || typeof value === 'function'
+    ? `label:${sweep.label(value)}`
+    : `${typeof value}:${String(value)}`);
+}
+
 /** A grid's rows and columns, as many of each as make at most `cap` cells: an axis shorter than the square root of
- *  `cap` keeps all its steps and the other takes what that leaves. */
+ *  `cap` keeps all its steps and the other takes what that leaves, else the rows keep that root and the columns what
+ *  it leaves. */
 function gridSteps<A, B>(sweep: Sweep<A>, across: Sweep<B>, cap: number): {
   rows: { steps: A[]; capped: boolean }; cols: { steps: B[]; capped: boolean };
 } {
@@ -41,7 +50,7 @@ function gridSteps<A, B>(sweep: Sweep<A>, across: Sweep<B>, cap: number): {
   if (r * c <= cap) return { rows, cols };
   const side = Math.floor(Math.sqrt(cap));
   const keepR = r <= side ? r : c <= side ? Math.floor(cap / c) : side;
-  const keepC = r <= side ? Math.floor(cap / r) : c <= side ? c : side;
+  const keepC = c <= side ? c : keepR === 0 ? 0 : Math.min(c, Math.floor(cap / keepR));
   return {
     rows: { steps: rows.steps.slice(0, keepR), capped: rows.capped || keepR < r },
     cols: { steps: cols.steps.slice(0, keepC), capped: cols.capped || keepC < c },
@@ -57,8 +66,8 @@ export function Sequence<A, B = undefined>(props: SequenceProps<A, B>): ReactEle
   const { sweep, across, children, layout = 'wrap', cap = SWEEP_CAP, 'aria-label': label, className } = props;
   if (across) {
     const { rows, cols } = gridSteps(sweep, across, cap);
-    const rowKeys = repeatKeys(rows.steps, (v) => sweep.label(v));
-    const colKeys = repeatKeys(cols.steps, (v) => across.label(v));
+    const rowKeys = stepKeysFor(rows.steps, sweep);
+    const colKeys = stepKeysFor(cols.steps, across);
     return (
       <div className={[s.sequence, className].filter(Boolean).join(' ')}>
         <table className={s.grid} aria-label={label}>
@@ -87,10 +96,11 @@ export function Sequence<A, B = undefined>(props: SequenceProps<A, B>): ReactEle
   }
   const rows = stepsOf(sweep, cap);
   const caption = props.caption ?? ((value: A) => sweep.label(value));
-  const keys = repeatKeys(rows.steps, (v) => sweep.label(v));
+  const keys = stepKeysFor(rows.steps, sweep);
   return (
     <div className={[s.sequence, className].filter(Boolean).join(' ')}>
-      <ol className={s.cells} data-layout={layout} aria-label={label}>
+      {/* A strip is focusable, so a keyboard can scroll cells that hold nothing focusable. */}
+      <ol className={s.cells} data-layout={layout} aria-label={label} tabIndex={layout === 'strip' ? 0 : undefined}>
         {rows.steps.map((value, i) => (
           <li key={keys[i]} className={s.item}>
             <figure className={s.cell}>

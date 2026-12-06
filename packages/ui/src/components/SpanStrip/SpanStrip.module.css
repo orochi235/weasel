@@ -3,6 +3,7 @@
    start and length, as fractions of the window), `--span-track`, `--span-track-span` and `--span-tracks` (its first
    stripe, how many it covers, and how many there are), `--span-ink` and
    `--span-color` from its own, and each seam's `--seam-at`.
+   Time runs left to right in any direction, so whatever is placed by it is placed and centered in physical terms.
    No rule here sets a font family: the text takes its container's. */
 .strip {
   position: relative;
@@ -35,7 +36,6 @@
   left: calc(var(--span-from, 0) * 100%);
   width: calc(var(--span-share, 1) * 100%);
   overflow: hidden;
-  padding: 0 var(--wzl-space-3);
   box-sizing: border-box;
   background: color-mix(in oklab, var(--span-color, var(--wzl-accent)) 16%, transparent);
   color: var(--span-ink, var(--wzl-fg));
@@ -50,9 +50,12 @@
 }
 
 /* The label is cut short with an ellipsis at the segment's end, or, where nothing follows it on its stripe, at the
-   strip's: its width there is the rest of the strip past its start, whatever the segment's own width. */
+   strip's: its width there is the rest of the strip past its start, whatever the segment's own width. It holds the
+   padding, not the segment, whose painted width is its time's. */
 .label {
   display: block;
+  box-sizing: border-box;
+  padding: 0 var(--wzl-space-3);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -61,9 +64,12 @@
 /* Its unfilled copy is what shows past its end, over the track, so it takes the track's ink, not the span's: a span
    inked for its own fill would vanish there. The filled copy above it keeps the span's ink, clipped to the fill. */
 .strip > .segment[data-open] { color: var(--wzl-fg); }
+/* Floated left: the strip's time runs left to right in any direction, and a block wider than its box would run out
+   past its start in a right-to-left page. */
 .segment[data-open] > .label {
+  float: left;
   width: max-content;
-  max-width: calc((1 - var(--span-from, 0)) * 100cqw - var(--wzl-space-3));
+  max-width: calc((1 - var(--span-from, 0)) * 100cqw);
 }
 
 .segment[data-state='pending'] { opacity: 0.5; }
@@ -94,8 +100,8 @@
   top: calc(var(--span-track, 0) * 100% / var(--span-tracks, 1));
   height: calc(var(--span-track-span, 1) * 100% / var(--span-tracks, 1));
   left: calc(var(--seam-at) * 100%);
-  margin-inline-start: -1px;
-  border-inline-start: 2px dotted white;
+  margin-left: -1px;
+  border-left: 2px dotted white;
   mix-blend-mode: difference;
   opacity: 0.6;
   pointer-events: none;
@@ -106,7 +112,7 @@
   inset-block: 0;
   left: calc(var(--at, 0) * 100%);
   width: 2px;
-  margin-inline-start: -1px;
+  margin-left: -1px;
   border-radius: var(--wzl-radius-sm);
   background: var(--wzl-accent);
   box-shadow: 0 0 6px var(--wzl-accent);
@@ -117,7 +123,8 @@
    down every row, and the ruler under them. `--rows` is set from its ref. */
 .stack {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  /* The leads' column is as wide as the widest, up to 40% of the stack, so a long one cannot take the strips' room. */
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
   grid-template-rows: repeat(var(--rows, 1), var(--span-strip-height, 22px));
   align-items: center;
   column-gap: var(--wzl-space-4);
@@ -132,11 +139,20 @@
   min-width: 0;
   max-height: 100%;
   overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.row > .strip { grid-column: 2; grid-row: var(--row, auto); border-radius: 0; }
-.row + .row > .strip { margin-top: -1px; }
+/* Each strip is its row's height and a pixel more, from the row's top, so it overlaps the next by its border line
+   exactly, whatever the page's box-sizing. */
+.row > .strip {
+  grid-column: 2;
+  grid-row: var(--row, auto);
+  align-self: start;
+  box-sizing: border-box;
+  height: calc(var(--span-strip-height, 22px) + 1px);
+  border-radius: 0;
+}
 .row:first-child > .strip { border-start-start-radius: var(--wzl-radius-sm); border-start-end-radius: var(--wzl-radius-sm); }
 .row:not(:has(~ .row)) > .strip { border-end-start-radius: var(--wzl-radius-sm); border-end-end-radius: var(--wzl-radius-sm); }
 .row > .strip > .playhead { display: none; }
@@ -156,7 +172,7 @@
   inset-block: 0;
   left: calc(var(--at, 0) * 100%);
   width: 2px;
-  margin-inline-start: -1px;
+  margin-left: -1px;
   border-radius: var(--wzl-radius-sm);
   background: var(--wzl-accent);
   box-shadow: 0 0 6px var(--wzl-accent);

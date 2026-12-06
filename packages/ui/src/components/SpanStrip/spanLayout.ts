@@ -10,9 +10,10 @@ export interface SpanStripSpan {
   /** Shown in the segment, cut short with an ellipsis where it does not fit. */
   label: string;
   /** What the segment shows in place of `label`, so part of it can be marked up; `label` stays its words for the
-   *  tooltip and for screen readers. Default: `label`. */
+   *  tooltip and for screen readers. It renders twice, once more in the inert copy the played fill is drawn in, so it
+   *  must be presentational: no effects, data loading, or fixed ids. Default: `label`. */
   content?: ReactNode;
-  /** Its length; a negative one counts as none. */
+  /** Its length; a negative or NaN one counts as none. */
   ms: number;
   /** Where it begins, in the strip's time. Default: where the spans before it on its tracks end, the latest of them, or the window's start. */
   start?: number;
@@ -23,7 +24,7 @@ export interface SpanStripSpan {
    *  black or white reads on `color` where filled. */
   ink?: string;
   /** How much of it the played layer fills, 0 to 1, from its start: progress inside the span, apart from where the
-   *  playhead is. Default: 1. */
+   *  playhead is. A NaN one fills none. Default: 1. */
   fill?: number;
   /** Default: `'pending'`, drawn dimmed. */
   state?: SpanState;
@@ -51,7 +52,7 @@ export interface PlacedSpan {
   readonly open: boolean;
 }
 
-const lengthOf = (span: SpanStripSpan): number => Math.max(0, span.ms);
+const lengthOf = (span: SpanStripSpan): number => (span.ms > 0 ? span.ms : 0);
 
 const trackOf = (span: SpanStripSpan): number => Math.max(0, Math.floor(span.track ?? 0));
 const trackSpanOf = (span: SpanStripSpan): number => Math.max(1, Math.floor(span.trackSpan ?? 1));
@@ -89,7 +90,8 @@ export function placeSpans(spans: readonly SpanStripSpan[], win: Span): PlacedSp
   }));
 }
 
-const clamp01 = (f: number): number => Math.min(1, Math.max(0, f));
+/** `f` held between 0 and 1, a NaN as 0. */
+export const clamp01 = (f: number): number => (f > 0 ? Math.min(1, f) : 0);
 
 /** Where `at` sits along `win`, held between 0 and 1. */
 export const atFraction = (win: Span, at: number): number => clamp01(spanFraction(win, at));
