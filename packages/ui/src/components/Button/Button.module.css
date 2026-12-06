@@ -244,7 +244,8 @@
 }
 .variant_ghost::before { display: none; }
 
-.variant_ghost:hover:not(:disabled, [data-disabled], [data-readonly]):not(.pressed) {
+/* `:where` keeps the held-toggle exclusion from outranking the press below. */
+.variant_ghost:hover:not(:disabled, [data-disabled], [data-readonly]):not(:where(.pressed)) {
   background: var(--btn-hover-surface);
 }
 
