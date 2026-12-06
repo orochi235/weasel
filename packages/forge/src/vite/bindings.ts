@@ -118,7 +118,7 @@ export function createBindings(
     const byTitle = titleStandIn(entry.title);
     for (const local of [entry.componentName, byTitle]) {
       const [root, ...members] = local?.split('.') ?? [];
-      const imp = root ? mod.imports.get(root) : undefined;
+      const imp = root ? mod.imports.get(unaliased(mod, root)) : undefined;
       if (!imp) continue;
       const [first, ...rest] = members;
       let key =

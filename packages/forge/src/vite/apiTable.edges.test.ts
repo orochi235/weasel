@@ -61,6 +61,7 @@ const STORIES: Record<string, string> = {
   gauge: `import { Gauge } from './Meter';\nexport default { component: Gauge };\n`,
   either: `import { Either } from './Meter';\nexport default { component: Either };\n`,
   labeled: `import { Labeled } from './Labeled';\nexport default { component: Labeled };\n`,
+  aliased: `import { Labeled } from './Labeled';\nconst Demo = Labeled;\nexport default { title: 'x/Demos', component: Demo };\n`,
 };
 
 describe('PropReader.api, past the common cases', () => {
@@ -138,6 +139,10 @@ describe('PropReader.api, past the common cases', () => {
     const table = api('labeled');
     expect(prop(table, 'aria-label')?.default).toBe("'Field'");
     expect(prop(table, 'data-n')?.default).toBe('2');
+  });
+
+  it("reads the component a story file's local alias names, as the dependency graph does", () => {
+    expect(api('aliased')?.component).toEqual({ name: 'Labeled', file: at('Labeled.ts') });
   });
 
   afterAll(() => rmSync(root, { recursive: true, force: true }));

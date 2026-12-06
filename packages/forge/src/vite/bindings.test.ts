@@ -56,5 +56,12 @@ describe('createBindings.componentOf', () => {
     const imports = moduleInfo("import { Button } from './button';\n", '/toolbar.ts').imports;
     expect(await bindings.importKey('/toolbar.ts', imports.get('Button')!)).toBe('/button.ts#Button');
   });
-});
 
+  it("follows a story file's local alias of an imported component", async () => {
+    const bindings = bindingsOver({
+      '/button.ts': 'export function Button() { return null; }\n',
+      '/demo.stories.ts': "import { Button } from './button';\nconst DemoButton = Button;\nexport default { title: 'Controls/Buttons', component: DemoButton };\n",
+    });
+    expect(await bindings.componentOf(entry('/demo.stories.ts', 'Controls/Buttons', 'DemoButton'))).toBe('/button.ts#Button');
+  });
+});
