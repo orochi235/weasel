@@ -30,7 +30,7 @@ export function useSpanSeek(win: Span, at: number, onSeek: ((ms: number, held: b
   const clamp = (ms: number): number => Math.min(win.to, Math.max(win.from, ms));
   return {
     onKeyDown: (e) => {
-      if (session.current?.active) return;
+      if (session.current?.active || e.altKey || e.ctrlKey || e.metaKey) return;
       const move = arrowMove(e.key, e.shiftKey);
       const steps = move ? move.dx - move.dy : 0;
       const to = steps !== 0 ? clamp(at) + steps * KEY_STEP * length : e.key === 'Home' ? win.from : e.key === 'End' ? win.to : null;
