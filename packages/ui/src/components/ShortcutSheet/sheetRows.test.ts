@@ -35,6 +35,15 @@ describe('rowMatches', () => {
     expect(rowMatches(LOUPE_2, 'Shift+L Ctrl+2', 'linux')).toBe(false);
   });
 
+  it('finds a row by the keymap path it shows', () => {
+    const lens: ShortcutRow = { id: 'lens', label: 'Zoom in', shortcuts: [{ key: '2', leader: [{ label: 'Zoom Lens', shortcut: { key: 'l', alt: true } }] }] };
+    expect(rowMatches(LOUPE_2, 'Loupe ▸ 2', 'linux')).toBe(true);
+    expect(rowMatches(LOUPE_2, 'loupe', 'macos')).toBe(true);
+    expect(rowMatches(LOUPE_2, 'Loupe ▸ ⌘2', 'macos')).toBe(true);
+    expect(rowMatches(lens, 'zoom lens ▸ 2', 'linux')).toBe(true);
+    expect(rowMatches(LOUPE_2, 'Loupe ▸ 3', 'linux')).toBe(false);
+  });
+
   it('reads a chord as keys pressed together, never one key from each of two strokes', () => {
     expect(rowMatches(LOUPE_2, 'Ctrl+L', 'linux')).toBe(false);
     expect(rowMatches(LOUPE_2, '⌘L', 'macos')).toBe(false);

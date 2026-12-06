@@ -68,8 +68,8 @@ function Group({ group, platform }: { group: ShortcutGroup; platform: Platform }
 /**
  * A dialog listing every key bound in the actions scope around it: each tool's key under its tool set, each command's
  * under its action group, and the keys held to keep something on. Read from the live bindings, so a key rebound or
- * unbound by `bindingOverrides` reads that way, and written by `formatShortcut`. A search finds a row by its name or by
- * a key, written as shown (`⇧⌘Z`) or spelled out (`Cmd+Shift+Z`). Open it from `useShortcutSheetCommand`.
+ * unbound by `bindingOverrides` reads that way, and written by `formatShortcut`. A search finds a row by its name, by
+ * the keymap path it shows (`Loupe ▸ 2`), or by a key, written as shown (`⇧⌘Z`) or spelled out (`Cmd+Shift+Z`). Open it from `useShortcutSheetCommand`.
  */
 export function ShortcutSheet({
   open, onOpenChange, tools, toolSets = NO_SETS, apple = isApplePlatform(), title = 'Keyboard shortcuts',
