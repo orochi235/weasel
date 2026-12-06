@@ -49,7 +49,13 @@ export function clipWindow(ribbon: ClipRibbon, path: Path, trim: StrokeTrim, sea
   if (first === last && hi - lo <= EPS) return null;
 
   const { margin, startInset, endInset } = ribbon;
-  const head = subs[first], tail = subs[last];
+  // A curve position never falls in a subpath of no length, so a dot the window reaches at its very
+  // start or end sits beside the first or last run, not in it; it is drawn whole, as `windowPolylines` draws it.
+  const isDot = (r: number) => r >= 0 && r < subs.length && subs[r].length <= EPS;
+  let r0 = first, r1 = last;
+  if (lo <= EPS) while (isDot(r0 - 1)) r0--;
+  if (subs[last].length - hi <= EPS) while (isDot(r1 + 1)) r1++;
+  const head = subs[r0], tail = subs[r1];
   const cutsHead = lo > EPS;
   const cutsTail = tail.length - hi > EPS;
   // Uncut, an end reaches the gap, so the ribbon's own cap and a closed subpath's whole build both show.

@@ -50,12 +50,12 @@ function sampler(mesh: Mesh, keep?: Keep): (x: number, y: number) => boolean {
 
 /** The samples where the trimmed and the clipped ribbon disagree, its ends drawn as geometry
  *  for no length, a short one, and one longer than some windows. */
-function disagreements(path: Path, stroke: Stroke, trim: StrokeTrim, insets = { start: 0, end: 0 }): [number, number][] {
+function disagreements(path: Path, stroke: Stroke, trim: StrokeTrim | undefined, insets = { start: 0, end: 0 }): [number, number][] {
   return [0, 1.5, 9].flatMap((seam) => disagreementsAt(path, stroke, trim, insets, seam));
 }
 
 function disagreementsAt(
-  path: Path, stroke: Stroke, trim: StrokeTrim, insets: { start: number; end: number }, seam: number,
+  path: Path, stroke: Stroke, trim: StrokeTrim | undefined, insets: { start: number; end: number }, seam: number,
 ): [number, number][] {
   const cpu = tessellateStroke(path, { ...stroke, trim }, { startInset: insets.start, endInset: insets.end });
   const ribbon = clipRibbon(path, stroke, { startInset: insets.start, endInset: insets.end });
@@ -159,6 +159,16 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
             .toBeLessThan(BASE.width as number);
         }
       }
+    }
+  });
+
+  it('draws a dot subpath the window reaches at its first or last run', () => {
+    const cases: [string, StrokeTrim][] = [
+      ['M0 0 L0 0 M10 0 L100 0', {}], ['M0 0 L0 0 M10 0 L100 0', { end: 0.5 }],
+      ['M10 0 L100 0 M120 0 L120 0', {}], ['M10 0 L100 0 M120 0 L120 0', { start: 0.5 }],
+    ];
+    for (const [d, trim] of cases) {
+      expect(disagreements(pathFromD(d), { ...BASE, cap: 'round' }, trim), `${d} ${JSON.stringify(trim)}`).toEqual([]);
     }
   });
 
