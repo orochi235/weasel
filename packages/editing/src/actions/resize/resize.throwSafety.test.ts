@@ -97,3 +97,21 @@ describe('resize — a snap session whose end throws', () => {
     });
   }
 });
+
+describe('resize — a release whose last frame throws', () => {
+  it('cancels and settles the constraints', () => {
+    const log: string[] = [];
+    let calls = 0;
+    const snap = loggedSnap(log, {
+      at: (p) => {
+        if (++calls > 1) throw new Error('no frame');
+        return { point: p, held: false, marks: [] };
+      },
+    });
+    const r = rig({ constraints: [loggedConstraint(log)] as never }, snap);
+    const handle = r.start();
+    handle.onMove?.(r.at(150, 150));
+    expect(() => handle.onEnd?.(r.at(160, 160), 'commit')).toThrow('no frame');
+    expect(log).toEqual(['snap begin', 'start', 'cancel', 'snap end', 'settled false']);
+  });
+});

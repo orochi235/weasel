@@ -63,9 +63,12 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
           },
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             let committed = false;
+            // Whether the constraints were told the gesture ended, by onEnd or onCancel.
+            let told = false;
             try {
               // A release past the last move gets a frame of its own, so the box lands where it let go.
               if (reason === 'commit' && endCtx.drag && (endCtx.world.x !== pointer.x || endCtx.world.y !== pointer.y)) sample(endCtx);
+              told = true;
               if (reason === 'commit' && commit !== undefined) {
                 if (frame.previews.size > 0) {
                   commit(new Map(frame.previews), ctx.deps);
@@ -84,6 +87,10 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
                   forgetTransform(session.scene);
                 }
               } else runBehaviorCancel(session.constraints, session.gestureCtx);
+            } catch (err) {
+              // A release whose last frame threw cancels the constraints, so what they started ends with the gesture.
+              if (!told) cancelQuietly(session);
+              throw err;
             } finally {
               try {
                 session.snap.end();
@@ -104,6 +111,13 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
      */
     enabled: () => true,
   }, selectionLayer);
+}
+
+/** Cancels the constraints while another error is already on its way out, which wins over theirs. */
+function cancelQuietly(session: ResizeSession): void {
+  try {
+    runBehaviorCancel(session.constraints, session.gestureCtx);
+  } catch { /* the error that closed the gesture is the one reported */ }
 }
 
 /** What a begun resize holds open until it ends, its `onRunStart` fired. */
