@@ -61,4 +61,16 @@ describe('a <tspan> inside a <tspan>', () => {
     expect(text).toBe('ab');
     expect(warnings.some((w) => w.includes('<span>'))).toBe(true);
   });
+
+  it('reads CDATA inside it as text that takes its place in the lists', () => {
+    const { runs, text } = runsOf('<text><tspan rotate="10 20 30"><![CDATA[ab]]><tspan fill="red">c</tspan></tspan></text>');
+    expect(text).toBe('abc');
+    expect(runWith(runs, 'c')?.rotate).toBe(30);
+  });
+});
+
+describe('the children of a <text>', () => {
+  it('read CDATA as text', () => {
+    expect(runsOf('<text><![CDATA[a]]><tspan>b</tspan></text>').text).toBe('ab');
+  });
 });

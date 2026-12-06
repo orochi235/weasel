@@ -14,7 +14,7 @@ import { deriveStyle, ownProp, ownValue, setsOwn, styleValue, visibilityHides, t
 import { shiftInEms } from './properties';
 import { readStroke, isNonScalingStroke, setsOwnStroke, coreStroke, coreTextFill } from './readPaint';
 import { withOutlinedStroke } from './strokeOutlineSvg';
-import { tspanStretches } from './nestedTspans';
+import { isCharacterData, tspanStretches } from './nestedTspans';
 import { drawsRun } from './hiddenElement';
 import { tagOf } from './svgTag';
 
@@ -69,7 +69,7 @@ export function readRuns(
         });
       }
       if (child.nodeType === 1) onWarn(`<text> child <${(child as Element).tagName}> not supported; flattening text content`);
-      else if (child.nodeType !== 3 /* TEXT_NODE */) return [];
+      else if (!isCharacterData(child)) return [];
       const t = child.textContent ?? '';
       const flat = child.nodeType === 1 ? (child as Element) : undefined;
       return t ? [{ tspan: null, run: { text: t, ...inheritedShift }, hidden: hiddenFlat(leafStyle, flat) }] : [];

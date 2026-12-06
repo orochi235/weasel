@@ -24,6 +24,9 @@ export interface TspanStretch {
 
 const glyphCount = (text: string): number => Array.from(text).length;
 
+/** Whether `node` is text: a text node or a CDATA section, which XML reads as the same characters. */
+export const isCharacterData = (node: Node): boolean => node.nodeType === 3 || node.nodeType === 4;
+
 const tokensOf = (el: Element, name: ListName): string[] => {
   const raw = el.getAttribute(name)?.trim();
   return raw ? raw.split(/[\s,]+/) : [];
@@ -95,7 +98,7 @@ export function tspanStretches(sp: Element, onWarn: (m: string) => void): TspanS
       if (isTspan) {
         const inner = child as Element;
         walk(inner, [...chain, inner], listsOf(inner, sliced(lists, at, n), n));
-      } else if (child.nodeType === 1 || child.nodeType === 3 /* TEXT_NODE */) {
+      } else if (child.nodeType === 1 || isCharacterData(child)) {
         if (child.nodeType === 1) {
           onWarn(`<${(child as Element).tagName}> inside a <tspan> is read as that tspan's text: its own styling and position are dropped`);
         }
