@@ -6,7 +6,8 @@ import { useAttachRef } from '../../useAttachRef';
 /**
  * A range's edit callbacks, `docs/conventions.md` ("Edit callbacks") under value names, since `onInput`,
  * `onChange` and `onCancel` are the native element's own events: `onValueInput` previews each move,
- * `onValueChange` commits once per drag or key step, and `onValueCancel` follows Escape mid-drag, a canceled pointer, or an unmount.
+ * `onValueChange` commits once per drag or key step, and `onValueCancel` follows Escape mid-drag, a canceled pointer, an unmount,
+ * or a drag that previewed and came back to where it began.
  */
 export interface RangeEditProps {
   onValueInput?: (next: number) => void;
@@ -22,7 +23,7 @@ interface OpenEdit {
 
 /**
  * The edit protocol over a native range. The value to draw, and a ref callback for the input. `thumb` is where the
- * native thumb draws a value, so an edit that ends where the thumb began commits nothing.
+ * native thumb draws a value, so an edit that ends where the thumb began cancels rather than commits.
  *
  * A native range fires `input` through a drag and `change` once at its end (once per key step from the keyboard),
  * and React's `onChange` sees only the first, so both are read off listeners of the element's own.
@@ -47,12 +48,14 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
       live.current.draft.onInput(e.from);
       live.current.draft.onCancel();
     };
-    // A range held while an edit is open cancels it rather than committing from a control that now refuses.
+    // An edit that ends where the thumb began, or on a range held while it was open, cancels: it changed nothing,
+    // or comes from a control that now refuses, and a caller that opened something on its previews still hears it end.
     const commit = () => {
       const done = edit;
       edit = null;
-      if (done && !done.canceled && live.current.refuses) cancel(done);
-      else if (done && !done.canceled && done.last !== live.current.thumb(done.from)) live.current.draft.onChange(done.last);
+      if (done === null || done.canceled) return done;
+      if (live.current.refuses || done.last === live.current.thumb(done.from)) cancel(done);
+      else live.current.draft.onChange(done.last);
       return done;
     };
     const onInput = () => {

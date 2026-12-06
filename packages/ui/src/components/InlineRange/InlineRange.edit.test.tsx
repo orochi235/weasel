@@ -98,6 +98,21 @@ describe('InlineRange edit protocol', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('cancels a drag that previewed and came back to where it began', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(<Previewing onInput={onInput} onChange={onChange} onCancel={onCancel} />);
+    press();
+    slide(8);
+    slide(5);
+    release();
+    settle();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onInput.mock.calls.at(-1)).toEqual([5]);
+  });
+
   it('commits nothing for a drag back to the step the thumb began on, when the value is off the grid', () => {
     const onChange = vi.fn();
     render(<InlineRange aria-label="Width" min={0} max={20} step={1} value={4.2} onValueChange={onChange} />);
