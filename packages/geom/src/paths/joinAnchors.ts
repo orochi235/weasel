@@ -84,8 +84,8 @@ export function joinSubpathEnds(set: AnchorSet, a: SubpathEnd, b: SubpathEnd, op
     if (coincide(first, last)) {
       if (last.inHandle) first.inHandle = last.inHandle;
       subA.pop();
-    } else if (options.tension !== undefined) {
-      bridge(subA, subA, options.tension);
+    } else {
+      bridge(subA, subA, options.tension ?? 0);
     }
     set.closed[a.sub] = true;
     return true;
@@ -99,7 +99,7 @@ export function joinSubpathEnds(set: AnchorSet, a: SubpathEnd, b: SubpathEnd, op
     if (head.outHandle) tail.outHandle = head.outHandle;
     joined = [...subA, ...subB.slice(1)];
   } else {
-    if (options.tension !== undefined) bridge(subA, subB, options.tension);
+    bridge(subA, subB, options.tension ?? 0);
     joined = [...subA, ...subB];
   }
   const keep = Math.min(a.sub, b.sub);
@@ -183,14 +183,17 @@ function headingAtFirst(sub: PenAnchor[]): Vec | null {
 }
 
 /**
- * Shape the segment from `from`'s last anchor to `to`'s first as a curve that
- * carries on from each: handles `tension` times the gap long, along the
- * heading of each path at its end. An end with no heading of its own (a lone
- * anchor) aims at the other end.
+ * Shape the segment from `from`'s last anchor to `to`'s first: straight for a
+ * `tension` of 0, else a curve that carries on from each, handles `tension`
+ * times the gap long, along the heading of each path at its end. An end with
+ * no heading of its own (a lone anchor) aims at the other end.
  */
 function bridge(from: PenAnchor[], to: PenAnchor[], tension: number): void {
   const tail = from[from.length - 1];
   const head = to[0];
+  // An open end's outer handle shapes no segment yet, so it has no say in the bridge.
+  delete tail.outHandle;
+  delete head.inHandle;
   const gap = Math.hypot(head.x - tail.x, head.y - tail.y);
   const chord = unit(tail, head);
   if (!chord || tension <= 0) return;
