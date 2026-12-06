@@ -46,7 +46,8 @@ export interface DataGridProps<Row extends { id: string }> extends HoldProps {
   /** Initial sort. Omit for unsorted (rows render in input order). */
   defaultSort?: { columnId: string; direction: 'asc' | 'desc' };
   /** Enable drag handles in a leading column. Receives the reorder spec
-   *  (the existing `useReorderDragList` semantics — see weasel-ui). */
+   *  (the existing `useReorderDragList` semantics — see weasel-ui), its indices into `rows`. While a column
+   *  sorts the rows, the handles refuse moves and say to clear the sort. */
   onReorder?: (ids: string[], targetIndex: number) => void;
   /** What a row is called, for its drag handle's accessible name ("Drag to
    *  reorder <label>"). Without it a handle is named for the row's position. */
@@ -80,12 +81,13 @@ export interface DataGridProps<Row extends { id: string }> extends HoldProps {
   onExpandedChange?: (ids: ReadonlySet<string>) => void;
 }
 
+const SORTED_REFUSAL = 'Clear the sort to reorder rows';
+
 /**
  * Sortable table for inspector-style data. Rows are keyed by `id`. Clicking a
  * sortable header cycles ascending, descending, unsorted; nullish and NaN values sort
  * last regardless of direction. Passing `onReorder` adds a leading drag-handle
- * column — note that the drag indices it reports are into the *sorted* row
- * order, not the input order.
+ * column, live only while the rows are unsorted, since a sorted row would draw back in its sorted place.
  */
 export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) {
   const {
@@ -150,6 +152,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
                 colCount={colCount}
                 hold={hold}
                 drag={dragEnabled ? drag : undefined}
+                dragRefused={sort ? SORTED_REFUSAL : undefined}
                 rowLabel={rowLabel}
                 rowClassName={rowClassName}
                 activates={activates}

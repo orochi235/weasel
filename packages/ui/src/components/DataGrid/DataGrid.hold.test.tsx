@@ -84,3 +84,22 @@ describe('DataGrid held', () => {
     expect(screen.getByText('Alpha').closest('tr')).toHaveAccessibleDescription('Busy');
   });
 });
+
+describe('DataGrid reorder while sorted', () => {
+  it('refuses moves, saying why, until the sort is cleared', () => {
+    const calls = renderGrid((n) => n, { renderDetail: undefined });
+    const sortBy = () => fireEvent.click(screen.getByRole('button', { name: /^Name/ }));
+    const handle = () => screen.getByRole('button', { name: 'Drag to reorder Alpha' });
+    sortBy();
+    expect(handle()).toHaveAttribute('aria-disabled', 'true');
+    expect(document.getElementById(handle().getAttribute('aria-describedby')!)?.textContent).toMatch(/sort/i);
+    fireEvent.keyDown(handle(), { key: 'ArrowDown', altKey: true });
+    sortBy();
+    fireEvent.keyDown(handle(), { key: 'ArrowUp', altKey: true });
+    expect(calls.onReorder).not.toHaveBeenCalled();
+    sortBy();
+    expect(handle()).not.toHaveAttribute('aria-disabled');
+    fireEvent.keyDown(handle(), { key: 'ArrowDown', altKey: true });
+    expect(calls.onReorder).toHaveBeenCalledWith(['a'], 2);
+  });
+});

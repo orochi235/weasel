@@ -4923,3 +4923,7 @@ Calls the lanes made without a ruling:
   `renderDetail` draws something for it, so the grid renders every row's detail to find out; `rowExpandable` given,
   it is trusted and detail stays rendered only when open. Keeping every row expandable and drawing the disclosure
   as having nothing to show was the alternative.
+- 2026-12-06 (the fixer's call): while a column sorts a reorderable `DataGrid`, its drag handles refuse moves, held
+  with the reason "Clear the sort to reorder rows", since the sort state is the grid's own and a moved row would draw
+  back in its sorted place. Clearing the sort when a drag starts, or reporting the target in input order, were the
+  alternatives.
