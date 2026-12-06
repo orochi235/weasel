@@ -124,6 +124,14 @@ jobs:
       # Tests that need real layout or real IndexedDB (`*.browser.test.*`), in headless Chromium.
       - run: npx playwright install --with-deps chromium-headless-shell
       - run: npm run test:browser
+      # A browser test that fails only here (software GL, a slower runner) leaves its screenshot to look at.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failure-screenshots
+          path: .vitest/attachments/failure-screenshots
+          retention-days: 7
+          if-no-files-found: ignore
       # Every story mounts, and its `play` checks the layout jsdom cannot see.
       - run: npm run test:stories:forge
       - run: npm run build
