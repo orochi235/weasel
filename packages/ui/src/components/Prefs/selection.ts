@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
-import { modHeld } from '@weasel-js/gestures';
+import { isContextPress, modHeld } from '@weasel-js/gestures';
 import { prefersReducedMotion } from '@weasel-js/react';
 import { dropSlot, isDropPath } from './drop';
 import { hiddenAttrs, marksHidden } from './hidden';
@@ -13,9 +13,44 @@ export const PATH_ATTR = 'data-pref-path';
 /** On a rail entry, the dotted path of the group it opens; empty on the entry for the root's own leaves. */
 export const RAIL_ATTR = 'data-pref-rail';
 
+/** On a form's root element. */
+export const FORM_ATTR = 'data-pref-form';
+
+/** What a form reports a press or focus in: a row or group, or a rail entry, which stands for its group. */
+const PICKABLE = `[${PATH_ATTR}], [${RAIL_ATTR}]`;
+
+/** The form nested inside `root` that draws `el`, or null where `root` draws it itself. */
+function nestedFormOf(root: Element | null, el: Element): Element | null {
+  const form = el.closest(`[${FORM_ATTR}]`);
+  return form !== null && form !== root && root?.contains(form) === true ? form : null;
+}
+
+/** The elements under `root` matching `selector` that `root`'s own form draws, not a form nested in one of its rows. */
+export function ownMatches(root: Element, selector: string): Element[] {
+  return [...root.querySelectorAll(selector)].filter((el) => nestedFormOf(root, el) === null);
+}
+
+/** The row, group, or rail entry of `form` that `target` lies in. A form nested in one of `form`'s rows draws rows of its
+ *  own, whose paths are its schema's: a press there is a press on the row of `form` holding it. */
+function ownPickableAt(form: Element | null, target: Element): Element | null {
+  let el = target.closest?.(PICKABLE) ?? null;
+  for (let at = el && nestedFormOf(form, el); el && at; at = el && nestedFormOf(form, el)) {
+    el = at.parentElement?.closest(PICKABLE) ?? null;
+  }
+  return el;
+}
+
+/** On a fragment whose rows carry the mark: it is selected, or lies directly in one that is. */
+const FRAGMENT_MARK_ATTR = 'data-pref-marks';
+
 /** What `selection.css` draws the selection mark on. An open react-aria tab carries `data-selected` of its own, so a tab is marked by {@link tabAttrs}. */
 export const MARKED =
-  "[data-pref-path][data-selected]:not([role='tab'], [data-pref-fragment]), [data-pref-fragment][data-selected] > [data-pref-path], [data-pref-path][data-pref-picked]";
+  "[data-pref-path][data-selected]:not([role='tab'], [data-pref-fragment]), [data-pref-marks] > [data-pref-path]:not([data-pref-fragment]), [data-pref-path][data-pref-picked]";
+
+/** The attribute a fragment draws when its rows carry the mark, as `marks` says they do. */
+export function fragmentMarkAttrs(marks: boolean): Record<string, string | undefined> {
+  return { [FRAGMENT_MARK_ATTR]: marks ? '' : undefined };
+}
 
 /** What a form marks while it draws: the selection, and the nodes a `showIf` hides where it draws those. */
 export interface PrefMarks {
@@ -74,7 +109,7 @@ export const pathWithin = (path: string, selected: string | null | undefined): b
 
 /**
  * The open one of a run of tabs, and its setter. `holder` is the tab `lead` lies in, if any: a selection inside
- * another tab opens that tab once, when it arrives, and the reader may then leave it.
+ * another tab opens that tab once, when it arrives or its tab does, and the reader may then leave it.
  */
 export function useHeldTab(
   ids: readonly string[],
@@ -82,9 +117,10 @@ export function useHeldTab(
   lead: string | null | undefined,
 ): [open: string, pick: (id: string) => void] {
   const [picked, setPicked] = useState(holder ?? ids[0]!);
-  const [seen, setSeen] = useState(lead);
-  if (seen !== lead) {
-    setSeen(lead);
+  // The holder as well as the lead: a selection whose tab is drawn only later opens it when it is.
+  const [seen, setSeen] = useState({ holder, lead });
+  if (seen.lead !== lead || seen.holder !== holder) {
+    setSeen({ holder, lead });
     if (holder !== undefined && holder !== picked) setPicked(holder);
   }
   return [ids.find((id) => id === picked) ?? ids[0]!, setPicked];
@@ -94,7 +130,7 @@ export function useHeldTab(
  *  where it draws either one nowhere. */
 function drawnRange(root: Element | null, anchor: string | undefined, path: string): string[] | null {
   if (root === null || anchor === undefined) return null;
-  const els = [...root.querySelectorAll(`[${PATH_ATTR}]`)];
+  const els = ownMatches(root, `[${PATH_ATTR}]`);
   const from = els.findIndex((el) => el.getAttribute(PATH_ATTR) === anchor);
   const to = els.findIndex((el) => el.getAttribute(PATH_ATTR) === path);
   if (from < 0 || to < 0) return null;
@@ -103,6 +139,19 @@ function drawnRange(root: Element | null, anchor: string | undefined, path: stri
     .map((el) => el.getAttribute(PATH_ATTR)!);
   if (from > to) between.reverse();
   return [...new Set([anchor, ...between, path])];
+}
+
+/** Whether going from `before` to `after` is what reporting `path` asks for: `path` became the last selected, or joined
+ *  or left the selection. A report the owner ignored answers no later change. */
+function answersReport(path: string | null, before: readonly string[], after: readonly string[]): boolean {
+  return path !== null && (after.at(-1) === path || before.includes(path) !== after.includes(path));
+}
+
+/** `el`, or where it has no box of its own, as a fragment has none, the first element with one that it opens with. */
+function boxedFirst(el: Element): Element {
+  let at = el;
+  while (getComputedStyle(at).display === 'contents' && at.firstElementChild !== null) at = at.firstElementChild;
+  return at;
 }
 
 /** The ref and handlers `useSelectedRow` gives a form's root element. */
@@ -127,28 +176,33 @@ export function useSelectedRow(
   const pending = useRef(false);
   const reported = useRef<string | null>(null);
   const lead = selected.at(-1);
-  const selectedKey = selected.join('\n');
   // `null` until the first selection is seen, so one given at mount scrolls into view.
   const shownLead = useRef<string | undefined | null>(null);
+  const before = useRef<readonly string[]>([]);
   useEffect(() => {
     // A selection the reader made here, a toggle that leaves an earlier row last included, is under their pointer;
     // scrolling would move it mid-click.
-    if (lead !== shownLead.current) pending.current = lead !== undefined && reported.current === null;
+    const ours = answersReport(reported.current, before.current, selected);
+    if (lead !== shownLead.current) pending.current = lead !== undefined && !ours;
     shownLead.current = lead;
+    before.current = selected;
     reported.current = null;
-  }, [selectedKey, lead]);
+  }, [selected, lead]);
   // A press on one of several selected rows waits for the click: it may be the start of a drag of them all.
   const held = useRef<string | null>(null);
   // The focus that follows a press is the same pick, not a second one.
   const pressed = useRef<string | null>(null);
   const captured = useRef(false);
+  // A press whose release never reaches the document, as when the window loses it, is let go by the next press or
+  // when the form unmounts.
+  const letGo = useRef<(() => void) | null>(null);
+  useEffect(() => () => letGo.current?.(), []);
   // Every render, because the element may arrive a render late: a rail opens the group that holds it first.
   useEffect(() => {
     if (!pending.current || shown === null || ref.current === null) return;
-    const found = [...ref.current.querySelectorAll(`[${PATH_ATTR}]`)].find((x) => x.getAttribute(PATH_ATTR) === shown);
-    // A fragment has no box of its own to scroll to; its first row stands for it.
-    const el = found && getComputedStyle(found).display === 'contents' ? found.firstElementChild ?? found : found;
-    if (el === undefined) return;
+    const found = ownMatches(ref.current, `[${PATH_ATTR}]`).find((x) => x.getAttribute(PATH_ATTR) === shown);
+    if (found === undefined) return;
+    const el = boxedFirst(found);
     pending.current = false;
     // Optional-called: jsdom's elements have no `scrollIntoView`.
     el.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
@@ -156,7 +210,7 @@ export function useSelectedRow(
   if (onSelect === undefined) return { ref };
   const pathAt = (e: { target: EventTarget }): string | null => {
     // A rail entry stands for its group as much as the group's heading in the pane does.
-    const el = (e.target as Element).closest?.(`[${PATH_ATTR}], [${RAIL_ATTR}]`);
+    const el = ownPickableAt(ref.current, e.target as Element);
     return el?.getAttribute(PATH_ATTR) ?? el?.getAttribute(RAIL_ATTR) ?? null;
   };
   const report = (path: string, toggle: boolean, range?: readonly string[] | null): void => {
@@ -165,18 +219,22 @@ export function useSelectedRow(
   };
   const press = (e: PointerEvent): void => {
     const path = pathAt(e);
+    letGo.current?.();
     held.current = null;
     pressed.current = path;
     // A press that becomes a drag ends with no click, and its pointer may come up outside the form.
     const doc = e.currentTarget.ownerDocument;
     const release = (): void => {
       pressed.current = null;
+      letGo.current = null;
       doc.removeEventListener('pointerup', release, true);
       doc.removeEventListener('pointercancel', release, true);
     };
+    letGo.current = release;
     doc.addEventListener('pointerup', release, true);
     doc.addEventListener('pointercancel', release, true);
-    if (path === null) return;
+    // Only the primary button picks: a secondary press opens a context menu on the selection as it stands.
+    if (path === null || e.button !== 0 || isContextPress(e)) return;
     // With Alt as well the press is the start of an alias drag, not a toggle.
     if (modHeld(e) && !e.altKey) report(path, true);
     else if (e.shiftKey && !e.altKey) report(path, false, drawnRange(ref.current, selected[0], path));

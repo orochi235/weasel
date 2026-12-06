@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { scrolledPlaceOf } from '@weasel-js/routing';
 import { prefersReducedMotion } from '@weasel-js/react';
 import type { PrefDrop } from './drop';
-import { PATH_ATTR, RAIL_ATTR } from './selection';
+import { ownMatches, PATH_ATTR, RAIL_ATTR } from './selection';
 
 const REFLOW = 'pref-drop-reflow';
 const MOVED = `[${PATH_ATTR}], [${RAIL_ATTR}], [data-drop-placeholder]`;
@@ -53,6 +53,8 @@ export function useDropMotion(form: RefObject<Element | null>, on: boolean, drop
   // Every render: a row can move for reasons the form is not told of, and the next slide starts from where it lay.
   useLayoutEffect(() => {
     const el = form.current;
+    // Motion off forgets where things lay, so turning it back on slides nothing from a layout it never followed.
+    if (!on) seen.current = null;
     if (!on || !el || typeof el.animate !== 'function') return;
     const running = slidesOf(el);
     const slide = slidesIn(el);
@@ -65,7 +67,7 @@ export function useDropMotion(form: RefObject<Element | null>, on: boolean, drop
     const moved = new Map<Element, Offset>();
     const slides: Array<[Element, Offset]> = [];
     // In document order, so what an element is inside is read before it.
-    for (const e of el.querySelectorAll(MOVED)) {
+    for (const e of ownMatches(el, MOVED)) {
       const above = e.parentElement!.closest(MOVED);
       const carried = (above && moved.get(above)) || ZERO;
       const key = claimKey(e, drop, counts);
@@ -91,7 +93,13 @@ export function useDropMotion(form: RefObject<Element | null>, on: boolean, drop
     }
     if (slides.length === 0) return;
     const style = getComputedStyle(el);
-    const duration = milliseconds(style.getPropertyValue('--wzl-motion-fast')) || 120;
+    const fast = milliseconds(style.getPropertyValue('--wzl-motion-fast'));
+    // Only a token missing or unreadable falls back; a zero turns the slide off.
+    const duration = Number.isFinite(fast) ? fast : 120;
+    if (duration <= 0) {
+      for (const a of running.values()) a.cancel();
+      return;
+    }
     const easing = style.getPropertyValue('--wzl-ease-out-cubic').trim() || 'ease-out';
     for (const [e, from] of slides) {
       running.get(e)?.cancel();

@@ -63,9 +63,9 @@ describe('a press with Shift held', () => {
 });
 
 describe('a press with the other of Cmd and Ctrl held', () => {
-  it('is a plain pick: Ctrl-click is the secondary click on a Mac, and Cmd is no modifier elsewhere', () => {
+  it('is a plain pick where Cmd is no modifier, and no pick on a Mac, where Ctrl-click is the secondary click', () => {
     const onSelect = form(['view.grid']);
     fireEvent.pointerDown(screen.getByText('Zoom'), isApplePlatform() ? { ctrlKey: true } : { metaKey: true });
-    expect(onSelect).toHaveBeenLastCalledWith('view.zoom', { toggle: false });
+    expect(onSelect.mock.calls).toEqual(isApplePlatform() ? [] : [['view.zoom', { toggle: false }]]);
   });
 });

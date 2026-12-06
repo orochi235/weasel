@@ -4916,3 +4916,9 @@ Calls the lanes made without a ruling:
   to `ui`'s `Button` only from a `const`. From a `let` or `var`, which a later assignment may rebind, the name is the
   file's own binding, so a never-reassigned `let` loses the link too. Following a `let` unless the file assigns it was
   the alternative.
+
+## Audit scour fix 291 (2026-12-06): preference form selection
+
+- 2026-12-06 (the fixer's call): a press in a `PrefsForm` picks a row only with the primary button and never as a
+  context press, so a right-click, and a Mac's Ctrl-click, leave the selection as it stands for the menu to act on.
+  A Mac's Ctrl-click had been a plain pick since 2026-11-14, which collapsed a multiple selection under the menu.

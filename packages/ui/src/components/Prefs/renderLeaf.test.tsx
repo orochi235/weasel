@@ -53,3 +53,17 @@ it("keeps None, a null paint, on a paint entry of a list rather than reading it 
   (field as { onChange: (v: unknown) => void }).onChange(null);
   expect(set).toEqual([null]);
 });
+
+it("reads a union whose stored tag names no variant as the union's default, its fields and what they write included", () => {
+  const written: unknown[] = [];
+  const ctx = {
+    path: 'shape', pref: union, value: { type: 'gone', radius: 4 }, mixed: false, unset: false, each: [{ type: 'gone', radius: 4 }],
+    update: (fn: (prev: unknown) => unknown) => { written.push(fn({ type: 'gone', radius: 4 })); }, setValue: () => {},
+  } as unknown as LeafContext;
+  let inner: LeafContext | undefined;
+  const parts = { surface: 'form', object: (c: LeafContext) => { inner = c; return null; }, control: () => null } as unknown as LeafParts;
+  render(<>{renderLeaf(ctx, parts)}</>);
+  expect(inner?.value).toEqual({ type: 'box', side: 1 });
+  inner!.update((prev) => ({ ...(prev as object), side: 2 }));
+  expect(written).toEqual([{ type: 'box', side: 2 }]);
+});

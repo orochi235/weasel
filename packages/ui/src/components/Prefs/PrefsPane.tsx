@@ -9,7 +9,7 @@ import { barNodeChildren, groupBarNodes, shownBarNodes, type BarCell, type BarLe
 import { PrefRow, prefRenderContext, renderPrefControl, shownLeaf, type WalkCtx } from './PrefsRow';
 import { HiddenBadge, hiddenAttrs, marksHidden } from './hidden';
 import { aliasOfNothing } from './PrefWords';
-import { pathWithin, selectionAttrs, tabAttrs, useHeldTab } from './selection';
+import { fragmentMarkAttrs, pathWithin, selectionAttrs, tabAttrs, useHeldTab } from './selection';
 import { markScrollbar } from './scrollbar';
 import { useAttachRef } from '../../useAttachRef';
 import { splitMarks } from './SplitRow';
@@ -121,11 +121,12 @@ function paneDraws(ctx: WalkCtx, child: PrefLeaf | PrefGroup): boolean {
  * A group's children in schema order: a row per leaf, and each group as its `as` says, a run of tabs as one strip.
  * A group with no row to draw is left out, as `prefTabRuns` leaves it out.
  * `box` draws a group that asks for a panel or says nothing; without it such a group is a bordered panel when it
- * asks for one and a headed section otherwise.
+ * asks for one and a headed section otherwise. `marking` is whether a selected fragment holds these children with no
+ * box between: a fragment among them then marks its rows as well.
  */
 export function paneChildren(
   ctx: WalkCtx, entries: readonly Entry[], path: string, depth: number,
-  box?: (key: string, group: PrefGroup, path: string) => ReactNode,
+  box?: (key: string, group: PrefGroup, path: string) => ReactNode, marking = false,
 ): ReactNode[] {
   const out: ReactNode[] = [];
   for (const step of prefTabRuns(entries, ([, c]) => !isPrefLeaf(c) && c.as === 'tab', ([, c]) => isPrefLeaf(c) || paneDraws(ctx, c))) {
@@ -142,9 +143,11 @@ export function paneChildren(
       // No box of its own (`display: contents`): its rows take their places in the rows around them, and each
       // carries the mark a hidden fragment has no box for.
       const inner = marksHidden(ctx.hidden, p) ? { ...ctx, hidden: new Set([...ctx.hidden!].filter((at) => at !== p)) } : ctx;
+      const attrs = selectionAttrs(p, { selected: ctx.selected });
+      const marks = marking || attrs['data-selected'] !== undefined;
       out.push(
-        <div key={key} className={f.fragment} data-pref-fragment="" {...selectionAttrs(p, { selected: ctx.selected })}>
-          {paneChildren(inner, Object.entries(child.children), p, depth, box)}
+        <div key={key} className={f.fragment} data-pref-fragment="" {...attrs} {...fragmentMarkAttrs(marks)}>
+          {paneChildren(inner, Object.entries(child.children), p, depth, box, marks)}
         </div>,
       );
     } else if (child.as === 'bar') {
