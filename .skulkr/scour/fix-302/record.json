@@ -1,0 +1,248 @@
+{
+ "run": 302,
+ "area": "text-dom.runs",
+ "commit": "86d89031118a80e389d861887ab1e62c80063a25",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T22:45:57.612Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "86d89031118a80e389d861887ab1e62c80063a25",
+   "defects": [
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/pasteRuns.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/pasteRuns.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/pasteRuns.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/pasteRuns.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/pasteRuns.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/pasteRuns.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/pasteRuns.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/pasteRuns.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/runStyle.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/runStyle.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/runStyle.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/runStyle.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/runStyle.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/runStyle.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/runStyle.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/text-dom/src/runStyle.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 96b1ce42d0 (guided)",
+     "sha": "96b1ce42d0"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed e5a34c4ae0 (guided)",
+     "sha": "e5a34c4ae0"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 515c325a18 (guided)",
+     "sha": "515c325a18"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 255005b1d4 (guided)",
+     "sha": "255005b1d4"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 463ed86925 (guided)",
+     "sha": "463ed86925"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 84ff64f0f2 (guided)",
+     "sha": "84ff64f0f2"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 9bd8861e94 (guided)",
+     "sha": "9bd8861e94"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed d32f758905 (guided)",
+     "sha": "d32f758905"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 5ccc1c9bb9 (guided)",
+     "sha": "5ccc1c9bb9"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed c71ab95c10 (guided)",
+     "sha": "c71ab95c10"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 4dfcbdc5cb (guided)",
+     "sha": "4dfcbdc5cb"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 0f4b2dc085 (guided)",
+     "sha": "0f4b2dc085"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed baf179be49 (guided)",
+     "sha": "baf179be49"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 4ba41d7c97 (guided)",
+     "sha": "4ba41d7c97"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 17aab1db4c (guided)",
+     "sha": "17aab1db4c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 723f96bda0 (guided)",
+     "sha": "723f96bda0"
+    }
+   ],
+   "commits": 20,
+   "branch": "scour302-text-dom.runs-b1",
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1170,
+     "total": 1170
+    },
+    "gui": true,
+    "tip": "617917fd480c8363f7ba252d18265d99222b112d"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 22.274033333333332,
+   "guided": true
+  }
+ ]
+}
