@@ -17,6 +17,18 @@ describe('describeSelection', () => {
     expect(describeSelection({ selection: ['a', 'b'], kinds: ['entry', 'entry'] })).toBe('2 entries selected');
   });
 
+  it('gives an irregular kind its plural, keeping a compound label\'s leading words and the case of its last', () => {
+    const two = (kind: string) => describeSelection({ selection: ['a', 'b'], kinds: [kind, kind] });
+    expect(two('person')).toBe('2 people selected');
+    expect(two('axis')).toBe('2 axes selected');
+    expect(two('child')).toBe('2 children selected');
+    expect(two('leaf')).toBe('2 leaves selected');
+    expect(two('vertex')).toBe('2 vertices selected');
+    expect(two('series')).toBe('2 series selected');
+    expect(two('text box')).toBe('2 text boxes selected');
+    expect(two('Team Person')).toBe('2 Team People selected');
+  });
+
   it('falls back to objects when the kinds differ, one is missing or empty, or none were published', () => {
     expect(describeSelection({ selection: ['a', 'b'], kinds: ['rect', 'text'] })).toBe('2 objects selected');
     expect(describeSelection({ selection: ['a', 'b'], kinds: ['rect', undefined] })).toBe('2 objects selected');
