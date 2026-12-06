@@ -489,6 +489,12 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   spec drops is shown painting nothing. Needs a preview surface in core for nodes a gesture would add. Scour defect
   plot.editing D4. Closes when a drag that adds a tick label shows it mid-drag, with a test in `dragAction.test.ts`.
 
+- **(P3) [agent] Five plot compilers spread an unbounded mark list into one `push`** (2026-12-06). sankey, xychart,
+  gitgraph, timeline, and packet in `packages/plot/src/` call `marks.push(...list)`, which throws a `RangeError` past
+  the engine's argument limit (about 500k under vitest). Gantt's compiler had the same mistake (scour plot.part1_2
+  D21, fixed in scour fix 228 by appending in a loop). Closes when each appends without a spread, with a test that
+  compiles a chart past the limit.
+
 - **(P3) [agent] Plot drag previews recompile with a new auto domain while the pointer maps through the press-time
   axis** (ruled 2026-12-05). `ganttEditor.drag` compiles once at press, but `dragAction`'s `redraw` recompiles each
   proposal with its own auto domain, so a lone gantt task's bar never moves and a task dragged past the domain's end
