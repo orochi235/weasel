@@ -9,6 +9,7 @@ import { assignPrefValueAt, setOwnPrefValue, prefOverridesLookup, prefStoredSele
 import { prefScopedDefault, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { isAutoRecord, recordValue } from './stamp';
 import { prefCanAuto, prefStartsAuto } from './autoReset';
+import { repairedOverridesOf } from './repairedOverrides';
 
 export interface Snapshot {
   /** Each leaf's value as read: a split one folded under `selection`. */
@@ -74,11 +75,11 @@ export const optionsOf = (source: SelectorSource, path: string): readonly string
   readSelectorsOf(source).get(path) ?? (source.admitted?.has(path) ? null : undefined);
 
 /** `held` folded under `weights`: itself where it is not split. A tie goes to the option its selector lists first. */
-export function resolveHeld(source: Partial<Pick<SnapshotSource, 'blends' | 'selectors' | 'readSelectors' | 'admitted'>>, leaf: PrefLeaf, held: unknown, weights: PrefWeights): unknown {
+export function resolveHeld(source: Partial<Pick<SnapshotSource, 'blends' | 'selectors' | 'readSelectors' | 'admitted' | 'validators'>>, leaf: PrefLeaf, held: unknown, weights: PrefWeights): unknown {
   if (!isPrefScope(held)) return held;
   const selectors = source.selectors ? { ...source, selectors: source.selectors } : undefined;
   const order = selectors && ((path: string) => optionsOf(selectors, path));
-  return blendPref(leaf, weighScope(held, weights, leaf.default, prefOverridesLookup(leaf), order), source.blends);
+  return blendPref(leaf, weighScope(held, weights, leaf.default, repairedOverridesOf(leaf, source.validators), order), source.blends);
 }
 
 /** What a pinned leaf holding nothing holds: its split default, repaired, where it has one; else its default. */

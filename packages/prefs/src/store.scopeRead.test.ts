@@ -84,3 +84,18 @@ describe('a tie among weighted options', () => {
     expect(store.get('label', { weights: { size: { 1: 0.5, 2: 0.5 } } })).toBe('two');
   });
 });
+
+describe('a value a closed scope proposes for an option', () => {
+  it('reads repaired, as the same value stored for that option does', () => {
+    const schema = {
+      name: 'Test',
+      children: {
+        mode: enumOf(['dark', 'light']),
+        gap: { kind: 'number', name: 'Gap', description: '', default: 4, max: 10, scopes: [{ selector: 'mode', overrides: { dark: 20 } }] },
+      },
+    } satisfies PrefGroup;
+    expect(make(schema).store.get('gap')).toBe(10);
+    expect(make(schema, [['gap', { $by: 'mode', $in: {}, [PREF_ELSE]: 4 }]]).store.get('gap')).toBe(10);
+    expect(make(schema, [['gap', { $by: 'mode', $in: { dark: 20 } }]]).store.get('gap')).toBe(10);
+  });
+});

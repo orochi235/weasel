@@ -216,3 +216,15 @@ describe('two paths the default names spell alike', () => {
     warn.mockRestore();
   });
 });
+
+describe('prefsCss and a closed scope', () => {
+  it('writes the value it proposes for an option repaired, as the store reads it', () => {
+    const schema = pref.group('Prefs', {
+      mode: pref.enum('Mode', 'light', ['dark', 'light']),
+      gap: pref.number('Gap', 4, { max: 10, scopes: [{ selector: 'mode', overrides: { dark: 20, light: 3 } }] }),
+    });
+    const initial: [string, unknown][] = [['gap', { $by: 'mode', $in: { light: 5 } }]];
+    const store = createPrefsStore(schema, createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.', initial }));
+    expect(blocksOf(prefsCss(store))[":where(:root[data-mode='dark'])"]).toContain('--gap: 10;');
+  });
+});
