@@ -7,13 +7,22 @@ import { Switch } from '@weasel-js/ui/components/Switch';
 
 afterEach(cleanup);
 
+function trackAndThumb(): { track: DOMRect; thumb: DOMRect } {
+  const label = screen.getByRole(/switch|checkbox/).closest('label')!;
+  const track = [...label.querySelectorAll('span')].find((el) => el.firstElementChild?.tagName === 'SPAN' && !el.querySelector('input'))!;
+  return { track: track.getBoundingClientRect(), thumb: track.firstElementChild!.getBoundingClientRect() };
+}
+
 /** Where the thumb sits along its track, from 0 at the left to 1 at the right. */
 function thumbAt(): number {
-  const label = screen.getByRole('switch').closest('label')!;
-  const track = [...label.querySelectorAll('span')].find((el) => el.firstElementChild?.tagName === 'SPAN' && !el.querySelector('input'))!;
-  const thumb = track.firstElementChild!.getBoundingClientRect();
-  const box = track.getBoundingClientRect();
-  return Math.round((thumb.left - box.left) / (box.width - thumb.width));
+  const { track, thumb } = trackAndThumb();
+  return Math.round((thumb.left - track.left) / (track.width - thumb.width));
+}
+
+/** The room between the thumb and each edge of the track, in px. */
+function gaps(): { top: number; bottom: number; left: number; right: number } {
+  const { track, thumb } = trackAndThumb();
+  return { top: thumb.top - track.top, bottom: track.bottom - thumb.bottom, left: thumb.left - track.left, right: track.right - thumb.right };
 }
 
 describe('Switch thumb', () => {
@@ -26,4 +35,22 @@ describe('Switch thumb', () => {
       await expect.poll(thumbAt).toBe(1 - start);
     });
   }
+
+  it('moves across the track under a direction set only in CSS', async () => {
+    const { rerender } = render(<div style={{ direction: 'rtl' }}><Switch isSelected={false}>Wifi</Switch></div>);
+    await expect.poll(thumbAt).toBe(1);
+    rerender(<div style={{ direction: 'rtl' }}><Switch isSelected>Wifi</Switch></div>);
+    await expect.poll(thumbAt).toBe(0);
+    rerender(<div style={{ direction: 'rtl' }}><Switch indeterminate>Wifi</Switch></div>);
+    await expect.poll(() => { const g = gaps(); return g.left - g.right; }).toBe(0);
+  });
+
+  it('leaves the same room on every side, off, on, and mixed', async () => {
+    const { rerender } = render(<Switch isSelected={false}>Wifi</Switch>);
+    await expect.poll(() => { const g = gaps(); return [g.top - g.bottom, g.left - g.top]; }).toEqual([0, 0]);
+    rerender(<Switch isSelected>Wifi</Switch>);
+    await expect.poll(() => { const g = gaps(); return [g.top - g.bottom, g.right - g.top]; }).toEqual([0, 0]);
+    rerender(<Switch indeterminate>Wifi</Switch>);
+    await expect.poll(() => { const g = gaps(); return g.left - g.right; }).toBe(0);
+  });
 });
