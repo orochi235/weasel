@@ -1,5 +1,5 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { isPrefLeaf, isPrefSection, prefHoldsValue } from '../index';
+import { isPrefLeaf, isPrefSection, prefHoldsValue, VERSION_RECORD } from '../index';
 import { branchUnder, childrenOf, joinPath, nodeAt, parentPath, type ChildMap, type SchemaNode, type SchemaRoot } from './schemaTree';
 
 const KEY = /^[A-Za-z_$][\w$]*$/;
@@ -40,6 +40,9 @@ export function uniqueKey(kids: Readonly<Record<string, unknown>>, base: string)
 const taken = (key: string): string => `"${key}" is taken here.`;
 const nested = (inner: string, outer: string): string => `"${inner}" would hold its value inside "${outer}"'s.`;
 
+/** What {@link keysTakenAt} holds a key no node may take with: the stored version record's, at a preferences root. */
+const RESERVED: SchemaNode = { name: VERSION_RECORD, children: {} };
+
 const holdsValue = (node: SchemaNode): boolean => isPrefLeaf(node) && prefHoldsValue(node);
 
 /** The leaf key of `a` and `b` that names a path inside the other's value; `undefined` for neither. */
@@ -57,12 +60,22 @@ export function uniqueLeafKey(kids: ChildMap, key: string): string {
   return [`${head}${n}`, ...rest].join('.');
 }
 
+/** The key `section`, set down inside a moved or copied section, takes: where `panel` (see {@link panelScopeAt}), one
+ *  no leaf of `leafKeys` holds, claimed there; elsewhere its own. */
+export function claimSectionKey(leafKeys: ChildMap, key: string, section: SchemaNode, panel: boolean): string {
+  if (!panel) return key;
+  const free = uniqueKey(Object.fromEntries(Object.entries(leafKeys).filter(([, n]) => isPrefLeaf(n))), key);
+  setOwn(leafKeys, free, section);
+  return free;
+}
+
 /** `node` with each leaf it holds as a section, at any depth, keyed as {@link uniqueLeafKey} gives against `leafKeys`
- *  and claimed there: a section's key is no part of a value path, so its leaves join the scope it is set down in. */
-export function claimLeafKeys(node: SchemaNode, leafKeys: ChildMap): SchemaNode {
+ *  and claimed there: a section's key is no part of a value path, so its leaves join the scope it is set down in. Where
+ *  `panel`, each section inside it is keyed as {@link claimSectionKey} gives. */
+export function claimLeafKeys(node: SchemaNode, leafKeys: ChildMap, panel = false): SchemaNode {
   if (!isPrefSection(node)) return node;
   const members = Object.fromEntries(Object.entries(node.members).map(([key, kid]): [string, SchemaNode] => {
-    if (!isPrefLeaf(kid)) return [key, claimLeafKeys(kid, leafKeys)];
+    if (!isPrefLeaf(kid)) return [claimSectionKey(leafKeys, key, kid, panel), claimLeafKeys(kid, leafKeys, panel)];
     const free = uniqueLeafKey(leafKeys, key);
     setOwn(leafKeys, free, kid);
     return [free, kid];
@@ -72,18 +85,20 @@ export function claimLeafKeys(node: SchemaNode, leafKeys: ChildMap): SchemaNode 
 }
 
 /** Why `key` cannot join `kids`, in words for the person typing it; `null` when it can. `kids` is what
- *  {@link keysTakenAt} gives for where the node goes, and `self` the node being re-keyed, if one is. `dotted`: see
+ *  {@link keysTakenAt} gives for where the node goes, and `self` the node being re-keyed, if one is: its key, whose
+ *  slot it gives up, or the node itself, which cannot tell its slot from another holding the same object. `dotted`: see
  *  {@link takesDottedKey}; such a key may not name a path inside the value of a leaf holding one, nor around it. */
-export function keyProblem(kids: ChildMap, key: string, dotted = false, self?: SchemaNode): string | null {
+export function keyProblem(kids: ChildMap, key: string, dotted = false, self?: string | SchemaNode): string | null {
   const parts = dotted ? key.split('.') : [key];
   if (!parts.every(isValidKey)) {
     return `"${key}" is not a valid key: use letters, digits, _ or $, not starting with a digit${dotted ? ', with . between the steps of a path' : ''}.`;
   }
-  if (parts.includes('__proto__')) return `"${key}" is reserved.`;
+  if (parts.includes('__proto__') || getOwn(kids, key) === RESERVED) return `"${key}" is reserved.`;
   if (Object.hasOwn(kids, key)) return taken(key);
   if (!dotted) return null;
   for (const [k, kid] of Object.entries(kids)) {
-    const pair = kid !== self && holdsValue(kid) ? insideOf(key, k) : undefined;
+    const own = typeof self === 'string' ? k === self : kid === self;
+    const pair = !own && holdsValue(kid) ? insideOf(key, k) : undefined;
     if (pair) return nested(...pair);
   }
   return null;
@@ -99,21 +114,34 @@ function eachScoped(host: SchemaNode, path: string | null, visit: (key: string, 
   }
 }
 
+/** The `object` leaf whose fields the nodes under `parent` are, climbing out of every section; `null` for the root. */
+function scopeTopAt(root: SchemaRoot, parent: string | null): string | null {
+  let top = parent;
+  while (top !== null && isPrefSection(nodeAt(root, top)!)) top = parentPath(top);
+  return top;
+}
+
+/** Whether the nodes under `parent` are named in one panel list, leaves and sections alike: they sit in a section
+ *  root's sections, in no `object` leaf. */
+export function panelScopeAt(root: SchemaRoot, parent: string | null): boolean {
+  const host = nodeAt(root, parent) ?? root;
+  return branchUnder(host) === 'section' && isPrefSection(root) && scopeTopAt(root, parent) === null;
+}
+
 /**
  * The keys a node joining the children of `parent` may not take, as the nodes that hold them: its siblings', and
  * for a leaf where sections nest, every leaf's in whichever section. A section's key is no part of a value path,
  * so two leaves keyed alike under one section root, or inside one `object` leaf, would hold one value.
  *
  * Under a section root a leaf may not take a section's key either, nor a section a leaf's: a properties panel is
- * told what to mark in one list, a leaf by its key and a section by its own.
+ * told what to mark in one list, a leaf by its key and a section by its own. At a preferences root no node may take
+ * the version record's key.
  */
 export function keysTakenAt(root: SchemaRoot, parent: string | null, leaf: boolean): ChildMap {
   const host = nodeAt(root, parent) ?? root;
   const kids = childrenOf(host) ?? {};
-  if (branchUnder(host) !== 'section') return kids;
-  let top = parent;
-  while (top !== null && isPrefSection(nodeAt(root, top)!)) top = parentPath(top);
-  // Climbing out of every section without meeting an `object` leaf leaves the root, which is then a section.
+  if (branchUnder(host) !== 'section') return parent === null ? { ...kids, [VERSION_RECORD]: RESERVED } : kids;
+  const top = scopeTopAt(root, parent);
   const panelNames = top === null;
   if (!leaf && !panelNames) return kids;
   const out: ChildMap = { ...kids };
@@ -155,7 +183,7 @@ export function keyClashes(root: SchemaRoot): Map<string, string> {
   return out;
 }
 
-export function checkKey(kids: ChildMap, key: string, dotted: boolean, self?: SchemaNode): void {
+export function checkKey(kids: ChildMap, key: string, dotted: boolean, self?: string | SchemaNode): void {
   const problem = keyProblem(kids, key, dotted, self);
   if (problem) throw new Error(`schemaEdit: ${problem}`);
 }

@@ -3,19 +3,18 @@ import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
 import { Icon, Tree, treeBranchIds, type TreeNode } from '@weasel-js/ui';
 import { seekRows, soughtRow } from './rowSearch';
 import { GROUP_ICON, type PaletteDrag } from './Palette';
-import { keyOf, type SchemaNode, unplacedAt } from '@weasel-js/prefs/edit';
+import { joinPath, keyOf, keysOf, type SchemaNode, unplacedAt } from '@weasel-js/prefs/edit';
 import s from './PrefSchemaEditor.module.css';
 import { leafBadge, leafLabel, nodeLabel } from './structureRows';
 import { nodeIcon } from './nodeIcon';
 import { icon } from '../icons.gen';
 
-const SEP = '/';
-/** What leads the id of a row the schema does not hold. No key holds a `/`, so no schema path starts with one. */
-const NEW = SEP;
+/** What leads the id of a row the schema does not hold: a tree path escapes a `/` in a key, so none starts with one. */
+const NEW = '/';
 
 function toRows(group: PrefGroup, path: string): TreeNode[] {
   return Object.entries(group.children).map(([key, child]) => {
-    const id = `${path}${path === NEW ? '' : SEP}${key}`;
+    const id = path === NEW ? `${NEW}${joinPath(null, key)}` : joinPath(path, key);
     const label = nodeLabel(child.name, key);
     const row = soughtRow({ id, label, ...(child.description ? { tooltip: child.description } : {}) }, { text: [child.name, key], tags: child.tags });
     return isPrefLeaf(child)
@@ -60,9 +59,9 @@ export function UnplacedTree({ loose, looseAt, waiting, sought, selected, onPick
     const id = ids[0];
     if (id === undefined) return null;
     const held = !id.startsWith(NEW);
-    const node = held ? looseAt(id) : waiting ? unplacedAt(waiting, id.slice(NEW.length).split(SEP)) : undefined;
+    const node = held ? looseAt(id) : waiting ? unplacedAt(waiting, keysOf(id.slice(NEW.length))) : undefined;
     if (!node) return null;
-    const key = held ? keyOf(id) : id.split(SEP).at(-1)!;
+    const key = keyOf(id);
     const from = ids.every((x) => !x.startsWith(NEW)) ? ids : [id];
     return { item: { id, label: node.name, icon: icon('ui:formLabel'), key, make: () => node }, node, ...(held ? { from } : {}), ...point };
   };

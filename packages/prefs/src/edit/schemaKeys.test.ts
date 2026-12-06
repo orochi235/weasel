@@ -62,6 +62,13 @@ describe('the keys a new node may not take', () => {
     expect(keyProblem(keysTakenAt(PREFS, 'panels', true), 'zoom')).toBeNull();
   });
 
+  it('hold the stored version record\'s key at a preferences root, and nowhere else', () => {
+    expect(keyProblem(keysTakenAt(PREFS, null, true), '$version')).toBe('"$version" is reserved.');
+    expect(() => addNode(PREFS, null, '$version', num('V'))).toThrow(/reserved/);
+    expect(uniqueKey(keysTakenAt(PREFS, null, true), '$version')).toBe('$version2');
+    expect(keyProblem(keysTakenAt(PREFS, 'panels', true), '$version')).toBeNull();
+  });
+
   it('are, for a field of an object leaf, every field\'s in whichever of its sections', () => {
     expect(Object.keys(keysTakenAt(PREFS, 'panels/stroke/joins', true)).sort()).toEqual(['cap', 'width']);
   });
@@ -82,6 +89,9 @@ describe('an edit that would give two leaves one value path', () => {
     const dotted = addNode(grid, null, 'grid2.size', num('Other'));
     expect(() => renameKey(dotted, 'look/grid', 'grid2')).toThrow(/"grid2\.size" would hold its value inside "grid2"'s/);
     expect(nodeAt(renameKey(grid, 'look/grid', 'grid.on'), 'look/grid.on')).toBeDefined();
+     const shared = num('Side');
+    const twice: PrefSection = { name: 'Rect', members: { width: shared, height: shared } };
+    expect(() => renameKey(twice, 'width', 'height.min')).toThrow(/"height\.min" would hold its value inside "height"'s/);
   });
 
   it('is refused where it would give a section and a leaf one name under a section root', () => {
@@ -101,6 +111,18 @@ describe('an edit that would give two leaves one value path', () => {
     expect(moveNodes(root, ['a/opacity'], { parentPath: null, index: 0 }).paths).toEqual(['opacity2']);
     expect(moveNodes(root, ['a/b'], { parentPath: 'b', index: 0 }).paths).toEqual(['b/b2']);
     expect(copyNodes(root, ['b'], { parentPath: 'a', index: 0 }).paths).toEqual(['a/b2']);
+  });
+
+  it('numbers a section inside a moved or copied one that would take a leaf\'s name in the panel it lands in', () => {
+    const style: PrefSection = { name: 'Style', members: { width: { name: 'Width', members: { w: num('W') } } } };
+    const root: PrefSection = { name: 'Rect', members: {
+      width: num('Width'),
+      o: { kind: 'object', name: 'O', description: '', default: {}, children: { style } } as PrefLeaf,
+    } };
+    for (const { root: next, paths } of [moveNodes(root, ['o/style'], { parentPath: null, index: 0 }), copyNodes(root, ['o/style'], { parentPath: null, index: 0 })]) {
+      expect(Object.keys((nodeAt(next, paths[0]!) as PrefSection).members)).toEqual(['width2']);
+      expect([...keyClashes(next)]).toEqual([]);
+    }
   });
 
   it('numbers a moved leaf that would hold its value inside another leaf\'s where it lands', () => {

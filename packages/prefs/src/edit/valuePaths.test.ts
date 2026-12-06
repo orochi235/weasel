@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PrefLeaf, PrefSection } from '@weasel-js/prefs';
-import { moveNodes, nodeAt, renameKey } from './schemaEdit';
+import { moveNodes, nodeAt, removeNodes, renameKey } from './schemaEdit';
 import { valuePathOf, valuePathsAt } from './valuePaths';
 
 const num = (name: string, more: object = {}): PrefLeaf => ({ kind: 'number', name, description: '', default: 0, ...more });
@@ -60,5 +60,18 @@ describe('valuePathsAt', () => {
     expect(valuePathsAt(NODE, 'layout/stroke', nodeAt(NODE, 'layout/stroke')!)).toEqual(['stroke']);
     expect(valuePathsAt(NODE, 'layout', nodeAt(NODE, 'layout')!)).toEqual(['pose.x', 'stroke']);
     expect(valuePathsAt(NODE, null, NODE)).toEqual(['pose.x', 'stroke', 'width']);
+  });
+});
+
+describe('a row that holds no value', () => {
+  const root: PrefSection = { name: 'Rect', members: {
+    data: { kind: 'label', name: 'Data', description: '', default: undefined } as PrefLeaf,
+    'data.width': num('Width'),
+    shown: { kind: 'alias', name: 'Shown', description: '', default: undefined, of: 'data.width' } as PrefLeaf,
+  } };
+
+  it('takes no alias of a value under its key along when it is removed or renamed', () => {
+    expect(nodeAt(removeNodes(root, ['data']), 'shown')).toBe(root.members.shown);
+    expect(nodeAt(renameKey(root, 'data', 'heading'), 'shown')).toBe(root.members.shown);
   });
 });

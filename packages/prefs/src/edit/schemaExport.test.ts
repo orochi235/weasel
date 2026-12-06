@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
 import { changedAttributes, changedPaths, diffSchemas, formatChanges, KEEP, printSchema, printValue } from './schemaExport';
-import { moveNodes, renameKey, setAttribute } from './schemaEdit';
+import { joinPath, keyOf, keysOf, moveNodes, nodeAt, renameKey, setAttribute } from './schemaEdit';
 
 const ROOT: PrefGroup = {
   name: 'Root',
@@ -55,6 +55,15 @@ describe('printSchema', () => {
     expect(Object.keys(back.children)).toEqual(['a', 'odd-key']);
   });
 
+  it("keeps the undefined default a clearable enum and an alias must declare", () => {
+    const tree: PrefGroup = { name: 'R', children: {
+      e: { kind: 'enum', name: 'E', description: '', default: undefined, clearable: true, options: [{ value: 'p', label: 'P' }] },
+      a: { kind: 'alias', name: 'A', description: '', default: undefined, of: 'e' },
+    } };
+    const back = new Function(`return (${printSchema(tree)});`)();
+    expect(Object.hasOwn(back.children.e, 'default') && Object.hasOwn(back.children.a, 'default')).toBe(true);
+  });
+
   it('quotes keys that are not identifiers and prints option rows one per line', () => {
     const text = printSchema(ROOT);
     expect(text).toContain("'odd-key': {");
@@ -77,6 +86,12 @@ describe('printValue', () => {
       expect(Object.hasOwn(held, '__proto__')).toBe(true);
       expect(Object.getPrototypeOf(held)).toBe(Object.prototype);
     }
+  });
+  it('prints a bigint and a negative zero that read back as themselves, and tells them apart in a diff', () => {
+    for (const v of [42n, -0, { at: 7n, dir: -0 }]) expect(new Function(`return (${printValue(v)});`)()).toEqual(v);
+    const leaf = (d: unknown): PrefGroup => ({ name: 'R', children: { n: { kind: 'number', name: 'N', description: '', default: d as number } } });
+    expect(diffSchemas(leaf(0), leaf(-0))).toEqual([{ op: 'attr', path: 'n', key: 'default', from: 0, to: -0 }]);
+    expect(diffSchemas(leaf(42n), leaf(43n))).toHaveLength(1);
   });
 });
 
@@ -126,6 +141,28 @@ describe('diffSchemas', () => {
   it('does not report a function attribute that kept its identity', () => {
     const next = setAttribute(ROOT, 'odd-key', 'name', 'Bee');
     expect(diffSchemas(ROOT, next)).toEqual([{ op: 'attr', path: 'odd-key', key: 'name', from: 'B', to: 'Bee' }]);
+  });
+
+  it('pairs a node with the destination its origin names before any node is matched by name', () => {
+    const size = (n: number): PrefGroup['children'][string] => ({ kind: 'number', name: 'Size', description: '', default: n });
+    const before: PrefGroup = { name: 'R', children: { a: size(1), b: size(2) } };
+    const c = size(2);
+    const after: PrefGroup = { name: 'R', children: { c } };
+    expect(diffSchemas(before, after, (n) => (n === c ? 'b' : undefined))).toEqual([
+      { op: 'remove', path: 'a', kind: 'number' },
+      { op: 'move', from: 'b', to: 'c' },
+    ]);
+  });
+
+  it('tells a root key holding a slash from a key nested under a group', () => {
+    const leaf = (name: string): PrefGroup['children'][string] => ({ kind: 'boolean', name, description: '', default: true });
+    const tree: PrefGroup = { name: 'R', children: { 'file/open': leaf('Root'), file: { name: 'File', children: { open: leaf('Nested') } } } };
+    const root = joinPath(null, 'file/open');
+    expect([root, keyOf(root), keysOf(root)]).toEqual(['file~1open', 'file/open', ['file/open']]);
+    expect(nodeAt(tree, root)!.name).toBe('Root');
+    expect(nodeAt(tree, joinPath('file', 'open'))!.name).toBe('Nested');
+    const renamed: PrefGroup = { ...tree, children: { ...tree.children, 'file/open': leaf('Renamed') } };
+    expect(diffSchemas(tree, renamed)).toEqual([{ op: 'attr', path: root, key: 'name', from: 'Root', to: 'Renamed' }]);
   });
 
   it('formats one line per change', () => {

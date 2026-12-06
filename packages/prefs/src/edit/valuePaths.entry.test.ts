@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PrefGroup, PrefLeaf, PrefList, PrefObject } from '@weasel-js/prefs';
-import { renameKey } from './schemaEdit';
+import { moveNodes, nodeAt, renameKey } from './schemaEdit';
 import { rebaseValuePaths } from './valuePaths';
 
 const num = (name: string, more: object = {}): PrefLeaf => ({ kind: 'number', name, description: '', default: 0, ...more });
@@ -41,6 +41,20 @@ describe('a test that reads from the entry, as the schema is edited', () => {
     expect(holdOf(next).showIf).toEqual({ all: [{ from: 'item', path: 'mode' }, { path: 'kind' }] });
     expect(itemOf(next).enableIf).toBe(itemOf(ROOT).enableIf);
     expect(sizeOf(next)).toBe(sizeOf(ROOT));
+  });
+
+  it('follows a renamed field of the entry from a test that reads one entry by its index', () => {
+    const root: PrefGroup = { name: 'Root', children: { look: ROOT.children.look!, pick: num('Pick', { showIf: { path: 'look.phases.0.mode' } }) } };
+    const next = rebaseValuePaths(root, [['look.phases.*.mode', 'look.phases.*.kind']]);
+    expect((next.children.pick as PrefLeaf).showIf).toEqual({ path: 'look.phases.0.kind' });
+  });
+
+  it('follows a field moved along with it into another entry that already held that field\'s key', () => {
+    const from = list('A', object('A item', { mode: flag('Mode'), detail: num('Detail', { enableIf: { from: 'item', path: 'mode' } }) }));
+    const root: PrefGroup = { name: 'Root', children: { a: from, b: list('B', object('B item', { mode: flag('Mode') })) } };
+    const moved = moveNodes(root, ['a/mode', 'a/detail'], { parentPath: 'b', index: 1 });
+    expect(moved.paths).toEqual(['b/mode2', 'b/detail']);
+    expect((nodeAt(moved.root, 'b/detail') as PrefLeaf).enableIf).toEqual({ from: 'item', path: 'mode2' });
   });
 
   it('keeps its path when the list it sits in is renamed or moved', () => {

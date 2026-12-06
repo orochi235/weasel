@@ -15,7 +15,7 @@ export const STUB = (): void => {};
 const STUB_TEXT = '() => {}';
 
 const pad = (depth: number) => '  '.repeat(depth);
-const isScalar = (v: unknown) => v === null || ['string', 'number', 'boolean', 'undefined'].includes(typeof v);
+const isScalar = (v: unknown) => v === null || ['string', 'number', 'bigint', 'boolean', 'undefined'].includes(typeof v);
 const isPlain = isPlainObject;
 
 /** Whether `v` is or holds something a literal cannot carry: a function, or a non-plain object. */
@@ -41,25 +41,39 @@ function printInline(v: Record<string, unknown>): string {
   return parts.length ? `{ ${parts.join(', ')} }` : '{}';
 }
 
+/** `v` as an array literal; a hole prints as an empty slot, so the literal keeps its length. */
+function printArray(v: readonly unknown[], depth: number): string {
+  if (v.length === 0) return '[]';
+  const slots = Array.from({ length: v.length }, (_, i) => Object.hasOwn(v, i));
+  if (v.every(isScalar)) {
+    const items = slots.map((held, i) => (held ? printValue(v[i]) : ''));
+    // A trailing hole needs its own comma: the last comma of a literal ends it rather than adding a slot.
+    return `[${items.join(', ')}${slots[v.length - 1] ? '' : ','}]`;
+  }
+  const rows = slots.map((held, i) => {
+    const x = v[i];
+    if (!held) return `${pad(depth + 1)},`;
+    return `${pad(depth + 1)}${isPlain(x) && Object.values(x).every(isScalar) ? printInline(x) : printValue(x, depth + 1)},`;
+  });
+  return `[\n${rows.join('\n')}\n${pad(depth)}]`;
+}
+
 /** `v` as TypeScript source, indented from `depth`. */
 export function printValue(v: unknown, depth = 0): string {
   if (v === STUB) return STUB_TEXT;
   if (containsCode(v)) return KEEP;
   if (typeof v === 'string') return quote(v);
+  if (typeof v === 'bigint') return `${v}n`;
+  if (Object.is(v, -0)) return '-0';
   if (isScalar(v)) return String(v);
-  if (Array.isArray(v)) {
-    if (v.length === 0) return '[]';
-    if (v.every(isScalar)) return `[${v.map((x) => printValue(x)).join(', ')}]`;
-    const rows = v.map((x) => `${pad(depth + 1)}${isPlain(x) && Object.values(x).every(isScalar) ? printInline(x) : printValue(x, depth + 1)},`);
-    return `[\n${rows.join('\n')}\n${pad(depth)}]`;
-  }
+  if (Array.isArray(v)) return printArray(v, depth);
   const entries = Object.entries(v as Record<string, unknown>).filter(([, x]) => x !== undefined);
   if (entries.length === 0) return '{}';
   const rows = entries.map(([k, x]) => `${pad(depth + 1)}${printKey(k)}: ${printValue(x, depth + 1)},`);
   return `{\n${rows.join('\n')}\n${pad(depth)}}`;
 }
 
-const same = (a: unknown, b: unknown) => a === b || (!containsCode(a) && !containsCode(b) && printValue(a) === printValue(b));
+const same = (a: unknown, b: unknown) => Object.is(a, b) || (!containsCode(a) && !containsCode(b) && printValue(a) === printValue(b));
 
 /** What `leaf` sets over the `type` it was made from, by attribute; `undefined` for one the type has and it does not. */
 export function overridesOf(leaf: PrefLeaf, type: PrefLeaf): Record<string, unknown> {
@@ -86,8 +100,10 @@ function printNode(node: SchemaNode, depth: number, types: PrefTypes): string {
   const attrs = named ? overridesOf(node as PrefLeaf, type!) : (node as unknown as Record<string, unknown>);
   // A group's description is optional, and an empty one says nothing; a leaf's is required.
   const bare = (k: string, x: unknown) => k === 'description' && x === '' && !isPrefLeaf(node);
+  // Every leaf declares a `default`, though an alias's, an action's, and a clearable enum's is `undefined`.
+  const held = (k: string, x: unknown) => named !== undefined || x !== undefined || (k === 'default' && isPrefLeaf(node));
   const rows = Object.entries(attrs)
-    .filter(([k, x]) => (named !== undefined || x !== undefined) && !(k === slot && kids) && !bare(k, x))
+    .filter(([k, x]) => held(k, x) && !(k === slot && kids) && !bare(k, x))
     .map(([k, x]) => `${pad(depth + 1)}${printKey(k)}: ${isEntry(node, k, x) ? printNode(x, depth + 1, types) : printValue(x, depth + 1)},`);
   if (named !== undefined) {
     return rows.length ? `{\n${pad(depth + 1)}...${named},\n${rows.join('\n')}\n${pad(depth)}}` : named;
@@ -174,6 +190,13 @@ export function pairNodes(before: SchemaRoot, after: SchemaRoot, originOf?: Orig
   const gone = [...a.keys()].filter((p) => !b.has(p));
   const added = new Set([...b.keys()].filter((p) => !a.has(p)));
   const moved = new Map<string, string>();
+  // A destination an origin names is that node's, whichever node before it a name would also match.
+  const claimed = new Map<string, string>();
+  for (const p of added) {
+    const origin = originOf?.(b.get(p)!);
+    if (origin !== undefined && gone.includes(origin) && !claimed.has(origin)) claimed.set(origin, p);
+  }
+  const reserved = new Set(claimed.values());
   for (const from of gone.sort((x, y) => keysOf(x).length - keysOf(y).length)) {
     const via = [...moved].find(([f]) => isUnder(from, f));
     if (via) {
@@ -181,8 +204,9 @@ export function pairNodes(before: SchemaRoot, after: SchemaRoot, originOf?: Orig
       if (added.has(to)) { added.delete(to); pairs.push([from, to]); continue; }
     }
     const node = a.get(from)!;
-    const to = [...added].find((p) => originOf?.(b.get(p)!) === from)
-      ?? [...added].find((p) => kindOf(b.get(p)!) === kindOf(node) && b.get(p)!.name === node.name);
+    const mine = claimed.get(from);
+    const to = (mine !== undefined && added.has(mine) ? mine : undefined)
+      ?? [...added].find((p) => !reserved.has(p) && kindOf(b.get(p)!) === kindOf(node) && b.get(p)!.name === node.name);
     left.push([from, to]);
     if (to === undefined) continue;
     added.delete(to);
@@ -212,8 +236,9 @@ export function diffSchemas(before: SchemaRoot, after: SchemaRoot, originOf?: Or
   for (const [from, to] of [['', ''] as [string, string], ...pairs]) {
     const was = keysAt(before, a, from);
     const now = keysAt(after, b, to);
-    const shared = (list: string[], other: string[]) => list.filter((k) => other.includes(k)).join(',');
-    if (shared(was, now) !== shared(now, was)) out.push({ op: 'reorder', path: to });
+    const shared = (list: string[], other: string[]) => list.filter((k) => other.includes(k));
+    const [x, y] = [shared(was, now), shared(now, was)];
+    if (x.some((k, i) => k !== y[i])) out.push({ op: 'reorder', path: to });
   }
   out.push(...attrChanges('', before, after));
   return out;

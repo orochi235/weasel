@@ -10,10 +10,14 @@ export type SchemaNode = PrefLeaf | PrefGroup | PrefSection;
 export type ChildMap = Record<string, SchemaNode>;
 
 /**
- * A node's address in the tree: the keys from the root down, joined by `/`. Not the path its value is stored at —
- * a section's key is no part of that one, and a leaf's key under a section may be a dotted path itself.
+ * A node's address in the tree: the keys from the root down, joined by `/`, each written as a JSON Pointer step
+ * (`~1` for a `/` in it, `~0` for a `~`). Not the path its value is stored at — a section's key is no part of that
+ * one, and a leaf's key under a section may be a dotted path itself.
  */
 const SEP = '/';
+
+const escapeKey = (key: string): string => key.replace(/~/g, '~0').replace(/\//g, '~1');
+const unescapeKey = (step: string): string => step.replace(/~1/g, '/').replace(/~0/g, '~');
 
 /** Where moved nodes land: among `parentPath`'s children (`null` is the root), at `index` counted before the move. */
 export interface SchemaTarget {
@@ -106,22 +110,22 @@ export function parentPath(path: string): string | null {
 
 /** The last key of a tree path. */
 export function keyOf(path: string): string {
-  return path.slice(path.lastIndexOf(SEP) + 1);
+  return unescapeKey(path.slice(path.lastIndexOf(SEP) + 1));
 }
 
 /** The tree path of `key` under `parent` (`null` is the root). */
 export function joinPath(parent: string | null, key: string): string {
-  return parent === null ? key : `${parent}${SEP}${key}`;
+  return parent === null ? escapeKey(key) : `${parent}${SEP}${escapeKey(key)}`;
 }
 
 /** The keys from the root down to `path`; none for the root. */
 export function keysOf(path: string | null): string[] {
-  return path === null ? [] : path.split(SEP);
+  return path === null ? [] : path.split(SEP).map(unescapeKey);
 }
 
 /** The path `keys` lead to; `null`, the root, for none. */
 export function pathOf(keys: readonly string[]): string | null {
-  return keys.length === 0 ? null : keys.join(SEP);
+  return keys.length === 0 ? null : keys.map(escapeKey).join(SEP);
 }
 
 /** Whether `path` lies beneath `ancestor`. */

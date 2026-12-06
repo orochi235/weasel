@@ -3,7 +3,7 @@ import type { PresetDescription } from '@weasel-js/prefs-schema';
 import { isPrefLeaf, isPrefSection, type PrefAction, type PrefAlias, type PrefGroup, type PrefLeaf } from '../index';
 import { actionLeafKey } from './actionLeaves';
 import type { CustomKinds } from './kindSchemas';
-import { childrenOf, joinPath, keysOf, nodeAt, uniqueKey, valuePathOf, type ChildMap, type LinkRule, type SchemaNode, type SchemaRoot } from './schemaEdit';
+import { childrenOf, joinPath, keysOf, nodeAt, pathOf, uniqueKey, valuePathOf, type ChildMap, type LinkRule, type SchemaNode, type SchemaRoot } from './schemaEdit';
 
 /** What a bundle holds, by id: another bundle, or an action, a tool, or an atom. */
 export interface BundleMember {
@@ -140,8 +140,7 @@ export function memberOf(root: SchemaRoot, leaf: SchemaNode): BundleMember | und
   if (leaf.kind === 'atom' && typeof held.atom === 'string') return { kind: 'atom', id: held.atom };
   if (leaf.kind !== 'alias') return undefined;
   const keys = String(held.of).split('.');
-  const path = keys.join('/');
-  const group = nodeAt(root, path);
+  const group = nodeAt(root, pathOf(keys));
   return { kind: 'bundle', id: group ? bundleIdOf(keys.at(-1)!, group) : keys.at(-1)! };
 }
 
