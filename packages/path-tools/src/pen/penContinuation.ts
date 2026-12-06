@@ -4,7 +4,7 @@ import type { ActionDeps } from '@weasel-js/routing';
 import { editAnchorSetTracked, pathToAnchors, reverseAnchors, worldCoords, type PolygonPath } from '@weasel-js/geom';
 import { buildPath } from './penScratch';
 import { openEndNear } from './penTargets';
-import type { PenScratch, PenSubpath } from './usePenTool';
+import type { PenContinuation, PenDraftAnchor, PenScratch, PenSubpath } from './usePenTool';
 
 /** From idle, a press on an open subpath's end anchor within `closePx` picks
  *  that subpath up: it becomes `current`, turned so the pressed end is last.
@@ -19,6 +19,44 @@ export function pickUpEndpoint(s: PenScratch, deps: ActionDeps, wx: number, wy: 
   s.current = { anchors: reversed ? reverseAnchors(picked) : picked, closed: false };
   s.continuing = { id: hit.id, sub: hit.sub, reversed, original };
   return true;
+}
+
+/** Bring a continuation up to date with its node before it commits. When the
+ *  node changed since pickup, the continued subpath is rebuilt on the node's
+ *  current one if that is still open with the picked end where it was;
+ *  otherwise the pen lets the node go and keeps what it drew past the picked
+ *  end as a new drawing. Either way neither edit is lost. */
+export function refreshContinuation(s: PenScratch, deps: ActionDeps): void {
+  const cont = s.continuing;
+  // A pickup happens only from idle, so the continued subpath is the first one drawn.
+  const sub = s.finishedSubpaths[0] ?? s.current;
+  if (!cont || !sub || !deps.editAnchors) return;
+  const now = deps.editAnchors.getEditablePath(cont.id) as PolygonPath | null;
+  if (now && samePath(now, cont.original)) return;
+  const picked = orientedSub(cont.original, cont);
+  const pen = sub.anchors.slice(picked.length - 1);
+  const onto = now && !pathToAnchors(now).closed[cont.sub] ? orientedSub(now, cont) : [];
+  const end = onto.at(-1), pickedEnd = picked.at(-1);
+  if (now && end && pickedEnd && end.x === pickedEnd.x && end.y === pickedEnd.y) {
+    // The picked end keeps the node's in-handle and takes the out-handle the pen pulled.
+    const joint: PenDraftAnchor = { ...end };
+    delete joint.outHandle;
+    if (pen[0]?.outHandle) joint.outHandle = pen[0].outHandle;
+    sub.anchors = [...onto.slice(0, -1), joint, ...pen.slice(1)];
+    s.continuing = { ...cont, original: now };
+    return;
+  }
+  s.continuing = null;
+  sub.anchors = pen;
+  sub.closed = false;
+  if (pen.length < 2 && sub === s.finishedSubpaths[0]) s.finishedSubpaths.shift();
+}
+
+/** The continued subpath of `path`, run the way the pen draws it: the picked end last. */
+function orientedSub(path: PolygonPath, cont: PenContinuation): PenDraftAnchor[] {
+  const sub = pathToAnchors(path).anchors[cont.sub];
+  if (!sub) return [];
+  return cont.reversed ? reverseAnchors(sub) : sub;
 }
 
 /** Write the pen's subpaths back into the node it picked up: the first

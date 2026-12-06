@@ -2,8 +2,9 @@
 import { commitOps, type Op } from '@weasel-js/core';
 import type { ActionDeps } from '@weasel-js/routing';
 import { anchorsToPath, boundsOfPath, editAnchorSetTracked, pathToAnchors, reverseAnchors, type PathAnchorHit, type PolygonPath } from '@weasel-js/geom';
-import type { PenCommitSettings } from './penCommit';
+import { commitPen, type PenCommitSettings } from './penCommit';
 import { penOptionValues } from './penOptions';
+import { refreshContinuation } from './penContinuation';
 import { buildPath, insertedPathFor, resetScratch } from './penScratch';
 import type { PenScratch } from './usePenTool';
 import * as coreOps from '@weasel-js/core/ops';
@@ -33,6 +34,9 @@ export function commitJoin(
   hit: PathAnchorHit,
   settings: PenCommitSettings,
 ): void {
+  refreshContinuation(s, deps);
+  // The node it continued changed past rebuilding on, and nothing can mint the joined path.
+  if (!s.continuing && !deps.insert?.build) { commitPen(s, deps, settings); return; }
   const edit = deps.editAnchors!;
   const scene = deps.scene;
   const current = s.current!;

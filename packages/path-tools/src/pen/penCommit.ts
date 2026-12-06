@@ -2,7 +2,7 @@
 import { boundsOfPath } from '@weasel-js/geom';
 import { commitSelectionFrom } from '@weasel-js/core';
 import type { ActionDeps, ToolOptionsSpec } from '@weasel-js/routing';
-import { commitContinuation } from './penContinuation';
+import { commitContinuation, refreshContinuation } from './penContinuation';
 import { penOptionValues } from './penOptions';
 import { buildPath, insertedPathFor, resetScratch } from './penScratch';
 import type { PenScratch } from './usePenTool';
@@ -17,6 +17,7 @@ export interface PenCommitSettings {
  *  otherwise a path node is inserted through the `insert` dep, unless all
  *  that was drawn is one open anchor. */
 export function commitPen(s: PenScratch, deps: ActionDeps, settings: PenCommitSettings): void {
+  refreshContinuation(s, deps);
   const trailing = s.current && s.current.anchors.length > 0 ? s.current : null;
   // A new subpath of one anchor draws nothing; committing it would store an invisible one.
   const open = trailing && trailing.anchors.length >= 2 ? trailing : null;
