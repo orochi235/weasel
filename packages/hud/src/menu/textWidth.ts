@@ -1,13 +1,19 @@
-import { glyphMetricsOf, cachedFontVariant } from '@weasel-js/font';
+import { glyphMetricsOf, cachedFontVariant, isDefaultIgnorable } from '@weasel-js/font';
 
-/** A width for `text` with no face to measure it in. */
+const SOFT_HYPHEN = 0xad;
+
+/** A width for `text` with no face to measure it in: each code point a renderer draws counts alike. */
 export function estimateWidth(text: string, fontSize: number): number {
-  return text.length * fontSize * 0.55;
+  let count = 0;
+  for (const ch of text) if (!isDefaultIgnorable(ch.codePointAt(0)!)) count++;
+  return count * fontSize * 0.55;
 }
 
 /** Width of `text` at `fontSize` in `fontFamily`, from the advances and
  *  kerning of the face the text command lays it out with. A face not loaded
- *  yet gives an estimate; `faceGeneration` moves when it lands. */
+ *  yet gives an estimate; `faceGeneration` moves when it lands. A soft hyphen
+ *  is invisible and kerned through, as an unwrapped line draws it, and any
+ *  other default-ignorable code point the face has no glyph for takes no width. */
 export function textWidth(text: string, fontSize: number, fontFamily: string): number {
   const metrics = glyphMetricsOf(cachedFontVariant(fontFamily, 400, 'normal'));
   if (!metrics) return estimateWidth(text, fontSize);
@@ -15,7 +21,8 @@ export function textWidth(text: string, fontSize: number, fontFamily: string): n
   let prev: number | null = null;
   for (const ch of text) {
     const cp = ch.codePointAt(0)!;
-    units += metrics.advanceOf(cp) ?? metrics.size * 0.55;
+    if (cp === SOFT_HYPHEN) continue;
+    units += metrics.advanceOf(cp) ?? (isDefaultIgnorable(cp) ? 0 : metrics.size * 0.55);
     if (prev !== null) units += metrics.kernOf(prev, cp);
     prev = cp;
   }

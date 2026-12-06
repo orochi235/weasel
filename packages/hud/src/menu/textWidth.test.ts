@@ -3,7 +3,7 @@ import { FIXTURE_FONT, registerFont } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import type { OpenMenu } from '@weasel-js/core';
 import type { HudDrawCtx } from '../widget';
-import { ellipsize, textWidth } from './textWidth';
+import { ellipsize, estimateWidth, textWidth } from './textWidth';
 import { createMenuWidget } from './menuWidget';
 import { menuTokens, THEME_METRICS as m } from './menu.fixture';
 
@@ -35,6 +35,17 @@ describe('textWidth', () => {
   it('sums the atlas advances, and kerning, scaled from the atlas size', () => {
     expect(textWidth('AAB', 13, FAMILY)).toBeCloseTo((A + A + B + AB_KERN) * 13 / SIZE, 6);
     expect(textWidth('BA', 20, FAMILY)).toBeCloseTo((B + A) * 20 / SIZE, 6);
+  });
+
+  it('gives a soft hyphen no width, and kerns the letters either side of it as a pair', () => {
+    expect(textWidth('A\u00adB', 13, FAMILY)).toBeCloseTo(textWidth('AB', 13, FAMILY), 6);
+  });
+});
+
+describe('estimateWidth', () => {
+  it('counts an emoji as one character, and an invisible one as none', () => {
+    expect(estimateWidth('a😀', 10)).toBeCloseTo(estimateWidth('ab', 10), 6);
+    expect(estimateWidth('co\u00adop', 10)).toBeCloseTo(estimateWidth('coop', 10), 6);
   });
 });
 

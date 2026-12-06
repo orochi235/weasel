@@ -85,6 +85,7 @@ export { fontEmbedding } from './outline/fontEmbedding';
 export { isFontCollection, isDataForkFont, sfntFromCollection, collectionNamesOf } from './outline/sfnt';
 export { openTypeModuleOf } from './outline/opentypeParser';
 export { glyphMetricsOf } from './glyphMetrics';
+export { isDefaultIgnorable } from './defaultIgnorable';
 export type { GlyphMetrics } from './glyphMetrics';
 export { glyphIn, resolveGlyph, resolveColorCluster } from './resolveGlyph';
 export type { ResolvedGlyph } from './resolveGlyph';
