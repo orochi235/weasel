@@ -2,6 +2,6 @@
 "@weasel-js/plot": patch
 ---
 
-A gantt day or week duration skips excluded days however long it runs and from whatever hour it starts, and resizing a task reads back the duration its end was drawn from.
+A gantt day or week duration skips excluded days at any length and from any start hour, and a resize reads it back.
 
 <!-- entry: fix -->
