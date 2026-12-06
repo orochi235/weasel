@@ -40,7 +40,10 @@ export function replaceDef(
   }
   for (const port of Object.keys(next.inputs)) {
     let gain = w.ins.get(port);
-    if (!gain) w.ins.set(port, (gain = ctx.createGain()));
+    if (!gain) {
+      gain = ctx.createGain();
+      w.ins.set(port, gain);
+    }
     w.inFaders.set(port, openFader(ctx, timers, gain, next.inputs[port], ms));
   }
   w.outFader = openFader(ctx, timers, next.output, w.out, ms);
