@@ -121,3 +121,45 @@ describe('another writer creating and deleting many records', () => {
     expect(remote.tracked()).toBe(0);
   });
 });
+
+/** A remote over `values` that owns no write, with `x` already written once, so a change heard to it is read back. */
+function writtenRemote(values: Map<string, unknown>, read: RemoteOptions['read'], more: Partial<RemoteOptions> = {}) {
+  const applied: RecordChange[][] = [];
+  const remote = createRemote({
+    prefix: 'p:',
+    values,
+    owns: () => false,
+    queued: () => false,
+    live: () => true,
+    read,
+    same: cloneEqual,
+    sameNow: cloneEqualNow,
+    retryMs: 1000,
+    retryMaxMs: 30_000,
+    applied: (c) => applied.push(c),
+    overruled: () => {},
+    ...more,
+  });
+  remote.settled('x');
+  return { remote, applied };
+}
+
+describe('a read-back overtaken by a later one', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('does not read again when it fails after the later one landed', async () => {
+    const answers: { resolve(v: unknown): void; reject(e: unknown): void }[] = [];
+    const read = vi.fn(() => new Promise((resolve, reject) => answers.push({ resolve, reject })));
+    const values = new Map<string, unknown>([['x', 'A']]);
+    const { remote } = writtenRemote(values, read, { retryMs: false });
+    remote.apply([['p:x', 'B']]);
+    remote.apply([['p:x', 'C']]);
+    answers[1]!.resolve('C');
+    await vi.advanceTimersByTimeAsync(0);
+    answers[0]!.reject(new Error('gone'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(values.get('x')).toBe('C');
+    expect(remote.tracked()).toBe(0);
+  });
+});

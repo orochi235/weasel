@@ -94,7 +94,8 @@ export function createRemote(o: RemoteOptions): Remote {
     try {
       value = await o.read(o.prefix + name);
     } catch {
-      retry(name);
+      // A later read-back, or a change taken since, already answers for the name.
+      if (!mine.overtaken) retry(name);
       return;
     }
     retryWait.delete(name);
