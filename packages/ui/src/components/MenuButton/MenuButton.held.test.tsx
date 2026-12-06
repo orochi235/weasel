@@ -63,3 +63,10 @@ describe('a bare MenuButton disabled for a reason', () => {
     expect(css).toContain('.bare:hover:not(:disabled, [data-disabled]) {');
   });
 });
+
+describe("a framed MenuButton's padding", () => {
+  it('keeps the wider inset on the label side in either direction', () => {
+    expect(css).toContain('padding-inline: var(--wzl-space-5) var(--wzl-space-3);');
+    expect(css).not.toMatch(/padding: 0 var\(--wzl-space-3\) 0 var\(--wzl-space-5\)/);
+  });
+});
