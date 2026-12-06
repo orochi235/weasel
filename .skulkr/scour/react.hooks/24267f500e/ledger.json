@@ -1,0 +1,727 @@
+{
+ "area": "react.hooks",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/react/src/testing/renderSettled.tsx",
+  "packages/react/src/testing/stubMatchMedia.ts",
+  "packages/react/src/useCanvasFocus.ts",
+  "packages/react/src/useElapsed.ts",
+  "packages/react/src/useKitSetting.ts",
+  "packages/react/src/useLatest.ts",
+  "packages/react/src/useLatestOnly.ts",
+  "packages/react/src/useNearViewport.ts",
+  "packages/react/src/useNotified.ts",
+  "packages/react/src/useStableByContent.ts",
+  "packages/react/src/useVisibleRaf.ts",
+  "packages/react/src/useWindowEvent.ts",
+  "packages/react/src/watchDevicePixelRatio.ts",
+  "packages/react/src/watchElementMove.ts",
+  "packages/react/src/watchResize.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.23219659999999998,
+   "minutes": 0.46648333333333336,
+   "at": "2026-12-06T11:09:44.280Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5241818,
+   "minutes": 2.31005,
+   "at": "2026-12-06T11:12:17.248Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 18
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4075526,
+   "minutes": 4.647833333333334,
+   "at": "2026-12-06T11:17:01.460Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 16
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.436805,
+   "minutes": 2.7204666666666664,
+   "at": "2026-12-06T11:20:38.350Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4798222,
+   "minutes": 2.5111,
+   "at": "2026-12-06T11:23:11.603Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 19
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "countOf subscribes during render and discards the unsubscribe, leaking a subscription when the render never commits",
+   "where": "packages/react/src/useNotified.ts:13 (countOf)",
+   "severity": "medium",
+   "scenario": "A component calls useNotified on a long-lived source and suspends before commit; no cleanup runs, so a source that polls while it has listeners keeps polling with no mounted users",
+   "fix": [
+    "packages/react/src/useNotified.ts"
+   ],
+   "size": "design",
+   "cause": "subscription side effect during render",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "react",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "Replaying held animation frames ignores a cancellation made by an earlier replayed frame",
+   "where": "packages/react/src/testing/renderSettled.tsx:67 (holdFrames)",
+   "severity": "medium",
+   "scenario": "Two callbacks become due during actSettled and the first cancels the second when replayed. The release function has already filtered the whole batch and restored native cancellation, so the canceled callback still runs and can touch a component the first callback just tore down.",
+   "size": "function",
+   "cause": "cancellation state is discarded before replay",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Media query subscriptions that share one callback interfere with each other",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:17 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Subscribe the same callback to a light and a dark MediaQueryList, then unsubscribe only from the light list. The next setter call never calls the still-subscribed dark listener because both registrations occupied the same Set entry.",
+   "size": "function",
+   "cause": "listener identity is shared across media query lists",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Focusing a child marks its host as directly focused",
+   "where": "packages/react/src/useCanvasFocus.ts:51 (useCanvasFocus)",
+   "severity": "medium",
+   "scenario": "Spread focusProps onto a focusable host containing a button, then tab directly to the button. React bubbles its focus event to the host and the hook sets focused and getFocused() to true even though the button has DOM focus. Chrome gated on host focus appears while the child is active.",
+   "size": "function",
+   "cause": "handlers treat descendant focus events as host events",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Viewport proximity can stay stale when clipped content moves without a scroll",
+   "where": "packages/react/src/useNearViewport.ts:38 (observeNear)",
+   "severity": "medium",
+   "scenario": "An overflow-hidden tile contains an item fully clipped by the tile. A sibling growing above the tile pushes the item from within the viewport margin to below it without a scroll or window resize. The item's intersection stays empty, so the observer need not deliver another entry and near stays true despite the new position.",
+   "size": "design",
+   "cause": "clipped targets are remeasured only on scroll and window resize",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A newly observed offscreen target can run a frame before its first intersection report arrives",
+   "where": "packages/react/src/useVisibleRaf.ts:131 (syncObserver)",
+   "severity": "medium",
+   "scenario": "Mount a loop with a connected target rendered well below the viewport and request a frame from a layout effect. The cached gate is true and schedules the callback immediately. On a rendering update that runs animation callbacks before computing and delivering intersections, the frame executes for the offscreen target. The same gap occurs when swapping to another target.",
+   "size": "function",
+   "cause": "new targets are assumed intersecting before observation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A suspended loop cannot detect that a target inside a shadow tree was removed",
+   "where": "packages/react/src/useVisibleRaf.ts:86 (watchRemoval)",
+   "severity": "medium",
+   "scenario": "Request a continuous loop for an offscreen element in a web component's shadow root. Once suspended, remove only the element and leave the shadow host connected. The document MutationObserver cannot see into that shadow root and the already-nonintersecting target need not report another intersection. The pending frame remains stranded even though removal is supposed to release the gate.",
+   "size": "function",
+   "cause": "removal observer watches only the document tree",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Child layout effects can read the previous kit setting after a provider update",
+   "where": "packages/react/src/useKitSetting.ts:22 (KitSettingsProvider)",
+   "severity": "medium",
+   "scenario": "Update a provider's value from 500 to 250 and have a descendant layout effect read that setting from useKitSettings(). React runs child layout effects before the provider's layout effect, so the store still returns 500. If that effect configures a non-React recognizer for this commit, it can leave the old value installed.",
+   "size": "design",
+   "cause": "provider publishes overrides after descendant layout effects",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Window events can reach a handler after its listener has been disabled",
+   "where": "packages/react/src/useWindowEvent.ts:27 (useWindowEvent)",
+   "severity": "medium",
+   "scenario": "Commit enabled=false and dispatch the subscribed event from a layout effect in that commit. The passive cleanup has yet to remove the old listener, which invokes the latest handler even though the committed options disable it.",
+   "size": "function",
+   "cause": "event delivery uses current handler with previous subscription options",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Content comparison treats positive and negative zero as equal",
+   "where": "packages/react/src/useStableByContent.ts:11 (useStableByContent)",
+   "severity": "low",
+   "scenario": "Pass Object.is as the comparator and change value from 0 to -0. The strict-equality fast path retains 0 even though the supplied comparator distinguishes them. A caller using the returned sign to pick a direction sees the wrong one.",
+   "size": "line",
+   "cause": "strict-equality shortcut overrides comparator for signed zero",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A watched box can move entirely within its previous frame without a report",
+   "where": "packages/react/src/watchElementMove.ts:143 (watchElementMove)",
+   "severity": "medium",
+   "scenario": "Watch a fully visible 200px-wide box centered in its parent. Shrink it to 160px so its left edge moves 20px inward. Its intersection ratio stays 1 because the resized box fits wholly inside the old frame. The watcher never sees the new bounding rect, so consumers positioning against that edge keep the old position.",
+   "size": "design",
+   "cause": "full intersection is treated as an unchanged bounding box",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Rounding the frame outward hides fractional translations larger than the movement tolerance",
+   "where": "packages/react/src/watchElementMove.ts:44 (marginAround)",
+   "severity": "low",
+   "scenario": "Start with an unobstructed box spanning x=10.125 to x=110.125 and let the observer establish ratio 1. Translate it right by 0.75px. The new right edge is 110.875, still inside the frame rounded out to x=111, so no intersection report occurs even though movedTo would report that displacement.",
+   "size": "design",
+   "cause": "frame rounding leaves a blind zone up to one pixel",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A frame requested before actSettled can still run during the async act",
+   "where": "packages/react/src/testing/renderSettled.tsx:43 (holdFrames)",
+   "severity": "medium",
+   "scenario": "A mounted transport has already requested a native animation frame when the test enters actSettled for an asynchronous update. If the frame comes due before the update completes, its callback runs immediately. Only requests made after holdFrames patches the globals are wrapped, so the transport can advance during a block that promises to hold every due frame.",
+   "size": "design",
+   "cause": "patch intercepts new requests only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A descendant can request a synchronous frame before the loop handle is initialized",
+   "where": "packages/react/src/useVisibleRaf.ts:215 (useVisibleRaf)",
+   "severity": "medium",
+   "scenario": "A parent creates a loop with an injected requestFrame that calls back before returning, then passes the loop to a child that calls request() in a mount layout effect. The child effect runs before the parent's effect assigns handleRef. The frame receives null as its loop, so using loop.request() throws.",
+   "size": "function",
+   "cause": "requests can run before the handle is published",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A suspended loop can miss a ref that a descendant's commit retargets",
+   "where": "packages/react/src/useVisibleRaf.ts:210 (useVisibleRaf)",
+   "severity": "medium",
+   "scenario": "A parent starts a loop targeting a ref that a child assigns. After the original target suspends the loop offscreen, the child independently reassigns the ref to an onscreen sibling while leaving the old element connected and offscreen. The parent layout effect does not run and the old target generates neither an intersection change nor a removal signal. The pending request remains suspended on the old target.",
+   "size": "design",
+   "cause": "suspension has no signal for a descendant-only target change",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Density changes are ignored by media query lists that only support the legacy listener API",
+   "where": "packages/react/src/watchDevicePixelRatio.ts:29 (arm)",
+   "severity": "low",
+   "scenario": "Use a window whose matchMedia returns lists with addListener and removeListener but no addEventListener. The initial query is created, but no listener is registered. Moving that window to a display with a different density leaves its canvas backing store using the previous density.",
+   "size": "function",
+   "cause": "legacy media query listener methods are skipped",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A retired intersection observer can report another move after reframing",
+   "where": "packages/react/src/watchElementMove.ts:115 (watchShown)",
+   "severity": "low",
+   "scenario": "A partly clipped box moves and both the frame observer and the shown-ratio observer queue reports. The first callback reports and rebuilds the watchers, but the second callback can still receive a queued entry from its disconnected observer. It reports the same move again and tears down the newly armed watchers.",
+   "size": "function",
+   "cause": "observer callbacks check global teardown but lack an observer identity check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A ticket can still deliver after its owner has been removed",
+   "where": "packages/react/src/useLatestOnly.ts:7 (useLatestOnly)",
+   "severity": "medium",
+   "scenario": "A child takes a ticket before starting a worker job. In a commit that removes the child, a surviving sibling's layout effect drains a queued completion from the worker. The child's passive cleanup has yet to retire the ticket, so its check still passes and the completion can write to shared state after the owner has been removed.",
+   "size": "line",
+   "cause": "ticket invalidation waits for passive teardown",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A loop whose target is in a popout window uses the opener's document visibility and requestAnimationFrame clock instead of the popout's",
+   "where": "packages/react/src/useVisibleRaf.ts:67 (useVisibleRaf)",
+   "severity": "medium",
+   "scenario": "Portal a surface into a visible popout while the opener tab is backgrounded and pass its element as the target. The hook suspends on the opener's document.hidden despite the target remaining visible. With the default clock it also schedules on the opener window, whose frame callbacks can be throttled while the popout is active.",
+   "fix": [
+    "packages/react/src/scheduledFrame.ts"
+   ],
+   "size": "design",
+   "cause": "visibility events and default clock use the module globals",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A transformed static ancestor that clips fixed descendants is not found as their clip root",
+   "where": "packages/react/src/watchElementMove.ts:25 (clipRootOf)",
+   "severity": "medium",
+   "scenario": "A 200px overflow-hidden container has transform: translateZ(0) and a 400px fixed child spanning from x=-100 to x=300 relative to it. Move the child left another 3px. The transform makes the container the child's containing block, but the fixed-position shortcut uses the document as root. The same 200px strip still intersects the old frame and the visible-area observer also sees the same fraction, so neither reports the move.",
+   "size": "function",
+   "cause": "fixed-position shortcut ignores containing blocks established by transforms",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "When the focused node is removed, the node that replaces it can stay marked as focused",
+   "where": "packages/react/src/useCanvasFocus.ts:57 (useCanvasFocus)",
+   "severity": "medium",
+   "scenario": "Keep the hook mounted while replacing a focused canvas with a new keyed canvas after a document change. When the browser removes the old element without firing blur, the replacement is unfocused but focused and getFocused() still return true because only a blur handler or a manual reset clears them.",
+   "size": "design",
+   "cause": "focus state relies on blur even when the focused node is removed",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The matchMedia test stub calls change listeners without passing them an event",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:22 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Code registers a matchMedia change listener that reads event.matches. The browser passes a MediaQueryListEvent, but calling the setter in a test invokes the callback with no argument, causing a TypeError for code that works in the browser.",
+   "size": "function",
+   "cause": "change dispatch omits the event argument",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A window event can reach the handler registered for a different event type",
+   "where": "packages/react/src/useWindowEvent.ts:29 (useWindowEvent)",
+   "severity": "medium",
+   "scenario": "Change a subscription from pointerdown to keydown with a handler that reads event.key. If a layout effect in that commit dispatches pointerdown, the old passive subscription is still installed but useLatest already points it at the keydown handler. The handler can throw when operating on the missing key. Listener configuration and handler should change together.",
+   "size": "function",
+   "cause": "handler updates in insertion phase while event binding updates in passive phase",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An element that scales up from zero size can leave its move watcher permanently unarmed",
+   "where": "packages/react/src/watchElementMove.ts:96 (awaitSize)",
+   "severity": "medium",
+   "scenario": "Start watching an element while its opening transition has transform scale(0), then let it scale to its normal size. Its visual box starts with zero area, so the watcher waits on ResizeObserver alone. The transform changes the visual box without resizing the observed layout box, so once the initial zero reading is past, neither the opening movement nor later movements are reported.",
+   "size": "function",
+   "cause": "zero visual area recovery waits only for layout size changes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A notifier that calls listeners newest-first can leave the rendered snapshot one notification behind",
+   "where": "packages/react/src/useNotified.ts:25 (useNotified)",
+   "severity": "medium",
+   "scenario": "A Notifier calls its subscribers newest first. For its first change, React's later subscription runs before the counting subscriber and still reads zero, so it skips rendering. The counting subscriber increments afterward without alerting React, leaving the first update invisible until further work causes a read.",
+   "size": "design",
+   "cause": "snapshot advancement and React notification depend on independent listener ordering",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Replacing the frame clock while the loop runs can make elapsed time jump",
+   "where": "packages/react/src/useElapsed.ts:24 (useElapsedRaf)",
+   "severity": "medium",
+   "scenario": "Start on a test clock supplying timestamps near 100 ms and replace it while visible with a clock starting at 100,000 ms. Both are valid frame clocks and the option is read live. The first new timestamp advances the same transport by their epoch difference, even if only one frame interval passed.",
+   "size": "function",
+   "cause": "transport stays anchored to the previous frame clock",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "watchResize promises an initial report for targets that can never produce one",
+   "where": "packages/react/src/watchResize.ts:8 (watchResize)",
+   "severity": "low",
+   "scenario": "Pass a non-replaced inline span as the only target and depend on the documented initial callback to measure it. ResizeObserver does not report its size even though getBoundingClientRect can measure it, so the caller never receives the promised initial reading.",
+   "size": "function",
+   "cause": "unconditional initial callback guarantee delegates to a limited browser observer",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A false initial near-viewport state can cause a hydration mismatch",
+   "where": "packages/react/src/useNearViewport.ts:58 (useNearViewport)",
+   "severity": "medium",
+   "scenario": "Server-render a tile that passes initial=false and renders its costly content only when near is true. The server lacks IntersectionObserver and renders the content, but the hydrating browser has it and omits the content on its first render. React must recover from the markup mismatch before the observer has reported.",
+   "size": "function",
+   "cause": "initial render branches on browser capability",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "react",
+ "carried": {
+  "area": "react",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1715334,
+    "minutes": 0.16215,
+    "at": "2026-11-26T05:20:19.023Z",
+    "findings": 2
+   }
+  ]
+ },
+ "firstArea": "react_2",
+ "lines": 931
+}

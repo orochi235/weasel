@@ -1,0 +1,248 @@
+{
+ "run": 264,
+ "area": "react.hooks",
+ "commit": "f82237be7aeb46839bdf3a6dab074a8e1b7086ba",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T13:53:01.301Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f82237be7aeb46839bdf3a6dab074a8e1b7086ba",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/useVisibleRaf.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/useVisibleRaf.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/useVisibleRaf.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/watchElementMove.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/watchElementMove.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/watchElementMove.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/testing/stubMatchMedia.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/testing/stubMatchMedia.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/useWindowEvent.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/useWindowEvent.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/testing/renderSettled.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/useCanvasFocus.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/useElapsed.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/useLatestOnly.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/useNearViewport.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/useStableByContent.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 1d920bc626 (guided)",
+     "sha": "1d920bc626"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed c92a311d09 (guided)",
+     "sha": "c92a311d09"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 6f778eff23 (guided)",
+     "sha": "6f778eff23"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 33cce028f6 (guided)",
+     "sha": "33cce028f6"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 675ad6e2cb (guided)",
+     "sha": "675ad6e2cb"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed b4880457c6 (guided)",
+     "sha": "b4880457c6"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed cb60966ddd (guided)",
+     "sha": "cb60966ddd"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 7e090ed3e8 (guided)",
+     "sha": "7e090ed3e8"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed ca5c93ae6a (guided)",
+     "sha": "ca5c93ae6a"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed ca5c93ae6a (guided)",
+     "sha": "ca5c93ae6a"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 399320221e (guided)",
+     "sha": "399320221e"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed e83a40919f (guided)",
+     "sha": "e83a40919f"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed ada8e30020 (guided)",
+     "sha": "ada8e30020"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 6ba27c896c (guided)",
+     "sha": "6ba27c896c"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 398c296169 (guided)",
+     "sha": "398c296169"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 4655dce214 (guided)",
+     "sha": "4655dce214"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour264-react.hooks-b1",
+   "verify": {
+    "ok": true,
+    "files": 37,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3672,
+     "total": 3672
+    },
+    "gui": true,
+    "tip": "a189a2fe4c6d8b99450028e77442474b3067370f"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 30.7594,
+   "guided": true
+  }
+ ]
+}
