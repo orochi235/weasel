@@ -44,7 +44,7 @@ function printInline(v: Record<string, unknown>): string {
 /** `v` as an array literal; a hole prints as an empty slot, so the literal keeps its length. */
 function printArray(v: readonly unknown[], depth: number): string {
   if (v.length === 0) return '[]';
-  const slots = Array.from({ length: v.length }, (_, i) => i in v);
+  const slots = Array.from({ length: v.length }, (_, i) => Object.hasOwn(v, i));
   if (v.every(isScalar)) {
     const items = slots.map((held, i) => (held ? printValue(v[i]) : ''));
     // A trailing hole needs its own comma: the last comma of a literal ends it rather than adding a slot.
