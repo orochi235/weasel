@@ -511,6 +511,12 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   target by its bounding rectangle against the viewport (`packages/react/src/visibleRafTarget.ts`). Closes when
   `useClockLoop` does the same, with a test of an off-screen target before its first report.
 
+- **(P3) [agent] A checked Checkbox hides its focus ring in forced colors** (2026-12-06, found fixing scour 275
+  `ui.components.part8_2` D26). `packages/ui/src/components/Checkbox/box.module.css` opts a checked box out of forced
+  colors and leaves its focus outline transparent, so keyboard focus vanishes in Windows high contrast; Switch had the
+  same fault (fixed in be3a4df632). Closes when a checked, focused Checkbox shows a system-color outline under
+  forced colors, with a browser test.
+
 - **(P3) [agent] Timeline draws and edits nested tracks as if every nested `rate` were 1** (2026-12-05). Scour
   ui.components.Timeline_2 D9, ruled filed. `buildLanes` (`packages/ui/src/components/Timeline/lanes.ts`) gives each row
   only an accumulated `offset`, so a nested `TimelineTrack` with `rate: 2` or a negative rate plays its keys elsewhere
