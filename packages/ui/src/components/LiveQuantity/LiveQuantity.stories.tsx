@@ -12,7 +12,7 @@ type Story = StoryObj<typeof LiveQuantity>;
 const at = typeof performance === 'undefined' ? 0 : performance.now();
 const perSecond = 1 / 1000;
 
-/** An elapsed time measured at 59 minutes 50 seconds, counting on: watch it widen at the hour without moving what follows. */
+/** An elapsed time measured at 59 minutes 50 seconds, counting on: it widens at the hour and keeps that width after. */
 export const Elapsed: Story = { args: { reading: { value: 3590, at, rate: perSecond }, display: duration() } };
 
 /** A countdown from a minute. */

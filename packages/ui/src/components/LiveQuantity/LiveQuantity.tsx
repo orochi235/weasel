@@ -42,8 +42,8 @@ function wakeFor(r: Reading, now: number, display: Display | undefined, unit: Un
  * ago something happened. Each `reading` re-anchors it; between them it runs on at the reading's
  * rate, and one that lands behind what is shown holds rather than counting back (`nextReading`).
  * It redraws only when its text changes, sleeping until then, and not at all while the page is
- * hidden or it is out of view. The figures sit at the end of a box that only widens, so a digit
- * gained never moves what is beside it.
+ * hidden or it is out of view. The figures sit at the end of a box that never shrinks, so a digit
+ * gained moves what follows it only the first time the readout reaches that width.
  */
 export function LiveQuantity({ reading, display, unit, locale: localeProp, mute, className, maxHold }: LiveQuantityProps) {
   const locale = useFieldLocale(localeProp);
