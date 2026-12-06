@@ -564,7 +564,7 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   it. Count every dropped member that needs a cell. Closes with a test of that drop.
 
 - **(P3) [agent] Headless measures lay parts out left to right whatever the DOM's direction** (2026-12-05). Scour
-  ui.components.Button D19, ruled filed: Real, but not Button's alone: every headless measure in `@weasel-js/ui-logic`
+  ui.components.Button D19 and ui-logic D6, ruled filed: Real, but not Button's alone: every headless measure in `@weasel-js/ui-logic`
   lays parts out left to right, and `MeasureEnv` carries no direction (only `family?()` reads the DOM). The fix is an
   optional `direction?()` on `MeasureEnv`, read from computed style by `createDomMeasureEnv`, honored by each measure
   that returns part rects (Button, ItemList and the rest), which is a cross-component change. Closes when the scour
