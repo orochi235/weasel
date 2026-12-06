@@ -1,3 +1,5 @@
+import type { PolygonPath } from '@weasel-js/geom';
+
 /**
  * A host that owns which path is being anchor-edited, for `<SceneCanvas pathEdit>`. Given one,
  * the canvas keeps no id of its own: it reads `editingId()` wherever it needs the open path, and
@@ -21,6 +23,9 @@ export interface PathEditHost {
   /** Notified when any answer above changes; the canvas repaints on it. A host without it
    *  repaints the canvas some other way, such as its mode registry passed as `modes`. */
   subscribe?(listener: () => void): () => void;
+  /** Handed the canvas's reader of the path its path edit edits for an id, the one its anchor indices count,
+   *  as it mounts, and null as it unmounts: a panel beside the canvas reads paths through it. */
+  setEditablePath?(read: ((id: string) => PolygonPath | null) | null): void;
 }
 
 /** A path a canvas opens in anchor edit as it mounts (`defaultPathEdit`), as though it had been

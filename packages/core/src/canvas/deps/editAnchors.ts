@@ -153,6 +153,14 @@ export function useEditAnchorsDepSource(
 }
 
 /** The members of the dep that read the scene and commit to it. */
+/** The path path edit edits for `id` in `sc`, read through `extensions`, in world coords; null for a node that
+ *  stores no edits. */
+export function editablePathIn(
+  sc: Scene<unknown, string, unknown>, id: string, extensions: readonly PathEditExtension[],
+): PolygonPath | null {
+  return storesEdits(sc, sc.get(id as NodeId)) ? pathEditPathOf(shownNodeOf(sc, id), extensions) : null;
+}
+
 function pathAccess(
   sc: Scene<unknown, string, unknown>,
   ad: OpsApplier,
@@ -176,9 +184,7 @@ function pathAccess(
     ];
   };
   return {
-    getEditablePath(id: string): PolygonPath | null {
-      return storesEdits(sc, sc.get(id as NodeId)) ? pathEditPathOf(shownNodeOf(sc, id), extensions) : null;
-    },
+    getEditablePath: (id: string) => editablePathIn(sc, id, extensions),
     getOutlinePath(id: string): PolygonPath | null {
       return resolveEditablePathOf(shownNodeOf(sc, id));
     },

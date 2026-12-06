@@ -1,3 +1,4 @@
+import type { PolygonPath } from '@weasel-js/geom';
 import type { PathEditHost } from '@weasel-js/core';
 import { createEmitter } from '@weasel-js/registry';
 
@@ -10,6 +11,10 @@ export interface PathEditStore extends PathEditHost {
   selectedAnchors(): ReadonlySet<number>;
   setSelectedAnchors(next: ReadonlySet<number>): void;
   subscribe(listener: () => void): () => void;
+  /** The path the canvas's path edit edits for `id`, whose anchors the selection counts; undefined while no
+   *  canvas has handed the host its reader. */
+  editablePath(id: string): PolygonPath | null | undefined;
+  setEditablePath(read: ((id: string) => PolygonPath | null) | null): void;
 }
 
 /** The part of a mode registry (`@weasel-js/modes`' `ModeRegistry`) a path-edit host drives. */
@@ -61,6 +66,7 @@ export function createPathEditHost(opts: PathEditHostOptions = {}): PathEditStor
   const { modes, mode = 'path-edit', exitMode = 'normal', target, editable } = opts;
   let id = opts.id ?? null;
   let anchors: ReadonlySet<number> = new Set(opts.anchors ?? []);
+  let read: ((id: string) => PolygonPath | null) | null = null;
   const changed = createEmitter();
   const inMode = () => !modes || modes.current().id === mode;
   const held = () => (target ? target.get() : id);
@@ -87,6 +93,11 @@ export function createPathEditHost(opts: PathEditHostOptions = {}): PathEditStor
     selectedAnchors: () => anchors,
     setSelectedAnchors(next) {
       anchors = next;
+      changed.emit();
+    },
+    editablePath: (path) => (read ? read(path) : undefined),
+    setEditablePath(next) {
+      read = next;
       changed.emit();
     },
     subscribe(listener) {

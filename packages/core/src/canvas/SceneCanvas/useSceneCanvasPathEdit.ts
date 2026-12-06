@@ -1,9 +1,11 @@
 import type { ActiveMode } from '@weasel-js/modes';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
+import { useLatest } from '@weasel-js/react';
 import type { SceneCanvasApi } from '../canvasExtension';
 import type { Scene } from 'core/scene/types';
 import type { SelectionApi } from '@weasel-js/routing';
 import { isSelectedNode } from 'domains/paths/pathEditState';
+import { editablePathIn } from '../deps/editAnchors';
 import { usePathEditState, type UsePathEditStateOptions } from 'domains/paths/usePathEdit';
 import type { SceneCanvasProps } from './props';
 
@@ -30,6 +32,14 @@ export function useSceneCanvasPathEdit<TData, TLayer extends string, TPose>(args
     isSelectedNode: (id) => isSelectedNode(scene, selection, id),
     extensions: args.extensions,
   });
+
+  const sceneRef = useLatest(scene as Scene<unknown, string, unknown>);
+  const { host } = args;
+  useEffect(() => {
+    if (!host?.setEditablePath) return undefined;
+    host.setEditablePath((id) => editablePathIn(sceneRef.current, id, pathEditState.getExtensions()));
+    return () => host.setEditablePath?.(null);
+  }, [host, sceneRef, pathEditState]);
 
   const selectToolWithDefaults = useMemo(() => ({
     ...selectTool,

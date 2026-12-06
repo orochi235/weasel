@@ -5,6 +5,7 @@
  */
 import { useActionsRegistry } from '@weasel-js/routing/react';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import type { PolygonPath } from '@weasel-js/geom';
 import { resolveEditablePathOf, type EditableShape, type NodeId } from '@weasel-js/core';
 import { FILLET_CONTROLS, FILLET_CONTROLS_PROMPT, filletControlsParams, filletControlsState } from './filletControls';
 import type {} from '../actionParamSchema';
@@ -21,6 +22,9 @@ export interface FilletControlsSelection {
   editingId(): string | null;
   selectedAnchors(): ReadonlySet<number>;
   subscribe(listener: () => void): () => void;
+  /** The path anchor edit edits for `id`, whose anchors `selectedAnchors` counts: through a path-edit
+   *  representation, it can differ from the drawn path. Absent, or answering undefined, the drawn path is read. */
+  editablePath?(id: string): PolygonPath | null | undefined;
 }
 
 /** What {@link useFilletControls} gives a corner panel to draw. */
@@ -38,7 +42,8 @@ export interface UseFilletControlsReturn {
 
 function snapshot(scene: FilletControlsScene, selection: FilletControlsSelection): string {
   const id = selection.editingId();
-  const path = id ? resolveEditablePathOf(scene.get(id as NodeId)) : null;
+  const edited = id ? selection.editablePath?.(id) : null;
+  const path = id && edited === undefined ? resolveEditablePathOf(scene.get(id as NodeId)) : edited ?? null;
   const { values, mixed } = filletControlsState(path, selection.selectedAnchors());
   return JSON.stringify({ values, mixed: [...mixed] });
 }
