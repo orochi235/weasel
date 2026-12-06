@@ -4783,3 +4783,9 @@ Calls the lanes made without a ruling:
 - 2026-12-05 (the fixer's call): a tile budget of `tiles: 0` or `ms: 0` pauses bakes: nothing missing is baked, what
   is held still draws, and a tile still wanted owes no frame while paused. Any other `ms` still lets the first bake of
   a frame run however long it takes. Documenting a floor of one tile a frame was the alternative.
+
+## Audit scour fix 228 (2026-12-05): gantt layout
+
+- 2026-12-05 (the fixer's call): a gantt's section names take at most half the chart's width inside its padding, so the
+  timeline always keeps the other half; a name wider than that runs over its section's rows rather than being cut,
+  since editing a name in place starts from the text drawn.

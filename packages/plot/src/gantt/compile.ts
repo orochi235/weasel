@@ -52,7 +52,9 @@ export function compileGantt(
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const schedule = scheduleGantt(data);
   const names = data.sections.map((s) => s.name ?? '');
-  const sectionWidth = names.some((n) => n !== '') ? maxOf(names, (n) => measure(n, boldFont(theme.font)).width) + 2 * GAP : 0;
+  // The section names take at most half the width, so the timeline keeps the rest; a wider name runs over its rows.
+  const headings = names.some((n) => n !== '') ? maxOf(names, (n) => measure(n, boldFont(theme.font)).width) + 2 * GAP : 0;
+  const sectionWidth = Math.min(headings, Math.max(0, (size.width - 2 * PAD) / 2));
   const left = PAD + sectionWidth;
   const right = Math.max(left + 1, size.width - PAD);
   const axis = { theme, measure, side: 'bottom' as const };

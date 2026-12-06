@@ -55,3 +55,19 @@ describe('the today marker', () => {
     for (const solid of ['none', '0 0', '4 -2', '4 x', '']) expect(today(`stroke-dasharray:${solid}`)!.dash).toBeUndefined();
   });
 });
+
+describe('the gantt layout', () => {
+  const inChart = (data: GanttData, width: number) => {
+    const { marks, layout } = compileGantt(data, { width, height: 300 }, PLOT_THEME, measure);
+    const outside = marks.filter((m) => m.pose.x < -0.5 || m.pose.x + m.pose.width > width + 0.5).map((m) => m.key);
+    return { marks, layout, outside };
+  };
+
+  it('keeps half the width for the timeline however wide a section heading is', () => {
+    const data: GanttData = { kind: 'gantt', dateFormat: 'YYYY-MM-DD', sections: [{ name: 'x'.repeat(50), tasks: [day('A', '2026-01-05', 5)] }] };
+    const { layout, outside } = inChart(data, 300);
+    expect(layout.plot.width).toBeGreaterThanOrEqual((300 - 24) / 2 - 0.5);
+    expect(layout.plot.x + layout.plot.width).toBeLessThanOrEqual(300);
+    expect(outside.filter((k) => !k.startsWith('section:') && !k.startsWith('axis:time:label'))).toEqual([]);
+  });
+});
