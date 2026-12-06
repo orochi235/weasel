@@ -5,6 +5,28 @@ import { useReorderDragList, type ReorderDragHandlers, type ReorderItem } from '
 /** Where focus goes once the list has committed an edit. `removed`: the entry that held it is gone. */
 export type FocusRequest = { at: number; to: 'input' | 'handle' | 'removed' };
 
+type FocusRefs = {
+  inputs: readonly (HTMLInputElement | null)[];
+  handles: readonly (HTMLButtonElement | null)[];
+  removes: readonly (HTMLButtonElement | null)[];
+  add: HTMLButtonElement | null;
+};
+
+/** The first of `els` that can take focus. */
+function usable(...els: (HTMLInputElement | HTMLButtonElement | null | undefined)[]): HTMLElement | null {
+  return els.find((el) => el && !el.disabled) ?? null;
+}
+
+/** Where a request sends focus, or `null` to leave it where it is. */
+function targetOf({ at, to }: FocusRequest, { inputs, handles, removes, add }: FocusRefs): HTMLElement | null {
+  if (to === 'handle') return usable(handles[at]);
+  const input = usable(inputs[at]);
+  if (input) return input;
+  // An entry drawn by `renderEntry` has no field; focus stays on the add control unless adding just disabled it.
+  if (to === 'input') return add?.disabled ? usable(handles[at], removes[at]) : null;
+  return usable(removes[at], add);
+}
+
 /** Refs for each entry's focusable parts, and a request that moves focus once an edit has rendered. */
 export function useListFocus() {
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -15,17 +37,7 @@ export function useListFocus() {
 
   useEffect(() => {
     if (focus === null) return;
-    const { at, to } = focus;
-    const input = inputs.current[at];
-    if (to === 'handle') handles.current[at]?.focus();
-    else if (input) input.focus();
-    else if (to === 'input') {
-      // An entry drawn by `renderEntry` has no field; focus stays on the add control unless adding just disabled it.
-      if (add.current?.disabled) (handles.current[at] ?? removes.current[at])?.focus();
-    } else if (to === 'removed') {
-      const beside = removes.current[at];
-      (beside && !beside.disabled ? beside : add.current)?.focus();
-    }
+    targetOf(focus, { inputs: inputs.current, handles: handles.current, removes: removes.current, add: add.current })?.focus();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- consumes a one-shot focus request once its input has committed
     setFocus(null);
   }, [focus]);
