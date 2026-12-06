@@ -4,7 +4,7 @@ import { prefConditionHolds, prefConditionReadsItem, type PrefCondition, type Pr
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves, prefValueAt } from './helpers';
 import { fieldHolding, prefSchemaHolding } from './holding';
-import { prefObjectBase, prefObjectField } from './object';
+import { prefObjectField, prefObjectOf } from './object';
 import { prefIsClearable, prefValueAbsent } from './leafValue';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
@@ -122,7 +122,8 @@ function leafHolding(schema: PrefGroup | PrefSection, path: string): [key: strin
 /**
  * The field at `rest` of `value`, which `leaf` shows, as a form draws it: each field on the way read as its own leaf
  * shows it, so where an object omits one, the default of the leaf describing it, and absent where none does. An
- * object leaf's scalar is read as the object it lifts to.
+ * object leaf's scalar is read as the object it lifts to, and one it cannot lift as holding no fields, as the form
+ * draws them blank.
  */
 function fieldValue(leaf: PrefLeaf, value: unknown, rest: string): unknown {
   if (leaf.kind === 'list' || leaf.kind === 'map') return entryAt(leaf as Partial<PrefList | PrefMap>, value, rest);
@@ -131,7 +132,8 @@ function fieldValue(leaf: PrefLeaf, value: unknown, rest: string): unknown {
     return variant === undefined ? prefValueAt(value, rest) : fieldValue(variant[1], value, rest);
   }
   if (leaf.kind !== 'object') return prefValueAt(value, rest);
-  const held = prefObjectBase(leaf as PrefObject, value);
+  const held = prefObjectOf(leaf as PrefObject, value);
+  if (held === undefined && !prefValueAbsent(leaf, value)) return undefined;
   const found = fieldHolding(prefSectionLeaves((leaf as PrefObject).children), rest);
   if (found === undefined) return prefValueAt(held, rest);
   const [key, field] = found;

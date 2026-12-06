@@ -169,3 +169,12 @@ describe('a clearable leaf holding nothing', () => {
     expect(prefJudge(root, () => undefined, { item: limit, value: undefined })({ from: 'item', path: '' }, 'showIf')).toBe(false);
   });
 });
+
+describe('an object leaf holding a scalar it cannot lift', () => {
+  it('reads its fields as absent, as the form shows them blank', () => {
+    const line = { kind: 'object', name: 'Line', description: '', default: { width: 2 }, children: { width: num('Width', { default: undefined }) } } as PrefObject;
+    const root: PrefGroup = { name: '', children: { line } };
+    expect(prefReader(root, { line: 'medium' })('line.width')).toBeUndefined();
+    expect(prefReader(root, { line: { width: 3 } })('line.width')).toBe(3);
+  });
+});
