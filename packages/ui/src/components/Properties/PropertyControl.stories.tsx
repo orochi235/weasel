@@ -16,32 +16,32 @@ type Shared = Partial<Omit<PropertyControlProps, 'kind' | 'value' | 'onChange' |
 /** Controls with no row around them, several to a line — what a paired row or
  *  a tool options strip holds. A slider brings its readout beside the track. */
 export const Cells: Story = {
-  render: (args) => {
-    function Line() {
-      const [x, setX] = useState(24);
-      const [y, setY] = useState(48);
-      const [size, setSize] = useState(40);
-      const [bold, setBold] = useState(true);
-      const [fill, setFill] = useState('#7ec8e3');
-      return (
-        <div className={s.column}>
-          <div className={s.cell}>
-            <PropertyControl {...(args as Shared)} kind="number" name="X" value={x} onChange={setX} />
-            <PropertyControl {...(args as Shared)} kind="number" name="Y" value={y} onChange={setY} />
-          </div>
-          <div className={s.cell}>
-            <PropertyControl {...(args as Shared)} kind="number" control="slider" name="Size" value={size} min={0} max={100} onChange={setSize} />
-          </div>
-          <div className={s.cell}>
-            <PropertyControl {...(args as Shared)} kind="boolean" control="toggle" name="Bold" glyph="B" value={bold} onChange={setBold} />
-            <PropertyControl {...(args as Shared)} kind="color" name="Fill" value={fill} onChange={setFill} />
-          </div>
-        </div>
-      );
-    }
-    return <Line />;
-  },
+  render: (args) => <CellsLine shared={args as Shared} />,
 };
+
+// Declared outside the story's render, so an argument change rerenders it rather than mounting a fresh one.
+function CellsLine({ shared }: { shared: Shared }) {
+  const [x, setX] = useState(24);
+  const [y, setY] = useState(48);
+  const [size, setSize] = useState(40);
+  const [bold, setBold] = useState(true);
+  const [fill, setFill] = useState('#7ec8e3');
+  return (
+    <div className={s.column}>
+      <div className={s.cell}>
+        <PropertyControl {...shared} kind="number" name="X" value={x} onChange={setX} />
+        <PropertyControl {...shared} kind="number" name="Y" value={y} onChange={setY} />
+      </div>
+      <div className={s.cell}>
+        <PropertyControl {...shared} kind="number" control="slider" name="Size" value={size} min={0} max={100} onChange={setSize} />
+      </div>
+      <div className={s.cell}>
+        <PropertyControl {...shared} kind="boolean" control="toggle" name="Bold" glyph="B" value={bold} onChange={setBold} />
+        <PropertyControl {...shared} kind="color" name="Fill" value={fill} onChange={setFill} />
+      </div>
+    </div>
+  );
+}
 
 /** A multi-selection whose nodes disagree: every cell shows no value. */
 export const Mixed: Story = {
