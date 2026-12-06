@@ -37,6 +37,17 @@ export function markTimeText(ms: number, locale: string): string {
   return timeText(r, r % 1000 === 0 ? 0 : r % 10 === 0 ? 2 : 3, 0, locale);
 }
 
+/** Whether `ms` lies in the window, either end included. */
+export function inWindow(window: TimeWindow, ms: number): boolean {
+  return ms >= window.from && ms <= window.to;
+}
+
+/** A run from `from` to `to`, cut to the window, as CSS `left` and `width` percentages; empty where it misses it. */
+export function windowRun(window: TimeWindow, from: number, to: number): { left: string; width: string } {
+  const start = Math.max(from, window.from);
+  return { left: toPercent(window, start), width: spanPercent(window, Math.max(0, Math.min(to, window.to) - start)) };
+}
+
 /** A duration as a CSS percentage, for a width. */
 export function spanPercent(window: TimeWindow, ms: number): string {
   return `${spanShare(window, ms) * 100}%`;

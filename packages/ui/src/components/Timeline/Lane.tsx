@@ -3,7 +3,7 @@ import { type Keyframe, type SampledTrack, type TimelineTrack } from '@weasel-js
 import { DisclosureMark } from '../Disclosure';
 import type { FocusHoldAttrs } from '../Disabled/controlHold';
 import s from './Timeline.module.css';
-import { spanPercent, toPercent, type TimeWindow } from './timeScale';
+import { toPercent, windowRun, type TimeWindow } from './timeScale';
 import { arrowMove } from '@weasel-js/quantity';
 import { steppedWithin } from '../CurveEditor/keyframeEdits';
 import { LaneGraph } from './LaneGraph';
@@ -138,12 +138,12 @@ export function Lane(props: LaneProps): ReactElement {
             {row.kind === 'timeline' ? <NestedBar track={row.track as TimelineTrack} offset={row.offset} end={row.end} win={win} /> : null}
             {row.kind === 'sampled' ? (
               <SegmentMarks
-                times={shownTimes} label={row.label} offset={row.offset} win={win} pct={pct} mark={mark}
+                times={shownTimes} label={row.label} offset={row.offset} win={win} mark={mark}
                 selectedSegment={selectedSegment} onSelectSegment={onSelectSegment}
               />
             ) : null}
             <KeyMarks
-              row={row} times={shownTimes} pct={pct} mark={mark} selection={selection} draggedIndex={drag?.keyIndex}
+              row={row} times={shownTimes} win={win} pct={pct} mark={mark} selection={selection} draggedIndex={drag?.keyIndex}
               onKeyPointerDown={onKeyPointerDown} onKeyDown={onKeyDown}
             />
 
@@ -225,8 +225,8 @@ function LaneLabel({ row, mark, expanded, toggleExpanded }: {
  *  runs off the window's end. */
 function NestedBar({ track, offset, end, win }: { track: TimelineTrack; offset: number; end: number; win: TimeWindow }) {
   const start = offset + track.at;
-  const span = Math.min(timelineSpan(track.timeline), Math.max(0, Math.min(win.to, end) - start));
-  return <div className={s.nestedBar} data-testid="timeline-nested" style={{ left: toPercent(win, start), width: spanPercent(win, span) }} />;
+  const stop = Math.min(start + timelineSpan(track.timeline), end);
+  return <div className={s.nestedBar} data-testid="timeline-nested" style={windowRun(win, start, stop)} />;
 }
 
 /** The stretch of a lane past where its timelines stop playing it. */

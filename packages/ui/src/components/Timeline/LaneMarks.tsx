@@ -2,20 +2,20 @@ import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerE
 import type { MarkHold } from '../Disabled/controlHold';
 import s from './Timeline.module.css';
 import { useFieldLocale } from '../../useFieldLocale';
-import { markTimeText, spanPercent, type TimeWindow } from './timeScale';
+import { inWindow, markTimeText, windowRun, type TimeWindow } from './timeScale';
 import type { LaneRow } from './lanes';
 
 export type { MarkHold };
 
-/** One focusable segment per pair of neighboring keys, named by the key it runs into. */
-export function SegmentMarks({ times, label, offset, win, pct, mark, selectedSegment, onSelectSegment }: {
+/** One focusable segment per pair of neighboring keys, named by the key it runs into, cut to the window so no part of it
+ *  hangs into the label column. */
+export function SegmentMarks({ times, label, offset, win, mark, selectedSegment, onSelectSegment }: {
   /** The row's key times, the same list its key marks are drawn from. */
   times: readonly number[];
   label: string;
   /** Where the row's own time starts on the ruler, which its names read. */
   offset: number;
   win: TimeWindow;
-  pct: (ms: number) => string;
   mark: MarkHold;
   selectedSegment: number | null;
   onSelectSegment?: (keyIndex: number) => void;
@@ -35,7 +35,7 @@ export function SegmentMarks({ times, label, offset, win, pct, mark, selectedSeg
             data-testid="timeline-segment"
             data-segment-index={i}
             className={s.segment}
-            style={{ left: pct(times[i - 1]), width: spanPercent(win, t - times[i - 1]) }}
+            style={windowRun(win, times[i - 1] + offset, t + offset)}
             onClick={() => onSelectSegment?.(i)}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectSegment?.(i); } }}
           />
@@ -45,10 +45,12 @@ export function SegmentMarks({ times, label, offset, win, pct, mark, selectedSeg
   );
 }
 
-/** One focusable mark per key or event on a row, at its time. */
-export function KeyMarks({ row, times, pct, mark, selection, draggedIndex, onKeyPointerDown, onKeyDown }: {
+/** One focusable mark per key or event on a row, at its time. One outside the window takes no presses: the part the
+ *  track's clip margin still draws hangs over the label column or past the track's end. */
+export function KeyMarks({ row, times, win, pct, mark, selection, draggedIndex, onKeyPointerDown, onKeyDown }: {
   row: LaneRow;
   times: readonly number[];
+  win: TimeWindow;
   pct: (ms: number) => string;
   mark: MarkHold;
   selection: number | null;
@@ -71,6 +73,7 @@ export function KeyMarks({ row, times, pct, mark, selection, draggedIndex, onKey
           data-keyframe-index={i}
           data-dragging={draggedIndex === i ? 'true' : undefined}
           data-past={t + row.offset > row.end ? 'true' : undefined}
+          data-off-window={inWindow(win, t + row.offset) ? undefined : 'true'}
           className={event ? s.eventMark : s.key}
           style={{ left: pct(t) }}
           onPointerDown={onKeyPointerDown(i)}
