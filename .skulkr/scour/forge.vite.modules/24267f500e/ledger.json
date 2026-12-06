@@ -1,0 +1,1041 @@
+{
+ "area": "forge.vite.modules",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/forge/src/vite/moduleInfo.ts",
+  "packages/forge/src/vite/nativeExports.ts",
+  "packages/forge/src/vite/ownEntries.ts",
+  "packages/forge/src/vite/ownKeys.ts",
+  "packages/forge/src/vite/packageName.ts",
+  "packages/forge/src/vite/plugin.ts",
+  "packages/forge/src/vite/posixPath.ts",
+  "packages/forge/src/vite/propControls.ts",
+  "packages/forge/src/vite/propTypes.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.014903600000000001,
+   "minutes": 0.17416666666666666,
+   "at": "2026-12-05T20:58:09.763Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3046492,
+   "minutes": 4.766366666666666,
+   "at": "2026-12-05T21:02:57.406Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 20
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.28134519999999996,
+   "minutes": 2.1386166666666666,
+   "at": "2026-12-05T21:05:08.561Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.40429519999999997,
+   "minutes": 2.551633333333333,
+   "at": "2026-12-05T21:07:44.680Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2639868,
+   "minutes": 2.2571166666666667,
+   "at": "2026-12-05T21:10:01.358Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Generated controls let users add or remove elements from a fixed-length tuple.",
+   "where": "packages/forge/src/vite/propTypes.ts (shapeOf); packages/forge/src/csf/argsToSchema.ts (shaped)",
+   "severity": "medium",
+   "scenario": "When all items in a fixed-length tuple have the same shape, the generated control lets users add or remove items even though the component expects a fixed number.",
+   "cause": "Tuple inference drops the fixed length by converting the tuple to an array shape, which the schema renders as a variable-length list.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/forge/src/csf/argsToSchema.ts",
+    "packages/forge/src/vite/propTypes.ts"
+   ],
+   "size": "design"
+  },
+  {
+   "id": "D2",
+   "claim": "A type assertion on a default-exported wrapper stops wrapper tracing.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:110 (moduleInfo)",
+   "severity": "medium",
+   "scenario": "A helper imports forge's `meta` and writes `export default (meta as typeof meta)`. A story imports that helper and passes it `{ title: 'UI/Buttons' }`. The export is mapped to a synthetic local instead of the imported binding, so the index cannot recognize the factory or read the supplied title and uses the path-derived title instead.",
+   "size": "function",
+   "cause": "default exports bypass the existing transparent identifier unwrapping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/moduleInfo.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Computed literal namespace picks lose their import identity.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:58 (moduleInfo)",
+   "severity": "low",
+   "scenario": "A story names a component obtained via `import * as ui from './ui'; const { ['Button']: Button } = ui`. The component graph has no named import to follow for `Button` and cannot link the component to its declaration, even though the key is statically known and equivalent to `{ Button }`.",
+   "size": "line",
+   "cause": "unconditional rejection of computed destructuring keys",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Namespace destructuring is traced to the original import after reassignment.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:56 (moduleInfo)",
+   "severity": "low",
+   "scenario": "A story destructures `let { Button } = ui` from an imported namespace and then assigns a local replacement before declaring its meta. The component graph links the story to the imported button despite the meta receiving the local replacement.",
+   "size": "function",
+   "cause": "mutable bindings modeled as fixed import aliases",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/moduleInfo.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Calling an aliased local story factory can cause a valid story to be omitted.",
+   "where": "packages/forge/src/vite/nativeExports.ts:143 (mayCallStory)",
+   "severity": "medium",
+   "scenario": "In a native story module, `const make = () => story({ render: () => null }); const alias = make; export const Basic = alias();` returns a branded story. The alias initializer is an identifier, so the call check follows it only as far as deciding that its target is a function literal and rejects the export. Casting the factory initializer can produce the same loss.",
+   "size": "function",
+   "cause": "callee resolution treats a function's literal identity as its return value",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/nativeExports.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Stories returned by methods on object literals can be omitted.",
+   "where": "packages/forge/src/vite/nativeExports.ts:177 (mayBeStory)",
+   "severity": "medium",
+   "scenario": "`const examples = { make: () => story({ render: () => null }) }; export const Basic = examples.make();` produces a branded story. The indexer rejects the call because the receiver is an object literal, without considering what its method returns.",
+   "size": "function",
+   "cause": "receiver literalness used to classify the method result",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/nativeExports.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Async and generator factories add index entries for values the loader rejects.",
+   "where": "packages/forge/src/vite/nativeExports.ts:137 (mayReturnStory)",
+   "severity": "medium",
+   "scenario": "`const make = async () => story({ render: () => null }); export const Basic = make();` is indexed as a story. The actual export is a promise and the native loader checks its brand directly. A generator with a story in its return statement likewise exports an iterator when called.",
+   "size": "line",
+   "cause": "return-expression classification ignores the callable's execution kind",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/nativeExports.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Block-local declarations shadow bindings outside their block during story classification.",
+   "where": "packages/forge/src/vite/nativeExports.ts:69 (declaredIn)",
+   "severity": "medium",
+   "scenario": "`function make() { { const Object = {}; } return Object.freeze({ dense: true }); } export const settings = make();` is indexed as a possible story because the inner block's `Object` masks the global at the return. The runtime returns an ordinary frozen object that the loader rejects.",
+   "size": "design",
+   "cause": "block and function scopes flattened into one shadow set",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/nativeExports.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "A caller's parameters incorrectly shadow bindings inside a top-level callee.",
+   "where": "packages/forge/src/vite/nativeExports.ts:180 (mayBeStory)",
+   "severity": "low",
+   "scenario": "`const formatter = () => ''; function renderSetting() { return formatter(); } function make(formatter: unknown) { return renderSetting(); } export const setting = make(null);` adds an index entry for a string. The caller's scope removes the top-level `formatter` before the analyzer enters `renderSetting`, even though that function resolves it in module scope.",
+   "size": "design",
+   "cause": "callee analysis uses the calling scope instead of lexical scope",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A later enum declaration erases dependencies of earlier members.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:35 (moduleInfo)",
+   "severity": "low",
+   "scenario": "A component reads a merged enum declared as `enum Mode { A = first() } enum Mode { B = second() }` with each helper imported. Both initializers run, but storing the second declaration's references replaces the first declaration's set. The component dependency walk misses everything reached through `first`.",
+   "size": "function",
+   "cause": "replacing references for a merged runtime binding",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Logical AND indexes a story used only as its condition.",
+   "where": "packages/forge/src/vite/nativeExports.ts:185 (mayBeStory)",
+   "severity": "low",
+   "scenario": "`const basic = story({ render: () => null }); export const flag = basic && true;` adds a story entry for `flag`. A branded story is truthy, so the AND expression can only hand back its right operand here and the loader rejects the exported boolean.",
+   "size": "function",
+   "cause": "logical operators treated as interchangeable choices of either operand",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Object.assign keeps an index entry after the story brand is overwritten.",
+   "where": "packages/forge/src/vite/nativeExports.ts:132 (objectCallSources)",
+   "severity": "low",
+   "scenario": "`export const Shared = Object.assign({}, story({ render: () => null }), meta({ title: 'Other' }));` is indexed as a story because one source is a story. Both builders set the same enumerable symbol and the later meta replaces the brand, so the loader rejects the export as a story.",
+   "size": "function",
+   "cause": "overwrite operations classified as an unordered set of sources",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Changes to files read only by the index outside the watch roots never trigger a refresh.",
+   "where": "packages/forge/src/vite/plugin.ts:76 (watchSources)",
+   "severity": "medium",
+   "scenario": "A workshop rooted at `apps/workshop` indexes a story under that root that imports its native meta and story factories from a sibling package outside the root. With the workshop open and that story unopened, Vite has not loaded the import into its client graph. Forge reads the sibling file while resolving the index, but only adds story paths and outside story glob directories to the watcher. Editing that helper to stop exporting the original Forge factories leaves the open index stale.",
+   "fix": [
+    "packages/forge/src/vite/storyIndex.ts",
+    "packages/forge/src/vite/plugin.ts"
+   ],
+   "size": "function",
+   "cause": "traced files are used for invalidation but omitted from watch registration",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Overlapping watcher events can restore an older wrapper resolution.",
+   "where": "packages/forge/src/vite/plugin.ts:85 (watchSources)",
+   "severity": "medium",
+   "scenario": "Two saves of an imported helper arrive while the first asynchronous reindex is still running. Its tracer can already have cached the first helper contents and be waiting on a later Vite resolution. The second reindex can finish first and publish the current answer. The older update can then replace it, since the index checks that the story still exists but has no per-story ordering check.",
+   "fix": [
+    "packages/forge/src/vite/storyIndex.ts"
+   ],
+   "size": "function",
+   "cause": "asynchronous index updates commit without checking for newer events",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Generated controls lose props named __proto__.",
+   "where": "packages/forge/src/vite/propControls.ts:50 (storyExports)",
+   "severity": "low",
+   "scenario": "A component has a TypeScript prop named `__proto__`. The reader builds an own enumerable entry, and JSON serialization includes it, but evaluating that JSON as a JavaScript object literal sets the table's prototype instead of creating an own property. The normal control enumeration misses it. The same serialization also loses nested shape fields with that name.",
+   "size": "line",
+   "cause": "JSON object serialized into JavaScript object literal syntax",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/propControls.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Removed stories accumulate in the TypeDoc reload set.",
+   "where": "packages/forge/src/vite/propControls.ts:156 (propControls)",
+   "severity": "low",
+   "scenario": "A long-running workshop serves stories whose paths keep changing, such as regenerated stories with unique filenames. Each old path remains in `served` after deletion, and each TypeDoc update revisits the growing set until the server is reconfigured.",
+   "size": "function",
+   "cause": "served IDs are appended without eviction on unlink",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Type-only prop alias edits do not reach the generated controls.",
+   "where": "packages/forge/src/vite/propTypes.ts:157 (propTable)",
+   "severity": "medium",
+   "scenario": "A component declares `tone: Tone`, with `Tone` imported as a type from a separate workspace file. In controls-only mode the story watches the component's property declaration file but not the alias file. Editing the alias from `'quiet' | 'loud'` to `'quiet' | 'bold'` leaves the old select options served until another edit invalidates the story.",
+   "size": "function",
+   "cause": "dependency recording follows prop symbols but omits their type declarations",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/propTypes.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Props without current controls do not register dependencies that could make them editable.",
+   "where": "packages/forge/src/vite/propTypes.ts:154 (propTable)",
+   "severity": "medium",
+   "scenario": "In controls-only mode a component imports an interface from a separate file via `import type`. Its only prop starts as a callback, so no controls or watched sources are emitted. Changing that prop in the interface to a boolean should install a toggle, but the already-served story does not retransform. Both the reader and the transform need to retain dependencies even for an empty table.",
+   "fix": [
+    "packages/forge/src/vite/propControls.ts",
+    "packages/forge/src/vite/propTypes.ts"
+   ],
+   "size": "function",
+   "cause": "source registration gated on emitting an editable control",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A repeated alias can defeat the select's declaration order without a cycle.",
+   "where": "packages/forge/src/vite/propTypes.ts:263 (writtenOrder)",
+   "severity": "low",
+   "scenario": "Given `type Shared = 'quiet'; type Left = 'soft' | Shared; type Right = Shared | 'loud';`, a prop of type `Left | Right` has the written order soft, quiet, loud. The second branch revisits the same alias node, causing the entire order read to fail and leaving the options to compiler union order, which can differ.",
+   "size": "function",
+   "cause": "visited nodes tracked across sibling branches instead of the active recursion path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Prop reading keeps old compiler options after tsconfig changes.",
+   "where": "packages/forge/src/vite/propTypes.ts:63 (createPropReader)",
+   "severity": "medium",
+   "scenario": "A running workshop reads a component's prop type through a `compilerOptions.paths` alias. The developer retargets the alias in tsconfig and then edits the story to force a new transform. The same reader still supplies its original compiler options, so the generated controls and API can describe the old target until the server is reconfigured.",
+   "fix": [
+    "packages/forge/src/vite/propControls.ts"
+   ],
+   "size": "function",
+   "cause": "compiler configuration captured once for the reader's lifetime",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The TypeScript program can omit project declaration files.",
+   "where": "packages/forge/src/vite/propTypes.ts:65 (createPropReader)",
+   "severity": "medium",
+   "scenario": "A project includes `src/globals.d.ts` in its tsconfig and declares a global `type Tone = 'quiet' | 'loud'` there. A component uses Tone without importing it, as permitted by that project. Forge discards the configured root file list and starts with story files alone, so the global type is unresolved and the Tone select disappears.",
+   "fix": [
+    "packages/forge/src/vite/propTypes.ts"
+   ],
+   "size": "function",
+   "cause": "TypeScript roots omit project ambient declarations",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Controls for boolean literal props let users select the opposite boolean value.",
+   "where": "packages/forge/src/vite/propTypes.ts:215 (shapeOf)",
+   "severity": "low",
+   "scenario": "A story supplies a prop typed as `{ enabled: true; color: string }` with `enabled: true`. The nested enabled field becomes a boolean toggle and can send false to the component, although its type permits only true. The same happens for a top-level `enabled: true` prop through `controlFor` at line 174.",
+   "fix": [
+    "packages/forge/src/vite/propTypes.ts",
+    "packages/forge/src/csf/argsToSchema.ts"
+   ],
+   "size": "design",
+   "cause": "boolean literal constraints erased in nested shapes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A failed importer reload can suppress an otherwise required dependency refresh.",
+   "where": "packages/forge/src/vite/plugin.ts:153 (reindex)",
+   "severity": "low",
+   "scenario": "Add a new story after the workshop has loaded its dependency graph. Forge sends the index update and the importers module reload then rejects. The rejection bypasses the watcher callback that calls redeps, so the client has the new index but retains the previous dependency graph until another qualifying edit.",
+   "fix": [
+    "packages/forge/src/vite/plugin.ts"
+   ],
+   "size": "function",
+   "cause": "dependency refresh coupled to success of importer reload",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A repeated var declaration without an initializer erases component dependencies",
+   "where": "packages/forge/src/vite/moduleInfo.ts:49 (moduleInfo)",
+   "severity": "low",
+   "scenario": "A JavaScript component module writes `var Widget = () => <Child />; var Widget; export { Widget };`. The second declaration leaves the runtime widget intact but replaces its reference set with an empty set, so the component dependency graph loses Child.",
+   "size": "function",
+   "cause": "uninitialized declarations replace recorded initializer references",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A namespace member forwarded as a const loses its Forge wrapper identity",
+   "where": "packages/forge/src/vite/moduleInfo.ts:50 (moduleInfo)",
+   "severity": "medium",
+   "scenario": "A project helper writes `import * as forge from '@weasel-js/forge'; export const defineMeta = forge.meta;`. A story importing and calling defineMeta gets no Forge wrapper match because the tracer stops at the helper's local const. The runtime calls Forge's actual meta function.",
+   "size": "function",
+   "cause": "binding aliases only follow bare identifiers and simple namespace destructuring",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Referenced app tsconfigs are skipped when resolving story component types",
+   "where": "packages/forge/src/vite/propTypes.ts:63 (createPropReader)",
+   "severity": "medium",
+   "scenario": "A Vite TypeScript app uses a solution tsconfig.json that references tsconfig.app.json. The app config defines `paths` for `@/components/*` and Vite has the matching alias. A story using that alias runs in the workshop, but Forge builds its TypeScript program with the solution file's options and cannot resolve the component to generate its API or controls.",
+   "size": "design",
+   "cause": "the language service uses the root config's options for every story",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A TypeScript namespace cuts off component dependency traversal",
+   "where": "packages/forge/src/vite/moduleInfo.ts:71 (moduleInfo)",
+   "severity": "low",
+   "scenario": "A component file imports Child and writes `namespace Parts { export const Item = Child; } export const Parent = () => <Parts.Item />;`. Give Child and Parent their own stories. Parent's reference to Parts is recorded, but the namespace has no recorded declaration or references, so Forge's graph misses Parent's use of Child.",
+   "size": "line",
+   "cause": "runtime namespace declarations are absent from the top-level reference map",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Proxy-wrapped native stories are omitted from the index",
+   "where": "packages/forge/src/vite/nativeExports.ts:168 (mayBeStory)",
+   "severity": "low",
+   "scenario": "A native module exports `const Basic = new Proxy(story({ render: () => null }), {});`. The proxy forwards the Forge brand and all other reads, so the runtime recognizes it as a story. The index rejects it because Proxy is a global constructor.",
+   "size": "line",
+   "cause": "global constructor rejection ignores forwarding proxies",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A prop present in only some union variants gets the first variant's options.",
+   "where": "packages/forge/src/vite/propTypes.ts:148 (propTable)",
+   "severity": "medium",
+   "scenario": "A component takes `{ kind: 'a'; tone: 'quiet' | 'loud' } | { kind: 'b'; tone: 'soft' | 'bold' } | { kind: 'c'; size: number }`. A story for variant b supplies `tone: 'soft'` → the reader builds the tone control from the first variant's symbol, and its options offer only quiet and loud. The generated control should account for the declarations of tone in both variants that have it.",
+   "fix": [
+    "packages/forge/src/vite/componentProps.ts"
+   ],
+   "size": "function",
+   "cause": "a union prop missing from one variant is represented by its first declaration only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "forge.vite.part2",
+ "carried": {
+  "area": "forge.vite.part2",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1648384,
+    "minutes": 0.12353333333333333,
+    "at": "2026-11-25T21:18:33.235Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.0930604,
+    "minutes": 2.875983333333333,
+    "at": "2026-11-26T09:28:53.634Z",
+    "findings": 4
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.6656396,
+    "minutes": 3.0695833333333336,
+    "at": "2026-11-26T09:31:58.055Z",
+    "findings": 5
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.7138422,
+    "minutes": 3.280383333333333,
+    "at": "2026-11-26T09:35:15.060Z",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.6405711999999999,
+    "minutes": 2.653,
+    "at": "2026-11-26T09:37:54.402Z",
+    "findings": 7
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.6870310000000001,
+    "minutes": 3.1243,
+    "at": "2026-11-26T09:41:02.051Z",
+    "findings": 6
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.6486296,
+    "minutes": 2.9218333333333333,
+    "at": "2026-11-26T09:43:57.502Z",
+    "findings": 6
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.5679444,
+    "minutes": 2.4178666666666664,
+    "at": "2026-11-26T09:46:22.745Z",
+    "findings": 1
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.597859,
+    "minutes": 2.3140333333333336,
+    "at": "2026-11-26T09:48:41.742Z",
+    "findings": 6
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.651124,
+    "minutes": 3.0651333333333333,
+    "at": "2026-11-26T09:51:45.836Z",
+    "findings": 5
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.8079338,
+    "minutes": 3.4959,
+    "at": "2026-11-26T09:55:15.746Z",
+    "findings": 5
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.6859999999999999,
+    "minutes": 3.1054166666666663,
+    "at": "2026-11-26T09:58:22.241Z",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.6651396,
+    "minutes": 3.12695,
+    "at": "2026-11-26T10:01:30.023Z",
+    "findings": 5
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.6930259999999999,
+    "minutes": 3.3363166666666664,
+    "at": "2026-11-26T10:04:50.389Z",
+    "findings": 3
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.6310348,
+    "minutes": 2.876516666666667,
+    "at": "2026-11-26T10:07:43.149Z",
+    "findings": 6
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.9721406,
+    "minutes": 4.5363,
+    "at": "2026-11-26T10:12:15.736Z",
+    "findings": 3
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.9261132000000001,
+    "minutes": 4.016033333333334,
+    "at": "2026-11-26T10:16:16.978Z",
+    "findings": 6
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.8302284,
+    "minutes": 3.8710500000000003,
+    "at": "2026-11-26T10:20:09.474Z",
+    "findings": 5
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.7590450000000001,
+    "minutes": 3.561916666666667,
+    "at": "2026-11-26T10:23:43.389Z",
+    "findings": 6
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.6850880000000001,
+    "minutes": 3.2075333333333336,
+    "at": "2026-11-26T10:26:56.163Z",
+    "findings": 5
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.6893583999999999,
+    "minutes": 3.2648333333333337,
+    "at": "2026-11-26T10:30:12.464Z",
+    "findings": 4
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.8344482,
+    "minutes": 4.127183333333333,
+    "at": "2026-11-26T10:34:20.280Z",
+    "findings": 10
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.5881508000000001,
+    "minutes": 2.6074333333333337,
+    "at": "2026-11-26T10:36:57.193Z",
+    "findings": 5
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 0.5979874,
+    "minutes": 2.8133833333333333,
+    "at": "2026-11-26T10:39:46.241Z",
+    "findings": 4
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 0.6570159999999999,
+    "minutes": 2.87575,
+    "at": "2026-11-26T10:42:38.964Z",
+    "findings": 2
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 1.0241612000000002,
+    "minutes": 4.94645,
+    "at": "2026-11-26T10:47:35.960Z",
+    "findings": 4
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 0.9297472,
+    "minutes": 4.287983333333333,
+    "at": "2026-11-26T10:51:53.430Z",
+    "findings": 5
+   },
+   {
+    "n": 28,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/28-claude.md",
+    "costUsd": 0.7207858,
+    "minutes": 3.31745,
+    "at": "2026-11-26T10:55:12.666Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 1075,
+ "firstArea": "forge.vite.part2_1"
+}

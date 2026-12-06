@@ -1,0 +1,226 @@
+{
+ "run": 257,
+ "area": "forge.vite.modules",
+ "commit": "c850845f081b1155156f0f5500880d122967bc8c",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T09:27:15.595Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c850845f081b1155156f0f5500880d122967bc8c",
+   "defects": [
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/propControls.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/propControls.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/forge/src/csf/argsToSchema.ts",
+      "packages/forge/src/vite/propTypes.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/propControls.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/propTypes.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/propTypes.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/propControls.ts",
+      "packages/forge/src/vite/propTypes.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/propTypes.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/propTypes.ts",
+      "packages/forge/src/csf/argsToSchema.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/propTypes.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/storyIndex.ts",
+      "packages/forge/src/vite/plugin.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/storyIndex.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/plugin.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/componentProps.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 598ce03b81 (guided)",
+     "sha": "598ce03b81"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed ed162bbf6d (guided)",
+     "sha": "ed162bbf6d"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed e0a0cb7ce8 (guided)",
+     "sha": "e0a0cb7ce8"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 5ef7398ae0 (guided)",
+     "sha": "5ef7398ae0"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 5ef7398ae0 (guided)",
+     "sha": "5ef7398ae0"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 5ef7398ae0 (guided)",
+     "sha": "5ef7398ae0"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed ff786c5451 (guided)",
+     "sha": "ff786c5451"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed ff786c5451 (guided)",
+     "sha": "ff786c5451"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 9153586743 (guided)",
+     "sha": "9153586743"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed c28ab0bfff (guided)",
+     "sha": "c28ab0bfff"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 7763da8dc8 (guided)",
+     "sha": "7763da8dc8"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 8bec9ff291 (guided)",
+     "sha": "8bec9ff291"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed a4b34c5ec0 (guided)",
+     "sha": "a4b34c5ec0"
+    },
+    {
+     "id": "D29",
+     "verdict": "not fixed",
+     "line": "[D29] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 13,
+   "branch": "scour257-forge.vite.modules-b1",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 282,
+     "total": 282
+    },
+    "gui": true,
+    "tip": "bb2dd82214c9a58624e49b079deb7793f85cfea5"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 20.361366666666665,
+   "guided": true
+  }
+ ]
+}
