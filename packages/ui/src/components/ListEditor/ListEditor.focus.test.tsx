@@ -27,4 +27,25 @@ describe('ListEditor focus', () => {
     press('Add');
     expect(screen.getByRole('button', { name: 'Remove Glob 2' })).toHaveFocus();
   });
+
+  it('moves focus to the handle of the entry left when nothing else beside it can take it', () => {
+    function Locked() {
+      const [value, setValue] = useState([1, 2]);
+      return (
+        <ListEditor<number>
+          aria-label="Phase"
+          reorder
+          value={value}
+          onChange={setValue}
+          minItems={1}
+          maxItems={2}
+          newEntry={[]}
+          renderEntry={(entry, _set, name) => <output aria-label={name}>{entry}</output>}
+        />
+      );
+    }
+    renderWithIcons(<Locked />);
+    press('Remove Phase 2');
+    expect(screen.getByRole('button', { name: 'Drag to reorder Phase 1' })).toHaveFocus();
+  });
 });

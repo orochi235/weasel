@@ -24,7 +24,7 @@ function targetOf({ at, to }: FocusRequest, { inputs, handles, removes, add }: F
   if (input) return input;
   // An entry drawn by `renderEntry` has no field; focus stays on the add control unless adding just disabled it.
   if (to === 'input') return add?.disabled ? usable(handles[at], removes[at]) : null;
-  return usable(removes[at], add);
+  return usable(removes[at], add, handles[at]);
 }
 
 /** Refs for each entry's focusable parts, and a request that moves focus once an edit has rendered. */
