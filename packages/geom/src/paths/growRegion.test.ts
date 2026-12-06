@@ -90,6 +90,12 @@ describe('growRegion', () => {
     expect(inPath(g, 10.5, 0.2)).toBe(true);
   });
 
+  it('caps a curve that turns back on itself where it turns, as at a corner', () => {
+    const g = growRegion(pathFromD('M0 0 C100 0 100 0 0 0 Z'), 1, { join: 'round' });
+    expect(boundsOfPath(g).x + boundsOfPath(g).width).toBeCloseTo(76, 3);
+    expect(inPath(g, 75.5, 0)).toBe(true);
+  });
+
   it('grows the same either way a region is wound', () => {
     const cw = growRegion(pathFromD('M0 0 L0 10 L10 10 L10 0 Z'), 1);
     expect(boundsOfPath(cw)).toMatchObject({

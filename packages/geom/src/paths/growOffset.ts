@@ -140,3 +140,47 @@ function unit(x: number, y: number): Pt | null {
 export function normal(t: Pt, sigma: number): Pt {
   return [sigma * t[1], -sigma * t[0]];
 }
+
+/**
+ * `seg` cut where it stops and turns back along itself, so each piece's
+ * offset leaves and arrives on one side and the turn is joined like a corner.
+ */
+export function splitAtTurns(seg: Seg): Seg[] {
+  if (seg.line) return [seg];
+  const c = seg.c;
+  const ts = [...derivativeRoots(c[0], c[2], c[4], c[6]), ...derivativeRoots(c[1], c[3], c[5], c[7])]
+    .filter((t) => t > 1e-6 && t < 1 - 1e-6 && turnsAt(c, t))
+    .sort((a, b) => a - b);
+  const out: Seg[] = [];
+  let rest = seg,
+    at = 0;
+  for (const t of ts) {
+    if (t - at < 1e-6) continue;
+    const [l, r] = splitSegment(rest, (t - at) / (1 - at));
+    out.push(l);
+    rest = r;
+    at = t;
+  }
+  out.push(rest);
+  return out;
+}
+
+/** Where one coordinate of a cubic stops moving: the roots of its derivative. */
+function derivativeRoots(p0: number, p1: number, p2: number, p3: number): number[] {
+  const a = -p0 + 3 * p1 - 3 * p2 + p3,
+    b = 2 * (p0 - 2 * p1 + p2),
+    k = p1 - p0;
+  if (Math.abs(a) < 1e-12) return Math.abs(b) < 1e-12 ? [] : [-k / b];
+  const disc = b * b - 4 * a * k;
+  if (disc < 0) return [];
+  const r = Math.sqrt(disc);
+  return [(-b - r) / (2 * a), (-b + r) / (2 * a)];
+}
+
+/** Whether the curve heads opposite ways just before and just after `t`. */
+function turnsAt(c: Seg['c'], t: number): boolean {
+  const [ax, ay] = derivative(c, t - 1e-6),
+    [bx, by] = derivative(c, t + 1e-6);
+  return ax * bx + ay * by < 0;
+}
+

@@ -9,7 +9,7 @@ import { PathBuilder } from './builder';
 import { outsideSide } from './contourSides';
 import { crossingsAmong } from './crossingsAmong';
 import { lineSegment, pathToCubicContours, splitSegment, type CubicSegment } from './cubicContours';
-import { arc, endTangent, normal, offsetSeg, startTangent, type Ctx } from './growOffset';
+import { arc, endTangent, normal, offsetSeg, splitAtTurns, startTangent, type Ctx } from './growOffset';
 import { mergeRegion } from './mergeRegion';
 import { overlapCuts, type Cut } from './straightOverlaps';
 import { closedSignedArea } from './winding';
@@ -79,7 +79,7 @@ export function growRegion(path: Path, distance: number, opts: GrowRegionOptions
 function closedContours(path: Path): Seg[][] {
   const contours: Seg[][] = [];
   for (const contour of pathToCubicContours(path)) {
-    const segs = contour.segs.filter((s) => !degenerate(s));
+    const segs = contour.segs.filter((s) => !degenerate(s)).flatMap(splitAtTurns);
     if (segs.length === 0) continue;
     const last = segs.at(-1)!.c,
       first = segs[0]!.c;
