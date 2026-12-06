@@ -102,3 +102,20 @@ describe('text-transform', () => {
     expect(isDeclarationInvalid('text-transform', 'full-width uppercase')).toBe(false);
   });
 });
+
+describe('display', () => {
+  it('drops an unknown display, so a lower-ranked none keeps the element hidden', () => {
+    expect(isDeclarationInvalid('display', 'bogus')).toBe(true);
+    expect(parse('<rect width="5" height="5" display="none" style="display: bogus"/>').nodes).toEqual([]);
+  });
+
+  it.each(['block', 'inline-block', 'block flow', 'inline flow-root list-item', 'contents', 'table-cell'])(
+    'keeps %s, which CSS has', (v) => {
+      expect(isDeclarationInvalid('display', v)).toBe(false);
+    },
+  );
+
+  it.each(['none block', 'block block', 'table-cell block', 'block inline'])('is invalid as %s', (v) => {
+    expect(isDeclarationInvalid('display', v)).toBe(true);
+  });
+});

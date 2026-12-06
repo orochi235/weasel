@@ -98,3 +98,26 @@ export function readTextTransform(v: string, warn: Warn): TextTransform | undefi
   warn(`text-transform "${v}": ${widths.join(' and ')} is not modeled; dropped`);
   return (cases[0] ?? 'none') as TextTransform;
 }
+
+const DISPLAY_OUTSIDE = new Set(['block', 'inline', 'run-in']);
+const DISPLAY_INSIDE = new Set(['flow', 'flow-root', 'table', 'flex', 'grid', 'ruby', 'math']);
+/** The `display` keywords that stand alone. */
+const DISPLAY_ALONE = new Set([
+  'none', 'contents', 'list-item', 'inline-block', 'inline-table', 'inline-flex', 'inline-grid',
+  'table-row-group', 'table-header-group', 'table-footer-group', 'table-row', 'table-cell', 'table-column-group',
+  'table-column', 'table-caption', 'ruby-base', 'ruby-text', 'ruby-base-container', 'ruby-text-container',
+]);
+
+/** Whether CSS rejects `v` as a `display`: a keyword it does not have, or keywords it does not combine. */
+export function badDisplay(v: string): boolean {
+  const words = v.toLowerCase().split(/\s+/);
+  if (words.length === 1) {
+    return !DISPLAY_ALONE.has(words[0]) && !DISPLAY_OUTSIDE.has(words[0]) && !DISPLAY_INSIDE.has(words[0]);
+  }
+  const outside = words.filter((w) => DISPLAY_OUTSIDE.has(w));
+  const inside = words.filter((w) => DISPLAY_INSIDE.has(w));
+  const listItem = words.filter((w) => w === 'list-item');
+  if (outside.length > 1 || inside.length > 1 || listItem.length > 1) return true;
+  if (outside.length + inside.length + listItem.length < words.length) return true;
+  return listItem.length === 1 && inside.length === 1 && inside[0] !== 'flow' && inside[0] !== 'flow-root';
+}

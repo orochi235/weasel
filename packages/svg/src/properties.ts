@@ -20,7 +20,7 @@ import {
   readClipRef, readColor, readLinecap, readLinejoin, readMarkerRef, readPaint, readSolidColor,
 } from './propertyPaint';
 import {
-  badDecorationLine, keyword, readDecoration, readFontStyle, readFontVariant, readFontWeight, readTextTransform,
+  badDecorationLine, badDisplay, keyword, readDecoration, readFontStyle, readFontVariant, readFontWeight, readTextTransform,
 } from './propertyText';
 
 export type { Warn } from './propertyLengths';
@@ -110,7 +110,7 @@ export const PROPERTIES = {
   'vector-effect': own(keyword('none', 'non-scaling-stroke'), 'unread'),
   'clip-path': own(readClipRef, (v) => !v.includes('(') && !GEOMETRY_BOXES.has(v.toLowerCase()) && readClipRef(v) === undefined),
   'clip-rule': inherited(keyword('nonzero', 'evenodd'), 'unread'),
-  'display': own(keyword('none', 'inline')),
+  'display': own(keyword('none', 'inline'), badDisplay),
   'visibility': inherited(keyword('visible', 'hidden', 'collapse'), 'unread'),
 } as const satisfies Record<string, PropertyDef<unknown>>;
 
