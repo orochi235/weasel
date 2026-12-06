@@ -75,4 +75,16 @@ describe('createBindings.componentOf', () => {
     expect(await bindings.componentOf(entry('/tabs.stories.ts', 'Layout/Tabs', 'Tabs.Panel'))).toBe('/tabs.ts#Body');
     expect(await bindings.componentOf(entry('/tabs.stories.ts', 'Layout/Menu', 'Menu.Item'))).toBe('/menu.ts#Entry');
   });
+  it("resolves a member of a namespace a barrel re-exports, as a direct namespace import's member is", async () => {
+    const bindings = bindingsOver({
+      '/widgets.ts': 'export function Button() { return null; }\n',
+      '/index.ts': "export * as Widgets from './widgets';\nimport * as W from './widgets';\nexport { W as Parts };\n",
+      '/star.ts': "export * from './index';\n",
+      '/story.ts': "import { Widgets } from './index';\nimport { Parts } from './star';\nimport * as Direct from './widgets';\n",
+    });
+    for (const name of ['Widgets.Button', 'Parts.Button', 'Direct.Button']) {
+      expect(await bindings.componentOf(entry('/story.ts', 'Kit/Thing', name))).toBe('/widgets.ts#Button');
+    }
+    expect(await bindings.componentOf(entry('/story.ts', 'Kit/Thing', 'Widgets'))).toBeNull();
+  });
 });

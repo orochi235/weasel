@@ -120,20 +120,71 @@ export function createBindings(
     return localKey(file, mod, assigned ?? member);
   };
 
+  /** The file whose namespace `name`, exported from `file`, is: by `export * as`, or a namespace import re-exported. */
+  const namespaceOf = async (file: string, name: string, depth = 0, seen = new Set<Key>()): Promise<string | null> => {
+    const mod = info(file);
+    if (!mod || depth > 32 || seen.has(keyOf(file, name))) return null;
+    seen.add(keyOf(file, name));
+    const exp = mod.exports.get(name);
+    if (exp?.kind === 'from') {
+      const target = await resolveFrom(exp.spec, file);
+      if (!target) return null;
+      return exp.imported === '*' ? target : namespaceOf(target, exp.imported, depth + 1, seen);
+    }
+    if (exp?.kind === 'local') {
+      const imp = mod.imports.get(unaliased(mod, exp.local));
+      return imp ? importedNamespace(file, imp, depth + 1, seen) : null;
+    }
+    if (name === 'default') return null;
+    for (const spec of mod.stars) {
+      const target = await resolveFrom(spec, file);
+      const found = target ? await namespaceOf(target, name, depth + 1, seen) : null;
+      if (found) return found;
+    }
+    return null;
+  };
+
+  /** The file whose namespace the import `imp` in `importer` binds, or null when it binds no namespace. */
+  const importedNamespace = async (importer: string, imp: Import, depth = 0, seen = new Set<Key>()): Promise<string | null> => {
+    const target = await resolveFrom(imp.spec, importer);
+    if (!target) return null;
+    return imp.imported === '*' ? target : namespaceOf(target, imp.imported, depth, seen);
+  };
+
+  /** The namespace `member` of the object `owner` declares is, where its file assigns or names a namespace import. */
+  const memberNamespace = async (owner: Key, member: string): Promise<string | null> => {
+    const file = fileOfKey(owner);
+    const mod = info(file);
+    if (!mod) return null;
+    const imp = mod.imports.get(unaliased(mod, mod.members.get(owner.slice(file.length + 1))?.get(member) ?? member));
+    return imp ? importedNamespace(file, imp) : null;
+  };
+
+  /** The binding `imp`, an import in `importer`, then each of `members` in turn, names: through namespaces and the
+   *  members an owner assigns. Null where the path ends at a namespace or names nothing. */
+  const pathKey = async (importer: string, imp: Import, members: readonly string[]): Promise<Key | null> => {
+    let ns = await importedNamespace(importer, imp);
+    let key = ns ? null : await importKey(importer, imp);
+    for (const member of members) {
+      const inner = ns ? await namespaceOf(ns, member) : key ? await memberNamespace(key, member) : null;
+      if (inner) {
+        ns = inner;
+        key = null;
+      } else {
+        key = ns ? await declaring(ns, member, 0, new Set()) : await memberKey(key, member);
+        ns = null;
+      }
+    }
+    return ns ? null : key;
+  };
+
   const componentOf = async (entry: IndexEntry): Promise<Key | null> => {
     const mod = info(entry.file);
     if (!mod) return null;
-    const byTitle = titleStandIn(entry.title);
-    for (const local of [entry.componentName, byTitle]) {
+    for (const local of [entry.componentName, titleStandIn(entry.title)]) {
       const [root, ...members] = local?.split('.') ?? [];
       const imp = root ? mod.imports.get(unaliased(mod, root)) : undefined;
-      if (!imp) continue;
-      const [first, ...rest] = members;
-      let key =
-        first === undefined || imp.imported === '*'
-          ? await importKey(entry.file, first === undefined ? imp : { ...imp, imported: first })
-          : await memberKey(await importKey(entry.file, imp), first);
-      for (const member of rest) key = await memberKey(key, member);
+      const key = imp ? await pathKey(entry.file, imp, members) : null;
       if (key) return key;
     }
     return null;
