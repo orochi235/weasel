@@ -76,16 +76,16 @@ export function subpathEndAt(set: AnchorSet, flatIndex: number): SubpathEnd | nu
 export function joinSubpathEnds(set: AnchorSet, a: SubpathEnd, b: SubpathEnd, options: JoinOptions = {}): boolean {
   const subA = set.anchors[a.sub];
   const subB = set.anchors[b.sub];
-  if (!subA || !subB || set.closed[a.sub] || set.closed[b.sub]) return false;
+  if (!subA?.length || !subB?.length || set.closed[a.sub] || set.closed[b.sub]) return false;
   if (a.sub === b.sub) {
     if (a.end === b.end || subA.length < 2) return false;
     const first = subA[0];
     const last = subA[subA.length - 1];
-    if (coincide(first, last) && subA.length > 2) {
-      if (last.inHandle) first.inHandle = last.inHandle;
+    if (coincide(first, last)) {
+      takeHandle(first, 'inHandle', last);
       subA.pop();
-    } else if (options.tension !== undefined) {
-      bridge(subA, subA, options.tension);
+    } else {
+      bridge(subA, subA, options.tension ?? 0);
     }
     set.closed[a.sub] = true;
     return true;
@@ -96,10 +96,10 @@ export function joinSubpathEnds(set: AnchorSet, a: SubpathEnd, b: SubpathEnd, op
   const head = subB[0];
   let joined: PenAnchor[];
   if (coincide(tail, head)) {
-    if (head.outHandle) tail.outHandle = head.outHandle;
+    takeHandle(tail, 'outHandle', head);
     joined = [...subA, ...subB.slice(1)];
   } else {
-    if (options.tension !== undefined) bridge(subA, subB, options.tension);
+    bridge(subA, subB, options.tension ?? 0);
     joined = [...subA, ...subB];
   }
   const keep = Math.min(a.sub, b.sub);
@@ -149,14 +149,23 @@ export function nearestOpenEnds(
   return best;
 }
 
+/** Give `to` `from`'s handle on `side`, or none when `from` has none there. */
+function takeHandle(to: PenAnchor, side: 'inHandle' | 'outHandle', from: PenAnchor): void {
+  const h = from[side];
+  if (h) to[side] = h;
+  else delete to[side];
+}
+
 const coincide = (p: PenAnchor, q: PenAnchor): boolean => Math.hypot(p.x - q.x, p.y - q.y) <= COINCIDENT;
 
 type Vec = { x: number; y: number };
 
-/** The unit vector from `from` to `to`, or null when they coincide. */
+/** The unit vector from `from` to `to`, or null when they are the same
+ *  point. Any distance gives a direction: a handle short enough to count as
+ *  coincident for merging still sets its anchor's tangent. */
 function unit(from: Vec, to: Vec): Vec | null {
   const d = Math.hypot(to.x - from.x, to.y - from.y);
-  return d > COINCIDENT ? { x: (to.x - from.x) / d, y: (to.y - from.y) / d } : null;
+  return d > 0 && Number.isFinite(d) ? { x: (to.x - from.x) / d, y: (to.y - from.y) / d } : null;
 }
 
 /** The direction `sub` heads in at its last anchor: along the last segment's
@@ -183,14 +192,17 @@ function headingAtFirst(sub: PenAnchor[]): Vec | null {
 }
 
 /**
- * Shape the segment from `from`'s last anchor to `to`'s first as a curve that
- * carries on from each: handles `tension` times the gap long, along the
- * heading of each path at its end. An end with no heading of its own (a lone
- * anchor) aims at the other end.
+ * Shape the segment from `from`'s last anchor to `to`'s first: straight for a
+ * `tension` of 0, else a curve that carries on from each, handles `tension`
+ * times the gap long, along the heading of each path at its end. An end with
+ * no heading of its own (a lone anchor) aims at the other end.
  */
 function bridge(from: PenAnchor[], to: PenAnchor[], tension: number): void {
   const tail = from[from.length - 1];
   const head = to[0];
+  // An open end's outer handle shapes no segment yet, so it has no say in the bridge.
+  delete tail.outHandle;
+  delete head.inHandle;
   const gap = Math.hypot(head.x - tail.x, head.y - tail.y);
   const chord = unit(tail, head);
   if (!chord || tension <= 0) return;

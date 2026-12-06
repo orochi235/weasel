@@ -82,8 +82,9 @@ describe("selection outline with follow: 'shape'", () => {
     layer.draw(envelope, VIEW, DIMS);
     preview = { x: 30, y: 20, width: 100, height: 60 };
     const moved = boundsOfPath(traced(layer.draw(envelope, VIEW, DIMS))[0].path as Path);
-    expect(moved.x).toBeCloseTo(25, 1);
-    expect(moved.y).toBeCloseTo(15, 1);
+    // Within offsetPath's refit tolerance (0.1), which may cut a curve's extreme by less than that.
+    expect(Math.abs(moved.x - 25)).toBeLessThanOrEqual(0.1);
+    expect(Math.abs(moved.y - 15)).toBeLessThanOrEqual(0.1);
   });
 
   it('keeps the box for a group', () => {

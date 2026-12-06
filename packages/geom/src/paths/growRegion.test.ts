@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { PATH_C, PATH_L } from '../commands';
+import { PATH_C, PATH_CMD_LENGTHS, PATH_L } from '../commands';
+import { cubicEvalAt } from '../curve';
 import type { Path } from '../path';
 import { pathContainsPoint } from '../pathHitTest';
 import { boundsOfPath } from './bounds';
@@ -45,6 +46,14 @@ describe('growRegion', () => {
     expect(inPath(g, -0.95, -0.95)).toBe(true);
   });
 
+  it('miters a square grown by less than the tolerance, its sides kept straight', () => {
+    const g = growRegion(pathFromD('M0 0 L10 0 L10 10 L0 10 Z'), 0.05);
+    const xy = Array.from(g.coords);
+    const pts = new Set<string>();
+    for (let i = 0; i < xy.length; i += 2) pts.add(`${xy[i]!.toFixed(6)},${xy[i + 1]!.toFixed(6)}`);
+    expect([...pts].sort()).toEqual(['-0.050000,-0.050000', '-0.050000,10.050000', '10.050000,-0.050000', '10.050000,10.050000']);
+  });
+
   it('rounds the corners under a round join', () => {
     const g = growRegion(pathFromD('M0 0 L10 0 L10 10 L0 10 Z'), 1, {
       join: 'round',
@@ -54,12 +63,37 @@ describe('growRegion', () => {
     expect(inPath(g, -0.6, -0.6)).toBe(true);
   });
 
+  it('keeps a round corner within the tolerance of its circle, however large', () => {
+    const g = growRegion(pathFromD('M0 0 L100 0 L100 100 L0 100 Z'), 100, { join: 'round', tolerance: 0.001 });
+    let x = 0, y = 0, i = 0, worst = 0;
+    g.commands.forEach((cmd) => {
+      const c = Array.from(g.coords.subarray(i, i + PATH_CMD_LENGTHS[cmd]!));
+      i += c.length;
+      if (cmd === PATH_C) {
+        const corner = [c[4]! < 50 ? 0 : 100, c[5]! < 50 ? 0 : 100];
+        for (let t = 0.05; t < 1; t += 0.05) {
+          const [px, py] = cubicEvalAt(x, y, c[0]!, c[1]!, c[2]!, c[3]!, c[4]!, c[5]!, t);
+          worst = Math.max(worst, Math.abs(Math.hypot(px - corner[0]!, py - corner[1]!) - 100));
+        }
+      }
+      if (c.length) [x, y] = c.slice(-2) as [number, number];
+    });
+    expect(worst).toBeGreaterThan(0);
+    expect(worst).toBeLessThanOrEqual(0.001);
+  });
+
   it('caps both ends of a zero-area line outward under a round join', () => {
     const g = growRegion(pathFromD('M0 0 L10 0'), 1, { join: 'round' });
     expect(boundsOfPath(g).x).toBeCloseTo(-1, 5);
     expect(boundsOfPath(g).width).toBeCloseTo(12, 5);
     expect(inPath(g, -0.5, 0.2)).toBe(true);
     expect(inPath(g, 10.5, 0.2)).toBe(true);
+  });
+
+  it('caps a curve that turns back on itself where it turns, as at a corner', () => {
+    const g = growRegion(pathFromD('M0 0 C100 0 100 0 0 0 Z'), 1, { join: 'round' });
+    expect(boundsOfPath(g).x + boundsOfPath(g).width).toBeCloseTo(76, 3);
+    expect(inPath(g, 75.5, 0)).toBe(true);
   });
 
   it('grows the same either way a region is wound', () => {
@@ -81,11 +115,34 @@ describe('growRegion', () => {
     expect(inPath(g, -1, 50)).toBe(true);
   });
 
+  it('grows each lobe of a self-crossing contour away from its own fill', () => {
+    const g = growRegion(pathFromD('M0 0 L10 10 L0 10 L10 0 Z'), 1);
+    expect(inPath(g, 5, 0.25)).toBe(true);
+    expect(inPath(g, 5, 9.75)).toBe(true);
+    expect(inPath(g, 5, -0.75)).toBe(true);
+    expect(inPath(g, 5, 10.75)).toBe(true);
+  });
+
+  it('fills where two oppositely wound shapes grow into each other', () => {
+    const g = growRegion(pathFromD('M0 0 H10 V10 H0 Z M12 0 V10 H22 V0 Z'), 2);
+    expect(inPath(g, 11, 5)).toBe(true);
+    expect(inPath(g, 11, 11.5)).toBe(true);
+  });
+
   it('shrinks a hole, and fills one grown shut', () => {
     const ring = 'M0 0 L10 0 L10 10 L0 10 Z M3 3 L3 7 L7 7 L7 3 Z';
     expect(inPath(growRegion(pathFromD(ring), 1), 5, 5)).toBe(false);
     expect(inPath(growRegion(pathFromD(ring), 1), 3.5, 5)).toBe(true);
     expect(inPath(growRegion(pathFromD(ring), 2.5), 5, 5)).toBe(true);
+  });
+
+  it('fills a curved hole once growth passes its center', () => {
+    const k = 0.5522847498 * 5;
+    // The square runs clockwise on screen, the circle the other way.
+    const hole = `M5 0 C5 ${-k} ${k} -5 0 -5 C${-k} -5 -5 ${-k} -5 0 C-5 ${k} ${-k} 5 0 5 C${k} 5 5 ${k} 5 0 Z`;
+    const g = growRegion(pathFromD(`M-20 -20 L20 -20 L20 20 L-20 20 Z ${hole}`), 10);
+    for (const [x, y] of [[0, 0], [3, 0], [0, -4.5], [-2, 2]] as const) expect(inPath(g, x, y)).toBe(true);
+    expect(inPath(growRegion(pathFromD(`M-20 -20 L20 -20 L20 20 L-20 20 Z ${hole}`), 2), 0, 0)).toBe(false);
   });
 
   it('trims two straight edges meeting at an inside corner to where they cross', () => {

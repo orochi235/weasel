@@ -49,6 +49,15 @@ describe('cubic-curvature segments', () => {
     expect(d2).toBe(0);
   });
 
+  it('cut into pieces that keep the arc length and the tangent where they meet', () => {
+    const circle = placeEulerSegment(fitEulerSegment(-2, 2), { x: 0, y: 0 }, { x: 10, y: 0 });
+    expect(subEulerSegment(circle, 0, 0.5).length).toBeCloseTo(circle.length / 2, 12);
+    const seg = placeEulerSegment(fitEulerSegment(0.6, 0.3, -4, 30), { x: 0, y: 0 }, { x: 80, y: 20 });
+    const left = subEulerSegment(seg, 0, 0.4), right = subEulerSegment(seg, 0.4, 1);
+    expect(eulerAngleAt(left, 1)).toBeCloseTo(eulerAngleAt(seg, 0.4), 12);
+    expect(eulerAngleAt(right, 0)).toBeCloseTo(eulerAngleAt(seg, 0.4), 12);
+  });
+
   it('cut into pieces that lie on the whole', () => {
     const seg = placeEulerSegment(fitEulerSegment(0.6, 0.3, -4, 30), { x: 0, y: 0 }, { x: 80, y: 20 });
     const piece = subEulerSegment(seg, 0.25, 0.75);

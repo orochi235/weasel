@@ -46,23 +46,35 @@ export function fitPointRun(pts: Point[], tStart: Point, tEnd: Point, tol: numbe
 type Seg = { c1?: Point; c2?: Point; end: Point };
 
 /**
- * Each piece is the longest prefix of what is left that one cubic holds,
- * found by bisecting on its end sample. Splitting at the worst sample instead
- * cuts where a poor first fit strays most, which is rarely where a piece has
- * to end: it refit a pin-warped bar with twice the anchors it needed.
+ * Each piece is a long prefix of what is left that one cubic holds, found by
+ * bisecting on its end sample, then probing past the first failure at
+ * doubling strides, since a longer prefix can fit where a shorter one does
+ * not. A probe skips the handle search, so it costs a fit's first try. Splitting at the worst sample instead cuts where a poor first fit
+ * strays most, which is rarely where a piece has to end: it refit a
+ * pin-warped bar with twice the anchors it needed.
  */
 function fitGreedy(pts: Point[], tStart: Point, tEnd: Point, tol: number, out: Seg[]): void {
   let from = 0;
   let tIn = tStart;
+  const prefix = (to: number, quick = false) => fitOne(pts.slice(from, to + 1), tIn, neg(tangentAt(pts, to)), tol, quick);
   for (;;) {
     const whole = fitOne(pts.slice(from), tIn, tEnd, tol);
     if (whole) { out.push(whole); return; }
-    let lo = from + 1, hi = pts.length - 1;
-    let piece: Seg = { end: pts[lo] };
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      const fit = fitOne(pts.slice(from, mid + 1), tIn, neg(tangentAt(pts, mid)), tol);
-      if (fit) { lo = mid; piece = fit; } else hi = mid;
+    let lo = from + 1;
+    // Two samples always fit, held to the tangent the next piece starts along.
+    let piece = prefix(lo)!;
+    for (let found = true; found;) {
+      let hi = pts.length - 1;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        const fit = prefix(mid);
+        if (fit) { lo = mid; piece = fit; } else hi = mid;
+      }
+      found = false;
+      for (let step = 2; lo + step < pts.length - 1 && !found; step *= 2) {
+        const fit = prefix(lo + step, true);
+        if (fit) { lo += step; piece = fit; found = true; }
+      }
     }
     out.push(piece);
     tIn = tangentAt(pts, lo);
@@ -72,16 +84,41 @@ function fitGreedy(pts: Point[], tStart: Point, tEnd: Point, tol: number, out: S
 
 const tangentAt = (pts: Point[], k: number): Point => unit(sub2(pts[k + 1], pts[k - 1]));
 
-/** One cubic held to the run's end tangents within `tol` of the run both ways, or null. */
-function fitOne(pts: Point[], tStart: Point, tEnd: Point, tol: number): Seg | null {
+/** One cubic held to the run's end tangents within `tol` of the run both ways, or null.
+ *  `quick` skips the handle search, which costs most where the fit fails. */
+function fitOne(pts: Point[], tStart: Point, tEnd: Point, tol: number, quick = false): Seg | null {
   const a = pts[0];
   const e = pts[pts.length - 1];
-  if (pts.length <= 2 || withinLine(pts, a, e, tol)) return { end: e };
+  if (pts.length <= 2) return chordPiece(a, e, tStart, tEnd, tol);
   const run = packRun(pts);
+  if (withinLine(pts, a, e, tol)) {
+    const straight = chordPiece(a, e, tStart, tEnd, tol);
+    if (!straight.c1 || cubicWithin(run, a, straight.c1, straight.c2!, e, tol)) return straight;
+  }
   const { cp1, cp2 } = fitCubicWithTangents(pts, tStart, tEnd);
   if (cubicWithin(run, a, cp1, cp2, e, tol)) return { c1: cp1, c2: cp2, end: e };
+  if (quick) return null;
   const found = searchHandles(run, a, e, tStart, tEnd, tol, { cp1, cp2 });
   return found && cubicWithin(run, a, found.cp1, found.cp2, e, tol) ? { c1: found.cp1, c2: found.cp2, end: e } : null;
+}
+
+/**
+ * The stretch from `a` to `e` held to the tangents: a line where it would
+ * part from them by under a thousandth of `tol`, else a cubic whose handles
+ * run a third of the chord along them. A zero tangent holds nothing.
+ */
+function chordPiece(a: Point, e: Point, tStart: Point, tEnd: Point, tol: number): Seg {
+  const len = Math.hypot(e.x - a.x, e.y - a.y);
+  if (len === 0) return { end: e };
+  const u = unit(sub2(e, a));
+  const off = (t: Point, sign: number) => {
+    if (t.x === 0 && t.y === 0) return 0;
+    const cross = Math.abs(t.x * u.y - t.y * u.x);
+    return sign * (t.x * u.x + t.y * u.y) <= 0 ? Infinity : (cross * len) / 3;
+  };
+  if (off(tStart, 1) <= tol * 1e-3 && off(tEnd, -1) <= tol * 1e-3) return { end: e };
+  const h = len / 3;
+  return { c1: { x: a.x + tStart.x * h, y: a.y + tStart.y * h }, c2: { x: e.x + tEnd.x * h, y: e.y + tEnd.y * h }, end: e };
 }
 
 function withinLine(pts: Point[], a: Point, e: Point, tol: number): boolean {

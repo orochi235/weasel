@@ -174,3 +174,64 @@ describe('joinSubpathEnds with a tension', () => {
     expect(flat.anchors[0].every((a) => !a.inHandle && !a.outHandle)).toBe(true);
   });
 });
+
+describe('joinSubpathEnds on degenerate runs', () => {
+  it('refuses a join with an empty subpath, leaving the set as it was', () => {
+    const set: AnchorSet = { anchors: [[pt(0, 0), pt(10, 0)], []], closed: [false, false] };
+    expect(joinSubpathEnds(set, { sub: 0, end: 'first' }, { sub: 1, end: 'last' })).toBe(false);
+    expect(set).toEqual({ anchors: [[pt(0, 0), pt(10, 0)], []], closed: [false, false] });
+  });
+
+  it('merges the coincident ends of a two-anchor run into one anchor when closing it', () => {
+    const set: AnchorSet = { anchors: [[{ x: 0, y: 0, outHandle: pt(5, -5) }, { x: 0, y: 0, inHandle: pt(-5, -5) }]], closed: [false] };
+    expect(joinSubpathEnds(set, { sub: 0, end: 'last' }, { sub: 0, end: 'first' })).toBe(true);
+    expect(set).toEqual({ anchors: [[{ x: 0, y: 0, outHandle: pt(5, -5), inHandle: pt(-5, -5) }]], closed: [true] });
+  });
+
+  it('bridges straight, dropping the handles an open end left unused', () => {
+    const tail = { x: 10, y: 0, inHandle: pt(8, 2), outHandle: pt(12, 6) };
+    const head = { x: 20, y: 0, inHandle: pt(18, -6), outHandle: pt(22, 0) };
+    for (const tension of [undefined, 0]) {
+      const set: AnchorSet = { anchors: [[pt(0, 0), { ...tail }], [{ ...head }, pt(30, 0)]], closed: [false, false] };
+      joinSubpathEnds(set, { sub: 0, end: 'last' }, { sub: 1, end: 'first' }, { tension });
+      expect(set.anchors[0][1]).toEqual({ x: 10, y: 0, inHandle: pt(8, 2) });
+      expect(set.anchors[0][2]).toEqual({ x: 20, y: 0, outHandle: pt(22, 0) });
+    }
+  });
+
+  it('closes straight, dropping the handles the open ends left unused', () => {
+    const set: AnchorSet = {
+      anchors: [[{ x: 0, y: 0, inHandle: pt(-3, 3) }, pt(10, 10), { x: 20, y: 0, outHandle: pt(23, 3) }]],
+      closed: [false],
+    };
+    joinSubpathEnds(set, { sub: 0, end: 'last' }, { sub: 0, end: 'first' });
+    expect(set.anchors[0][0]).toEqual(pt(0, 0));
+    expect(set.anchors[0][2]).toEqual(pt(20, 0));
+  });
+
+  it('merges coincident ends taking the surviving side handles as they are, absent ones included', () => {
+    const joined: AnchorSet = {
+      anchors: [[pt(0, 0), { x: 10, y: 0, outHandle: pt(12, 5) }], [pt(10, 0), pt(20, 0)]],
+      closed: [false, false],
+    };
+    joinSubpathEnds(joined, { sub: 0, end: 'last' }, { sub: 1, end: 'first' });
+    expect(joined.anchors).toEqual([[pt(0, 0), pt(10, 0), pt(20, 0)]]);
+    const closed: AnchorSet = {
+      anchors: [[{ x: 0, y: 0, inHandle: pt(-3, 5) }, pt(10, 10), pt(0, 0)]],
+      closed: [false],
+    };
+    joinSubpathEnds(closed, { sub: 0, end: 'last' }, { sub: 0, end: 'first' });
+    expect(closed.anchors).toEqual([[pt(0, 0), pt(10, 10)]]);
+  });
+
+  it('leaves along an end handle however short it is', () => {
+    const set: AnchorSet = {
+      anchors: [[{ x: 0, y: 0, outHandle: pt(6, 0) }, { x: 10, y: 0, inHandle: pt(10, -0.0000005) }], [pt(20, 0), pt(30, 0)]],
+      closed: [false, false],
+    };
+    joinSubpathEnds(set, { sub: 0, end: 'last' }, { sub: 1, end: 'first' }, { tension: 0.5 });
+    expect(set.anchors[0][1].outHandle!.x).toBeCloseTo(10, 9);
+    expect(set.anchors[0][1].outHandle!.y).toBeCloseTo(5, 9);
+  });
+});
+
