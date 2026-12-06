@@ -35,4 +35,18 @@ describe('svgClipBinder on geometry SVG draws nothing for', () => {
     at(1500);
     expect(stored().kind === 'polygon' && stored().commands.length).toBe(0);
   });
+
+  it('shows a radius animated to zero or less as nothing, as static import drops it', () => {
+    const { at, shown } = play('<circle id="c" r="10" fill="red"><animate attributeName="r" from="10" to="-10" dur="1s"/></circle>', 'c');
+    at(250);
+    expect(shown()?.alpha ?? 1).toBe(1);
+    at(900);
+    expect(shown()?.alpha).toBe(0);
+  });
+
+  it('shows a stroked rectangle animated to zero width as nothing, not a line', () => {
+    const { at, shown } = play('<rect id="r" width="10" height="10" stroke="black"><animate attributeName="width" from="10" to="0" dur="1s" fill="freeze"/></rect>', 'r');
+    at(1000);
+    expect(shown()?.alpha).toBe(0);
+  });
 });

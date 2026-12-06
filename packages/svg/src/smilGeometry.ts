@@ -9,7 +9,7 @@ import { getOwn, setOwn } from '@weasel-js/registry';
 import { createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
 import { boundsOfPath, transformPath, type DataTargetScene, type NodeId, type Path, type PoseOverride } from '@weasel-js/core';
 import type { Affine, Rect } from '@weasel-js/geom';
-import { shapePath, type ShapeGeometry } from './lowerLeaf';
+import { shapePath, sizeDisables, type ShapeGeometry } from './lowerLeaf';
 import type { AnimatedShape } from './types';
 import type { SvgDraftPose } from './draftPose';
 import { pathPartsOf, sameCommands, writePathData } from './smilPathData';
@@ -73,7 +73,7 @@ export function createGeometryTargets(scene: SvgClipScene): (id: string, shape: 
   const shapes = new Map<string, Shape>();
   const targets = new Map<string, Target<Value>>();
 
-  const lowered = (shape: AnimatedShape, g: ShapeGeometry): Path | null => shapePath(shape.tag, g, shape.matrix, quiet);
+  const lowered = (shape: AnimatedShape, g: ShapeGeometry): Path | null => (sizeDisables(shape.tag, g) ? null : shapePath(shape.tag, g, shape.matrix, quiet));
 
   const reshow = (id: NodeId, s: Shape, shape: AnimatedShape): void => {
     if (s.shown.size === 0) {
