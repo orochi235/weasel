@@ -111,7 +111,7 @@ describe('svgClipBinder on a transform whose leaves are deleted', () => {
     let n = 0;
     const drafts = svgNodesToKitDrafts(parsed, () => `n${++n}`);
     for (const spec of svgDraftSpecs(drafts, { layer: 'main', composition: scene.composition as PoseComposition<SvgDraftPose> })) scene.add(spec as never);
-    const target = svgClipBinder(scene, parsed, drafts).target('g.transform.translate')!;
+    const target = svgClipBinder(scene, parsed, drafts).target!('g.transform.translate')!;
     const [a, b] = ['a', 'b'].map((s) => drafts.find((d) => d.source === s)!.id as NodeId);
     const x = scene.get(b)!.pose.x;
     scene.remove(a);
