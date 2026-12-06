@@ -1,7 +1,7 @@
 // A library's tunable parameters as plain JSON: no functions, no classes, nothing a lab or
 // a store has to be installed to read. labkit's `f.params` compiles one into a config schema.
 
-import { isPlainObject, setOwn } from '@weasel-js/registry';
+import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 
 /** What every param says about itself besides its kind. */
 export interface ParamBase {
@@ -117,6 +117,9 @@ export function paramDefault(spec: ParamSpec): number | boolean | string {
   }
 }
 
+/** The type a given default of each kind has. */
+const VALUE_TYPES: Record<string, string> = { number: 'number', boolean: 'boolean', enum: 'string', color: 'string' };
+
 function given(values: unknown, key: string): unknown {
   return values !== null && typeof values === 'object' && Object.hasOwn(values, key)
     ? (values as Record<string, unknown>)[key]
@@ -147,16 +150,17 @@ function defaultsIn(shape: ParamShape, defaults: unknown, at: string): Record<st
       setOwn(out, key, defaultsIn(entry.params, value, path));
       continue;
     }
-    const own = paramDefault(entry);
     if (value === undefined) {
-      setOwn(out, key, own);
-    } else if (typeof value !== typeof own) {
-      throw new Error(
-        `prefs-schema: the default given for ${path} is ${JSON.stringify(value)}, not a ${typeof own}.`,
-      );
-    } else {
-      setOwn(out, key, entry.kind === 'enum' ? paramDefault({ ...entry, default: value as string }) : value);
+      setOwn(out, key, paramDefault(entry));
+      continue;
     }
+    // A given value stands in for the inline default, so that default is never checked.
+    const type = getOwn(VALUE_TYPES, entry.kind);
+    if (type === undefined) paramDefault(entry);
+    if (typeof value !== type) {
+      throw new Error(`prefs-schema: the default given for ${path} is ${JSON.stringify(value)}, not a ${type}.`);
+    }
+    setOwn(out, key, entry.kind === 'enum' ? paramDefault({ ...entry, default: value as string }) : value);
   }
   return out;
 }

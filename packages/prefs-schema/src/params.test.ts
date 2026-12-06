@@ -41,6 +41,12 @@ describe('paramDefaults', () => {
     expect(() => paramDefaults(SHAPE, 3)).toThrow(/defaults given are 3, not an object/);
   });
 
+  it('takes a given enum value over an inline default that is no longer one of its options', () => {
+    const shape = { mode: { kind: 'enum', options: ['soft', 'hard'], default: 'medium' } } as const satisfies ParamShape;
+    expect(paramDefaults(shape, { mode: 'hard' })).toEqual({ mode: 'hard' });
+    expect(() => paramDefaults(shape)).toThrow(/not one of its options/);
+  });
+
   it('falls back by kind', () => {
     expect(paramDefault({ kind: 'number', max: 4 })).toBe(0);
     expect(paramDefault({ kind: 'boolean' })).toBe(false);
