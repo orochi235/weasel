@@ -39,6 +39,15 @@ describe('createValuesSource', () => {
     expect(onAutoChange).toHaveBeenLastCalledWith('view.gap', true);
   });
 
+  it('writes a leaf once when the paths reset overlap', () => {
+    const onChange = vi.fn();
+    const onReset = vi.fn();
+    createValuesSource(SCHEMA, () => ({ view: { grid: false } }), onChange).reset(['view', 'view.grid']);
+    expect(onChange.mock.calls).toEqual([['view.grid', true]]);
+    createValuesSource(SCHEMA, () => ({ view: { grid: false } }), () => {}, { onReset }).reset(['view.grid', 'view']);
+    expect(onReset.mock.calls).toEqual([['view.grid']]);
+  });
+
   it('ignores AUTO written at a leaf the owner says cannot be auto, as setAuto does', () => {
     const onAutoChange = vi.fn();
     const source = createValuesSource(SCHEMA, () => ({}), () => {}, { auto: new Set(), onAutoChange, canAuto: () => false });

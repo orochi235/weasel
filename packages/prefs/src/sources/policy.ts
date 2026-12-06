@@ -10,11 +10,13 @@ export function resetReader(source: Pick<PrefsSource, 'stateAt' | 'valueAt'>): (
   return (path) => (!source.stateAt(path).enabled ? undefined : source.valueAt(path));
 }
 
-/** The writes a reset of the leaves and groups at `paths` makes in `source`. */
+/** The writes a reset of the leaves and groups at `paths` makes in `source`, one per leaf where the paths overlap. */
 export function sourceResetPlan(source: Pick<PrefsSource, 'schema' | 'over' | 'stateAt' | 'valueAt'>, paths: readonly string[]): ResetWrite[] {
   const { schema, over } = source;
   const read = resetReader(source);
-  return paths.flatMap((path) => resetPlans(over && !prefNodeAt(schema, path) ? over : schema, [path], read));
+  const plan = paths.flatMap((path) => resetPlans(over && !prefNodeAt(schema, path) ? over : schema, [path], read));
+  const seen = new Set<string>();
+  return plan.filter(({ path }) => !seen.has(path) && seen.add(path));
 }
 
 /** Whether every leaf at or under `path` already is as a reset leaves it. */
