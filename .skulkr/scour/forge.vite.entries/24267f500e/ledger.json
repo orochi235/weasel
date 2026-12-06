@@ -955,6 +955,158 @@
      5
     ]
    }
+  },
+  {
+   "id": "D38",
+   "claim": "A type assertion on a default-exported wrapper stops wrapper tracing.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:110 (moduleInfo)",
+   "severity": "medium",
+   "scenario": "A helper imports forge's `meta` and writes `export default (meta as typeof meta)`. A story imports that helper and passes it `{ title: 'UI/Buttons' }`. The export is mapped to a synthetic local instead of the imported binding, so the index cannot recognize the factory or read the supplied title and uses the path-derived title instead.",
+   "size": "function",
+   "cause": "default exports bypass the existing transparent identifier unwrapping",
+   "confidence": "sure",
+   "fix": [
+    "packages/forge/src/vite/moduleInfo.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.modules",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Computed literal namespace picks lose their import identity.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:58 (moduleInfo)",
+   "severity": "low",
+   "scenario": "A story names a component obtained via `import * as ui from './ui'; const { ['Button']: Button } = ui`. The component graph has no named import to follow for `Button` and cannot link the component to its declaration, even though the key is statically known and equivalent to `{ Button }`.",
+   "size": "line",
+   "cause": "unconditional rejection of computed destructuring keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.modules",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D3",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Namespace destructuring is traced to the original import after reassignment.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:56 (moduleInfo)",
+   "severity": "low",
+   "scenario": "A story destructures `let { Button } = ui` from an imported namespace and then assigns a local replacement before declaring its meta. The component graph links the story to the imported button despite the meta receiving the local replacement.",
+   "size": "function",
+   "cause": "mutable bindings modeled as fixed import aliases",
+   "confidence": "sure",
+   "fix": [
+    "packages/forge/src/vite/moduleInfo.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.modules",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A later enum declaration erases dependencies of earlier members.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:35 (moduleInfo)",
+   "severity": "low",
+   "scenario": "A component reads a merged enum declared as `enum Mode { A = first() } enum Mode { B = second() }` with each helper imported. Both initializers run, but storing the second declaration's references replaces the first declaration's set. The component dependency walk misses everything reached through `first`.",
+   "size": "function",
+   "cause": "replacing references for a merged runtime binding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.modules",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D10",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A repeated var declaration without an initializer erases component dependencies",
+   "where": "packages/forge/src/vite/moduleInfo.ts:49 (moduleInfo)",
+   "severity": "low",
+   "scenario": "A JavaScript component module writes `var Widget = () => <Child />; var Widget; export { Widget };`. The second declaration leaves the runtime widget intact but replaces its reference set with an empty set, so the component dependency graph loses Child.",
+   "size": "function",
+   "cause": "uninitialized declarations replace recorded initializer references",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.modules",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D24",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A namespace member forwarded as a const loses its Forge wrapper identity",
+   "where": "packages/forge/src/vite/moduleInfo.ts:50 (moduleInfo)",
+   "severity": "medium",
+   "scenario": "A project helper writes `import * as forge from '@weasel-js/forge'; export const defineMeta = forge.meta;`. A story importing and calling defineMeta gets no Forge wrapper match because the tracer stops at the helper's local const. The runtime calls Forge's actual meta function.",
+   "size": "function",
+   "cause": "binding aliases only follow bare identifiers and simple namespace destructuring",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.modules",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D25",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A TypeScript namespace cuts off component dependency traversal",
+   "where": "packages/forge/src/vite/moduleInfo.ts:71 (moduleInfo)",
+   "severity": "low",
+   "scenario": "A component file imports Child and writes `namespace Parts { export const Item = Child; } export const Parent = () => <Parts.Item />;`. Give Child and Parent their own stories. Parent's reference to Parts is recorded, but the namespace has no recorded declaration or references, so Forge's graph misses Parent's use of Child.",
+   "size": "line",
+   "cause": "runtime namespace declarations are absent from the top-level reference map",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.modules",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D27",
+    "sightings": [
+     4
+    ]
+   }
   }
  ],
  "target": 1600,
