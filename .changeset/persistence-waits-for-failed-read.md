@@ -2,6 +2,8 @@
 '@weasel-js/labkit': patch
 ---
 
-`<Persistence>` keeps showing its `fallback` while a first read of storage that failed is retried, so a control never shows or saves over its initial value before the stored one arrives.
+`<Persistence>` shows its `fallback` until a failed first read of storage lands.
+
+A control no longer shows or saves over its initial value before the stored one arrives.
 
 <!-- entry: fix -->
