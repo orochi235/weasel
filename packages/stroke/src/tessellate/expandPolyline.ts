@@ -1,6 +1,6 @@
 import type { Polyline } from '@weasel-js/geom/tessellate';
 import type { Stroke } from '@weasel-js/paint';
-import { emitCap, emitJoin, makeSeg, type Seg, stepAt } from './ribbon';
+import { emitCap, emitJoin, makeSeg, type Seg, stepAt, taperForcesBevel } from './ribbon';
 import { meetInnerEdges } from './innerJoins';
 
 /** How a ribbon is drawn around its polyline. */
@@ -26,6 +26,15 @@ export interface RibbonOut {
   lengths?: number[];
 }
 
+/** A polyline as {@link expandPolyline} reads it. */
+export type RibbonPolyline = Polyline & {
+  /** The direction a zero-length dash was cut from, which its square cap faces. */
+  tangent?: readonly [number, number];
+  /** Per point, 1 where the join there bevels for its segments' taper, 0 where it does not: decided on
+   *  the line a piece was cut from (`joinBevels`), so cutting a segment shorter keeps the join's shape. */
+  bevels?: ArrayLike<number>;
+};
+
 /**
  * Append the ribbon of `pl` to `out`.
  *
@@ -36,7 +45,7 @@ export interface RibbonOut {
  * shows exactly while that point does. A join's corners are its own copies
  * then, not the segments'.
  */
-export function expandPolyline(pl: Polyline & { tangent?: readonly [number, number] }, style: RibbonStyle, out: RibbonOut, at?: ArrayLike<number>): void {
+export function expandPolyline(pl: RibbonPolyline, style: RibbonStyle, out: RibbonOut, at?: ArrayLike<number>): void {
   const { verts, idx, anchorA, anchorB, anchorT } = out;
   const half = style.width / 2;
   const pts = pl.points;
@@ -50,36 +59,9 @@ export function expandPolyline(pl: Polyline & { tangent?: readonly [number, numb
   const plA = pl.anchorA ?? new Uint32Array(ptCount);
   const plB = pl.anchorB ?? new Uint32Array(ptCount);
   const plT = pl.anchorT ?? new Float32Array(ptCount);
-  // Per-point distance to each edge: derived from pl.widths and pl.offsets
-  // if present, else the uniform half. Indexing matches `pts`.
-  const W = pl.widths, O = pl.offsets;
-  const pos = (i: number) => (W ? W[i] / 2 : half) + (O ? O[i] : 0);
-  const neg = (i: number) => (W ? W[i] / 2 : half) - (O ? O[i] : 0);
-
-  const segs: Seg[] = [];
-  const segSrcIdx: number[] = [];  // For each seg, the polyline-point index of its start.
-  for (let s = 0; s < segCount; s++) {
-    const seg = makeSeg(pts[s * 2], pts[s * 2 + 1], pts[(s + 1) * 2], pts[(s + 1) * 2 + 1], pos(s), neg(s), pos(s + 1), neg(s + 1));
-    if (seg) {
-      segs.push(seg);
-      segSrcIdx.push(s);
-    }
-  }
-  let closerSrcIdx = -1;
-  if (pl.closed && segs.length >= 1) {
-    const last = segs[segs.length - 1];
-    const first = segs[0];
-    // Closer: from last point back to point 0, with the edges resolved at
-    // those source indices.
-    const closer = makeSeg(last.bx, last.by, first.ax, first.ay, pos(ptCount - 1), neg(ptCount - 1), pos(0), neg(0));
-    if (closer) {
-      segs.push(closer);
-      closerSrcIdx = ptCount - 1;  // start is the last polyline point.
-      segSrcIdx.push(closerSrcIdx);
-    }
-  }
+  const { segs, segSrcIdx, closerSrcIdx } = segsOf(pl, half);
   if (segs.length === 0) {
-    if (style.cap !== 'butt') emitDot(pl, style.cap, pos(0), neg(0), plA[0], plB[0], plT[0], out, at);
+    if (style.cap !== 'butt') emitDot(pl, style.cap, edgeAt(pl, half, 0, 1), edgeAt(pl, half, 0, -1), plA[0], plB[0], plT[0], out, at);
     return;
   }
 
@@ -114,7 +96,8 @@ export function expandPolyline(pl: Polyline & { tangent?: readonly [number, numb
   if (at && out.lengths) projectQuads(segs, segBaseIdx, segSrcIdx, at, verts, out.lengths);
   for (let j = 0; j < joinCount; j++) {
     const mark = markOf(out);
-    emitJoin(segs, segBaseIdx, j, style.join, style.miterLimit, style.varyingThreshold, verts, idx, anchorA, anchorB, anchorT, segSrcIdx, plA, plB, plT, inner[j]);
+    const bevel = pl.bevels ? pl.bevels[segSrcIdx[(j + 1) % segs.length]] === 1 : undefined;
+    emitJoin(segs, segBaseIdx, j, style.join, style.miterLimit, style.varyingThreshold, verts, idx, anchorA, anchorB, anchorT, segSrcIdx, plA, plB, plT, inner[j], bevel);
     if (at) ownVertices(out, mark, at[segSrcIdx[(j + 1) % segs.length]]);
   }
 
@@ -133,6 +116,60 @@ export function expandPolyline(pl: Polyline & { tangent?: readonly [number, numb
     emitCap(last, lastBase + 2, lastBase + 3, true, last.posB, last.negB, style.cap, verts, idx, anchorA, anchorB, anchorT, plA[lastSrc], plB[lastSrc], plT[lastSrc]);
     if (at) ownVertices(out, mark, at[lastSrc], false);
   }
+}
+
+/** How far point `i`'s edge on the +n side (`side` 1) or the −n side (−1) sits from `pl`: its width and
+ *  offset where it carries them, else `half`. */
+function edgeAt(pl: Polyline, half: number, i: number, side: 1 | -1): number {
+  const W = pl.widths, O = pl.offsets;
+  return (W ? W[i] / 2 : half) + side * (O ? O[i] : 0);
+}
+
+/** `pl`'s segments of some length, each with the index of the point it starts at, and a closed one's closer. */
+function segsOf(pl: Polyline, half: number): { segs: Seg[]; segSrcIdx: number[]; closerSrcIdx: number } {
+  const pos = (i: number) => edgeAt(pl, half, i, 1);
+  const neg = (i: number) => edgeAt(pl, half, i, -1);
+  const pts = pl.points;
+  const ptCount = pts.length / 2;
+  const segs: Seg[] = [];
+  const segSrcIdx: number[] = [];
+  for (let s = 0; s < ptCount - 1; s++) {
+    const seg = makeSeg(pts[s * 2], pts[s * 2 + 1], pts[(s + 1) * 2], pts[(s + 1) * 2 + 1], pos(s), neg(s), pos(s + 1), neg(s + 1));
+    if (seg) {
+      segs.push(seg);
+      segSrcIdx.push(s);
+    }
+  }
+  let closerSrcIdx = -1;
+  if (pl.closed && segs.length >= 1) {
+    const last = segs[segs.length - 1];
+    const first = segs[0];
+    // Closer: from last point back to point 0, with the edges resolved at those source indices.
+    const closer = makeSeg(last.bx, last.by, first.ax, first.ay, pos(ptCount - 1), neg(ptCount - 1), pos(0), neg(0));
+    if (closer) {
+      segs.push(closer);
+      closerSrcIdx = ptCount - 1;
+      segSrcIdx.push(closerSrcIdx);
+    }
+  }
+  return { segs, segSrcIdx, closerSrcIdx };
+}
+
+/**
+ * Per point of `pl`, 1 where its join bevels for the taper of the segments
+ * meeting there, as {@link expandPolyline} draws `pl` under `style`; undefined
+ * for a polyline of uniform width, whose joins never do.
+ */
+export function joinBevels(pl: Polyline, style: RibbonStyle): Uint8Array | undefined {
+  if (!pl.widths && !pl.offsets) return undefined;
+  const { segs, segSrcIdx } = segsOf(pl, style.width / 2);
+  const out = new Uint8Array(pl.points.length / 2);
+  const joins = pl.closed ? segs.length : segs.length - 1;
+  for (let j = 0; j < joins; j++) {
+    const next = (j + 1) % segs.length;
+    if (taperForcesBevel(segs[j], segs[next], style.varyingThreshold)) out[segSrcIdx[next]] = 1;
+  }
+  return out;
 }
 
 interface Mark { vertex: number; index: number }

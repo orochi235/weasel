@@ -197,28 +197,29 @@ function stationAt(piece: MeasuredPolyline, s: number, leaving: boolean, width: 
 function sliced(piece: MeasuredPolyline, s0: number, s1: number): MeasuredPolyline {
   const L = piece.lengths!;
   const p = piece.points;
-  const W = piece.widths, O = piece.offsets;
+  const W = piece.widths, O = piece.offsets, V = piece.bevels;
   const A = piece.anchorA, B = piece.anchorB, T = piece.anchorT;
   const points: number[] = [], lengths: number[] = [], widths: number[] = [], offsets: number[] = [];
-  const as: number[] = [], bs: number[] = [], ts: number[] = [];
-  const push = (x: number, y: number, s: number, w: number, o: number, a: number, b: number, t: number) => {
-    points.push(x, y); lengths.push(s); widths.push(w); offsets.push(o); as.push(a); bs.push(b); ts.push(t);
+  const as: number[] = [], bs: number[] = [], ts: number[] = [], bevels: number[] = [];
+  const push = (x: number, y: number, s: number, w: number, o: number, a: number, b: number, t: number, v: number) => {
+    points.push(x, y); lengths.push(s); widths.push(w); offsets.push(o); as.push(a); bs.push(b); ts.push(t); bevels.push(v);
   };
   const first = stationAt(piece, s0, true, 0)!;
-  push(first.x, first.y, s0, first.w, first.o, first.a, first.b, first.t);
+  push(first.x, first.y, s0, first.w, first.o, first.a, first.b, first.t, 0);
   for (let i = 0; i < L.length; i++) {
     if (L[i] > s0 + EPS && L[i] < s1 - EPS) {
-      push(p[i * 2], p[i * 2 + 1], L[i], W ? W[i] : 0, O ? O[i] : 0, A ? A[i] : 0, B ? B[i] : 0, T ? T[i] : 0);
+      push(p[i * 2], p[i * 2 + 1], L[i], W ? W[i] : 0, O ? O[i] : 0, A ? A[i] : 0, B ? B[i] : 0, T ? T[i] : 0, V ? V[i] : 0);
     }
   }
   const last = stationAt(piece, s1, false, 0)!;
-  push(last.x, last.y, s1, last.w, last.o, last.a, last.b, last.t);
+  push(last.x, last.y, s1, last.w, last.o, last.a, last.b, last.t, 0);
   return {
     points, closed: false,
     anchorA: Uint32Array.from(as), anchorB: Uint32Array.from(bs), anchorT: Float32Array.from(ts),
     lengths: Float64Array.from(lengths),
     ...(W ? { widths: Float32Array.from(widths) } : {}),
     ...(O ? { offsets: Float32Array.from(offsets) } : {}),
+    ...(V ? { bevels: Uint8Array.from(bevels) } : {}),
   };
 }
 

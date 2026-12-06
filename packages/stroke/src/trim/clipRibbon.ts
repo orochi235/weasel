@@ -20,7 +20,7 @@ import type { Path } from '@weasel-js/geom';
 import { type Mesh, type Polyline, trimPolyline } from '@weasel-js/geom/tessellate';
 import type { Stroke } from '@weasel-js/paint';
 import { dashPolylines, type MeasuredPolyline, polylinesLength } from '../tessellate/dash';
-import { expandPolyline, type RibbonOut, type RibbonStyle } from '../tessellate/expandPolyline';
+import { expandPolyline, joinBevels, type RibbonOut, type RibbonStyle } from '../tessellate/expandPolyline';
 import { untrimmedWorldLength } from '../tessellate/ribbonWindow';
 import { widthHasInk, ribbonMesh, ribbonStyle, strokePolylines } from '../tessellate/stroke';
 import { coordsOutOfMetric, polylineIntoMetric, polylineOutOfMetric, type StrokeMetric } from '../tessellate/metric';
@@ -167,7 +167,9 @@ function cumulative(pl: Polyline): Float64Array {
 function expandPieces(pieces: MeasuredPolyline[], style: RibbonStyle, out: RibbonOut, into: MeasuredPolyline[]): void {
   for (const piece of pieces) {
     expandPolyline(piece, style, out, piece.lengths);
-    into.push(piece);
+    // A cut end rebuilds a join from a slice of its segments, which tapers less than the whole.
+    const bevels = joinBevels(piece, style);
+    into.push(bevels ? { ...piece, bevels } : piece);
   }
 }
 

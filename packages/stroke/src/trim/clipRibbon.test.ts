@@ -198,6 +198,11 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
     expect(disagreements(pathFromD('M0 0 L10 0 L10 10'), { ...BASE, join: 'miter' }, { end: 0.5 })).toEqual([]);
   });
 
+  it('keeps a tapered corner the shape tessellation gives it while the overlap strip cuts its segments', () => {
+    const stroke: Stroke = { ...BASE, join: 'miter', vertexWidths: [10, 40, 40] };
+    expect(disagreements(pathFromD('M0 0 L100 0 L100 100'), stroke, { end: 101 / 200 })).toEqual([]);
+  });
+
   it('draws nothing for an empty window', () => {
     expect(clipWindow(clipRibbon(ZIGZAG, BASE), ZIGZAG, { start: 0.6, end: 0.4 })).toBeNull();
   });
