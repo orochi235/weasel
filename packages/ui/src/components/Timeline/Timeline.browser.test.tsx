@@ -2,7 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Track } from '@weasel-js/animator';
-import { Timeline } from '@weasel-js/ui/components/Timeline';
+import { Timeline, type TimelineProps } from '@weasel-js/ui/components/Timeline';
 import { Graph } from './Timeline.stories';
 
 afterEach(cleanup);
@@ -113,7 +113,7 @@ test('a key at the end of the window draws whole, focus ring included, inside th
 });
 
 test("the Graph story's timeline fits its fixed-height frame and scrolls its lanes", () => {
-  const { getByTestId } = render(<>{Graph.render!(Graph.args!, {} as never)}</>);
+  const { getByTestId } = render(<>{Graph.render!(Graph.args as TimelineProps, {} as never)}</>);
   const root = getByTestId('timeline-root');
   const frame = root.parentElement!.getBoundingClientRect();
   expect(root.getBoundingClientRect().bottom).toBeLessThanOrEqual(frame.bottom + 0.5);
