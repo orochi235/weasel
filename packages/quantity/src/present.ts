@@ -42,8 +42,18 @@ export function registerDisplayKind<D extends Display>(kind: DisplayKind<D>): ()
  * without it, and its tag survives untouched.
  */
 export function displayKindOf(display: Display | undefined): DisplayKind<Display> {
-  const kind = display === undefined ? undefined : KINDS.get(display.kind);
-  return (kind ?? decimalKind) as unknown as DisplayKind<Display>;
+  return display === undefined ? (decimalKind as unknown as DisplayKind<Display>) : resolutionOf(display).kind;
+}
+
+/** A display's kind and what that kind is handed: for a kind not registered, `decimal` with none of the missing
+ *  kind's options, which mean nothing to it, but the `infinity` and `tones` every kind honors. */
+export function resolutionOf(display: Display): { kind: DisplayKind<Display>; display: Display } {
+  const kind = KINDS.get(display.kind);
+  if (kind !== undefined) return { kind: kind as unknown as DisplayKind<Display>, display };
+  const fallback: { kind: string; infinity?: Display['infinity']; tones?: Display['tones'] } = { kind: 'decimal' };
+  if (display.infinity !== undefined) fallback.infinity = display.infinity;
+  if (display.tones !== undefined) fallback.tones = display.tones;
+  return { kind: decimalKind as unknown as DisplayKind<Display>, display: fallback };
 }
 
 /** Options for presenting or parsing a quantity. */
@@ -94,13 +104,14 @@ export function partsOf(q: Quantity, fallback?: Display, options?: PresentOption
   const display = displayOf(q, fallback) ?? DEFAULT_DISPLAY;
   const value = amount(q);
   if (isInfinite(value)) return infinityParts(value, display);
-  return displayKindOf(display).format(value, display, contextFor(q, options));
+  const shown = resolutionOf(display);
+  return shown.kind.format(value, shown.display, contextFor(q, options));
 }
 
 /** `q` as text, spoken text, HTML and MathML. See {@link qty} for one at a time. */
 export function present(q: Quantity, fallback?: Display, options?: PresentOptions): Presentation {
   const display = displayOf(q, fallback) ?? DEFAULT_DISPLAY;
-  const kind = displayKindOf(display);
+  const { kind, display: handed } = resolutionOf(display);
   const value = amount(q);
   const tone = display.tones === undefined ? undefined : toneAt(display.tones, value);
   const toned = (out: Presentation): Presentation => {
@@ -112,14 +123,14 @@ export function present(q: Quantity, fallback?: Display, options?: PresentOption
     return toned({ text: word.text, spoken: word.spoken, html: partsToHtml(value, infinityParts(value, display), tone) });
   }
   const ctx = contextFor(q, options);
-  const parts = kind.format(value, display, ctx);
+  const parts = kind.format(value, handed, ctx);
   const text = textOf(parts);
   const out: Presentation = {
     text,
-    spoken: kind.speak ? kind.speak(value, display, ctx) : spokenSign(text),
+    spoken: kind.speak ? kind.speak(value, handed, ctx) : spokenSign(text),
     html: partsToHtml(value, parts, tone),
   };
-  const mathml = kind.mathml?.(value, display, ctx);
+  const mathml = kind.mathml?.(value, handed, ctx);
   if (mathml !== undefined) {
     out.mathml = mathml;
     if (display.form === 'stacked') out.stacked = true;
@@ -134,8 +145,7 @@ function isInfinite(value: number): boolean {
 /** Typed text read through `display`: NaN when it does not read. ±Infinity
  *  reads from the display's own word for it, and from `∞` or `infinity`. */
 export function parseAs(text: string, display?: Display, options?: PresentOptions & { unit?: Unit }): number {
-  const d = display ?? DEFAULT_DISPLAY;
-  const kind = displayKindOf(d);
+  const { kind, display: d } = resolutionOf(display ?? DEFAULT_DISPLAY);
   const ctx: FormatContext = { locale: options?.locale ?? defaultLocale() };
   const infinite = readInfinity(text, d, ctx.locale);
   if (infinite !== undefined) return infinite;

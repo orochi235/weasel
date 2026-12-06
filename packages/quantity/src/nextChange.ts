@@ -1,5 +1,5 @@
 import { textOf } from './kind';
-import { contextFor, displayKindOf, partsOf, type PresentOptions } from './present';
+import { contextFor, partsOf, resolutionOf, type PresentOptions } from './present';
 import { amount, displayOf, retag, type Display, type Quantity } from './quantity';
 
 /** Decades the search widens through before it calls a value's text fixed. */
@@ -53,7 +53,9 @@ export function nextChangeFor(q: Quantity, rate: number, fallback?: Display, opt
   const display = displayOf(q, fallback);
   const value = amount(q);
   if (rate === 0 || !Number.isFinite(value) || !Number.isFinite(rate)) return Infinity;
-  const kind = displayKindOf(display);
-  if (kind.nextChange && display !== undefined) return kind.nextChange(value, rate, display, contextFor(q, options));
+  if (display !== undefined) {
+    const { kind, display: handed } = resolutionOf(display);
+    if (kind.nextChange) return kind.nextChange(value, rate, handed, contextFor(q, options));
+  }
   return searchedChange((v) => textOf(partsOf(retag(q, v), fallback, options)), value, rate);
 }
