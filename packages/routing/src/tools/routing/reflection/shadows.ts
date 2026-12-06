@@ -1,6 +1,6 @@
 import type { Contribution } from '../../../contributions/types';
 import type { Conflict } from './conflictTies';
-import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, targetKey, typesMeet, type Platform } from './conflictKeys';
+import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, targetsMeet, typesMeet, type Platform } from './conflictKeys';
 import { buildRouteRegistry, getGestureDescriptor, type RegistryEntry } from './registry';
 
 /**
@@ -32,13 +32,6 @@ function bothMatch(a: RegistryEntry, b: RegistryEntry): boolean {
 }
 
 const WILD = '*';
-
-/** An untargeted binding matches on every target; two named ones only on the same one. */
-function targetsMeet(a: RegistryEntry, b: RegistryEntry): boolean {
-  const ta = targetKey(a);
-  const tb = targetKey(b);
-  return ta === '' || tb === '' || ta === WILD || tb === WILD || ta === tb;
-}
 
 /** Whether some view has both bindings live and `a`'s ahead: a binding naming the routed view outranks every tier
  *  (`preferViewScoped`), so one that names it beats the action's that does not. */

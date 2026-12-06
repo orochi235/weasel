@@ -114,3 +114,22 @@ describe('findScopedConflicts — a `*` arg', () => {
     expect(shadowsOf(c)).toEqual(['h,t']);
   });
 });
+
+describe('findScopedConflicts — targets one input can hit together', () => {
+  const click = (target: string) => ({ kind: 'click', target });
+  const shadowed = (tool_: string, action: string) =>
+    shadowsOf(findScopedConflicts({ registry: [tool('t', click(tool_))], actions: [hotkey('h', click(action))] }));
+
+  it('reports a click on a kind over one on the selected body', () => {
+    expect(shadowed('selected-body', 'kind:rect')).toEqual(['h,t']);
+    expect(shadowed('kind:rect:selected', 'kind:rect')).toEqual(['h,t']);
+    expect(shadowed('selected-body', 'affordance:handle:nw')).toEqual(['h,t']);
+  });
+
+  it('says nothing where no input hits both', () => {
+    expect(shadowed('unselected-body', 'kind:rect:selected')).toEqual([]);
+    expect(shadowed('empty', 'kind:rect')).toEqual([]);
+    expect(shadowed('kind:ellipse', 'kind:rect')).toEqual([]);
+    expect(shadowed('affordance:handle:ne', 'affordance:handle:nw')).toEqual([]);
+  });
+});

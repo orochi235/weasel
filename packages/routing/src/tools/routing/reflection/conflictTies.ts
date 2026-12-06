@@ -4,7 +4,7 @@ import type { ActiveMode } from '@weasel-js/modes';
 import { specificity } from '@weasel-js/gestures';
 import { ALWAYS, type Rule } from '../../../eligibility';
 import { buildRouteRegistry, type RegistryEntry, type GestureName } from './registry';
-import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, rulesCanHoldTogether, sameOutcome, targetKey, typesMeet, viewsTie, type Platform } from './conflictKeys';
+import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, rulesCanHoldTogether, sameOutcome, targetsMeet, typesMeet, viewsTie, type Platform } from './conflictKeys';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import { heldModifierOf, withHeldModifier } from '../../../contributions/heldModifier';
 
@@ -63,7 +63,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
         const rank = specificity(entry.spec, platform === 'mac').join();
         for (const state of modifierTieKeys(entry, platform, chord)) {
           if (!holds(state, rowHeld.get(entry))) continue;
-          const key = compositeKey([platform, entry.gesture, arg, targetKey(entry), state, rank]);
+          const key = compositeKey([platform, entry.gesture, arg, state, rank]);
           const bucket = groups.get(key);
           if (bucket) { if (!bucket.members.includes(entry)) bucket.members.push(entry); }
           else groups.set(key, { platform, arg, members: [entry] });
@@ -77,7 +77,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
     const b = rowOwners.get(f)!;
     return a === b || together === undefined || together(a, b);
   };
-  const tie = (e: RegistryEntry, f: RegistryEntry): boolean => viewsTie(e.views, f.views) && phasesTie(e, f)
+  const tie = (e: RegistryEntry, f: RegistryEntry): boolean => viewsTie(e.views, f.views) && phasesTie(e, f) && targetsMeet(e, f)
     && typesMeet(e, f) && rulesCanHoldTogether(ruleOf(e), ruleOf(f), modes) && ownersLive(e, f);
   // Members are in declaration order, and a pair led by a binding that yields is ordered on purpose, unless the
   // dispatcher can walk the two owners either way round: then only a pair that both yield is.
