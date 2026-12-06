@@ -61,7 +61,9 @@ function memberEntry(reading: ApiReading, member: ts.Symbol): ApiMember {
     name: member.getName(),
     kind: call ? 'method' : 'property',
     signature: call ? written(call) : checker.typeToString(type, undefined, tsm.TypeFormatFlags.NoTruncation),
-    readonly: declarations.some((d) => (tsm.getCombinedModifierFlags(d) & tsm.ModifierFlags.Readonly) !== 0),
+    readonly:
+      declarations.some((d) => (tsm.getCombinedModifierFlags(d) & tsm.ModifierFlags.Readonly) !== 0) ||
+      ((member.flags & tsm.SymbolFlags.GetAccessor) !== 0 && (member.flags & tsm.SymbolFlags.SetAccessor) === 0),
   };
   if (overloads.length > 0) entry.overloads = overloads.map(written);
   const description = docOf(reading, member);

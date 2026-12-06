@@ -128,5 +128,11 @@ describe('PropReader.api, past the common cases', () => {
     });
   });
 
+  it('marks a ref property with a getter and no setter read-only', () => {
+    const members = api('gauge')?.ref?.members;
+    expect(members?.find((m) => m.name === 'width')?.readonly).toBe(true);
+    expect(members?.find((m) => m.name === 'height')?.readonly).toBe(false);
+  });
+
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 });
