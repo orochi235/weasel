@@ -121,3 +121,17 @@ describe('a stated line count past what a text can hold', () => {
     expect(warnings.some((w) => w.includes('data-weasel-lines'))).toBe(true);
   });
 });
+
+describe('white space under a tspan\'s own xml:space', () => {
+  it('keeps a preserving tspan\'s spaces in collapsing text', () => {
+    expect(text('<text>a  <tspan xml:space="preserve">b   c</tspan>  d</text>').node.text).toBe('a b   c d');
+  });
+
+  it('collapses a default tspan\'s spaces in preserving text', () => {
+    expect(text('<text xml:space="preserve">a  <tspan xml:space="default">b   c</tspan>  d</text>').node.text).toBe('a  b c  d');
+  });
+
+  it('keeps a preserving tspan\'s trailing space at the end of the text', () => {
+    expect(text('<text>a <tspan xml:space="preserve">b </tspan></text>').node.text).toBe('a b ');
+  });
+});

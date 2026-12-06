@@ -6,7 +6,7 @@ import { holdsOnlyText, joinLines, LineTracker, statesLines } from './tspanLines
 import { TextTurns, turnRuns, turnsOf } from './glyphTurns';
 import { type Piece, placeTspanRun, TextShifts } from './glyphShifts';
 import { type Moves, movesOf, NO_MOVES, raiseRuns, risesOver, TextMoves } from './glyphRises';
-import { collapseRunWhitespace, preservesSpace } from './textWhitespace';
+import { collapseRunWhitespace, preservedRun, preservesSpace } from './textWhitespace';
 import { fontSizeOf } from './fontSize';
 import { ownLang } from './textLang';
 import type { GradientTable } from './readGradients';
@@ -60,7 +60,7 @@ export function readRuns(
   if (holdsOnlyText(el) && (el.hasAttribute('dx') || el.hasAttribute('x'))) {
     const t = el.textContent ?? '';
     if (t) {
-      lead = placeTspanRun(el, { text: t, ...inheritedShift }, runLines, textStyle, onWarn, undefined, fontSize);
+      lead = placeTspanRun(el, spaced(el, { text: t, ...inheritedShift }), runLines, textStyle, onWarn, undefined, fontSize);
       raise(t, NO_MOVES, moves.take(glyphCount(t)), false);
       turn(t);
     }
@@ -74,14 +74,14 @@ export function readRuns(
         return tspanStretches(child as Element, onWarn).map(({ at, chain, text, flat }) => {
           const run = styled.run(chain, text);
           const shifted = chain.some(declaresShift);
-          return { tspan: at, run: shifted ? run : { ...run, ...inheritedShift }, hidden: hiddenFlat(styled.style(chain), flat) };
+          return { tspan: at, run: spaced(flat ?? at, shifted ? run : { ...run, ...inheritedShift }), hidden: hiddenFlat(styled.style(chain), flat) };
         });
       }
       if (child.nodeType === 1) onWarn(`<text> child <${(child as Element).tagName}> not supported; flattening text content`);
       else if (!isCharacterData(child)) return [];
       const t = shownText(child);
       const flat = child.nodeType === 1 ? (child as Element) : undefined;
-      return t ? [{ tspan: null, run: { text: t, ...inheritedShift }, hidden: hiddenFlat(leafStyle, flat) }] : [];
+      return t ? [{ tspan: null, run: spaced(flat ?? el, { text: t, ...inheritedShift }), hidden: hiddenFlat(leafStyle, flat) }] : [];
     }).map(({ tspan, run, hidden }) => ({ tspan, run: hidden ? unpainted(run) : run }));
     const shifts = new TextShifts(el, onWarn, pieces, textStyle, lineOpenings(el, pieces, fontSize));
     for (const { tspan: sp, run } of pieces) {
@@ -103,9 +103,12 @@ export function readRuns(
       turn(run.text, turnsOf(sp, onWarn));
     }
   }
-  if (!preservesSpace(el)) for (const line of runLines) collapseRunWhitespace(line);
+  for (const line of runLines) collapseRunWhitespace(line);
   return { runs: joinLines(runLines, leading), lead };
 }
+
+/** `run`, marked to keep its white space where `xml:space` on `from` or around it says to. */
+const spaced = (from: Element, run: StyledRun): StyledRun => (preservesSpace(from) ? preservedRun(run) : run);
 
 /** `run` taking its place on the line and painting nothing, as a hidden glyph does. */
 function unpainted(run: StyledRun): StyledRun {
