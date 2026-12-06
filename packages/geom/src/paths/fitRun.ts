@@ -49,14 +49,14 @@ type Seg = { c1?: Point; c2?: Point; end: Point };
  * Each piece is a long prefix of what is left that one cubic holds, found by
  * bisecting on its end sample, then probing past the first failure at
  * doubling strides, since a longer prefix can fit where a shorter one does
- * not. Splitting at the worst sample instead cuts where a poor first fit
+ * not. A probe skips the handle search, so it costs a fit's first try. Splitting at the worst sample instead cuts where a poor first fit
  * strays most, which is rarely where a piece has to end: it refit a
  * pin-warped bar with twice the anchors it needed.
  */
 function fitGreedy(pts: Point[], tStart: Point, tEnd: Point, tol: number, out: Seg[]): void {
   let from = 0;
   let tIn = tStart;
-  const prefix = (to: number) => fitOne(pts.slice(from, to + 1), tIn, neg(tangentAt(pts, to)), tol);
+  const prefix = (to: number, quick = false) => fitOne(pts.slice(from, to + 1), tIn, neg(tangentAt(pts, to)), tol, quick);
   for (;;) {
     const whole = fitOne(pts.slice(from), tIn, tEnd, tol);
     if (whole) { out.push(whole); return; }
@@ -72,7 +72,7 @@ function fitGreedy(pts: Point[], tStart: Point, tEnd: Point, tol: number, out: S
       }
       found = false;
       for (let step = 2; lo + step < pts.length - 1 && !found; step *= 2) {
-        const fit = prefix(lo + step);
+        const fit = prefix(lo + step, true);
         if (fit) { lo += step; piece = fit; found = true; }
       }
     }
@@ -84,8 +84,9 @@ function fitGreedy(pts: Point[], tStart: Point, tEnd: Point, tol: number, out: S
 
 const tangentAt = (pts: Point[], k: number): Point => unit(sub2(pts[k + 1], pts[k - 1]));
 
-/** One cubic held to the run's end tangents within `tol` of the run both ways, or null. */
-function fitOne(pts: Point[], tStart: Point, tEnd: Point, tol: number): Seg | null {
+/** One cubic held to the run's end tangents within `tol` of the run both ways, or null.
+ *  `quick` skips the handle search, which costs most where the fit fails. */
+function fitOne(pts: Point[], tStart: Point, tEnd: Point, tol: number, quick = false): Seg | null {
   const a = pts[0];
   const e = pts[pts.length - 1];
   if (pts.length <= 2) return chordPiece(a, e, tStart, tEnd, tol);
@@ -96,6 +97,7 @@ function fitOne(pts: Point[], tStart: Point, tEnd: Point, tol: number): Seg | nu
   }
   const { cp1, cp2 } = fitCubicWithTangents(pts, tStart, tEnd);
   if (cubicWithin(run, a, cp1, cp2, e, tol)) return { c1: cp1, c2: cp2, end: e };
+  if (quick) return null;
   const found = searchHandles(run, a, e, tStart, tEnd, tol, { cp1, cp2 });
   return found && cubicWithin(run, a, found.cp1, found.cp2, e, tol) ? { c1: found.cp1, c2: found.cp2, end: e } : null;
 }
