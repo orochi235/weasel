@@ -81,3 +81,20 @@ describe('jointShares: weights the skin does not apply', () => {
     expect(jointShares(skin, 'b', 3)).toEqual([0, 0, 0.5]);
   });
 });
+
+describe('inherited joints', () => {
+  const withInherited = () => {
+    const skin = Object.create({ elbow: [1, 1] }) as Record<string, number[]>;
+    skin.arm = [1, 0];
+    return skin;
+  };
+
+  it('jointShares counts only the skin\'s own joints, as skinPath applies them', () => {
+    expect(jointShares(withInherited(), 'arm', 2)).toEqual([1, 0]);
+    expect(jointShares(withInherited(), 'elbow', 2)).toEqual([0, 0]);
+  });
+
+  it('setJointWeights keeps only the skin\'s own joints', () => {
+    expect(round(setJointWeights(withInherited(), 2, 'arm', new Map([[1, 1]])))).toEqual({ arm: [1, 1] });
+  });
+});

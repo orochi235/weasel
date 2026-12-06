@@ -80,4 +80,11 @@ describe('dropSkinJoints', () => {
     expect(dropSkinJoints(skin, ['elbow'])).toBe(skin);
     expect(dropSkinJoints(skin, ['toString'])).toBe(skin);
   });
+
+  it('copies only the skin\'s own joints', () => {
+    const skin = Object.create({ knee: [1, 1] }) as Record<string, number[]>;
+    skin.hip = [1, 0];
+    skin.foot = [0, 1];
+    expect(dropSkinJoints(skin, ['foot'])).toEqual({ hip: [1, 0] });
+  });
 });

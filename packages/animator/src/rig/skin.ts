@@ -8,8 +8,9 @@ import type { Skeleton } from './types';
  * How much each point of a path follows each joint: one array per joint name, indexed by
  * point. Point `i` is the `i`-th coordinate pair of a polygon path's `coords`, so anchors and
  * curve handles are weighted alike; a rect's points are its corners, clockwise from the top
- * left. A joint left out, and an index past an array's end, weigh nothing. Weights need not
- * sum to 1: they are normalized per point as they are applied.
+ * left. A joint left out, and an index past an array's end, weigh nothing, as does a key the
+ * record inherits rather than owns. Weights need not sum to 1: they are normalized per point
+ * as they are applied.
  */
 export type Skin = Readonly<Record<string, readonly number[]>>;
 
@@ -61,10 +62,9 @@ export function skinPath(path: Path, skin: Skin, motions: ReadonlyMap<string, Gl
   const count = from.length >> 1;
   const sum = new Float64Array(from.length);
   const total = new Float64Array(count);
-  for (const joint in skin) {
+  for (const [joint, weights] of Object.entries(skin)) {
     const m = motions.get(joint);
     if (!m) throw new Error(`skinPath: the skin weighs joint "${joint}", which has no motion.`);
-    const weights = skin[joint];
     const n = Math.min(count, weights.length);
     for (let i = 0; i < n; i++) {
       const w = weights[i];

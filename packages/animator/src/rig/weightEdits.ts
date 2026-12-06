@@ -16,7 +16,7 @@ export function setJointWeights(
   weights: ReadonlyMap<number, number>,
 ): Skin {
   const next: Record<string, number[]> = {};
-  for (const name in skin) setOwn(next, name, Array.from({ length: count }, (_, i) => skin[name][i] ?? 0));
+  for (const [name, had] of Object.entries(skin)) setOwn(next, name, Array.from({ length: count }, (_, i) => had[i] ?? 0));
   if (!Object.hasOwn(next, joint)) setOwn(next, joint, new Array<number>(count).fill(0));
   const own = getOwn(next, joint)!;
   for (const [i, raw] of weights) {
@@ -81,8 +81,8 @@ export function jointShares(skin: Skin, joint: string, count: number): number[] 
   return Array.from({ length: count }, (_, i) => {
     // Only a weight above 0 moves a point, as `skinPath` applies them: a negative or NaN one counts for nothing.
     let total = 0;
-    for (const name in skin) {
-      const w = skin[name][i]!;
+    for (const weights of Object.values(skin)) {
+      const w = weights[i]!;
       if (w > 0) total += w;
     }
     const mine = own?.[i]!;

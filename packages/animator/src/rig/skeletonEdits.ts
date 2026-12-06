@@ -84,6 +84,6 @@ export function removeJoint(skeleton: Skeleton, name: string): { skeleton: Skele
 export function dropSkinJoints(skin: Skin, joints: readonly string[]): Skin {
   if (!joints.some((j) => Object.hasOwn(skin, j))) return skin;
   const out: Record<string, readonly number[]> = {};
-  for (const j in skin) if (!joints.includes(j)) setOwn(out, j, skin[j]);
+  for (const [j, weights] of Object.entries(skin)) if (!joints.includes(j)) setOwn(out, j, weights);
   return out;
 }
