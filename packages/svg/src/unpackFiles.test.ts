@@ -44,3 +44,23 @@ describe('unpackSvgFiles fit-clamp', () => {
     expect(text.data.padding).toBeCloseTo(18);
   });
 });
+
+describe('unpackSvgFiles scene vocabulary', () => {
+  it('locks a node the file wrote locked, once it is inserted', async () => {
+    let minted = 0;
+    const ops: Op[] = [];
+    const c = {
+      point: null,
+      viewportWorldRect: () => ({ x: 0, y: 0, width: 800, height: 600 }),
+      applyOps: (batch: Op[]) => { ops.push(...batch); },
+      scene: { layers: [{ id: 'main' }], mintId: () => `n${minted++}`, composition: RIGID_POSE_COMPOSITION },
+    } as unknown as IngestCtx;
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzs="urn:weasel-js:scene">'
+      + '<path id="a" d="M0 0H10V10H0Z" wzs:locked="true"/><path id="b" d="M20 0H30V10H20Z"/></svg>';
+    await unpackSvgFiles([new File([svg], 'a.svg', { type: 'image/svg+xml' })], c);
+    const inserted = ops.filter((o) => o.name === 'insert').map((o) => (o.args as { node: { id: string } }).node.id);
+    const locked = ops.filter((o) => o.name === 'setLocked');
+    expect(locked.map((o) => o.args)).toMatchObject([{ id: inserted[1], to: true }]);
+    expect(ops.indexOf(locked[0]!)).toBeGreaterThan(ops.findIndex((o) => o.name === 'insert' && (o.args as { node: { id: string } }).node.id === inserted[inserted.length - 1]));
+  });
+});

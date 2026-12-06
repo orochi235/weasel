@@ -38,7 +38,7 @@ export type SvgDraftSpec<TData, TLayer extends string> = AddNodeSpec<TData | Svg
  * `pathEffects` can derive it and the drafts hold every source as a leaf; the paths it was written
  * as are left out. Otherwise it opens as a group of those paths, and as nothing when it holds none.
  * A draft's name stays in its data as `label`. A draft's `locked` and `page` need the scene:
- * {@link addSvgDrafts} applies them.
+ * {@link addSvgDrafts} applies them, and {@link lockedSpecIds} says which specs to lock.
  */
 export function svgDraftSpecs<TData, TLayer extends string>(
   drafts: readonly SvgSceneDraft<TData>[],
@@ -112,6 +112,12 @@ export function addSvgDrafts<TData, TLayer extends string>(
   });
   const pageOf = new Map(opts.pages ? drafts.flatMap((d) => (d.page === undefined ? [] : [[d.id, d.page] as const])) : []);
   const ids = addOnPages(scene, specs, { pageOf: (id) => pageOf.get(id) });
-  for (const d of drafts) if (d.locked && scene.get(d.id as NodeId) !== undefined) scene.setLocked(d.id as NodeId, true);
+  for (const id of lockedSpecIds(drafts, specs)) scene.setLocked(id, true);
   return ids;
+}
+
+/** The ids of `specs` whose drafts the document wrote locked, which are locked once every spec is in. */
+export function lockedSpecIds(drafts: readonly SvgSceneDraft<unknown>[], specs: readonly { id: NodeId }[]): NodeId[] {
+  const made = new Set<string>(specs.map((s) => s.id));
+  return drafts.filter((d) => d.locked && made.has(d.id)).map((d) => d.id as NodeId);
 }
