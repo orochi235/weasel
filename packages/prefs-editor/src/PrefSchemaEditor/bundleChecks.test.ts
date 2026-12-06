@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { describePresets, type PresetDescription } from '@weasel-js/core';
 import * as corePresets from '@weasel-js/core/presets';
 import { FEATURE_PRESETS } from '@weasel-js/editing';
-import { aliasNodes, BUNDLE_LINKS, bundleLoads, bundleProblems, bundleTree, copyNodes, removeNodes } from '@weasel-js/prefs/edit';
+import { aliasNodes, BUNDLE_LINKS, bundleLoads, bundleProblems, bundleTree, copyNodes, removeNodes, renameKey } from '@weasel-js/prefs/edit';
 
 const d = (id: string, more: Partial<PresetDescription> = {}): PresetDescription =>
   ({ id, label: id, package: 'pkg', atom: false, actions: [], tools: [], includes: [], ...more });
@@ -82,5 +82,12 @@ describe('bundleLoads', () => {
     const loads = bundleLoads(removeNodes(tree, ['pkg/b/second']), 'b');
     expect(loads.holders).toEqual(['b', 'first', 'second']);
     expect(loads.names).toContain('action:s');
+  });
+
+  it('follows an atom\'s include of a bundle to the id that bundle was renamed to', () => {
+    const tree = bundleTree([d('c', { actions: ['x'] }), d('atom', { atom: true, includes: ['c'] }), d('a', { includes: ['atom'] })]);
+    const loads = bundleLoads(renameKey(tree, 'pkg/c', 'd'), 'a');
+    expect(loads.holders).toEqual(['a', 'atom', 'd']);
+    expect(loads.names).toContain('action:x');
   });
 });
