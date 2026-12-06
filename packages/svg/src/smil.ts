@@ -7,7 +7,10 @@ type Warn = (message: string) => void;
 import type { Clip, ClipKey, ClipSampledTrack, ClipTimelineTrack, ClipTrack } from '@weasel-js/animator';
 import { createTimes, type Interval } from './smilTime';
 import { placed } from './smilLayout';
-import { addScaled, addValues, distance, neutralOf, ownTransformValue, sameShape, smilKind, smilValue, transformValue, type SmilKind, type SmilValue } from './smilValues';
+import {
+  addScaled, addValues, distance, neutralOf, ownTransformValue, sameShape, smilKind, smilValue, transformValue, withNoneAsZeros,
+  type SmilKind, type SmilValue,
+} from './smilValues';
 import { underlyingValueOf } from './underlyingValue';
 import { lerpPathData } from './smilPathData';
 import { tagOf } from './svgTag';
@@ -128,15 +131,16 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, war
     if (base === null) warn(`${nameOf(el)} adds to a ${attribute} the import cannot read; it is imported replacing it`);
     else values = values.map((v) => addScaled(kind, base, v) ?? v);
   }
-  const keys = passKeys(el, values, at.pass, steps, warn);
-  if (!keys) return null;
-  const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;
   let rest: SmilValue | null = null;
   if (el.getAttribute('fill') !== 'freeze' && Number.isFinite(at.end)) {
     // A transform lets go to the element's own: an added one adds nothing, and an empty list unsets a replacing one.
     rest = !transform ? base : sums ? neutralOf(type) : [];
     if (rest === null) warn(`${nameOf(el)} lets go at its end, and its target has no ${attribute} of its own to go back to; it holds its last value`);
   }
+  if (kind === 'dashes') ({ values, rest } = withNoneAsZeros(values, rest));
+  const keys = passKeys(el, values, at.pass, steps, warn);
+  if (!keys) return null;
+  const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;
   const track: Omit<ClipSampledTrack, 'keys'> = { kind: 'sampled', label: nameOf(el), target: `${target.id}.${transform ? `transform.${type}` : attribute}` };
   if (kind === 'path' && !steps) track.interpolate = 'svg-path';
   return placed(track, { keys, lerps: !steps, interpolate: kind === 'path' ? lerpPathData : undefined, step, rest }, at, nameOf(el), warn);

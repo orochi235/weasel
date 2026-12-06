@@ -10,8 +10,9 @@ import { PATH_NUMBERS } from './smilPathData';
 export type SmilValue = number | number[] | string;
 
 /** How an attribute's values are read and whether they interpolate: an `opacity` as a number or a percentage of 1,
- *  and `display` as 1 where it shows and 0 at `none`, as its clip target takes it, stepping. */
-export type SmilKind = 'number' | 'opacity' | 'list' | 'color' | 'path' | 'display' | 'string';
+ *  `dashes` as a list where `none` is the empty one, and `display` as 1 where it shows and 0 at `none`, as its clip
+ *  target takes it, stepping. */
+export type SmilKind = 'number' | 'opacity' | 'list' | 'dashes' | 'color' | 'path' | 'display' | 'string';
 
 const OPACITIES = new Set(['opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity', 'flood-opacity']);
 const NUMBERS = new Set([
@@ -20,13 +21,14 @@ const NUMBERS = new Set([
   'offset', 'pathLength', 'stdDeviation',
 ]);
 const COLORS = new Set(['fill', 'stroke', 'stop-color', 'color', 'flood-color', 'lighting-color']);
-const LISTS = new Set(['stroke-dasharray', 'points', 'viewBox']);
+const LISTS = new Set(['points', 'viewBox']);
 
 export function smilKind(attribute: string): SmilKind {
   if (NUMBERS.has(attribute)) return 'number';
   if (OPACITIES.has(attribute)) return 'opacity';
   if (COLORS.has(attribute)) return 'color';
   if (LISTS.has(attribute)) return 'list';
+  if (attribute === 'stroke-dasharray') return 'dashes';
   return attribute === 'd' ? 'path' : attribute === 'display' ? 'display' : 'string';
 }
 
@@ -67,6 +69,7 @@ export function smilValue(kind: SmilKind, raw: string): SmilValue | null {
       return n !== null && percent ? n / 100 : n;
     }
     case 'list': return numberList(raw);
+    case 'dashes': return raw.trim() === 'none' ? [] : numberList(raw);
     case 'color': {
       if (/^\s*currentcolor\s*$/i.test(raw)) return null;
       const rgba = tryParseColor(raw.trim());
@@ -75,6 +78,14 @@ export function smilValue(kind: SmilKind, raw: string): SmilValue | null {
     case 'display': return raw.trim() === 'none' ? 0 : 1;
     default: return raw.trim();
   }
+}
+
+/** A dash track's `none`, the empty list, as zeros as long as its longest pattern: a pattern summing to 0 draws solid,
+ *  and every key of a track holds one shape. */
+export function withNoneAsZeros(values: SmilValue[], rest: SmilValue | null): { values: SmilValue[]; rest: SmilValue | null } {
+  const n = Math.max(0, ...values.map((v) => (Array.isArray(v) ? v.length : 0)));
+  const fill = (v: SmilValue): SmilValue => (Array.isArray(v) && v.length === 0 && n > 0 ? new Array<number>(n).fill(0) : v);
+  return { values: values.map(fill), rest: rest === null ? null : fill(rest) };
 }
 
 /** A value plus `by`, for a `by` animation: numbers and lists of one length add. */

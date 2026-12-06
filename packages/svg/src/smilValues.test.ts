@@ -33,4 +33,15 @@ describe('SMIL values', () => {
     const track = clip?.tracks[0] as { keys: { value: unknown }[] } | undefined;
     expect(track?.keys.map((k) => k.value)).toEqual([0, 1]);
   });
+
+  it('lets a dash animation of a solid stroke go back to solid', () => {
+    const { clip } = parseSvg(
+      '<svg xmlns="http://www.w3.org/2000/svg"><path id="p" d="M0 0L10 0" stroke="#000">'
+      + '<animate attributeName="stroke-dasharray" from="4 4" to="8 8" dur="1s"/></path></svg>',
+    );
+    const track = clip?.tracks[0] as { keys: { t: number; value: unknown }[] } | undefined;
+    expect(track?.keys.at(-1)).toMatchObject({ t: 1000, value: [0, 0] });
+    expect(smilValue('dashes', ' none ')).toEqual([]);
+    expect(smilValue('list', 'none')).toBeNull();
+  });
 });

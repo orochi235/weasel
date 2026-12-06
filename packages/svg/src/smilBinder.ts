@@ -2,7 +2,7 @@
  * The clip binder for an imported SVG: what turns `ParseResult.clip`'s track names into targets
  * over the scene nodes `svgNodesToKitDrafts` drafted from the same parse.
  */
-import type { ClipBinder, Target } from '@weasel-js/animator';
+import type { ClipBinder, ClipTrack, Target } from '@weasel-js/animator';
 import { getOwn } from '@weasel-js/registry';
 import { boundsOfPath, type NodeId, type Path } from '@weasel-js/core';
 import type { Affine } from '@weasel-js/geom';
@@ -45,6 +45,18 @@ function transformSplit(name: string): { id: string; type: string } | null {
     if (Object.hasOwn(NEUTRAL, type) || isCssTransformType(type)) return { id: name.slice(0, at), type };
   }
   return null;
+}
+
+/** The longest list a key of a track moving `name` holds, at any depth of `tracks`. */
+function longestKeyIn(tracks: readonly ClipTrack[], name: string): number {
+  let n = 0;
+  for (const t of tracks) {
+    if (t.kind === 'timeline') n = Math.max(n, longestKeyIn(t.timeline.tracks, name));
+    else if (t.kind === 'sampled' && t.target === name) {
+      for (const k of t.keys) if (Array.isArray(k.value)) n = Math.max(n, k.value.length);
+    }
+  }
+  return n;
 }
 
 /** How much a shape's lengths grew on their way into node `id`: the parse's matrix, then the placing of its box. */
@@ -120,7 +132,8 @@ export function svgClipBinder(
     if (spreads.has(name)) return spreads.get(name);
     const own = tree.bySource(id);
     const nodes = drafts.filter((d) => d === own || d.animatedFrom?.[attribute]?.id === id).map((d) => d.id);
-    const target = createSpreadTarget(scene, nodes, (node) => paintLensFor(attribute, scaleOf(node))!) as Target<unknown> | undefined;
+    const dashes = attribute === 'stroke-dasharray' ? longestKeyIn(parsed.clip?.tracks ?? [], name) : 0;
+    const target = createSpreadTarget(scene, nodes, (node) => paintLensFor(attribute, scaleOf(node), dashes)!) as Target<unknown> | undefined;
     spreads.set(name, target);
     return target;
   };
