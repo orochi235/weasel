@@ -30,6 +30,11 @@ Owner tags, after the priority (2026-10-26):
 
 ## Tools & gestures
 
+- **(P3) [agent] routing: clear biome's errors in useGestureDispatcher** (2026-12-06). `npx biome lint` reports
+  errors predating guided fix 293: `noAssignInExpressions` at `useGestureDispatcher.tsx:216`, and
+  `noComponentHookFactories` at `useGestureDispatcher.redraw.test.tsx` lines 33 and 130. Closes when biome lints both
+  files clean.
+
 - **(P3) [agent] Diagram layer handles don't claim double-click from the path edit trigger** (2026-12-06). The
   waypoint and edge-label layers (`weasel-diagram-waypoints`, `weasel-diagram-label-drag`) bind double-click on
   their `affordance:layer:…` targets at the same rank as `mode.edit.trigger` on `kind:path`, and claim only
