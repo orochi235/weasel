@@ -59,6 +59,25 @@ test('stops watching an item that leaves while the keys stay the same', () => {
   }
 });
 
+test('watches each item by the border box its width is measured across', () => {
+  const boxes: (string | undefined)[] = [];
+  vi.stubGlobal('ResizeObserver', class {
+    observe(_el: Element, options?: ResizeObserverOptions) { boxes.push(options?.box); }
+    unobserve() {}
+    disconnect() {}
+  });
+  try {
+    const root = document.createElement('div');
+    const a = document.createElement('span');
+    a.setAttribute('data-key', 'a');
+    root.append(a);
+    renderHook(() => useItemLengths({ current: root }, ['a'], keyOf));
+    expect(new Set(boxes)).toEqual(new Set(['border-box']));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 test('measures the items of a run in another document', () => {
   const frame = document.createElement('iframe');
   document.body.append(frame);
