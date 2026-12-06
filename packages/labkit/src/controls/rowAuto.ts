@@ -36,28 +36,29 @@ export interface RowAutoSource {
   over?: PrefGroup | PrefSection;
 }
 
-/** What a row would read as auto, pinned or not; `cycles` where unpinning it would close a resolver cycle. */
+/** What a row would read as auto, pinned or not, where `quotes`; `cycles` where unpinning it would close a
+ *  resolver cycle, asked of every row that can go auto: a leaf computing nothing can still be what another's
+ *  resolver falls back from. */
 function useUnpinned(
   { shown, resolved, config, auto, path }: RowAutoSource,
-  resolves: boolean,
+  canAuto: boolean,
+  quotes: boolean,
   isAutoRow: boolean,
 ): { value?: unknown; cycles?: true } {
   return useMemo(() => {
-    if (!resolves) return {};
-    if (isAutoRow) return { value: configValueAt(shown, path) };
+    if (!canAuto) return {};
+    if (isAutoRow) return quotes ? { value: configValueAt(shown, path) } : {};
     try {
-      return {
-        value: configValueAt(
-          resolveAutoConfig(resolved, config, new Set([...(auto ?? []), path])),
-          path,
-        ),
-      };
+      const value = configValueAt(
+        resolveAutoConfig(resolved, config, new Set([...(auto ?? []), path])),
+        path,
+      );
+      return quotes ? { value } : {};
     } catch {
-      // Unpinning this path would close a resolver cycle: the row has no auto
-      // value to quote, and going auto would throw out of the panel's render.
+      // Going auto would throw out of the panel's render.
       return { cycles: true };
     }
-  }, [resolves, isAutoRow, shown, resolved, config, auto, path]);
+  }, [canAuto, quotes, isAutoRow, shown, resolved, config, auto, path]);
 }
 
 /**
@@ -84,7 +85,8 @@ export function useRowAuto(source: RowAutoSource) {
   const computes = autoResolverOf(leaf) !== undefined || leaf.auto?.value !== undefined;
   const unpinned = useUnpinned(
     source,
-    canAuto && (computes || resolvedValue !== undefined),
+    canAuto,
+    computes || resolvedValue !== undefined,
     isAutoRow,
   );
   const onAutoChange = canAuto && !unpinned.cycles ? setAuto : undefined;
