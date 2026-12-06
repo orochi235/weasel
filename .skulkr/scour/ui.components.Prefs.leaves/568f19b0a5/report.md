@@ -1,11 +1,11 @@
-# ui.components.Prefs.part2: saturation
+# ui.components.Prefs.leaves: saturation
 
-Repeated blind reviews of the area `ui.components.Prefs.part2` (39 files, 2775 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.Prefs.leaves` (39 files, 2775 lines) at the frozen commit
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $1.09, or 40 occasions have run.
-Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.07. `skulkr scour report ui.components.Prefs.part2` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
+Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.10. `skulkr scour report ui.components.Prefs.leaves` rewrites this file from the ledger.
 
 ## Yield by occasion
 

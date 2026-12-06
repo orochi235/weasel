@@ -1,0 +1,248 @@
+{
+ "run": 291,
+ "area": "ui.components.Prefs.leaves",
+ "commit": "98b6c197618b9d3bed9c567a9357f651cb61ff54",
+ "on": "main",
+ "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T20:07:53.619Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "98b6c197618b9d3bed9c567a9357f651cb61ff54",
+   "defects": [
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/selection.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/selection.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Prefs/selection.ts"
+     ]
+    },
+    {
+     "id": "D43",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/selection.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/selection.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Prefs/selection.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/selection.ts"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/dropTarget.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/dropTarget.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/dropTarget.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/dropTarget.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/dropTarget.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/dropMotion.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/dropMotion.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/renderLeaf.tsx"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Prefs/renderLeaf.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 3f64d58204 (guided)",
+     "sha": "3f64d58204"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 1f8cef28cf (guided)",
+     "sha": "1f8cef28cf"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed a832afbeee (guided)",
+     "sha": "a832afbeee"
+    },
+    {
+     "id": "D43",
+     "verdict": "fixed",
+     "line": "[D43] (scour): fixed 46fe16b9ce (guided)",
+     "sha": "46fe16b9ce"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed f5e37e63c7 (guided)",
+     "sha": "f5e37e63c7"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 25a14a5eda (guided)",
+     "sha": "25a14a5eda"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 576ed16508 (guided)",
+     "sha": "576ed16508"
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] (scour): fixed 5b9d5a7197 (guided)",
+     "sha": "5b9d5a7197"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed d22ec86ed7 (guided)",
+     "sha": "d22ec86ed7"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 1ac18384b9 (guided)",
+     "sha": "1ac18384b9"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 97a12a1aa7 (guided)",
+     "sha": "97a12a1aa7"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 651ac859ce (guided)",
+     "sha": "651ac859ce"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 06632a742a (guided)",
+     "sha": "06632a742a"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 7c252f3f98 (guided)",
+     "sha": "7c252f3f98"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed d17013660f (guided)",
+     "sha": "d17013660f"
+    },
+    {
+     "id": "D40",
+     "verdict": "fixed",
+     "line": "[D40] (scour): fixed 7f125bd65a (guided)",
+     "sha": "7f125bd65a"
+    }
+   ],
+   "commits": 20,
+   "branch": "scour291-ui.components.Prefs.leaves-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 995,
+     "total": 995
+    },
+    "gui": true,
+    "tip": "872551354023a8602d3a708416fc59e52eab4a76"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 32.08665,
+   "guided": true
+  }
+ ]
+}
