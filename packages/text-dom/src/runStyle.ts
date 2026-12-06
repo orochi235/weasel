@@ -70,6 +70,9 @@ function numberAttr(el: Element, attr: string): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+const scaledLength = (v: ScreenLength, factor: number): ScreenLength =>
+  typeof v === 'number' ? settle(v * factor) : { px: settle(v.px * factor) };
+
 const sameLength = (a: ScreenLength | undefined, b: ScreenLength | undefined): boolean =>
   a === b || (typeof a === 'object' && typeof b === 'object' && a.px === b.px);
 
@@ -229,15 +232,19 @@ function readDecoration(el: HTMLElement, next: StyleState): void {
 
 /** `el`'s own size and script, over `next`; `inherited` is the script of the element it is in. */
 function readSizeAndScript(el: HTMLElement, next: StyleState, inherited: StyleState['script']): void {
-  // A percentage is `fontScale`; any other unit is an absolute size.
+  // A percentage or an `em` scales the size it is inside: an absolute one, or else `fontScale`. Any other unit is an
+  // absolute size.
   const pxSize = pxAttr(el, FONT_SIZE_PX_ATTR) ?? numberAttr(el, FONT_SIZE_ATTR);
   if (pxSize !== undefined) {
     next.fontSize = pxSize;
   } else if (el.style.fontSize && !el.hasAttribute(SCRIPT_ATTR)) {
-    const size = parseFloat(el.style.fontSize);
+    const css = el.style.fontSize.trim();
+    const size = parseFloat(css);
+    const factor = css.endsWith('%') ? size / 100 : /\dem$/.test(css) ? size : undefined;
     if (Number.isFinite(size)) {
-      if (el.style.fontSize.trim().endsWith('%')) next.fontScale = settle(size / 100);
-      else next.fontSize = size;
+      if (factor === undefined) next.fontSize = size;
+      else if (next.fontSize !== undefined) next.fontSize = scaledLength(next.fontSize, factor);
+      else next.fontScale = settle((next.fontScale ?? 1) * factor);
     }
   }
   const heldScale = parseFloat(el.getAttribute(FONT_SCALE_ATTR) ?? '');

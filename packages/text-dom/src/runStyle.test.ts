@@ -51,4 +51,13 @@ describe('styleStateFromElement, through the overlay', () => {
       { text: 'abc', fontVariantCaps: 'small-caps' }, { text: 'd', fontVariantCaps: 'normal' },
     ]);
   });
+
+  it('scales a relative size by the size it is inside', () => {
+    const el = document.createElement('div');
+    el.innerHTML = '<span style="font-size: 24px"><span style="font-size: 150%">a</span><span style="font-size: 0.5em">b</span></span>'
+      + '<span style="font-size: 200%"><span style="font-size: 50%">c</span></span>';
+    expect(domToRuns(el)).toEqual([
+      { text: 'a', fontSize: 36 }, { text: 'b', fontSize: 12 }, { text: 'c', fontScale: 1 },
+    ]);
+  });
 });
