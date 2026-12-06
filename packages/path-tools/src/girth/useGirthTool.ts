@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { createEmitter } from '@weasel-js/registry';
+import { createEmitter, isFiniteNumber } from '@weasel-js/registry';
 import type { ToolKeybinding } from '@weasel-js/routing';
 import { ANY_MODS, defineTool, type Tool } from '@weasel-js/core';
 import {
@@ -18,9 +18,13 @@ export interface UseGirthToolOptions {
   keybinding?: ToolKeybinding | null;
   /** Screen px around a stroke's edge within which a press takes hold of it,
    *  and along the path within which it takes the anchor there rather than
-   *  inserting one. Default 6. Given, it wins over the reach the last-operation panel last set for a drag. */
+   *  inserting one. Default 6. Given, it wins over the reach the last-operation panel last set for a drag;
+   *  one that is not a positive finite number is ignored. */
   reachPx?: number;
 }
+
+/** `px` when it is a reach a press can use. */
+const usableReach = (px: number | undefined): number | undefined => (isFiniteNumber(px) && px > 0 ? px : undefined);
 
 /**
  * Girth tool: shapes a stroke's width along its length, into its
@@ -35,7 +39,7 @@ export interface UseGirthToolOptions {
  * its anchors, with a line across the stroke at each that has a width.
  */
 export function useGirthTool(options: UseGirthToolOptions = {}): Tool {
-  const opts = useLatest({ reachPx: options.reachPx });
+  const opts = useLatest({ reachPx: usableReach(options.reachPx) });
   const env = useMemo(() => {
     const changed = createEmitter();
     const held: { focus: GirthFocus | null; reach: number | null } = { focus: null, reach: null };
