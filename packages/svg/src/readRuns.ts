@@ -10,10 +10,10 @@ import { collapseRunWhitespace, preservesSpace } from './textWhitespace';
 import { fontSizeOf } from './fontSize';
 import { ownLang } from './textLang';
 import type { GradientTable } from './readGradients';
-import { deriveStyle, ownProp, ownValue, setsOwn, styleValue, visibilityHides, type StyleContext } from './cascade';
+import { deriveStyle, ownProp, ownValue, styleValue, visibilityHides, type StyleContext } from './cascade';
 import { readProperty, shiftInEms, type PropertyName, type PropertyValue } from './properties';
 import { getOwn } from '@weasel-js/registry';
-import { readStroke, isNonScalingStroke, setsOwnStroke, coreStroke, coreTextFill } from './readPaint';
+import { readStroke, isNonScalingStroke, setsOwnFill, setsOwnStroke, coreStroke, coreTextFill } from './readPaint';
 import { withOutlinedStroke } from './strokeOutlineSvg';
 import { isCharacterData, shownText, tspanStretches } from './nestedTspans';
 import { drawsRun, undisplayed } from './hiddenElement';
@@ -238,11 +238,11 @@ function readTspanRun(
   const lang = ownLang(el)?.trim();
   if (lang) run.lang = lang;
   // Own attributes only, as for the stroke: an inherited fill is the node's already.
-  if (setsOwn(el, 'fill') || setsOwn(el, 'fill-opacity')) {
+  if (setsOwnFill(el, tspanStyle)) {
     run.fill = coreTextFill(tspanStyle, gradients, onWarn);
   }
   // Only where it overrides one — see `setsOwnStroke`.
-  if (setsOwnStroke(el)) {
+  if (setsOwnStroke(el, tspanStyle)) {
     const stroke = coreStroke(withOutlinedStroke(el, readStroke(tspanStyle, gradients, onWarn, isNonScalingStroke(el))));
     // A stroke with no paint draws nothing, so it still replaces the node's.
     run.stroke = stroke ?? {};

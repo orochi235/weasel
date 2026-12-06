@@ -67,3 +67,16 @@ describe('a <tspan> inside a sized <tspan>', () => {
     expect(runWith(node, 'C')?.baselineShift).toBeCloseTo(1);
   });
 });
+
+describe('a <tspan> paint', () => {
+  it('repaints an inherited currentColor fill in its own color', () => {
+    const node = textOf('<text fill="currentColor" color="red">A<tspan color="blue">B</tspan></text>');
+    expect(runWith(node, 'B')?.fill).toEqual({ paint: { kind: 'solid', color: '#0000ff' } });
+    expect(runWith(node, 'A')?.fill).toBeUndefined();
+  });
+
+  it('repaints an inherited currentColor stroke in its own color', () => {
+    const node = textOf('<text stroke="currentColor" color="red">A<tspan color="blue">B</tspan></text>');
+    expect(runWith(node, 'B')?.stroke).toMatchObject({ paint: { kind: 'solid', color: '#0000ff' }, width: 1 });
+  });
+});
