@@ -17,6 +17,14 @@ describe('fitEulerSegment', () => {
     expect(fit.k0).toBeCloseTo(-0.8, 12);
   });
 
+  it('fits a circular arc turning nearly all the way round at the angles asked for', () => {
+    const at = (175 * Math.PI) / 180;
+    const seg = placeEulerSegment(fitEulerSegment(-at, at), { x: 0, y: 0 }, { x: 10, y: 0 });
+    expect(eulerAngleAt(seg, 0)).toBeCloseTo(-at, 6);
+    expect(eulerAngleAt(seg, 1)).toBeCloseTo(at, 6);
+    expect(eulerPointAt(seg, 1).x).toBeCloseTo(10, 6);
+  });
+
   it('leaves and arrives at the angles it was asked for', () => {
     const seg = placeEulerSegment(fitEulerSegment(0.7, 0.2), { x: 0, y: 0 }, { x: 100, y: 0 });
     expect(eulerAngleAt(seg, 0)).toBeCloseTo(0.7, 6);

@@ -28,8 +28,8 @@ export interface EulerFit {
 
 /** Steps of the Simpson rule that integrates a segment's tangent. Even. */
 const STEPS = 48;
-/** A chord-relative angle past this has no sensible spiral. */
-const MAX_ANGLE = Math.PI * 0.95;
+/** A chord-relative angle lies within a half turn of the chord; one past it was not wrapped. */
+const MAX_ANGLE = Math.PI;
 
 const clampAngle = (a: number): number => clamp(a, -MAX_ANGLE, MAX_ANGLE);
 
