@@ -76,7 +76,7 @@ export function ScaleSlider({
     valueText: `${amounts[i]}${unit}`,
   }));
 
-  const edits = useScaleEdits({ group, tokens, amounts, thumbs, unit, round, generator, onChange, onScaleChange });
+  const edits = useScaleEdits({ group, tokens, amounts, thumbs, unit, round, finest, generator, onChange, onScaleChange });
 
   return (
     // A drag that ends where it began commits nothing, so a press, not a commit, starts a gesture afresh, from the
@@ -94,12 +94,7 @@ export function ScaleSlider({
         min={min}
         max={max}
         step={0.001}
-        keyStep={(thumb, steps) => {
-          const now = 2 ** thumb.value;
-          const amount = round(now + steps * finest);
-          // A step finer than the slider writes stays put rather than round the wrong way.
-          return amount > 0 && Math.sign(amount - now) === Math.sign(steps) ? Math.log2(amount) : thumb.value;
-        }}
+        keyStep={edits.keyStep}
         thumbShape="dot" trackHeight="var(--wzl-slider-track-h)" thumbSize="var(--wzl-slider-thumb-size)"
         readoutPlacement="below-thumb"
         renderReadout={(_, i) => (

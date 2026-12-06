@@ -1,6 +1,17 @@
 import { useRef } from 'react';
 import type { Thumb } from '../Slider';
-import { generatedAmounts, type OnTokenChange, roundFit, shownAlike, type TokenEntry, type TokenScale } from './tokenTypes';
+import {
+  generatedAmounts,
+  NUMBER_FORMAT,
+  type OnTokenChange,
+  roundFit,
+  shownAlike,
+  type TokenEntry,
+  type TokenScale,
+} from './tokenTypes';
+
+/** The least change a refit factor holds. */
+const FACTOR_PLACE = 10 ** -NUMBER_FORMAT.maximumFractionDigits;
 
 /** A scale step's thumb, which carries its token's name through the Slider. */
 export interface StepThumb extends Thumb {
@@ -28,6 +39,8 @@ export interface ScaleEditArgs {
   unit: string;
   /** An amount rounded to the places the slider writes. */
   round: (n: number) => number;
+  /** The least amount those places can move a step by. */
+  finest: number;
   generator?: TokenScale;
   onChange: OnTokenChange;
   onScaleChange?: (group: string, scale: TokenScale) => void;
@@ -38,7 +51,7 @@ export interface ScaleEditArgs {
  * token edits or a refit of the generator's factors, and on a cancel puts back what it wrote.
  */
 export function useScaleEdits(a: ScaleEditArgs) {
-  const { group, tokens, amounts, thumbs, unit, round, generator, onChange, onScaleChange } = a;
+  const { group, tokens, amounts, thumbs, unit, round, finest, generator, onChange, onScaleChange } = a;
   const factors = generator?.rule.kind === 'factors' && onScaleChange ? generator.rule.factors : null;
   // What the gesture began from, so Escape can put back each step it wrote and the rule it refit.
   const pressed = useRef<Gesture | null>(null);
@@ -106,6 +119,22 @@ export function useScaleEdits(a: ScaleEditArgs) {
       else onScaleChange?.(group, { ...generator, rule: { kind: 'factors', factors: fitted } });
     }
   };
+  /** Where an arrow key takes a thumb: by the least amount the step's edit can tell apart, a factor's places on a
+   *  factor edit, and nowhere when that would round the step the wrong way or to nothing. */
+  const keyStep = (thumb: StepThumb, steps: number): number => {
+    const now = 2 ** thumb.value;
+    const at = generator ? generator.tokens.indexOf(thumb.token) : -1;
+    const base = generator?.base ?? 0;
+    const byFactor = !!factors && base > 0 && at >= 0 && at < factors.length && (pressed.current ?? begin()).generated;
+    const written = (n: number) => (byFactor ? roundFit(n / base) : n);
+    const by = byFactor ? Math.max(finest, base * FACTOR_PLACE) : finest;
+    for (let k = 1; k <= 3; k++) {
+      const amount = round(now + steps * k * by);
+      if (amount <= 0 || Math.sign(amount - now) !== Math.sign(steps)) break;
+      if (written(amount) !== written(now)) return Math.log2(amount);
+    }
+    return thumb.value;
+  };
   const cancel = () => {
     const was = pressed.current;
     pressed.current = null;
@@ -119,6 +148,7 @@ export function useScaleEdits(a: ScaleEditArgs) {
       pressed.current = begin();
     },
     commit,
+    keyStep,
     cancel,
     /** End the gesture, keeping what it wrote. */
     end: () => {
