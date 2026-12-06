@@ -32,13 +32,7 @@ export function portControls(
   inNormal: readonly number[] | null | undefined,
   reach: number = PORT_REACH,
 ): [number[], number[]] {
-  let sum = 0;
-  for (let i = 0; i < a.length; i++) {
-    const d = b[i]! - a[i]!;
-    sum += d * d;
-  }
-  let span = Math.sqrt(sum) * reach;
-  if (!Number.isFinite(span)) span = Math.min(farChord(a, b) * reach, Number.MAX_VALUE);
+  const span = reachOf(a, b, reach);
 
   const c1: number[] = [];
   const c2: number[] = [];
@@ -51,14 +45,23 @@ export function portControls(
   return [c1, c2];
 }
 
-/** The distance from `a` to `b` where its square passes the double range, as far as a double holds it. */
-function farChord(a: readonly number[], b: readonly number[]): number {
-  let scale = 0;
-  for (let i = 0; i < a.length; i++) scale = Math.max(scale, Math.abs(b[i]! / 2 - a[i]! / 2));
-  if (scale === 0) return 0;
+/** `|b − a| · reach`, held to the double range: a chord past that range, or one whose square underflows,
+ *  is measured scaled into it, and reach applies before the result is held. */
+function reachOf(a: readonly number[], b: readonly number[], reach: number): number {
   let sum = 0;
-  for (let i = 0; i < a.length; i++) sum += ((b[i]! / 2 - a[i]! / 2) / scale) ** 2;
-  return Math.min(scale * Math.sqrt(sum) * 2, Number.MAX_VALUE);
+  for (let i = 0; i < a.length; i++) {
+    const d = b[i]! - a[i]!;
+    sum += d * d;
+  }
+  if (sum > 1e-290 && sum < Infinity) return held(Math.sqrt(sum) * reach);
+  // Halved ends differ by a finite amount however far apart they are.
+  const k = sum === Infinity ? 0.5 : 1;
+  let scale = 0;
+  for (let i = 0; i < a.length; i++) scale = Math.max(scale, Math.abs(b[i]! * k - a[i]! * k));
+  if (scale === 0) return 0;
+  let unit = 0;
+  for (let i = 0; i < a.length; i++) unit += ((b[i]! * k - a[i]! * k) / scale) ** 2;
+  return held(scale * Math.sqrt(unit) * (reach / k));
 }
 
 /** `from` moved fraction `t` of the way to `to`, finite wherever both are. */

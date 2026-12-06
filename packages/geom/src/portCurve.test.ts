@@ -120,3 +120,17 @@ describe('the n-dimensional entry', () => {
     expect(c2).toEqual([10, 0, 4]);
   });
 });
+
+describe('the reach at extreme chord lengths', () => {
+  it('reaches its share of a chord whose square underflows', async () => {
+    const nd = await import('@weasel-js/geom/nd');
+    const [c1] = nd.portControls([0, 0], [1e-200, 0], [0, 1], null);
+    expect(c1[1]! / 4e-201).toBeCloseTo(1, 12);
+  });
+
+  it('applies the reach before holding a chord past the double range', async () => {
+    const nd = await import('@weasel-js/geom/nd');
+    const [c1] = nd.portControls([-1e308, 0], [1e308, 0], [0, 1], null);
+    expect(c1[1]! / 8e307).toBeCloseTo(1, 12);
+  });
+});
