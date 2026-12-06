@@ -140,7 +140,8 @@ export function attachInput(
     leaveSurfacePeers?.();
     offCarry?.();
     ingest.end();
-    hover.clear();
+    // As though the pointer left: a hover binding's UI would otherwise stay up with no listener left to end it.
+    hover.onLeave();
     // `disposed` first: the sessions' cancels must not re-enter dispatch on
     // the way out, and `cancelAll` below is what ends the gestures.
     disposed = true;
