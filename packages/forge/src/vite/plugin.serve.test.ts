@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { EventEmitter } from 'node:events';
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
@@ -82,5 +82,20 @@ describe('forge serving', () => {
     await vi.waitFor(() => expect(redeps).toHaveBeenCalled());
     expect(client.reloadModule).toHaveBeenCalled();
     expect(errors).toEqual([expect.stringContaining('reload failed')]);
+  });
+
+  it('watches a file outside the root that the index read to resolve a story', async () => {
+    const { root, plugin } = drive(['*.stories.tsx']);
+    const lib = `${root}-lib`;
+    roots.push(lib);
+    mkdirSync(lib);
+    writeFileSync(join(root, 'forge.ts'), 'export const meta = (spec) => spec;\nexport const story = (spec) => spec;\n');
+    writeFileSync(join(lib, 'helpers.ts'), `export { meta, story } from '${join(root, 'forge')}';\n`);
+    writeFileSync(join(root, 'a.stories.tsx'), `import { meta, story } from '${join(lib, 'helpers')}';\nexport default meta({ title: 'ui/A' });\nexport const One = story({});\n`);
+    const watcher = Object.assign(new EventEmitter(), { add: vi.fn() });
+    hook(plugin.configureServer).call(undefined, { watcher, config: { root, plugins: [{ name: WATCH_PROBE }] } });
+    const resolve = async (spec: string) => ({ id: spec === '@weasel-js/forge' ? join(root, 'forge.ts') : `${spec}.ts` });
+    await hook(plugin.load).call({ resolve }, '\0virtual:forge/index.js');
+    expect(watcher.add.mock.calls.flat(2)).toContain(join(lib, 'helpers.ts'));
   });
 });

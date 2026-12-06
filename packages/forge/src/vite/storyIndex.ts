@@ -18,6 +18,8 @@ export interface StoryIndexOptions {
   root(): string;
   logger(): Logger | undefined;
   logError(err: unknown): void;
+  /** Hears every file read to decide a story file's wrappers, which an edit to must re-decide it. */
+  onRead?(files: ReadonlySet<string>): void;
 }
 
 /** What an update did to the index: the new index, and whether the set of files with stories changed. */
@@ -47,7 +49,7 @@ const unreadMessage = (what: UnreadExport, file: string): string =>
 
 /** Reads the story files `options.stories` matches into the index, on first use. */
 export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
-  const { stories, root, logger, logError } = options;
+  const { stories, root, logger, logError, onRead } = options;
   let byFile: Map<string, IndexEntry[]> | null = null;
   /** Per story file, which of its foreign callees are forge's `meta`/`story`, and what was read to decide it. */
   const wrappersOf = new Map<string, WrapperResolution>();
@@ -122,6 +124,7 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
       if (byFile !== current || !current.has(file)) continue;
       const before = wrappersOf.get(file);
       wrappersOf.set(file, next);
+      onRead?.(next.reads);
       if (sameResolution(before, next)) continue;
       readInto(current, file);
     }
