@@ -3,6 +3,13 @@ import { act, render, renderHook } from '@testing-library/react';
 import { createElement } from 'react';
 import { useCanvasFocus } from './useCanvasFocus';
 
+let hostFocus: ReturnType<typeof useCanvasFocus> | null = null;
+function FocusHost() {
+  hostFocus = useCanvasFocus();
+  const child = createElement('button', { type: 'button' }, 'child');
+  return createElement('div', { ...hostFocus.focusProps, 'data-testid': 'host' }, child);
+}
+
 describe('useCanvasFocus', () => {
   it('starts unfocused by default', () => {
     const { result } = renderHook(() => useCanvasFocus());
@@ -78,18 +85,13 @@ describe('useCanvasFocus', () => {
   });
 
   it('stays unfocused while a child of the host holds focus', () => {
-    let state: ReturnType<typeof useCanvasFocus> | null = null;
-    function Host() {
-      state = useCanvasFocus();
-      return createElement('div', { ...state.focusProps, 'data-testid': 'host' }, createElement('button', null, 'child'));
-    }
-    const { getByRole, getByTestId } = render(createElement(Host));
+    const { getByRole, getByTestId } = render(createElement(FocusHost));
     act(() => getByRole('button').focus());
-    expect(state!.focused).toBe(false);
-    expect(state!.getFocused()).toBe(false);
+    expect(hostFocus!.focused).toBe(false);
+    expect(hostFocus!.getFocused()).toBe(false);
     act(() => getByTestId('host').focus());
-    expect(state!.getFocused()).toBe(true);
+    expect(hostFocus!.getFocused()).toBe(true);
     act(() => getByRole('button').focus());
-    expect(state!.getFocused()).toBe(false);
+    expect(hostFocus!.getFocused()).toBe(false);
   });
 });

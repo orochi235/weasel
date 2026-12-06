@@ -11,13 +11,16 @@ function Child({ loop }: { loop: VisibleRaf }) {
   return null;
 }
 
+const seen: (VisibleRaf | null)[] = [];
+
+function Parent() {
+  // A clock that calls back before returning, as a test clock or a polyfill may.
+  const loop = useVisibleRaf((_, self) => { seen.push(self); }, { requestFrame: (cb) => { cb(0); return 1; } });
+  return <Child loop={loop} />;
+}
+
 it('hands the frame its handle when a child requests one synchronously on mount', () => {
-  const seen: (VisibleRaf | null)[] = [];
-  function Parent() {
-    // A clock that calls back before returning, as a test clock or a polyfill may.
-    const loop = useVisibleRaf((_, self) => { seen.push(self); }, { requestFrame: (cb) => { cb(0); return 1; } });
-    return <Child loop={loop} />;
-  }
+  seen.length = 0;
   render(<Parent />);
   expect(seen).toHaveLength(1);
   expect(seen[0]).not.toBeNull();

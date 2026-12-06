@@ -3,6 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { sameList } from '@weasel-js/registry';
 import { useStableByContent } from './useStableByContent';
 
+const signed: number[] = [];
+function SignedProbe({ value }: { value: number }): null {
+  signed.push(useStableByContent(value, Object.is));
+  return null;
+}
+
 describe('useStableByContent', () => {
   it('keeps the committed identity while the content is equal', () => {
     const seen: (readonly number[])[] = [];
@@ -20,13 +26,9 @@ describe('useStableByContent', () => {
   });
 
   it('hands back -0 after 0 when the comparator tells them apart', () => {
-    const seen: number[] = [];
-    function Probe({ value }: { value: number }): null {
-      seen.push(useStableByContent(value, Object.is));
-      return null;
-    }
-    const { rerender } = render(<Probe value={0} />);
-    rerender(<Probe value={-0} />);
-    expect(Object.is(seen[1], -0)).toBe(true);
+    signed.length = 0;
+    const { rerender } = render(<SignedProbe value={0} />);
+    rerender(<SignedProbe value={-0} />);
+    expect(Object.is(signed[1], -0)).toBe(true);
   });
 });

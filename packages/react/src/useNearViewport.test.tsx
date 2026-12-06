@@ -133,12 +133,13 @@ test('observes an element that mounts after the hook, and the one that replaces 
   expect(observed.at(-1)).toBe(document.querySelector('[data-near]'));
 });
 
+function Tile() {
+  const ref = useRef<HTMLDivElement>(null);
+  const near = useNearViewport(ref, '0px', false);
+  return <div ref={ref}>{near ? <span>costly</span> : null}</div>;
+}
+
 test('hydrates the markup a server rendered with `initial` false, with no mismatch to recover from', async () => {
-  function Tile() {
-    const ref = useRef<HTMLDivElement>(null);
-    const near = useNearViewport(ref, '0px', false);
-    return <div ref={ref}>{near ? <span>costly</span> : null}</div>;
-  }
   vi.stubGlobal('IntersectionObserver', undefined);
   const container = document.body.appendChild(document.createElement('div'));
   container.innerHTML = renderToString(<Tile />);

@@ -3,6 +3,20 @@ import { StrictMode, useEffect, useLayoutEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import { useLatestOnly } from './useLatestOnly';
 
+let ticket: (() => boolean) | null = null;
+let seen: boolean[] = [];
+
+function Owner(): null {
+  const latest = useLatestOnly();
+  useEffect(() => { ticket = latest.take(); }, [latest]);
+  return null;
+}
+
+function Sibling({ tick }: { tick: number }): null {
+  useLayoutEffect(() => { if (tick > 0 && ticket) seen.push(ticket()); }, [tick]);
+  return null;
+}
+
 describe('useLatestOnly', () => {
   it('keeps one Latest across renders, holding a ticket taken after StrictMode remounts', () => {
     const { result, rerender } = renderHook(() => useLatestOnly(), { wrapper: StrictMode });
@@ -20,17 +34,8 @@ describe('useLatestOnly', () => {
   });
 
   it('retires a ticket before a surviving sibling\'s layout effects in the commit that removes its owner', () => {
-    let ticket: (() => boolean) | null = null;
-    const seen: boolean[] = [];
-    function Owner(): null {
-      const latest = useLatestOnly();
-      useEffect(() => { ticket = latest.take(); }, [latest]);
-      return null;
-    }
-    function Sibling({ tick }: { tick: number }): null {
-      useLayoutEffect(() => { if (tick > 0 && ticket) seen.push(ticket()); }, [tick]);
-      return null;
-    }
+    ticket = null;
+    seen = [];
     const { rerender } = render(<><Owner /><Sibling tick={0} /></>);
     rerender(<Sibling tick={1} />);
     expect(seen).toEqual([false]);
