@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { PrefAlias, PrefGroup } from '@weasel-js/prefs';
-import { moveLayoutNodes, removeLayoutNodes, renameLayoutKey } from './layoutEdit';
-import { nodeAt } from './schemaEdit';
+import type { PrefAlias, PrefGroup, PrefLeaf, PrefObject } from '@weasel-js/prefs';
+import { gainsSetting, moveLayoutNodes, removeLayoutNodes, renameLayoutKey } from './layoutEdit';
+import { nodeAt, setAttribute } from './schemaEdit';
 import { pointer } from '../testing/editAssetSet';
 
 // `all` names the dialog's setting `grid`, which the layout's own key `grid` has nothing to do with.
@@ -41,5 +41,28 @@ describe('layoutEdit', () => {
 
   it('removes a node beneath another removed one with it', () => {
     expect(Object.keys(removeLayoutNodes(LAYOUT, ['box/inner', 'box']).children)).toEqual(['grid', 'all']);
+  });
+});
+
+describe('whether an edit gives a layout a setting', () => {
+  const num = (name: string): PrefLeaf => ({ kind: 'number', name, description: '', default: 0 });
+
+  it('counts a field added inside an object the layout already held', () => {
+    const style = { kind: 'object', name: 'Style', description: '', default: {}, children: { width: num('Width') } } as PrefLeaf;
+    const layout: PrefGroup = { name: 'Code', children: { style } };
+    const next = setAttribute(layout, 'style', 'children', { ...(style as PrefObject).children, height: num('Height') });
+    expect(gainsSetting(layout, next)).toBe(true);
+  });
+
+  it('takes a group renamed over two settings that share one leaf object', () => {
+    const shared = num('Shared');
+    const layout: PrefGroup = { name: 'Code', children: { box: { name: 'Box', children: { a: shared, b: shared } } } };
+    expect(gainsSetting(layout, renameLayoutKey(layout, 'box', 'bin'))).toBe(false);
+  });
+
+  it('takes settings moved along, one onto the path another left', () => {
+    const [a, b] = [num('A'), num('B')];
+    const layout: PrefGroup = { name: 'Code', children: { a, b } };
+    expect(gainsSetting(layout, { name: 'Code', children: { b: a, c: b } })).toBe(false);
   });
 });
