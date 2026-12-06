@@ -215,6 +215,16 @@ describe('Plot2D — ticks', () => {
     expect([...lines(container, 'x')].map((l) => Number(l.getAttribute('x1')))).toEqual([0, 50, 200]);
   });
 
+  it('places ticks on an axis whose range has no span at its middle', () => {
+    const { container } = render(
+      <Plot2D width={200} height={100} xRange={[3, 3]} yRange={[7, 7]} xTicks={{ values: [3] }} yTicks={{ values: [7] }} />,
+    );
+    expect([...lines(container, 'x')].map((l) => Number(l.getAttribute('x1')))).toEqual([100]);
+    expect([...lines(container, 'y')].map((l) => Number(l.getAttribute('y1')))).toEqual([50]);
+    const generated = render(<Plot2D width={200} height={100} yRange={[7, 7]} yTicks={{}} />);
+    for (const l of lines(generated.container, 'y')) expect(Number.isFinite(Number(l.getAttribute('y1')))).toBe(true);
+  });
+
   it('hangs outside labels off the plot edge', () => {
     const { container } = render(
       <Plot2D width={200} height={100} yRange={[0, 100]} yTicks={{ minSpacing: 20, labels: 'outside' }} />,

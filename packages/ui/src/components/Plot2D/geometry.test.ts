@@ -36,6 +36,13 @@ describe('modelToPlot / plotToModel', () => {
   });
 });
 
+describe('a range with no span', () => {
+  it('maps a constant range to the middle of the plot, not off it', () => {
+    const flat: ModelRange = { xMin: 3, xMax: 3, yMin: 7, yMax: 7 };
+    expect(modelToPlot({ x: 3, y: 7 }, flat, P)).toEqual({ x: 100, y: 50 });
+  });
+});
+
 describe('clientToPlotPoint', () => {
   it('scales a rect drawn at another size by its size', () => {
     expect(clientToPlotPoint({ clientX: 210, clientY: 60 }, { left: 10, top: 10, width: 400, height: 200 }, P)).toEqual({ x: 100, y: 25 });
