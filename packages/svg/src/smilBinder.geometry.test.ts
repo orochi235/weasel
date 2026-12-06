@@ -33,7 +33,8 @@ describe('svgClipBinder on geometry SVG draws nothing for', () => {
     at(500);
     expect(shown()?.alpha).toBe(0);
     at(1500);
-    expect(stored().kind === 'polygon' && stored().commands.length).toBe(0);
+    const path = stored();
+    expect(path.kind === 'polygon' && path.commands.length).toBe(0);
   });
 
   it('shows a radius animated to zero or less as nothing, as static import drops it', () => {
