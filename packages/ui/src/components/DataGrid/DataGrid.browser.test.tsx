@@ -92,3 +92,14 @@ test('a table drawn in a detail row keeps its own headers in place and its own c
   const detailCell = screen.getByText('Alpha cell').closest('table')!.closest('td')!;
   expect(getComputedStyle(detailCell).paddingTop).toBe('4px');
 });
+
+test('a disabled grid, with or without a reason, draws its sort buttons and handles as refusing', () => {
+  for (const disabledReason of [undefined, 'Loading']) {
+    const { unmount } = render(
+      <DataGrid<Row> rows={ROWS} columns={[{ id: 'name', header: 'Name' }]} rowLabel={(r) => r.name} onReorder={() => {}} disabled {...(disabledReason ? { disabledReason } : {})} />,
+    );
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Name' })).cursor).toBe('not-allowed');
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Drag to reorder Alpha' })).cursor).toBe('not-allowed');
+    unmount();
+  }
+});
