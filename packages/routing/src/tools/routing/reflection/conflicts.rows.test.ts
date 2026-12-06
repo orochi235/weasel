@@ -40,10 +40,10 @@ describe('findConflicts — drops whose MIME globs overlap', () => {
 
 describe('findScopedConflicts — rules belong to actions, not ids', () => {
   it('reads a tool sharing an action\'s id as always eligible', () => {
-    const escape = { kind: 'key', key: 'Escape' };
+    const esc = { kind: 'key', key: 'Escape' };
     const c = findScopedConflicts({
       registry: [],
-      ambient: [tool('text', [bind(escape, 'text.exit')]), tool('b', [bind(escape, 'b.exit')])],
+      ambient: [tool('text', [bind(esc, 'text.exit')]), tool('b', [bind(esc, 'b.exit')])],
       actions: [action('text', { kind: 'key', key: 'T' }, { mode: 'review' })],
       modes: [activeModeOf(mode('focus'))],
     });
@@ -52,15 +52,37 @@ describe('findScopedConflicts — rules belong to actions, not ids', () => {
 });
 
 describe('findScopedConflicts — one report per set of bindings', () => {
-  const escape = { kind: 'key', key: 'Escape' };
+  const esc = { kind: 'key', key: 'Escape' };
   const modes = [activeModeOf(mode('m1')), activeModeOf(mode('m2'))];
 
   it('reports two ties that share one spec object but no binding', () => {
     const c = findScopedConflicts({
       registry: [],
-      actions: [action('a', escape, { mode: 'm1' }), action('b', escape, { mode: 'm1' }), action('c', escape, { mode: 'm2' }), action('d', escape, { mode: 'm2' })],
+      actions: [action('a', esc, { mode: 'm1' }), action('b', esc, { mode: 'm1' }), action('c', esc, { mode: 'm2' }), action('d', esc, { mode: 'm2' })],
       modes,
     });
     expect(c.map((x) => x.ownerIds.join(','))).toEqual(['a,b', 'c,d']);
+  });
+});
+
+describe('findConflicts — the press a conflict names', () => {
+  it('names the key two bindings share, not the first binding\'s whole list', () => {
+    const c = findConflicts([tool('a', [bind({ kind: 'key', key: ['Delete', 'Backspace'] })]), tool('b', [bind({ kind: 'key', key: 'Backspace' })])]);
+    expect(c.map((x) => x.arg)).toEqual(['Backspace']);
+  });
+});
+
+describe('findConflicts — one binding copied on both platforms', () => {
+  it('flags bare K beside Mod-optional K for one action and params, which tie on both platforms', () => {
+    const c = findConflicts([tool('a', [bind({ kind: 'key', key: 'k' }, 'go'), bind({ kind: 'key', key: 'k', mods: { mod: 'optional' } }, 'go')])]);
+    expect(c.map((x) => x.ownerIds.join(','))).toEqual(['a,a']);
+  });
+});
+
+describe('findConflicts — targets of different forms', () => {
+  const click = (target: string) => ({ kind: 'click', target });
+
+  it('says nothing of a kind against an affordance of equal rank, whose claim only dispatch knows', () => {
+    expect(findConflicts([tool('a', [bind(click('kind:rect'))]), tool('b', [bind(click('affordance:handle:nw'))])])).toEqual([]);
   });
 });

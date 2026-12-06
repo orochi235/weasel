@@ -1,33 +1,19 @@
 import type { Contribution } from '../../../contributions/types';
 import type { Action } from '../../../interactions/actions/action';
-import { actionBindings } from '../../../interactions/actions/binding';
+import { actionBindings, type GestureBinding } from '../../../interactions/actions/binding';
+import { withBindingRoleMods } from '../../../interactions/actions/modifierRoles';
 import { overriddenBindings, type ResolvedBindingOverrides } from '../../../interactions/actions/bindingOverrides';
-import type { ParsedModifiers } from '../routeGrammar';
 import { formatRoute } from '../routeGrammar';
 import { activeModeOf, DEFAULT_MODES, type ActiveMode } from '@weasel-js/modes';
-import { specificity } from '@weasel-js/gestures';
 import { ALWAYS, type Rule } from '../../../eligibility';
-import { buildRouteRegistry, type RegistryEntry, type GestureName } from './registry';
-import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, rulesCanHoldTogether, sameOutcome, targetKey, typesMeet, viewsTie, type Platform } from './conflictKeys';
-import { shadowOf } from './shadows';
-import { compositeKey, identityKeyOf } from '@weasel-js/registry';
+import { rulesCanHoldTogether } from './conflictKeys';
+import { bindingKeyOf, findConflictsKeyed, type Conflict, type Keyed } from './conflictTies';
+import { shadowsOf } from './shadows';
+import { heldModifierOf } from '../../../contributions/heldModifier';
+import type { HotkeyTrigger } from '../../../contributions/types';
+import { ownsAffordance } from '../../../contributions/eligibility';
 
-/** Two or more bindings declare the same exact (phase, gesture, arg, target,
- *  modifiers) tuple, so slot order alone picks one. */
-export interface Conflict {
-  phase: 'initial' | 'engaged' | 'any';
-  gesture: GestureName;
-  arg: string | undefined;
-  target: string | undefined;
-  modifiers: ParsedModifiers;
-  /** The ids of every entry that declared the same tuple. At least 2 by
-   *  construction, in input order. */
-  ownerIds: string[];
-  /** Not a tie: the first owner, a hotkey-tier action, outranks the entry
-   *  after it, the active tool or an ambient one, whose binding fires only
-   *  when the action declines. */
-  shadows?: true;
-}
+export type { Conflict } from './conflictTies';
 
 /** Detect exact-tuple overlaps across a tool registration set.
  *
@@ -66,149 +52,7 @@ export interface Conflict {
  *  `findScopedConflicts`.
  */
 export function findConflicts(entries: readonly Contribution<unknown>[]): Conflict[] {
-  return findConflictsKeyed(entries).map((k) => k.conflict);
-}
-
-/**
- * The same detector, keeping the bindings in each conflict. Two conflicts can render alike (every
- * predicate target prints as one token), so `findScopedConflicts` dedupes on the bindings.
- */
-function findConflictsKeyed(
-  entries: readonly Contribution<unknown>[],
-  rules?: ReadonlyMap<Contribution<unknown>, Rule>,
-  modes: readonly ActiveMode[] = KIT_MODES,
-): Keyed[] {
-  // Only actions carry a rule, so a tool's or contribution's bindings count as eligible always.
-  const rows: RegistryEntry[] = [];
-  const rowRules = new Map<RegistryEntry, Rule>();
-  // A binding's id is the same in every pass `findScopedConflicts` makes over its owner.
-  const rowIds = new Map<RegistryEntry, string>();
-  for (const owner of entries) {
-    buildRouteRegistry([owner]).forEach((row, i) => {
-      rows.push(row);
-      rowRules.set(row, rules?.get(owner) ?? ALWAYS);
-      rowIds.set(row, `${identityKeyOf(owner)}.${i}`);
-    });
-  }
-  const groups = new Map<string, { platform: Platform; members: RegistryEntry[] }>();
-  for (const entry of rows) {
-    if (entry.gesture === 'hover') continue;
-    // One bucket per arg the binding answers to, not one per display token:
-    // `key: ['h','H']` and `key: 'H'` really do collide. Modifiers bucket the same
-    // way, one per state the spec accepts, so an optional Shift meets a forbidden one. MIME globs share
-    // one arg and are compared pair by pair (`typesMeet`), since `image/*` meets `image/png`.
-    // The matcher ranks by specificity before declaration order, so only equal ranks tie. Phases are
-    // compared pair by pair (`phasesTie`), since whether two meet depends on whose channel each reads.
-    const args = [...argKeysOf(entry).map((arg) => ({ arg, chord: false })), ...chordArgsOf(entry).map((arg) => ({ arg, chord: true }))];
-    for (const { arg, chord } of args) {
-      for (const platform of PLATFORMS) {
-        const rank = specificity(entry.spec, platform === 'mac').join();
-        for (const state of modifierTieKeys(entry, platform, chord)) {
-          const key = compositeKey([platform, entry.gesture, arg, targetKey(entry), state, rank]);
-          const bucket = groups.get(key);
-          if (bucket) { if (!bucket.members.includes(entry)) bucket.members.push(entry); }
-          else groups.set(key, { platform, members: [entry] });
-        }
-      }
-    }
-  }
-  const ruleOf = (entry: RegistryEntry): Rule => rowRules.get(entry)!;
-  const tie = (e: RegistryEntry, f: RegistryEntry): boolean =>
-    viewsTie(e.views, f.views) && phasesTie(e, f) && typesMeet(e, f) && rulesCanHoldTogether(ruleOf(e), ruleOf(f), modes);
-  const conflicts: Conflicts = new Map();
-  for (const { platform, members } of groups.values()) {
-    // Members are in declaration order, and a pair led by a binding that yields is ordered on purpose.
-    const ties = (i: number, j: number): boolean => i !== j && !members[Math.min(i, j)]!.yields && tie(members[i]!, members[j]!);
-    for (const component of tieCliques(members.length, ties)) {
-      addConflict(conflicts, foldPlatformCopies(component.map((i) => members[i]!)), platform, (e) => rowIds.get(e)!);
-    }
-  }
-  return [...conflicts]
-    // Bindings that fire one thing and tie on one platform only are how an
-    // action binds a key that `mod` covers there and not on the other.
-    .filter(([, c]) => c.platforms.size === PLATFORMS.length || !sameOutcome(c.bucket))
-    .map(([, { ids, conflict }]) => ({ ids, conflict }));
-}
-
-/** A conflict and the ids of the bindings in it, the same in every pass `findScopedConflicts` makes. */
-type Keyed = { ids: readonly string[]; conflict: Conflict };
-
-type Conflicts = Map<string, { conflict: Conflict; ids: string[]; bucket: RegistryEntry[]; platforms: Set<Platform> }>;
-
-/** Record `bucket`, bindings that tie on `platform`, in `conflicts`. */
-function addConflict(conflicts: Conflicts, bucket: RegistryEntry[], platform: Platform, idOf: (e: RegistryEntry) => string): void {
-  if (bucket.length < 2) return;
-  const first = bucket[0]!;
-  // Two bindings that tie in one modifier state usually tie in several, and on
-  // both platforms: one conflict per set of bindings. A pair meeting on
-  // several args (a key and a code, two keys of a list) is one conflict too.
-  const ids = bucket.map(idOf);
-  const key = compositeKey(ids);
-  const found = conflicts.get(key);
-  if (found) { found.platforms.add(platform); return; }
-  conflicts.set(key, {
-    conflict: {
-      phase: first.phase,
-      gesture: first.gesture,
-      arg: first.arg,
-      target: first.target,
-      modifiers: first.modifiers,
-      ownerIds: bucket.map((e) => e.ownerId),
-    },
-    ids,
-    bucket,
-    platforms: new Set([platform]),
-  });
-}
-
-/** Whether `mod` in an entry's spec makes it a different press on each platform. */
-function platformBound(e: RegistryEntry): boolean {
-  return modifierTieKeys(e, 'mac').join() !== modifierTieKeys(e, 'other').join();
-}
-
-/** The largest sets of indices `0..n-1` that all tie with each other, each in order and the sets ordered by their
- *  members; a lone index is left out. Ties need not be transitive (a view each shares with a third), so a set is
- *  never joined through a member. */
-function tieCliques(n: number, ties: (i: number, j: number) => boolean): number[][] {
-  const out: number[][] = [];
-  const grow = (clique: number[], candidates: number[], excluded: number[]): void => {
-    if (candidates.length === 0) {
-      if (excluded.length === 0 && clique.length > 1) out.push(clique);
-      return;
-    }
-    // Bron–Kerbosch with a pivot, so a bucket of many bindings that all tie is one pass, not every subset of them.
-    const pivot = candidates[0]!;
-    let rest = [...candidates];
-    let done = [...excluded];
-    for (const v of candidates) {
-      if (v !== pivot && ties(pivot, v)) continue;
-      grow([...clique, v].sort((a, b) => a - b), rest.filter((u) => ties(v, u)), done.filter((u) => ties(v, u)));
-      rest = rest.filter((u) => u !== v);
-      done = [...done, v];
-    }
-  };
-  grow([], Array.from({ length: n }, (_, i) => i), []);
-  return out.sort((a, b) => {
-    for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i]! - b[i]!;
-    return a.length - b.length;
-  });
-}
-
-/**
- * A bucket with each `mod`-against-`ctrl` pair of one binding's copies — the
- * tie a lone action is excused for — folded to the copy that means the same
- * press on every platform. Off a Mac, `viewport.zoom`'s Cmd/Ctrl+wheel and
- * ctrl+wheel bindings would otherwise both be named beside a binding they
- * collide with, and the conflict would read as a second one per platform.
- */
-function foldPlatformCopies(bucket: RegistryEntry[]): RegistryEntry[] {
-  const out: RegistryEntry[] = [];
-  for (const e of bucket) {
-    const i = out.findIndex((k) => sameOutcome([k, e]) && platformBound(k) !== platformBound(e));
-    if (i === -1) out.push(e);
-    else if (platformBound(out[i]!)) out[i] = e;
-  }
-  return out;
+  return findConflictsKeyed(entries, { modes: KIT_MODES }).map((k) => k.conflict);
 }
 
 /** The tool scopes as the dispatcher sees them. */
@@ -222,7 +66,9 @@ export interface ToolScopes {
   actions?: readonly Action[];
   /** Every mode the canvas can be in (`activeModeOf` builds one from a
    *  definition). Two gated actions conflict only when some mode lets both
-   *  rules hold. Default: the kit's `DEFAULT_MODES`. */
+   *  rules hold, and two entries with `eligibility.capabilities` only when some
+   *  mode allows both. Default: the kit's `DEFAULT_MODES`, with every entry's
+   *  capabilities allowed, as the dispatcher reads a canvas with no modes. */
   modes?: readonly ActiveMode[];
   /** Binding overrides in force, applied to the entries' bindings. Actions are
    *  read as given: an `ActionsRegistry`'s `list()` has applied them already. */
@@ -231,16 +77,70 @@ export interface ToolScopes {
 
 const KIT_MODES: readonly ActiveMode[] = DEFAULT_MODES.map(activeModeOf);
 
-/** An action's `defaultBinding`s in the shape the route registry reads, so a
- *  tool-vs-action collision buckets with the tool-vs-tool ones. */
-function actionAsEntry(action: Action): Contribution<unknown> {
-  return { id: action.id, eligibility: {}, bindings: actionBindings(action) };
+/** Whether two ambient entries can both be live for one input. One that is live only through `claimed` takes only
+ *  input that hit its own affordances, and a hit has one owner, so two such entries meet only on an owner both claim. */
+function claimsMeet(a: Contribution<unknown>, b: Contribution<unknown>): boolean {
+  const claimOnly = (e: Contribution<unknown>) => (e.eligibility?.always ? undefined : e.eligibility?.claimed);
+  const ca = claimOnly(a);
+  const cb = claimOnly(b);
+  if (!ca || !cb) return true;
+  return [a.id, ...(ca === true ? [] : ca)].some((owner) => ownsAffordance(b.id, cb, owner));
 }
 
 function eligibleRule(action: Action): Rule | undefined {
   const eligible = action.eligible;
   if (eligible === undefined) return undefined;
   return typeof eligible === 'function' ? eligible.rule : eligible;
+}
+
+/** The entries of `scopes` as the dispatcher reads them, by the pass each is compared in, with their rules. */
+function scopeGroups(scopes: ToolScopes) {
+  const actions = scopes.actions ?? [];
+  const overrides = scopes.overrides;
+  // A binding of an action with modifier roles lets a moved role's keys be held from the press, as routing reads it.
+  const roled = new Map(actions.filter((a) => a.modifierRoles).map((a) => [a.id, a.modifierRoles!]));
+  const withRoles = <B extends GestureBinding>(bindings: readonly B[]): B[] =>
+    bindings.map((b) => { const roles = roled.get(b.actionId); return roles ? withBindingRoleMods(b, roles) : b; });
+  // An entry in both registry and ambient stays one object, so the passes below can tell it is one entry.
+  const bound = new Map<Contribution<unknown>, Contribution<unknown>>();
+  const asBound = (e: Contribution<unknown>): Contribution<unknown> => {
+    if (!e.bindings || (!overrides?.size && roled.size === 0)) return e;
+    const known = bound.get(e);
+    if (known) return known;
+    const out = { ...e, bindings: withRoles(overrides?.size ? overriddenBindings(e.bindings, e.id, overrides) : e.bindings) };
+    bound.set(e, out);
+    return out;
+  };
+  const registry = (Array.isArray(scopes.registry)
+    ? (scopes.registry as readonly Contribution<unknown>[])
+    : Object.values(scopes.registry as Readonly<Record<string, Contribution<unknown>>>)).map(asBound);
+  const declaredAmbient = (scopes.ambient ?? []).map(asBound);
+  const rules = new Map<Contribution<unknown>, Rule>();
+  const gatedActions: Contribution<unknown>[] = [];
+  const ungated: Contribution<unknown>[] = [];
+  const gatedHotkey: Contribution<unknown>[] = [];
+  const hotkeyActions: Contribution<unknown>[] = [];
+  for (const a of actions) {
+    // Its `defaultBinding`s in the shape the route registry reads, so a tool-vs-action collision buckets with the rest.
+    const entry: Contribution<unknown> = { id: a.id, eligibility: {}, bindings: withRoles(actionBindings(a)) };
+    const rule = eligibleRule(a);
+    if (rule) rules.set(entry, rule);
+    const hotkey = a.scope === 'hotkey';
+    const gated = a.eligible !== undefined;
+    (hotkey ? (gated ? gatedHotkey : hotkeyActions) : (gated ? gatedActions : ungated)).push(entry);
+  }
+  // With no modes given there is no mode system, and the dispatcher lets every entry in.
+  if (scopes.modes) {
+    for (const e of [...registry, ...declaredAmbient]) {
+      const tags = e.eligibility?.capabilities;
+      if (tags?.length) rules.set(e, { all: tags.map((capability) => ({ capability })) });
+    }
+  }
+  // A keymap is live only while it is the one open, so it can collide with nothing but itself.
+  const isKeymap = (e: Contribution<unknown>): boolean => e.eligibility?.keymap !== undefined;
+  const keymaps = declaredAmbient.filter(isKeymap);
+  const ambient = [...declaredAmbient.filter((e) => !isKeymap(e)), ...ungated];
+  return { registry, ambient, keymaps, gatedActions, gatedHotkey, hotkeyActions, rules, modes: scopes.modes ?? KIT_MODES };
 }
 
 /**
@@ -252,8 +152,10 @@ function eligibleRule(action: Action): Rule | undefined {
  * never both be in the active slot. What this reports:
  *  - a single tool colliding with **itself**;
  *  - two **ambient** tools, which are all live at once and ordered only by
- *    registration;
- *  - two **hotkey-capable** tools, which can stack;
+ *    registration, but for two live only through `claimed`, which meet only on
+ *    a hit both claim;
+ *  - two **hotkey-capable** tools, which can stack in either order, so a binding
+ *    of one that yields excuses the pair only when the other's yields too;
  *  - a **hotkey-tier action** over a registry tool or an ambient entry, flagged
  *    `shadows`: the lower binding fires only when the action declines.
  *
@@ -264,32 +166,7 @@ function eligibleRule(action: Action): Rule | undefined {
  * collide.
  */
 export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
-  const overrides = scopes.overrides;
-  const asBound = (e: Contribution<unknown>): Contribution<unknown> =>
-    (overrides?.size && e.bindings ? { ...e, bindings: overriddenBindings(e.bindings, e.id, overrides) } : e);
-  const registry = (Array.isArray(scopes.registry)
-    ? (scopes.registry as readonly Contribution<unknown>[])
-    : Object.values(scopes.registry as Readonly<Record<string, Contribution<unknown>>>)).map(asBound);
-  const declaredAmbient = (scopes.ambient ?? []).map(asBound);
-  const actions = scopes.actions ?? [];
-  const rules = new Map<Contribution<unknown>, Rule>();
-  const gatedActions: Contribution<unknown>[] = [];
-  const ungated: Contribution<unknown>[] = [];
-  const gatedHotkey: Contribution<unknown>[] = [];
-  const hotkeyActions: Contribution<unknown>[] = [];
-  for (const a of actions) {
-    const entry = actionAsEntry(a);
-    const rule = eligibleRule(a);
-    if (rule) rules.set(entry, rule);
-    const hotkey = a.scope === 'hotkey';
-    const gated = a.eligible !== undefined;
-    (hotkey ? (gated ? gatedHotkey : hotkeyActions) : (gated ? gatedActions : ungated)).push(entry);
-  }
-  const modes = scopes.modes ?? KIT_MODES;
-  // A keymap is live only while it is the one open, so it can collide with nothing but itself.
-  const isKeymap = (e: Contribution<unknown>): boolean => e.eligibility?.keymap !== undefined;
-  const keymaps = declaredAmbient.filter(isKeymap);
-  const ambient = [...declaredAmbient.filter((e) => !isKeymap(e)), ...ungated];
+  const { registry, ambient, keymaps, gatedActions, gatedHotkey, hotkeyActions, rules, modes } = scopeGroups(scopes);
 
   // A pass that finds bindings another pass reported, with more beside them, reports them once with the rest.
   let reported: { ids: ReadonlySet<string>; conflict: Conflict }[] = [];
@@ -307,31 +184,34 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
   // Self-collisions: every entry, actions included. The group passes below
   // need more than one member, so a lone action is checked by nothing else.
   for (const tool of [...registry, ...ambient, ...keymaps, ...gatedActions, ...hotkeyActions, ...gatedHotkey]) {
-    add(findConflictsKeyed([tool], rules, modes));
+    add(findConflictsKeyed([tool], { rules, modes }));
   }
   // Ambient tools and ungated ambient actions are all live together.
-  if (ambient.length > 1) add(findConflictsKeyed(ambient, rules, modes));
-  if (gatedActions.length > 1) add(findConflictsKeyed(gatedActions, rules, modes));
-  if (gatedHotkey.length > 1) add(findConflictsKeyed(gatedHotkey, rules, modes));
+  if (ambient.length > 1) add(findConflictsKeyed(ambient, { rules, modes, together: claimsMeet }));
+  if (gatedActions.length > 1) add(findConflictsKeyed(gatedActions, { rules, modes }));
+  if (gatedHotkey.length > 1) add(findConflictsKeyed(gatedHotkey, { rules, modes }));
   // Hotkey-capable tools can stack on each other. An entry declares the
   // trigger as `eligibility.offhand`; a tool handed to `useTools` without
   // going through `defineTool` carries it only on its authored `def`.
-  const hotkey = [
-    ...registry.filter((t) => t.eligibility?.offhand !== undefined
-      || (t as { def?: { hotkey?: unknown } }).def?.hotkey !== undefined),
-    ...hotkeyActions,
-  ];
-  if (hotkey.length > 1) add(findConflictsKeyed(hotkey, rules, modes));
-  // A hotkey-tier action outranks whichever tool holds the active slot and every ambient entry. A
-  // pair already reported as a tie, a held tool's, is not reported again.
-  const tied = (a: string, b: string): boolean => reported.some(({ conflict: c }) => c.ownerIds.includes(a) && c.ownerIds.includes(b));
+  const held = registry.filter((t) => t.eligibility?.offhand !== undefined
+    || (t as { def?: { hotkey?: unknown } }).def?.hotkey !== undefined);
+  const hotkey = [...held, ...hotkeyActions];
+  // Held tools are walked newest hold first, so neither of two comes first for certain; hotkey actions follow them.
+  const heldOn = new Map(held.flatMap((t) => {
+    const key = heldModifierOf(t.eligibility?.offhand ?? (t as { def?: { hotkey?: HotkeyTrigger } }).def?.hotkey);
+    return key ? [[t, key] as const] : [];
+  }));
+  if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, modes, reorderable: new Set(held), heldOn }));
+  // A hotkey-tier action outranks whichever tool holds the active slot and every ambient entry. A pair of bindings
+  // already reported as a tie, a held tool's, is not reported again.
+  const tied = (a: string, b: string): boolean => reported.some(({ ids }) => ids.has(a) && ids.has(b));
   const ruleOf = (e: Contribution<unknown>): Rule => rules.get(e) ?? ALWAYS;
   const shadows: Conflict[] = [];
   for (const action of [...hotkeyActions, ...gatedHotkey]) {
-    for (const lower of [...registry, ...ambient, ...gatedActions]) {
-      if (tied(action.id, lower.id) || !rulesCanHoldTogether(ruleOf(action), ruleOf(lower), modes)) continue;
-      const shadow = shadowOf(action, lower);
-      if (shadow) shadows.push(shadow);
+    // An entry in registry and ambient both takes one tier per input, so it is shadowed once.
+    for (const lower of new Set([...registry, ...ambient, ...gatedActions])) {
+      if (!rulesCanHoldTogether(ruleOf(action), ruleOf(lower), modes)) continue;
+      shadows.push(...shadowsOf(action, lower, (i, j) => tied(bindingKeyOf(action, i), bindingKeyOf(lower, j))));
     }
   }
 

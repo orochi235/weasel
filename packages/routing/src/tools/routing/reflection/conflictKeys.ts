@@ -1,4 +1,4 @@
-import { CHORD_MODIFIERS, chordCodesFor, codeLetter, mimeMatchesGlob, type PhaseSpec } from '@weasel-js/gestures';
+import { CHORD_MODIFIERS, chordCodesFor, codeLetter, mimeMatchesGlob, parseTargetSpec, type PhaseSpec, type TargetSpec } from '@weasel-js/gestures';
 import { getOwn, identityKeyOf } from '@weasel-js/registry';
 import type { ParsedModifiers } from '../routeGrammar';
 import { VALID_MOD_NAMES } from '../routeGrammar';
@@ -160,6 +160,26 @@ export function targetKey(entry: RegistryEntry): string {
   if (typeof pred !== 'object' || pred === null) return PREDICATE_TARGET;
   const kindOf = (pred as { kindOf?: unknown }).kindOf;
   return `${PREDICATE_TARGET}${identityKeyOf(typeof kindOf === 'function' ? kindOf : pred)}`;
+}
+
+/** Whether one input can hit both bindings' targets. An untargeted binding matches every target; a predicate only
+ *  meets itself. A body class and a body kind read one body (`matchTarget`), so they meet where that body can be
+ *  both. An affordance meets only itself: whether a body lies under a layer's handle, and whether the layer claims
+ *  the gesture over it, are known only at dispatch. */
+export function targetsMeet(a: RegistryEntry, b: RegistryEntry): boolean {
+  const ta = targetKey(a);
+  const tb = targetKey(b);
+  if (ta === '' || tb === '' || ta === tb) return true;
+  if (a.target === PREDICATE_TARGET || b.target === PREDICATE_TARGET) return false;
+  const fa = parseTargetSpec(ta as TargetSpec);
+  const fb = parseTargetSpec(tb as TargetSpec);
+  if (fa === null || fb === null) return false;
+  if (fa.form === 'affordance' || fb.form === 'affordance') return false;
+  if (fa.form === 'kind' && fb.form === 'kind') return fa.kind === fb.kind;
+  if (fa.form === 'body' && fb.form === 'body') return false;
+  const kind = (fa.form === 'kind' ? fa : fb) as { requireSelected: boolean };
+  const body = (fa.form === 'body' ? fa : fb) as { body: string };
+  return body.body === 'selected-body' || (body.body === 'unselected-body' && !kind.requireSelected);
 }
 
 /** Whether two rules can hold at once: never when `rulesExclusive`

@@ -211,13 +211,13 @@ describe('findScopedConflicts', () => {
 
   it('flags two hotkey-capable registry tools — the stack holds both', () => {
     const a = { ...tool('a', [clickRect('x')]), def: { hotkey: 'space' } } as never;
-    const b = { ...tool('b', [clickRect('y')]), def: { hotkey: 'alt' } } as never;
+    const b = { ...tool('b', [clickRect('y')]), def: { hotkey: 'h' } } as never;
     expect(findScopedConflicts({ registry: [a, b] })).toHaveLength(1);
   });
 
   it('flags two entries that declare an offhand trigger themselves', () => {
     const a = { ...tool('a', [clickRect('x')]), eligibility: { focus: true, offhand: 'space' } } as never;
-    const b = { ...tool('b', [clickRect('y')]), eligibility: { focus: true, offhand: 'alt' } } as never;
+    const b = { ...tool('b', [clickRect('y')]), eligibility: { focus: true, offhand: 'h' } } as never;
     expect(findScopedConflicts({ registry: [a, b] })).toHaveLength(1);
   });
 
@@ -340,7 +340,7 @@ describe('findScopedConflicts — mutually exclusive eligibility', () => {
     expect(findScopedConflicts({ registry: [], actions })).toEqual([]);
   });
 
-  const escape = (id: string, eligible?: unknown) => ({
+  const esc = (id: string, eligible?: unknown) => ({
     id, label: id, scope: 'hotkey',
     defaultBinding: { kind: 'key', key: 'Escape', phase: [{ channel: '*', phase: 'initial' }] },
     eligible,
@@ -352,7 +352,7 @@ describe('findScopedConflicts — mutually exclusive eligibility', () => {
   it('still flags two actions whose rules can hold together', () => {
     const c = findScopedConflicts({
       registry: [],
-      actions: [escape('a', { mode: 'focus' }), escape('b', { selection: { empty: false } })],
+      actions: [esc('a', { mode: 'focus' }), esc('b', { selection: { empty: false } })],
       modes: focusAndReview,
     });
     expect(c.map((x) => x.ownerIds.join(','))).toEqual(['a,b']);
@@ -362,7 +362,7 @@ describe('findScopedConflicts — mutually exclusive eligibility', () => {
   it('does not flag an ungated hotkey action against gated ones', () => {
     const c = findScopedConflicts({
       registry: [],
-      actions: [escape('a', { mode: 'focus' }), escape('b', { mode: 'review' }), escape('c')],
+      actions: [esc('a', { mode: 'focus' }), esc('b', { mode: 'review' }), esc('c')],
       modes: focusAndReview,
     });
     expect(c).toEqual([]);
@@ -370,10 +370,10 @@ describe('findScopedConflicts — mutually exclusive eligibility', () => {
 
   it('does not flag a held tool against a gated hotkey action, and still flags it against an ungated one', () => {
     const held = { id: 'hand', eligibility: { focus: true, offhand: 'space' }, bindings: [{ spec: { kind: 'key', key: 'Escape', phase: [{ channel: '*', phase: 'initial' }] }, actionId: 'hand.esc' }] } as unknown as Tool;
-    const gated = findScopedConflicts({ registry: [held], actions: [escape('a', { mode: 'focus' })], modes: focusAndReview });
+    const gated = findScopedConflicts({ registry: [held], actions: [esc('a', { mode: 'focus' })], modes: focusAndReview });
     // Held, it is no tie; active, the hotkey action outranks it.
     expect(gated.map((x) => x.shadows)).toEqual([true]);
-    const ungated = findScopedConflicts({ registry: [held], actions: [escape('c')], modes: focusAndReview });
+    const ungated = findScopedConflicts({ registry: [held], actions: [esc('c')], modes: focusAndReview });
     expect(ungated.map((x) => x.ownerIds.join(','))).toEqual(['hand,c']);
   });
 });

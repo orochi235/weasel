@@ -9,7 +9,7 @@ import { actionBindings, bindingOptionsOf, type GestureBinding } from '../action
 import { NO_OVERRIDES } from '../actions/bindingOverrides';
 import { createActionDeps } from '../actions/buildDeps';
 import { resolveParams } from '../actions/bindingOpts';
-import { withRoleMods } from '../actions/modifierRoles';
+import { withBindingRoleMods } from '../actions/modifierRoles';
 import type { ActionDeps } from '../actions/invoker';
 import { assembleEntries, scopeBindings } from '../../contributions/assemble';
 import type { DispatcherContext, ResolvedCandidate } from './dispatcherApi';
@@ -65,15 +65,15 @@ function assembleScopedBindings(ctx: DispatcherContext, event?: InputEvent): Sco
 }
 
 /** `bindings` with each one's spec letting a modifier role a tuning or its `opts.roles` moved be held from the press
- *  on its new keys, as it let the declared ones ({@link withRoleMods}). */
+ *  on its new keys, as it let the declared ones ({@link withBindingRoleMods}). */
 function withRoles(bindings: ScopedBinding[], actions: readonly Action[]): ScopedBinding[] {
   const roled = new Map(actions.filter((a) => a.modifierRoles).map((a) => [a.id, a.modifierRoles!]));
   if (roled.size === 0) return bindings;
   return bindings.map((sb) => {
     const roles = roled.get(sb.binding.actionId);
     if (!roles) return sb;
-    const spec = withRoleMods(sb.binding.spec, roles, sb.binding.opts?.roles);
-    return spec === sb.binding.spec ? sb : { ...sb, binding: { ...sb.binding, spec } };
+    const binding = withBindingRoleMods(sb.binding, roles);
+    return binding === sb.binding ? sb : { ...sb, binding };
   });
 }
 
@@ -113,7 +113,10 @@ export function rank(
   const holds = (a: Action): boolean => {
     if (ruleCtx === undefined) return true;
     let h = held.get(a);
-    if (h === undefined) held.set(a, h = isEligible(a, ruleCtx));
+    if (h === undefined) {
+      h = isEligible(a, ruleCtx);
+      held.set(a, h);
+    }
     return h;
   };
   // Ranking the ineligible alongside the rest leaves the survivors in the

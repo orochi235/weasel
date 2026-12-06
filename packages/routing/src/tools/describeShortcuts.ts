@@ -5,13 +5,14 @@
  * rebound and an unbound one is gone.
  */
 import type { IconSpec } from '@weasel-js/icons';
-import type { ShortcutInput } from '@weasel-js/gestures';
+import type { GestureSpec, ShortcutInput } from '@weasel-js/gestures';
 import { getOwn } from '@weasel-js/registry';
 import type { Action } from '../interactions/actions/action';
 import { actionBindings } from '../interactions/actions/binding';
 import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
-import { actionItems, actionItemTitle, type ActionItem } from '../interactions/actions/actionItems';
-import { actionShortcuts, bindingShortcuts } from '../interactions/actions/actionShortcuts';
+import { actionItemTitle, type ActionItem } from '../interactions/actions/actionItems';
+import { actionShortcuts, bindingShortcuts, boundParams, paramsMatch } from '../interactions/actions/actionShortcuts';
+import type { BindingOptions } from '../interactions/actions/bindingOpts';
 import { resolveParams } from '../interactions/actions/invoker';
 import { TOOL_OFFHAND_ID } from '../interactions/actions/toolOffhand';
 import { TOOL_ACTIVATE_ID, toolShortcutsOf } from './toolShortcuts';
@@ -96,10 +97,21 @@ function describeTools(
   return [...groups].filter(([, g]) => g.rows.length > 0).map(([id, g]) => ({ id, ...g }));
 }
 
-/** The entries an action lists under: its variants', or the action itself when it has none or cannot be triggered. */
-function entriesOf(action: Action): readonly ActionItem[] {
-  const items = actionItems(action);
-  return items.length > 0 ? items : [{ key: action.id, action, label: action.label, ...(action.icon ? { icon: action.icon } : {}), tags: [] }];
+type KeyBinding = { spec: GestureSpec; opts?: BindingOptions<object> };
+
+/** The rows `bindings` of `kind` give `action`: one per variant, whatever the action's timing, then the action itself
+ *  for the bindings that pick no variant (every one, when it has none). */
+function rowsOf(action: Action, bindings: readonly KeyBinding[], kind: 'key' | 'keyHeld'): ShortcutRow[] {
+  const rows: ShortcutRow[] = [];
+  const variants = action.variants ?? [];
+  const plain = bindings.filter((b) => !variants.some((v) => paramsMatch(boundParams(action, b.opts), v.params)));
+  const own = bindingShortcuts(action, plain, undefined, kind);
+  if (own.length > 0) rows.push(entryRow({ key: action.id, action, label: action.label, icon: action.icon, tags: [] }, own));
+  for (const v of variants) {
+    const keys = bindingShortcuts(action, bindings, v.params, kind);
+    if (keys.length > 0) rows.push(entryRow({ key: `${action.id}:${v.key}`, action, label: v.label, icon: v.icon ?? action.icon, tags: [] }, keys));
+  }
+  return rows;
 }
 
 function entryRow(item: ActionItem, shortcuts: readonly ShortcutInput[]): ShortcutRow {
@@ -151,15 +163,12 @@ export function describeShortcuts(actions: readonly Action[], opts: DescribeShor
       continue;
     }
     const bindings = [...actionBindings(action), ...(toolBound.get(action.id) ?? [])];
-    for (const item of entriesOf(action)) {
-      const pressed = bindingShortcuts(action, bindings, item.params, 'key');
-      if (pressed.length > 0) {
-        const group = action.group ?? OTHER;
-        commands.set(group, [...(commands.get(group) ?? []), entryRow(item, pressed)]);
-      }
-      const down = bindingShortcuts(action, bindings, item.params, 'keyHeld');
-      if (down.length > 0) held.push(entryRow(item, down));
+    const pressed = rowsOf(action, bindings, 'key');
+    if (pressed.length > 0) {
+      const group = action.group ?? OTHER;
+      commands.set(group, [...(commands.get(group) ?? []), ...pressed]);
     }
+    held.push(...rowsOf(action, bindings, 'keyHeld'));
   }
   const other = commands.get(OTHER);
   commands.delete(OTHER);

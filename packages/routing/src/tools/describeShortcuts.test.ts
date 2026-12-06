@@ -92,3 +92,31 @@ describe('describeShortcuts', () => {
     expect(tool?.rows.map((r) => [r.label, r.shortcuts.map((k) => k.key)])).toEqual([['Grow Brush', ['=']]]);
   });
 });
+
+describe('describeShortcuts rows by variant', () => {
+  const zoom: Action = {
+    id: 'zoom', label: 'Zoom', group: 'view', invoker: run,
+    variants: [{ key: 'in', label: 'Zoom In', params: { dir: 'in' } }, { key: 'out', label: 'Zoom Out', params: { dir: 'out' } }],
+    defaultBinding: [{ spec: key('Z') }, { spec: key('='), opts: { params: { dir: 'in' } } }],
+  };
+
+  it('lists a key that picks no variant on a row for the action itself', () => {
+    const d = describeShortcuts([zoom]);
+    expect(d.commands.map((g) => g.rows.map((r) => [r.id, r.label, r.shortcuts.map((s) => s.key)]))).toEqual([
+      [['zoom', 'Zoom', ['Z']], ['zoom:in', 'Zoom In', ['=']]],
+    ]);
+  });
+
+  it("lists an ongoing action's held keys by variant", () => {
+    const preview: Action = {
+      id: 'preview', label: 'Preview', invoker: { timing: 'ongoing', start: () => ({}) },
+      variants: [{ key: 'a', label: 'Outline', params: { as: 'outline' } }, { key: 'b', label: 'Pixels', params: { as: 'pixels' } }],
+      defaultBinding: [
+        { spec: held('Z'), opts: { params: { as: 'outline' } } },
+        { spec: held('X'), opts: { params: { as: 'pixels' } } },
+      ],
+    };
+    const d = describeShortcuts([preview]);
+    expect(d.held.map((r) => [r.label, r.shortcuts.map((s) => s.key)])).toEqual([['Preview: Outline', ['Z']], ['Preview: Pixels', ['X']]]);
+  });
+});
