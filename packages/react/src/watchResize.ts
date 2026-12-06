@@ -6,10 +6,12 @@ const isElement = (targets: object): targets is Element => typeof (targets as El
 
 /**
  * Call `onResize` whenever any of `targets` resizes, with the observer's entries; also once soon after the watch
- * starts, as a `ResizeObserver` reports every element it is handed. Returns the function that stops watching.
+ * starts for each target with a nonzero box. Returns the function that stops watching.
  *
- * Where `ResizeObserver` is absent (jsdom, older embedders) nothing is watched and the returned function does
- * nothing, so a caller that needs a first reading takes it itself.
+ * A `ResizeObserver` gives no first report for a target that measures zero: one not rendered (`display: none`,
+ * detached) or a non-replaced inline element such as a bare `<span>`, whose observed box is always empty. Nor does
+ * anything run where `ResizeObserver` is absent (jsdom, older embedders). A caller that needs a first reading in
+ * those cases takes it itself.
  */
 export function watchResize(
   targets: ResizeTargets,
