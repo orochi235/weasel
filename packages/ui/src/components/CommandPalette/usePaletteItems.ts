@@ -4,12 +4,12 @@ import {
   actionItems,
   createActionDeps,
   eligibleNow,
-  checkEnabled,
   matchActionItem,
   type ActionItem,
   type ActionEnabledResult,
   type ActionsRegistry,
 } from '@weasel-js/routing';
+import { itemEnabledFor } from '../ActionBar/itemEnabled';
 
 export interface PaletteItems {
   registry: ActionsRegistry | null;
@@ -50,7 +50,7 @@ export function usePaletteItems(open: boolean, query: string): PaletteItems {
         continue;
       }
       const deps = depReg ? createActionDeps(item.action, depReg) : undefined;
-      m.set(item.key, checkEnabled(item.action, deps, undefined, item.params));
+      m.set(item.key, itemEnabledFor(item, deps));
     }
     return m;
   }, [allItems, depReg]);

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useReducer, useSyncExternalStore } from 'react';
-import { createActionDeps, eligibleNow, checkActive, checkEnabled, type ActionItem } from '@weasel-js/routing';
+import { createActionDeps, eligibleNow, checkActive, type ActionItem } from '@weasel-js/routing';
 import { useOptionalDepRegistry } from '@weasel-js/routing/react';
+import { itemEnabledFor } from './itemEnabled';
 
 /** What chrome shows of one action: whether it can run, and whether it is on. */
 export interface ActionState {
@@ -30,7 +31,7 @@ export function useActionStates(items: readonly ActionItem[]): ActionState[] {
     const deps = depReg ? createActionDeps(item.action, depReg) : undefined;
     const active = checkActive(item.action, deps, item.params);
     if (!eligibleNow(item.action, depReg?.get('ruleCtx'))) return { disabled: true, active };
-    const { enabled, reason } = checkEnabled(item.action, deps, undefined, item.params);
+    const { enabled, reason } = itemEnabledFor(item, deps);
     return { disabled: !enabled, active, ...(reason !== undefined ? { disabledReason: reason } : {}) };
   };
   // The snapshot is what the chrome shows, so a notice that changes none of

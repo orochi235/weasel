@@ -30,3 +30,26 @@ describe('usePaletteItems', () => {
     expect(result.current.filtered.map((i) => i.label)).toEqual(['Group']);
   });
 });
+
+function Placed() {
+  useAction({
+    id: 'dropPin',
+    label: 'Drop pin',
+    variants: [{ key: 'here', label: 'Here', params: { world: { x: 1, y: 2 } } }],
+    enabled: (_deps, at) => at?.x === 1 && at.y === 2,
+    invoker: { timing: 'immediate' as const, run: () => {} },
+  });
+  return null;
+}
+
+describe('usePaletteItems enabled state', () => {
+  it('asks a variant whose params carry a world point at that point, as trigger does', () => {
+    const { result, rerender } = renderHook(({ open }) => usePaletteItems(open, 'pin'), {
+      wrapper: ({ children }: { children: ReactNode }) => <ActionsProvider><Placed />{children}</ActionsProvider>,
+      initialProps: { open: false },
+    });
+    rerender({ open: true });
+    const [item] = result.current.filtered;
+    expect(result.current.enabledOf(item!).enabled).toBe(true);
+  });
+});
