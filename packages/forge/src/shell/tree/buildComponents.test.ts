@@ -30,6 +30,15 @@ describe('buildComponents', () => {
     expect(row?.index).not.toHaveProperty('tags');
   });
 
+  it('tags a component with its primary file’s library, as its index page shows it, not its first story’s', () => {
+    const [row] = buildComponents([
+      entry('ui/Button', 'Helper', '/repo/packages/labkit/src/lab/ButtonHelper.stories.tsx'),
+      entry('ui/Button', 'Primary', UI),
+    ]);
+    expect(row?.index?.file).toBe(UI);
+    expect(row?.library).toBe('ui');
+  });
+
   it('collapses every title into one alphabetical list, stories kept', () => {
     const rows = buildComponents([
       entry('ui/Foundations/Button', 'Default', UI),
