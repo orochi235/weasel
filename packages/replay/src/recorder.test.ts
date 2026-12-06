@@ -31,10 +31,10 @@ describe('createInputRecorder', () => {
       bubbles: true, clientX: 10, clientY: 20, pointerType: 'mouse', pointerId: 1, isPrimary: true,
     }));
     canvas.dispatchEvent(new PointerEvent('pointermove', {
-      bubbles: true, clientX: 12, clientY: 24,
+      bubbles: true, clientX: 12, clientY: 24, pointerId: 1,
     }));
     canvas.dispatchEvent(new PointerEvent('pointerup', {
-      bubbles: true, clientX: 15, clientY: 30,
+      bubbles: true, clientX: 15, clientY: 30, pointerId: 1,
     }));
     document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }));
     document.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'a' }));
@@ -126,13 +126,23 @@ describe('createInputRecorder', () => {
     canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 1, clientY: 1 }));
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 10, clientY: 10, pointerId: 1 }));
     // Inside gesture — captured.
-    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 12, clientY: 12 }));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 12, clientY: 12, pointerId: 1 }));
     canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 14, clientY: 14, pointerId: 1 }));
     // After pointerup — dropped again.
     canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 20, clientY: 20 }));
     const out = rec.stop();
     expect(out.events.map((e) => e.type)).toEqual(['pointerdown', 'pointermove', 'pointerup']);
     expect(out.profile).toBe('gesture-only');
+  });
+
+  it('keeps only the moves of a pointer that is itself held, not every move while some pointer is', () => {
+    const rec = createInputRecorder({ canvas: () => canvas });
+    rec.start({ throttleMs: 0 });
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, pointerType: 'touch' }));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: 5 }));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: 6 }));
+    const moves = rec.stop().events.filter((e) => e.type === 'pointermove');
+    expect(moves.map((e) => e.clientX)).toEqual([6]);
   });
 
   it("profile='full' captures every pointermove regardless of gesture state", () => {
@@ -173,10 +183,10 @@ describe('createInputRecorder', () => {
     expect(out.events.map((e) => e.type)).toEqual(['pointerdown', 'pointercancel']);
   });
 
-  it('pointermove records omit button/buttons/pointerType/pointerId and the modifier bitmask when no modifiers held', () => {
+  it('pointermove records omit button/buttons/pointerType/pointerId and the modifier bitmask for a mouse hover with no modifiers held', () => {
     const rec = createInputRecorder({ canvas: () => canvas });
     rec.start({ profile: 'full' });
-    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 5, clientY: 6 }));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 5, clientY: 6, pointerId: 1, pointerType: 'mouse' }));
     const out = rec.stop();
     const e = out.events[0];
     expect(e.type).toBe('pointermove');
@@ -363,6 +373,79 @@ describe('createInputRecorder', () => {
     expect(idle).toMatchObject({ scene: null, events: [] });
     expect('profile' in idle).toBe(false);
   });
+  it('records the release of a recorded press even when a field has taken focus since', () => {
+    const rec = createInputRecorder({ canvas: () => canvas });
+    rec.start();
+    document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'h', code: 'KeyH' }));
+    const field = document.body.appendChild(document.createElement('input'));
+    field.focus();
+    field.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'h', code: 'KeyH' }));
+    field.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'j', code: 'KeyJ' }));
+    expect(rec.stop().events.map((e) => `${e.type}:${e.key}`)).toEqual(['keydown:h', 'keyup:h']);
+  });
+
+  it('records an Escape that a drag stops in window capture, as the drag sees it', () => {
+    const rec = createInputRecorder({ canvas: () => canvas, surface: () => canvas });
+    rec.start();
+    const stop = (e: KeyboardEvent) => { if (e.key === 'Escape') e.stopPropagation(); };
+    window.addEventListener('keydown', stop, true);
+    try {
+      document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }));
+    } finally {
+      window.removeEventListener('keydown', stop, true);
+    }
+    expect(rec.stop().events.map((e) => e.key)).toEqual(['Escape']);
+  });
+
+  it("hears keys in the document of a canvas inside a frame, and replays them there", async () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const inner = frame.contentDocument!;
+    const win = frame.contentWindow as unknown as typeof globalThis;
+    const framed = inner.body.appendChild(inner.createElement('canvas'));
+    const rec = createInputRecorder({ canvas: () => framed, surface: () => framed });
+    rec.start();
+    inner.dispatchEvent(new win.KeyboardEvent('keydown', { bubbles: true, key: 'k' }));
+    const out = rec.stop();
+    expect(out.events).toMatchObject([{ type: 'keydown', key: 'k', target: 'document' }]);
+
+    const { replayRecording } = await import('./replay');
+    const heard: string[] = [];
+    inner.addEventListener('keydown', (e) => heard.push(e.key));
+    await replayRecording(out, { canvas: framed, mode: 'flush' });
+    expect(heard).toEqual(['k']);
+  });
+
+  it('cancels each held press when the window loses focus, as a live drag cancels', () => {
+    const rec = createInputRecorder({ canvas: () => canvas, surface: () => canvas });
+    rec.start({ throttleMs: 0 });
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse', buttons: 1 }));
+    const field = document.body.appendChild(document.createElement('input'));
+    field.dispatchEvent(new FocusEvent('blur'));
+    window.dispatchEvent(new FocusEvent('blur'));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, pointerType: 'mouse', buttons: 1 }));
+    const out = rec.stop();
+    expect(out.events.map((e) => e.type)).toEqual(['pointerdown', 'pointercancel']);
+    expect(out.events[1]).toMatchObject({ pointerId: 1, pointerType: 'mouse', buttons: 0, target: 'canvas' });
+  });
+
+  it('records the release of a held press outside a surface that did not capture it, once', () => {
+    const surface = document.body.appendChild(document.createElement('div'));
+    const outside = document.body.appendChild(document.createElement('div'));
+    const rec = createInputRecorder({ canvas: () => surface, surface: () => surface });
+    rec.start({ profile: 'full', throttleMs: 0 });
+    const ptr = { bubbles: true, pointerId: 1, pointerType: 'mouse' };
+    surface.dispatchEvent(new PointerEvent('pointerdown', { ...ptr, buttons: 1 }));
+    outside.dispatchEvent(new PointerEvent('pointerup', ptr));
+    surface.dispatchEvent(new PointerEvent('pointermove', ptr));
+    surface.dispatchEvent(new PointerEvent('pointerdown', { ...ptr, buttons: 1 }));
+    surface.dispatchEvent(new PointerEvent('pointerup', ptr));
+    outside.dispatchEvent(new PointerEvent('pointerup', { ...ptr, pointerId: 9 }));
+    const out = rec.stop();
+    expect(out.events.map((e) => e.type)).toEqual(['pointerdown', 'pointerup', 'pointermove', 'pointerdown', 'pointerup']);
+    expect(out.events[1].target).toBe('other');
+    expect(out.events[2].buttons).toBeUndefined();
+  });
+
   it('leaves out keys a focused control or an open menu owns, which the canvas never heard', () => {
     const button = document.createElement('button');
     const menu = document.createElement('div');
@@ -395,6 +478,22 @@ describe('createInputRecorder', () => {
     const moves = rec.stop().events.filter((e) => e.type === 'pointermove');
     expect(moves.map((e) => [e.button, e.buttons])).toEqual([[undefined, undefined], [2, 3], [2, 1]]);
   });
+  it("names a hovering pointer's type and id, which no press supplies, and replays it as that pointer", async () => {
+    const rec = createInputRecorder({ canvas: () => canvas });
+    rec.start({ profile: 'full', throttleMs: 0 });
+    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 5, pointerType: 'pen', pressure: 0 }));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, pointerType: 'mouse' }));
+    const out = rec.stop();
+    expect(out.events[0]).toMatchObject({ pointerType: 'pen', pointerId: 5 });
+    expect(out.events[1].pointerType).toBeUndefined();
+
+    const { replayRecording } = await import('./replay');
+    const heard: string[] = [];
+    canvas.addEventListener('pointermove', (e) => heard.push(`${e.pointerType}:${e.pointerId}`));
+    await replayRecording(out, { canvas, mode: 'flush' });
+    expect(heard).toEqual(['pen:5', 'mouse:1']);
+  });
+
   it("records a pen's pressure, tilt and twist on its presses and moves, and no mouse's", () => {
     const rec = createInputRecorder({ canvas: () => canvas });
     rec.start({ throttleMs: 0 });

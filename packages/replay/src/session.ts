@@ -1,3 +1,4 @@
+import { matchKeyEvent } from '@weasel-js/gestures';
 import { createInputRecorder, type RecordingBaseline, type RecordingProfile } from './recorder';
 import { deserializeRecording, RECORDING_EXTENSION, serializeRecording } from './recordingIO';
 import { replayRecording, type ReplayOptions } from './replay';
@@ -31,7 +32,8 @@ export interface RecordingSessionOptions {
 /** Records input on an attached element into a file, and replays a picked file over it. */
 export interface RecordingSession {
   /** Bind to the element whose input is recorded and replayed. Returns the
-   *  teardown, which drops a recording in flight and stops a replay. */
+   *  teardown, which drops a recording in flight and stops a replay; once a later
+   *  `attach` has replaced this one, it does nothing. */
   attach(surface: () => Element | null): () => void;
   /** The key that starts and stops a recording, when the session has one. */
   readonly recordKey?: string;
@@ -52,18 +54,26 @@ export function createRecordingSession<TView = unknown>(
 ): RecordingSession {
   const { recordKey, filePrefix = 'recording' } = opts;
   let surface: () => Element | null = () => null;
+  /** The attachment in force, by identity: a play picks for one, and plays only while it lasts. */
+  let attachment: object | null = null;
   /** Ends the replay in flight; set exactly while one plays. */
   let replay: AbortController | null = null;
+  /** Whether a play's file picker is open; a session has at most one. */
+  let picking = false;
   const recorder = createInputRecorder<TView>({
     canvas: () => surface(),
     surface: () => surface(),
-    ...(recordKey === undefined ? {} : { skipKey: (e: KeyboardEvent) => e.key === recordKey }),
+    ...(recordKey === undefined ? {} : { skipKey: (e: KeyboardEvent) => matchKeyEvent(e, recordKey) }),
   });
 
   return {
     attach(next) {
+      const own = {};
+      attachment = own;
       surface = next;
       return () => {
+        if (attachment !== own) return;
+        attachment = null;
         if (recorder.isRecording()) {
           recorder.stop();
           host.changed();
@@ -80,7 +90,7 @@ export function createRecordingSession<TView = unknown>(
       if (replay || !surface()) return;
       if (!recorder.isRecording()) {
         try {
-          recorder.start({ snapshotScene: host.snapshot, profile: host.profile() });
+          recorder.start({ snapshotScene: () => host.snapshot(), profile: host.profile() });
         } catch (err) {
           host.failed(messageOf(err), 'record');
           return;
@@ -106,9 +116,19 @@ export function createRecordingSession<TView = unknown>(
         return;
       }
       const target = surface();
-      if (recorder.isRecording() || !target) return;
-      const blob = await host.pick();
-      if (!blob || replay || recorder.isRecording() || surface() !== target) return;
+      const owner = attachment;
+      if (picking || recorder.isRecording() || !target) return;
+      let blob: Blob | null;
+      picking = true;
+      try {
+        blob = await host.pick();
+      } catch (err) {
+        host.failed(messageOf(err), 'play');
+        return;
+      } finally {
+        picking = false;
+      }
+      if (!blob || replay || recorder.isRecording() || attachment !== owner || surface() !== target) return;
       const controller = new AbortController();
       replay = controller;
       host.changed();

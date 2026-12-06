@@ -205,3 +205,92 @@ describe('recording session options', () => {
     expect(t.host.failed).toHaveBeenCalledWith('unserializable node', 'record');
   });
 });
+
+describe('recording session hosts and attachments', () => {
+  it("takes a baseline from a class host's snapshot with the host as its receiver", async () => {
+    class Host implements RecordingHost {
+      readonly scene = SNAPSHOT;
+      snapshot() { return this.scene; }
+      restore = vi.fn();
+      profile = () => 'gesture-only' as const;
+      saved: Blob[] = [];
+      save = (blob: Blob) => { this.saved.push(blob); };
+      pick = async () => null;
+      changed = vi.fn();
+      failed = vi.fn();
+    }
+    const host = new Host();
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const session = createRecordingSession(host);
+    session.attach(() => canvas);
+    await session.toggle();
+    await session.toggle();
+    expect(host.failed).not.toHaveBeenCalled();
+    expect((await deserializeRecording(host.saved[0])).scene).toEqual(SNAPSHOT);
+  });
+
+  it('reports a picker that fails, and is ready to play again', async () => {
+    const t = setup({ pick: async () => { throw new Error('picker gone'); } });
+    await t.session.play('flush');
+    expect(t.host.failed).toHaveBeenCalledWith('picker gone', 'play');
+    expect(t.session.playing).toBe(false);
+  });
+
+  it('opens one picker at a time, ignoring Play while one is open', async () => {
+    let choose!: (blob: Blob | null) => void;
+    const pick = vi.fn(() => new Promise<Blob | null>((resolve) => { choose = resolve; }));
+    const t = setup({ pick });
+    const first = t.session.play('flush');
+    await t.session.play('flush');
+    expect(pick).toHaveBeenCalledOnce();
+    choose(null);
+    await first;
+    void t.session.play('flush');
+    expect(pick).toHaveBeenCalledTimes(2);
+    choose(null);
+  });
+
+  it('plays nothing picked for an attachment that has since ended, even on the same element', async () => {
+    const recorded = setup();
+    await recorded.session.toggle();
+    recorded.press();
+    await recorded.session.toggle();
+
+    let choose!: (blob: Blob) => void;
+    const t = setup({ pick: () => new Promise<Blob>((resolve) => { choose = resolve; }) });
+    const playing = t.session.play('flush');
+    t.detach();
+    t.session.attach(() => t.canvas);
+    choose(recorded.saved[0].blob);
+    await playing;
+    expect(t.host.restore).not.toHaveBeenCalled();
+    expect(t.session.playing).toBe(false);
+  });
+
+  it("leaves a newer attachment alone when an older one's teardown runs", async () => {
+    const t = setup();
+    const other = document.body.appendChild(document.createElement('canvas'));
+    t.session.attach(() => other);
+    await t.session.toggle();
+    t.detach();
+    expect(t.session.recording).toBe(true);
+    other.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await t.session.toggle();
+    const rec = await deserializeRecording(t.saved[0].blob);
+    expect(rec.events.map((e) => e.type)).toEqual(['pointerdown']);
+  });
+
+  it('leaves out its record key however its case differs from the key pressed, as the binding matches it', async () => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const saved: Blob[] = [];
+    const session = createRecordingSession({
+      snapshot: () => null, restore: vi.fn(), profile: () => 'gesture-only',
+      save: (blob) => { saved.push(blob); }, pick: async () => null, changed: vi.fn(), failed: vi.fn(),
+    }, { recordKey: 'f9' });
+    session.attach(() => canvas);
+    await session.toggle();
+    document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'F9' }));
+    await session.toggle();
+    expect((await deserializeRecording(saved[0])).events).toEqual([]);
+  });
+});

@@ -1,0 +1,127 @@
+/** The recorded form of input: each event, a whole recording, and the recorder that makes one. */
+
+/** Self-contained baseline captured at `start()` time so replay can restore
+ *  the scene and the camera before firing the first recorded event. `TView` is
+ *  whatever the host's camera is; the recorder never reads it. */
+export interface RecordingBaseline<TView = unknown> {
+  version: 2;
+  /** The scene in a form that survives `JSON.stringify`, such as `scene.toJSON()`
+   *  through the replacer persistence uses. */
+  scene: unknown;
+  view: TView;
+}
+
+/** How aggressively the recorder samples pointermove. Other event types are always captured.
+ *
+ *  - `gesture-only` (default) — pointermove only between pointerdown and the matching
+ *    pointerup/pointercancel.
+ *  - `full` — every pointermove, including idle drift. Use for replaying hover behaviors.
+ *  - `events-only` — no pointermove at all; loses gesture trajectory. */
+export type RecordingProfile = 'gesture-only' | 'full' | 'events-only';
+
+/** Bitmask values used in `RecordedEvent.m`. OR together; absent / zero
+ *  means no modifiers were held when the event fired. */
+export const MOD_ALT = 1;
+/** Ctrl held, in `RecordedEvent.m`. */
+export const MOD_CTRL = 2;
+/** Meta (Cmd) held, in `RecordedEvent.m`. */
+export const MOD_META = 4;
+/** Shift held, in `RecordedEvent.m`. */
+export const MOD_SHIFT = 8;
+
+/** One input event as recorded: its type, its time since `start()`, and the fields replay needs to fire it again. */
+export interface RecordedEvent {
+  type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel' | 'wheel' | 'keydown' | 'keyup';
+  /** Milliseconds since `start()`. Monotonic; first event is near 0. */
+  t: number;
+  clientX?: number;
+  clientY?: number;
+  button?: number;
+  buttons?: number;
+  key?: string;
+  /** `KeyboardEvent.code`, the physical key; a binding may match it where `key` differs (Option+0 on macOS). */
+  code?: string;
+  /** Set on an auto-repeated keydown; omitted otherwise. */
+  repeat?: boolean;
+  deltaX?: number;
+  deltaY?: number;
+  /** A wheel's `WheelEvent.deltaMode` (1 lines, 2 pages); omitted for pixels. */
+  deltaMode?: number;
+  /** Modifier bitmask: `MOD_ALT | MOD_CTRL | MOD_META | MOD_SHIFT`. Omitted when no
+   *  modifiers were held. */
+  m?: number;
+  /** @deprecated Use `m` (bitmask). Retained for forward-compat with
+   *  pre-bitmask recordings. */
+  altKey?: boolean;
+  /** @deprecated Use `m` (bitmask). */
+  ctrlKey?: boolean;
+  /** @deprecated Use `m` (bitmask). */
+  metaKey?: boolean;
+  /** @deprecated Use `m` (bitmask). */
+  shiftKey?: boolean;
+  pointerType?: string;
+  pointerId?: number;
+  /** A pen's `pressure`, `tiltX`, `tiltY` and `twist`, on its presses and moves; omitted for other pointers. */
+  pressure?: number;
+  tiltX?: number;
+  tiltY?: number;
+  twist?: number;
+  /** EventTargets aren't serializable, so the target is classified: the canvas element, the
+   *  document, or "other" (replay falls back to the canvas). */
+  target: 'canvas' | 'document' | 'other';
+}
+
+/** A `RecordedEvent`'s modifier state as the four flags the DOM event constructors expect.
+ *  Falls back to the deprecated boolean fields so legacy recordings still replay. */
+export function decodeModifiers(rec: Pick<RecordedEvent, 'm' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>): {
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+} {
+  if (typeof rec.m === 'number') {
+    return {
+      altKey: (rec.m & MOD_ALT) !== 0,
+      ctrlKey: (rec.m & MOD_CTRL) !== 0,
+      metaKey: (rec.m & MOD_META) !== 0,
+      shiftKey: (rec.m & MOD_SHIFT) !== 0,
+    };
+  }
+  return {
+    altKey: !!rec.altKey,
+    ctrlKey: !!rec.ctrlKey,
+    metaKey: !!rec.metaKey,
+    shiftKey: !!rec.shiftKey,
+  };
+}
+
+/** A finished recording: the baseline to restore, then the events to fire, as `InputRecorder.stop` returns it. */
+export interface Recording<TView = unknown> {
+  version: 1;
+  /** ISO timestamp; useful when looking at a saved file. Not used by replay. */
+  startedAt: string;
+  /** Profile this recording was captured with. Metadata only: replay treats them all
+   *  identically. */
+  profile?: RecordingProfile;
+  /** Viewport size at record time. Replay can sanity-check that coordinates
+   *  are within plausible range against the current viewport. */
+  viewport: { width: number; height: number };
+  /** Baseline scene captured at `start()`, for replay to restore before the first event.
+   *  Null if the caller didn't pass a snapshot fn. */
+  scene: RecordingBaseline<TView> | null;
+  events: RecordedEvent[];
+}
+
+/** Records DOM input between `start()` and `stop()`. Make one with {@link createInputRecorder}. */
+export interface InputRecorder<TView = unknown> {
+  start(opts?: {
+    snapshotScene?: () => RecordingBaseline<TView> | null;
+    /** Sampling strategy; default `'gesture-only'`. See `RecordingProfile`. */
+    profile?: RecordingProfile;
+    /** Minimum spacing in ms between captured pointermove events. Default 16 (≈60Hz); `0`
+     *  records every move. The first pointermove inside a gesture is always captured. */
+    throttleMs?: number;
+  }): void;
+  stop(): Recording<TView>;
+  isRecording(): boolean;
+}

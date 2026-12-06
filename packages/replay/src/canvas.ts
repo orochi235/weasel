@@ -7,7 +7,7 @@
 // Side-effect import: augments DepSchema with `recording`.
 import './depSchemaAugmentation';
 
-import { ActionDisabledReason, type Action, type ActionDeps } from '@weasel-js/routing';
+import { ActionDisabledReason, type Action, type ActionDeps, type ImmediateParams } from '@weasel-js/routing';
 import type { SurfaceContribution } from '@weasel-js/core';
 import type { RecordingSession } from './session';
 import { icon } from './icons.gen';
@@ -42,7 +42,13 @@ function createRecordAction(session: RecordingSession, group: string): Recording
     requires: ['recording'],
     active: (deps) => read(deps)?.recording === true,
     enabled: (deps) => read(deps)?.playing !== true || ActionDisabledReason.NotApplicable,
-    invoker: { timing: 'immediate', run: (deps) => { void read(deps)?.toggle(); } },
+    invoker: {
+      timing: 'immediate',
+      run: (deps, params) => {
+        if ((params as ImmediateParams | undefined)?.repeat) return;
+        void read(deps)?.toggle();
+      },
+    },
   };
 }
 

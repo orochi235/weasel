@@ -67,6 +67,21 @@ describe('recording contribution', () => {
     expect(session.toggle).toHaveBeenCalledOnce();
   });
 
+  it("toggles once for a held record key, not on each of its autorepeats", () => {
+    const { session } = fakeSession({ recordKey: 'F9' });
+    const canvas = mount(session).container.querySelector('canvas')!;
+    act(() => {
+      canvas.dispatchEvent(new PointerEvent('pointerdown', { button: 1, bubbles: true }));
+      canvas.dispatchEvent(new PointerEvent('pointerup', { button: 1, bubbles: true }));
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'F9' }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'F9', repeat: true }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'F9', repeat: true }));
+    });
+    expect(session.toggle).toHaveBeenCalledOnce();
+  });
+
   it('gives Record no binding when the session has no record key', () => {
     expect(actionOf(fakeSession().session, REPLAY_RECORD_ID).defaultBinding).toBeUndefined();
   });

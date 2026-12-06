@@ -79,6 +79,8 @@ export type ImmediateParams = {
   roles?: Readonly<Record<string, boolean>>;
   /** A hover's: whether a button was down. */
   held?: boolean;
+  /** A key's: set on an autorepeat, so an action that toggles can run once per press. */
+  repeat?: boolean;
   carry?: { type: string; value: unknown };
   items?: readonly IngestItem[];
   via?: 'drop' | 'paste';
@@ -174,6 +176,8 @@ function carried(event: InputEvent): ImmediateParams {
     case 'drop':
     case 'paste':
       return { items: event.items, via: event.kind, ...at(event) };
+    case 'key':
+      return event.repeat ? { repeat: true } : {};
     default:
       return {};
   }

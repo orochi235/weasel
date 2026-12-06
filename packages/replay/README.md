@@ -26,12 +26,14 @@ const file = await serializeRecording(recording); // gzipped where CompressionSt
 await replayRecording(recording, { canvas, mode: 'flush' });
 ```
 
-Pointer and wheel input is heard on `surface` (or `document`), keys on `document`, all in the capture
-phase. A key typed into an editable field is left out. The profile says which pointer moves are kept:
+Pointer and wheel input is heard on `surface` (or the canvas's document), keys on that document's
+window, all in the capture phase. A key typed into an editable field is left out, though the release of
+a key whose press was recorded is kept. A held press ends at its release wherever it lands, or cancels
+when the window loses focus. The profile says which pointer moves are kept:
 
 | Profile | Pointer moves kept |
 |---|---|
-| `gesture-only` | between a press and its release (the default) |
+| `gesture-only` | a pointer's own, between its press and its release (the default) |
 | `full` | every one, hover included |
 | `events-only` | none |
 

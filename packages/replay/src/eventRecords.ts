@@ -1,0 +1,96 @@
+/** Each DOM input event as the `RecordedEvent` a recording keeps of it. */
+import { MOD_ALT, MOD_CTRL, MOD_META, MOD_SHIFT, type RecordedEvent } from './recording';
+
+/** What an event's `target` is recorded as. */
+export type Target = RecordedEvent['target'];
+
+/** `e`'s modifiers as the `m` bitmask; an empty object when none is held, so the spread
+ *  omits the field entirely (no `:0` in the JSON). */
+export function modifiersOf(e: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): { m?: number } {
+  const m =
+    (e.altKey ? MOD_ALT : 0) |
+    (e.ctrlKey ? MOD_CTRL : 0) |
+    (e.metaKey ? MOD_META : 0) |
+    (e.shiftKey ? MOD_SHIFT : 0);
+  return m === 0 ? {} : { m };
+}
+
+/** A pen's stylus state, which a pressure-sensitive stroke reads; nothing for other pointers. */
+export function penOf(pe: PointerEvent): Pick<RecordedEvent, 'pressure' | 'tiltX' | 'tiltY' | 'twist'> {
+  if (pe.pointerType !== 'pen') return {};
+  return { pressure: pe.pressure, tiltX: pe.tiltX, tiltY: pe.tiltY, twist: pe.twist };
+}
+
+/** A press, release or cancel, with everything a replay needs to rebuild it. */
+export function pressRecordOf(type: RecordedEvent['type'], pe: PointerEvent, t: number, target: Target): RecordedEvent {
+  return {
+    type,
+    t,
+    clientX: pe.clientX,
+    clientY: pe.clientY,
+    button: pe.button,
+    buttons: pe.buttons,
+    ...modifiersOf(pe),
+    pointerType: pe.pointerType,
+    pointerId: pe.pointerId,
+    ...penOf(pe),
+    target,
+  };
+}
+
+/** Where a move stands among the presses held when it was recorded. */
+export interface MoveContext {
+  /** The latest pointer held, if any. */
+  latest: number | undefined;
+  /** Whether the move's own pointer is held. */
+  held: boolean;
+  /** Whether its buttons differ from its press's, or changed on this move. */
+  chord: boolean;
+}
+
+/** A move. A held pointer's `pointerType` doesn't change from its pointerdown, and `button`/`buttons`
+ *  only when another button is pressed or released mid-drag, so a move carries them only then
+ *  (`chord`) and replay otherwise takes them from the press. `pointerId` names that press unless
+ *  it is `latest`, the latest one held, which replay assumes when it is absent. A pointer no press
+ *  speaks for, as a hovering pen, names itself, past what replay assumes (`mouse` pointer 1). */
+export function moveRecordOf(pe: PointerEvent, t: number, target: Target, at: MoveContext): RecordedEvent {
+  const named = at.held ? at.latest !== undefined && at.latest !== pe.pointerId : at.latest !== undefined || pe.pointerId !== 1;
+  return {
+    type: 'pointermove',
+    t,
+    clientX: pe.clientX,
+    clientY: pe.clientY,
+    ...(at.chord ? { button: pe.button, buttons: pe.buttons } : {}),
+    ...modifiersOf(pe),
+    ...penOf(pe),
+    ...(!at.held && pe.pointerType !== 'mouse' ? { pointerType: pe.pointerType } : {}),
+    ...(named ? { pointerId: pe.pointerId } : {}),
+    target,
+  };
+}
+
+export function wheelRecordOf(we: WheelEvent, t: number, target: Target): RecordedEvent {
+  return {
+    type: 'wheel',
+    t,
+    clientX: we.clientX,
+    clientY: we.clientY,
+    deltaX: we.deltaX,
+    deltaY: we.deltaY,
+    ...(we.deltaMode ? { deltaMode: we.deltaMode } : {}),
+    ...modifiersOf(we),
+    target,
+  };
+}
+
+export function keyRecordOf(type: 'keydown' | 'keyup', ke: KeyboardEvent, t: number, target: Target): RecordedEvent {
+  return {
+    type,
+    t,
+    key: ke.key,
+    ...(ke.code ? { code: ke.code } : {}),
+    ...(ke.repeat ? { repeat: true } : {}),
+    ...modifiersOf(ke),
+    target,
+  };
+}
