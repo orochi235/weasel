@@ -18,11 +18,11 @@ const toError = (error: unknown): Error => (error instanceof Error ? error : new
 
 type Imports = Map<string, Promise<Record<string, unknown>>>;
 
-/** A file's stories, each loaded and prepared or failed on its own, by entry id. */
-interface FileOutcome {
-  loaded: Map<string, Loaded>;
-  faults: Map<string, Error>;
-}
+/** One story of a file, loaded and prepared, or why it could not be. */
+type StoryOutcome = { loaded: Loaded } | { fault: Error };
+
+/** A file's stories by entry id, each settling once its own preparation does, so a slow one holds up no other. */
+type FileOutcomes = Map<string, Promise<StoryOutcome>>;
 
 /** A file's stories, loaded and prepared once from one import of it, for every entry that asks while it holds. */
 interface FileLoad {
@@ -31,7 +31,7 @@ interface FileLoad {
   ids: string;
   setup: FrameSetup;
   load: StoryLoadSource['load'];
-  result: Promise<FileOutcome>;
+  result: Promise<FileOutcomes>;
 }
 
 /**
@@ -51,26 +51,46 @@ function trackedImports(importOf: (file: string) => Promise<Record<string, unkno
 }
 
 /** `entry`'s file, imported as `mod`: each of `siblings` loaded and prepared under `setup`, or faulted, on its own. */
-async function prepareFile(
+function prepareFile(
   mod: Record<string, unknown>,
   entry: IndexEntry,
   siblings: readonly IndexEntry[],
   setup: FrameSetup,
   load: StoryLoader,
-): Promise<FileOutcome> {
+): FileOutcomes {
   const stories = load(mod, entry.title, setup.parameters, entry.metaId);
-  const out: FileOutcome = { loaded: new Map(), faults: new Map() };
+  const out: FileOutcomes = new Map();
   for (const sibling of siblings) {
     const story = stories.find((s) => s.exportName === sibling.exportName);
     if (!story) continue;
-    try {
-      await setup.prepare?.(story);
-      out.loaded.set(sibling.id, { kind: 'story', story });
-    } catch (error) {
-      out.faults.set(sibling.id, toError(error));
-    }
+    const prepared = (async () => setup.prepare?.(story))();
+    out.set(
+      sibling.id,
+      prepared.then(
+        (): StoryOutcome => ({ loaded: { kind: 'story', story } }),
+        (error: unknown): StoryOutcome => ({ fault: toError(error) }),
+      ),
+    );
   }
   return out;
+}
+
+/** Settles each of a file's stories as its own preparation does, while `latest` holds. */
+function publishEach(
+  result: Promise<FileOutcomes>,
+  latest: () => boolean,
+  settle: (result: ReadonlyMap<string, Loaded>, failed?: ReadonlyMap<string, Error>) => void,
+): void {
+  // The file's import or loader failing is the requests' to report.
+  result.then((outcomes) => {
+    for (const [id, outcome] of outcomes) {
+      void outcome.then((o) => {
+        if (!latest()) return;
+        if ('loaded' in o) settle(new Map([[id, o.loaded]]));
+        else settle(new Map(), new Map([[id, o.fault]]));
+      });
+    }
+  }, () => {});
 }
 
 /** What stories load from: read at the time of each load, so a load asked for earlier sees the newest. */
@@ -173,7 +193,8 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
       const module = reads.importOf(entry.file);
       const key = ids.join('\n');
       let shared = fileLoads.current.get(entry.file);
-      if (!shared || shared.module !== module || shared.ids !== key || shared.setup !== current || shared.load !== loadModule) {
+      const fresh = !shared || shared.module !== module || shared.ids !== key || shared.setup !== current || shared.load !== loadModule;
+      if (!shared || fresh) {
         const result = module.then((mod) => prepareFile(mod, entry, siblings, current, loadModule));
         shared = { module, ids: key, setup: current, load: loadModule, result };
         fileLoads.current.set(entry.file, shared);
@@ -181,11 +202,12 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
       const answered = shared;
       // A load the file's newer one replaced (a reload, a new setup or loader) must not overwrite it when it lands late.
       const latest = () => reads.latest() && fileLoads.current.get(entry.file) === answered;
+      if (fresh) publishEach(answered.result, latest, settle);
       void answered.result
-        .then(({ loaded: result, faults: failed }) => {
-          if (!latest()) return;
-          if (result.has(entry.id) || failed.has(entry.id)) settle(result, failed);
-          else settle(result, new Map([...failed, [entry.id, new Error(`${entry.file} has no story export "${entry.exportName}"`)]]));
+        .then((outcomes) => {
+          if (latest() && !outcomes.has(entry.id)) {
+            settle(new Map(), new Map([[entry.id, new Error(`${entry.file} has no story export "${entry.exportName}"`)]]));
+          }
         })
         .catch((error: unknown) => { if (latest()) fail(ids, error); });
     },

@@ -177,4 +177,17 @@ describe('useStoryLoads', () => {
     });
     expect(result.current.faults.get('x--a')?.message).toBe('lookup failed');
   });
+
+  it("publishes a story once its own preparation finishes, while a sibling's is still pending", async () => {
+    const stuck = new Promise<void>(() => {});
+    const live = source((story) => (story.exportName === 'B' ? stuck : Promise.resolve()));
+    const { result } = renderHook(() => useStoryLoads(live));
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(result.current.loaded.has('x--a')).toBe(true);
+    expect(result.current.loaded.has('x--c')).toBe(true);
+    expect(result.current.loaded.has('x--b')).toBe(false);
+  });
 });
