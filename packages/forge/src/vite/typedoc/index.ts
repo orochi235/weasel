@@ -99,10 +99,11 @@ function exportIn(index: TdIndex, name: string, file: string): TdReflection | un
   const pkg = packageRootOf(file);
   const named = (module: string | undefined) =>
     pkg !== null && (module === pkg.name || module?.startsWith(`${pkg.name}/`) === true);
-  if (found.length === 1) {
-    const documented = index.packageOf.get(found[0]!.id);
+  const [only] = found;
+  if (found.length === 1 && only) {
+    const documented = index.packageOf.get(only.id);
     const above = !pkg || best > slashed(relative(pkg.dir, file)).length;
-    return above || documented === undefined || named(documented) ? found[0] : undefined;
+    return above || documented === undefined || named(documented) ? only : undefined;
   }
   if (!pkg) return undefined;
   const own = found.filter((e) => named(index.exportOf.get(e.id)?.modules[0]));
@@ -146,7 +147,10 @@ export function typedocSource(file: string, href?: TypedocHref): { docs(): Typed
   return {
     docs() {
       const mtime = mtimeOf(file);
-      if (mtime === undefined) return (read = null);
+      if (mtime === undefined) {
+        read = null;
+        return null;
+      }
       if (read?.mtime !== mtime) {
         let docs: TypedocDocs | null = null;
         try {

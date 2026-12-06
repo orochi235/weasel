@@ -20,7 +20,8 @@ export function bindingsOf(program: t.Program): Bindings {
       for (const d of decl.declarations) {
         // `var x;` again changes nothing at runtime, so it keeps what an earlier declaration bound.
         if (decl.kind === 'var' && !d.init && d.id.type === 'Identifier' && bindings.has(d.id.name)) continue;
-        const fixed = decl.kind === 'const' || !(reassigned ??= assignedNames(program)).has(d.id.type === 'Identifier' ? d.id.name : '');
+        if (decl.kind !== 'const') reassigned ??= assignedNames(program);
+        const fixed = decl.kind === 'const' || !reassigned?.has(d.id.type === 'Identifier' ? d.id.name : '');
         if (d.id.type === 'Identifier' && d.init && fixed) bindings.set(d.id.name, d.init);
         // A destructured, uninitialized or reassigned local is still a local, though nothing here can read its value.
         else for (const name of patternNames(d.id)) bindings.set(name, d);
@@ -53,7 +54,10 @@ const isNode = (value: unknown): value is t.Node =>
 function varNames(body: t.Node | readonly t.Node[]): string[] {
   const out: string[] = [];
   const visit = (value: unknown): void => {
-    if (Array.isArray(value)) return value.forEach(visit);
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item);
+      return;
+    }
     if (!isNode(value) || FUNCTIONS.has(value.type) || value.type === 'StaticBlock') return;
     if (value.type === 'VariableDeclaration' && value.kind === 'var') out.push(...value.declarations.flatMap((d) => patternNames(d.id)));
     childrenOf(value).forEach(visit);
@@ -116,11 +120,16 @@ function assignedNames(program: t.Program): Set<string> {
     return decl?.type === 'VariableDeclaration' ? decl.declarations : [];
   }));
   const visit = (value: unknown, hidden: ReadonlySet<string>): void => {
-    if (Array.isArray(value)) return value.forEach((v) => visit(v, hidden));
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item, hidden);
+      return;
+    }
     if (!isNode(value)) return;
     const n = value;
     const scope = widened(hidden, scopeNames(n));
-    const add = (names: string[]) => names.forEach((name) => scope.has(name) || out.add(name));
+    const add = (names: string[]) => {
+      for (const name of names) if (!scope.has(name)) out.add(name);
+    };
     if (n.type === 'AssignmentExpression') add(patternNames(n.left as t.LVal));
     else if (n.type === 'UpdateExpression' && n.argument.type === 'Identifier') add([n.argument.name]);
     else if (n.type === 'ForInStatement' || n.type === 'ForOfStatement') {

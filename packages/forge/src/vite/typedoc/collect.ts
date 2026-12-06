@@ -64,7 +64,8 @@ export function collect(index: TdIndex, type: TdType | undefined, props: Map<str
     const { children, signatures } = type.declaration ?? {};
     for (const child of children ?? []) if (!props.has(child.name)) props.set(child.name, child);
     // A lone call signature is a function component, as `memo`'s argument is: its props are its first parameter.
-    if (!children?.length && signatures?.length === 1) collect(index, signatures[0]!.parameters?.[0]?.type, props, handle, seen);
+    const [call] = signatures ?? [];
+    if (!children?.length && signatures?.length === 1) collect(index, call?.parameters?.[0]?.type, props, handle, seen);
   } else if (type.type === 'reference') {
     const declared = inProject(index, type);
     if (!declared) {
@@ -197,5 +198,10 @@ function collectMapped(index: TdIndex, type: TdType, props: Map<string, TdReflec
   if (keys) collectKept(index, objectType, (name) => keys.has(name), props, handle, seen);
 }
 
-const sameType = (index: TdIndex, a: TdType | undefined, b: TdType): boolean =>
-  JSON.stringify(aliased(index, a)) === JSON.stringify(aliased(index, b));
+/** Whether `a` and `b` are one type: one alias's, or a reference to one project declaration with no type arguments. */
+function sameType(index: TdIndex, a: TdType | undefined, b: TdType): boolean {
+  const [x, y] = [aliased(index, a), aliased(index, b)];
+  if (x === y) return true;
+  const plain = (t: TdType | undefined) => (t?.type === 'reference' && !t.typeArguments?.length && typeof t.target === 'number' ? t.target : undefined);
+  return plain(x) !== undefined && plain(x) === plain(y);
+}
