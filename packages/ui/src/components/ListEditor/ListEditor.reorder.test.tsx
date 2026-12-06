@@ -111,6 +111,16 @@ describe('ListEditor reorder', () => {
     expect(onChange).toHaveBeenLastCalledWith(['b', 'c', 'a']);
   });
 
+  it('drops nothing when the list turned read-only during the drag', () => {
+    const onChange = vi.fn();
+    const { rerender } = renderWithIcons(<ListEditor aria-label="Glob" reorder value={['a', 'b', 'c']} onChange={onChange} />);
+    stubRows();
+    grab('Drag to reorder Glob 1', 16);
+    rerender(<ListEditor aria-label="Glob" reorder readOnly value={['a', 'b', 'c']} onChange={onChange} />);
+    release(90);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('offers no handle while disabled', () => {
     renderWithIcons(<ListEditor aria-label="Glob" reorder disabled value={['a', 'b']} onChange={() => {}} />);
     expect(screen.getByRole('button', { name: 'Drag to reorder Glob 1' })).toBeDisabled();

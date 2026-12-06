@@ -52,7 +52,7 @@ export function useEntryMoves<T>(
     onReorder: ([id], target) => {
       const began = pressed.current;
       pressed.current = null;
-      if (began === null || !sameEntries(began, value)) return;
+      if (!enabled || began === null || !sameEntries(began, value)) return;
       const from = Number(id);
       onChange(moveItems(value, [from], target));
       focus.request({ at: movedIndex([from], target, value.length), to: 'handle' });
