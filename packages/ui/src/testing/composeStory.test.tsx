@@ -19,6 +19,19 @@ describe('storiesOf', () => {
     expect(names(mod)).toEqual(['Plain']);
   });
 
+  it('gives each mount of a native story a config of its own, from a fresh defaults call', () => {
+    const seen: unknown[] = [];
+    const mod = {
+      default: { [NATIVE]: 'meta' },
+      Trial: { [NATIVE]: 'story', config: { defaults: () => ({ rows: [] }) }, render: ({ config }: Ctx) => (seen.push(config), null) },
+    };
+    const [[, story]] = storiesOf(mod);
+    render(createElement(story));
+    render(createElement(story));
+    expect(seen).toHaveLength(2);
+    expect(seen[0]).not.toBe(seen[1]);
+  });
+
   it('skips what a CSF meta excludes, and keeps only what it includes', () => {
     const component = () => 'tag';
     expect(names({ default: { component, excludeStories: /Data$/ }, Basic: {}, sampleData: {} })).toEqual(['Basic']);

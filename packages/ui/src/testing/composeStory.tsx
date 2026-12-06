@@ -76,8 +76,8 @@ function csf(meta: Csf, spec: Csf, exportName: string): ComponentType {
 function native(meta: { title?: string; decorators?: NativeDecorator[] }, spec: Native, exportName: string): ComponentType {
   const name = spec.name || storyName(exportName);
   const title = meta.title ?? '';
-  const config = spec.config?.defaults() ?? {};
   return function Trial() {
+    const [config] = useState(() => spec.config?.defaults() ?? {});
     const [state, setState] = useState(() => spec.initialState?.(config) ?? null);
     const ctx = { config, setConfig: () => {}, state, setState, globals: {}, title, name };
     let inner: () => ReactNode = () => spec.render(ctx);
