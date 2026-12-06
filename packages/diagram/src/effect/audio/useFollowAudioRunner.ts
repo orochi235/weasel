@@ -29,8 +29,7 @@ const noSubscribe = () => () => {};
 export function useFollowAudioRunner(runner: LiveAudioRunner | null, opts: FollowAudioRunnerOptions): LiveAudioRunnerState {
   const { pipeline, sources, previews, previewSize, nodes, target, requestFrame, cancelFrame } = opts;
   const { width, height } = previewBoxFor(previewSize);
-  useEffect(() => { runner?.setPipeline(pipeline); }, [runner, pipeline]);
-  useEffect(() => { runner?.setSources(sources ?? {}); }, [runner, sources]);
+  useEffect(() => { runner?.update({ pipeline, sources: sources ?? {} }); }, [runner, pipeline, sources]);
   useEffect(() => { runner?.setPreviews(previews); }, [runner, previews]);
   useEffect(() => { runner?.setPreviewSize({ width, height }); }, [runner, width, height]);
   const live = useSyncExternalStore(runner?.subscribe ?? noSubscribe, () => runner?.state ?? null);

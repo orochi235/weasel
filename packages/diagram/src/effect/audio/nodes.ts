@@ -18,6 +18,9 @@ export interface AudioStageNode {
   /** What each level plays at when the stage's params leave it out; one left out here gets the factory's own default. */
   levelDefaults?: Readonly<Record<string, number>>;
   build(ctx: BaseAudioContext, settings: Readonly<Record<string, unknown>>, levels: Readonly<Record<string, number>>): GraphNodeDef;
+  /** The numeric settings that size what a built node can take, as a delay's longest time does: an edit asking
+   *  for no more than the node was built with keeps the node, and its levels are written to it. */
+  capacities?: readonly string[];
 }
 /** The graph node of each stage type, by `type`. */
 export type AudioStageNodes = Readonly<Record<string, AudioStageNode>>;
@@ -69,9 +72,10 @@ const delayTime = AUDIO_STAGE_TYPES.find((t) => t.type === 'audio.delay')?.param
 const DELAY_LONGEST = delayTime?.kind === 'number' ? delayTime.max ?? 0 : 0;
 
 /** A delay whose longest time covers its stage type's range, and its `time` past that: a time edited past
- *  the longest a built node takes changes the setting, so the node is rebuilt rather than set. */
+ *  the longest a built node takes rebuilds the node, and one within it is set. */
 const audioDelay: AudioStageNode = {
   ...delayNode,
+  capacities: ['maxTime'],
   settings: (params, sources) => {
     const time = givenNumber('time', getOwn(params, 'time')) ?? delayNode.levelDefaults!.time ?? 0;
     return { ...delayNode.settings(params, sources), maxTime: Math.max(DELAY_LONGEST, time) };

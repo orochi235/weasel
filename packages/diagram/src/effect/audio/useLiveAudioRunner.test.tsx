@@ -205,7 +205,7 @@ describe('useFollowAudioRunner', () => {
   it('hands the runner no sources once they go back to undefined', () => {
     const runner = {
       state: { run: undefined, playing: false },
-      setPipeline: vi.fn(), setSources: vi.fn(), setPreviews: vi.fn(), setPreviewSize: vi.fn(), frame: vi.fn(), drawn: vi.fn(),
+      update: vi.fn(), setPreviews: vi.fn(), setPreviewSize: vi.fn(), frame: vi.fn(), drawn: vi.fn(),
       subscribe: () => () => {},
     } as never as LiveAudioRunner;
     const audio = createFakeAudioContext().createBuffer(1, 8, 8000) as never as AudioBuffer;
@@ -214,6 +214,6 @@ describe('useFollowAudioRunner', () => {
       { initialProps: { sources: { audio } as AudioSources | undefined } },
     );
     rerender({ sources: undefined });
-    expect(vi.mocked(runner.setSources).mock.calls.at(-1)).toEqual([{}]);
+    expect(vi.mocked(runner.update).mock.calls.at(-1)).toEqual([{ pipeline: PIPELINE, sources: {} }]);
   });
 });

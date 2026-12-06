@@ -44,6 +44,23 @@ describe('createAudioGraph sources whose start throws', () => {
     expect(bad.stop).not.toHaveBeenCalled();
   });
 
+  it('a start while playing tries again each source whose start threw, and only those', () => {
+    const { ctx, graph } = harness();
+    const bad = failing(ctx);
+    const good = testNode(ctx, [], true);
+    graph.add('bad', bad.def);
+    graph.add('good', good.def);
+    expect(() => graph.start()).toThrow('boom');
+    expect(() => graph.start()).toThrow('boom');
+    expect(bad.start).toHaveBeenCalledTimes(2);
+    bad.start.mockImplementation(() => {});
+    graph.start();
+    expect(bad.start).toHaveBeenCalledTimes(3);
+    graph.start();
+    expect(bad.start).toHaveBeenCalledTimes(3);
+    expect(good.start).toHaveBeenCalledTimes(1);
+  });
+
   it('a replace whose new source throws on start still fades the old def out', async () => {
     const { ctx, graph, settle } = harness();
     const old = testNode(ctx, [], true);

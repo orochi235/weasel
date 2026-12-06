@@ -1562,7 +1562,12 @@ const engine = createAudioEngine();
 const runner = createLiveAudioRunner({ engine, pipeline });
 await runner.play();
 runner.setPipeline(edited); // patches the playing graph; a delay keeps its tail
+runner.update({ pipeline: withFile, sources: { audio } }); // both in one edit
 ```
+
+`update` takes a new pipeline and new sources together, so a file stage added
+with a new buffer is built once, with that buffer; `useFollowAudioRunner` hands
+each render's pair to it.
 
 A param that is a level (a gain, a delay's `mix`) is written to the running
 node; one that is a setting (a wave, a file) replaces the node.

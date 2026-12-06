@@ -1,77 +1,10 @@
-import type { AudioEngine, AudioGraph, GraphPatch } from '@weasel-js/audio';
+import type { AudioEngine } from '@weasel-js/audio';
 import { createFakeAudioContext } from '@weasel-js/audio/testing/fakeAudioContext';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { EffectPipeline, EffectStage, EffectWire } from '../types';
+import type { EffectPipeline } from '../types';
+import { fakeGraph, kinds, osc, setup, stage, withGain, wire, type FakeGraph } from './liveRunner.fixture';
 import { createLiveAudioRunner } from './liveRunner';
 import { audioStageNodes } from './nodes';
-import { AUDIO_STAGE_TYPES } from './stageTypes';
-
-const stage = (id: string, type: string, values: Record<string, unknown> = {}): EffectStage => {
-  const t = AUDIO_STAGE_TYPES.find((x) => x.type === type)!;
-  const params = (t.params ?? []).map((p) => (p.id !== undefined && p.id in values ?{ ...p, control: { ...p.control!, value: values[p.id] } } : p));
-  return { id, title: id, type, inputs: t.inputs, outputs: t.outputs, params: params as never };
-};
-const wire = (from: string, to: string): EffectWire => ({ from: { stage: from, port: 'out' }, to: { stage: to, port: 'in' } });
-const osc = (frequency = 440): EffectPipeline => ({
-  stages: [stage('osc', 'audio.oscillator', { frequency }), stage('out', 'audio.output')],
-  wires: [wire('osc', 'out')],
-});
-
-interface FakeGraph extends AudioGraph {
-  applies: GraphPatch[][];
-  calls: string[];
-  failWhen: ((patches: readonly GraphPatch[]) => unknown) | undefined;
-  /** `failWhen` is a start that fails after the patches land, which `check` passes, not a refused batch. */
-  landOnFail: boolean;
-}
-const fakeGraph = (): FakeGraph => {
-  const g = {
-    applies: [] as GraphPatch[][],
-    calls: [] as string[],
-    failWhen: undefined as FakeGraph['failWhen'],
-    landOnFail: false,
-    live: new Set<string>(),
-    check(patches: readonly GraphPatch[]) {
-      const err = g.landOnFail ? undefined : g.failWhen?.(patches);
-      if (err !== undefined) throw err;
-    },
-    apply(patches: readonly GraphPatch[]) {
-      g.applies.push([...patches]);
-      const err = g.failWhen?.(patches);
-      if (err === undefined || g.landOnFail) {
-        for (const p of patches) {
-          if (p.kind === 'add') g.live.add(p.id);
-          if (p.kind === 'remove') g.live.delete(p.id);
-        }
-      }
-      if (err !== undefined) throw err;
-    },
-    has: (id: string) => g.live.has(id),
-    start: () => { g.calls.push('start'); },
-    stop: () => { g.calls.push('stop'); },
-    dispose: () => { g.calls.push('dispose'); },
-  };
-  return g as never;
-};
-
-const setup = (pipeline: EffectPipeline = osc()) => {
-  const ctx = createFakeAudioContext();
-  const graphs: FakeGraph[] = [];
-  const order: string[] = [];
-  const engine = {
-    context: ctx,
-    unlock: vi.fn(async () => { order.push('unlock'); }),
-    graph: vi.fn(() => { const g = fakeGraph(); graphs.push(g); return g; }),
-  } as never as AudioEngine;
-  const runner = createLiveAudioRunner({ engine, pipeline });
-  const buffer = () => ctx.createBuffer(1, 8, 8000) as never as AudioBuffer;
-  return { runner, engine, graphs, graph: graphs[0]!, buffer, order };
-};
-const withGain = (frequency: number): EffectPipeline => ({
-  stages: [stage('osc', 'audio.oscillator', { frequency }), stage('gain', 'audio.gain'), stage('out', 'audio.output')],
-  wires: [wire('osc', 'gain'), wire('gain', 'out')],
-});
-const kinds = (patches: GraphPatch[]) => patches.map((p) => `${p.kind} ${'id' in p ? p.id : p.from}`);
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -255,20 +188,6 @@ describe('createLiveAudioRunner', () => {
     expect(runner.state.run?.stages.gain?.error).toBeUndefined();
   });
 
-  it('blames a stage a landed edit left broken until a later edit naming it lands', () => {
-    const { runner, graph } = setup();
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    graph.landOnFail = true;
-    graph.failWhen = (ps) => (ps.some((p) => p.kind === 'add' && p.id === 'gain') ? new Error('node "gain" failed to start') : undefined);
-    runner.setPipeline(withGain(440));
-    expect(runner.state.run?.stages.gain?.error).toBe('node "gain" failed to start');
-    graph.failWhen = undefined;
-    runner.setPipeline(withGain(220));
-    expect(runner.state.run?.stages.gain?.error).toBe('node "gain" failed to start');
-    runner.setPipeline(osc(220));
-    expect(runner.state.run?.stages.gain?.error).toBeUndefined();
-  });
-
   it('leaves out a node whose build throws, names its stage, and keeps following the rest', () => {
     const { runner, graph } = setup();
     const withReverb = (frequency: number): EffectPipeline => ({
@@ -322,19 +241,6 @@ describe('createLiveAudioRunner', () => {
     runner.setPipeline(osc(220));
     expect(graph.applies.at(-1)).toEqual([{ kind: 'set', id: 'osc', param: 'frequency', value: 220 }]);
     expect(graph.applies.flat().filter((p) => p.kind === 'remove')).toHaveLength(1);
-  });
-
-  it('plays, and blames the stage, when one source fails to start and the rest start', async () => {
-    const { runner, graph } = setup();
-    const fail = new Error('@weasel-js/audio: node "osc" failed to start');
-    graph.start = () => { throw fail; };
-    await expect(runner.play()).rejects.toBe(fail);
-    expect(runner.state.playing).toBe(true);
-    expect(runner.state.run?.stages.osc?.error).toBe(fail.message);
-    runner.pause();
-    graph.start = () => {};
-    await runner.play();
-    expect(runner.state.run?.stages.osc?.error).toBeUndefined();
   });
 
   it('starts nothing when a pause or reset comes while play waits on the unlock', async () => {

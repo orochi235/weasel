@@ -162,4 +162,36 @@ describe('live runner previews', () => {
     expect(runner.state.run!.stages.b?.error).toBe('no source audio');
     expect(runner.state.run!.stages.a!.previews!.out).toBe(shown);
   });
+
+  it('drops a removed stage\'s preview from the run when the edit leaves the errors as they were', () => {
+    const { runner } = setup(pipeline('a', 'b'));
+    runner.setPreviews('scope');
+    runner.frame();
+    runner.setPipeline(pipeline('a'));
+    expect(runner.state.run!.stages.b).toBeUndefined();
+    runner.setPipeline(pipeline());
+    runner.setPipeline({ stages: [stage('out', 'audio.output')], wires: [] });
+    expect(runner.state.run!.stages).toEqual({});
+  });
+
+  it('moves a kept stage\'s preview under its new first output while paused', () => {
+    const osc = stage('a', 'audio.oscillator');
+    const named = (port: string): EffectPipeline => ({ stages: [{ ...osc, type: 'sig', outputs: [{ id: port, type: 'audio' }] }], wires: [] });
+    const { runner } = setup(named('signal'), { nodes: { sig: audioStageNodes['audio.oscillator']! } });
+    runner.setPreviews('scope');
+    runner.frame();
+    const shown = runner.state.run!.stages.a!.previews!.signal;
+    runner.setPipeline(named('wave'));
+    expect(runner.state.run!.stages.a!.previews).toEqual({ wave: shown });
+  });
+
+  it('shows no preview after a reset until the next frame draws one', () => {
+    const { runner } = setup();
+    runner.setPreviews('scope');
+    runner.frame();
+    runner.reset();
+    expect(runner.state.run!.stages.a?.previews).toBeUndefined();
+    runner.frame();
+    expect(runner.state.run!.stages.a?.previews?.out).toMatchObject({ kind: 'scope' });
+  });
 });

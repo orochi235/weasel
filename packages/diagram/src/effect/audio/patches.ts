@@ -1,5 +1,6 @@
 import type { GraphNodeDef, GraphPatch } from '@weasel-js/audio';
-import { getOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
+import type { AudioStageNodes } from './nodes';
 import { edgeKey, type LivePlan, type PlanEdge, type PlanNode } from './plan';
 
 /** Makes the def for a node that is added or replaced. */
@@ -8,6 +9,37 @@ export type BuildNode = (id: string, node: PlanNode) => GraphNodeDef;
 function sameSettings(a: PlanNode['settings'], b: PlanNode['settings']): boolean {
   const keys = Object.keys(a);
   return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && Object.is(a[k], b[k]));
+}
+
+/** `now`'s settings with each capacity `was` was built with kept, when the rest match and none asks for more; else undefined. */
+function keptSettings(was: PlanNode, now: PlanNode, capacities: readonly string[]): PlanNode['settings'] | undefined {
+  const caps = new Set(capacities);
+  const keys = Object.keys(now.settings);
+  if (keys.length !== Object.keys(was.settings).length) return undefined;
+  const kept: Record<string, unknown> = {};
+  for (const k of keys) {
+    const [a, b] = [getOwn(was.settings, k), getOwn(now.settings, k)];
+    if (!Object.hasOwn(was.settings, k)) return undefined;
+    if (caps.has(k) ? !(typeof a === 'number' && typeof b === 'number' && b <= a) : !Object.is(a, b)) return undefined;
+    setOwn(kept, k, a);
+  }
+  return kept;
+}
+
+/** `planned` with each node that `from` built with enough capacity holding `from`'s capacities, so the diff
+ *  writes its levels rather than replacing it, and a later edit compares against what the node holds. */
+export function withBuiltCapacities(from: LivePlan, planned: LivePlan, nodes: AudioStageNodes): LivePlan {
+  let out: Record<string, PlanNode> | undefined;
+  for (const [id, now] of Object.entries(planned.nodes)) {
+    const was = getOwn(from.nodes, id);
+    const capacities = getOwn(nodes, now.type)?.capacities;
+    if (was === undefined || was.type !== now.type || capacities === undefined || capacities.length === 0) continue;
+    const settings = keptSettings(was, now, capacities);
+    if (settings === undefined) continue;
+    out ??= { ...planned.nodes };
+    setOwn(out, id, { ...now, settings });
+  }
+  return out === undefined ? planned : { ...planned, nodes: out };
 }
 
 const touches = (e: PlanEdge, ids: ReadonlySet<string>): boolean =>
