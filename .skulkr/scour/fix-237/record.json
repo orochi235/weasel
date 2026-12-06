@@ -1,0 +1,253 @@
+{
+ "run": 237,
+ "area": "ui.components.part4_3",
+ "commit": "5fdac4d9be7c2068fd43cfc396973a8afa34a38d",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T03:56:59.402Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5fdac4d9be7c2068fd43cfc396973a8afa34a38d",
+   "defects": [
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineRange/InlineRange.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/InlineRange/InlineRange.module.css",
+      "packages/ui/src/components/InlineRange/InlineRange.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineRange/InlineRange.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineRange/InlineRange.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineRange/useRangeEdit.ts",
+      "packages/ui/src/components/InlineRange/InlineRange.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineRange/InlineRange.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed b60b426983 (guided)",
+     "sha": "b60b426983"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 74144aae52 (guided)",
+     "sha": "74144aae52"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 0bb6b20873 (guided)",
+     "sha": "0bb6b20873"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 107064038d (guided)",
+     "sha": "107064038d"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 08f90352de (guided)",
+     "sha": "08f90352de"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 135d4eb64d (guided)",
+     "sha": "135d4eb64d"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed a83e91faa1 (guided)",
+     "sha": "a83e91faa1"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed f8a3b150e3 (guided)",
+     "sha": "f8a3b150e3"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 9c90537d36 (guided)",
+     "sha": "9c90537d36"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed bd4afa6a28 (guided)",
+     "sha": "bd4afa6a28"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 7bead4c7f1 (guided)",
+     "sha": "7bead4c7f1"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed ce7dd531d4 (guided)",
+     "sha": "ce7dd531d4"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 93c8849a8b (guided)",
+     "sha": "93c8849a8b"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed c38dc6a38f (guided)",
+     "sha": "c38dc6a38f"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed b4437a17f8 (guided)",
+     "sha": "b4437a17f8"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 7ae4f90d71 (guided)",
+     "sha": "7ae4f90d71"
+    }
+   ],
+   "commits": 21,
+   "branch": "scour237-ui.components.part4_3-b1",
+   "verify": {
+    "ok": true,
+    "files": 28,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1564,
+     "total": 1564
+    },
+    "gui": true,
+    "tip": "6f8d70396c97a692f4a24679befa3d28e15c97c5"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 70.0464,
+   "guided": true
+  }
+ ],
+ "stopped": true,
+ "relanded": "2026-12-06T05:07:09.539Z",
+ "verifyRefused": "2026-12-06T05:05:04.843Z"
+}

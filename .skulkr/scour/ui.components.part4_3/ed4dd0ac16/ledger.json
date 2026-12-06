@@ -1,0 +1,641 @@
+{
+ "area": "ui.components.part4_3",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/InlineMarkdown/parseInline.ts",
+  "packages/ui/src/components/InlineRange/InlineRange.module.css",
+  "packages/ui/src/components/InlineRange/InlineRange.stories.module.css",
+  "packages/ui/src/components/InlineRange/InlineRange.stories.tsx",
+  "packages/ui/src/components/InlineRange/InlineRange.tsx",
+  "packages/ui/src/components/InlineRange/index.ts",
+  "packages/ui/src/components/InlineRange/useRangeEdit.ts",
+  "packages/ui/src/components/Input/Input.module.css",
+  "packages/ui/src/components/Input/Input.stories.module.css",
+  "packages/ui/src/components/Input/Input.stories.tsx",
+  "packages/ui/src/components/Input/Input.tsx",
+  "packages/ui/src/components/Input/index.ts",
+  "packages/ui/src/components/Jog/Jog.module.css",
+  "packages/ui/src/components/Jog/Jog.stories.module.css",
+  "packages/ui/src/components/Jog/Jog.stories.tsx",
+  "packages/ui/src/components/Jog/Jog.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0087288,
+   "minutes": 0.14863333333333334,
+   "at": "2026-12-06T03:38:22.980Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.20450000000000002,
+   "minutes": 2.0514666666666668,
+   "at": "2026-12-06T03:40:30.416Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2221616,
+   "minutes": 2.1264833333333333,
+   "at": "2026-12-06T03:42:38.588Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.23772520000000003,
+   "minutes": 2.05885,
+   "at": "2026-12-06T03:44:42.958Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2344828,
+   "minutes": 2.22115,
+   "at": "2026-12-06T03:46:56.724Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2147904,
+   "minutes": 1.7722833333333332,
+   "at": "2026-12-06T03:48:47.323Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Releasing a native range thumb at its starting value ends the preview without a commit or cancel callback.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:46",
+   "severity": "medium",
+   "scenario": "A consumer receives live input as the thumb moves. The user returns the thumb to its starting value and releases it, leaving the consumer's transaction open while it waits for an edit-ending callback.",
+   "cause": "Release clears the open edit and skips the commit branch when last equals from, without calling cancel.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   },
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "An asterisk in a link destination closes the surrounding emphasis.",
+   "where": "packages/ui/src/components/InlineMarkdown/parseInline.ts:30 (parseInline)",
+   "severity": "medium",
+   "scenario": "Parse `*See [results](/search?q=*.ts)*` → the outer emphasis stops inside the URL and the link never becomes a link token. The destination should remain intact and the result should be an emphasized phrase containing a link.",
+   "fix": [
+    "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+   ],
+   "size": "function",
+   "cause": "delimiter scan walks into link destinations",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A canceled drag can commit when the native change arrives after pointerup.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:78 (onRelease)",
+   "severity": "medium",
+   "scenario": "Start at 5, drag to 9, and cancel with Escape. Before lifting, drag farther so the native input moves again. If the browser dispatches its final change after pointerup, the release has dropped the canceled edit and left no echo marker, so the late change opens and commits a new edit. Escape should suppress the entire drag's commit.",
+   "size": "function",
+   "cause": "cancellation state cleared before native change",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A second pointer can end a range drag started by another pointer.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:92 (onPress)",
+   "severity": "medium",
+   "scenario": "Hold a range with one finger, move it, then lift a second finger elsewhere in the document → the document pointerup commits the first finger's unfinished edit and removes Escape handling. Only the pointer that pressed the range should end that edit.",
+   "size": "design",
+   "cause": "terminal events ignore pointer identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Lost pointer capture leaves a range edit open.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:108 (useRangeEdit)",
+   "severity": "low",
+   "scenario": "A touch drag previews a value, then its capture is transferred to an overlay that stops propagation of pointerup → the range never sees a terminal event and its document and window listeners and edit stay active. Losing the range's capture should cancel and clean up the edit.",
+   "size": "function",
+   "cause": "missing lostpointercapture handling",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A right-to-left range paints its fill and marks at left-to-right positions.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:27 (marksStyle)",
+   "severity": "medium",
+   "scenario": "Set dir=\"rtl\" on a range from 0 to 100 with value 25 and a mark at 0.25 → the native thumb is near the right, the mark near the left, and the accent starts at the left. The mark and fill edge should follow the native thumb in the resolved direction, including inherited direction.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/InlineRange.module.css",
+    "packages/ui/src/components/InlineRange/InlineRange.tsx"
+   ],
+   "size": "function",
+   "cause": "physical left-to-right positioning",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An invalid native step string can snap the painted fill to a different grid than the native range.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:44 (thumbValue)",
+   "severity": "low",
+   "scenario": "Render min=0, max=100, value=17, and step=\"0xA\" → Number(step) yields 10, so the fill ends at 20. The native step attribute rejects hexadecimal syntax and falls back to 1, leaving the thumb at 17. Fill should follow the thumb.",
+   "size": "function",
+   "cause": "JavaScript number syntax used to parse a native attribute",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Blurring a range during a drag can split one drag into two commits.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:104 (onBlur)",
+   "severity": "medium",
+   "scenario": "Drag from 5 to 8, then move focus programmatically to a companion field before lifting the pointer. The blur commits 8 and clears the edit. If the native drag continues to 10, its next input opens another edit and the release commits 10. The drag should commit once, at release.",
+   "size": "function",
+   "cause": "blur settles a live pointer edit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Range drag listeners attach to the wrong document for an iframe portal.",
+   "where": "packages/ui/src/components/InlineRange/useRangeEdit.ts:92 (onPress)",
+   "severity": "medium",
+   "scenario": "Portal a range into a same-origin iframe, then begin a drag and press Escape while another element in that iframe has focus → the capture listener is on the parent window and the range's own listener never sees the event. Pointer releases outside the input in the iframe likewise miss the parent document fallback. The listeners should follow the input's document and window.",
+   "size": "function",
+   "cause": "global document and window used for element events",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An Input adornment can become the label target of the enclosing Field.",
+   "where": "packages/ui/src/components/Input/Input.tsx:82 (Input)",
+   "severity": "low",
+   "scenario": "Put an Input inside a labeled Field and give it a trailing adornment containing a compact Select with its own visible label → the Select's field hook claims no target for the outer label. That claim overrides the Field's fallback target, so clicking the outer label no longer focuses the text input. The adornment should have its own field semantics.",
+   "size": "function",
+   "cause": "adornments inherit the primary input's field scope",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Jog stories switch to Pause without advancing.",
+   "where": "packages/ui/src/components/Jog/Jog.stories.tsx:15 (useLive)",
+   "severity": "medium",
+   "scenario": "Click Play in the Steps or Beats story and wait → the button changes to Pause, but the index and scrubber stay where they were. The story should advance while playing and settle at its endpoint so it shows how to wire the controlled transport.",
+   "size": "function",
+   "cause": "story toggles playback state without driving the index",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Live Jog stories ignore updates to the index and playing args.",
+   "where": "packages/ui/src/components/Jog/Jog.stories.tsx:17 (useLive)",
+   "severity": "low",
+   "scenario": "Change index or playing in the story controls after the preview mounts → Jog keeps the old local state because the args only seed useState and the return object overwrites them. The controls should update the preview even after a user has interacted with it.",
+   "size": "function",
+   "cause": "state initialized from args without handling later arg changes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A range can commit a drag that returns to its displayed starting value.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:90 (InlineRange)",
+   "severity": "medium",
+   "scenario": "Set value to 4.2 with step 1. The thumb starts at 4. Drag to 6 and back to 4. The edit compares the final DOM value with raw prop 4.2 and commits 4 even though the displayed selection returned to its starting stop.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/useRangeEdit.ts",
+    "packages/ui/src/components/InlineRange/InlineRange.tsx"
+   ],
+   "size": "function",
+   "cause": "no-op detection compares native and unsanitized values",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Changing a forwarded ref cancels an active drag while the range stays mounted.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:91 (InlineRange)",
+   "severity": "medium",
+   "scenario": "A previewing parent writes onValueInput back into state and passes an inline callback ref. The first preview rerenders the parent and changes the merged ref. React detaches the old callback, which runs the range edit teardown and fires onValueCancel even though the same input is still under the pointer.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+   ],
+   "size": "function",
+   "cause": "edit lifetime is tied to forwarded callback identity",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Clicking inside the visible Input frame can fail to focus the text field.",
+   "where": "packages/ui/src/components/Input/Input.tsx:81 (Input)",
+   "severity": "medium",
+   "scenario": "Click in the vertical space above the text or in the horizontal padding inside the bordered field. The frame is a flex div with a centered intrinsic-height input, so a click in those areas lands on the div and does not focus the input.",
+   "fix": [
+    "packages/ui/src/components/Input/Input.module.css"
+   ],
+   "size": "function",
+   "cause": "the focusable input covers only part of its visual frame",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Input frame styles also apply to inputs nested inside adornments.",
+   "where": "packages/ui/src/components/Input/Input.module.css:8 (.frame input)",
+   "severity": "low",
+   "scenario": "Pass an independently styled native input in a trailing adornment. It picks up the outer field's zero padding and shared frame rules that strip its border, background and outline. The adornment slot should preserve the nested input's own styling.",
+   "fix": [
+    "packages/ui/src/components/Field/Field.module.css"
+   ],
+   "size": "line",
+   "cause": "descendant selector matches inputs inside adornment slots",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An empty caption takes up space that the Jog scrubber could use.",
+   "where": "packages/ui/src/components/Jog/Jog.tsx:152 (jogParts)",
+   "severity": "low",
+   "scenario": "Pass caption={showCaption && hasCaption} when both flags are true, or pass an empty mapped caption array. React has no caption content to draw, but Jog adds an empty caption span. The straight flex row adds a gap and the curved layout deducts a gap from the run available to the scrubber.",
+   "size": "line",
+   "cause": "caption presence check accepts React nodes that draw nothing",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A null adornment leaves an empty gap inside Input.",
+   "where": "packages/ui/src/components/Input/Input.tsx:82 (Input)",
+   "severity": "low",
+   "scenario": "Pass `leadingAdornment={showIcon ? <Icon /> : null}` with `showIcon` false → Input renders an empty span and the flex gap still pushes the text inward. Omitting the adornment entirely leaves no gap. The trailing slot behaves the same way.",
+   "size": "line",
+   "cause": "slot guards test only for undefined",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A long Jog caption shrinks the scrubber and shifts the readout.",
+   "where": "packages/ui/src/components/Jog/Jog.module.css:24 (.caption)",
+   "severity": "medium",
+   "scenario": "In a fixed-width straight Jog, switch from a short caption to a long beat caption → the caption uses its text width as its flex basis, so it competes with the scrubber for space before ellipsizing and shifts the readout. The Steps story describes the caption as unable to shove the row.",
+   "size": "line",
+   "cause": "the caption has an intrinsic flex basis while the scrubber is shrinkable",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Passing defaultValue to InlineRange produces a React warning.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:12 (InlineRangeProps)",
+   "severity": "low",
+   "scenario": "Render `<InlineRange value={20} defaultValue={10} />` → the public type accepts it and the spread sends both props to the native input, causing React's controlled/uncontrolled warning. The component always supplies a controlled value, so it should not offer the incompatible defaultValue prop.",
+   "size": "function",
+   "cause": "the controlled range props inherit the native uncontrolled initializer",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Many unclosed keyboard shortcut tags make inline parsing quadratic.",
+   "where": "packages/ui/src/components/InlineMarkdown/parseInline.ts:30 (parseInline)",
+   "severity": "low",
+   "scenario": "Parse a long line made by repeating `<kbd>` without a closing tag, such as pasted text containing literal opening tags → every opening invokes a fresh search to the end of the same line. Doubling the input roughly quadruples the search work instead of preserving the scanner's linear unmatched-mark behavior.",
+   "fix": [
+    "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+   ],
+   "size": "function",
+   "cause": "failed shortcut-closing searches are not shared across positions",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The painted fill snaps to a step grid when the native range treats uppercase ANY as allowing any step.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:46 (thumbValue)",
+   "severity": "low",
+   "scenario": "Set min={0}, max={1}, value={0.4}, and step=\"ANY\". HTML treats ANY as the case-insensitive keyword and draws the thumb at 40%, while thumbValue snaps it to the default grid and paints the fill edge at 0%.",
+   "size": "line",
+   "cause": "case-sensitive keyword check",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Strong text loses nested emphasis when the emphasis comes at the end.",
+   "where": "packages/ui/src/components/InlineMarkdown/parseInline.ts:40 (parseInline)",
+   "severity": "medium",
+   "scenario": "Parse `**bold *em***`. The outer match takes the first two trailing asterisks, so reparsing its body sees an unclosed emphasis span and renders `bold *em` in strong text with another literal asterisk after it. The trailing run should close the inner emphasis first and then the strong span.",
+   "fix": [
+    "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+   ],
+   "size": "design",
+   "cause": "outer matching claims closing delimiters before nested matching",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A held range still calls native pointer and keyboard handlers.",
+   "where": "packages/ui/src/components/InlineRange/InlineRange.tsx:94 (InlineRange)",
+   "severity": "low",
+   "scenario": "Use onPointerUp to finish an interaction or onKeyUp to handle an arrow shortcut, then render the range read-only or disabled with a reason. Both callbacks still fire from the held input because they survive the REFUSED overlay. The held range promises to drop input, and the tested suppression for pointerdown and keydown should extend through their corresponding release events.",
+   "size": "function",
+   "cause": "incomplete handler override for held controls",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.part4",
+ "lines": 937
+}
