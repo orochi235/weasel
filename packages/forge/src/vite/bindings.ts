@@ -13,6 +13,17 @@ const SCRIPT = /\.[cm]?[jt]sx?$/;
 /** Each importer's resolved imports, by specifier: kept between builds until the importer is invalidated. */
 export type Resolutions = Map<string, Map<string, Promise<string | null>>>;
 
+/** `local` in `mod` through `const a = b` aliases, to the top-level binding or import it stands for. */
+function unaliased(mod: ModuleInfo, local: string): string {
+  let name = local;
+  for (let depth = 0; depth < 32; depth++) {
+    const next = mod.aliases.get(name);
+    if (next === undefined || next === local || !(mod.refs.has(next) || mod.imports.has(next))) break;
+    name = next;
+  }
+  return name;
+}
+
 /** Follows imports and re-exports to the binding they name. */
 export interface Bindings {
   /** The source file `spec` resolves to from `importer`, or null for anything that is not one, or is a dependency's. */
@@ -64,8 +75,9 @@ export function createBindings(
     seen.add(keyOf(file, name));
     const exp = mod.exports.get(name);
     if (exp?.kind === 'local') {
-      const imp = mod.imports.get(exp.local);
-      return imp ? importKey(file, imp, depth + 1, seen) : keyOf(file, exp.local);
+      const local = unaliased(mod, exp.local);
+      const imp = mod.imports.get(local);
+      return imp ? importKey(file, imp, depth + 1, seen) : keyOf(file, local);
     }
     if (exp?.kind === 'from') {
       if (exp.imported === '*') return null;

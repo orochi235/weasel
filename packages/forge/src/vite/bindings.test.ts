@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { IndexEntry } from '../story/types.ts';
 import { createBindings } from './bindings.ts';
 import { moduleInfo } from './moduleInfo.ts';
 
@@ -33,3 +34,27 @@ describe('createBindings', () => {
     expect(await bindings.resolveFrom('./b', '/story.ts')).toBe('/b.ts');
   });
 });
+
+/** Bindings over `files`, resolving `./x` to `/x.ts` and anything else to a dependency. */
+const bindingsOver = (files: Record<string, string>) =>
+  createBindings(
+    (file) => (files[file] === undefined ? null : moduleInfo(files[file]!, file)),
+    new Map(),
+    async (spec) => (spec.startsWith('./') ? `/${spec.slice(2)}.ts` : `/node_modules/${spec}/index.js`),
+  );
+
+const entry = (file: string, title: string, componentName?: string) => ({ file, title, componentName }) as IndexEntry;
+
+describe('createBindings.componentOf', () => {
+  it('keys a component exported under a const alias as the binding the alias names', async () => {
+    const bindings = bindingsOver({
+      '/button.ts': 'export function Button() { return null; }\nexport const Primary = Button;\n',
+      '/button.stories.ts': "import { Primary } from './button';\nexport default { component: Primary };\n",
+      '/toolbar.ts': "import { Button } from './button';\nexport function Toolbar() { return Button; }\n",
+    });
+    expect(await bindings.componentOf(entry('/button.stories.ts', 'Controls/Button', 'Primary'))).toBe('/button.ts#Button');
+    const imports = moduleInfo("import { Button } from './button';\n", '/toolbar.ts').imports;
+    expect(await bindings.importKey('/toolbar.ts', imports.get('Button')!)).toBe('/button.ts#Button');
+  });
+});
+
