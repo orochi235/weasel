@@ -8,6 +8,7 @@ import { clockValue, timeList, type TimeRef } from './smilTime';
 import { addScaled, addValues, distance, sameShape, smilKind, smilValue, transformValue, type SmilKind, type SmilValue } from './smilValues';
 import { underlyingValueOf } from './underlyingValue';
 import { tagOf } from './svgTag';
+import { hrefOf, smilTargetOf } from './smilElement';
 
 const TAGS = ['animate', 'set', 'animatetransform', 'animatecolor', 'animatemotion'];
 
@@ -20,7 +21,7 @@ type Warn = (message: string) => void;
 function nameOf(el: Element): string {
   if (el.id) return `#${el.id}`;
   const what = tagOf(el) === 'animatetransform' ? `type="${el.getAttribute('type') ?? 'translate'}"` : `attributeName="${el.getAttribute('attributeName') ?? ''}"`;
-  const on = el.getAttribute('href') ?? el.getAttributeNS('http://www.w3.org/1999/xlink', 'href') ?? (el.parentElement?.id ? `#${el.parentElement.id}` : null);
+  const on = hrefOf(el) ?? (el.parentElement?.id ? `#${el.parentElement.id}` : null);
   return tagOf(el) === 'animatemotion' ? `<animateMotion>${on ? ` on ${on}` : ''}` : `<${el.tagName} ${what}>${on ? ` on ${on}` : ''}`;
 }
 
@@ -270,10 +271,9 @@ export function readSmil(root: Element, warn: Warn, targets?: Map<Element, Set<s
       warn(`${nameOf(el)} moves along a path, which the import does not carry yet`);
       continue;
     }
-    const href = el.getAttribute('href') ?? el.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
-    const target = href?.startsWith('#') ? doc.getElementById(href.slice(1)) : el.parentElement;
+    const target = smilTargetOf(el);
     if (!target || target === root) {
-      warn(`${nameOf(el)} has no element to animate`);
+      warn(hrefOf(el)?.startsWith('#') === false ? `${nameOf(el)} names an element outside this document; it is not imported` : `${nameOf(el)} has no element to animate`);
       continue;
     }
     if (!target.id) {
