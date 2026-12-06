@@ -102,8 +102,10 @@ export class PaintServerRegistry {
     let id = this.markerRenames.get(natural) ?? natural;
     if (!this.markers.has(id)) {
       // A def whose id is not its key records the key, so a renamed one still reads back as its marker.
-      if (this.taken.has(id)) this.markerRenames.set(natural, id = this.mintId(`${natural}--`));
-      else this.taken.add(id);
+      if (this.taken.has(id)) {
+        id = this.mintId(`${natural}--`);
+        this.markerRenames.set(natural, id);
+      } else this.taken.add(id);
       this.markers.set(id, def);
     }
     return id;
