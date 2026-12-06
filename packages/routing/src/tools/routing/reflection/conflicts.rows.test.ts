@@ -64,3 +64,10 @@ describe('findScopedConflicts — one report per set of bindings', () => {
     expect(c.map((x) => x.ownerIds.join(','))).toEqual(['a,b', 'c,d']);
   });
 });
+
+describe('findConflicts — the press a conflict names', () => {
+  it('names the key two bindings share, not the first binding\'s whole list', () => {
+    const c = findConflicts([tool('a', [bind({ kind: 'key', key: ['Delete', 'Backspace'] })]), tool('b', [bind({ kind: 'key', key: 'Backspace' })])]);
+    expect(c.map((x) => x.arg)).toEqual(['Backspace']);
+  });
+});

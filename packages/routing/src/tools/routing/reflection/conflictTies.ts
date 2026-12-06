@@ -42,7 +42,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
       rowIds.set(row, `${identityKeyOf(owner)}.${i}`);
     });
   }
-  const groups = new Map<string, { platform: Platform; members: RegistryEntry[] }>();
+  const groups = new Map<string, { platform: Platform; arg: string; members: RegistryEntry[] }>();
   for (const entry of rows) {
     if (entry.gesture === 'hover') continue;
     // One bucket per arg the binding answers to, not one per display token:
@@ -59,7 +59,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
           const key = compositeKey([platform, entry.gesture, arg, targetKey(entry), state, rank]);
           const bucket = groups.get(key);
           if (bucket) { if (!bucket.members.includes(entry)) bucket.members.push(entry); }
-          else groups.set(key, { platform, members: [entry] });
+          else groups.set(key, { platform, arg, members: [entry] });
         }
       }
     }
@@ -68,11 +68,11 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
   const tie = (e: RegistryEntry, f: RegistryEntry): boolean =>
     viewsTie(e.views, f.views) && phasesTie(e, f) && typesMeet(e, f) && rulesCanHoldTogether(ruleOf(e), ruleOf(f), modes);
   const conflicts: Conflicts = new Map();
-  for (const { platform, members } of groups.values()) {
+  for (const { platform, arg, members } of groups.values()) {
     // Members are in declaration order, and a pair led by a binding that yields is ordered on purpose.
     const ties = (i: number, j: number): boolean => i !== j && !members[Math.min(i, j)]!.yields && tie(members[i]!, members[j]!);
     for (const component of tieCliques(members.length, ties)) {
-      addConflict(conflicts, foldPlatformCopies(component.map((i) => members[i]!)), platform, (e) => rowIds.get(e)!);
+      addConflict(conflicts, foldPlatformCopies(component.map((i) => members[i]!)), platform, arg, (e) => rowIds.get(e)!);
     }
   }
   return [...conflicts]
@@ -95,8 +95,10 @@ export type Keyed = { ids: readonly string[]; conflict: Conflict };
 
 type Conflicts = Map<string, { conflict: Conflict; ids: string[]; bucket: RegistryEntry[]; platforms: Set<Platform> }>;
 
-/** Record `bucket`, bindings that tie on `platform`, in `conflicts`. */
-function addConflict(conflicts: Conflicts, bucket: RegistryEntry[], platform: Platform, idOf: (e: RegistryEntry) => string): void {
+/** Record `bucket`, bindings that tie on `platform` pressing `arg` (an `argKeysOf` key), in `conflicts`. */
+function addConflict(
+  conflicts: Conflicts, bucket: RegistryEntry[], platform: Platform, arg: string, idOf: (e: RegistryEntry) => string,
+): void {
   if (bucket.length < 2) return;
   const first = bucket[0]!;
   // Two bindings that tie in one modifier state usually tie in several, and on
@@ -110,7 +112,7 @@ function addConflict(conflicts: Conflicts, bucket: RegistryEntry[], platform: Pl
     conflict: {
       phase: first.phase,
       gesture: first.gesture,
-      arg: first.arg,
+      arg: first.argAlternatives?.find((a) => a.toLowerCase() === arg) ?? first.arg,
       target: first.target,
       modifiers: first.modifiers,
       ownerIds: bucket.map((e) => e.ownerId),
