@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { numberList, smilValue, transformValue } from './smilValues';
+import { numberList, smilKind, smilValue, transformValue } from './smilValues';
 import { parseSvg } from './index';
 
 describe('SMIL values', () => {
@@ -18,5 +18,19 @@ describe('SMIL values', () => {
     );
     expect(result.clip).toBeUndefined();
     expect(result.warnings.some((w) => w.includes('1e999'))).toBe(true);
+  });
+
+  it('reads an opacity as a number or a percentage', () => {
+    expect(smilKind('fill-opacity')).toBe('opacity');
+    expect(['0.5', '50%', ' 100% ', '0'].map((v) => smilValue(smilKind('opacity'), v))).toEqual([0.5, 0.5, 1, 0]);
+    expect(smilValue('opacity', '%')).toBeNull();
+  });
+
+  it('animates opacity between percentages', () => {
+    const { clip } = parseSvg(
+      '<svg xmlns="http://www.w3.org/2000/svg"><rect width="5" height="5"><animate attributeName="opacity" values="0%;100%" dur="1s" fill="freeze"/></rect></svg>',
+    );
+    const track = clip?.tracks[0] as { keys: { value: unknown }[] } | undefined;
+    expect(track?.keys.map((k) => k.value)).toEqual([0, 1]);
   });
 });

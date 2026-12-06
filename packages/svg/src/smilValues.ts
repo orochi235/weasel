@@ -9,12 +9,13 @@ import { PATH_NUMBERS } from './smilPathData';
 /** A value a SMIL animation takes, as a clip key holds it. */
 export type SmilValue = number | number[] | string;
 
-/** How an attribute's values are read and whether they interpolate: `display` as 1 where it shows and 0 at `none`,
- *  as its clip target takes it, stepping. */
-export type SmilKind = 'number' | 'list' | 'color' | 'path' | 'display' | 'string';
+/** How an attribute's values are read and whether they interpolate: an `opacity` as a number or a percentage of 1,
+ *  and `display` as 1 where it shows and 0 at `none`, as its clip target takes it, stepping. */
+export type SmilKind = 'number' | 'opacity' | 'list' | 'color' | 'path' | 'display' | 'string';
 
+const OPACITIES = new Set(['opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity', 'flood-opacity']);
 const NUMBERS = new Set([
-  'opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity', 'flood-opacity', 'stroke-width', 'stroke-dashoffset',
+  'stroke-width', 'stroke-dashoffset',
   'stroke-miterlimit', 'r', 'rx', 'ry', 'cx', 'cy', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'width', 'height', 'font-size',
   'offset', 'pathLength', 'stdDeviation',
 ]);
@@ -23,6 +24,7 @@ const LISTS = new Set(['stroke-dasharray', 'points', 'viewBox']);
 
 export function smilKind(attribute: string): SmilKind {
   if (NUMBERS.has(attribute)) return 'number';
+  if (OPACITIES.has(attribute)) return 'opacity';
   if (COLORS.has(attribute)) return 'color';
   if (LISTS.has(attribute)) return 'list';
   return attribute === 'd' ? 'path' : attribute === 'display' ? 'display' : 'string';
@@ -59,6 +61,11 @@ export function numberList(raw: string): number[] | null {
 export function smilValue(kind: SmilKind, raw: string): SmilValue | null {
   switch (kind) {
     case 'number': return number(raw);
+    case 'opacity': {
+      const percent = /^\s*(.*)%\s*$/.exec(raw);
+      const n = number(percent ? percent[1] : raw);
+      return n !== null && percent ? n / 100 : n;
+    }
     case 'list': return numberList(raw);
     case 'color': {
       if (/^\s*currentcolor\s*$/i.test(raw)) return null;
