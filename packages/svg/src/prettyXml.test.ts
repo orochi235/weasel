@@ -1,3 +1,4 @@
+import { prettyXml } from './prettyXml';
 import { describe, it, expect } from 'vitest';
 import { parseSvg, serializeSvg } from './index';
 import type { SvgNode } from './types';
@@ -57,4 +58,14 @@ describe('serializeSvg pretty', () => {
     expect(pretty.split('\n')).toHaveLength(3);
     expect(pretty).toContain('wd:note="a > b"');
   });
+});
+
+
+it('leaves an empty element empty', () => {
+  expect(prettyXml('<svg><desc></desc></svg>')).toBe('<svg>\n  <desc></desc>\n</svg>');
+});
+
+it('preserves mixed content that starts with an element', () => {
+  const desc = '<desc><tspan>First</tspan>second</desc>';
+  expect(prettyXml(`<svg>${desc}</svg>`)).toBe(`<svg>\n  ${desc}\n</svg>`);
 });
