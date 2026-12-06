@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ReadApi } from '../apiTable';
 import { readTypedoc, type TypedocHref, typedocSource, withTypedoc } from './index';
 import type { TdReflection, TdType } from './json';
-import { signatureText, typeText } from './print';
+import { markdownOf, signatureText, typeText } from './print';
 
 const FIXTURE = join(import.meta.dirname, 'fixture.json');
 const project: unknown = JSON.parse(readFileSync(FIXTURE, 'utf8'));
@@ -443,6 +443,11 @@ describe('typeText', () => {
     expect(typeText(t)).toBe('`a\\`b${string}\\\\\\${c`');
   });
 
+  it("escapes a carriage return in a template literal type's text, which a source file would read as a newline", () => {
+    const t: TdType = { type: 'templateLiteral', head: 'line', tail: [[{ type: 'intrinsic', name: 'string' }, '\r']] };
+    expect(typeText(t)).toBe('`line${string}\\r`');
+  });
+
   it("prints a signature's type parameters with their constraints and defaults", () => {
     const t: TdType = { type: 'reference', name: 'T' };
     const str: TdType = { type: 'intrinsic', name: 'string' };
@@ -483,6 +488,31 @@ describe('typeText', () => {
     expect(typeText({ type: 'reflection', declaration: callable })).toBe('{ (x: number): string; id: string }');
   });
 
+  it('quotes a member name that is not an identifier, and leaves a number or a computed name as written', () => {
+    const str: TdType = { type: 'intrinsic', name: 'string' };
+    const member = (name: string, extra = {}) => ({ id: 2, kind: 1024, name, type: str, ...extra });
+    const method = { id: 3, kind: 2048, name: 'on-change', signatures: [{ id: 4, kind: 4096, name: 'on-change', type: str }] };
+    const children = [member('data-id'), member('id'), member('0'), member('[iterator]'), member("it's", { flags: { isOptional: true } }), method];
+    expect(typeText({ type: 'reflection', declaration: { id: 1, kind: 65536, name: '__type', children } })).toBe(
+      "{ 'data-id': string; id: string; 0: string; [iterator]: string; 'it\\'s'?: string; 'on-change'(): string }",
+    );
+  });
+
+  it("prints an accessor pair whose setter takes another type as a getter and a setter, and a matching pair as a property", () => {
+    const num: TdType = { type: 'intrinsic', name: 'number' };
+    const wide: TdType = { type: 'union', types: [{ type: 'intrinsic', name: 'string' }, num] };
+    const accessor = (setType: TdType) => ({
+      id: 2,
+      kind: 262144,
+      name: 'value',
+      getSignature: { id: 3, kind: 524288, name: 'value', type: num },
+      setSignature: { id: 4, kind: 1048576, name: 'value', parameters: [{ id: 5, kind: 32768, name: 'input', type: setType }], type: { type: 'intrinsic', name: 'void' } },
+    });
+    const of = (setType: TdType): TdType => ({ type: 'reflection', declaration: { id: 1, kind: 65536, name: '__type', children: [accessor(setType)] } });
+    expect(typeText(of(wide))).toBe('{ get value(): number; set value(input: string | number) }');
+    expect(typeText(of(num))).toBe('{ value: number }');
+  });
+
   it('prints a construct signature with its new', () => {
     const foo: TdType = { type: 'reference', name: 'Foo' };
     const construct = { id: 2, kind: 16384, name: '__type', parameters: [{ id: 3, kind: 32768, name: 'x', type: { type: 'intrinsic', name: 'number' } }], type: foo };
@@ -504,5 +534,26 @@ describe('typeText', () => {
     expect(typeText({ type: 'conditional', checkType: t, extendsType: arrayOf(bounded), trueType: u, falseType: never })).toBe(
       'T extends Array<infer U extends string> ? U : never',
     );
+  });
+
+  it('groups a constrained infer where a postfix or an operator would otherwise take its constraint', () => {
+    const t: TdType = { type: 'reference', name: 'T' };
+    const u: TdType = { type: 'reference', name: 'U' };
+    const never: TdType = { type: 'intrinsic', name: 'never' };
+    const bounded: TdType = { type: 'inferred', name: 'U', constraint: { type: 'intrinsic', name: 'string' } };
+    expect(typeText({ type: 'conditional', checkType: t, extendsType: { type: 'array', elementType: bounded }, trueType: u, falseType: never })).toBe(
+      'T extends (infer U extends string)[] ? U : never',
+    );
+    expect(typeText({ type: 'union', types: [bounded, { type: 'intrinsic', name: 'number' }] })).toBe('(infer U extends string) | number');
+    expect(typeText({ type: 'array', elementType: { type: 'inferred', name: 'U' } })).toBe('(infer U)[]');
+  });
+});
+
+describe('markdownOf', () => {
+  it('encodes the parentheses and spaces in a link address, so a markdown link ends where its address does', () => {
+    const link = (target: string) => [{ kind: 'inline-tag', tag: '@linkplain', text: 'the guide', target }];
+    const linker = { index: { exportOf: new Map() }, href: undefined } as unknown as Parameters<typeof markdownOf>[1];
+    expect(markdownOf(link('https://example.com/guide)'), linker)).toBe('[the guide](https://example.com/guide%29)');
+    expect(markdownOf(link('https://example.com/a (b)'), linker)).toBe('[the guide](https://example.com/a%20%28b%29)');
   });
 });

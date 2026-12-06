@@ -14,9 +14,9 @@ export function typeText(type: TdType | undefined): string {
     case 'reference':
       return `${type.name ?? ''}${type.typeArguments?.length ? `<${type.typeArguments.map(typeText).join(', ')}>` : ''}`;
     case 'union':
-      return (type.types ?? []).map((t) => grouped(t, ['function', 'conditional'])).join(' | ');
+      return (type.types ?? []).map((t) => grouped(t, ['function', 'conditional', INFER_EXTENDS])).join(' | ');
     case 'intersection':
-      return (type.types ?? []).map((t) => grouped(t, ['union', 'function', 'conditional'])).join(' & ');
+      return (type.types ?? []).map((t) => grouped(t, ['union', 'function', 'conditional', INFER_EXTENDS])).join(' & ');
     case 'array':
       return `${grouped(type.elementType, POSTFIX)}[]`;
     case 'tuple':
@@ -30,7 +30,7 @@ export function typeText(type: TdType | undefined): string {
     case 'query':
       return `typeof ${typeText(type.queryType)}`;
     case 'typeOperator':
-      return `${type.operator} ${grouped(type.target as TdType, ['union', 'intersection', 'function', 'conditional'])}`;
+      return `${type.operator} ${grouped(type.target as TdType, ['union', 'intersection', 'function', 'conditional', INFER_EXTENDS])}`;
     case 'indexedAccess':
       return `${grouped(type.objectType, POSTFIX)}[${typeText(type.indexType)}]`;
     case 'conditional':
@@ -52,9 +52,12 @@ export function typeText(type: TdType | undefined): string {
   }
 }
 
-/** A template literal type's text part as source writes it: a backslash, a backtick or `${` escaped. */
+/**
+ * A template literal type's text part as source writes it: a backslash, a backtick, `${`, or a carriage return, which
+ * a template reads back as a newline, escaped.
+ */
 function templateText(text: string): string {
-  return text.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
+  return text.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${').replace(/\r/g, '\\r');
 }
 
 function literalText(value: unknown): string {
@@ -68,15 +71,23 @@ function literalText(value: unknown): string {
   return String(value);
 }
 
+/** The kind `grouped` gives an `infer` with a constraint, whose `extends` would take in what follows it. */
+const INFER_EXTENDS = 'inferExtends';
+
 /** What binds looser than a postfix `[]` or `[K]`. */
-const POSTFIX = ['union', 'intersection', 'conditional', 'function', 'typeOperator'];
+const POSTFIX = ['union', 'intersection', 'conditional', 'function', 'typeOperator', 'inferred', INFER_EXTENDS];
 
 /** `type`, parenthesized when its kind is one of `wrap`; a reflection printed as a signature is kind `function`. */
 function grouped(type: TdType | undefined, wrap: readonly string[]): string {
   const text = typeText(type);
   if (!type) return text;
-  const kind = type.type === 'reflection' && isSignature(type.declaration) ? 'function' : type.type;
-  return wrap.includes(kind) ? `(${text})` : text;
+  return wrap.includes(kindOf(type)) ? `(${text})` : text;
+}
+
+function kindOf(type: TdType): string {
+  if (type.type === 'reflection' && isSignature(type.declaration)) return 'function';
+  if (type.type === 'inferred' && type.constraint) return INFER_EXTENDS;
+  return type.type;
 }
 
 /** Whether `declaration` prints as one arrow signature rather than as an object type. */
@@ -95,15 +106,27 @@ function reflectionText(declaration: TdReflection | undefined): string {
   return members.length ? `{ ${members.join('; ')} }` : '{}';
 }
 
+/** A member's name as source writes it: quoted unless an identifier, a plain number, or a computed `[name]`. */
+function nameText(name: string): string {
+  if (/^[\p{ID_Start}_$][\p{ID_Continue}$\u200c\u200d]*$/u.test(name) || /^(0|[1-9]\d*)$/.test(name)) return name;
+  if (name.startsWith('[') && name.endsWith(']')) return name;
+  return literalText(name);
+}
+
 function memberText(member: TdReflection): string[] {
+  const name = nameText(member.name);
   const optional = member.flags?.isOptional ? '?' : '';
-  if (member.signatures?.length) return member.signatures.map((s) => `${member.name}${optional}${signatureParts(s, ': ')}`);
+  if (member.signatures?.length) return member.signatures.map((s) => `${name}${optional}${signatureParts(s, ': ')}`);
   const { getSignature: get, setSignature: set } = member;
   if (get || set) {
-    const type = get ? typeText(get.type) : typeText(set?.parameters?.[0]?.type);
-    return [`${get && !set ? 'readonly ' : ''}${member.name}${optional}: ${type}`];
+    const [input] = set?.parameters ?? [];
+    const type = get ? typeText(get.type) : typeText(input?.type);
+    if (get && set && typeText(input?.type) !== type) {
+      return [`get ${name}(): ${type}`, `set ${name}(${input?.name ?? 'value'}: ${typeText(input?.type)})`];
+    }
+    return [`${get && !set ? 'readonly ' : ''}${name}${optional}: ${type}`];
   }
-  return [`${member.flags?.isReadonly ? 'readonly ' : ''}${member.name}${optional}: ${typeText(member.type)}`];
+  return [`${member.flags?.isReadonly ? 'readonly ' : ''}${name}${optional}: ${typeText(member.type)}`];
 }
 
 function indexSignatureText(signature: TdReflection): string {
@@ -145,8 +168,12 @@ function inlineTag(part: TdPart, { index, href }: Linker): string {
   const { target } = part;
   const exported = typeof target === 'number' ? index.exportOf.get(target) : undefined;
   const to = typeof target === 'string' ? target : exported && href?.(exported);
-  return to ? `[${label}](${to})` : label;
+  return to ? `[${label}](${linkAddress(to)})` : label;
 }
+
+/** `url` with its parentheses and whitespace percent-encoded, which would otherwise end a markdown link early. */
+const linkAddress = (url: string): string =>
+  url.replace(/[()\s]/g, (c) => (c === '(' ? '%28' : c === ')' ? '%29' : encodeURIComponent(c)));
 
 /** A comment's summary, then its `@remarks`, then each `@see`: paragraphs, as the panel draws a description. */
 export function descriptionOf(comment: TdComment | undefined, linker: Linker): string | undefined {

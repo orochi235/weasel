@@ -1,12 +1,12 @@
 // @vitest-environment node
-import { mkdtempSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { createServer as createHttpServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { createLogger, createServer, type HotPayload, type Plugin, type ViteDevServer } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFallbackWatchRecovery, watchRecovery } from './watchRecovery';
+import { createFallbackWatchRecovery, recoveryIn, watchRecovery } from './watchRecovery';
 
 /** The quiet check waits for silence, then runs every `QUIET_MS`; a loaded machine still gets there well inside this. */
 const PUSHED = { timeout: 10_000, interval: 20 };
@@ -24,9 +24,12 @@ interface Started {
  * A dev server whose watcher ignores every `.ts` file under a fresh root, so a write to one is a missed event every
  * time rather than on a bad day.
  */
-async function start(plugins: Plugin[], files: Record<string, string>): Promise<Started> {
+async function start(plugins: Plugin[], files: Record<string, string>, hmr?: false): Promise<Started> {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'forge-recovery-')));
-  for (const [name, text] of Object.entries(files)) writeFileSync(join(root, name), text);
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, name)), { recursive: true });
+    writeFileSync(join(root, name), text);
+  }
   const warnings: string[] = [];
   const logger = createLogger('warn');
   logger.warn = (msg) => void warnings.push(msg);
@@ -34,7 +37,7 @@ async function start(plugins: Plugin[], files: Record<string, string>): Promise<
     root,
     configFile: false,
     plugins,
-    server: { middlewareMode: true, watch: { ignored: ['**/*.ts'] } },
+    server: { middlewareMode: true, watch: { ignored: ['**/*.ts'] }, ...(hmr === false ? { hmr } : {}) },
     appType: 'custom',
     optimizeDeps: { noDiscovery: true },
     customLogger: logger,
@@ -61,12 +64,15 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup();
 });
 
-/** Rewrites `file` and moves its modification time a minute on, so the change shows on any filesystem's clock. */
+/**
+ * Rewrites `file` and moves its modification time a minute back, so the change shows on any filesystem's clock and is
+ * past the wait a request gives the watcher's own event.
+ */
 const edit = (file: string, text: string) => {
   const { mtime } = statSync(file);
   writeFileSync(file, text);
-  const later = new Date(mtime.getTime() + 60_000);
-  utimesSync(file, later, later);
+  const earlier = new Date(mtime.getTime() - 60_000);
+  utimesSync(file, earlier, earlier);
 };
 
 describe('watchRecovery', () => {
@@ -149,6 +155,67 @@ describe('watchRecovery', () => {
     expect(warnings).toEqual([]);
   });
 
+  it('keeps each live server\'s recovery its own when two share the plugin', async () => {
+    const plugins = [watchRecovery({ quietMs: 60_000 })];
+    const a = await start(plugins, { 'part.ts': 'export const part = 0;\n' });
+    const b = await start(plugins, { 'part.ts': 'export const part = 0;\n' });
+    expect(await a.get('/part.ts')).toContain('part = 0');
+    expect(await b.get('/part.ts')).toContain('part = 0');
+    edit(join(a.root, 'part.ts'), 'export const part = 1;\n');
+    expect(await a.get('/part.ts')).toContain('part = 1');
+    expect(b.warnings).toEqual([]);
+    edit(join(b.root, 'part.ts'), 'export const part = 2;\n');
+    a.server.watcher.emit('change', join(b.root, 'part.ts'));
+    expect(await b.get('/part.ts')).toContain('part = 2');
+  });
+
+  it('leaves an edit under half a second old to the watcher on a request, and serves it once older', async () => {
+    const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], { 'part.ts': 'export const part = 0;\n' });
+    expect(await get('/part.ts')).toContain('part = 0');
+    writeFileSync(join(root, 'part.ts'), 'export const part = 1;\n');
+    expect(await get('/part.ts')).toContain('part = 0');
+    expect(warnings).toEqual([]);
+    await new Promise((done) => setTimeout(done, 600));
+    expect(await get('/part.ts')).toContain('part = 1');
+    expect(warnings).toHaveLength(1);
+  });
+
+  it('serves an edit to a module its page asked for by another URL', async () => {
+    const { root, get } = await start([watchRecovery({ quietMs: Infinity })], { 'entry.ts': 'export const entry = 0;\n' });
+    expect(await get('/entry')).toContain('entry = 0');
+    await new Promise((done) => setTimeout(done, 20));
+    edit(join(root, 'entry.ts'), 'export const entry = 1;\n');
+    expect(await get('/entry')).toContain('entry = 1');
+  });
+
+  it('pushes an unreported edit to a module only the server renders', async () => {
+    const { root, server, warnings } = await start([watchRecovery({ quietMs: QUIET_MS })], { 'data.ts': 'export const data = 0;\n' });
+    expect((await server.ssrLoadModule('/data.ts')).data).toBe(0);
+    edit(join(root, 'data.ts'), 'export const data = 1;\n');
+    await expect.poll(() => warnings, PUSHED).toEqual([expect.stringContaining('[watch] data.ts changed with no file event')]);
+    expect((await server.ssrLoadModule('/data.ts')).data).toBe(1);
+  });
+
+  it('keeps checking a served file it cannot read for now, rather than calling it deleted', async () => {
+    const { root, get, warnings } = await start([watchRecovery({ quietMs: QUIET_MS })], { 'lib/part.ts': 'export const part = 0;\n' });
+    expect(await get('/lib/part.ts')).toContain('part = 0');
+    chmodSync(join(root, 'lib'), 0o600);
+    cleanups.unshift(async () => chmodSync(join(root, 'lib'), 0o700));
+    await new Promise((done) => setTimeout(done, QUIET_MS * 3 + 600));
+    expect(warnings).toEqual([]);
+    chmodSync(join(root, 'lib'), 0o700);
+    edit(join(root, 'lib/part.ts'), 'export const part = 1;\n');
+    await expect.poll(() => warnings, PUSHED).toEqual([expect.stringContaining('changed with no file event')]);
+  });
+
+  it('stops serving a module deleted with no event when the server has no HMR', async () => {
+    const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], { 'part.ts': 'export const part = 0;\n' }, false);
+    expect(await get('/part.ts')).toContain('part = 0');
+    rmSync(join(root, 'part.ts'));
+    expect(await get('/part.ts')).not.toContain('part = 0');
+    expect(warnings).toEqual([expect.stringContaining('[watch] part.ts was deleted with no file event')]);
+  });
+
   it('recovers once when a server is given it twice', async () => {
     const { root, get, warnings } = await start([watchRecovery({ quietMs: 60_000 }), watchRecovery({ quietMs: 60_000 })], {
       'part.ts': 'export const part = 0;\n',
@@ -167,8 +234,12 @@ describe('watchRecovery copies', () => {
   /** Whether `plugin` serves, among `plugins`: only the copy that runs adds its middleware. */
   const serves = (plugin: Plugin, plugins: Plugin[]) => {
     const use = vi.fn();
-    hook(plugin.configResolved).call(undefined, { server: { watch: {} }, plugins, cacheDir: '/cache' });
-    hook(plugin.configureServer).call(undefined, { watcher: { on() {} }, middlewares: { use }, config: { base: '/' } });
+    hook(plugin.configureServer).call(undefined, {
+      watcher: { on() {} },
+      middlewares: { use },
+      config: { base: '/', plugins, server: { watch: {} }, cacheDir: '/cache' },
+      environments: {},
+    });
     return use.mock.calls.length > 0;
   };
 
@@ -177,6 +248,7 @@ describe('watchRecovery copies', () => {
     const own = watchRecovery({ quietMs: Infinity });
     const plugins = [fallback, own];
     expect([serves(fallback, plugins), serves(own, plugins)]).toEqual([false, true]);
+    expect(recoveryIn(plugins)).toBe(own);
   });
 
   it("runs forge's copy when the config names none", () => {
@@ -190,34 +262,38 @@ describe('watchRecovery stamps', () => {
   const hook = (h: unknown) => (typeof h === 'function' ? h : (h as { handler: unknown }).handler) as Hook;
 
   /** The plugin's hooks driven by hand, so a load can go without its transform. */
-  function drive() {
+  function drive(quietMs = Infinity) {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'forge-stamps-')));
     cleanups.push(async () => rmSync(root, { recursive: true, force: true }));
     const file = join(root, 'part.ts');
     writeFileSync(file, 'export const part = 0;\n');
-    const plugin = watchRecovery({ quietMs: Infinity });
+    const plugin = watchRecovery({ quietMs });
     const warnings: string[] = [];
     let middleware: Hook = () => {};
-    hook(plugin.configResolved).call(undefined, { server: { watch: {} }, plugins: [plugin], cacheDir: join(root, '.cache') });
+    const url = (id: string) => `/${id.slice(root.length + 1)}`;
+    const environment = (name: string) => ({
+      name,
+      mode: 'dev',
+      moduleGraph: { getModuleById: (id: string) => ({ file, url: url(id) }), onFileChange() {} },
+    });
+    const environments = { client: environment('client'), ssr: environment('ssr') };
     hook(plugin.configureServer).call(undefined, {
       watcher: { on() {}, emit() {} },
-      middlewares: { use: (fn: Hook) => void (middleware = fn) },
-      config: { base: '/', root, logger: { warn: (msg: string) => void warnings.push(msg) } },
-      environments: { client: { moduleGraph: { onFileChange() {} } } },
-    });
-    const env = (id: string, name = 'client') => ({
-      environment: {
-        name,
-        mode: 'dev',
-        // Only the client's graph holds the module, as when another environment runs its plugins on an id directly.
-        moduleGraph: { getModuleById: () => (name === 'client' ? { file, url: `/${id.slice(root.length + 1)}` } : undefined) },
+      middlewares: {
+        use: (fn: Hook) => {
+          middleware = fn;
+        },
       },
+      config: { base: '/', root, logger: { warn: (msg: string) => void warnings.push(msg) }, plugins: [plugin], server: { watch: {} }, cacheDir: join(root, '.cache') },
+      environments,
     });
+    const on = (name = 'client') => ({ environment: name === 'client' ? environments.client : environments.ssr });
     return {
       file,
-      load: (id: string) => hook(plugin.load).call(env(id), id),
-      transform: (id: string, name?: string) => hook(plugin.transform).call(env(id, name), '', id),
-      request: () => middleware({ url: '/part.ts' }, {}, () => {}),
+      load: (id: string, name?: string) => hook(plugin.load).call(on(name), id),
+      transform: (id: string, name?: string) => hook(plugin.transform).call(on(name), '', id),
+      request: () => middleware({ url: '/part.ts', method: 'GET' }, { once() {} }, () => {}),
+      close: () => hook(plugin.buildEnd).call(on()),
       warnings,
     };
   }
@@ -243,5 +319,31 @@ describe('watchRecovery stamps', () => {
     edit(file, 'export const part = 1;\n');
     request();
     expect(warnings).toEqual([expect.stringContaining('part.ts changed with no file event')]);
+  });
+
+  it('pushes a change a quiet check finds once the watcher is past due, not a whole quiet interval later', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+    cleanups.push(async () => void vi.useRealTimers());
+    const { file, load, transform, warnings } = drive(30_000);
+    load(file);
+    transform(file);
+    edit(file, 'export const part = 1;\n');
+    vi.advanceTimersByTime(30_000);
+    expect(warnings).toEqual([]);
+    vi.advanceTimersByTime(500);
+    expect(warnings).toEqual([expect.stringContaining('part.ts changed with no file event; pushing it to the page')]);
+  });
+
+  it('stops checking, and lets go of what it served, once its server closes', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+    cleanups.push(async () => void vi.useRealTimers());
+    const { file, load, transform, close, request, warnings } = drive(1000);
+    load(file);
+    transform(file);
+    close();
+    edit(file, 'export const part = 1;\n');
+    request();
+    vi.advanceTimersByTime(5000);
+    expect(warnings).toEqual([]);
   });
 });

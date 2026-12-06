@@ -1,6 +1,6 @@
-import { statSync } from 'node:fs';
 import { isAbsolute, relative } from 'node:path';
 import { normalizePath, type Plugin, type ViteDevServer } from 'vite';
+import { fileTimeOf, type MissedEvent, pendingReads, servedFiles, WATCH_LATENCY_MS, withoutQuery } from './watchServed.ts';
 
 /** The plugin's name; a server with two copies runs only the first, ahead of forge's own a config names one. */
 export const WATCH_RECOVERY = 'weasel-watch-recovery';
@@ -10,9 +10,9 @@ export interface WatchRecoveryOptions {
   /**
    * How long the watcher must have reported nothing before the served files are checked for changes it missed,
    * and how often they are checked while it stays quiet, in milliseconds. Default 2000. Past what one timer holds,
-   * `Infinity` among them, the files are checked only as they are served. A change a check finds is pushed once it
-   * has gone unreported for half a second, so the watcher's own event is not replayed twice. Throws a `RangeError` for a value that
-   * is not above 0.
+   * `Infinity` among them, the files are checked only as they are served. A change a request or a check finds is
+   * replayed once it has gone unreported for half a second, so the watcher's own event is not replayed twice. Throws a
+   * `RangeError` for a value that is not above 0.
    */
   quietMs?: number;
 }
@@ -22,9 +22,6 @@ const QUIET_MS = 2000;
 const fallbacks = new WeakSet<Plugin>();
 // `@weasel-js/registry`'s LONGEST_TIMER_MS: vitest's config loads this file before any package is built.
 export const LONGEST_TIMER_MS = 2 ** 31 - 1;
-const STALE_READ_MS = 60_000;
-// Longer than a healthy watcher takes to report a write: fsevents runs ~100 ms late, `settledWatch` holds one 50 ms.
-const WATCH_LATENCY_MS = 500;
 
 /** What the plugin tells other plugins, as its `api`. */
 export interface WatchRecoveryApi {
@@ -32,125 +29,33 @@ export interface WatchRecoveryApi {
   sweeps: boolean;
 }
 
-const mtimeOf = (file: string): number | undefined => {
-  try {
-    return statSync(file).mtimeMs;
-  } catch {
-    return undefined;
-  }
-};
-
-const withoutQuery = (url: string) => url.replace(/[?#].*$/s, '');
-
-/** Each module read but not yet transformed, in the order read: its file's modification time, and when. */
-function pendingReads() {
-  const read = new Map<string, { mtime: number; at: number }>();
-  return {
-    set(id: string, mtime: number | undefined) {
-      const at = Date.now();
-      // A load another plugin fails never reaches transform, so its entry goes once it is a minute old.
-      for (const [old, entry] of read) {
-        if (at - entry.at < STALE_READ_MS) break;
-        read.delete(old);
-      }
-      read.delete(id);
-      if (mtime !== undefined) read.set(id, { mtime, at });
-    },
-    take(id: string): number | undefined {
-      const mtime = read.get(id)?.mtime;
-      read.delete(id);
-      return mtime;
-    },
-  };
+/** The copy of the recovery plugin that runs among `plugins`: the first a config names, else forge's own. */
+export function recoveryIn(plugins: readonly Plugin[]): Plugin<WatchRecoveryApi> | undefined {
+  const copies = plugins.filter((p) => p.name === WATCH_RECOVERY);
+  return copies.find((p) => !fallbacks.has(p)) ?? copies[0];
 }
 
-type MissedEvent = 'change' | 'unlink';
-
-/** The files vite has served, each module stamped with its file's modification time when vite read it. */
-function servedFiles() {
-  const stamps = new Map<string, Map<string, number>>();
-  const fileOfUrl = new Map<string, string>();
-  /** Each file a quiet check found changed, and when it first did; it is replayed once the watcher is past due. */
-  const suspects = new Map<string, number>();
-
-  /** The event the watcher owes for a served file: `change` when it was modified since read, `unlink` when gone. */
-  const missed = (file: string): MissedEvent | undefined => {
-    const modules = stamps.get(file);
-    if (!modules) return undefined;
-    const now = mtimeOf(file);
-    if (now === undefined) return 'unlink';
-    for (const stamp of modules.values()) if (stamp !== now) return 'change';
-    return undefined;
-  };
-
-  return {
-    missed,
-    fileAt: (url: string) => fileOfUrl.get(url),
-    stamp(file: string, id: string, mtime: number, url: string) {
-      let modules = stamps.get(file);
-      if (!modules) stamps.set(file, (modules = new Map()));
-      modules.set(id, mtime);
-      fileOfUrl.set(url, file);
-    },
-    restamp(file: string) {
-      suspects.delete(file);
-      const modules = stamps.get(file);
-      const now = mtimeOf(file);
-      if (!modules || now === undefined) return;
-      for (const id of modules.keys()) modules.set(id, now);
-    },
-    forget(file: string) {
-      suspects.delete(file);
-      stamps.delete(file);
-      for (const [url, served] of fileOfUrl) if (served === file) fileOfUrl.delete(url);
-    },
-    /** Notes each file whose event is missing, and returns those still missing `WATCH_LATENCY_MS` after a check first found them. */
-    sweep(now: number): [string, MissedEvent][] {
-      const due: [string, MissedEvent][] = [];
-      for (const file of stamps.keys()) {
-        const event = missed(file);
-        const since = suspects.get(file);
-        if (!event) suspects.delete(file);
-        else if (since === undefined) suspects.set(file, now);
-        else if (now - since >= WATCH_LATENCY_MS) due.push([file, event]);
-      }
-      return due;
-    },
-    clear() {
-      stamps.clear();
-      fileOfUrl.clear();
-      suspects.clear();
-    },
-  };
-}
-
-/**
- * A plugin that serves an edit the OS never reported. Each module vite serves from a file is stamped with the file's
- * modification time when vite reads it. A request for a module whose file has changed since, and a check of every
- * served file once the watcher has been quiet for `quietMs`, replays the missed change through vite's watcher: the
- * module is transformed again and the open page gets the update, or a reload, as it would have from the event.
- * Each recovery logs one line naming the file.
- */
-export function watchRecovery({ quietMs = QUIET_MS }: WatchRecoveryOptions = {}): Plugin {
-  if (!(quietMs > 0)) throw new RangeError(`watchRecovery: quietMs must be above 0, got ${quietMs}`);
+/** One dev server's recovery: what it served, its timers, and the listeners that feed them. */
+function startRecovery(server: ViteDevServer, quietMs: number) {
   const read = pendingReads();
   const served = servedFiles();
-  let server: ViteDevServer | undefined;
-  let active = false;
-  let skipped: (file: string) => boolean = () => true;
+  const cacheDir = `${normalizePath(server.config.cacheDir)}/`;
+  /** Request URLs that name no module, so a later request skips looking them up again. */
+  const unnamed = new Set<string>();
   let lastEvent = 0;
   let replaying = false;
   let timer: ReturnType<typeof setInterval> | undefined;
+  let recheck: ReturnType<typeof setTimeout> | undefined;
 
   const recover = (file: string, event: MissedEvent, outcome: string) => {
-    if (!server) return;
     const name = relative(server.config.root, file);
+    // Vite's own unlink only unhooks importers, so with HMR off a deleted module's transform would still answer.
+    for (const environment of Object.values(server.environments)) environment.moduleGraph.onFileChange(file);
     if (event === 'unlink') {
       served.forget(file);
       server.config.logger.warn(`[watch] ${name} was deleted with no file event; dropping it from the page`, { timestamp: true });
     } else {
       served.restamp(file);
-      for (const environment of Object.values(server.environments)) environment.moduleGraph.onFileChange(file);
       server.config.logger.warn(`[watch] ${name} changed with no file event; ${outcome}`, { timestamp: true });
     }
     replaying = true;
@@ -164,79 +69,131 @@ export function watchRecovery({ quietMs = QUIET_MS }: WatchRecoveryOptions = {})
   const sweep = () => {
     const now = Date.now();
     if (now - lastEvent < quietMs) return;
-    for (const [file, event] of served.sweep(now)) recover(file, event, 'pushing it to the page');
+    const { due, waiting } = served.sweep(now);
+    for (const [file, event] of due) recover(file, event, 'pushing it to the page');
+    // A change found waits out the watcher's latency, not another quiet interval.
+    if (waiting && quietMs > WATCH_LATENCY_MS && recheck === undefined) {
+      recheck = setTimeout(() => {
+        recheck = undefined;
+        sweep();
+      }, WATCH_LATENCY_MS);
+      recheck.unref();
+    }
   };
+
+  /** Replays what a request finds missed; a change younger than the watcher's latency is left to the watcher. */
+  const check = (file: string) => {
+    const missed = served.missed(file);
+    if (!missed || (missed.event === 'change' && Date.now() - missed.mtime < WATCH_LATENCY_MS)) return;
+    recover(file, missed.event, 'serving the new text');
+  };
+
+  /** Learns the file a request URL that is not its module's own names, once vite has served it. */
+  const learn = (url: string) => {
+    if (served.fileAt(url) !== undefined || unnamed.has(url)) return;
+    server.environments.client.moduleGraph.getModuleByUrl(url).then(
+      (mod) => (mod?.file ? served.alias(url, mod.file) : unnamed.add(url)),
+      () => unnamed.add(url),
+    );
+  };
+
+  for (const event of ['add', 'change', 'unlink'] as const) {
+    server.watcher.on(event, (path: string) => {
+      if (replaying) return;
+      lastEvent = Date.now();
+      const file = normalizePath(path);
+      if (event === 'add') unnamed.clear();
+      if (event === 'unlink') served.forget(file);
+      else served.restamp(file);
+    });
+  }
+  const { base } = server.config;
+  server.middlewares.use(function weaselWatchRecovery(req, res, next) {
+    let url = withoutQuery(req.url ?? '');
+    if (base !== '/' && url.startsWith(base)) url = url.slice(base.length - 1);
+    try {
+      url = decodeURI(url);
+    } catch {
+      // A malformed URL is vite's to answer.
+      next();
+      return;
+    }
+    const file = served.fileAt(url);
+    if (file !== undefined) check(file);
+    else if (req.method === 'GET') res.once('finish', () => learn(url));
+    next();
+  });
+  if (quietMs <= LONGEST_TIMER_MS) {
+    timer = setInterval(sweep, quietMs);
+    timer.unref();
+  }
+
+  return {
+    read,
+    served,
+    skipped: (file: string) => !isAbsolute(file) || file.includes('/node_modules/') || file.startsWith(cacheDir),
+    stop() {
+      clearInterval(timer);
+      clearTimeout(recheck);
+      read.clear();
+      served.clear();
+      unnamed.clear();
+    },
+  };
+}
+
+type Recovery = ReturnType<typeof startRecovery>;
+
+/** How a module's read and stamp are told apart from the same id in another environment. */
+const keyOf = (environment: string, id: string) => `${environment}\0${id}`;
+
+/**
+ * A plugin that serves an edit the OS never reported. Each module vite serves from a file is stamped with the file's
+ * modification time when vite reads it. A request for a module whose file has changed since, and a check of every
+ * served file once the watcher has been quiet for `quietMs`, replays the missed change through vite's watcher: the
+ * module is transformed again and the open page gets the update, or a reload, as it would have from the event.
+ * Each recovery logs one line naming the file.
+ */
+export function watchRecovery({ quietMs = QUIET_MS }: WatchRecoveryOptions = {}): Plugin {
+  if (!(quietMs > 0)) throw new RangeError(`watchRecovery: quietMs must be above 0, got ${quietMs}`);
+  /** Each server's recovery, under each of its environments, so two live servers sharing this plugin keep their own. */
+  const recoveries = new WeakMap<object, Recovery>();
 
   const self: Plugin<WatchRecoveryApi> = {
     name: WATCH_RECOVERY,
     apply: 'serve',
     api: { sweeps: quietMs <= LONGEST_TIMER_MS },
-    configResolved(config) {
-      const copies = config.plugins.filter((p) => p.name === WATCH_RECOVERY);
-      active = config.server.watch !== null && (copies.find((p) => !fallbacks.has(p)) ?? copies[0]) === self;
-      const cacheDir = normalizePath(config.cacheDir) + '/';
-      skipped = (file) => !isAbsolute(file) || file.includes('/node_modules/') || file.startsWith(cacheDir);
-    },
-    configureServer(s) {
-      if (!active) return;
-      // A restart builds the new server from these same plugin objects before it closes the old one.
-      clearInterval(timer);
-      timer = undefined;
-      served.clear();
-      lastEvent = 0;
-      server = s;
-      for (const event of ['add', 'change', 'unlink'] as const) {
-        s.watcher.on(event, (path: string) => {
-          if (replaying) return;
-          lastEvent = Date.now();
-          const file = normalizePath(path);
-          if (event === 'unlink') served.forget(file);
-          else served.restamp(file);
-        });
-      }
-      const base = s.config.base;
-      s.middlewares.use(function weaselWatchRecovery(req, _res, next) {
-        let url = withoutQuery(req.url ?? '');
-        if (base !== '/' && url.startsWith(base)) url = url.slice(base.length - 1);
-        let file: string | undefined;
-        try {
-          file = served.fileAt(decodeURI(url));
-        } catch {
-          // A malformed URL is vite's to answer.
-        }
-        const event = file === undefined ? undefined : served.missed(file);
-        if (file && event) recover(file, event, 'serving the new text');
-        next();
-      });
-      if (self.api!.sweeps) {
-        timer = setInterval(sweep, quietMs);
-        timer.unref();
-      }
+    configureServer(server) {
+      if (server.config.server.watch === null || recoveryIn(server.config.plugins) !== self) return;
+      const recovery = startRecovery(server, quietMs);
+      for (const environment of Object.values(server.environments)) recoveries.set(environment, recovery);
     },
     load: {
       order: 'pre',
       handler(id) {
-        if (!active || this.environment.name !== 'client') return;
+        const recovery = recoveries.get(this.environment);
         const file = withoutQuery(id);
-        if (skipped(file)) return;
-        read.set(id, mtimeOf(file));
+        if (!recovery || recovery.skipped(file)) return;
+        recovery.read.set(keyOf(this.environment.name, id), fileTimeOf(file));
       },
     },
     transform: {
       order: 'pre',
       handler(_code, id) {
-        if (this.environment.name !== 'client') return;
-        const mtime = read.take(id);
-        if (mtime === undefined) return;
-        if (this.environment.mode !== 'dev') return;
+        const recovery = recoveries.get(this.environment);
+        if (!recovery) return;
+        const key = keyOf(this.environment.name, id);
+        const mtime = recovery.read.take(key);
+        if (mtime === undefined || this.environment.mode !== 'dev') return;
         const mod = this.environment.moduleGraph.getModuleById(id);
         if (!mod?.file) return;
-        served.stamp(mod.file, id, mtime, withoutQuery(mod.url));
+        // Only the client's modules are asked for by URL; the rest are found by the quiet check.
+        const url = this.environment.name === 'client' && mod.url ? withoutQuery(mod.url) : undefined;
+        recovery.served.stamp(mod.file, key, mtime, url);
       },
     },
     buildEnd() {
-      if (server && server.environments[this.environment.name] !== this.environment) return;
-      clearInterval(timer);
+      recoveries.get(this.environment)?.stop();
     },
   };
   return self;
