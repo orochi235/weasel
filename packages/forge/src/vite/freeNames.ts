@@ -28,11 +28,18 @@ const plus = (names: Names, more: Iterable<string>): Names => {
   return out;
 };
 
-/** The names `let`, `const`, `class` and `function` declare directly in `statements`, which shadow for the block. */
+/**
+ * The names `let`, `const`, `class`, `function`, and TypeScript's runtime declarations (an enum, a namespace, an
+ * import alias) declare directly in `statements`, which shadow for the block.
+ */
 function lexicalNames(statements: readonly t.Node[]): string[] {
   return statements.flatMap((s) => {
     if (s.type === 'VariableDeclaration' && s.kind !== 'var') return s.declarations.flatMap((d) => patternNames(d.id));
     if ((s.type === 'FunctionDeclaration' || s.type === 'ClassDeclaration') && s.id) return [s.id.name];
+    if ('declare' in s && s.declare) return [];
+    if (s.type === 'TSEnumDeclaration') return [s.id.name];
+    if (s.type === 'TSModuleDeclaration') return s.id.type === 'Identifier' ? [s.id.name] : [];
+    if (s.type === 'TSImportEqualsDeclaration' && s.importKind !== 'type') return [s.id.name];
     return [];
   });
 }
@@ -60,7 +67,7 @@ function tsValues(n: t.Node, scope: Names, walk: (value: unknown, scope: Names) 
     }
     case 'TSEnumDeclaration': {
       const members = 'members' in n ? (n.members as t.TSEnumMember[]) : n.body.members;
-      const inner = plus(scope, [n.id.name, ...members.flatMap((m) => (m.id.type === 'Identifier' ? [m.id.name] : []))]);
+      const inner = plus(scope, [n.id.name, ...members.flatMap((m) => [m.id.type === 'Identifier' ? m.id.name : m.id.value])]);
       for (const m of members) walk(m.initializer, inner);
       return;
     }
@@ -73,11 +80,21 @@ function tsValues(n: t.Node, scope: Names, walk: (value: unknown, scope: Names) 
   }
 }
 
+/** `a.b`, `a['b']` or `<a.b>`: the identifier read from and the member, where both are written out; else null. */
+function staticMember(n: t.Node): [string, string] | null {
+  if (n.type === 'JSXMemberExpression') return n.object.type === 'JSXIdentifier' ? [n.object.name, n.property.name] : null;
+  if ((n.type !== 'MemberExpression' && n.type !== 'OptionalMemberExpression') || n.object.type !== 'Identifier') return null;
+  const key = n.property;
+  const member = !n.computed && key.type === 'Identifier' ? key.name : key.type === 'StringLiteral' ? key.value : null;
+  return member === null ? null : [n.object.name, member];
+}
+
 /**
  * Every name `node` refers to as a value and does not declare itself, JSX tags included: a parameter, an inner
  * `const` or a catch binding shadows a top-level name of the same spelling. Types and property names are left out.
+ * Each member read off such a name (`Parts.Item`) goes into `members`, where given, as `Parts.Item`.
  */
-export function freeNames(node: t.Node): Set<string> {
+export function freeNames(node: t.Node, members?: Set<string>): Set<string> {
   const out = new Set<string>();
 
   const pattern = (p: t.Node | null | undefined, scope: Names): void => {
@@ -129,6 +146,8 @@ export function freeNames(node: t.Node): Set<string> {
     if (!isNode(value)) return;
     const n = value;
     if (n.type.startsWith('TS') && !('expression' in n)) return tsValues(n, scope, walk);
+    const read = members && staticMember(n);
+    if (read && !scope.has(read[0])) members.add(read.join('.'));
     if (isFunction(n)) {
       if ((n.type === 'ObjectMethod' || n.type === 'ClassMethod') && n.computed) walk(n.key, scope);
       if (n.type === 'ClassMethod' || n.type === 'ClassPrivateMethod') walk(n.decorators, scope);

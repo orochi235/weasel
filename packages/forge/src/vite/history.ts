@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { posix, resolve } from 'node:path';
+import { dirname, posix, resolve } from 'node:path';
 import { packageNameOf } from './packageName.ts';
 import { setOwn } from './ownKeys.ts';
 import type { ComponentHistory } from '../story/types.ts';
@@ -58,8 +58,9 @@ interface FileDates {
 }
 
 /**
- * When each of `paths` was added and last changed, from one `git log --name-status -M` read newest first. A file is
- * followed back through its renames, so one that moved keeps the date it was first written.
+ * When each of `paths` was added and last changed, from one `git log --name-status -M` read newest first, a merge's
+ * combined status among them. A file is followed back through its renames, so one that moved keeps the date it was
+ * first written.
  */
 export function fileDates(log: string, paths: readonly string[]): Map<string, FileDates> {
   const out = new Map<string, FileDates>();
@@ -67,19 +68,30 @@ export function fileDates(log: string, paths: readonly string[]): Map<string, Fi
   const names = new Map(paths.map((path) => [path, path]));
   let commit = '';
   let date = '';
+  // A commit's changes to `names` wait for its last line, so a name one of its renames vacates and another takes still
+  // means, for every line of it, the file that holds it after the commit.
+  const gone: string[] = [];
+  const moved: [string, string][] = [];
+  const settle = () => {
+    for (const name of gone.splice(0)) names.delete(name);
+    for (const [name, path] of moved.splice(0)) names.set(name, path);
+  };
   for (const line of log.split('\n')) {
-    if (names.size === 0) break;
     if (line.startsWith('\0')) {
+      settle();
+      if (names.size === 0) break;
       [commit = '', date = ''] = line.slice(1).split('\t');
       continue;
     }
-    const [status, ...files] = line.split('\t').map((field, i) => (i === 0 ? field : unquoted(field)));
+    const [statuses, ...files] = line.split('\t').map((field, i) => (i === 0 ? field : unquoted(field)));
+    // A merge's combined status has a letter per parent (`MM`, `AA`); the first reads as a plain one, `R100` as `R`.
+    const status = statuses?.[0];
     const name = files.at(-1);
     const path = name === undefined ? undefined : names.get(name);
-    const renamed = status?.startsWith('R') ? files[0] : undefined;
+    const renamed = status === 'R' ? files[0] : undefined;
     // Deleted or renamed away since: the file at that name now is uncommitted, not one this history wrote.
-    if (status === 'D' && name !== undefined) names.delete(name);
-    if (renamed !== undefined) names.delete(renamed);
+    if (status === 'D' && name !== undefined) gone.push(name);
+    if (renamed !== undefined) gone.push(renamed);
     if (!status || status === 'D' || name === undefined || path === undefined) continue;
     const newer = out.get(path);
     out.set(path, {
@@ -88,8 +100,8 @@ export function fileDates(log: string, paths: readonly string[]): Map<string, Fi
       createdBy: commit,
       modifiedBy: newer?.modifiedBy ?? commit,
     });
-    if (status === 'A' || renamed !== undefined) names.delete(name);
-    if (renamed !== undefined) names.set(renamed, path);
+    if (status === 'A' || renamed !== undefined) gone.push(name);
+    if (renamed !== undefined) moved.push([renamed, path]);
   }
   return out;
 }
@@ -100,8 +112,40 @@ export function versionOf(named: string): string | null {
   return /(?:^v?|@)(\d+\.\d+\.\d+[-+.\w]*)$/.exec(tag)?.[1] ?? null;
 }
 
-/** How many commits one `git name-rev` names, keeping its command line under Windows' 32,767 characters. */
+/** How many commits one `git name-rev` names at most. */
 const NAME_REV_BATCH = 500;
+
+/** The characters one `git name-rev` command line may take, under Windows' 32,767. */
+const COMMAND_ROOM = 30_000;
+/** A commit's room on that line: its 40-character hash and a space. */
+const SHA_ARG = 41;
+
+/** The tag names a `git show-ref --tags` answer lists. */
+const tagsIn = (showRef: string): string[] =>
+  showRef.split('\n').flatMap((line) => {
+    const ref = line.split(' ')[1] ?? '';
+    return ref.startsWith('refs/tags/') ? [ref.slice('refs/tags/'.length)] : [];
+  });
+
+/**
+ * The `git name-rev` flags admitting the release tags of the package `name`: `v1.2.0`, `1.2.0` and `name@1.2.0`.
+ * Anchored: name-rev also tries a pattern on every tail after a `/`, so `foo@[0-9]*` would take `@scope/foo@2.0.0`.
+ * A tag a pattern admits that names no version (`v2-preview`) is excluded, or name-rev could prefer it to a release.
+ */
+function releaseRefs(name: string | null, tags: readonly string[]): string[] {
+  const prefixes = ['v', '', ...(name === null ? [] : [`${name}@`])];
+  const admitted = (tag: string) => prefixes.some((prefix) => tag.startsWith(prefix) && /^[0-9]/.test(tag.slice(prefix.length)));
+  return [
+    ...prefixes.map((prefix) => `--refs=refs/tags/${prefix}[0-9]*`),
+    ...tags.filter((tag) => admitted(tag) && versionOf(tag) === null).map((tag) => `--exclude=refs/tags/${tag}`),
+  ];
+}
+
+/** The repository's top directory, and the vite root's path inside it. */
+interface Where {
+  top: string;
+  prefix: string;
+}
 
 export interface HistoryReader {
   /** The history of each of `sources`, paths relative to the vite root. A file git has never committed has none. */
@@ -114,12 +158,26 @@ export interface HistoryReader {
  * answers empty.
  */
 export function createHistoryReader(root: string, git: Git = runGit): HistoryReader {
-  let cached: { refs: string; sources: string; history: Record<string, ComponentHistory> } | null = null;
+  let cached: { refs: string; sources: string; at: Where; packages: string; history: Record<string, ComponentHistory> } | null =
+    null;
 
-  async function load(sources: readonly string[]): Promise<Record<string, ComponentHistory>> {
+  /** The package each of `sources` belongs to, whose name picks the tags its releases are looked for among. */
+  const packagesOf = (sources: readonly string[], { top, prefix }: Where): string => {
+    const byDir = new Map<string, string | null>();
+    return JSON.stringify(
+      sources.map((source) => {
+        const file = resolve(top, prefix, source);
+        if (!byDir.has(dirname(file))) byDir.set(dirname(file), packageNameOf(file, top));
+        return byDir.get(dirname(file));
+      }),
+    );
+  };
+
+  async function load(sources: readonly string[], tags: readonly string[]): Promise<{ at: Where; history: Record<string, ComponentHistory> }> {
     const [top = '', prefix = ''] = (await git(['rev-parse', '--show-toplevel', '--show-prefix'], root)).split('\n');
     const inRepo = new Map(sources.map((source) => [posix.normalize(posix.join(prefix, source)), source]));
-    const log = await git(['log', '--name-status', '-M', LOG_FORMAT], top);
+    // dense-combined lists, for a merge, the files it changed from every parent: a conflict's resolution among them.
+    const log = await git(['log', '--name-status', '-M', '--diff-merges=dense-combined', LOG_FORMAT], top);
     const dates = fileDates(log, [...inRepo.keys()]);
 
     /** Per package, the files it holds: a release is looked for among that package's tags and the unscoped ones. */
@@ -130,13 +188,12 @@ export function createHistoryReader(root: string, git: Git = runGit): HistoryRea
     }
     const history: Record<string, ComponentHistory> = {};
     for (const [name, paths] of byPackage) {
-      // Anchored: name-rev also tries a pattern on every tail after a `/`, so `foo@[0-9]*` would take `@scope/foo@2.0.0`.
-      const tags = ['v[0-9]*', '[0-9]*', ...(name === null ? [] : [`${name}@[0-9]*`])];
-      const refs = tags.map((tag) => `--refs=refs/tags/${tag}`);
+      const refs = releaseRefs(name, tags);
+      const size = Math.max(1, Math.min(NAME_REV_BATCH, Math.floor((COMMAND_ROOM - refs.join(' ').length) / SHA_ARG)));
       const commits = [...new Set(paths.flatMap((path) => [dates.get(path)!.createdBy, dates.get(path)!.modifiedBy]))];
       const named = new Map<string, string>();
-      for (let at = 0; at < commits.length; at += NAME_REV_BATCH) {
-        const batch = commits.slice(at, at + NAME_REV_BATCH);
+      for (let at = 0; at < commits.length; at += size) {
+        const batch = commits.slice(at, at + size);
         const names = (await git(['name-rev', '--tags', '--name-only', ...refs, ...batch], top)).split('\n');
         batch.forEach((commit, i) => named.set(commit, names[i] ?? ''));
       }
@@ -150,7 +207,7 @@ export function createHistoryReader(root: string, git: Git = runGit): HistoryRea
         });
       }
     }
-    return history;
+    return { at: { top, prefix }, history };
   }
 
   return {
@@ -159,9 +216,15 @@ export function createHistoryReader(root: string, git: Git = runGit): HistoryRea
         // HEAD and every tag by name and target: a release tagged onto a commit already read, or a tag renamed, changes
         // no date but does change a version.
         const refs = (await git(['show-ref', '--head', '--tags'], root)).trim();
-        const key = [...sources].sort().join('\n');
-        if (cached?.refs !== refs || cached.sources !== key) cached = { refs, sources: key, history: await load(sources) };
-        return cached.history;
+        // And each source's package name, read from the working tree: renaming a package changes its release tags.
+        const sorted = [...sources].sort();
+        const key = JSON.stringify(sorted);
+        if (cached?.refs === refs && cached.sources === key && cached.packages === packagesOf(sorted, cached.at)) {
+          return cached.history;
+        }
+        const { at, history } = await load(sources, tagsIn(refs));
+        cached = { refs, sources: key, at, packages: packagesOf(sorted, at), history };
+        return history;
       } catch {
         return {};
       }

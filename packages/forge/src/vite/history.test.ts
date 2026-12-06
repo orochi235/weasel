@@ -66,6 +66,17 @@ describe('fileDates', () => {
 });
 
 describe('fileDates of a file deleted or renamed away since (found by history.pbt)', () => {
+  it('follows two files back across one commit that moves one into the name the other leaves', () => {
+    const log = [
+      commit('c2', '2026-03-01T00:00:00Z', 'R100\ta.ts\tb.ts', 'R100\tc.ts\ta.ts'),
+      commit('c1', '2026-02-01T00:00:00Z', 'A\ta.ts'),
+      commit('c0', '2026-01-01T00:00:00Z', 'A\tc.ts'),
+    ].join('\n');
+    const dates = fileDates(log, ['b.ts', 'a.ts']);
+    expect(dates.get('b.ts')?.createdBy).toBe('c1');
+    expect(dates.get('a.ts')?.createdBy).toBe('c0');
+  });
+
   it('gives nothing to a path whose committed file was deleted, as the file there now is uncommitted', () => {
     const log = [commit('c1', '2026-02-01T00:00:00Z', 'D\ta.ts'), commit('c0', '2026-01-01T00:00:00Z', 'A\ta.ts')].join('\n');
     expect(fileDates(log, ['a.ts']).has('a.ts')).toBe(false);
@@ -154,6 +165,14 @@ describe('createHistoryReader', () => {
     expect(calls.filter((call) => call === 'log')).toHaveLength(2);
   });
 
+  it('reads again for two sources after one whose name joins them with a newline', async () => {
+    const { git, calls } = repo();
+    const reader = createHistoryReader('/nowhere/repo/pkg/forge', git);
+    await reader.read(['../ui/src/Badge.tsx\n../ui/src/Chip.tsx']);
+    await reader.read(['../ui/src/Badge.tsx', '../ui/src/Chip.tsx']);
+    expect(calls.filter((call) => call === 'log')).toHaveLength(2);
+  });
+
   it('answers empty where git fails', async () => {
     const git: Git = async () => {
       throw new Error('not a git repository');
@@ -195,6 +214,74 @@ describe('createHistoryReader', () => {
       expect((await createHistoryReader(top, runGit).read(['foo/A.tsx']))['foo/A.tsx']?.introduced).toBe('1.0.0');
     }),
   );
+});
+
+describe('createHistoryReader on a renamed package', () => {
+  it.skipIf(process.platform === 'win32')("reads again once a source's package is renamed, taking the new name's tags", () =>
+    withRepo(async (top, sh) => {
+      mkdirSync(join(top, 'foo'));
+      writeFileSync(join(top, 'foo/package.json'), '{"name":"foo"}');
+      writeFileSync(join(top, 'foo/A.tsx'), '');
+      sh('add', '.');
+      sh('commit', '-qm', 'a');
+      sh('tag', 'foo@1.0.0');
+      sh('tag', 'bar@2.0.0');
+      const reader = createHistoryReader(top, runGit);
+      expect((await reader.read(['foo/A.tsx']))['foo/A.tsx']?.introduced).toBe('1.0.0');
+      writeFileSync(join(top, 'foo/package.json'), '{"name":"bar"}');
+      expect((await reader.read(['foo/A.tsx']))['foo/A.tsx']?.introduced).toBe('2.0.0');
+    }),
+  );
+});
+
+describe('createHistoryReader on version-like tags', () => {
+  it.skipIf(process.platform === 'win32')('passes over a tag that only looks like a version for the release past it', () =>
+    withRepo(async (top, sh) => {
+      writeFileSync(join(top, 'A.tsx'), 'a\n');
+      sh('add', '.');
+      sh('commit', '-qm', 'a');
+      sh('tag', 'v2-preview');
+      sh('tag', '3d-assets');
+      sh('commit', '-q', '--allow-empty', '-m', 'b');
+      sh('tag', 'v2.0.0');
+      expect((await createHistoryReader(top, runGit).read(['A.tsx']))['A.tsx']?.introduced).toBe('2.0.0');
+    }),
+  );
+});
+
+describe('createHistoryReader on a merge', () => {
+  it.skipIf(process.platform === 'win32')('dates a change to the merge that resolved its conflict, and not to a clean merge', () =>
+    withRepo(async (top, sh) => {
+      const commitAt = (day: string, message: string) => sh('commit', '-qam', message, `--date=2026-01-${day}T00:00:00Z`);
+      writeFileSync(join(top, 'A.tsx'), 'a\n');
+      writeFileSync(join(top, 'B.tsx'), 'a\n');
+      sh('add', '.');
+      commitAt('01', 'a');
+      sh('checkout', '-qb', 'side');
+      writeFileSync(join(top, 'A.tsx'), 'b\n');
+      writeFileSync(join(top, 'B.tsx'), 'b\n');
+      commitAt('02', 'b');
+      sh('checkout', '-q', 'main');
+      writeFileSync(join(top, 'A.tsx'), 'c\n');
+      commitAt('03', 'c');
+      try {
+        sh('merge', '-q', 'side');
+      } catch {
+        // The conflict in A.tsx, resolved below to content neither side wrote.
+      }
+      writeFileSync(join(top, 'A.tsx'), 'd\n');
+      sh('add', 'A.tsx');
+      commitAt('04', 'merge');
+      const history = await createHistoryReader(top, runGit).read(['A.tsx', 'B.tsx']);
+      expect(history['A.tsx']?.modified).toBe('2026-01-04T00:00:00Z');
+      expect(history['B.tsx']?.modified).toBe('2026-01-02T00:00:00Z');
+    }),
+  );
+
+  it('reads a combined status by its first letter, so a file a merge adds is created there', () => {
+    const log = [commit('m', '2026-02-01T00:00:00Z', 'AA\ta.ts'), commit('c0', '2026-01-01T00:00:00Z', 'A\ta.ts')].join('\n');
+    expect(fileDates(log, ['a.ts']).get('a.ts')?.createdBy).toBe('m');
+  });
 });
 
 async function withRepo(body: (top: string, sh: (...args: string[]) => void) => Promise<void>): Promise<void> {

@@ -51,6 +51,18 @@ describe('freeNames', () => {
     expect(namesIn('declare namespace N { const x: typeof Hidden; }')).not.toContain('Hidden');
   });
 
+  it('takes an enum, a namespace, or an import alias declared in a block for its own, shadowing an outer name', () => {
+    expect(namesIn('function A() { enum Button { Primary } return Button.Primary; }')).not.toContain('Button');
+    expect(namesIn('function A() { namespace Button { export const x = 1; } return Button.x; }')).not.toContain('Button');
+    expect(namesIn('namespace N { import Button = Parts.Button; use(Button); }')).not.toContain('Button');
+    expect(namesIn('function A() { declare enum Button { Primary } return Button.Primary; }')).toContain('Button');
+  });
+
+  it('takes a quoted enum member name for the member, in a later initializer', () => {
+    const names = namesIn('enum E { "Button" = 1, Other = Button + 1 }');
+    expect(names).not.toContain('Button');
+  });
+
   it('reads the name an import alias refers to', () => {
     expect(namesIn('import Icon = Parts.Icon;')).toContain('Parts');
   });

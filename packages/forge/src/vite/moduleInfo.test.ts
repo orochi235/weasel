@@ -28,6 +28,15 @@ export function Hoisted() { { var Button = 2; } return Button; }
     expect(refsOf(code, 'Loop')).toEqual(['Button']);
     expect(refsOf(code, 'Hoisted')).toEqual([]);
   });
+  it('keeps what every declaration of a merged or repeated binding refers to', () => {
+    expect(refsOf('enum Mode { A = first() }\nenum Mode { B = second() }\n', 'Mode')).toEqual(['first', 'second']);
+    expect(refsOf('var Widget = () => <Child />;\nvar Widget;\n', 'Widget')).toEqual(['Child']);
+  });
+  it('records what a namespace refers to under its name', () => {
+    expect(refsOf('namespace Parts { export const Item = Child; }\n', 'Parts')).toEqual(['Child']);
+    expect(refsOf('export namespace Parts { export const Item = Child; }\n', 'Parts')).toEqual(['Child']);
+    expect(refsOf('declare namespace Parts { const Item: typeof Child; }\n', 'Parts')).toEqual([]);
+  });
 });
 
 describe('moduleInfo exports and imports', () => {
@@ -41,6 +50,26 @@ describe('moduleInfo exports and imports', () => {
     const info = moduleInfo("import * as ns from './x';\nconst { 0: zero, 1.5: half } = ns;\n", '/r/a.ts');
     expect(info.imports.get('zero')).toEqual({ spec: './x', imported: '0' });
     expect(info.imports.get('half')).toEqual({ spec: './x', imported: '1.5' });
+  });
+
+  it('records a default export through a type assertion as the name it wraps', () => {
+    const info = moduleInfo("import { meta } from '@weasel-js/forge';\nexport default (meta as typeof meta);\n", '/r/a.ts');
+    expect(info.exports.get('default')).toEqual({ kind: 'local', local: 'meta' });
+  });
+
+  it('records no import for a name destructured off a namespace into a let or var, which may be reassigned', () => {
+    const info = moduleInfo("import * as ui from './ui';\nlet { Button } = ui;\nvar { Badge } = ui;\nconst { Chip } = ui;\n", '/r/a.ts');
+    expect(info.imports.has('Button')).toBe(false);
+    expect(info.imports.has('Badge')).toBe(false);
+    expect(info.imports.get('Chip')).toEqual({ spec: './ui', imported: 'Chip' });
+  });
+
+  it('records a const bound to a namespace import member as an import of that member', () => {
+    const code = "import * as forge from '@weasel-js/forge';\nexport const defineMeta = forge.meta;\nexport const other = forge['story'];\nlet later = forge.meta;\n";
+    const info = moduleInfo(code, '/r/a.ts');
+    expect(info.imports.get('defineMeta')).toEqual({ spec: '@weasel-js/forge', imported: 'meta' });
+    expect(info.imports.get('other')).toEqual({ spec: '@weasel-js/forge', imported: 'story' });
+    expect(info.imports.has('later')).toBe(false);
   });
 
   it('records a computed literal key destructured off a namespace import, and no computed name', () => {

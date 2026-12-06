@@ -18,10 +18,65 @@ export interface ModuleInfo {
   stars: string[];
   /** Per top-level binding, the names its declaration refers to and does not declare itself. */
   refs: Map<string, Set<string>>;
+  /** Per top-level binding, the members its declaration reads off a name it does not declare, as `Parts.Item`. */
+  memberRefs: Map<string, Set<string>>;
   /** `const a = b`: each top-level const bound to nothing but another name, to that name. */
   aliases: Map<string, string>;
   /** Per top-level binding, the members `Object.assign(x, { a: b })` or `x.a = b` give it, to the names they are. */
   members: Map<string, Map<string, string>>;
+}
+
+/** `const { a: b } = ns`: a name destructured off a top-level identifier, which may be a namespace import; never a
+ *  `let` or `var`, which a later assignment may rebind. */
+interface Pick {
+  local: string;
+  from: string;
+  imported: string;
+}
+
+/** What a top-level declaration records about the bindings it declares. */
+interface Declarer {
+  declare(name: string, node: t.Node | null | undefined): void;
+  /** Records the members `expr` assigns, to its target and to `owner`, the binding `expr` is the value of. */
+  assign(expr: t.Node | null | undefined, owner?: string): void;
+  aliases: Map<string, string>;
+  picked: Pick[];
+}
+
+/** Declares the names one top-level `var`, `let` or `const` binds, and answers them. */
+function declareVariables(decl: t.VariableDeclaration, to: Declarer): string[] {
+  return decl.declarations.flatMap((d) => {
+    if (d.id.type === 'Identifier') {
+      to.declare(d.id.name, d.init);
+      to.assign(d.init, d.id.name);
+      const target = decl.kind === 'const' && d.init ? bareName(d.init) : null;
+      if (target) to.aliases.set(d.id.name, target);
+      const read = decl.kind === 'const' && d.init ? memberRead(d.init) : null;
+      if (read) to.picked.push({ local: d.id.name, ...read });
+      return [d.id.name];
+    }
+    const names = patternNames(d.id);
+    for (const name of names) to.declare(name, d);
+    if (decl.kind === 'const' && d.id.type === 'ObjectPattern' && d.init?.type === 'Identifier') {
+      for (const p of d.id.properties) {
+        if (p.type !== 'ObjectProperty' || p.value.type !== 'Identifier') continue;
+        const imported = keyName(p);
+        if (imported !== null) to.picked.push({ local: p.value.name, from: d.init.name, imported });
+      }
+    }
+    return names;
+  });
+}
+
+/** Records the value bindings an import declaration makes. */
+function recordImport(stmt: t.ImportDeclaration, imports: Map<string, Import>): void {
+  if (stmt.importKind === 'type') return;
+  for (const spec of stmt.specifiers) {
+    if (spec.type === 'ImportSpecifier' && spec.importKind === 'type') continue;
+    const imported =
+      spec.type === 'ImportNamespaceSpecifier' ? '*' : spec.type === 'ImportDefaultSpecifier' ? 'default' : nameOf(spec.imported);
+    imports.set(spec.local.name, { spec: stmt.source.value, imported });
+  }
 }
 
 /** What `code`, the source of `file`, imports, exports and declares at its top level. */
@@ -32,11 +87,17 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
   const stars: string[] = [];
   const refs = new Map<string, Set<string>>();
   const aliases = new Map<string, string>();
-  /** `const { a: b } = ns`: each name destructured off a top-level identifier, which may be a namespace import. */
-  const picked: { local: string; from: string; imported: string }[] = [];
-  const declare = (name: string, node: t.Node | null | undefined) => refs.set(name, node ? freeNames(node) : new Set());
+  const picked: Pick[] = [];
+  /** A merged enum or namespace, or a repeated `var`, refers to what each of its declarations does. */
+  const memberRefs = new Map<string, Set<string>>();
+  const declare = (name: string, node: t.Node | null | undefined) => {
+    const held = refs.get(name) ?? new Set<string>();
+    const read = memberRefs.get(name) ?? new Set<string>();
+    for (const ref of node ? freeNames(node, read) : []) held.add(ref);
+    refs.set(name, held);
+    memberRefs.set(name, read);
+  };
   const members = new Map<string, Map<string, string>>();
-  /** Records the members `expr` assigns, to its target and to `owner`, the binding `expr` is the value of. */
   const assign = (expr: t.Node | null | undefined, owner?: string) => {
     const found = expr ? assignedMembers(expr) : null;
     if (!found) return;
@@ -57,28 +118,10 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
         declare(decl.id.name, decl);
         return [decl.id.name];
       case 'VariableDeclaration':
-        if (decl.declare) return [];
-        return decl.declarations.flatMap((d) => {
-          if (d.id.type === 'Identifier') {
-            declare(d.id.name, d.init);
-            assign(d.init, d.id.name);
-            const target = decl.kind === 'const' && d.init ? bareName(d.init) : null;
-            if (target) aliases.set(d.id.name, target);
-            return [d.id.name];
-          }
-          const names = patternNames(d.id);
-          for (const name of names) declare(name, d);
-          if (d.id.type === 'ObjectPattern' && d.init?.type === 'Identifier') {
-            for (const p of d.id.properties) {
-              if (p.type !== 'ObjectProperty' || p.value.type !== 'Identifier') continue;
-              const imported = keyName(p);
-              if (imported !== null) picked.push({ local: p.value.name, from: d.init.name, imported });
-            }
-          }
-          return names;
-        });
+        return decl.declare ? [] : declareVariables(decl, { declare, assign, aliases, picked });
       case 'TSEnumDeclaration':
-        if (decl.declare) return [];
+      case 'TSModuleDeclaration':
+        if (decl.declare || decl.id.type !== 'Identifier') return [];
         declare(decl.id.name, decl);
         return [decl.id.name];
       default:
@@ -89,13 +132,7 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
   for (const stmt of program.body) {
     switch (stmt.type) {
       case 'ImportDeclaration':
-        if (stmt.importKind === 'type') break;
-        for (const spec of stmt.specifiers) {
-          if (spec.type === 'ImportSpecifier' && spec.importKind === 'type') continue;
-          const imported =
-            spec.type === 'ImportNamespaceSpecifier' ? '*' : spec.type === 'ImportDefaultSpecifier' ? 'default' : nameOf(spec.imported);
-          imports.set(spec.local.name, { spec: stmt.source.value, imported });
-        }
+        recordImport(stmt, imports);
         break;
       case 'ExportNamedDeclaration':
         if (stmt.exportKind === 'type') break;
@@ -118,9 +155,10 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
         const decl = stmt.declaration as t.ExportDefaultDeclaration['declaration'] | t.TSInterfaceDeclaration;
         if (decl.type === 'TSInterfaceDeclaration' || decl.type === 'TSDeclareFunction') break;
         const named = (decl.type === 'FunctionDeclaration' || decl.type === 'ClassDeclaration') && decl.id ? decl.id.name : null;
+        const bare = named ? null : bareName(decl);
         if (named) declare(named, decl);
-        else if (decl.type === 'Identifier') {
-          exports.set('default', { kind: 'local', local: decl.name });
+        else if (bare) {
+          exports.set('default', { kind: 'local', local: bare });
           break;
         } else {
           declare(DEFAULT_LOCAL, decl);
@@ -141,7 +179,7 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
     const ns = imports.get(from);
     if (ns?.imported === '*' && !imports.has(local)) imports.set(local, { spec: ns.spec, imported });
   }
-  return { imports, exports, stars, refs, aliases, members };
+  return { imports, exports, stars, refs, memberRefs, aliases, members };
 }
 
 /**
@@ -183,20 +221,29 @@ const isObjectAssign = (callee: t.Node): boolean =>
 
 const isExpression = (node: t.Node): node is t.Expression => !node.type.endsWith('Pattern') && node.type !== 'RestElement';
 
+/** Wrappers that leave the value they hold as it is: parentheses and type-only syntax. */
+const TRANSPARENT = new Set(['ParenthesizedExpression', 'TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TSTypeAssertion']);
+
+/** `expr` through parentheses and type-only wrappers. */
+function unwrapped(expr: t.Node): t.Node {
+  let node = expr;
+  while (TRANSPARENT.has(node.type)) node = (node as t.TSAsExpression).expression;
+  return node;
+}
+
 /** The name `expr` is, through parentheses and type-only wrappers, or null when it is anything else. */
-function bareName(expr: t.Expression): string | null {
-  switch (expr.type) {
-    case 'Identifier':
-      return expr.name;
-    case 'ParenthesizedExpression':
-    case 'TSAsExpression':
-    case 'TSSatisfiesExpression':
-    case 'TSNonNullExpression':
-    case 'TSTypeAssertion':
-      return bareName(expr.expression);
-    default:
-      return null;
-  }
+function bareName(expr: t.Node): string | null {
+  const node = unwrapped(expr);
+  return node.type === 'Identifier' ? node.name : null;
+}
+
+/** `ns.a` or `ns['a']`, through parentheses and type-only wrappers: the identifier read and the member; else null. */
+function memberRead(expr: t.Node): { from: string; imported: string } | null {
+  const node = unwrapped(expr);
+  if (node.type !== 'MemberExpression' || node.object.type !== 'Identifier') return null;
+  const key = node.property;
+  const imported = !node.computed && key.type === 'Identifier' ? key.name : key.type === 'StringLiteral' ? key.value : null;
+  return imported === null ? null : { from: node.object.name, imported };
 }
 
 /** The member a destructured property names: a plain or quoted key, or a computed one that is a literal; else null. */

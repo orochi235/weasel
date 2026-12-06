@@ -176,6 +176,49 @@ describe('createComponentGraph', () => {
     expect(graph['ui/Button']?.usedBy).toEqual(['ui/Dialog']);
   });
 
+  it('walks only the helper bindings a component imports, through a re-export', async () => {
+    const ws = workspace({
+      ...FILES,
+      'ui/Dialog/Dialog.tsx': `import { renderA } from './helpers';\nexport const Dialog = () => renderA();\n`,
+      'ui/Dialog/helpers.tsx': `export { renderA } from './renderA';\nimport { Button } from '../Button/Button';\nexport const renderB = () => <Button />;\n`,
+      'ui/Dialog/renderA.tsx': `import { Badge } from '@ui';\nimport { Button } from '../Button/Button';\nexport const renderA = () => <Badge />;\nexport const renderC = () => <Button />;\n`,
+    });
+    const graph = await createComponentGraph({ root: ROOT, read: ws.read }).build(ENTRIES, ws.resolve);
+    expect(graph['ui/Dialog']?.uses).toEqual(['ui/Badge']);
+  });
+
+  it('links a component rendered as a member of a namespace import, from a component file or through a barrel', async () => {
+    const ws = workspace({
+      ...FILES,
+      'ui/Menu/Menu.tsx': `import * as Parts from './parts';\nimport * as Direct from './Item';\nexport const Menu = () => <Parts.Item />;\nexport const Bar = () => Direct.Item();\nexport const Baz = () => <Parts.Other />;\nexport const Qux = () => <><Baz /><Parts.Item /></>;\n`,
+      'ui/Menu/parts/index.ts': `export { Item } from '../Item';\nexport { Other } from '../Other';\n`,
+      'ui/Menu/Other.tsx': `export const Other = () => null;\n`,
+      'ui/Menu/Item.tsx': `export const Item = () => null;\n`,
+      'stories/Menu.stories.tsx': `import { Menu } from '../ui/Menu/Menu';\nexport default { title: 'ui/Menu', component: Menu };\n`,
+      'stories/Bar.stories.tsx': `import { Bar } from '../ui/Menu/Menu';\nexport default { title: 'ui/Bar', component: Bar };\n`,
+      'stories/Item.stories.tsx': `import { Item } from '../ui/Menu/Item';\nexport default { title: 'ui/Item', component: Item };\n`,
+      'stories/Other.stories.tsx': `import { Other } from '../ui/Menu/Other';\nexport default { title: 'ui/Other', component: Other };\n`,
+      'stories/Baz.stories.tsx': `import { Baz } from '../ui/Menu/Menu';\nexport default { title: 'ui/Baz', component: Baz };\n`,
+      'stories/Qux.stories.tsx': `import { Qux } from '../ui/Menu/Menu';\nexport default { title: 'ui/Qux', component: Qux };\n`,
+    });
+    const graph = await createComponentGraph({ root: ROOT, read: ws.read }).build(
+      [
+        ...ENTRIES,
+        entry('ui/Menu', 'stories/Menu.stories.tsx', { componentName: 'Menu' }),
+        entry('ui/Bar', 'stories/Bar.stories.tsx', { componentName: 'Bar' }),
+        entry('ui/Item', 'stories/Item.stories.tsx', { componentName: 'Item' }),
+        entry('ui/Other', 'stories/Other.stories.tsx', { componentName: 'Other' }),
+        entry('ui/Baz', 'stories/Baz.stories.tsx', { componentName: 'Baz' }),
+        entry('ui/Qux', 'stories/Qux.stories.tsx', { componentName: 'Qux' }),
+      ],
+      ws.resolve,
+    );
+    expect(graph['ui/Menu']?.uses).toEqual(['ui/Item']);
+    expect(graph['ui/Bar']?.uses).toEqual(['ui/Item']);
+    expect(graph['ui/Item']?.usedBy).toEqual(['ui/Bar', 'ui/Menu', 'ui/Qux']);
+    expect(graph['ui/Qux']?.uses).toEqual(['ui/Baz', 'ui/Item']);
+  });
+
   it('counts only the imports the component’s own declaration reaches in a file it shares', async () => {
     const ws = workspace({
       ...FILES,

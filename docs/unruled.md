@@ -4909,3 +4909,10 @@ Calls the lanes made without a ruling:
   any `CONTROL_SELECTOR` match) is left to that control, and a press elsewhere on the region is still a track press.
   Refusing every region press as a track press was the alternative, and would leave a one-thumb slider whose regions
   only paint a fill with no track click at all.
+
+## Audit scour fix 287 (2026-12-06): forge's component graph and history
+
+- 2026-12-06 (the fixer's call): forge follows a name destructured off a namespace import (`const { Button } = ui`)
+  to `ui`'s `Button` only from a `const`. From a `let` or `var`, which a later assignment may rebind, the name is the
+  file's own binding, so a never-reassigned `let` loses the link too. Following a `let` unless the file assigns it was
+  the alternative.
