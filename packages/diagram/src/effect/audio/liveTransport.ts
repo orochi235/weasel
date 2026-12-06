@@ -30,8 +30,12 @@ export async function play(core: LiveCore): Promise<void> {
 export function pause(core: LiveCore): void {
   if (core.disposed) return;
   core.transport.drop();
-  core.book.graph.stop();
-  core.set({ playing: false });
+  try {
+    core.book.graph.stop();
+  } finally {
+    // A stop hook that throws does so once the graph has stopped.
+    core.set({ playing: false });
+  }
 }
 
 /** A fresh graph holding the current plan, not playing: files start again from 0. */

@@ -34,4 +34,13 @@ describe('live runner transport', () => {
     expect(graph.calls).toContain('stop');
     expect(runner.state.playing).toBe(false);
   });
+
+  it('publishes a pause whose stop hook throws as not playing, and still throws', async () => {
+    const { runner, graph } = setup();
+    await runner.play();
+    const err = new Error('stop hook');
+    graph.stop = () => { graph.calls.push('stop'); throw err; };
+    expect(() => runner.pause()).toThrow(err);
+    expect(runner.state.playing).toBe(false);
+  });
 });
