@@ -108,12 +108,12 @@ describe('SelectionPanel — font-family leaf', () => {
   it('renders a real font control with no renderers supplied', () => {
     renderPanel([{ id: 't1', style: { fontFamily: 'serif' } }]);
     expect(screen.queryByText('(font-family: no renderer)')).not.toBeInTheDocument();
-    expect(screen.getByRole('button')).toHaveTextContent('serif');
+    expect(screen.getByRole('button', { name: /Font$/ })).toHaveTextContent('serif');
   });
 
   it('offers the registry and commits the chosen family', () => {
     const scene = renderPanel([{ id: 't1', style: { fontFamily: 'serif' } }]);
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: /Font$/ }));
     fireEvent.click(screen.getByRole('option', { name: 'sans-serif' }));
     expect((scene.get(asNodeId('t1')) as { data: TextData }).data.style?.fontFamily).toBe('sans-serif');
   });
@@ -128,6 +128,6 @@ describe('SelectionPanel — font-family leaf', () => {
       { id: 't1', style: { fontFamily: 'serif' } },
       { id: 't2', style: { fontFamily: 'sans-serif' } },
     ]);
-    expect(screen.getByRole('button')).toHaveTextContent('Mixed');
+    expect(screen.getByRole('button', { name: /Font$/ })).toHaveTextContent('Mixed');
   });
 });

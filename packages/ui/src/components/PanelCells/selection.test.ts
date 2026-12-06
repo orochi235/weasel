@@ -40,18 +40,37 @@ describe("panelMarkedPaths over an object leaf's fields", () => {
     expect(marked(schema, ['data.o.t'])).toEqual(['data.o.t']);
     expect(marked(schema, ['data.o.u'])).toEqual(['data.o.t']);
   });
+
+  it("marks a pair of an object leaf's fields drawn in a bar's popover as the row of its first", () => {
+    const schema: PrefSection = { name: 'K', members: {
+      tools: { name: 'Tools', as: 'bar', members: { 'data.o': object('O', { a: num('A', { pair: { with: 'data.o.b' } }), b: num('B') }) } },
+    } };
+    expect(marked(schema, ['data.o.b'])).toEqual(['data.o.a']);
+  });
 });
 
 describe("panelMarkedPaths over an alias of an object leaf", () => {
   const style = object('Style', { size: num('Size', { pair: { with: 'data.style.weight' } }), weight: num('Weight') });
 
-  it("marks a field by the path its row is drawn at, named under the alias's key or the target's path", () => {
+  it("marks a field under the alias's key, named under it or, where no row draws the target, the target's path", () => {
     const over: PrefSection = { name: 'Over', members: { 'data.style': style } };
     const schema: PrefSection = { name: 'K', members: { look: alias('data.style', 'Look') } };
-    expect(marked(schema, ['look.size'], over)).toEqual(['data.style.size']);
-    expect(marked(schema, ['data.style.size'], over)).toEqual(['data.style.size']);
-    expect(marked(schema, ['look.weight'], over)).toEqual(['data.style.size']);
+    expect(marked(schema, ['look.size'], over)).toEqual(['look.size']);
+    expect(marked(schema, ['data.style.size'], over)).toEqual(['look.size']);
+    expect(marked(schema, ['look.weight'], over)).toEqual(['look.size']);
     expect(marked(schema, ['look'], over)).toEqual(['look']);
+  });
+
+  it('tells a field of the alias from the same field of its target drawn beside it', () => {
+    const schema: PrefSection = { name: 'K', members: {
+      one: { name: 'One', as: 'tab', members: { 'data.style': style } },
+      two: { name: 'Two', as: 'tab', members: { look: alias('data.style', 'Look') } },
+    } };
+    expect(marked(schema, ['look.weight'])).toEqual(['look.size']);
+    expect(marked(schema, ['data.style.weight'])).toEqual(['data.style.size']);
+    const [one, two] = effectiveSections(['k'], [{ name: 'k', schema }]);
+    expect([sectionHolds(one!, 'look.size'), sectionHolds(two!, 'look.size')]).toEqual([false, true]);
+    expect([sectionHolds(one!, 'data.style.size'), sectionHolds(two!, 'data.style.size')]).toEqual([true, false]);
   });
 
   it("holds a field's mark in the section holding the alias", () => {
@@ -59,5 +78,20 @@ describe("panelMarkedPaths over an alias of an object leaf", () => {
     const schema: PrefSection = { name: 'K', members: { more: { name: 'More', as: 'tab', members: { look: alias('data.style', 'Look') } } } };
     const [tab] = effectiveSections(['k'], [{ name: 'k', schema }], false, (s) => ({ schema: s, targets: createAliasTargets(over, () => () => true) }));
     expect(sectionHolds(tab!, marked(schema, ['look.size'], over)[0])).toBe(true);
+  });
+});
+
+describe('panelMarkedPaths over a union leaf', () => {
+  const gradient = {
+    kind: 'union', name: 'Gradient', description: '', default: { type: 'linear', angle: 0 }, tag: 'type',
+    variants: { linear: object('Linear', { angle: num('Angle') }), radial: object('Radial', { radius: num('Radius') }) },
+  } as unknown as PrefLeaf;
+  const schema: PrefSection = { name: 'K', members: { 'data.gradient': gradient } };
+  const sections = effectiveSections(['k'], [{ name: 'k', schema }]);
+
+  it('marks a field of the variant the union draws, and the union where it draws none', () => {
+    expect(panelMarkedPaths(sections, ['data.gradient.angle'], undefined, () => 'linear')).toEqual(['data.gradient.angle']);
+    expect(panelMarkedPaths(sections, ['data.gradient.angle'], undefined, () => null)).toEqual(['data.gradient']);
+    expect(panelMarkedPaths(sections, ['data.gradient.angle'])).toEqual(['data.gradient']);
   });
 });

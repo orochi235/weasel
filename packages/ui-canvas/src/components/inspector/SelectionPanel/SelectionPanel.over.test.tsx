@@ -138,3 +138,22 @@ describe('a condition of a SelectionPanel\'s own node that reads a pref of `over
     expect(screen.getByRole('checkbox', { name: 'Fine' })).toBeInTheDocument();
   });
 });
+
+describe('SelectionPanel: an alias and a direct leaf at one path', () => {
+  it('writes each row through the schema it draws', () => {
+    const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'default' }] });
+    scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 1, height: 1 }, data: { kind: 'thing', size: 1 } });
+    const over: PrefSection = { name: 'Over', members: { 'data.size': num('Big', { max: 100 }) } };
+    const schema: PrefSection = { name: 'K', members: { 'data.size': num('Size', { max: 10 }), big: alias('data.size', 'Big') } };
+    render(<SelectionPanel scene={scene} selection={selectionOf(['a'])} properties={[{ name: 'thing', schema }]} routing={routing} over={over} />);
+    const type = (name: string, value: string): void => {
+      const field = screen.getByRole('spinbutton', { name });
+      fireEvent.change(field, { target: { value } });
+      fireEvent.blur(field);
+    };
+    type('Big', '70');
+    expect(scene.get(asNodeId('a'))?.data.size).toBe(70);
+    type('Size', '80');
+    expect(scene.get(asNodeId('a'))?.data.size).toBe(10);
+  });
+});

@@ -8,6 +8,7 @@ interface BoxData {
   kind: string;
   gap?: number;
   size?: number;
+  on?: boolean;
 }
 
 const routing: NodeRoutingEntry[] = [{ name: 'box', matches: (d) => (d as BoxData)?.kind === 'box' }];
@@ -59,5 +60,23 @@ describe('SelectionPanel resets', () => {
     expect(screen.queryByRole('button', { name: 'Reset Again' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Reset Size' }));
     expect((scene.get(asNodeId('a')) as { data: BoxData }).data.size).toBe(10);
+  });
+
+  it('offers the reset of a block leaf and of a leaf drawn in its section heading', () => {
+    const scene = createScene<BoxData, Layer, Pose>({ systemLayers: [{ id: 'default' }] });
+    scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 10, height: 10 }, data: { kind: 'box', gap: 7, on: true } });
+    const schema: NodePropertiesEntry['schema'] = {
+      name: 'Properties',
+      members: {
+        main: { name: 'Main', members: { 'data.gap': { kind: 'number', name: 'Gap', description: '', default: 4, block: true } } },
+        head: { name: 'Head', members: { 'data.on': { kind: 'boolean', name: 'On', description: '', default: false, control: 'switch', heading: true } } },
+      },
+    };
+    render(<SelectionPanel scene={scene} selection={selectionOf(['a'])} properties={[{ name: 'box', schema }]} routing={routing} />);
+    const data = () => (scene.get(asNodeId('a')) as { data: BoxData }).data;
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Gap' }));
+    expect(data().gap).toBe(4);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Head' }));
+    expect(data().on).toBe(false);
   });
 });

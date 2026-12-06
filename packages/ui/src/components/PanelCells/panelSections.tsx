@@ -40,21 +40,34 @@ interface DrawnSection {
 /** Whether `section`'s `enableIf` turns it off. */
 const sectionOff = (section: PanelSection, scope: PanelCellScope): boolean => scope.disabled.has(section.path);
 
-/** One line of bar forms, with no heading and no row labels; a section nested in it puts its cells on the line too. */
-function barSection(section: PanelSection, scope: PanelCellScope, marks: PanelMarks): DrawnSection | undefined {
+/**
+ * One line of bar forms, with no heading and no row labels; a section nested in it puts its cells on the line too,
+ * and a `resettable` one ends it with its reset. `hush` says a section it sits in carries the hidden mark for it.
+ */
+function barSection(section: PanelSection, scope: PanelCellScope, marks: PanelMarks, hush: boolean): DrawnSection | undefined {
   const cells = panelRowsOf(section).flatMap((row) => rowCells(row, scope, 'bar'));
   if (cells.length === 0) return undefined;
   const off = sectionOff(section, scope);
+  const reset = sectionReset(section, scope);
+  // A cell several flags share is hidden only when they all are, so it is marked by what it draws, not by its first.
+  const marked = (cell: RenderedCell): boolean => !hush && cell.hidden;
   const bar = (
     <Bar framed overflow={section.overflow} lead={section.lead} icon={section.icon} off={off} label={section.name === '' ? undefined : section.name}>
       {cells.map((cell) => (
-        <BarItem key={cell.key} id={cell.key} attrs={selectionAttrs(cell.key, marks, true)}>
-          {cell.hidden ? <>{cell.content}<HiddenBadge /></> : cell.content}
+        <BarItem key={cell.key} id={cell.key} attrs={{ ...selectionAttrs(cell.key, selectedOnly(marks), true), ...hiddenAttrs(marked(cell)) }}>
+          {marked(cell) ? <>{cell.content}<HiddenBadge /></> : cell.content}
         </BarItem>
       ))}
+      {reset && <BarItem key="reset" id={`reset:${section.key}`}>{reset}</BarItem>}
     </Bar>
   );
   return { section, content: bar, off, allHidden: cells.every((cell) => cell.hidden) };
+}
+
+/** The reset of a row drawn without a {@link LabeledRow}, as one offers it: while a reset would change its leaves. */
+function ownReset(leaves: PanelRow['leaves'], name: string, scope: PanelCellScope, disabled: boolean): ReactNode {
+  const due = panelResets(leaves, scope);
+  return due.length > 0 && <ResetControl name={name} disabled={disabled} onReset={() => scope.source.resetAs(due, name)} />;
 }
 
 /**
@@ -63,18 +76,21 @@ function barSection(section: PanelSection, scope: PanelCellScope, marks: PanelMa
  * else names it, so it heads itself; an object leaf already renders its own
  * heading.
  */
-function blockRow(row: PanelRow, control: RenderedCell, headless: boolean, marks: PanelMarks, marked: boolean): ReactNode {
+function blockRow(row: PanelRow, control: RenderedCell, headless: boolean, marks: PanelMarks, marked: boolean, scope: PanelCellScope): ReactNode {
   const [only] = row.leaves;
+  const titled = headless && only.leaf.kind !== 'object' && !prefDrawsNoControl(only.leaf) && !prefDrawsActionRow(only.leaf);
+  const reset = ownReset(row.leaves, only.leaf.name, scope, control.disabled);
+  const title = titled && (
+    <h4 className={s.sectionTitle} title={only.leaf.description}>
+      {only.leaf.name}
+    </h4>
+  );
   return (
     // An object leaf ends in rows of its own, each with the gap a row leaves under it.
     <div key={panelLeafKey(only)} className={only.leaf.kind === 'object' ? undefined : s.blockRow}
       {...selectionAttrs(panelLeafKey(only), marks, true)}>
       {marked && <HiddenBadge lead />}
-      {headless && only.leaf.kind !== 'object' && !prefDrawsNoControl(only.leaf) && !prefDrawsActionRow(only.leaf) && (
-        <h4 className={s.sectionTitle} title={only.leaf.description}>
-          {only.leaf.name}
-        </h4>
-      )}
+      {title && reset ? <div className={s.sectionHead}>{title}{reset}</div> : title || reset}
       {control.content}
     </div>
   );
@@ -156,6 +172,7 @@ function rowsSection(section: PanelSection, scope: PanelCellScope, marks: PanelM
     <span className={s.headingControl} {...selectionAttrs(panelLeafKey(only!), rowMarks, true)}>
       {headControl.content}
       {!quiet && headControl.hidden && <HiddenBadge />}
+      {ownReset(lifted!.leaves, section.name, scope, headControl.disabled)}
     </span>
   );
   const control = lead || reset ? <>{lead}{reset}</> : undefined;
@@ -164,7 +181,7 @@ function rowsSection(section: PanelSection, scope: PanelCellScope, marks: PanelM
     const { row, controls } = part;
     if (controls.length === 0) return undefined;
     const node = row.leaves.length === 1 && controls[0].block
-      ? blockRow(row, controls[0], section.name === '', rowMarks, marked(controls))
+      ? blockRow(row, controls[0], section.name === '', rowMarks, marked(controls), scope)
       : labeledRow(row, controls, rowMarks, marked(controls), scope);
     return { node };
   }), marks, depth + 1);
@@ -195,7 +212,7 @@ function sectionReset(section: PanelSection, scope: PanelCellScope): ReactNode {
 
 /** `section` as drawn, `depth` sections deep, or `undefined` when it draws nothing. */
 function drawSection(section: PanelSection, scope: PanelCellScope, marks: PanelMarks, depth: number, hush = false): DrawnSection | undefined {
-  return section.as === 'bar' ? barSection(section, scope, marks) : rowsSection(section, scope, marks, depth, hush);
+  return section.as === 'bar' ? barSection(section, scope, marks, hush) : rowsSection(section, scope, marks, depth, hush);
 }
 
 /** A row already drawn, placed among the sections beside it. */
@@ -211,15 +228,18 @@ const drawsSomething = (item: DrawnSection | DrawnRow | undefined): item is Draw
  * `tab` sections as one strip, a `panel` in a box, the rest under their headings. What draws nothing is left out.
  */
 function placed(items: ReadonlyArray<DrawnSection | DrawnRow | undefined>, marks: PanelMarks, depth: number): ReactNode[] {
-  const { lead } = marks;
+  const { lead, asked } = marks;
   const out: ReactNode[] = [];
   for (const step of prefTabRuns(items, (drawn) => drawn.section?.as === 'tab', drawsSomething)) {
     if (step.tabs) {
+      // Two tabs can hold one resolved mark (an alias's field and its target's); the one holding it as asked opens.
+      const sections = step.tabs.map((drawn) => (drawn as DrawnSection).section);
+      const by = sections.some((at) => sectionHolds(at, asked)) ? asked : lead;
       const run = step.tabs.map((drawn) => {
         const { section: at, content, off } = drawn as DrawnSection;
         // An open tab says so with `data-selected` of its own, so a tab is pressed as a rail entry is and the mark is its panel's.
         const [attrs, panelAttrs] = [{ [RAIL_ATTR]: at.key }, selectionAttrs(at.key, selectedOnly(marks))];
-        return { id: at.key, name: at.name, content, holds: sectionHolds(at, lead), attrs, panelAttrs, disabled: off };
+        return { id: at.key, name: at.name, content, holds: sectionHolds(at, by), attrs, panelAttrs, disabled: off };
       });
       out.push(<PanelTabs key={`tabs:${run[0]!.id}`} className={depth === 0 ? s.section : undefined} tabs={run} lead={lead} />);
       continue;

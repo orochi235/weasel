@@ -65,14 +65,16 @@ function leafContext(panelLeaf: PanelLeaf, scope: PanelCellScope): LeafContext {
   const { path, leaf } = panelLeaf;
   const inside = panelLeaf.own === undefined ? undefined : scope.targets;
   const entryAt = inside?.entryAt ?? scope.entryAt;
-  const own = sourceLeafContext(source, path, leaf);
+  const key = panelLeafKey(panelLeaf);
+  const own = sourceLeafContext(source, key, leaf);
   return {
     ...own,
+    path,
     pref: leafAcross(leaf, records),
     unset: !own.mixed && own.value === undefined,
     drafts: {
-      setValue: (v) => source.write(path, v, { draft: true }),
-      update: (fn) => source.update(path, fn, { draft: true }),
+      setValue: (v) => source.write(key, v, { draft: true }),
+      update: (fn) => source.update(key, fn, { draft: true }),
       ...(scope.cancel ? { cancel: () => scope.cancel!(panelLeaf) } : {}),
     },
     selectionKey,
@@ -105,7 +107,7 @@ function leafCell(panelLeaf: PanelLeaf, ariaLabel: string, scope: PanelCellScope
     render: () => {
       const custom = rendererOf(renderers, path, leaf.kind);
       if (custom) return drawsBarForm(surface) ? withBarLabel(leaf, custom(ctx)) : custom(ctx);
-      return renderBuiltin(ctx, ariaLabel, renderers, { selectionKey, surface });
+      return renderBuiltin(ctx, ariaLabel, renderers, { selectionKey, surface, markPath: panelLeafKey(panelLeaf) });
     },
   };
 }

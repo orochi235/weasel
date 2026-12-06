@@ -15,6 +15,8 @@ import s from './PanelCells.module.css';
  *  it, exactly as the section rows merge theirs. */
 interface ObjectRow {
   key: string;
+  /** The path the row is marked under: its pair's first field, whether or not that one draws, as a section row is. */
+  mark: string;
   pair?: string;
   label: string;
   title?: string;
@@ -27,23 +29,27 @@ interface ObjectRow {
   disabled: boolean;
   /** Every field in the row is one a `showIf` hides. */
   hidden: boolean;
+  /** Every field in the row says for itself whether it is disabled, so a disabled row dims its label alone. */
+  selfHeld: boolean;
   controls: ReactNode[];
 }
 
 /** Rendered cells as rows: a run of adjacent same-`pair` fields shares one. */
 function pairedRows(rendered: readonly RenderedCell[]): ObjectRow[] {
   const rows: ObjectRow[] = [];
-  for (const { key, leaf, block, disabled, hidden, content, pair } of rendered) {
+  for (const { key, leaf, block, disabled, hidden, selfHeld = false, content, pair } of rendered) {
     const prev = rows[rows.length - 1];
     if (pair !== undefined && prev?.pair === pair.key) {
       prev.controls.push(<Fragment key={key}>{content}</Fragment>);
       prev.block &&= block;
       prev.disabled &&= disabled;
       prev.hidden &&= hidden;
+      prev.selfHeld &&= selfHeld;
       continue;
     }
     rows.push({
       key,
+      mark: pair?.first ?? key,
       ...(pair ? { pair: pair.key } : {}),
       label: pair?.label ?? leaf.name,
       title: leaf.description,
@@ -51,6 +57,7 @@ function pairedRows(rendered: readonly RenderedCell[]): ObjectRow[] {
       block,
       disabled,
       hidden,
+      selfHeld,
       controls: [<Fragment key={key}>{content}</Fragment>],
     });
   }
@@ -68,8 +75,7 @@ export function objectFieldRows(
   marks: PanelMarks,
   leafHidden: boolean,
 ): ReactNode[] {
-  // A row several fields share is drawn for its first.
-  const attrs = (entry: ObjectRow) => selectionAttrs(entry.key, marks, true);
+  const attrs = (entry: ObjectRow) => selectionAttrs(entry.mark, marks, true);
   // The leaf's own mark covers its fields; a row hidden on its own carries one.
   const marked = (entry: ObjectRow): boolean => entry.hidden && !leafHidden;
   return pairedRows(renderCells(cells, renderers)).map((entry) =>
@@ -80,7 +86,7 @@ export function objectFieldRows(
       </div>
     ) : (
       <LabeledRow key={entry.key} label={entry.label} title={entry.title} marked={marked(entry)} disabled={entry.disabled} disabledReason={entry.disabledReason}
-        attrs={{ ...attrs(entry), ...hiddenAttrs(marked(entry)) }}>
+        holds={!entry.selfHeld} attrs={{ ...attrs(entry), ...hiddenAttrs(marked(entry)) }}>
         {entry.controls}
       </LabeledRow>
     ),

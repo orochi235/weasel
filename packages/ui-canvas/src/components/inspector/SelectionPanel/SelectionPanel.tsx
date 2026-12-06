@@ -16,9 +16,9 @@ import { leafWrites, nodeRecord, warnUnwritable } from './commitLeaf';
 import { panelSource } from '@weasel-js/ui/components/PanelCells';
 import { PrefsSource } from '@weasel-js/ui/components/PrefsSource';
 import type { LeafRenderer } from '@weasel-js/ui/components/PanelCells';
-import { kindBreakdown, panelEntryOf, panelRowsOf } from '@weasel-js/ui/components/PanelCells';
+import { kindBreakdown, nodeLeafValue, panelEntryOf, panelRowsOf, type PanelRecord, type PanelVariantAt } from '@weasel-js/ui/components/PanelCells';
 import type { AnyNode } from './nodeModel';
-import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
+import { prefVariantOf, type PrefGroup, type PrefSection } from '@weasel-js/prefs';
 import { conditionedSections } from '@weasel-js/ui/components/PanelCells';
 import type { MarkHiddenProps } from '@weasel-js/ui/components/Prefs';
 import { prefFieldChoices } from '@weasel-js/ui/components/Prefs';
@@ -100,6 +100,12 @@ export interface SelectionPanelProps<TData, TLayer extends string, TPose> extend
 
 const NO_MARKS: readonly string[] = [];
 
+/** The variant a union at `path` draws over `records`: the one they all hold, or none where they differ. */
+function variantFor(records: readonly PanelRecord[], ...[path, union]: Parameters<PanelVariantAt>): string | null {
+  const keys = new Set(records.map((r) => prefVariantOf(union, nodeLeafValue(union, r.valueAt(path)))?.[0] ?? null));
+  return keys.size === 1 ? [...keys][0]! : null;
+}
+
 const defaultKindLabel = (kind: string): string =>
   kind.length === 0 ? kind : kind[0].toUpperCase() + kind.slice(1);
 
@@ -146,8 +152,9 @@ export function SelectionPanel<TData, TLayer extends string, TPose>(
   warnUnwritable(kinds, panelLeaves);
   const leaves = new Map(panelLeaves.map(({ path, leaf }) => [path, leaf] as const));
   const fields = prefFieldChoices({ name: '', members: Object.fromEntries(leaves) });
-  const shown = panelMarkedPaths(sections, props.marked ?? NO_MARKS, renderers);
-  const marks: PanelMarks = { selected: shown, lead: shown.at(-1) ?? null, ...(props.markHidden ? { hidden: scope.hidden } : {}) };
+  const shown = panelMarkedPaths(sections, props.marked ?? NO_MARKS, renderers, (path, union) => variantFor(records, path, union));
+  const asked = (props.marked ?? NO_MARKS).at(-1) ?? null;
+  const marks: PanelMarks = { selected: shown, lead: shown.at(-1) ?? null, asked, ...(props.markHidden ? { hidden: scope.hidden } : {}) };
   const rowSelection = useSelectedRow(props.marked ?? NO_MARKS, marks.lead ?? null, props.onMark);
   const { settles, textWaitMs } = useParamsPolicy('panel');
 

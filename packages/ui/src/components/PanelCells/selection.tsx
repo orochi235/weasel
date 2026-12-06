@@ -1,5 +1,6 @@
 import { createContext } from 'react';
-import { isPrefLeaf, pairRuns, prefDrawsAsBox, prefSectionLeaves, type PrefLeaf, type PrefObject } from '@weasel-js/prefs';
+import { getOwn } from '@weasel-js/registry';
+import { isPrefLeaf, pairRuns, prefDrawsAsBox, prefSectionLeaves, type PrefLeaf, type PrefObject, type PrefUnion } from '@weasel-js/prefs';
 import { GroupTabs, type GroupTab } from '../Prefs/GroupTabs';
 import { pathWithin, useHeldTab, type PrefMarks } from '../Prefs/selection';
 import { isFlagLeaf } from './cells';
@@ -9,29 +10,48 @@ import type { LeafRenderer } from './renderContext';
 /** What a panel marks while it draws, and the one of those it brings into view. */
 export interface PanelMarks extends PrefMarks {
   lead?: string | null;
+  /** The mark `lead` was resolved from, as asked: a tab holding it opens before one holding only `lead`. */
+  asked?: string | null;
 }
 
 /** The marks of the panel a leaf is drawn in, for a leaf that draws rows of its own. */
 export const PanelMarksContext = createContext<PanelMarks>({});
 
+/** The key of the variant the union leaf at `path` draws the fields of, or null where it draws none: its targets
+ *  hold different variants. */
+export type PanelVariantAt = (path: string, leaf: PrefUnion) => string | null;
+
+/** The fields `leaf` at `path` draws as rows: an object leaf's, or a union's drawn variant's. */
+function drawnFields(leaf: PrefLeaf, path: string, variantAt: PanelVariantAt | undefined): PrefObject | undefined {
+  if (leaf.kind === 'object') return leaf as PrefObject;
+  if (leaf.kind !== 'union' || variantAt === undefined) return undefined;
+  const key = variantAt(path, leaf as PrefUnion);
+  return key === null ? undefined : getOwn((leaf as PrefUnion).variants, key);
+}
+
 /**
  * The path a panel draws a row for when asked for `path`: one of `rows`, a field of an object leaf among them, or
- * the nearest of those `path` lies inside. Null when `rows` holds none. A row's `fields` is the path its fields are
- * drawn under, where that is not its own (an alias's target); a field is named under either.
+ * the nearest of those `path` lies inside. Null when `rows` holds none. A row's `fields` is where its value lives,
+ * where that is not its own path (an alias's target): its fields are drawn under its own path, and named under
+ * either, the target's only where no row draws the target itself. A union's fields are those of the variant
+ * `variantAt` says it draws, and it has none without it.
  */
 export function panelShownPath(
-  rows: Iterable<readonly [path: string, leaf: PrefLeaf, fields?: string]>, path: string,
+  rows: Iterable<readonly [path: string, leaf: PrefLeaf, fields?: string]>, path: string, variantAt?: PanelVariantAt,
 ): string | null {
-  let best: { at: string; leaf: PrefLeaf; fields: string; by: string } | undefined;
+  let best: { at: string; leaf: PrefLeaf; fields: string; by: string; rank: number } | undefined;
   for (const [at, leaf, fields = at] of rows) {
     const by = pathWithin(at, path) ? at : pathWithin(fields, path) ? fields : undefined;
-    if (by !== undefined && (best === undefined || by.length > best.by.length)) best = { at, leaf, fields, by };
+    // A longer match wins, and of two as long, the row drawn at that path over an alias of it.
+    const rank = by === undefined ? -1 : by.length * 2 + (by === at ? 1 : 0);
+    if (by !== undefined && (best === undefined || rank > best.rank)) best = { at, leaf, fields, by, rank };
   }
   if (best === undefined) return null;
   const { at, leaf, fields, by } = best;
-  if (by === path || leaf.kind !== 'object') return at;
-  const inner = (leaf as PrefObject).children;
-  return panelShownPath(prefSectionLeaves(inner).map(([key, field]) => [`${fields}.${key}`, field] as const), fields + path.slice(by.length)) ?? at;
+  const inner = by === path ? undefined : drawnFields(leaf, fields, variantAt);
+  if (inner === undefined) return at;
+  const rowsIn = prefSectionLeaves(inner.children).map(([key, field]) => [`${at}.${key}`, field, `${fields}.${key}`] as const);
+  return panelShownPath(rowsIn, at + path.slice(by.length), variantAt) ?? at;
 }
 
 /** A run of `items` sharing one pair, as a bar draws it: each flag after the first of a run of them is drawn in the
@@ -48,27 +68,31 @@ function fuseFlags(
 }
 
 /**
- * Each field of the object leaf at `base` drawn in a row or a cell for another, by that other, as `ObjectLeaf`
+ * Each field of the object leaf marked at `base` drawn in a row or a cell for another, by that other, as `ObjectLeaf`
  * draws them: a pair shares a row only within one run of neighboring fields, and in a bar only a run of paired
- * flags shares a cell.
+ * flags shares a cell. `held` is where the leaf's value lives, which a renderer is asked about.
  */
 function sharedFields(
-  leaf: PrefObject, base: string, renderers: Record<string, LeafRenderer> | undefined, out: Map<string, string>,
+  leaf: PrefObject, base: string, held: string, renderers: Record<string, LeafRenderer> | undefined, out: Map<string, string>, variantAt?: PanelVariantAt,
 ): void {
   const walk = (members: PrefObject['children'], inBar: boolean): void => {
-    let run: Array<readonly [string, PrefLeaf]> = [];
+    let run: Array<readonly [string, PrefLeaf, string]> = [];
     const flush = (): void => {
-      for (const { items, pair } of pairRuns(run, (field) => field)) {
+      // A pair names its partners by where they live.
+      for (const { items, pair } of pairRuns(run, ([, field, path]) => [path, field] as const)) {
         if (pair === undefined) continue;
-        if (inBar) fuseFlags(items.map(([path, field]) => ({ key: path, path, leaf: field })), renderers, out);
-        else for (const [path] of items) out.set(path, items[0]![0]);
+        if (inBar) fuseFlags(items.map(([key, field, path]) => ({ key, path, leaf: field })), renderers, out);
+        else for (const [key] of items) out.set(key, items[0]![0]);
       }
-      for (const [path, field] of run) if (field.kind === 'object') sharedFields(field as PrefObject, path, renderers, out);
+      for (const [key, field, path] of run) {
+        const inner = drawnFields(field, path, variantAt);
+        if (inner) sharedFields(inner, key, path, renderers, out, variantAt);
+      }
       run = [];
     };
     for (const [key, child] of Object.entries(members)) {
       if (isPrefLeaf(child)) {
-        run.push([`${base}.${key}`, child]);
+        run.push([`${base}.${key}`, child, `${held}.${key}`]);
         continue;
       }
       flush();
@@ -83,23 +107,31 @@ function sharedFields(
  * Each leaf that shares its row with others, by the leaf that row is drawn for: its first, as a cell a bar fuses
  * from several leaves stands for its first.
  */
-function sharedRows(rows: readonly PanelRow[], renderers: Record<string, LeafRenderer> | undefined): Map<string, string> {
+function sharedRows(rows: readonly PanelRow[], renderers: Record<string, LeafRenderer> | undefined, variantAt?: PanelVariantAt): Map<string, string> {
   const out = new Map<string, string>();
   for (const row of rows) {
     const first = panelLeafKey(row.leaves[0]!);
     for (const item of row.leaves) {
       if (row.leaves.length > 1) out.set(panelLeafKey(item), first);
-      if (item.leaf.kind === 'object') sharedFields(item.leaf as PrefObject, item.path, renderers, out);
+      const inner = drawnFields(item.leaf, item.path, variantAt);
+      if (inner) sharedFields(inner, panelLeafKey(item), item.path, renderers, out, variantAt);
     }
   }
   return out;
 }
 
-/** Each flag a bar fuses into a cell with the flags before it, by the flag that cell is drawn for: the run's first. */
-function fusedFlags(rows: readonly PanelRow[], renderers: Record<string, LeafRenderer> | undefined): Map<string, string> {
+/**
+ * Each flag a bar fuses into a cell with the flags before it, by the flag that cell is drawn for: the run's first;
+ * and each field of an object leaf on the bar drawn in a row for another, as its popover draws them.
+ */
+function fusedFlags(rows: readonly PanelRow[], renderers: Record<string, LeafRenderer> | undefined, variantAt?: PanelVariantAt): Map<string, string> {
   const out = new Map<string, string>();
   for (const row of rows) {
     if (row.pair !== undefined) fuseFlags(row.leaves.map((item) => ({ key: panelLeafKey(item), path: item.path, leaf: item.leaf })), renderers, out);
+    for (const item of row.leaves) {
+      const inner = drawnFields(item.leaf, item.path, variantAt);
+      if (inner) sharedFields(inner, panelLeafKey(item), item.path, renderers, out, variantAt);
+    }
   }
   return out;
 }
@@ -124,20 +156,21 @@ function everySection(sections: readonly PanelSection[], inBar = false): Array<{
  * What a panel of `sections` marks for `selected`, as the paths its elements carry: a row for a leaf, the one row
  * a pair's leaves share for any of them, the one cell a bar fuses from a run of flags, and a section
  * {@link sectionNamed} holds for its own key, at any depth. A path it draws nothing for is left out, a section on a
- * bar's line among them. `renderers` are the panel's, since a flag one of them draws joins no run.
+ * bar's line among them. `renderers` are the panel's, since a flag one of them draws joins no run. `variantAt` says
+ * which variant a union draws, so a field of it is marked on its own row; without it a union is marked whole.
  */
 export function panelMarkedPaths(
-  sections: readonly PanelSection[], selected: readonly string[], renderers?: Record<string, LeafRenderer>,
+  sections: readonly PanelSection[], selected: readonly string[], renderers?: Record<string, LeafRenderer>, variantAt?: PanelVariantAt,
 ): string[] {
   const all = everySection(sections);
   const rowsIn = (bar: boolean): PanelRow[] => all.filter((at) => at.inBar === bar).flatMap((at) => panelOwnRows(at.section));
   const drawn = all.flatMap((at) => panelOwnRows(at.section)).flatMap((row) => row.leaves.map((item) => [panelLeafKey(item), item.leaf, item.path] as const));
   // A bar draws a cell a leaf, and no row for a pair to share.
-  const shared = sharedRows(rowsIn(false), renderers);
-  const fused = fusedFlags(rowsIn(true), renderers);
+  const shared = sharedRows(rowsIn(false), renderers, variantAt);
+  const fused = fusedFlags(rowsIn(true), renderers, variantAt);
   const keys = new Set(all.filter((at) => !at.inBar && sectionNamed(at.section)).map((at) => at.section.key));
   const out = selected.flatMap((path) => {
-    const at = panelShownPath(drawn, path);
+    const at = panelShownPath(drawn, path, variantAt);
     if (at !== null) return [shared.get(at) ?? fused.get(at) ?? at];
     return keys.has(path) ? [path] : [];
   });
@@ -148,7 +181,7 @@ export function panelMarkedPaths(
 export function sectionHolds(section: PanelSection, lead: string | null | undefined): boolean {
   if (lead == null) return false;
   return section.key === lead || section.items.some((item) =>
-    isPanelSection(item) ? sectionHolds(item, lead) : item.leaves.some((leaf) => pathWithin(panelLeafKey(leaf), lead) || lead.startsWith(`${leaf.path}.`)));
+    isPanelSection(item) ? sectionHolds(item, lead) : item.leaves.some((leaf) => pathWithin(panelLeafKey(leaf), lead)));
 }
 
 /** One tab of a {@link PanelTabs} strip, and whether the panel's lead mark lies in it. */

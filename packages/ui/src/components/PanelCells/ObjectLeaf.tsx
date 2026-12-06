@@ -9,22 +9,21 @@ import { FORM_FRAMES } from '../Prefs/frames';
 import { objectRows, type ObjectLeafParts } from '../Prefs/objectRows';
 import { offTitle } from '../Prefs/offTitle';
 import { pathWithin, selectionAttrs } from '../Prefs/selection';
-import { renderCells, type LeafCell } from './cells';
+import { renderCells, type CellPair, type LeafCell } from './cells';
 import { objectFieldCell, type ObjectFieldOwner } from './objectField';
 import { objectFieldRows } from './objectFieldRows';
 import type { LeafContext, LeafRenderer } from './renderContext';
 import { PanelMarksContext, PanelTabs } from './selection';
 import s from './PanelCells.module.css';
 
-/** The paired row of each field that shares one, by the field's full path, which is what a `pair` names. Fields
- *  are neighbors within one run of them: a section between two ends it. */
-function fieldPairs(
-  children: PrefObject['children'], base: string, out = new Map<string, { key: string; label: string }>(),
-): Map<string, { key: string; label: string }> {
+/** The paired row of each field that shares one, by the field's full path, which is what a `pair` names, with its
+ *  first field's path under `mark`, the path the object is marked under. Fields are neighbors within one run of
+ *  them: a section between two ends it. */
+function fieldPairs(children: PrefObject['children'], base: string, mark: string, out = new Map<string, CellPair>()): Map<string, CellPair> {
   let run: Array<readonly [string, PrefLeaf]> = [];
   const flush = (): void => {
     for (const { items, pair } of pairRuns(run, (field) => field)) {
-      if (pair) for (const [path] of items) out.set(path, pair);
+      if (pair) for (const [path] of items) out.set(path, { ...pair, first: mark + items[0]![0].slice(base.length) });
     }
     run = [];
   };
@@ -33,7 +32,7 @@ function fieldPairs(
       run.push([`${base}.${key}`, child]);
     } else {
       flush();
-      fieldPairs(child.members, base, out);
+      fieldPairs(child.members, base, mark, out);
     }
   }
   flush();
@@ -49,10 +48,13 @@ export function ObjectLeaf({
   ctx,
   renderers,
   selectionKey = '',
+  markPath,
 }: {
   ctx: LeafContext;
   renderers?: Record<string, LeafRenderer>;
   selectionKey?: string;
+  /** The path the leaf and its fields are marked under, where that is not `ctx.path`: an alias's own key. */
+  markPath?: string;
 }): ReactNode {
   const pref = ctx.pref as PrefObject;
   const marks = useContext(PanelMarksContext);
@@ -61,8 +63,9 @@ export function ObjectLeaf({
   // own heading would stack onto the first one and name nothing new.
   const allGrouped = Object.values(pref.children).every((child) => !isPrefLeaf(child));
 
-  const pairs = fieldPairs(pref.children, ctx.path);
-  const owner: ObjectFieldOwner = { ctx, pairs, renderers, selectionKey };
+  const mark = markPath ?? ctx.path;
+  const pairs = fieldPairs(pref.children, ctx.path, mark);
+  const owner: ObjectFieldOwner = { ctx, pairs, renderers, selectionKey, mark };
 
   const sectionOff = (path: string): boolean => (ctx.disabledAt ? ctx.disabledAt(path) : ctx.disabled === true);
   const parts: ObjectLeafParts<LeafCell> = {
@@ -78,7 +81,7 @@ export function ObjectLeaf({
         lead={marks.lead}
         tabs={run.map((tab) => ({
           ...tab,
-          holds: prefSectionLeaves(tab.section.members).some(([key]) => pathWithin(`${ctx.path}.${key}`, marks.lead)),
+          holds: prefSectionLeaves(tab.section.members).some(([key]) => pathWithin(`${mark}.${key}`, marks.lead)),
         }))}
       />
     ),

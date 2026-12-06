@@ -20,6 +20,9 @@ export interface RenderBuiltinOptions {
    *  "None" on a nested paint removes the field. */
   nested?: boolean;
   surface?: ControlForm;
+  /** The path the leaf is marked under where that is not `ctx.path`: an alias's own key, which the fields of an
+   *  object it draws are marked under too. */
+  markPath?: string;
 }
 
 /** A one-control field, sized as a panel sizes it. */
@@ -40,13 +43,22 @@ function panelControl(field: PropertyControlProps, name: string, selectionKey: s
   }
 }
 
-/** What a panel draws its own way around the one leaf switch. */
-export function panelParts(renderers: Record<string, LeafRenderer> | undefined, selectionKey: string, nested: boolean): LeafParts {
+/** `path` moved from under `from` to under `to`; `undefined` for a path outside `from`. */
+const rebased = (path: string, from: string, to: string): string | undefined =>
+  path === from ? to : path.startsWith(`${from}.`) ? to + path.slice(from.length) : undefined;
+
+/** What a panel draws its own way around the one leaf switch. `mark` moves the paths an object leaf is marked under
+ *  from where its value lives to its own key. */
+export function panelParts(
+  renderers: Record<string, LeafRenderer> | undefined, selectionKey: string, nested: boolean, mark?: { from: string; to: string },
+): LeafParts {
   return {
     surface: 'panel',
     renderers,
     nested,
-    object: (ctx) => <ObjectLeaf ctx={ctx} renderers={renderers} selectionKey={selectionKey} />,
+    object: (ctx) => (
+      <ObjectLeaf ctx={ctx} renderers={renderers} selectionKey={selectionKey} markPath={mark && rebased(ctx.path, mark.from, mark.to)} />
+    ),
     control: (field, _ctx, name) => panelControl(field, name, selectionKey),
   };
 }
@@ -55,7 +67,8 @@ export function renderBuiltin(
   ctx: LeafContext,
   ariaLabel: string,
   renderers?: Record<string, LeafRenderer>,
-  { selectionKey = '', nested = false, surface = 'row' }: RenderBuiltinOptions = {},
+  { selectionKey = '', nested = false, surface = 'row', markPath }: RenderBuiltinOptions = {},
 ): ReactNode {
-  return renderLeaf(ctx, panelParts(renderers, selectionKey, nested), ariaLabel, surface);
+  const mark = markPath === undefined || markPath === ctx.path ? undefined : { from: ctx.path, to: markPath };
+  return renderLeaf(ctx, panelParts(renderers, selectionKey, nested, mark), ariaLabel, surface);
 }
