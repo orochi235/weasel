@@ -42,13 +42,15 @@ export function entryConditions(
   const every = `${ctx.path}.${PREF_ENTRY}`;
   const asked = (at: string): string => (at === entryPath || at.startsWith(`${entryPath}.`) ? every + at.slice(entryPath.length) : at);
   const own = entryAt?.(item, entryPath, value);
+  const disabled = ctx.disabled === true || disabledAt?.(every) === true || own?.disabled.has(entryPath) === true;
   return {
     item: own ? own.item : item,
-    disabled: ctx.disabled === true || disabledAt?.(every) === true || own?.disabled.has(entryPath) === true,
-    ...(disabledAt || own ? { disabledAt: (at: string) => own?.disabled.has(at) === true || disabledAt?.(asked(at)) === true } : {}),
+    disabled,
+    // A field answers by `disabledAt` alone, so a disabled entry has to answer every path disabled.
+    ...(disabledAt || own ? { disabledAt: (at: string) => disabled || own?.disabled.has(at) === true || disabledAt?.(asked(at)) === true } : {}),
     active: own?.active.has(entryPath) === true || activeAt?.(every) === true,
     ...(activeAt || own ? { activeAt: (at: string) => own?.active.has(at) === true || activeAt?.(asked(at)) === true } : {}),
-    hidden: ctx.hidden,
+    hidden: ctx.hidden === true || hiddenAt?.(every) === true || own?.hidden.has(entryPath) === true,
     ...(hiddenAt || own ? { hiddenAt: (at: string) => own?.hidden.has(at) === true || hiddenAt?.(asked(at)) === true } : {}),
     ...(entryAt ? { entryAt } : {}),
   };
