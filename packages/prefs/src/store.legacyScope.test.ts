@@ -70,3 +70,17 @@ describe('a selector that still holds a value stored split before its scopes wer
     expect(heard.map((c) => [c.path, c.value])).toEqual(expect.arrayContaining([['style', 'plain'], ['pad', 1]]));
   });
 });
+
+describe('a tie among weighted options', () => {
+  it('goes to the option the selector lists first, an integer-like one too', () => {
+    const schema = {
+      name: 'Test',
+      children: {
+        size: enumOf(['2', '1']),
+        label: { kind: 'string', name: 'Label', description: '', default: '', scopes: [{ selector: 'size' }] },
+      },
+    } satisfies PrefGroup;
+    const { store } = make(schema, [['label', { $by: 'size', $in: { 2: 'two', 1: 'one' } }]]);
+    expect(store.get('label', { weights: { size: { 1: 0.5, 2: 0.5 } } })).toBe('two');
+  });
+});
