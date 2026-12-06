@@ -84,3 +84,10 @@ describe('Timeline inside another timeline\'s key editor', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('Timeline label', () => {
+  it('draws a label of 0', () => {
+    renderWithIcons(<Timeline {...base} tracks={tracks()} onChange={() => {}} label={0} />);
+    expect(screen.getByTestId('timeline-root').firstElementChild!.textContent).toBe('0');
+  });
+});

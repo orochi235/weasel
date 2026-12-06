@@ -133,7 +133,7 @@ export function Timeline(props: TimelineProps): ReactElement {
       onKeyDown={onRootKeyDown}
       onKeyDownCapture={pressHold.onKeyDownCapture}
     >
-      {label ? <div className={s.label}>{label}</div> : null}
+      {label != null && label !== false && label !== '' ? <div className={s.label}>{label}</div> : null}
 
       {props.transport === false ? null : (
         <TransportRow
