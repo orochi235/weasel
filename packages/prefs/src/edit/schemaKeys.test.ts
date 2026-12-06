@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
 import { addNode, copyNodes, moveNodes, nodeAt, renameKey } from './schemaEdit';
-import { keyClashes, keyProblem, keysTakenAt, uniqueKey } from './schemaKeys';
+import { keyClashes, keyFromName, keyProblem, keysTakenAt, uniqueKey } from './schemaKeys';
 
 const num = (name: string): PrefLeaf => ({ kind: 'number', name, description: '', default: 0 });
 
@@ -175,5 +175,13 @@ describe('keyClashes', () => {
       ['layout/pose.x', '"pose.x" is taken here.'],
       ['look/pose.x', '"pose.x" is taken here.'],
     ]);
+  });
+});
+
+describe('keyFromName', () => {
+  it('keeps an accented letter as its base letter', () => {
+    expect(keyFromName('Café mode')).toBe('cafeMode');
+    expect(keyFromName('É')).toBe('e');
+    expect(keyFromName('Line width')).toBe('lineWidth');
   });
 });

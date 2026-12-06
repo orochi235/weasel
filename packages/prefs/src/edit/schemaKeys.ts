@@ -20,10 +20,10 @@ export function keyFor(parent: SchemaNode, node: SchemaNode, key: string): strin
   return key.includes('.') && !takesDottedKey(parent, node) ? key.replaceAll('.', '_') : key;
 }
 
-/** `name` as a camelCase key: `'Line width'` gives `'lineWidth'`. Empty when the name holds no letter or digit;
- *  prefixed with `_` when it would start with a digit. */
+/** `name` as a camelCase key: `'Line width'` gives `'lineWidth'`, and an accented letter its base (`'Café'`, `'cafe'`).
+ *  Empty when the name holds no letter or digit; prefixed with `_` when it would start with a digit. */
 export function keyFromName(name: string): string {
-  const words = name.match(/[A-Za-z0-9]+/g) ?? [];
+  const words = name.normalize('NFD').replace(/\p{M}/gu, '').match(/[A-Za-z0-9]+/g) ?? [];
   const key = words
     .map((w, i) => (i === 0 ? w.charAt(0).toLowerCase() + w.slice(1) : w.charAt(0).toUpperCase() + w.slice(1)))
     .join('');
