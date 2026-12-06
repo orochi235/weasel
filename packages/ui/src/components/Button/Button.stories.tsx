@@ -6,6 +6,7 @@ import { EMPHASIS_ICONS, GRADE_ICONS } from '../appearanceIcons';
 import { EMPHASES, GRADES } from '@weasel-js/theme';
 import { BADGE_LOOKS, lookProps } from '../Badge/looks';
 import { Sequence, valuesSweep } from '@weasel-js/ui/components/Sequence';
+import { nodeText } from '../../nodeText';
 import s from './Button.stories.module.css';
 
 const SIZES: ButtonSize[] = ['xs', 'sm', 'md'];
@@ -28,6 +29,10 @@ const meta: Meta<typeof Button> = {
     fullWidth: { control: 'boolean' },
     iconOnly: { control: 'boolean' },
   },
+  // The iconOnly control leaves a story's text children unread, as a spinner does a loading one's, so they name it.
+  render: (args) => (args.iconOnly
+    ? <Button {...args} iconOnly aria-label={args['aria-label'] ?? nodeText(args.children)} />
+    : <Button {...args} />),
 };
 
 export default meta;
