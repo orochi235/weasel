@@ -281,3 +281,17 @@ describe('a field of an object leaf holding a scalar it lifts', () => {
     expect(prefJudge(root, prefReader(root, { style: 'yes' }))({ path: 'style.bold', is: true }, 'showIf')).toBe(true);
   });
 });
+
+describe('an entry a list does not hold', () => {
+  it('is not decoded, so a decoder reading absence as on does not make it hold', () => {
+    const toggle = {
+      kind: 'boolean', name: 'On', description: '', default: false,
+      encoding: { read: (s: unknown) => s !== 'off', write: (v: boolean) => (v ? 'on' : 'off') },
+    } as unknown as PrefLeaf;
+    const items = { kind: 'list', name: 'Items', description: '', default: [], item: toggle } as unknown as PrefLeaf;
+    const root: PrefGroup = { name: '', children: { items } };
+    const holds = (values: unknown) => prefJudge(root, prefReader(root, values))({ path: 'items.0', is: true }, 'showIf');
+    expect(holds({ items: [] })).toBe(false);
+    expect(holds({ items: ['on'] })).toBe(true);
+  });
+});

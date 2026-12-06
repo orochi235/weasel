@@ -29,6 +29,15 @@ export interface PrefHeld {
   within?: string;
   /** The variants the value is a field of, outermost first: it is described by `leaf` only while each union holds its variant. */
   variants?: readonly PrefHeldVariant[];
+  /** The entries of lists and maps the value is in, outermost first: it exists only while each collection holds its key. */
+  entries?: readonly PrefHeldEntry[];
+}
+
+/** A list or a map on the way to a value, and the key of the entry the value is in. */
+export interface PrefHeldEntry {
+  /** The collection leaf's path. */
+  at: string;
+  key: string;
 }
 
 /** What a path resolves to among a schema's leaves: the leaves holding it, `UNSEEN` when no leaf's key reaches it, or undefined. */
@@ -82,8 +91,9 @@ function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
     const step = dot < 0 ? rest : rest.slice(0, dot);
     if (leaf.kind === 'map' || /^\d+$/.test(step)) {
       const { item } = leaf as PrefList | PrefMap;
-      const found = dot < 0 ? [{ leaf: item }] : insideLeaf(item, rest.slice(dot + 1), under(at, step));
-      if (found !== undefined) return found;
+      const found: PrefLeavesFound = dot < 0 ? [{ leaf: item }] : insideLeaf(item, rest.slice(dot + 1), under(at, step));
+      if (found === UNSEEN) return found;
+      if (found !== undefined) return found.map((each) => ({ ...each, entries: [{ at, key: step }, ...(each.entries ?? [])] }));
     }
     return UNSEEN;
   }

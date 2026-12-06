@@ -53,12 +53,16 @@ export function shownReaderOver(
     const found = from === 'item' ? item && prefLeavesHoldingIn(item, path) : prefLeavesHolding(holder, path);
     if (found === undefined || found === UNSEEN) return stored;
     const held = found.find((each) => (each.variants ?? []).every((v) => prefVariantField(context(v.at, from), v.tag) === v.key));
-    if (held === undefined) return stored;
+    if (held === undefined || !(held.entries ?? []).every(({ at, key }) => holdsKey(context(at, from), key))) return stored;
     if (held.within === undefined) return prefDecodedValue(held.leaf, stored);
     const leaves = from === 'item' ? item && prefLeavesHoldingIn(item, held.within) : prefLeavesHolding(holder, held.within);
     return prefDecodedValue(held.leaf, stored, siblingsOf(context(held.within, from), leaves));
   };
 }
+
+/** Whether `collection`, a list's or a map's value, holds an entry at `key`. */
+const holdsKey = (collection: unknown, key: string): boolean =>
+  typeof collection === 'object' && collection !== null && Object.hasOwn(collection, key);
 
 /** The object `held`, the value of the leaf among `leaves` a field sits in, reads as: a scalar lifted as the field's
  *  own read lifts it, so the field and its siblings come from one object. */
