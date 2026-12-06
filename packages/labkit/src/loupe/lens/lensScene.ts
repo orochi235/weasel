@@ -54,6 +54,36 @@ function rimReach(square: boolean, pose: RectPose, ux: number, uy: number): numb
   return 1 / (square ? Math.max(a, b) : Math.hypot(a, b));
 }
 
+/** Whether a point lies in `pose`'s ellipse, edge included. */
+function inEllipse(pose: RectPose, p: LoupePoint): boolean {
+  const c = center(pose);
+  return ((p.x - c.x) / (pose.width / 2)) ** 2 + ((p.y - c.y) / (pose.height / 2)) ** 2 <= 1;
+}
+
+/** Points around `pose`'s ellipse: enough that two ellipses crossing by more than a sliver meet at one of them. */
+const RIM_SAMPLES = 64;
+
+/** Whether some point of `a`'s ellipse lies in `b`'s: its center or a sample of its rim. */
+function ellipseReaches(a: RectPose, b: RectPose): boolean {
+  if (inEllipse(b, center(a))) return true;
+  const c = center(a);
+  for (let i = 0; i < RIM_SAMPLES; i++) {
+    const t = (2 * Math.PI * i) / RIM_SAMPLES;
+    const p = { x: c.x + (Math.cos(t) * a.width) / 2, y: c.y + (Math.sin(t) * a.height) / 2 };
+    if (inEllipse(b, p)) return true;
+  }
+  return false;
+}
+
+/** Whether a body and its reticle, both drawn in the body's shape, overlap, edges touching included. */
+function shapesOverlap(square: boolean, a: RectPose, b: RectPose): boolean {
+  if (square)
+    return (
+      a.x <= b.x + b.width && b.x <= a.x + a.width && a.y <= b.y + b.height && b.y <= a.y + a.height
+    );
+  return ellipseReaches(a, b) || ellipseReaches(b, a);
+}
+
 /** Joins the body's rim to the reticle's, or nothing while they overlap. */
 const leaderPath: DerivePathFn<RectPose, unknown, string> = (_node, deps) => {
   const [body, reticle] = deps;
@@ -69,7 +99,7 @@ const leaderPath: DerivePathFn<RectPose, unknown, string> = (_node, deps) => {
   const square = data?.role === 'lens-body' && data.shape === 'square';
   const k = rimReach(square, body.pose, ux, uy);
   const j = rimReach(square, reticle.pose, ux, uy);
-  if (distance <= k + j) return null;
+  if (distance <= k + j || shapesOverlap(square, body.pose, reticle.pose)) return null;
   return linePath(
     { x: from.x + ux * k, y: from.y + uy * k },
     { x: to.x - ux * j, y: to.y - uy * j },

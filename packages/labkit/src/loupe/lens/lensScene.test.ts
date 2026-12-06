@@ -198,6 +198,25 @@ describe('lens scene', () => {
     ]);
   });
 
+  it('draws no leader between stretched lenses whose boxes overlap off the line joining their centers', () => {
+    const leader = scene.get('a:leader' as never)!;
+    const path = (leader as { derivePath?: unknown }).derivePath as (
+      n: unknown,
+      d: unknown[],
+    ) => unknown;
+    const dep = (id: string) => ({ node: scene.get(id as never)!, pose: poseOf(id), path: null });
+    const bounds = () => path(leader, [dep('a:body'), dep('a:reticle')]);
+    // A 160 × 40 body about (0, 0) and a 20 × 80 reticle about (70, 50) share the box from (60, 10) to (80, 20).
+    apply(setLensOps(scene, 'a', { shape: 'square' }));
+    scene.setPose('a:body' as never, { x: -80, y: -20, width: 160, height: 40 });
+    scene.setPose('a:reticle' as never, { x: 60, y: 10, width: 20, height: 80 });
+    expect(bounds()).toBeNull();
+    // Round, a 30 × 80 reticle about (70, 40) crosses the body's ellipse: (62, 8) lies in both.
+    apply(setLensOps(scene, 'a', { shape: 'circle' }));
+    scene.setPose('a:reticle' as never, { x: 55, y: 0, width: 30, height: 80 });
+    expect(bounds()).toBeNull();
+  });
+
   it('closes over whole lenses from any one of their nodes', () => {
     apply(addLensOps(scene, 'b', { body: { x: 600, y: 200 }, reticle: { x: 500, y: 100 } }));
     expect(lensClosure(scene, ['a:reticle']).sort()).toEqual(['a:body', 'a:leader', 'a:reticle']);
