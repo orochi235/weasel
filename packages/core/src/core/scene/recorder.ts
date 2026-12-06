@@ -4,6 +4,7 @@
  * is driving it.
  */
 import type { History, Journal, RecordEntryOptions } from '@weasel-js/history';
+import type { ArrangedPose } from 'core/ops/arrange';
 import type { Op } from 'core/ops/types';
 import type { AppliedLog } from './appliedLog';
 import type { ArrivalWindow } from './arrivalWindow';
@@ -114,10 +115,16 @@ export function createRecorder(env: RecorderEnv): Recorder {
   /** The kit ops applied since the innermost `capturing` opened. */
   let captured: Op[] | null = null;
 
-  /** `fn`, then the poses its arrivals settle to and its passes' ops, for whichever this edit owns. */
-  function withArrivalsSettled<T>(fn: () => T, owns: boolean, ownsPasses = false): T {
+  /** `fn`, then the poses its arrivals settle to, kept in `settled`, and its
+   *  passes' ops, for whichever this edit owns. */
+  function withArrivalsSettled<T>(fn: () => T, settled: ArrangedPose[] | null, ownsPasses = false): T {
     const result = fn();
-    if (owns) for (const p of arrivals.settle()) env.writePose(p.id, p.to);
+    if (settled !== null) {
+      for (const p of arrivals.settle()) {
+        settled.push(p);
+        env.writePose(p.id, p.to);
+      }
+    }
     if (ownsPasses) passes.run();
     return result;
   }
@@ -128,15 +135,16 @@ export function createRecorder(env: RecorderEnv): Recorder {
     // the selection has already moved to wherever the batch put it.
     if (outermost) collecting = { label, ops: [], outer: [], entry: { selectionBefore: env.selection(), ...options } };
     const ownsArrivals = outermost && arrivals.open(true);
+    const settled = ownsArrivals ? [] as ArrangedPose[] : null;
     const ownsPasses = outermost && passes.open();
     return env.labeled(label, 'call', () => notifier.deferred(() => mode.during('batch', () => {
       if (!outermost) return fn();
       try {
         const result = log.atomically(
-          () => withArrivalsSettled(fn, ownsArrivals, ownsPasses),
+          () => withArrivalsSettled(fn, settled, ownsPasses),
           () => (collecting?.ops.length ?? 0) > 0,
         );
-        if (ownsArrivals) arrivals.emitReflow();
+        if (settled !== null) arrivals.emitReflow(settled);
         return result;
       } catch (err) {
         // Reverted already; the half-built entry must not reach history.
@@ -182,9 +190,10 @@ export function createRecorder(env: RecorderEnv): Recorder {
     untracked(fn) {
       const versionBefore = notifier.version();
       const ownsArrivals = arrivals.open(true);
+      const settled = ownsArrivals ? [] as ArrangedPose[] : null;
       return notifier.deferred(() => mode.during('untracked', () => {
-        const result = log.atomically(() => withArrivalsSettled(fn, ownsArrivals), () => false);
-        if (ownsArrivals) arrivals.emitReflow();
+        const result = log.atomically(() => withArrivalsSettled(fn, settled), () => false);
+        if (settled !== null) arrivals.emitReflow(settled);
         return result;
       }), () => {
         if (ownsArrivals) arrivals.abandon();

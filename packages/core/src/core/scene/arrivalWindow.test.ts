@@ -84,4 +84,24 @@ describe('arrival window', () => {
     scene.undo();
     expect(scene.get(asNodeId('a'))).toMatchObject({ parent: null, pose: POSE });
   });
+
+  it('reports each edit\'s moves when a subscriber nests an edit inside another', () => {
+    const scene = setup();
+    scene.setArrivalHandler(placeAll);
+    const adapter = {
+      setParent: (id: string, parent: string | null) => scene.move(asNodeId(id), parent === null ? null : asNodeId(parent)),
+      getParent: (id: string) => scene.get(asNodeId(id))?.parent ?? null,
+      getChildren: (parent: string | null) => [...(parent === null ? scene.roots : scene.childrenOf(asNodeId(parent)))],
+    };
+    const reflowed: string[][] = [];
+    scene.onReflow((moves) => reflowed.push(moves.map((m) => m.id)));
+    let nested = false;
+    scene.subscribe(() => {
+      if (nested) return;
+      nested = true;
+      scene.applyBatch([createReparentOp({ id: 'b', fromParentId: null, toParentId: 'box' })], 'Move b', adapter);
+    });
+    scene.applyBatch([createReparentOp({ id: 'a', fromParentId: null, toParentId: 'box' })], 'Move a', adapter);
+    expect(reflowed).toEqual([['b'], ['a']]);
+  });
 });
