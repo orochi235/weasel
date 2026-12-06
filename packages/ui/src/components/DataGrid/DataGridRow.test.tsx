@@ -32,6 +32,20 @@ describe('DataGridRow detail', () => {
     expect(container.querySelectorAll('tbody tr[data-detail-of]')).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Hide details' })[0]).not.toHaveAttribute('aria-controls');
   });
+
+  it('links the disclosure to its detail row when the row id is cut mid-surrogate pair', () => {
+    render(
+      <DataGrid<Row>
+        rows={[{ id: 'note \uD83D', name: 'Alpha' }]} columns={[{ id: 'name', header: 'Name' }]}
+        renderDetail={(r) => <span>detail {r.name}</span>}
+      />,
+    );
+    const toggle = screen.getByRole('button', { name: 'Show details' });
+    fireEvent.click(toggle);
+    const controls = toggle.getAttribute('aria-controls')!;
+    expect(controls).not.toMatch(/\s/);
+    expect(document.getElementById(controls)).toBe(screen.getByText('detail Alpha').closest('tr'));
+  });
 });
 
 const ROW_H = 30;

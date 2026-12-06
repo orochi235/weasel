@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { useReorderDragList } from '../../useReorderDragList';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
+import { idTokenFor } from '../../idTokenFor';
 import { nextSort, sortedRows, type SortState } from './rowSort';
 import { DataGridHead } from './DataGridHead';
 import { DataGridGhost } from './DataGridGhost';
@@ -156,7 +157,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
                 detail={renderDetail && {
                   expandable,
                   expanded: expandable && expanded.has(row.id),
-                  id: `${detailIdBase}-detail-${encodeURIComponent(row.id)}`,
+                  id: `${detailIdBase}-detail-${idTokenFor(row.id)}`,
                   render: renderDetail,
                   onToggle: () => toggleExpanded(row.id),
                 }}

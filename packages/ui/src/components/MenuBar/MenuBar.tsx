@@ -18,6 +18,7 @@ import { useMenuBarFocus } from './useMenuBarFocus';
 import { MenuBarHandleContext, type MenuAccessChord, type MenuBarHandle } from './menuBarHandle';
 import { MenuBarKeys } from './useMenuBarKeys';
 import { inlineDirection, rovingTarget } from '../../useRovingTabIndex';
+import { idTokenFor } from '../../idTokenFor';
 import s from './MenuBar.module.css';
 
 export type { MenuAccessChord } from './menuBarHandle';
@@ -71,7 +72,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   const openedNow = useLatest(opened);
   const focus = useMenuBarFocus(bar, panels);
   const idBase = useId();
-  const titleId = (key: string) => `${idBase}-${encodeURIComponent(key)}`;
+  const titleId = (key: string) => `${idBase}-${idTokenFor(key)}`;
   const { anchor, target } = useMenuPortal();
 
   const show = (key: string, source: OpenMenu['source'], release = false) => {
