@@ -69,15 +69,21 @@ export function drawnLayout(layout: ToolbarLayout, drawn: ReadonlySet<string>, b
 
 /**
  * `to`, a slot counted among the drawn bars of its row, as a slot among all of them: before the drawn bar it names,
- * or after the last drawn bar, so bars drawn as nothing keep their places.
+ * or after the last drawn bar, so bars drawn as nothing keep their places. A bar sent to the gap between drawn bars
+ * it already sits in keeps its place there.
  */
 export function spreadTarget(layout: ToolbarLayout, barId: string, to: BarTarget, drawn: ReadonlySet<string>): BarTarget {
   if ('float' in to || to.newRow) return to;
-  const row = (dockRows(layout, to.dock)?.[to.row] ?? []).filter((id) => id !== barId);
+  const full = dockRows(layout, to.dock)?.[to.row] ?? [];
+  const row = full.filter((id) => id !== barId);
   const shown = row.filter((id) => drawn.has(id));
   if (!shown.length) return to;
   const beside = shown[to.index];
-  return { ...to, index: beside === undefined ? row.indexOf(shown.at(-1)!) + 1 : row.indexOf(beside) };
+  const after = to.index > 0 ? row.indexOf(shown[to.index - 1]!) + 1 : 0;
+  const before = beside === undefined ? row.length : row.indexOf(beside);
+  const own = full.indexOf(barId);
+  if (own >= after && own <= before) return { ...to, index: own };
+  return { ...to, index: beside === undefined ? row.indexOf(shown.at(-1)!) + 1 : before };
 }
 
 /** The boxes of every dock drawn under `root`, and of its rows and bars. */
