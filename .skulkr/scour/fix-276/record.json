@@ -1,0 +1,68 @@
+{
+ "run": 276,
+ "area": "forge.shell.tree",
+ "commit": "62ae21b6a49f0bb670963d93504bb8e9c8e5dfad",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T16:10:30.462Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "62ae21b6a49f0bb670963d93504bb8e9c8e5dfad",
+   "defects": [
+    {
+     "id": "D48",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/useRoute.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/shell/RouteKnobs.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D48",
+     "verdict": "fixed",
+     "line": "[D48] (scour): fixed cc82c4a148 (guided)",
+     "sha": "cc82c4a148"
+    },
+    {
+     "id": "D36",
+     "verdict": "not fixed",
+     "line": "[D36] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 2,
+   "branch": "scour276-forge.shell.tree-b1",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 34,
+     "total": 34
+    },
+    "gui": true,
+    "tip": "34ece68729c3f4db143322fee1f50c7e4afb8a31"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 23.316333333333333,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-06T16:26:38.425Z",
+ "relanded": "2026-12-06T16:33:55.620Z"
+}
