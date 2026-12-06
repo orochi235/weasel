@@ -35,11 +35,12 @@ const isNative = (value: unknown, kind: 'meta' | 'story'): boolean =>
 const matches = (key: string, filter: string[] | RegExp) =>
   Array.isArray(filter) ? filter.includes(key) : key.match(filter) !== null;
 
-/** Storybook's `combineParameters`: plain objects merge deeply, anything else is replaced. */
+/** Storybook's `combineParameters`: plain objects merge deeply, anything else but `undefined` is replaced. */
 function combine(...sources: (Ctx | undefined)[]): Ctx {
   const out: Ctx = {};
   for (const source of sources) {
     for (const [key, value] of Object.entries(source ?? {})) {
+      if (value === undefined) continue;
       out[key] = isPlainObject(value) && isPlainObject(out[key]) ? combine(out[key], value) : value;
     }
   }

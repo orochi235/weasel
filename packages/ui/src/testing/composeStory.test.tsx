@@ -67,5 +67,9 @@ describe('storiesOf', () => {
       const bare = Object.assign(Object.create(null) as Ctx, { side: 'right' });
       expect(parametersOf(meta, { parameters: { panel: bare } })).toMatchObject({ panel: { label: 'Preview', side: 'right' } });
     });
+
+    it('keeps an inherited value a story sets to undefined', () => {
+      expect(parametersOf({ parameters: { panel: { label: 'Preview' } } }, { parameters: { panel: { label: undefined } } })).toEqual({ panel: { label: 'Preview' } });
+    });
   });
 });
