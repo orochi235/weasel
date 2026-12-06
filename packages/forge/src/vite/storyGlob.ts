@@ -1,4 +1,4 @@
-import { matchesGlob } from 'node:path';
+import { dirname, matchesGlob } from 'node:path';
 import { posixRelative } from './posixPath.ts';
 
 /**
@@ -15,14 +15,14 @@ export function isStoryFile(root: string, file: string, stories: readonly string
   return !path.split('/').includes('node_modules') && storyGlobOf(path, stories) !== undefined;
 }
 
-/** The directory every match of `pattern` lies under, written as the glob is: its leading segments with no glob syntax. */
+/** The directory a stories glob searches from: picomatch `scan`'s `prefix + base`, or a file's directory. */
+export function globDirectory(pattern: string): string {
+  const segments = pattern.split('/');
+  const magic = segments.findIndex((segment) => /^!|(^|[^\\])[*?[{(]/.test(segment));
+  return magic === -1 ? dirname(pattern) : segments.slice(0, magic).join('/');
+}
+
+/** The directory every match of `pattern` lies under, as `globDirectory` reads it, without a leading `./`. */
 export function globBase(pattern: string): string {
-  const segments = pattern.replace(/^\.\//, '').split('/');
-  const fixed: string[] = [];
-  for (const segment of segments) {
-    if (/[*?[\]{}()!]/.test(segment)) break;
-    fixed.push(segment);
-  }
-  if (fixed.length === segments.length) fixed.pop();
-  return fixed.join('/') || '.';
+  return globDirectory(pattern.replace(/^\.\//, '')) || '.';
 }

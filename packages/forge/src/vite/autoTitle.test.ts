@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { autoTitle, globDirectory } from './autoTitle';
+import { autoTitle } from './autoTitle';
+import { globBase, globDirectory } from './storyGlob';
 
 const ROOT = '/repo';
 const under = (file: string, stories = ['path/**/*']) => autoTitle(`${ROOT}/${file}`, ROOT, stories);
@@ -65,5 +66,18 @@ describe('globDirectory', () => {
 
   it("is a file entry's directory when the entry has no glob", () => {
     expect(globDirectory('a/b/c.stories.tsx')).toBe('a/b');
+  });
+});
+
+describe('globBase', () => {
+  it.each([
+    ['./src/a!b/**/*.stories.tsx', 'src/a!b'],
+    ['src/(group)x/*.tsx', 'src'],
+    ['src/x(group)/*.tsx', 'src'],
+    ['../ui/src/**/*.stories.tsx', '../ui/src'],
+    ['*.stories.tsx', '.'],
+    ['./a.stories.tsx', '.'],
+  ])('%s searches from %j, the directory auto-titles count from', (pattern, base) => {
+    expect(globBase(pattern)).toBe(base);
   });
 });

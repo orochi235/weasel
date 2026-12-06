@@ -1,19 +1,12 @@
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { posixRelative } from './posixPath.ts';
-import { storyGlobOf } from './storyGlob.ts';
+import { globDirectory, storyGlobOf } from './storyGlob.ts';
 
 // A port of Storybook 10.4.0's auto-title (preview-api `userOrAutoTitle`, common `normalizeStoriesEntry`)
 // for string `stories` entries, which carry no title prefix. It must agree with Storybook or ids and links diverge.
 
 /** Storybook's `normalizeStoryPath`. */
 const dotted = (path: string): string => (/^\.{1,2}([/\\]|$)/.test(path) ? path : `./${path}`);
-
-/** The directory a stories glob searches from: picomatch `scan`'s `prefix + base`, or a file's directory. */
-export function globDirectory(pattern: string): string {
-  const segments = pattern.split('/');
-  const magic = segments.findIndex((segment) => /^!|(^|[^\\])[*?[{(]/.test(segment));
-  return magic === -1 ? dirname(pattern) : segments.slice(0, magic).join('/');
-}
 
 /** Storybook's `sanitize` in autoTitle: strips the extension, then collapses `Button/Button`, `index` and `stories.js`. */
 function titleParts(parts: string[]): string[] {
