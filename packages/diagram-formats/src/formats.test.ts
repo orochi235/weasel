@@ -95,6 +95,6 @@ describe('the native JSON format', () => {
   });
 
   it('refuses a later version than it knows', () => {
-    expect(() => DIAGRAM_JSON.read!('{"format":"weasel-diagram","version":3,"pages":[]}')).toThrow(/version 3/);
+    expect(() => DIAGRAM_JSON.read!('{"format":"weasel-diagram","version":4,"pages":[]}')).toThrow(/version 4/);
   });
 });

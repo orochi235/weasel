@@ -320,13 +320,23 @@ describe('documentFromScene leaving out a plot or sequence', () => {
     return scene;
   }
 
-  it('warns once for each nested in a group, and exports their pages as graphs', () => {
+  it('reads each nested in a group as an embed of its graph page, with no warning', () => {
     const warnings: string[] = [];
     const doc = documentFromScene(nestedRoots(), { warn: (m) => warnings.push(m) });
     expect(doc.pages.map((p) => p.kind)).toEqual(['graph', 'graph']);
-    expect(warnings).toHaveLength(2);
-    expect(warnings[0]).toMatch(/^The sequence "[^"]+" inside a group or container on page "p1" was left out/);
-    expect(warnings[1]).toMatch(/^The plot "[^"]+" inside a group or container on page "p1" was left out/);
+    expect(asGraph(doc.pages[0]!).embeds?.map((e) => e.kind)).toEqual(['sequence', 'plot']);
+    expect(warnings).toEqual([]);
+  });
+
+  it('warns of one nested on a page another plot exports', () => {
+    const scene = nestedRoots();
+    const group = contentRoots(scene).find((id) => plotRootOf(scene.get(scene.childrenOf(id)[0]!)) !== null)!;
+    scene.move(scene.childrenOf(group)[0]!, scene.get(group)!.parent ?? null);
+    const warnings: string[] = [];
+    const doc = documentFromScene(scene, { warn: (m) => warnings.push(m) });
+    expect(doc.pages[0]!.kind).toBe('plot');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/^The sequence "[^"]+" inside a group or container on page "p1" was left out: its page exports another plot or sequence\.$/);
   });
 
   it('says nothing of a plot or sequence that is its page', () => {

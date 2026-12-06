@@ -4,15 +4,17 @@ import {
   type Scene, type SerializedDoc,
 } from '@weasel-js/core';
 import {
-  DIAGRAM_THEME_KEY, DIAGRAM_TYPE_DOC_KEY, diagramScene, diagramThemeFrom, diagramTypeDocValue, diagramTypeOfNotation, themeDocValue,
+  DIAGRAM_THEME_KEY, DIAGRAM_TYPES, DIAGRAM_TYPE_DOC_KEY, diagramScene, diagramThemeFrom, diagramTypeDocValue, diagramTypeOfNotation, themeDocValue,
   type DataEdge, type DiagramData, type DiagramSpec, type DiagramTheme, type DiagramType, type MeasureRowText,
 } from '@weasel-js/diagram';
+import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, DocumentPage, GraphPage } from './document';
+import { embedSpecs } from './embeds';
 import { graphPageMeta } from './graphPageMeta';
 import { laidOutPage, needsLayout } from './pageLayout';
 import { plotPageSpecs } from './plotPages';
 import { sequencePageSize, sequencePageSpecs } from './sequencePage';
-import { shiftData } from './shiftData';
+import { itemIdsOf, shiftData, shiftEdge } from './shiftData';
 
 /** Options for {@link documentSpecs}. */
 export interface DocumentSpecsOptions<TLayer extends string = 'main'> {
@@ -42,8 +44,8 @@ function prepared(page: DocumentPage, draw: Draw): DocumentPage {
 }
 
 /**
- * Every graph page, moved to its place, and the edges between pages, drawn by one `diagramScene` call with no layout,
- * so the scene holds places and routes and no layout runs again.
+ * Every graph page, moved to its place, and the edges between pages, each moved with the page its `from` end is on,
+ * drawn by one `diagramScene` call with no layout, so the scene holds places and routes and no layout runs again.
  */
 function graphSpecs(pages: readonly { page: GraphPage; at: PlacedPage }[], crossPageEdges: readonly DataEdge[], draw: Draw): DiagramSpec[] {
   const data: DiagramData = { nodes: [], edges: [], clusters: [], containers: [] };
@@ -54,7 +56,8 @@ function graphSpecs(pages: readonly { page: GraphPage; at: PlacedPage }[], cross
     data.clusters = [...data.clusters!, ...(shifted.clusters ?? [])];
     data.containers = [...data.containers!, ...(shifted.containers ?? [])];
   }
-  data.edges = [...data.edges, ...crossPageEdges];
+  const placeOf = new Map(pages.flatMap(({ page, at }) => itemIdsOf(page.data).map((id) => [id, at] as const)));
+  data.edges = [...data.edges, ...crossPageEdges.map((e) => shiftEdge(e, placeOf.get(e.from) ?? { x: 0, y: 0 }))];
   return diagramScene(data, { layout: 'none', ...draw });
 }
 
@@ -68,9 +71,11 @@ function graphSpecs(pages: readonly { page: GraphPage; at: PlacedPage }[], cross
  * to hold the result). A sequence page is drawn from its data, one root holding it, and
  * grows to hold its layout. A plot page is one plot root filling its page, its
  * marks under it (`plotSpecs`), drawn in the theme's colors. A graph page's
+ * `embeds`, each a plot or sequence root at its box, go in the container or lane each names, else in a group of
+ * its own, so that the page stays a graph page. A graph page's
  * notation, layout, and direction go on its page's `meta`, under
- * `meta['diagram:graph']`, where `documentFromScene` reads them back. When
- * every graph page's notation is one a diagram type claims, the scene opens as
+ * `meta['diagram:graph']`, where `documentFromScene` reads them back, and so does its `type`. When
+ * every graph page is of one diagram type, its own `type` or the one its notation names, the scene opens as
  * that type (`diagram:type`), its stencils with it.
  */
 export function documentSpecs<TLayer extends string = 'main'>(
@@ -106,8 +111,10 @@ function placedSpecs<TLayer extends string>(
 ): DiagramSpec<TLayer>[] {
   const layer = (layerIn ?? 'main') as TLayer;
   const graphs = pages.flatMap(({ page, at }) => (page.kind === 'graph' ? [{ page, at }] : []));
+  const drawn = graphSpecs(graphs, crossPageEdges, draw);
   const specs = [
-    ...graphSpecs(graphs, crossPageEdges, draw),
+    ...drawn,
+    ...embedSpecs(graphs, drawn, draw),
     ...pages.flatMap(({ page, at }) => (page.kind === 'sequence' ? sequencePageSpecs(page, at, draw) : [])),
   ].map((s) => ({ ...s, layer })) as DiagramSpec<TLayer>[];
   // A plot root's scene data is the plot package's, which a diagram scene carries as it carries any node's.
@@ -132,9 +139,11 @@ export function pageSpecs<TLayer extends string = 'main'>(
   return { page: listed, specs: placedSpecs([{ page: ready, at: placeAt(listed) }], [], draw, opts.layer) };
 }
 
-/** The diagram type every graph page's notation names, or `null` when there are none, they differ, or no type claims it. */
+/** The diagram type of every graph page, its own `type` or else the one its notation names, or `null` when there are
+ *  none, they differ, or no type claims one. */
 function typeOfGraphs(pages: readonly DocumentPage[]): DiagramType | null {
-  const types = new Set(pages.flatMap((p) => (p.kind === 'graph' ? [diagramTypeOfNotation(p.notation)] : [])));
+  const typeOf = (p: GraphPage) => (p.type !== undefined ? getOwn(DIAGRAM_TYPES, p.type) : undefined) ?? diagramTypeOfNotation(p.notation);
+  const types = new Set(pages.flatMap((p) => (p.kind === 'graph' ? [typeOf(p)] : [])));
   return types.size === 1 ? [...types][0]! : null;
 }
 

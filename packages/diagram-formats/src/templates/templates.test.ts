@@ -58,6 +58,7 @@ describe('page templates', () => {
     const page = documentFromScene(scene).pages[0] as GraphPage;
     const notation = DIAGRAM_TYPES[id]!.notations?.[0];
     expect(page.notation).toBe(notation === 'flowchart' ? undefined : notation);
+    expect(page.type).toBe(notation === undefined ? id : undefined);
   });
 
   it('adds a page of another kind to a chart, with what it draws, as one undo entry', () => {

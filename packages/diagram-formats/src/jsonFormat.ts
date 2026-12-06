@@ -1,11 +1,15 @@
 /** The native format: a {@link DiagramDocument} written out as JSON, which carries everything the model holds. */
+import { layoutPages } from '@weasel-js/core';
 import { diagramThemeErrors, type DataEdge } from '@weasel-js/diagram';
-import { plotDataProblem, sequenceDataProblem } from './jsonPageData';
+import { embedProblem, plotDataProblem, sequenceDataProblem } from './jsonPageData';
+import { itemIdsOf, shiftEdge } from './shiftData';
 import type { DiagramDocument, DiagramFormat, DocumentPage, ExportResult, ImportResult, PageKind } from './document';
 
 const FORMAT = 'weasel-diagram';
-/** 2 renamed a graph page's `groups` to `clusters` and its grid's `groupColumns` to `clusterColumns`. */
-const VERSION = 2;
+/** 2 renamed a graph page's `groups` to `clusters` and its grid's `groupColumns` to `clusterColumns`. 3 measures a
+ *  cross-page edge's waypoints, route, and label point from the page holding its `from` end, not from the world, and
+ *  lets a graph page hold `embeds`. */
+const VERSION = 3;
 const KINDS: readonly PageKind[] = ['graph', 'sequence', 'plot'];
 
 interface DiagramJson extends DiagramDocument {
@@ -39,6 +43,7 @@ function pageProblem(page: Record<string, unknown>, kind: PageKind, version: num
   if (kind === 'sequence') return sequenceDataProblem(data as Record<string, unknown>, label);
   if (kind === 'plot') return plotDataProblem(data as Record<string, unknown>, label);
   if (kind === 'graph') {
+    if (page.type !== undefined && typeof page.type !== 'string') return `${label}whose diagram type is not a string`;
     const d = data as Record<string, unknown>;
     if (!Array.isArray(d.nodes) || !Array.isArray(d.edges)) return `${label}whose graph data has no nodes and edges lists`;
     if (!d.nodes.every(hasId)) return `${label}with a node that has no string id`;
@@ -62,6 +67,12 @@ function pageProblem(page: Record<string, unknown>, kind: PageKind, version: num
       if (!Array.isArray(lanes) || !lanes.every(hasId)) return `${label}whose ${JSON.stringify(c.id)} has lanes that are not a list of items with string ids`;
       const lane = (lanes as Record<string, unknown>[]).find((l) => !isIdList(l.members, false));
       if (lane !== undefined) return `${label}whose ${JSON.stringify(lane.id)} has no list of member ids`;
+    }
+    const embeds = page.embeds;
+    if (embeds !== undefined && !Array.isArray(embeds)) return `${label}whose embeds is not a list`;
+    for (const e of (embeds ?? []) as unknown[]) {
+      const problem = embedProblem(e, label);
+      if (problem !== null) return problem;
     }
   }
   return null;
@@ -108,9 +119,10 @@ function read(text: string): ImportResult {
     const page = { ...p, kind: p.kind ?? 'graph' } as DocumentPage;
     return version < 2 && page.kind === 'graph' ? upgradeV1Page(page) : page;
   });
+  const crossPageEdges = cross === undefined ? undefined : version < 3 ? upgradeV2CrossPageEdges(pages, cross as DataEdge[]) : cross as DataEdge[];
   const document: DiagramDocument = {
     pages,
-    ...(cross !== undefined ? { crossPageEdges: cross as DataEdge[] } : {}),
+    ...(crossPageEdges !== undefined ? { crossPageEdges } : {}),
     ...(theme !== undefined ? { theme: theme as DiagramDocument['theme'] } : {}),
   };
   return { document, warnings: [] };
@@ -126,7 +138,7 @@ function repeatedId(pages: readonly Record<string, unknown>[], version: number, 
     const containers = Array.isArray(d.containers) ? d.containers : [];
     return [
       ...ids(d.nodes), ...ids(d.edges), ...ids(containers), ...ids(d[version < 2 ? 'groups' : 'clusters']),
-      ...containers.flatMap((c) => (isRecord(c) ? ids(c.lanes) : [])),
+      ...containers.flatMap((c) => (isRecord(c) ? ids(c.lanes) : [])), ...ids(page.embeds),
     ];
   });
   return firstRepeat(pages.map((p) => p.id)) ?? firstRepeat([...items, ...ids(crossPageEdges)]);
@@ -166,6 +178,17 @@ function upgradeV1Page(page: DocumentPage): DocumentPage {
     out = { ...out, layout: { ...layout, options: { ...layout.options, grid } } };
   }
   return out as unknown as DocumentPage;
+}
+
+/** Version 2's cross-page edges, whose points are in the world, measured from their `from` end's page as version 3's
+ *  are. The world is the one a version 2 reader drew them in: the pages placed by `layoutPages`. */
+function upgradeV2CrossPageEdges(pages: readonly DocumentPage[], edges: readonly DataEdge[]): DataEdge[] {
+  const placed = layoutPages(pages.map(({ id, width, height }) => ({ id, width, height })));
+  const placeOf = new Map(pages.flatMap((p, i) => (p.kind === 'graph' ? itemIdsOf(p.data).map((id) => [id, placed[i]!] as const) : [])));
+  return edges.map((e) => {
+    const at = placeOf.get(e.from);
+    return at === undefined ? e : shiftEdge(e, { x: -at.x, y: -at.y });
+  });
 }
 
 function write(doc: DiagramDocument): ExportResult {
