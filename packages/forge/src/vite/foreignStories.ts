@@ -8,6 +8,7 @@ type Kind = keyof ForeignStories;
 type Ask = (kind: Kind, name: string) => Promise<boolean | undefined>;
 
 const MAX_DEPTH = 8;
+const WRAPPERS = ['meta', 'story'] as const;
 
 /**
  * Runs `read` until it asks about no import it has not asked about before, answering each through `ask`. Reading
@@ -64,7 +65,7 @@ export async function foreignStories(
     const local = key.slice(at.length + 1);
     let scope: Scope;
     try {
-      scope = scan(parseFile(read(at), at), new Map());
+      scope = scan(parseFile(read(at), at), await wrappersIn(at, local));
     } catch {
       return undefined;
     }
@@ -75,6 +76,33 @@ export async function foreignStories(
       asking(at, depth + 1),
     );
     return result;
+  };
+
+  /** The imports `local` in `at` reaches through the file's own bindings that are forge's `meta` or `story`. */
+  const wrappersIn = async (at: string, local: string): Promise<Map<string, 'meta' | 'story'>> => {
+    const found = new Map<string, 'meta' | 'story'>();
+    const mod = trace.info(at);
+    if (!mod) return found;
+    const reached = new Set<string>();
+    const visit = (name: string): void => {
+      if (reached.has(name)) return;
+      reached.add(name);
+      for (const ref of mod.refs.get(name) ?? []) visit(ref);
+    };
+    visit(local);
+    for (const name of reached) {
+      const imp = mod.imports.get(name);
+      if (!imp || imp.spec === '@weasel-js/forge') continue;
+      const target = await trace.target(imp.spec, at);
+      if (!target) continue;
+      const callees = imp.imported === '*' ? WRAPPERS.map((wrapper) => [`${name}.${wrapper}`, wrapper] as const) : [[name, imp.imported] as const];
+      for (const [callee, imported] of callees) {
+        const key = await trace.declaring(target, imported);
+        const kind = key ? own.get(key) : undefined;
+        if (kind) found.set(callee, kind);
+      }
+    }
+    return found;
   };
 
   const asking =
