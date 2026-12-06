@@ -456,7 +456,10 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   than the dope sheet draws them, snaps to, and drops a drag at. Replace `offset` with one mapping per row (`toRuler(t)`
   and `fromRuler(ms)`) built from each parent's `at` and `rate`, a negative rate playing from the nested end; lane
   drawing, drag conversion, mark labels, `snapTimesOf`, and `row.end` all read it. Done when a key at local 200 ms under
-  `at: 100, rate: 2` draws, snaps, and drags at 200 ms on the ruler.
+  `at: 100, rate: 2` draws, snaps, and drags at 200 ms on the ruler. Scour ui.components.Timeline_3 D6 and
+  Timeline_1 D5 (ruled filed 2026-12-06) are the same cause; Timeline_1 D4 widens it: the row's mapping also yields
+  the nested bar's parent-time span, honoring loop count, remap length, and a parent-time window, so a 1,000 ms child
+  at 200 ms with rate 2 draws its bar to 700 ms.
 - **(P3) [agent] A titlebar's centered title is centered in the leftover space, not on its strip** (ruled 2026-12-06).
   `titlebar.module.css` applies `--wzl-titlebar-align` as `justify-content` on `.mid`, the flex item between `leading`
   and `actions`, so in Platinum a trailing Close action with no leading control pushes the title left by half the
@@ -504,6 +507,23 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   its children (`docs/unruled.md`, audit round forty-nine, notes it as a consequence, not a ruling). Core's layout pass
   (`layoutPass.ts`) hands strategies the pre-resize bounds on `LayoutContainer`, and `slots`, `sequence` and
   `tileGrid` order children against them. Spans core and guides. Closes when the scour defects' scenarios pass, with tests.
+
+- **(P3) [agent] A per-container strategy cannot leave out `arrive` or `depart`** (2026-12-06). Scour guides.layout_1
+  D4, ruled filed. `createPerContainerStrategy` (packages/guides/src/layout/perContainer.ts) defines both on its one
+  value, so a replacement in a container whose built strategy has only `fit` is fitted twice (staying children first,
+  then everyone) where the unwrapped strategy is fitted once, and a fit that sizes the container sees and applies an
+  intermediate shrink. The layout pass reads `layout.depart`/`layout.arrive` before it knows the container, and
+  `depart` cannot see the joins, so fixing it needs core's `LayoutStrategy` to let a hook decline per call (say,
+  return `undefined` to fall through to `fit`) in packages/core/src/layout/types.ts and layoutPass.ts. Deferred: a
+  change to a published core interface.
+
+- **(P3) [agent] A per-container strategy shared between scenes shares state by container id** (2026-12-06). Scour
+  guides.layout_1 D14, ruled filed. `createPerContainerStrategy` (packages/guides/src/layout/perContainer.ts) caches
+  what its factory built by `container.id`, which is unique only within a scene, so two scenes that declare one
+  strategy value and each have a container `tray` get one built strategy, with the first scene's settings and cache.
+  Fixing it needs core to hand a strategy the scene's identity (a field on `LayoutContainer` set by layoutPass.ts and
+  editing's dropPass.ts) so the cache keys by scene and id. Deferred: a new field on a published core type; until then
+  the doc should say one value serves one scene.
 
 - **(P3) [agent] A full 1×1 grow grid finds no target when its only resident is dropped back with an outside child**
   (2026-12-05). Found reading `c31eb8ef8c` ("hand a layout strategy every member of a drop in one call") during scour
@@ -698,6 +718,53 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   Closes when the maintainer has looked at every beveled control under both themes and kept or retuned
   its hooks.
 
+- **(P3) [agent] A HUD menu taller than its canvas cannot reach its lower rows** (2026-12-06). Scour hud.menu_1 D11,
+  ruled filed. `placePanels` (packages/hud/src/menu/placePanels.ts) shifts a panel up to the canvas top but never
+  shortens it, and the widget claims the wheel without handling it, so rows below the canvas edge are unreachable.
+  Give each panel a viewport no taller than the canvas with a scroll offset: wheel scrolls it, moving the highlight
+  scrolls it into view, `panelCommands` clips and offsets the rows and draws an indicator at a cut edge, and `rowAt`,
+  `chipAt`, and submenu placement read the offset. Deferred because it touches placement, drawing, hit testing, and
+  key handling together. Closes when the 12-swatch color picker on a 240 px canvas reaches its Hex row by wheel and by
+  arrow keys.
+
+- **(P3) [agent] HUD text rows move the caret logically, not visually, in right-to-left text** (2026-12-06). Scour
+  hud.menu_2 D10, ruled filed. `editKey`/`moveFor` (packages/hud/src/menu/textEdit.ts) step by logical cluster, so in
+  Hebrew or Arabic text ArrowLeft moves the caret visibly right, unlike macOS, whose Ctrl edits the HUD already copies
+  and whose arrows move visually. Fixing it means handing key edits the `TypedLine` from valueRows.ts so arrows can
+  step by x, and deciding what word steps, Home and End, and a caret at a direction boundary do. Deferred: it reshapes
+  the edit API, not one function.
+
+- **(P3) [agent] The HUD measures text without font fallback or shaping** (2026-12-06). Scour hud.menu_2 D16 and D17,
+  ruled filed. `textWidth` (packages/hud/src/menu/textWidth.ts, exported from @weasel-js/hud) sums the primary face's
+  advances and kerning and guesses 0.55 em for any code point the face lacks, and applies no shaping, while the text
+  renderer draws missing glyphs from fallback faces and lays out shaped clusters (ligatures, Arabic joining). So HUD
+  carets, selections, click targets, and measured columns drift from the drawn text for emoji, fallback scripts, and
+  shaped text. The fix is to measure through the same layout the text command uses (font fallback and the registered
+  shaper), which changes a public export the menu, loupe, and measure environment share and its cost per call.
+  Deferred for that design.
+
+- **(P3) [agent] A plaque's muted and subtle text drop below 4.5:1 on midtone fills** (2026-12-06). Scour
+  ui.components.MotifFrame_1 D12, ruled filed. plaque.module.css draws `--wzl-fg-muted` and `--wzl-fg-subtle` as the
+  ink mixed 78% and 60% with the fill, and on a fill near the black-or-white switch, where the ink alone barely clears
+  4.5:1, those mixes fall short (a PropertyGroup note on oklch(57% 0 0) reads about 3.8:1). Holding 4.5:1 means mixing
+  by the fill's measured contrast or giving up the muted step near the switch, which is the theme's open call on muted
+  text (docs/unruled.md, 2026-11-18 accessibility sweep). Deferred to that call.
+
+- **(P3) [agent] A frame's black-or-white ink ignores what shows through a translucent tint** (2026-12-06). Scour
+  ui.components.MotifFrame_1 D15, ruled filed. `inkOn` (packages/ui/src/components/inkOn.module.css) picks the ink
+  from the tint's own color, so a plaque tinted `rgb(0 0 0 / 0.1)` on white gets white ink on a light gray fill.
+  Choosing right needs the tint composited over the surface behind it, which a relative-color declaration cannot
+  express with one origin color. Options: require an opaque tint (warn on a translucent `ColorSource` in
+  `useAppearance`), composite in JS where the tint is a known color, or paint the fill opaque over the frame's surface
+  and composite there. Deferred: it sets what a translucent tint means for every tinted frame.
+
+- **(P3) [agent] A radio choice disabled with a reason is skipped by the keyboard** (2026-12-06). Scour
+  ui.components.part7 D22, ruled filed. `Radio`'s `disabledReason` sets React Aria's native disabled, so arrows never
+  reach the choice or its reason, against the kit's promise that a control held with a reason stays focusable. Making
+  it reachable means the group lets focus land on the choice without selecting it (arrow keys select in a radio
+  group), with the reason announced. This is the same call docs/unruled.md leaves open for `useRovingTabIndex`
+  skipping `aria-disabled` items in ToggleBar, Bar, and ToolPalette; deferred so both land on one ruling.
+
 - **(P3) [agent] The HUD's list widget draws no cuts.** `ItemList` splits its rows into groups with cuts (bars a
   drag or a key moves, model in `packages/ui-logic/src/cuts.ts`); `packages/hud/src/widgets/list/` lays its rows
   out through `measureRowList` and has no bar between them. Left for later when the DOM control was built
@@ -708,6 +775,22 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   schema first, as prefs' sources did before scour fix 225 (prefs_2 D29) gave them `sourceRootAt` in
   `packages/prefs/src/sources/policy.ts`. Needs `sourceRootAt` exported from `@weasel-js/prefs` and used here. Closes
   when an alias sharing its target's path leaves the target's reset and Auto working, with a test beside `labSource`.
+
+- **(P3) [agent] Replaying a mix clock whose history does not reach its opening starts partway** (2026-12-06). Scour
+  labkit.clock_1 D15, ruled filed. `transportControl.play` (packages/labkit/src/clock/transportControl.ts) resets a
+  played-out seekable clock and seeks to 0, but `seekTransport` (packages/clock/src/clock.ts) stops at the history's
+  horizon, so a 10 s mix with `keep: 1000` replays from 9 s. A reset that cannot reach its opening through history
+  should rebuild the mix from the spec's factory on a fresh transport. Deferred to land with the decision on how a
+  clock reopens its mix (the entries 'How should a clock learn that its mix changed?' and 'ClockFrames over a clock
+  that is not seekable replays the run from 0'). Closes when that replay starts at 0.
+
+- **(P3) [agent] A HeldClock held at a pass boundary shows the next pass's start on a clock that is not seekable**
+  (2026-12-06). Scour labkit.clock_1 D17, ruled filed. A seekable clock is placed with `seek(at, 'end')` and shows
+  pass 0 at phase 1; a non-seekable one runs there with `runTo` and lands at pass 1, phase 0, because only `seek`,
+  `placeIn`, and `reset` set `run.edge` (packages/clock/src/clock.ts, run.ts). Deferred because it needs a published
+  clock API for a run that stops on a pass's end (a `line` argument to a stepped stop, or a paused clock's edge), not
+  a labkit change. Closes when `ClockFrames` shows the same frame at each pass boundary for a seekable and a
+  forward-only clock.
 
 - **(P3) [human] How should a clock learn that its mix changed?** (2026-12-02) `sameDeclaration`
   (`packages/labkit/src/clock/HeldClock.tsx`) and the trial clock's reopen key (`useTrialClockSetup.ts`) leave `mix`
@@ -988,6 +1071,15 @@ these entries are what is left of them.
   Closes when the scheme's doc says which and a test holds it.
 
 ## Backends (WebGL future)
+
+- **(P3) [agent] A PDF command dropped for a non-finite number leaves its finished objects in the file** (2026-12-06).
+  Scour pdf_1 D16, ruled filed. A command the writer drops for a non-finite number rolls back its content operators
+  and nulls only the objects it allocated but never wrote, so a completed shading, image, or pattern object and its
+  page resource name stay in the file unused (a rejected path with a conic fill keeps its shading's data). Real but
+  low severity, since only paths rejected for non-finite input pay it. Deferred because a true rollback has to span
+  the object table, the page's resource registry, and the image memo in images.ts, which hands a cached object to
+  later commands, so nulling written objects would break later references; it needs a transactional mark/rollback
+  across all three.
 
 - **(P3) [waiting] Gradient ramp resolution at print scale** — 1×256 LINEAR ramps verified adequate for 8-bit
   output (interpolation error < 1/255 per channel); revisit only if >8-bit output lands.
