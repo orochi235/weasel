@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook } from '@testing-library/react';
+import { createElement } from 'react';
 import { useCanvasFocus } from './useCanvasFocus';
 
 describe('useCanvasFocus', () => {
@@ -74,5 +75,21 @@ describe('useCanvasFocus', () => {
     rerender({ tabIndex: -1 });
     expect(result.current.focusProps).not.toBe(first);
     expect(result.current.focusProps.tabIndex).toBe(-1);
+  });
+
+  it('stays unfocused while a child of the host holds focus', () => {
+    let state: ReturnType<typeof useCanvasFocus> | null = null;
+    function Host() {
+      state = useCanvasFocus();
+      return createElement('div', { ...state.focusProps, 'data-testid': 'host' }, createElement('button', null, 'child'));
+    }
+    const { getByRole, getByTestId } = render(createElement(Host));
+    act(() => getByRole('button').focus());
+    expect(state!.focused).toBe(false);
+    expect(state!.getFocused()).toBe(false);
+    act(() => getByTestId('host').focus());
+    expect(state!.getFocused()).toBe(true);
+    act(() => getByRole('button').focus());
+    expect(state!.getFocused()).toBe(false);
   });
 });

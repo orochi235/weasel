@@ -25,11 +25,12 @@ export interface UseCanvasFocusReturn {
    *  when the focus state changes (set via React state). */
   focused: boolean;
   /** Spread onto the focusable element (e.g. the canvas). Includes
-   *  `tabIndex`, `onFocus`, `onBlur`. */
+   *  `tabIndex`, `onFocus`, `onBlur`. A focus or blur bubbled from a
+   *  child of the element is ignored: focus on a child is not focus on it. */
   focusProps: {
     tabIndex: number;
-    onFocus: () => void;
-    onBlur: () => void;
+    onFocus: (event?: { target: EventTarget | null; currentTarget: EventTarget | null }) => void;
+    onBlur: (event?: { target: EventTarget | null; currentTarget: EventTarget | null }) => void;
   };
   /** Stable getter for the live focused state. Use inside per-frame closures
    *  like `RenderLayer.draw`, where the layer is constructed once and
@@ -48,13 +49,15 @@ export function useCanvasFocus(options: UseCanvasFocusOptions = {}): UseCanvasFo
   // Every state change goes through a handler below that writes this first.
   const focusedRef = useRef<boolean>(initial);
 
-  const onFocus = useCallback(() => {
+  const onFocus = useCallback((event?: FocusTargets) => {
+    if (event && !isOwn(event)) return;
     if (!focusedRef.current) {
       focusedRef.current = true;
       setFocusedState(true);
     }
   }, []);
-  const onBlur = useCallback(() => {
+  const onBlur = useCallback((event?: FocusTargets) => {
+    if (event && !isOwn(event)) return;
     if (focusedRef.current) {
       focusedRef.current = false;
       setFocusedState(false);
@@ -78,3 +81,7 @@ export function useCanvasFocus(options: UseCanvasFocusOptions = {}): UseCanvasFo
     setFocused,
   };
 }
+
+type FocusTargets = { target: EventTarget | null; currentTarget: EventTarget | null };
+
+const isOwn = (event: FocusTargets): boolean => event.target === event.currentTarget;
