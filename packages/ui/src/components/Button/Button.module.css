@@ -126,7 +126,7 @@
 
 /* ---------- Variants ---------- */
 
-/* Confirm stance on a solid button: tinted aqua glass — body uses --wzl-accent. The upper / equator
+/* Confirm stance on a solid button: tinted aqua glass in its tint, grade, or accent. The upper / equator
    / lower stops are positioned around --btn-equator so dragging the equator
    shifts the entire transition zone as one block. */
 .variant_solid[data-stance='confirm'] {
@@ -134,14 +134,16 @@
   text-shadow: var(--wzl-button-text-shadow, var(--btn-engraving));
   box-shadow: var(--wzl-button-confirm-bevel, var(--wzl-bevel-raised, var(--btn-relief)));
   --btn-hover-filter: brightness(1.08) saturate(1.06);
-  --_flat-fill: color-mix(in srgb, var(--wzl-accent) var(--_flat), transparent);
+  /* A tint or grade paints the body ahead of the stance's own accent. */
+  --_confirm: var(--_s-accent, var(--wzl-accent));
+  --_flat-fill: color-mix(in srgb, var(--_confirm) var(--_flat), transparent);
   --btn-glass: linear-gradient(var(--_flat-fill), var(--_flat-fill)), linear-gradient(
     180deg,
-    color-mix(in srgb, var(--wzl-accent) var(--btn-top-alpha), transparent) 0%,
-    color-mix(in srgb, var(--wzl-accent) var(--btn-upper-alpha), transparent) calc(var(--btn-equator) - var(--btn-equator-spread)),
-    color-mix(in srgb, var(--wzl-accent) var(--btn-equator-tint), white) var(--btn-equator),
-    var(--wzl-accent) calc(var(--btn-equator) + var(--btn-equator-spread) * 1.6),
-    color-mix(in srgb, var(--wzl-accent) var(--btn-base-tint), black) 100%
+    color-mix(in srgb, var(--_confirm) var(--btn-top-alpha), transparent) 0%,
+    color-mix(in srgb, var(--_confirm) var(--btn-upper-alpha), transparent) calc(var(--btn-equator) - var(--btn-equator-spread)),
+    color-mix(in srgb, var(--_confirm) var(--btn-equator-tint), white) var(--btn-equator),
+    var(--_confirm) calc(var(--btn-equator) + var(--btn-equator-spread) * 1.6),
+    color-mix(in srgb, var(--_confirm) var(--btn-base-tint), black) 100%
   );
   backdrop-filter: blur(calc(var(--btn-blur) * var(--wzl-gloss))) saturate(calc(1 + (var(--btn-saturate) - 1) * var(--wzl-gloss)));
   -webkit-backdrop-filter: blur(calc(var(--btn-blur) * var(--wzl-gloss))) saturate(calc(1 + (var(--btn-saturate) - 1) * var(--wzl-gloss)));
@@ -167,12 +169,12 @@
 .variant_solid[data-stance='confirm']:active:not(:disabled, [data-disabled], [data-readonly]) {
   background: var(--wzl-button-confirm-pressed-surface, var(--btn-glass-pressed));
   box-shadow: var(--wzl-bevel-pressed, var(--btn-relief-pressed));
-  --_flat-fill: color-mix(in srgb, color-mix(in srgb, var(--wzl-accent) 85%, black) var(--_flat), transparent);
+  --_flat-fill: color-mix(in srgb, color-mix(in srgb, var(--_confirm) 85%, black) var(--_flat), transparent);
   --btn-glass-pressed: linear-gradient(var(--_flat-fill), var(--_flat-fill)), linear-gradient(
     180deg,
-    color-mix(in srgb, var(--wzl-accent) 80%, black) 0%,
-    color-mix(in srgb, var(--wzl-accent) 95%, black) 50%,
-    color-mix(in srgb, var(--wzl-accent) 60%, white) 100%
+    color-mix(in srgb, var(--_confirm) 80%, black) 0%,
+    color-mix(in srgb, var(--_confirm) 95%, black) 50%,
+    color-mix(in srgb, var(--_confirm) 60%, white) 100%
   );
   --btn-relief-pressed:
     inset 0 2px 4px rgba(0, 0, 0, calc(0.35 * var(--wzl-gloss))),
