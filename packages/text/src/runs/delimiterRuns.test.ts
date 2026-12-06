@@ -1,6 +1,7 @@
 /** The fitted writer: grammars whose markers fuse, read back by the reader. */
 import { describe, expect, it } from 'vitest';
 import { markdownToRuns, runsToMarkdown, type RunGrammar, type StyledRun } from '../runs';
+import { fittedMarkdown, markersByDelimiter } from './delimiterRuns';
 
 const roundTrip = (runs: StyledRun[], g: RunGrammar): StyledRun[] => markdownToRuns(runsToMarkdown(runs, g), g);
 
@@ -42,5 +43,18 @@ describe('runsToMarkdown in a grammar whose markers fuse', () => {
     ] };
     const runs = [{ text: 'x', bold: true, italic: true, underline: true, strikethrough: true }];
     expect(roundTrip(runs, g)).toEqual(runs);
+  });
+
+  it('passes through flags no one change says, when the next run gives a way out', () => {
+    // Bold and italic together are `*` then `**`, which no one change spells, yet `*a**b*c**` reads back whole.
+    const g: RunGrammar = { markers: [
+      { delimiter: '*', repeat: 3, flags: ['underline'] },
+      { delimiter: '*', repeat: 2, flags: ['italic'] },
+      { delimiter: '*', repeat: 1, flags: ['bold'] },
+    ] };
+    const runs: StyledRun[] = [{ text: 'a', bold: true }, { text: 'b', bold: true, italic: true }, { text: 'c', italic: true }];
+    const wants = runs.map((r) => new Set((['bold', 'italic'] as const).filter((f) => r[f])));
+    const md = fittedMarkdown(runs.map((r) => r.text), wants, markersByDelimiter(g));
+    expect(markdownToRuns(md, g)).toEqual(runs);
   });
 });

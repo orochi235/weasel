@@ -171,8 +171,6 @@ export function fittedMarkdown(
         const missing = [...want].filter((f) => !flags.has(f)).length;
         const cost = at.cost + (extra * 64 + missing) * texts[i]!.length;
         const k = key(flags);
-        // Only flags some spelling toggles at once can be closed after the last run.
-        if (!spelled.has(k)) continue;
         const had = next.get(k);
         if (!had || cost < had.cost || (cost === had.cost && s.text.length < had.text.length)) {
           next.set(k, { cost, flags, from, text: s.text });
@@ -184,7 +182,8 @@ export function fittedMarkdown(
   });
   let k = '';
   let least = Infinity;
-  for (const [at, step] of layer) if (step.cost < least) { least = step.cost; k = at; }
+  // Only flags some spelling toggles at once can be closed after the last run; none worn always can be.
+  for (const [at, step] of layer) if (spelled.has(at) && step.cost < least) { least = step.cost; k = at; }
   let out = spelled.get(k)!.text;
   for (let i = steps.length - 1; i >= 0; i--) {
     const step = steps[i]!.get(k)!;
