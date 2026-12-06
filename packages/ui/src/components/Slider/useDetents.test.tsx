@@ -273,3 +273,19 @@ describe('useDetents with a thumb list it cannot decode', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('useDetents for a commit-only caller', () => {
+  it('speaks the detent a drag previews, and the value again once the drag is canceled', () => {
+    const onChange = vi.fn();
+    const view = render(<Detents items={['low', 'medium', 'high']} value="low" onChange={onChange} />);
+    const thumb = view.container.querySelector('[role="slider"]') as HTMLElement;
+    stubRect(thumb.parentElement!, { width: 200 });
+    fireEvent.pointerDown(thumb, { clientX: 0, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 200, clientY: 12 });
+    expect(thumb.getAttribute('aria-valuenow')).toBe('2');
+    expect(thumb.getAttribute('aria-valuetext')).toBe('high');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(thumb.getAttribute('aria-valuetext')).toBe('low');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

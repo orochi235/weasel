@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SliderProps, SliderStop, Thumb } from './types';
 
 /** What a detent can carry. Narrowed so identity comparison and React keys
@@ -88,6 +88,11 @@ export function useDetents<V extends DetentValue = number>(options: DetentsOptio
   const { value, onInput, onChange, onCancel, formatLabel } = options;
   const items = normalize(options.items);
   const index = detentIndex(items, value);
+  // A commit-only caller leaves the preview to the hook, so the thumb and the label it speaks move with the drag.
+  const [draft, setDraft] = useState<{ index: number; from: V } | null>(null);
+  const held = draft !== null && !onInput && draft.from === value && draft.index < items.length;
+  if (draft !== null && !held) setDraft(null);
+  const shown = held ? draft.index : index;
 
   // A drag reports each move, and crosses each detent over several of them.
   const liveRef = useRef(index);
@@ -97,7 +102,7 @@ export function useDetents<V extends DetentValue = number>(options: DetentsOptio
 
   const labelOf = (item: DetentItem<V>, i: number): ReactNode =>
     item.label ?? formatLabel?.(item.value, i) ?? String(item.value);
-  const current = items[index];
+  const current = items[shown];
   // The detent a thumb list names, or none: a removed thumb leaves an empty list, and a drag that began over a longer
   // list can name a detent `items` no longer has.
   const detentOf = (next: readonly Thumb[]): number | undefined => {
@@ -106,6 +111,7 @@ export function useDetents<V extends DetentValue = number>(options: DetentsOptio
   };
   const cancel = (): void => {
     liveRef.current = index;
+    setDraft(null);
     onCancel?.();
   };
 
@@ -116,19 +122,21 @@ export function useDetents<V extends DetentValue = number>(options: DetentsOptio
     snap: 'strict',
     trackClick: 'move-nearest',
     thumbs: current
-      ? [{ value: index, valueText: current.ariaLabel ?? plainText(labelOf(current, index), current.value) }]
+      ? [{ value: shown, valueText: current.ariaLabel ?? plainText(labelOf(current, shown), current.value) }]
       : [],
-    onInput: onInput && ((next: Thumb[]) => {
+    onInput: (next: Thumb[]) => {
       const i = detentOf(next);
       if (i === undefined || i === liveRef.current) return;
       liveRef.current = i;
-      onInput(items[i].value, i);
-    }),
+      if (onInput) onInput(items[i].value, i);
+      else setDraft({ index: i, from: value });
+    },
     onChange: (next: Thumb[]) => {
       // The next edit starts from where the value is, which a consumer that declined the detent left unchanged.
       const i = detentOf(next);
       if (i === undefined) return cancel();
       liveRef.current = index;
+      setDraft(null);
       onChange?.(items[i].value, i);
     },
     onCancel: cancel,
