@@ -129,6 +129,7 @@ export function rank(
     ordered,
     barred: outcome.barred,
     matched: outcome.matched,
+    deadClaim: outcome.deadClaim,
     ...(outcome.claimOwner !== undefined ? { claimOwner: outcome.claimOwner } : {}),
     actionMap,
     ruleCtx,

@@ -25,7 +25,7 @@
 
 import { createEmitter } from '@weasel-js/registry';
 import type { Action } from '../actions/action';
-import type { InputEvent } from './matcher';
+import { reportDeadClaim, type InputEvent } from './matcher';
 import { buildDispatchRecord } from './buildDispatchRecord';
 import { createGestureFacts } from './gestureFacts';
 import { endAllGestures, invokeAction, pumpGesture, type GestureRun } from './gestureRun';
@@ -116,6 +116,8 @@ export function createDispatcher(opts?: {
     const trace = ctx.trace?.recording() ? ctx.trace : null;
     const r = rank(event, ctx, inFlight.engagedOwners(), trace !== null);
     const walked = walk(r, event, ctx, invoking(event, ctx.keymapPass), false);
+    // A keymap's own pass is followed by the rest when it takes nothing, so only the last pass can find a claim dead.
+    if (r.deadClaim && ctx.keymapPass !== 'only') reportDeadClaim(event);
     const outcome: 'handled' | 'unhandled' = walked.stop === 'fired' ? 'handled' : 'unhandled';
     trace?.push(buildDispatchRecord(r, walked, event, ctx, false, outcome));
     if (outcome === 'unhandled' && ctx.refused && event.kind === 'key' && !event.repeat) {

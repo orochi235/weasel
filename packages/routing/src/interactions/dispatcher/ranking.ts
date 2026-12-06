@@ -178,6 +178,8 @@ export interface Ranking {
   /** Every match, admitted or barred, in matcher order: before `ordered`'s view and context preferences. */
   matched: MatchResult[];
   claimOwner?: string;
+  /** Whether an exclusive claim left no binding to receive the input in this pass (`MatchOutcome.deadClaim`). */
+  deadClaim: boolean;
   actionMap: Map<string, Action>;
   ruleCtx: RuleCtx | undefined;
   /** Whether `mod` was Cmd when this ranking was made. */
