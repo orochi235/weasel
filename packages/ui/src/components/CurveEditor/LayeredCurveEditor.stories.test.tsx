@@ -49,6 +49,20 @@ describe('RimContour story', () => {
     expect(labels()).toEqual(before);
   });
 
+  it('drags a seam anchor level with the grip in y, leaving the grip to presses off the anchors', () => {
+    render(RimContour.render!({ initialB: 0.4, width: 600 }, {} as never));
+    const svg = document.querySelector('svg')!;
+    // Down to y 0.5, half way down the 360-pixel plot, where the grip is drawn.
+    fireEvent.pointerDown(svg, { clientX: 240, clientY: 79.2, button: 0, pointerId: 1 });
+    fireEvent.pointerMove(document, { clientX: 240, clientY: 180, pointerId: 1, buttons: 1 });
+    fireEvent.pointerUp(document, { clientX: 240, clientY: 180, pointerId: 1 });
+    expect(seam('bevel', 'last')).toBe('at 0.4, 0.5');
+    fireEvent.pointerDown(svg, { clientX: 240, clientY: 180, button: 0, pointerId: 1 });
+    fireEvent.pointerMove(document, { clientX: 240, clientY: 252, pointerId: 1, buttons: 1 });
+    fireEvent.pointerUp(document, { clientX: 240, clientY: 252, pointerId: 1 });
+    expect([seam('bevel', 'last'), seam('spline', 'first')]).toEqual(['at 0.4, 0.3', 'at 0.4, 0.3']);
+  });
+
   it('holds the seam between interior anchors nearer it than the sliver', () => {
     const story = (initialB: number): ReactNode => RimContour.render!({ initialB, width: 600 }, {} as never);
     const { rerender } = render(story(0.4));

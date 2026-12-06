@@ -61,8 +61,8 @@ function TwoLayersDemo() {
 // width). The bevel layer (goldenrod, filled below) covers x ∈ [0, b];
 // the contour spline (purple) covers [b, halfWidth]. The seam at x=b
 // is held C0 — the two layers' seam anchors share y, kept in sync by
-// the consumer inside each layer's `onInput`. A third draggable handle layer
-// lets the user adjust b live; a control slider provides the initial
+// the consumer inside each layer's `onInput`. A draggable handle layer under
+// both lets the user adjust b live; a control slider provides the initial
 // value.
 
 const HALF_WIDTH = 1.0;
@@ -210,6 +210,8 @@ function RimContourDemo(args: RimContourArgs) {
       grid={{ divisions: 4 }}
       axes={{}}
     >
+      {/* Under the curves, so their seam anchors take a press where the grip crosses them. */}
+      <CustomLayer layer={partitionLayer} state={partitionState} onInput={onPartitionChange} />
       <FunctionLayer
         id="bevel" domain="1d" endpoints="pinned-x" constrain="function" addPointMode="click-curve"
         fill={BEVEL_FILL} xClamp={bevelClamp} minPoints={2} state={bevelState} onInput={onBevelChange}
@@ -218,7 +220,6 @@ function RimContourDemo(args: RimContourArgs) {
         id="spline" domain="1d" endpoints="pinned-x" constrain="function" addPointMode="click-curve"
         xClamp={splineClamp} minPoints={2} state={splineState} onInput={onSplineChange}
       />
-      <CustomLayer layer={partitionLayer} state={partitionState} onInput={onPartitionChange} />
     </LayeredCurveEditor>
   );
 }
