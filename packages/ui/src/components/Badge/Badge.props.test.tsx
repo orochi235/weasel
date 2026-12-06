@@ -53,6 +53,26 @@ describe('Badge labelProps', () => {
     );
     expect(getByRole('button', { name: 'own' })).toBeDefined();
   });
+
+  it('puts labelProps on the root of a badge with no remove button, which takes the action', () => {
+    const calls: string[] = [];
+    const { getByRole } = render(
+      <Badge onClick={() => calls.push('act')} labelProps={{ className: 'mine', onKeyDown: () => calls.push('key'), onPointerDown: () => calls.push('press') }}>tag</Badge>,
+    );
+    const root = getByRole('button', { name: 'tag' });
+    expect(root.classList.contains('mine')).toBe(true);
+    fireEvent.keyDown(root, { key: 'ArrowRight' });
+    fireEvent.pointerDown(root);
+    fireEvent.click(root);
+    expect(calls).toEqual(['key', 'press', 'act']);
+  });
+
+  it("lets an unsplit root's labelProps onClick cancel the badge's action", () => {
+    const act = vi.fn();
+    const { getByRole } = render(<Badge onClick={act} labelProps={{ onClick: (e) => e.preventDefault() }}>tag</Badge>);
+    fireEvent.click(getByRole('button', { name: 'tag' }));
+    expect(act).not.toHaveBeenCalled();
+  });
 });
 
 describe('Badge registry keys', () => {

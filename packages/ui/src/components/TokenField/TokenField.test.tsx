@@ -167,6 +167,13 @@ describe('TokenField', () => {
     expect((field() as HTMLInputElement).disabled).toBe(true);
   });
 
+  it('moves a chip with Alt+Arrow at minItems, where it has no remove button', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<TokenField aria-label="Tag" reorder minItems={2} value={['a', 'b']} onChange={onChange} />);
+    fireEvent.keyDown(chip('a'), { key: 'ArrowRight', altKey: true });
+    expect(onChange).toHaveBeenLastCalledWith(['b', 'a']);
+  });
+
   it('opens no editor on a locked token, which can still be removed', () => {
     const onChange = vi.fn();
     renderWithIcons(<TokenField aria-label="Tag" value={['a', 'b']} onChange={onChange} locked={(i) => i === 0} />);
