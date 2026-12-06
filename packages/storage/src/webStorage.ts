@@ -126,13 +126,22 @@ export function readLocal(key: string, area?: StorageArea): unknown {
 export function writeLocal(key: string, value: unknown, area?: StorageArea): boolean {
   try {
     // localStorage itself, passed as `area`, goes through the adapter so a live subscription learns the key.
-    if (!area || (typeof localStorage !== 'undefined' && area === localStorage)) local.writeNow(key, value);
+    if (!area || isLocalStorage(area)) local.writeNow(key, value);
     else {
       warnAreaLoss(key, value);
       if (value === undefined) area.removeItem(key);
       else area.setItem(key, toJson(value));
     }
     return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether `area` is `localStorage`: false where reading `localStorage` throws, as it does with site data blocked. */
+function isLocalStorage(area: StorageArea): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && area === localStorage;
   } catch {
     return false;
   }
