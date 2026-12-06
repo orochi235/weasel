@@ -190,4 +190,27 @@ describe('useStoryLoads', () => {
     expect(result.current.loaded.has('x--c')).toBe(true);
     expect(result.current.loaded.has('x--b')).toBe(false);
   });
+
+  it('sends every story asked for back to load, prepared afresh, when the setup changes', async () => {
+    const live = source(() => Promise.resolve());
+    const { result, rerender } = renderHook((props: StoryLoadSource) => useStoryLoads(props), { initialProps: live });
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(result.current.loaded.has('x--a')).toBe(true);
+    rerender({ ...live, setup: { ...live.setup } });
+    expect(result.current.loaded.has('x--a')).toBe(true);
+    const prepared: LoadedStory[] = [];
+    rerender({ ...live, setup: { prepare: (story) => { prepared.push(story); return Promise.resolve(); } } });
+    expect(result.current.loaded.has('x--a')).toBe(false);
+    expect(result.current.generations.get('x--a')).toBe(1);
+    expect(result.current.generations.has('x--c')).toBe(false);
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    const loaded = result.current.loaded.get('x--a');
+    expect(loaded?.kind === 'story' && prepared.includes(loaded.story)).toBe(true);
+  });
 });

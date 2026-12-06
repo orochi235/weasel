@@ -1,6 +1,6 @@
-import { useLatest } from '@weasel-js/core';
+import { stableStringify, useLatest } from '@weasel-js/core';
 import { getOwn } from '@weasel-js/registry';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FrameSetup } from '../frame/FrameController';
 import type { FrameImporters } from '../frame/mountFrame';
 import { loadIndexBundle } from '../story/indexBundle';
@@ -141,6 +141,20 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
   }, [liveRef]);
 
   const { settle, fail, drop, keepOnly, regenerate } = states;
+
+  // What was loaded holds only for what prepared it: a new `prepare`, `parameters`, loader or libraries sends every entry
+  // asked for back to load afresh, and a load begun before no longer lands. The rest of the setup applies as it renders.
+  const { load, libraries } = source;
+  const { prepare } = source.setup;
+  const parameters = stableStringify(source.setup.parameters ?? null);
+  const [madeWith, setMadeWith] = useState({ prepare, parameters, load, libraries });
+  if (madeWith.prepare !== prepare || madeWith.parameters !== parameters || madeWith.load !== load || madeWith.libraries !== libraries) {
+    setMadeWith({ prepare, parameters, load, libraries });
+    fileLoads.current.clear();
+    indexLoads.current.clear();
+    keepOnly(new Set());
+    regenerate(null, asked.current);
+  }
   const request = useCallback(
     (entry: IndexEntry): void => {
       asked.current.add(entry.id);

@@ -18,14 +18,11 @@ function deferred() {
   return { module, land };
 }
 
+const load: StoryLoadSource['load'] = (mod) => Object.keys(mod).map((name) => ({ id: `x--${name.toLowerCase()}`, exportName: name }) as LoadedStory);
+const libraries = librariesFrom(undefined);
+
 function source(index: readonly IndexEntry[], importers: StoryLoadSource['importers']): StoryLoadSource {
-  return {
-    index,
-    importers,
-    setup: {},
-    load: (mod) => Object.keys(mod).map((name) => ({ id: `x--${name.toLowerCase()}`, exportName: name }) as LoadedStory),
-    libraries: librariesFrom(undefined),
-  };
+  return { index, importers, setup: {}, load, libraries };
 }
 
 const storiesOf = (loaded: unknown) =>
