@@ -104,7 +104,8 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
     const page = latest.current.run.length;
     const px = wheelPixels(e, { x: page, y: page });
     // A sideways swipe follows the screen, as the arrow keys do, so it runs a run that reads right to left backward.
-    const delta = px.y || (screenDirection(latest.current.run) === 'rtl' ? -px.x : px.x);
+    const sideways = screenDirection(latest.current.run) === 'rtl' ? -px.x : px.x;
+    const delta = Math.abs(px.y) >= Math.abs(px.x) ? px.y : sideways;
     if (scrollTo(now() + delta)) e.preventDefault();
   });
 

@@ -108,6 +108,16 @@ describe('useRunScroll', () => {
     expect(back.hook.result.current.offset).toBe(30);
   });
 
+  test('a sideways swipe with a little vertical drift moves the way it swipes', () => {
+    const { root, hook } = mount(160);
+    const e = new WheelEvent('wheel', { deltaX: 30, deltaY: -1, bubbles: true, cancelable: true });
+    act(() => {
+      root.dispatchEvent(e);
+    });
+    settle();
+    expect(hook.result.current.offset).toBe(30);
+  });
+
   test('a line-mode wheel moves 16 px a line, and a page-mode one a run length a page', () => {
     const { root, hook } = mount(400);
     wheel(root, 1, WheelEvent.DOM_DELTA_LINE);
