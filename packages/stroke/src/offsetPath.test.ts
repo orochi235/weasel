@@ -102,8 +102,15 @@ describe('offsetPath', () => {
       expect(spec!.radius).toBeCloseTo(5, 1);
     });
 
+    it('keeps a bevel under miter joins, its chord moved out by the distance', () => {
+      const [spec] = specsOf(offsetPath(cornered({ shape: 'bevel', radius: 10 }), 10));
+      expect(spec).toMatchObject({ x: 110, y: -10, shape: 'bevel' });
+      // Setback 10 + 10 (1 - sin 45°) / (sin 45° cos 45°).
+      expect(spec!.radius).toBeCloseTo(10 + 20 * (1 - Math.SQRT1_2), 6);
+    });
+
     it('expands a corner whose offset is no longer its shape', () => {
-      const out = offsetPath(cornered({ shape: 'bevel', radius: 10 }), 10);
+      const out = offsetPath(cornered({ shape: 'bevel', radius: 10 }), 10, { join: 'round' });
       expect(specsOf(out)).toEqual([]);
     });
 
