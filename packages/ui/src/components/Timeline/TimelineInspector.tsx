@@ -1,4 +1,4 @@
-import { useRef, type ReactElement, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactElement, type ReactNode } from 'react';
 import { isBlitsEasing, resolveKeyEasing, type Keyframe, type SampledTrack, type Track } from '@weasel-js/animator';
 import { useLatest } from '@weasel-js/react';
 import { deepEqual } from '@weasel-js/registry';
@@ -35,15 +35,21 @@ export function TimelineInspector({ tracks, selection, segmentSelection, renderK
   // Each key an edit here wrote, by the key it replaced, so an edit made late still knows its key once rewritten.
   const origins = useRef(new WeakMap<Key, Key>());
   const rootOf = (key: Key): Key => origins.current.get(key) ?? key;
+  // The tracks an edit here last sent, over the tracks given then: a second edit in the same event builds on it. Any
+  // render after it has the consumer's answer, which may decline it.
+  const sent = useRef<{ from: readonly Track[]; next: Track[] } | null>(null);
+  useLayoutEffect(() => { sent.current = null; });
   /** Applies `write` to the key `sel` names, when that is still `drawn` and `write` changes it. */
   const edit = (sel: KeySelection, drawn: Key, write: (tracks: readonly Track[], key: Key) => Track[] | undefined): void => {
     if (now.current.held !== undefined) return;
-    const base = now.current.tracks;
+    const given = now.current.tracks;
+    const base = sent.current?.from === given ? sent.current.next : given;
     const at = sampledKeyAt(base, sel);
     if (!at || rootOf(at.key) !== rootOf(drawn)) return;
     const next = write(base, at.key);
     if (!next) return;
     origins.current.set(sampledKeyAt(next, sel)!.key, rootOf(at.key));
+    sent.current = { from: given, next };
     onChange(next);
   };
   const easeTo = (sel: KeySelection, drawn: Key, easing: Parameters<typeof setKeyEasing>[2], shown = (k: Key) => k.easing): void =>

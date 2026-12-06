@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
 import type { SampledTrack, Track } from '@weasel-js/animator';
@@ -25,6 +26,27 @@ function capture() {
   const render = (c: KeyEditorCtx) => { ctx.current = c; return <span data-testid="editor" />; };
   return { ctx, render };
 }
+
+describe('Timeline key editor edits made together', () => {
+  it('keeps both a value and an easing set in one click', () => {
+    let last: Track[] = [];
+    function Host() {
+      const [value, setValue] = useState(tracks);
+      return (
+        <Timeline
+          {...base} tracks={value} selection={sel}
+          onChange={(next) => { last = next; setValue(next); }}
+          renderKeyEditor={(ctx) => (
+            <button type="button" data-testid="preset" onClick={() => { ctx.commit({ ...ctx.key, value: 42 }); ctx.setEasing('easeIn'); }} />
+          )}
+        />
+      );
+    }
+    renderWithIcons(<Host />);
+    fireEvent.click(screen.getByTestId('preset'));
+    expect(keyOf(last)).toMatchObject({ t: 500, value: 42, easing: 'easeIn' });
+  });
+});
 
 describe('Timeline key editor edits that arrive late', () => {
   it('lands on the tracks as they are now, keeping an edit to another track made meanwhile', () => {
