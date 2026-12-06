@@ -1,0 +1,257 @@
+{
+ "run": 286,
+ "area": "ui.components.PanelCells.render",
+ "commit": "8a868504866c9de7112307713ef5c9e6021cbefc",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T18:23:37.776Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8a868504866c9de7112307713ef5c9e6021cbefc",
+   "defects": [
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/panelSections.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/panelSections.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/panelSections.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/panelSections.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/panelCells.ts",
+      "packages/ui/src/components/PanelCells/panelSections.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/objectField.tsx",
+      "packages/ui/src/components/PanelCells/ObjectLeaf.tsx",
+      "packages/ui/src/components/PanelCells/renderLeaf.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/panelCells.ts",
+      "packages/ui/src/components/PanelCells/ObjectLeaf.tsx",
+      "packages/ui/src/components/PanelCells/objectField.tsx",
+      "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.tsx",
+      "packages/ui/src/components/PanelCells/panelSections.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/nodeBounds.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/nodeBounds.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/nodeBounds.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/nodeBounds.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/objectFieldRows.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/objectFieldRows.tsx"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/objectFieldRows.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/objectFieldRows.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 423c29300e (guided)",
+     "sha": "423c29300e"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed c9681cd07e (guided)",
+     "sha": "c9681cd07e"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 0c7311b26a (guided)",
+     "sha": "0c7311b26a"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 8c84c064d2 (guided)",
+     "sha": "8c84c064d2"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 1cc4204b4a (guided)",
+     "sha": "1cc4204b4a"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed cf2632d8c7 (guided)",
+     "sha": "cf2632d8c7"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 47949fe789 (guided)",
+     "sha": "47949fe789"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 02db379efb (guided)",
+     "sha": "02db379efb"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 49226d298f (guided)",
+     "sha": "49226d298f"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 68376715a9 (guided)",
+     "sha": "68376715a9"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 7673644044 (guided)",
+     "sha": "7673644044"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 05af97f1fc (guided)",
+     "sha": "05af97f1fc"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed f3e7500815 (guided)",
+     "sha": "f3e7500815"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 7618e71ec8 (guided)",
+     "sha": "7618e71ec8"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 7618e71ec8 (guided)",
+     "sha": "7618e71ec8"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 83481c7850 (guided)",
+     "sha": "83481c7850"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour286-ui.components.PanelCells.render-b1",
+   "verify": {
+    "ok": true,
+    "files": 37,
+    "testFiles": {
+     "failed": 0,
+     "passed": 881,
+     "total": 881
+    },
+    "gui": true,
+    "tip": "b36e98163cf89c7e4a264096db508bf440078de1"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 162.90748333333335,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-06T19:29:02.373Z",
+ "relanded": "2026-12-06T21:06:38.704Z"
+}

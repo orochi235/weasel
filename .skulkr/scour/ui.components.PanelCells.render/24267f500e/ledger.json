@@ -1,0 +1,744 @@
+{
+ "area": "ui.components.PanelCells.render",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui/src/components/PanelCells/nodeBounds.ts",
+  "packages/ui/src/components/PanelCells/objectField.tsx",
+  "packages/ui/src/components/PanelCells/objectFieldRows.tsx",
+  "packages/ui/src/components/PanelCells/panelCells.ts",
+  "packages/ui/src/components/PanelCells/panelSections.tsx",
+  "packages/ui/src/components/PanelCells/panelSource.ts",
+  "packages/ui/src/components/PanelCells/renderContext.ts",
+  "packages/ui/src/components/PanelCells/renderLeaf.tsx",
+  "packages/ui/src/components/PanelCells/sameMeaning.ts",
+  "packages/ui/src/components/PanelCells/selection.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.014417600000000001,
+   "minutes": 0.14535,
+   "at": "2026-12-06T03:08:08.925Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3962936,
+   "minutes": 2.670283333333333,
+   "at": "2026-12-06T03:10:50.915Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3219732,
+   "minutes": 2.170583333333333,
+   "at": "2026-12-06T03:13:01.774Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3824608,
+   "minutes": 2.77955,
+   "at": "2026-12-06T03:15:49.209Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.41956279999999996,
+   "minutes": 2.7330666666666668,
+   "at": "2026-12-06T03:18:33.923Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 18
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Selecting the secondary child of a paired object field in a bar can leave no selection mark.",
+   "where": "packages/ui/src/components/PanelCells/selection.tsx:136",
+   "severity": "medium",
+   "scenario": "Selecting the secondary child leaves the selection mark keyed to that child's path, but the shared display element uses the first child's key.",
+   "cause": "The bar branch maps only top-level flags and skips nested field sharing.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/PanelCells/objectFieldRows.tsx"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "A large selection throws when drawing a dynamically bounded control.",
+   "where": "packages/ui/src/components/PanelCells/nodeBounds.ts:74 (leafAcross)",
+   "severity": "low",
+   "scenario": "Select 150,000 records whose numeric property has a finite resolved maxAt. Spreading all resolved bounds into Math.max can exceed the JavaScript engine's argument limit and throw instead of drawing the control with the largest maximum.",
+   "size": "function",
+   "cause": "unbounded argument spread",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A disabled object row can disable an enabled child inside a nested object.",
+   "where": "packages/ui/src/components/PanelCells/objectFieldRows.tsx:82 (objectFieldRows)",
+   "severity": "medium",
+   "scenario": "Put a nested object in an ordinary labeled field row and give that object an enableIf that leaves its own controlling field enabled. The nested object cell reports disabled, so the outer LabeledRow's default holds behavior disables the entire subtree, including the controlling field. The corresponding panel row honors the cell's selfHeld flag and allows its child controls to determine their own disabled states.",
+   "size": "function",
+   "cause": "dropped selfHeld state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A bar repeats hidden badges under a section already marked hidden.",
+   "where": "packages/ui/src/components/PanelCells/panelSections.tsx:198 (drawSection)",
+   "severity": "medium",
+   "scenario": "Draw a named section with a nested bar under markHidden and make the outer section's showIf fail. The outer heading gets a badge, and the bar still adds a badge to each hidden cell because its branch drops hush. The heading should carry the single mark for the subtree.",
+   "size": "function",
+   "cause": "bar dispatch ignores ancestor hidden state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A visible group of paired flags is dimmed when its first flag is hidden.",
+   "where": "packages/ui/src/components/PanelCells/panelSections.tsx:51 (barSection)",
+   "severity": "medium",
+   "scenario": "Draw two paired toggle booleans in a bar with markHidden enabled, the first hidden by showIf and the second visible. The fused cell has hidden=false, but the wrapper uses the first flag's path to set data-pref-hidden, dimming the visible flag along with it.",
+   "size": "line",
+   "cause": "wrapper uses first flag's hidden state instead of fused cell state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A mixed-kind selection can edit and reset another kind's read-only property.",
+   "where": "packages/ui/src/components/PanelCells/sameMeaning.ts:7 (sameMeaning)",
+   "severity": "medium",
+   "scenario": "Select nodes of two kinds with otherwise identical numeric schemas for data.size, where the second declares readout:true. With the editable kind first, the panel treats the second schema as equivalent, draws an editor and reset, and writes to both nodes. The two schemas disagree about whether the property accepts edits or resets.",
+   "size": "line",
+   "cause": "readout stripped as presentation metadata",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Renaming a union variant hides a common property in mixed-kind selections.",
+   "where": "packages/ui/src/components/PanelCells/sameMeaning.ts:25 (leafMeaning)",
+   "severity": "medium",
+   "scenario": "Two node kinds define the same union at data.settings with the same tags, variant fields and defaults, but give one variant different display names. Selecting both kinds removes the common property because variants are compared raw, including the names.",
+   "size": "function",
+   "cause": "union variants omitted from presentation normalization",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Numeric fields inside unions, lists, and maps skip per-record bounds.",
+   "where": "packages/ui/src/components/PanelCells/nodeBounds.ts:20 (boundAt)",
+   "severity": "medium",
+   "scenario": "Put a number field in a union variant, with maxAt reading data.capacity. Edit the field to 80 on a node whose capacity is 30. The editor receives the unresolved variant schema and writes the whole union, which boundAt returns unchanged. The same bypass applies to number items in lists and maps. The stored number should be bounded by the individual record's capacity.",
+   "size": "design",
+   "cause": "bound resolution and enforcement only descend through objects",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The reset button stays enabled after resetting a dynamically bounded number.",
+   "where": "packages/ui/src/components/PanelCells/panelCells.ts:133 (panelResets)",
+   "severity": "medium",
+   "scenario": "Give a number a default of 100 and maxAt equal to its record's capacity of 40. Reset from 20. The commit clamps the default to 40, but subsequent reset planning still compares 40 to 100 and keeps offering a reset that cannot change the value.",
+   "fix": [
+    "packages/ui/src/components/PanelCells/panelSource.ts",
+    "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts",
+    "packages/ui/src/components/PrefsSource/leafContext.ts"
+   ],
+   "size": "design",
+   "cause": "reset comparison ignores per-record bounds",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An alias into an external schema writes through the direct row's different schema.",
+   "where": "packages/ui/src/components/PanelCells/panelSource.ts:38 (panelSource)",
+   "severity": "medium",
+   "scenario": "Declare a direct data.size row with max 10 and an alias of data.size into an over schema with max 100. Both rows render, and the alias accepts 70, but the path-only source routes the write through the direct leaf and stores 10. The alias should write using the schema it draws.",
+   "fix": [
+    "packages/ui/src/components/PanelCells/panelCells.ts",
+    "packages/ui/src/components/PanelCells/panelSections.tsx"
+   ],
+   "size": "design",
+   "cause": "distinct leaf schemas collapsed by storage path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Selecting an object alias's field can open the tab containing its target.",
+   "where": "packages/ui/src/components/PanelCells/selection.tsx:151 (sectionHolds)",
+   "severity": "medium",
+   "scenario": "Put data.style in the first tab and an alias named look in the second tab. Programmatically mark look.size. The mark resolves to data.style.size, and both tabs claim that lead. PanelTabs picks the first and shows the direct property instead of the alias tab.",
+   "fix": [
+    "packages/ui/src/components/PanelCells/panelCells.ts",
+    "packages/ui/src/components/PanelCells/ObjectLeaf.tsx",
+    "packages/ui/src/components/PanelCells/objectField.tsx",
+    "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.tsx",
+    "packages/ui/src/components/PanelCells/panelSections.tsx"
+   ],
+   "size": "design",
+   "cause": "alias field mark loses its row identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A paired row can reset a property whose renderer opted out.",
+   "where": "packages/ui/src/components/PanelCells/panelSections.tsx:88 (labeledRow)",
+   "severity": "medium",
+   "scenario": "Pair two numeric fields with edited values and have the renderer for one return null. The surviving field's labeled row still plans a reset from both schema leaves. Pressing its reset silently resets the collapsed property as well.",
+   "fix": [
+    "packages/ui/src/components/PanelCells/cells.tsx"
+   ],
+   "size": "function",
+   "cause": "row reset uses schema leaves instead of surviving controls",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Regrouping object fields hides a common property in mixed-kind selections.",
+   "where": "packages/ui/src/components/PanelCells/sameMeaning.ts:17 (membersMeaning)",
+   "severity": "medium",
+   "scenario": "Two kinds store identical data.style objects with a size field. One schema places size under an Appearance section and the other places it directly under the object. Selecting both removes data.style even though the section is purely layout and neither the size path nor its value rules changed.",
+   "size": "function",
+   "cause": "comparison preserves non-value section keys and nesting",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Selecting a rendered union field marks the entire union.",
+   "where": "packages/ui/src/components/PanelCells/selection.tsx:32 (panelShownPath)",
+   "severity": "medium",
+   "scenario": "A uniform selection shows the linear variant of a union, with an Angle row at data.gradient.angle. Clicking that row reports its field path, but passing the path back as marked selects the whole union because the resolver only descends through kind object.",
+   "fix": [
+    "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "selection resolver ignores the rendered union variant",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Writes to dotted object fields bypass numeric bounds.",
+   "where": "packages/ui/src/components/PanelCells/nodeBounds.ts:28 (objectAt)",
+   "severity": "medium",
+   "scenario": "An object declares a numeric field keyed `nib.angle` with a maximum that resolves differently per selected record. The control can offer 60 because one record allows it, then write `{ nib: { angle: 60 } }` to a record capped at 30. The clamp looks for a literal `nib.angle` property and leaves 60 in place.",
+   "size": "function",
+   "cause": "flat key lookup for nested object fields",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A hidden tab shown for schema editing has neither a hidden badge nor dimming.",
+   "where": "packages/ui/src/components/PanelCells/panelSections.tsx:217 (placed)",
+   "severity": "medium",
+   "scenario": "Enable `markHidden` and render a tab section whose `showIf` fails. The tab still appears and opens, as intended, but neither its tab label nor panel carries a section-level hidden mark. An otherwise identical headed section is dimmed and badged.",
+   "fix": [
+    "packages/ui/src/components/Prefs/GroupTabs.tsx"
+   ],
+   "size": "function",
+   "cause": "tab placement discards section visibility",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Nested fields of an object alias cannot be selected independently of the target.",
+   "where": "packages/ui/src/components/PanelCells/selection.tsx:34 (panelShownPath)",
+   "severity": "medium",
+   "scenario": "Draw an object and its alias in different tabs and mark the alias's width field. The alias path is rewritten to the target field path. Both tabs claim that path and the first tab can open even though the mark asked for the second. Clicking the alias's width also reports the same key as clicking the original object's width.",
+   "fix": [
+    "packages/ui/src/components/PanelCells/objectField.tsx",
+    "packages/ui/src/components/PanelCells/ObjectLeaf.tsx",
+    "packages/ui/src/components/PanelCells/renderLeaf.tsx"
+   ],
+   "size": "design",
+   "cause": "nested selection keys conflate the alias identity with its storage path",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Selection marking can mark an alias instead of the exact target row.",
+   "where": "packages/ui/src/components/PanelCells/selection.tsx:27 (panelShownPath)",
+   "severity": "medium",
+   "scenario": "Put an alias in the first section and the original property in the second. Mark the original property's exact key. Both candidates match with the same length, and the first alias wins even though the second row has the exact key the caller supplied.",
+   "size": "function",
+   "cause": "equal-ranked display-key and storage-path matches",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Block and heading controls lose their per-row reset.",
+   "where": "packages/ui/src/components/PanelCells/panelSections.tsx:166 (rowsSection)",
+   "severity": "medium",
+   "scenario": "Put a number with a nondefault stored value in a regular section without `resettable`. Its standard row offers Reset. Mark it `block`, or lift it into the heading with `heading: true`, and the edit still works but the per-leaf Reset disappears. Only the labeled-row branch creates the reset scope and renders its button.",
+   "size": "function",
+   "cause": "reset wiring lives only in labeled rows",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A disabled object alias can still edit its target's fields.",
+   "where": "packages/ui/src/components/PanelCells/panelCells.ts:81 (leafContext)",
+   "severity": "medium",
+   "scenario": "Draw a block object alias over an external schema, with an enableIf on the alias that currently fails. Its own context is disabled, but each field uses the external target's disabledAt and stays editable if the target is enabled. The alias's condition should disable those fields.",
+   "size": "function",
+   "cause": "target field status omits alias-level conditions",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Prefs/objectFieldContext.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "An object pair can show a selection mark for a field that rendered nothing.",
+   "where": "packages/ui/src/components/PanelCells/selection.tsx:64 (sharedFields)",
+   "severity": "medium",
+   "scenario": "Pair two neighboring object fields and use a renderer returning null for the first. The surviving field's row uses its own DOM key. Mark that field and the selection map redirects to the omitted first field's key, leaving no row highlighted or found for scrolling.",
+   "fix": [
+    "packages/ui/src/components/PanelCells/objectFieldRows.tsx"
+   ],
+   "size": "function",
+   "cause": "selection derives pair ownership before controls collapse",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Action aliases lose the target's pressed state.",
+   "where": "packages/ui/src/components/PanelCells/panelCells.ts:84 (leafContext)",
+   "severity": "medium",
+   "scenario": "Put an alias of a toggle action with activeIf in a different section from the action itself. When the condition holds, the direct action button is pressed but its alias button is not. The active set only records the action under its target key, while the alias context checks the alias key alone.",
+   "fix": [
+    "packages/ui/src/components/PanelCells/conditions.ts"
+   ],
+   "size": "function",
+   "cause": "active state of the resolved action is not carried to the alias",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "After selection changes, a bar paint editor can recall another node's gradient.",
+   "where": "packages/ui/src/components/PanelCells/renderLeaf.tsx:60 (renderBuiltin)",
+   "severity": "medium",
+   "scenario": "Open a paint swatch in a bar, switch node A's gradient to solid, and change the selection programmatically to node B while the swatch popover remains open. Switching B's solid to a gradient can recall A's stops because the bar keeps the same editor instance at the same path. Row paint controls already use selectionKey to clear that memory.",
+   "fix": [
+    "packages/ui/src/components/Prefs/renderLeaf.tsx",
+    "packages/ui/src/components/Bar/renderBarLeaf.tsx"
+   ],
+   "size": "function",
+   "cause": "selection identity reaches only row paint controls",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Concurrent object field changes clamp against stale sibling values.",
+   "where": "packages/ui/src/components/PanelCells/nodeBounds.ts:31 (objectAt)",
+   "severity": "medium",
+   "scenario": "A selection renderer replaces an object holding width 20 and height 10 with width 40 and height 30, where the height field's maxAt reads width. Height is clamped to the old width of 20 even though the same write stores width 40. Conversely, shrinking both dimensions can leave the new height above the new width.",
+   "size": "function",
+   "cause": "field bounds read the pre-write record",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A tooltip difference hides an otherwise compatible enum in a mixed-kind selection.",
+   "where": "packages/ui/src/components/PanelCells/sameMeaning.ts:10 (leafMeaning)",
+   "severity": "low",
+   "scenario": "Two kinds expose the same enum at the same path and disable the same option, but supply different disabledReason text for it. The enum vanishes on multi-select even though it accepts identical values and resets identically.",
+   "size": "line",
+   "cause": "option presentation fields omit disabledReason",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Resettable bar sections lack a section reset.",
+   "where": "packages/ui/src/components/PanelCells/panelSections.tsx:44 (barSection)",
+   "severity": "medium",
+   "scenario": "Set as: 'bar' and resettable: true on a section containing changed editable fields. The bar only renders the fields and has no reset action, even with a labeled lead. The same section offers a reset when drawn as a panel or tab.",
+   "size": "function",
+   "cause": "bar rendering skips section reset",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A collapsed first field can prevent selection marking on a visible object row.",
+   "where": "packages/ui/src/components/PanelCells/selection.tsx:64 (sharedFields)",
+   "severity": "medium",
+   "scenario": "Pair two adjacent numeric fields inside an object and return null from the first field's custom renderer. objectFieldRows uses the surviving second field as the row key. Marking that field, including by clicking the row and feeding its reported path back to the panel, resolves to the absent first key, so neither highlighting nor scrolling finds the row.",
+   "fix": [
+    "packages/ui/src/components/PanelCells/objectFieldRows.tsx"
+   ],
+   "size": "design",
+   "cause": "selection predicts row ownership before renderer opt-outs",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Deduplicating selection marks can change which row opens and scrolls into view.",
+   "where": "packages/ui/src/components/PanelCells/selection.tsx:144 (panelMarkedPaths)",
+   "severity": "medium",
+   "scenario": "Request marks for [data.a, data.c, data.b], where data.a and data.b share a row in the first tab and data.c is in the second. The mapped sequence is [data.a, data.c, data.a], but first-occurrence deduplication leaves data.c last. The second tab opens even though the last requested mark is in the first tab.",
+   "size": "line",
+   "cause": "first-occurrence deduplication loses the requested lead",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.PanelCells",
+ "carried": {
+  "area": "ui.components.PanelCells",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2140516,
+    "minutes": 0.23343333333333333,
+    "at": "2026-11-27T00:30:42.157Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 960,
+ "firstArea": "ui.components.PanelCells_2"
+}
