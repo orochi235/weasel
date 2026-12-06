@@ -1,0 +1,910 @@
+{
+ "area": "ui.components.Slider.hooks",
+ "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+ "files": [
+  "packages/ui/src/components/Slider/useBoxes.ts",
+  "packages/ui/src/components/Slider/useDetents.ts",
+  "packages/ui/src/components/Slider/useLatestHandlers.ts",
+  "packages/ui/src/components/Slider/useRegionDrag.ts",
+  "packages/ui/src/components/Slider/useSliderGeometry.ts",
+  "packages/ui/src/components/Slider/useSliderHold.ts",
+  "packages/ui/src/components/Slider/useSliderPointer.ts",
+  "packages/ui/src/components/Slider/useSpan.ts",
+  "packages/ui/src/components/Slider/useThumbDrags.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.6866833999999999,
+   "minutes": 1.7482833333333334,
+   "at": "2026-12-04T00:56:51.652Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.9336553999999999,
+   "minutes": 1.8171,
+   "at": "2026-12-04T00:58:41.040Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.5634143999999999,
+   "minutes": 1.6077333333333332,
+   "at": "2026-12-04T01:00:18.000Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6199306,
+   "minutes": 1.8210666666666666,
+   "at": "2026-12-04T01:02:07.716Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.5318366,
+   "minutes": 1.5002166666666665,
+   "at": "2026-12-04T01:03:38.213Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.009082799999999999,
+   "minutes": 0.1518,
+   "at": "2026-12-05T18:11:27.944Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.28862720000000003,
+   "minutes": 2.4206333333333334,
+   "at": "2026-12-05T18:13:55.486Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.29128200000000004,
+   "minutes": 2.3062166666666664,
+   "at": "2026-12-05T18:16:14.263Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.25880200000000003,
+   "minutes": 2.2279833333333334,
+   "at": "2026-12-05T18:18:28.284Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.249758,
+   "minutes": 2.2413666666666665,
+   "at": "2026-12-05T18:20:43.098Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A track press beside two coincident thumbs moves the wrong one, backwards, under `ordered`",
+   "where": "packages/ui/src/components/Slider/useSliderPointer.ts:84 (onTrackPointerDown)",
+   "severity": "medium",
+   "scenario": "`constraint: 'ordered'`, `step: 1`, thumbs `[50, 50]` (stacked, e.g. both initialized there or pushed together by a region drag), click the track at 80. The nearest-thumb loop keeps the lowest index on a tie (`<`), so thumb 0 is picked; `clampOrdered(80, next, 0, …, 1)` caps it at `above - gap` = 49, so the press moves thumb 0 *left* to 49 and the drag that follows cannot pass 49. Should pick the coincident thumb on the press's side (the highest index when pressing above, the lowest when below), so thumb 1 moves to 80.",
+   "fix": [
+    "packages/ui/src/components/Slider/useSliderPointer.ts"
+   ],
+   "size": "function",
+   "cause": "tie broken by index, not by press side",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A region drag can land a thumb exactly on its outer neighbor, closer than any thumb drag allows",
+   "where": "packages/ui/src/components/Slider/useRegionDrag.ts:33 (regionReach)",
+   "severity": "medium",
+   "scenario": "ordered slider with thumbs `[10, 30, 60]`, `step: 1`; drag region 2 (between 30 and 60) left. `below` is `f[0]` itself, so the reach lets thumb 1 land on 10, coincident with thumb 0. A thumb drag of the same thumb stops at 11 (`clampOrdered` keeps one `step`, or `(max-min)/1000`, of gap). The two drags answer \"how close may ordered neighbors get\" differently, and the coincident pair then triggers the stacked-thumb track-press bug above.",
+   "fix": [
+    "packages/ui/src/components/Slider/useRegionDrag.ts",
+    "packages/ui/src/components/Slider/SliderRegion.tsx"
+   ],
+   "size": "design",
+   "cause": "reach bounded by neighbor value, not neighbor ± ordered gap",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The thumb context menu removes a thumb while a drag of it is still running",
+   "where": "packages/ui/src/components/Slider/useSliderPointer.ts:46 (onThumbContextMenu)",
+   "severity": "medium",
+   "scenario": "touch, `onRemoveThumb` set: a long-press on a thumb starts a primary thumb drag (pointerdown), then the browser fires `contextmenu`; the handler does not check `drags.held()`, so it removes the thumb and fires onInput/onChange with the shorter list. The drag session is still open with the pre-removal buffer: a small move then pointercancel/pointerup makes `finish` send `onInput(start)` (thumb restored) + onCancel, or commit the buffer with the removed thumb back in. Should ignore the context menu (or end the drag) while a drag holds the slider.",
+   "fix": [
+    "packages/ui/src/components/Slider/useSliderPointer.ts"
+   ],
+   "size": "line",
+   "cause": "context menu not gated on held drag",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A drag already running when the slider becomes disabled or read-only still commits its value",
+   "where": "packages/ui/src/components/Slider/useSliderHold.ts:52 (pointer), packages/ui/src/components/Slider/useThumbDrags.ts:107",
+   "severity": "medium",
+   "scenario": "a consumer sets `disabled` (or an enclosing Disabled scope engages) while a thumb or region is being dragged. `hold.pointer` only swaps the press handlers, and region drags are only turned off for new presses; the open pointer session keeps sending onInput and commits onChange on release to a control that now refuses edits. Becoming held should cancel the session (put the start back, onCancel).",
+   "fix": [
+    "packages/ui/src/components/Slider/useThumbDrags.ts",
+    "packages/ui/src/components/Slider/useRegionDrag.ts",
+    "packages/ui/src/components/Slider/SliderBody.tsx"
+   ],
+   "size": "design",
+   "cause": "hold not observed by live sessions",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "claude": [
+     4
+    ],
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Releasing a thumb after dragging it away and back to its starting value emits neither a commit nor a cancel callback.",
+   "where": "packages/ui/src/components/Slider/useThumbDrags.ts:23",
+   "severity": "medium",
+   "scenario": "Moving a thumb away and back emits live input. On release, a consumer waiting for a commit or cancel callback can be left with an open draft or edit transaction.",
+   "cause": "The normal-release branch ignores the preview flag when the values match.",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/useRegionDrag.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D6",
+   "claim": "Replacing the detent list during a drag can throw on release.",
+   "where": "packages/ui/src/components/Slider/useDetents.ts:121 (useDetents)",
+   "severity": "medium",
+   "scenario": "Start at A in [A, B, C] and drag to C. Before releasing, let a filter replace the options with [A, B]. Release invokes the latest handler with the drag's saved index 2 and reads the value of an undefined item. The edit should resolve against valid detents or cancel when the list changes.",
+   "fix": [
+    "packages/ui/src/components/Slider/useThumbDrags.ts"
+   ],
+   "size": "design",
+   "cause": "old drag indices decoded against current options",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Border-only resizes leave the measured box stale.",
+   "where": "packages/ui/src/components/Slider/useBoxes.ts:47 (useBoxes)",
+   "severity": "low",
+   "scenario": "An Along container with fixed content dimensions gains a thicker border when its class changes. Its offset dimensions grow, but the default content-box observer does not report the resize and the layout effect skips measuring because the element identity is unchanged. The shape factory keeps receiving the old dimensions.",
+   "size": "line",
+   "cause": "observed content box differs from measured border box",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Snapping the two region endpoints independently can resize the region.",
+   "where": "packages/ui/src/components/Slider/useRegionDrag.ts:77 (useRegionDrag)",
+   "severity": "medium",
+   "scenario": "On a 0–100 linear track with step 10 and a magnetic stop at 47, move the region [20, 47] right by 6 units. It becomes [30, 50], shrinking from 27 units to 20. Region translation should retain the span, including when a stop has put one endpoint off the step grid.",
+   "size": "function",
+   "cause": "separate rounding of the endpoints",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Dragging a region can activate the button inside it.",
+   "where": "packages/ui/src/components/Slider/useRegionDrag.ts:83 (useRegionDrag)",
+   "severity": "medium",
+   "scenario": "Press a wide button rendered inside a region, move far enough to drag while staying over the button, then release over that same button. The session commits the drag and leaves the browser's click on the button intact. The button should activate for a press below the drag threshold.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderRegion.tsx"
+   ],
+   "size": "function",
+   "cause": "drag threshold only gates movement, not click activation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Canceling a detent drag can overwrite a controlled value that lies between detents.",
+   "where": "packages/ui/src/components/Slider/useDetents.ts:115 (useDetents)",
+   "severity": "medium",
+   "scenario": "Configure detents [1, 2, 3] with a controlled value of 1.6 and write each onInput back to state. The thumb starts at 2. Drag to 3 and press Escape. The rollback decodes the starting slider index as 2, so the caller ends with 2 instead of the 1.6 the edit began with.",
+   "fix": [
+    "packages/ui/src/components/Slider/useThumbDrags.ts"
+   ],
+   "size": "design",
+   "cause": "index-only rollback loses the original controlled value",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A track press can commit a value that violates strict snapping.",
+   "where": "packages/ui/src/components/Slider/useSliderPointer.ts:93 (useSliderPointer)",
+   "severity": "medium",
+   "scenario": "On a 0–100 slider with strict stops [0, 25, 50, 75, 100], put a thumb with bounds [0, 40] at 25 and press the bare track near 50. The press snaps to 50, clamps it to 40, and release commits 40, which is not a stop. The press should land on the closest reachable stop or keep the thumb where it is.",
+   "fix": [
+    "packages/ui/src/components/Slider/useThumbDrags.ts",
+    "packages/ui/src/components/Slider/thumbDragValues.ts",
+    "packages/ui/src/components/Slider/useSpan.ts"
+   ],
+   "size": "design",
+   "cause": "clamp applied after selecting a strict stop",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Step rounding can erase a magnetic stop directly under the pointer.",
+   "where": "packages/ui/src/components/Slider/useSpan.ts:53 (useScale)",
+   "severity": "medium",
+   "scenario": "On a 400 px track spanning 0–100 with step 20, a magnetic stop at 49, and an 8 px snap radius, drag exactly to the mark at 49. The emitted value is 40 because sliderAt rounds first and measures proximity from the rounded position, 36 px away. The pointer is on the mark and should select 49.",
+   "fix": [
+    "packages/ui-input/src/slider.ts"
+   ],
+   "size": "function",
+   "cause": "magnetic proximity tested after step quantization",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A region drag can pass through a magnetic stop without snapping.",
+   "where": "packages/ui/src/components/Slider/useRegionDrag.ts:77 (useRegionDrag)",
+   "severity": "medium",
+   "scenario": "On a 400 px track spanning 0–100 with no quantization and a magnetic stop at 50, drag [20, 40] right by 9 units. The high thumb previews at 49 despite being 4 px from the stop, inside the default 8 px radius a single-thumb drag honors. Snapping the pair's shared shift could land the high thumb on 50 while preserving the region's span.",
+   "fix": [
+    "packages/ui/src/components/Slider/useSpan.ts"
+   ],
+   "size": "function",
+   "cause": "region placement bypasses magnetic snapping",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Shift-drag can collapse two ordered thumbs onto the same value.",
+   "where": "packages/ui/src/components/Slider/useThumbDrags.ts:120 (useThumbDrags)",
+   "severity": "medium",
+   "scenario": "Use a log scale over 1–100, step 1, ordered thumbs [10, 11], and allowShiftAll. Shift-drag them left by half the track. Their scaled positions are about 1 and 1.1, and rounding independently produces [1, 1]. They should remain separated under the ordered constraint.",
+   "fix": [
+    "packages/ui/src/components/Slider/thumbDragValues.ts"
+   ],
+   "size": "function",
+   "cause": "together snapping ignores ordered separation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An active thumb drag can restore a thumb deleted by the caller.",
+   "where": "packages/ui/src/components/Slider/useThumbDrags.ts:76 (useThumbDrags)",
+   "severity": "medium",
+   "scenario": "Drag the second of two thumbs while the parent removes the first through a separate delete control or an incoming update. The next pointer move sends both old thumbs from the drag buffer, and release can commit that list. The drag should cancel or reconcile with the replacement list so the deleted thumb stays deleted.",
+   "size": "design",
+   "cause": "active drag retains the entire old thumb list",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/SliderBody.tsx"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Releasing a drag can overwrite keyboard edits made during that drag.",
+   "where": "packages/ui/src/components/Slider/useSliderHold.ts:53 (useSliderHold)",
+   "severity": "medium",
+   "scenario": "On a controlled 0–100 slider with step 1, drag the focused thumb from 50 to 70 and hold the mouse down. Press ArrowRight to commit 71, then release without moving the pointer. The drag commits its saved 70, overwriting the key edit. The two edit paths should coordinate so the focused thumb cannot commit an edit over an active drag that will overwrite it.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderBody.tsx",
+    "packages/ui/src/components/Slider/useThumbDrags.ts",
+    "packages/ui/src/components/Slider/useRegionDrag.ts"
+   ],
+   "size": "design",
+   "cause": "keyboard gate ignores active pointer edits",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Region drags pass an incomplete thumb list to bounds callbacks.",
+   "where": "packages/ui/src/components/Slider/useRegionDrag.ts:33 (regionReach)",
+   "severity": "medium",
+   "scenario": "Give the right thumb of a two-thumb slider a bounds callback that applies a cap when its index is 1. A region drag calls it with index 0 and a one-thumb list, so the cap disappears and the region can move it past that cap. Bounds callbacks are documented to receive the full list and the thumb's index.",
+   "size": "design",
+   "cause": "partner filtering changes the bounds callback context",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A track press can focus a different slider embedded in a region.",
+   "where": "packages/ui/src/components/Slider/useSliderPointer.ts:98 (useSliderPointer)",
+   "severity": "low",
+   "scenario": "Render a second slider inside the leading region of a single-thumb slider, then press an uncovered spot on the outer track to move its thumb. The outer value moves, but the first descendant with role slider belongs to the inner slider, so the next arrow key edits the inner value.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderBody.tsx"
+   ],
+   "size": "function",
+   "cause": "descendant role query counts thumbs owned by other controls",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A thumb drop checks the last move's location instead of the release location.",
+   "where": "packages/ui/src/components/Slider/useThumbDrags.ts:93 (useThumbDrags)",
+   "severity": "medium",
+   "scenario": "Drag a removable thumb outside the drop zone, then move back onto the track and release before another pointermove is delivered. The pointerup has the in-track coordinates, but the stale droppedOff flag still removes the thumb. The inverse sequence misses an intended drop.",
+   "size": "function",
+   "cause": "removal uses cached pointermove geometry",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A magnetic infinity stop can grab the thumb inside the finite range.",
+   "where": "packages/ui/src/components/Slider/useSpan.ts:53 (useScale)",
+   "severity": "medium",
+   "scenario": "Use a 100 px rail, a finite range of 0 to 100, endless=\"max\", magnetic stops at 0 and 50, and no step. The internal infinity stop is 105. At the position for 99, the extension check does not run, but the infinity stop is about 5.7 px away and the default 8 px attraction snaps to it. The caller gets Infinity even though the pointer is still inside the finite range.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.tsx"
+   ],
+   "size": "function",
+   "cause": "synthetic infinity stops participate in finite-range attraction",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Layout measurements include transforms for sliders mounted in an iframe.",
+   "where": "packages/ui/src/components/Slider/useBoxes.ts:39 (useBoxes)",
+   "severity": "low",
+   "scenario": "Portal a slider into a same-origin iframe and scale its 14 px thumb by two. The iframe element fails the parent realm's instanceof HTMLElement check, so untransformed measurement reports the 28 px client box. A curved slider then uses the wrong thumb width for its end inset.",
+   "size": "line",
+   "cause": "HTMLElement identity is tested against the enclosing JavaScript realm",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The track handler can take over presses on region content.",
+   "where": "packages/ui/src/components/Slider/useSliderPointer.ts:65 (useSliderPointer)",
+   "severity": "medium",
+   "scenario": "Render a button inside a region of a one-thumb slider with the default track-click behavior and regionDrag omitted → pressing the button also moves the slider, prevents the default pointer focus and focuses the thumb. Region presses are documented as separate from track presses.",
+   "size": "line",
+   "cause": "region exclusion depends on regionDrag",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Enabling removal during a drag leaves drag-off removal unavailable for that drag.",
+   "where": "packages/ui/src/components/Slider/useThumbDrags.ts:77 (useThumbDrags)",
+   "severity": "low",
+   "scenario": "Start dragging without onRemoveThumb, then rerender with an accepting removal callback before dragging off and releasing → the latest handler exists at release, but droppedOff was never set. Right-click after the rerender can remove the same thumb.",
+   "size": "line",
+   "cause": "stale removal eligibility gate",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Detent callbacks throw when the slider removes its only thumb.",
+   "where": "packages/ui/src/components/Slider/useDetents.ts:120 (useDetents)",
+   "severity": "medium",
+   "scenario": "Spread useDetents onto a Slider with onRemoveThumb returning true, then open the thumb's context menu → removal delivers an empty thumb list, and the detent change handler reads next[0].value before checking for a consumer callback. The preview handler has the same problem when supplied.",
+   "size": "function",
+   "cause": "callback payload assumed to contain a selection",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Fast detent drags skip intermediate onInput values.",
+   "where": "packages/ui/src/components/Slider/useDetents.ts:112 (useDetents)",
+   "severity": "low",
+   "scenario": "Start at index 0 of five detents and receive one pointermove at index 4 → onInput hears index 4 alone. The callback contract says it hears each detent the drag passes through once.",
+   "size": "function",
+   "cause": "only the sampled index is emitted",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Dragging a thumb by its edge makes its value jump to the pointer position.",
+   "where": "packages/ui/src/components/Slider/useThumbDrags.ts:76 (useThumbDrags)",
+   "severity": "medium",
+   "scenario": "Grab a wide thumb 10px to the right of its center and move the pointer 1px to the right → the thumb moves 11px on the first preview because the movement is computed from the absolute pointer position. A direct drag should retain the grab offset.",
+   "fix": [
+    "packages/ui/src/components/Slider/useSliderPointer.ts"
+   ],
+   "size": "function",
+   "cause": "direct thumb drag has no grab offset",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Strict region drags reject valid one-stop moves when the stops are unevenly spaced.",
+   "where": "packages/ui/src/components/Slider/useRegionDrag.ts:72 (useRegionDrag)",
+   "severity": "medium",
+   "scenario": "On a linear 0–100 track with strict stops at 0, 50, 90 and 100, start with thumbs at 0 and 90 and drag their region one stop right. Both can land on the next stop at 50 and 100, but the shared 10-point shift limit rejects the first thumb's 50-point move and neither moves.",
+   "size": "function",
+   "cause": "continuous shared displacement limits applied to discrete stop moves",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Thumb drag snapping can leave a strict slider between stops.",
+   "where": "packages/ui/src/components/Slider/useThumbDrags.ts:76 (beginThumbDrag)",
+   "severity": "medium",
+   "scenario": "With strict stops at 0, 50 and 100 and a thumb bounded to [0, 80], drag near 100. The map chooses 100 and the subsequent bounds clamp publishes 80. A move-nearest track press makes the same mistake. The nearest reachable stop is 50.",
+   "fix": [
+    "packages/ui/src/components/Slider/useSliderPointer.ts",
+    "packages/ui/src/components/Slider/thumbDragValues.ts"
+   ],
+   "size": "function",
+   "cause": "clamping after detent selection",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A commit-only detent slider announces the old choice while previewing a new one.",
+   "where": "packages/ui/src/components/Slider/useDetents.ts:110 (useDetents)",
+   "severity": "medium",
+   "scenario": "Spread detents `['low', 'medium', 'high']` onto a slider with value `'low'` and only an onChange callback. Drag to high and hold. The Slider draft moves the thumb to index 2 but copies the press-time valueText, so the rendered thumb still has aria-valuetext=\"low\". The preview should publish the spoken label for index 2.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderThumb.tsx",
+    "packages/ui/src/components/Slider/types.ts"
+   ],
+   "size": "design",
+   "cause": "spoken label is stored on the thumb independently of its draft value",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Shift-dragging all thumbs can leave them off the step grid.",
+   "where": "packages/ui/src/components/Slider/useThumbDrags.ts:114 (beginShiftAllDrag)",
+   "severity": "medium",
+   "scenario": "On a linear 0–100 slider with step 10, use a magnetic stop at 25 to place one thumb there, then shift-drag thumbs at 25 and 60 ten units right, clear of the stop. The linear path snaps the delta to 10 and emits 35 and 70. The same drag with an explicitly supplied linear scale snaps the resulting values to the grid. The documented grid applies to each thumb even without an explicit scale.",
+   "fix": [
+    "packages/ui/src/components/Slider/thumbDragValues.ts"
+   ],
+   "size": "function",
+   "cause": "linear shift path quantizes only the shared delta",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A track press that selects the current value sends a preview without a commit or cancel callback.",
+   "where": "packages/ui/src/components/Slider/useSliderPointer.ts:96 (onTrackPointerDown)",
+   "severity": "medium",
+   "scenario": "On a single-thumb stepped slider at 50, press bare track just outside the thumb's hit area where the value still rounds to 50, then release without moving. onInput fires with 50, but release skips onChange because the value is unchanged. A caller that opens a transaction or overlay on preview never gets a terminal callback. A press that selects the current value can start tracking without previewing it.",
+   "fix": [
+    "packages/ui/src/components/Slider/useThumbDrags.ts"
+   ],
+   "size": "function",
+   "cause": "unchanged track-press seed is always previewed",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.Slider",
+ "lines": 703,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "e30a802c50384569827af522dc0e74a87a50acd9",
+   "to": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "changed": true
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "to": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "to": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "changed": false
+  }
+ ],
+ "reviewAt": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+ "firstArea": "ui.components.Slider_4"
+}
