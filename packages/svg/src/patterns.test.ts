@@ -195,6 +195,17 @@ describe('pattern serialization', () => {
       expect(warnings.join(' ')).toContain('preserveAspectRatio');
     });
 
+    const imagePattern = (pattern: string, image: string) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+      + `<defs><pattern id="p" patternUnits="userSpaceOnUse" ${pattern}><image href="tile.png" ${image}/></pattern></defs>`
+      + '<rect x="0" y="0" width="100" height="100" fill="url(#p)"/></svg>';
+
+    it('reads its tile and picture sizes as lengths, units and all', () => {
+      const { nodes } = parseSvg(imagePattern('width="1in" height="1in"', 'width="96px" height="96px"'));
+      expect(firstFill(nodes)).toEqual({ kind: 'image', src: 'tile.png', width: 96, height: 96, units: 'world' });
+      expect(firstFill(parseSvg(imagePattern('width="1in" height="1in"', 'width="1in" height="1in"')).nodes))
+        .toMatchObject({ width: 96, height: 96 });
+    });
+
     it('warns and drops one with no tile extent, which SVG cannot size', () => {
       const warnings: string[] = [];
       const svg = serializeSvg(patternedRect({ kind: 'image', src: 'tile.png' }), { onWarn: (m) => warnings.push(m) });

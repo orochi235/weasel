@@ -134,11 +134,13 @@ function readImagePattern(el: Element, onWarn?: (m: string) => void): ImagePatte
   if (el.getAttribute('patternUnits') !== 'userSpaceOnUse') return null;
   if (el.hasAttribute('viewBox') || el.hasAttribute('patternContentUnits')) return null;
   const src = imageHref(img);
-  const width = parseFloat(el.getAttribute('width') ?? '');
-  const height = parseFloat(el.getAttribute('height') ?? '');
+  const warn = onWarn ?? (() => {});
+  const width = readLength(el, 'width', 'x', NaN, warn);
+  const height = readLength(el, 'height', 'y', NaN, warn);
   if (!src || !(width > 0) || !(height > 0)) return null;
-  const at = (name: string, fallback: number) => parseFloat(img.getAttribute(name) ?? String(fallback));
-  if (at('x', 0) !== 0 || at('y', 0) !== 0 || at('width', width) !== width || at('height', height) !== height) {
+  const at = (name: 'x' | 'y' | 'width' | 'height', fallback: number) =>
+    readLength(img, name, name === 'x' || name === 'width' ? 'x' : 'y', fallback, warn);
+  if (!near(at('x', 0), 0) || !near(at('y', 0), 0) || !near(at('width', width), width) || !near(at('height', height), height)) {
     return null;
   }
   if (!isIdentity(parseTransform(img.getAttribute('transform'), onWarn))) return null;
@@ -148,6 +150,9 @@ function readImagePattern(el: Element, onWarn?: (m: string) => void): ImagePatte
   }
   return { kind: 'image', src, width, height, ...readPlacement(el, onWarn) };
 }
+
+/** Whether two lengths read from different units name the same extent. */
+const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
 
 /** A pattern element's `x` / `y` and `patternTransform`, as a paint's
  *  `origin` and `transform`, each present only when it moves the tile, in the
