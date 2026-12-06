@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isChecked, offenders } from './check-fonts';
+import { inlineOffenders, isChecked, isCheckedSource, offenders } from './check-fonts';
 
 const css = (source: string, file = 'packages/x/src/X.module.css') => offenders(file, source);
 
@@ -66,5 +66,41 @@ describe('isChecked', () => {
     expect(isChecked('packages/ui/src/components/Properties/layouts.story.module.css')).toBe(false);
     expect(isChecked('packages/ui/src/components/Foundations/Type.module.css')).toBe(false);
     expect(isChecked('packages/ui/src/components/Button/Button.tsx')).toBe(false);
+  });
+});
+
+describe('inlineOffenders', () => {
+  const tsx = (source: string, file = 'packages/ui/src/components/X/X.tsx') => inlineOffenders(file, source);
+
+  it('catches a family written out as a literal in a style object', () => {
+    expect(tsx("const a = 1;\nreturn <b style={{ fontFamily: 'Arial' }} />;")).toMatchObject([{ line: 2, text: "fontFamily: 'Arial'" }]);
+    expect(tsx('<b style={{ fontFamily: "Arial, sans-serif" }} />')).toHaveLength(1);
+    expect(tsx('<b style={{ fontFamily: `Arial` }} />')).toHaveLength(1);
+  });
+
+  it('passes a prop, a computed value, inherit, and a role token', () => {
+    expect(tsx('<b style={{ ...fitted, fontFamily: font }} />')).toEqual([]);
+    expect(tsx('const s = { fontFamily: getComputedStyle(from).fontFamily };')).toEqual([]);
+    expect(tsx("<b style={{ fontFamily: 'inherit' }} />")).toEqual([]);
+    expect(tsx("<b style={{ fontFamily: 'var(--wzl-font-mono)' }} />")).toEqual([]);
+    expect(tsx('<b style={{ fontFamily: `${face}, serif` }} />')).toEqual([]);
+  });
+
+  it('passes a family the allow list names for its file', () => {
+    const allowed = { 'packages/ui/src/components/X/X.tsx': { 'ui-sans-serif': 'a key legend' } };
+    expect(inlineOffenders('packages/ui/src/components/X/X.tsx', "<b style={{ fontFamily: 'ui-sans-serif' }} />", allowed)).toEqual([]);
+    expect(inlineOffenders('packages/ui/src/components/Y/Y.tsx', "<b style={{ fontFamily: 'ui-sans-serif' }} />", allowed)).toHaveLength(1);
+  });
+});
+
+describe('isCheckedSource', () => {
+  it("checks a kit's components and leaves stories, tests, labs, and test helpers alone", () => {
+    expect(isCheckedSource('packages/ui/src/components/Keycaps/Keycap.tsx')).toBe(true);
+    expect(isCheckedSource('packages/labkit/src/lab/Lab.tsx')).toBe(true);
+    expect(isCheckedSource('packages/ui/src/components/Button/Button.stories.tsx')).toBe(false);
+    expect(isCheckedSource('packages/ui/src/components/Button/lab/Matrix.tsx')).toBe(false);
+    expect(isCheckedSource('packages/ui/src/testing/fontCascade.tsx')).toBe(false);
+    expect(isCheckedSource('packages/ui/src/components/Button/Button.ts')).toBe(false);
+    expect(isCheckedSource('apps/site/FrontPage/Wordmark.tsx')).toBe(false);
   });
 });

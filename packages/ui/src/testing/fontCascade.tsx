@@ -78,11 +78,13 @@ export function exportedComponents(modules: readonly Record<string, unknown>[], 
 }
 
 interface Fiber {
+  tag: number;
   type: unknown;
   elementType: unknown;
   child: Fiber | null;
   sibling: Fiber | null;
   stateNode: unknown;
+  memoizedState?: unknown;
   _debugOwner?: Fiber | null;
 }
 
@@ -90,7 +92,7 @@ interface Fiber {
  *  `@weasel-js/ui/components/X` and a glob of `./components/X` can load the module twice. */
 const isKit = (kit: Kit, type: unknown) => kit.types.has(type) || kit.names.has(nameOf(type) ?? '');
 
-interface Kit {
+export interface Kit {
   readonly types: ReadonlySet<unknown>;
   readonly names: ReadonlySet<string>;
 }
@@ -103,8 +105,17 @@ function kitMade(el: Element, kit: Kit): boolean {
   return false;
 }
 
+/** The text nodes in `root`, itself included. */
+function textsUnder(root: Node): Text[] {
+  if (root instanceof Text) return [root];
+  const out: Text[] = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) out.push(node as Text);
+  return out;
+}
+
 /** What under `root` that a kit component made is not in the face its nearest root set, or a role's. */
-export function strays(root: Element, kit: Kit): string[] {
+export function strays(root: Node, kit: Kit): string[] {
   const out: string[] = [];
   const judge = (el: Element, what: string) => {
     if (!kitMade(el, kit) || !shown(el)) return;
@@ -113,18 +124,25 @@ export function strays(root: Element, kit: Kit): string[] {
     if (!home || face === firstFace(home) || ROLE_FACES.has(face) || Object.hasOwn(EXCEPTIONS, face)) return;
     out.push(`${face}  ${JSON.stringify(what.slice(0, 40))} in <${el.localName} class="${el.getAttribute('class') ?? ''}">`);
   };
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+  for (const node of textsUnder(root)) {
     const el = node.parentElement;
     if (!el || !node.textContent?.trim() || el.closest('style, script, template, noscript')) continue;
     judge(el, node.textContent.trim());
   }
-  for (const el of root.querySelectorAll(TEXT_CONTROLS)) judge(el, `<${el.localName}>`);
+  if (root instanceof Element) {
+    for (const el of [root, ...root.querySelectorAll(TEXT_CONTROLS)]) if (el.matches(TEXT_CONTROLS)) judge(el, `<${el.localName}>`);
+  }
   return out;
 }
 
-/** Every component mounted under the React root in `container`, portals included, by identity and by name. */
-function mountedTypes(container: Element, into: Set<unknown>): void {
+/** React's fiber tags for a portal, the DOM elements and text it renders, and a Suspense boundary. */
+const HOST_PORTAL = 4;
+const HOST_COMPONENT = 5;
+const HOST_TEXT = 6;
+const SUSPENSE = 13;
+
+/** Every fiber under the React root in `container`, portals included. */
+function* fibersUnder(container: Element): Generator<Fiber> {
   const key = Object.keys(container).find((k) => k.startsWith('__reactContainer$'));
   if (!key) return;
   const host = (container as unknown as Record<string, Fiber>)[key]!;
@@ -132,9 +150,39 @@ function mountedTypes(container: Element, into: Set<unknown>): void {
   while (stack.length) {
     const fiber = stack.pop();
     if (!fiber) continue;
-    for (const type of [fiber.type, fiber.elementType]) into.add(type).add(nameOf(type));
+    yield fiber;
     stack.push(fiber.child, fiber.sibling);
   }
+}
+
+/** Every component mounted under the React root in `container`, portals included, by identity and by name. */
+function mountedTypes(container: Element, into: Set<unknown>): void {
+  for (const fiber of fibersUnder(container)) for (const type of [fiber.type, fiber.elementType]) into.add(type).add(nameOf(type));
+}
+
+/** The DOM nodes a portal puts straight into its container: the container may hold others' too, or be the page. */
+function portalNodes(portal: Fiber): Node[] {
+  const out: Node[] = [];
+  const stack: (Fiber | null)[] = [portal.child];
+  while (stack.length) {
+    const fiber = stack.pop();
+    if (!fiber) continue;
+    stack.push(fiber.sibling);
+    if (fiber.tag === HOST_COMPONENT || fiber.tag === HOST_TEXT) out.push(fiber.stateNode as Node);
+    else if (fiber.tag !== HOST_PORTAL) stack.push(fiber.child);
+  }
+  return out;
+}
+
+/** What the React root in `container` drew: the container, and what its portals put elsewhere in the page, each once. */
+function drawnRoots(container: Element): Node[] {
+  const roots: Node[] = [container];
+  for (const fiber of fibersUnder(container)) {
+    // React Aria builds a collection by portaling into a document of its own, which no reader sees.
+    const into = (fiber.stateNode as { containerInfo?: unknown } | null)?.containerInfo;
+    if (fiber.tag === HOST_PORTAL && into instanceof Node && into.isConnected) roots.push(...portalNodes(fiber));
+  }
+  return roots.filter((node, i) => !roots.some((other, j) => j !== i && other !== node && other.contains(node)));
 }
 
 /** The `unmounted` entries no longer true: a case mounts the component, or no module exports it any more. */
@@ -161,39 +209,54 @@ const Bare = ({ children }: { children: ReactNode }) => <>{children}</>;
 
 const wait = () => act(() => new Promise<void>((done) => setTimeout(done, 50)));
 
-/** Lets effects, a lazy load and a first persisted read settle before the page is read: until the page's markup,
- *  portals included, holds still across a wait, or half a second has gone. */
-export async function settle(): Promise<void> {
+/** Whether a Suspense boundary under the React root in `container`, portals included, shows its fallback. */
+const suspended = (container: Element | undefined): boolean =>
+  !!container && [...fibersUnder(container)].some((fiber) => fiber.tag === SUSPENSE && fiber.memoizedState != null);
+
+/** Lets effects, a lazy load and a first persisted read settle before the page is read: until no Suspense boundary
+ *  under `container` shows its fallback and the page's markup, portals included, holds still across two consecutive
+ *  waits, or half a second has gone. */
+export async function settle(container?: Element): Promise<void> {
   let last: string | null = null;
+  let still = 0;
   for (let tries = 0; tries < 10; tries += 1) {
     await wait();
     const now = document.body.innerHTML;
-    if (now === last) return;
+    still = now === last ? still + 1 : 0;
     last = now;
+    if (still >= 2 && !suspended(container)) return;
+  }
+}
+
+/** Renders `Story` in a probe container and lists what a kit component made there strays from the cascade, adding
+ *  what mounted to `mounted`. The container leaves the document however the render or the settling ends. */
+export async function caseStrays(
+  Story: ComponentType,
+  { kit, mounted, wrap: Wrap = Bare }: { kit: Kit; mounted: Set<unknown>; wrap?: ComponentType<{ children: ReactNode }> },
+): Promise<string[]> {
+  const host = document.body.appendChild(document.createElement('div'));
+  host.setAttribute('data-font-probe', '');
+  let view: { unmount(): void } | null = null;
+  try {
+    view = render(<Wrap><Story /></Wrap>, { container: host, wrapper: withIcons });
+    await settle(host);
+    mountedTypes(host, mounted);
+    return drawnRoots(host).flatMap((node) => strays(node, kit));
+  } finally {
+    view?.unmount();
+    host.remove();
   }
 }
 
 /** One test per case, failing on text in a face it should not be in, then one that every component was mounted. */
-export function describeFontCascade(title: string, { cases, components, alsoKit, unmounted, skip = {}, wrap: Wrap = Bare }: FontCascadeSuite): void {
+export function describeFontCascade(title: string, { cases, components, alsoKit, unmounted, skip = {}, wrap }: FontCascadeSuite): void {
   installProbe();
   const all = [...components.values(), ...(alsoKit?.values() ?? [])];
   const kit: Kit = { types: new Set(all), names: new Set(all.map(nameOf).filter((n): n is string => !!n)) };
   const mounted = new Set<unknown>();
   describe(title, { timeout: 30_000 }, () => {
     it.each(cases.filter(([name]) => !Object.hasOwn(skip, name)))('%s', async (_, Story) => {
-      const host = document.body.appendChild(document.createElement('div'));
-      host.setAttribute('data-font-probe', '');
-      const before = new Set(document.body.children);
-      const view = render(<Wrap><Story /></Wrap>, { container: host, wrapper: withIcons });
-      await settle();
-      try {
-        mountedTypes(host, mounted);
-        const portals = [...document.body.children].filter((el) => el !== host && !before.has(el));
-        expect([host, ...portals].flatMap((el) => strays(el, kit))).toEqual([]);
-      } finally {
-        view.unmount();
-        host.remove();
-      }
+      expect(await caseStrays(Story, { kit, mounted, wrap })).toEqual([]);
     });
 
     it('mounts every exported component in some case', () => {

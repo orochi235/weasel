@@ -1,5 +1,5 @@
 import { createElement, type ComponentType, type ReactNode } from 'react';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { storiesOf } from './composeStory';
 
@@ -19,12 +19,55 @@ describe('storiesOf', () => {
     expect(names(mod)).toEqual(['Plain']);
   });
 
+  it('gives each mount of a native story a config of its own, from a fresh defaults call', () => {
+    const seen: unknown[] = [];
+    const mod = {
+      default: { [NATIVE]: 'meta' },
+      Trial: { [NATIVE]: 'story', config: { defaults: () => ({ rows: [] }) }, render: ({ config }: Ctx) => (seen.push(config), null) },
+    };
+    const [[, story]] = storiesOf(mod);
+    render(createElement(story));
+    render(createElement(story));
+    expect(seen).toHaveLength(2);
+    expect(seen[0]).not.toBe(seen[1]);
+  });
+
+  it("lets a native story's controls write its config, by dotted path", () => {
+    const mod = {
+      default: { [NATIVE]: 'meta' },
+      Track: {
+        [NATIVE]: 'story',
+        config: { defaults: () => ({ direction: 'up', track: { stations: 2 } }) },
+        render: ({ config, setConfig }: Ctx) => {
+          const c = config as { direction: string; track: { stations: number } };
+          const write = setConfig as (path: string, value: unknown) => void;
+          return createElement(
+            'button',
+            { type: 'button', onClick: () => (write('direction', 'down'), write('track.stations', 5)) },
+            `${c.direction} ${c.track.stations}`,
+          );
+        },
+      },
+    };
+    const [[, story]] = storiesOf(mod);
+    const view = render(createElement(story));
+    fireEvent.click(view.getByRole('button'));
+    expect(view.getByRole('button').textContent).toBe('down 5');
+  });
+
   it('skips what a CSF meta excludes, and keeps only what it includes', () => {
     const component = () => 'tag';
     expect(names({ default: { component, excludeStories: /Data$/ }, Basic: {}, sampleData: {} })).toEqual(['Basic']);
     expect(names({ default: { component, excludeStories: ['helper'] }, Basic: {}, helper: () => 'h' })).toEqual(['Basic']);
     expect(names({ default: { component, includeStories: ['Basic'] }, Basic: {}, Other: {} })).toEqual(['Basic']);
     expect(names({ default: { component }, Basic: {}, __namedExportsOrder: ['Basic'] })).toEqual(['Basic']);
+  });
+
+  it('takes a double-underscore export the meta includes, and leaves out only the reserved ones', () => {
+    const component = () => 'tag';
+    const reserved = { __esModule: true, __forgeArgTypes: {}, __forgeApi: {} };
+    expect(names({ default: { component, includeStories: ['__Example'] }, __Example: {}, Other: {} })).toEqual(['__Example']);
+    expect(names({ default: { component }, __Example: {}, ...reserved })).toEqual(['__Example']);
   });
 
   it("keeps a CSF 2 function story's hoisted args and decorators", () => {
@@ -51,5 +94,58 @@ describe('storiesOf', () => {
     for (const [, story] of storiesOf(mod)) render(createElement(story));
     expect(seen[0]).toMatchObject({ parameters: { a: { x: 1, y: 2 } }, globals: { theme: 'dark' }, name: 'Dark tag', title: 'Kit/Tag' });
     expect(seen[1]).toMatchObject({ globals: { theme: 'light' }, name: 'No Name Tag' });
+  });
+
+  it('leaves out an arg a story overrides with undefined, in its args and its context', () => {
+    const seen: Ctx[] = [];
+    const mod = {
+      default: { args: { label: 'Go', size: 2 } },
+      S: { args: { label: undefined }, render: (args: Ctx, ctx: Ctx) => (seen.push(args, ctx.args as Ctx), null) },
+    };
+    render(createElement(storiesOf(mod)[0]![1]));
+    for (const args of seen) expect(Object.keys(args)).toEqual(['size']);
+  });
+
+  it("gives a story's context the id forge gives it", () => {
+    const ids: unknown[] = [];
+    const draw = (_: Ctx, ctx: Ctx) => (ids.push(ctx.id), null);
+    const stories = [
+      ...storiesOf({ default: { title: 'UI/Button' }, Primary: { render: draw }, withIcon2: { render: draw } }),
+      ...storiesOf({ default: { title: 'UI/Button', id: 'kit-button' }, Primary: { render: draw } }),
+    ];
+    for (const [, story] of stories) render(createElement(story));
+    expect(ids).toEqual(['ui-button--primary', 'ui-button--with-icon-2', 'kit-button--primary']);
+  });
+
+  it('keeps a story with no render, drawing its decorators around nothing', () => {
+    const frame = (Story: ComponentType): ReactNode => createElement('i', null, 'fixture', createElement(Story));
+    const [[, story]] = storiesOf({ default: {}, Bare: { decorators: [frame] } });
+    expect(text(story)).toBe('fixture');
+  });
+
+  describe('parameters', () => {
+    const parametersOf = (meta: Ctx, story: Ctx): Ctx => {
+      const seen: Ctx[] = [];
+      const [[, Story]] = storiesOf({ default: meta, S: { ...story, render: (_: Ctx, ctx: Ctx) => (seen.push(ctx), null) } });
+      render(createElement(Story));
+      return seen[0]?.parameters as Ctx;
+    };
+
+    it('merges a nested dictionary from another realm or with no prototype into the meta\'s', () => {
+      const meta = { parameters: { panel: { label: 'Preview', side: 'left' } } };
+      expect(parametersOf(meta, { parameters: structuredClone({ panel: { side: 'right' } }) })).toEqual({ panel: { label: 'Preview', side: 'right' } });
+      const bare = Object.assign(Object.create(null) as Ctx, { side: 'right' });
+      expect(parametersOf(meta, { parameters: { panel: bare } })).toMatchObject({ panel: { label: 'Preview', side: 'right' } });
+    });
+
+    it('keeps an inherited value a story sets to undefined', () => {
+      expect(parametersOf({ parameters: { panel: { label: 'Preview' } } }, { parameters: { panel: { label: undefined } } })).toEqual({ panel: { label: 'Preview' } });
+    });
+
+    it('keeps a parameter named __proto__ as an own key', () => {
+      const merged = parametersOf({ parameters: JSON.parse('{"__proto__": {"a": 1}}') as Ctx }, { parameters: JSON.parse('{"__proto__": {"b": 2}}') as Ctx });
+      expect(Object.getPrototypeOf(merged)).toBe(Object.prototype);
+      expect(Object.getOwnPropertyDescriptor(merged, '__proto__')?.value).toEqual({ a: 1, b: 2 });
+    });
   });
 });

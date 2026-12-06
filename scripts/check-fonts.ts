@@ -15,6 +15,8 @@
  * through a token there.
  * A custom property may also be `initial`, which leaves whatever reads it to the cascade.
  * Story stylesheets are the consumer, and `/Foundations/` is the token showcase, so neither is checked.
+ * A kit component's inline `fontFamily` literal is held to the same rule (`inlineOffenders`): the runtime
+ * font-cascade harness takes any inline family for a consumer's prop, so only the source can tell a literal.
  * docs/conventions.md ("Font families") states the rule.
  */
 
@@ -110,17 +112,48 @@ export function offenders(file: string, source: string): Offender[] {
   return out;
 }
 
+const INLINE_FAMILY = /\bfontFamily\s*:\s*(['"`])((?:(?!\1)[^\\]|\\.)*)\1/g;
+
+/**
+ * A kit component's style object may not write a family out either: `fontFamily` given as a string literal
+ * must be `inherit` or a role token, unless `allowed` names that family for the file. A prop or a computed
+ * value passes: the consumer or the page chose it.
+ */
+export function inlineOffenders(file: string, source: string, allowed: Record<string, Record<string, string>> = ALLOWED): Offender[] {
+  const out: Offender[] = [];
+  for (const m of source.matchAll(INLINE_FAMILY)) {
+    const family = m[2]!.trim();
+    if ((m[1] === '`' && family.includes('${')) || isRoleFamily(family) || Object.hasOwn(allowed[file] ?? {}, family)) continue;
+    out.push({
+      file,
+      line: source.slice(0, m.index).split('\n').length,
+      text: m[0],
+      why: /var\(\s*--wzl-font-(?:ui|body)\b/.test(family)
+        ? 'resets the family its container chose; leave it to inherit'
+        : 'sets a family inline; inherit it, read a role token, or take it as a prop',
+    });
+  }
+  return out;
+}
+
 export const isChecked = (p: string) =>
   /\.(css|less)$/.test(p) && !/\.(stories|story)\./.test(p) && !p.includes('/Foundations/');
 
+/** A kit's own component source: not a story, a test, a component's lab, or a test helper. */
+export const isCheckedSource = (p: string) =>
+  /^packages\/[^/]+\/src\/.*\.tsx$/.test(p) && !/\.(stories|story|test)\./.test(p) && !/\/(lab|testing)\//.test(p.replace(/^packages\/labkit\/src\/lab\//, ''));
+
 if (process.argv[1]?.endsWith('check-fonts.ts')) {
   cli(import.meta.url, {
-    summary: 'Fails on a stylesheet that sets a font family outside a theme root: inherit it, or read a role token (`--wzl-font-mono`, `--wzl-font-display`).',
+    summary: 'Fails on a stylesheet that sets a font family outside a theme root, or a kit component that writes one out inline: inherit it, or read a role token (`--wzl-font-mono`, `--wzl-font-display`).',
   });
   const root = join(import.meta.dirname, '..');
-  const files = [...walk(join(root, 'packages')), ...walk(join(root, 'apps'))].map((p) => relative(root, p)).filter(isChecked);
-  const bad = files.flatMap((p) => offenders(p, readFileSync(join(root, p), 'utf8')));
+  const all = [...walk(join(root, 'packages')), ...walk(join(root, 'apps'))].map((p) => relative(root, p));
+  const files = all.filter(isChecked);
+  const sources = all.filter(isCheckedSource);
+  const read = (p: string) => readFileSync(join(root, p), 'utf8');
+  const bad = [...files.flatMap((p) => offenders(p, read(p))), ...sources.flatMap((p) => inlineOffenders(p, read(p)))];
   for (const o of bad) console.error(`${o.file}:${o.line}  ${o.why}  ${o.text}`);
-  console.log(`${files.length} stylesheets, ${bad.length} font-family offender(s)`);
+  console.log(`${files.length} stylesheets, ${sources.length} component sources, ${bad.length} font-family offender(s)`);
   process.exit(bad.length === 0 ? 0 : 1);
 }

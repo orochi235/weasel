@@ -1,5 +1,33 @@
-import { describe, expect, it } from 'vitest';
-import { exportedComponents, settle, staleUnmounted } from './fontCascade';
+import { lazy, Suspense } from 'react';
+import { createPortal } from 'react-dom';
+import { ListBox, ListBoxItem } from 'react-aria-components';
+import { describe, expect, it, vi } from 'vitest';
+import { caseStrays, exportedComponents, type Kit, settle, staleUnmounted } from './fontCascade';
+
+const noKit: Kit = { types: new Set(), names: new Set() };
+const WRONG = ".wrong { font-family: 'Wrong Face'; }";
+
+function Broken(): never {
+  throw new Error('broken story');
+}
+
+let overlay: Element = document.body;
+const Popover = () => createPortal(<span className="wrong">menu</span>, overlay);
+const PopoverStory = () => <Popover />;
+
+const Collection = () => (
+  <ListBox aria-label="Choices">
+    <ListBoxItem id="a">A</ListBoxItem>
+  </ListBox>
+);
+
+const Loaded = () => <span className="wrong">loaded</span>;
+const Late = lazy(() => new Promise<{ default: typeof Loaded }>((done) => setTimeout(() => done({ default: Loaded }), 150)));
+const LateStory = () => (
+  <Suspense fallback="waiting">
+    <Late />
+  </Suspense>
+);
 
 describe('settle', () => {
   it('waits for markup a story only puts in after its first commit', async () => {
@@ -36,5 +64,44 @@ describe('staleUnmounted', () => {
     const components = new Map<string, unknown>([['Bar', 1], ['BarSpacer', 2], ['Slider', 3]]);
     const unmounted = { BarSpacer: 'renders nothing', Slider: 'needs a frame', BarGap: 'renamed since' };
     expect(staleUnmounted(components, unmounted, (name) => name === 'Slider')).toEqual(['Slider', 'BarGap']);
+  });
+});
+
+describe('caseStrays', () => {
+  it('takes its container out of the document when the story throws', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(caseStrays(Broken, { kit: noKit, mounted: new Set() })).rejects.toThrow('broken story');
+    quiet.mockRestore();
+    expect(document.querySelector('[data-font-probe]')).toBeNull();
+  });
+
+  it('judges what a kit component portals into a container already in the page', async () => {
+    overlay = document.body.appendChild(document.createElement('div'));
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent = WRONG;
+    const kit: Kit = { types: new Set([Popover]), names: new Set(['Popover']) };
+    try {
+      const found = await caseStrays(PopoverStory, { kit, mounted: new Set() });
+      expect(found).toEqual([expect.stringContaining('Wrong Face')]);
+    } finally {
+      overlay.remove();
+      sheet.remove();
+    }
+  });
+
+  it("judges a lazy story's loaded content, not its fallback", async () => {
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent = WRONG;
+    const kit: Kit = { types: new Set([Loaded]), names: new Set(['Loaded']) };
+    try {
+      const found = await caseStrays(LateStory, { kit, mounted: new Set() });
+      expect(found).toEqual([expect.stringContaining('"loaded"')]);
+    } finally {
+      sheet.remove();
+    }
+  });
+
+  it("leaves alone a portal into a container outside the page, as React Aria's collections make", async () => {
+    await expect(caseStrays(Collection, { kit: noKit, mounted: new Set() })).resolves.toEqual([]);
   });
 });
