@@ -116,7 +116,7 @@ export function useRowAuto(source: RowAutoSource) {
 
 /** The row's reset, where its leaf is not already as a reset leaves it (`readingIsAtReset`), and resetting it
  *  would close no resolver cycle, as its auto toggle is withheld for one. */
-function rowReset({
+export function rowReset({
   path,
   leaf,
   resolved,

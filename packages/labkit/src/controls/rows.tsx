@@ -52,6 +52,8 @@ export interface PairCellSpec {
    *  own row would hand them. */
   value: unknown;
   siblings: Record<string, unknown> | undefined;
+  /** The cell's reset, where its setting differs from what a reset makes it. */
+  reset?: ReactNode;
 }
 
 /**
@@ -95,7 +97,7 @@ export function PairedRow<TC extends Record<string, unknown>>({
         layout={layout}
         disabled={cells.every((cell) => cell.disabled)}
       >
-        {cells.map(({ path, leaf, disabled, value, siblings }) => (
+        {cells.map(({ path, leaf, disabled, value, siblings, reset }) => (
           // The row is named by the pair, so a cell that shares it says which
           // knob it is — without a caption a paired switch reads only to a
           // screen reader. A cell whose leaf is deliberately unnamed keeps none.
@@ -113,6 +115,7 @@ export function PairedRow<TC extends Record<string, unknown>>({
               disabled={disabled}
               read={(p) => configValueAt(shown, p)}
             />
+            {reset}
           </span>
         ))}
       </PropertyRow>

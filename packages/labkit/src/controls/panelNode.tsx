@@ -1,6 +1,6 @@
 import { isPrefLeaf, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { getOwn } from '@weasel-js/registry';
-import { PropertyGroup, Subpanel } from '@weasel-js/ui/components/Properties';
+import { PropertyGroup, ResetControl, Subpanel } from '@weasel-js/ui/components/Properties';
 import { Fragment, type ReactNode } from 'react';
 import { drawsOwn } from '../config/drawsOwn';
 import { configValueAt, schemaNodeAt } from '../config/path';
@@ -13,7 +13,7 @@ import { headingActions, type liftedControl } from './panelHeadings';
 import type { PanelRowsSource } from './panelRows';
 import { ResetGroup } from './ResetGroup';
 import { resetCloses } from './labSource';
-import { controlReadingAt } from './rowAuto';
+import { controlReadingAt, rowReset } from './rowAuto';
 import { PairedRow } from './rows';
 
 /** A panel's source with what its conditions say of each path, fixed for one draw of its rows. */
@@ -177,7 +177,14 @@ export function pairedRow<TC extends Record<string, unknown>>(
 ): ReactNode {
   const cells = items.map((path) => {
     const leaf = schemaNodeAt(s.resolved.group, path) as PrefLeaf;
-    return { path, leaf, disabled: !s.enabled(path), ...controlReadingAt(s, path, leaf) };
+    const reset = rowReset({ ...s, path, leaf });
+    return {
+      path,
+      leaf,
+      disabled: !s.enabled(path),
+      ...controlReadingAt(s, path, leaf),
+      reset: reset && <ResetControl name={leaf.name} onReset={reset} />,
+    };
   });
   return (
     <PairedRow
