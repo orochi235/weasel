@@ -212,6 +212,8 @@ export function useVisibleRaf(
   // Stable identity: `requestRedraw` and friends outlive the render that made
   // them, and consumers capture the handle.
   const handle = useMemo(() => ({ request, cancel, isVisible }), [request, cancel, isVisible]);
+  // A child's layout effect runs before this hook's and may request a frame its clock runs at once.
+  if (handleRef.current === null) handleRef.current = handle;
   useLayoutEffect(() => { handleRef.current = handle; }, [handle]);
   return handle;
 }
