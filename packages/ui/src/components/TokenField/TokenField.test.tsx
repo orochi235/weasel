@@ -267,6 +267,23 @@ describe('TokenField', () => {
     expect((field() as HTMLInputElement).disabled).toBe(true);
     expect(screen.queryByRole('button', { name: 'Remove a' })).toBeNull();
   });
+  it('keeps a field held for a reason reachable, and tells the reason', () => {
+    const onChange = vi.fn();
+    for (const held of [{ readOnly: true, readOnlyReason: 'Managed by your workspace' }, { disabled: true, disabledReason: 'Managed by your workspace' }]) {
+      const { unmount } = renderWithIcons(<TokenField aria-label="Tag" value={['a']} onChange={onChange} {...held} />);
+      const input = field() as HTMLInputElement;
+      expect(input.disabled).toBe(false);
+      expect(input.readOnly).toBe(true);
+      expect(input).toHaveAccessibleDescription('Managed by your workspace');
+      act(() => input.focus());
+      expect(document.activeElement).toBe(input);
+      fireEvent.change(input, { target: { value: 'b,' } });
+      fireEvent.blur(input);
+      unmount();
+    }
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('leaves Backspace to the text when the caret is at its start', () => {
     const onChange = vi.fn();
     renderWithIcons(<Controlled initial={['a']} onChange={onChange} />);

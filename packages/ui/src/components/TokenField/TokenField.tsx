@@ -8,7 +8,8 @@ import { TokenEditor, TokenText } from './TokenEditor';
 import { useTokenDraft } from './tokenDraft';
 import { chipKey, useTokenFocus } from './tokenFocus';
 import s from './TokenField.module.css';
-import { useControlAccess, type HoldProps } from '../Disabled';
+import type { HoldProps } from '../Disabled';
+import { useNativeHold } from '../Disabled/nativeHold';
 
 /** Props for {@link TokenField}. Disabled or read-only, nothing is typed, edited, moved, or removed. */
 export interface TokenFieldProps<T = string> extends HoldProps {
@@ -72,9 +73,11 @@ export function TokenField<T>({
   placeholder,
   locked,
   'aria-label': ariaLabel,
-  className, ...hold
+  className, ...own
 }: TokenFieldProps<T>) {
-  const disabled = useControlAccess(hold).state !== 'enabled';
+  // Held for a reason, the text field stays focusable, read-only, and described by the reason.
+  const hold = useNativeHold(own);
+  const disabled = hold.refuses;
   const [editing, setEditing] = useState<number | null>(null);
   const focus = useTokenFocus();
   const movable = reorder && !disabled;
@@ -82,7 +85,7 @@ export function TokenField<T>({
   const editable = (at: number): boolean => !disabled && at < value.length && locked?.(at) !== true;
   const edit = (at: number): void => { if (editable(at)) setEditing(at); };
   const { drag, ref } = useTokenDrag(value, (next, at) => { onChange(next); focus.request(at); }, edit);
-  const { draft, full, commit, type, composition } = useTokenDraft({ value, onChange, create, maxItems, focusChip: focus.request });
+  const { draft, full, commit, type, composition } = useTokenDraft({ value, onChange, create, maxItems, focusChip: focus.request, held: disabled });
 
   const remove = (at: number): void => {
     if (!removable) return;
@@ -115,7 +118,7 @@ export function TokenField<T>({
   // The current hold, lock, and list govern an open editor: one they no longer allow closes and stays closed.
   const open = editing !== null && editable(editing) ? editing : null;
   if (editing !== null && open === null) setEditing(null);
-  return (
+  return hold.wrap(
     <div
       ref={ref}
       className={[f.frame, s.field, className].filter(Boolean).join(' ')}
@@ -150,7 +153,9 @@ export function TokenField<T>({
         aria-label={ariaLabel ? `Add to ${ariaLabel}` : 'Add'}
         value={draft}
         placeholder={placeholder}
-        disabled={disabled || full}
+        {...hold.attrs}
+        disabled={hold.attrs.disabled === true || full}
+        readOnly={disabled}
         onChange={(e) => type(e.target.value, (e.nativeEvent as Partial<InputEvent>).isComposing === true)}
         {...composition}
         onKeyDown={onInputKey}
