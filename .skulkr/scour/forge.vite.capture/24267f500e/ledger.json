@@ -1,0 +1,1029 @@
+{
+ "area": "forge.vite.capture",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/forge/src/vite/apiTable.ts",
+  "packages/forge/src/vite/ast.ts",
+  "packages/forge/src/vite/autoTitle.ts",
+  "packages/forge/src/vite/bindings.ts",
+  "packages/forge/src/vite/build.ts",
+  "packages/forge/src/vite/capture/browser.ts",
+  "packages/forge/src/vite/capture/cache.ts",
+  "packages/forge/src/vite/capture/endpoint.ts",
+  "packages/forge/src/vite/capture/entries.ts",
+  "packages/forge/src/vite/capture/payload.ts",
+  "packages/forge/src/vite/componentGraph.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0089068,
+   "minutes": 0.13573333333333334,
+   "at": "2026-12-06T04:20:32.404Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3015036,
+   "minutes": 1.9220333333333335,
+   "at": "2026-12-06T04:22:30.543Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.21177200000000002,
+   "minutes": 1.6088,
+   "at": "2026-12-06T04:24:07.513Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.272934,
+   "minutes": 2.408166666666667,
+   "at": "2026-12-06T04:26:32.506Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 19
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2493868,
+   "minutes": 2.00685,
+   "at": "2026-12-06T04:28:33.618Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A component exported as an anonymous `export default function` gets no `component` name, so its TypeDoc lookup fails",
+   "where": "packages/forge/src/vite/apiTable.ts:84 (componentOf)",
+   "severity": "low",
+   "scenario": "`export default function (props: Props) {…}` (or `export default class extends …`) → the declaration is a FunctionDeclaration/ClassDeclaration with no name, `getNameOfDeclaration` answers undefined, and `component` is left out, so TypeDoc's output (which documents it as `default`) is never searched. Only `export default memo(…)` (an ExportAssignment) is mapped to `default`.",
+   "size": "line",
+   "cause": "default-export check covers ExportAssignment only",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D32",
+    "sightings": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "isDefaultExport counts a type-only `export type { X as default }` that defaultExportOf skips, so a file with no runtime default export is indexed as a CSF file",
+   "where": "packages/forge/src/vite/ast.ts:166 (isDefaultExport)",
+   "severity": "medium",
+   "scenario": "a story-adjacent module matched by the glob has `export type { Props as default }` and some named exports, and no real default export. `defaultExportOf` ignores the type-only export (it checks `exportKind === 'type'` on the statement and on the specifier), so `metaNode` is undefined. `isDefaultExport` checks neither and answers true, so `indexProgram` (packages/forge/src/vite/indexFile.ts:147) does not return `[]`. Every named export is then indexed as a story under the auto title. The two functions answer the same question in two different ways.",
+   "fix": [
+    "packages/forge/src/vite/ast.ts"
+   ],
+   "size": "function",
+   "cause": "type-only exports not filtered in one of two places",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D33",
+    "sightings": [
+     22
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D3",
+   "claim": "The props table strips null/undefined from a prop's type in one path and keeps them in the other",
+   "where": "packages/forge/src/vite/apiTable.ts:122 (writtenType)",
+   "severity": "medium",
+   "scenario": "the check that decides whether the declared type node can be shown compares the two types after `getNonNullableType`. When they match, though, it returns the node text unstripped. So `value: string | null` is shown as `string | null`, and `size?: 'sm' | 'md' | undefined` as `'sm' | 'md' | undefined`. The same prop reached through a generic base (`value: T` with `T = string | null`) goes through the checker path and is printed with the nullability stripped, as `string`. One table answers \"is null part of the type?\" two ways: it loses a real `| null` on inherited or generic props and shows a redundant `| undefined` on written ones.",
+   "size": "function",
+   "cause": "comparison strips nullability, output does not",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D34",
+    "sightings": [
+     22
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "packages/forge/src/vite/apiTable.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "ownOrigin refuses an Origin whose host ownHost accepts, so a capture POST from a page served under that host gets 403",
+   "where": "packages/forge/src/vite/capture/endpoint.ts:78 (ownOrigin)",
+   "severity": "medium",
+   "scenario": "the workshop is opened at `http://app.localhost:5173`, at a name in `server.allowedHosts` (say `dev.test`, mapped to 127.0.0.1 in /etc/hosts), or at `server.origin`'s or the HMR config's hostname. Browsers send `Origin` on every POST, same-origin ones included, so the Pixels capture POST carries `Origin: http://app.localhost:5173`. `ownOrigin` accepts only the socket's own address, the exact names `localhost`/`127.0.0.1`/`[::1]`, and the URLs vite printed, so it answers false and the endpoint returns 403 \"a capture is only taken for this server’s own pages\". The page really is this server's: vite's host check and `ownHost` in the same file both accept that host (`.localhost` names, `allowedHosts`, `configuredHosts`). The issues endpoint makes the same `ownOrigin` call, so a cross-origin GET there is refused the same way. The question \"is this origin one of this server's names?\" gets one answer in `ownHost` and a narrower one in `ownOrigin`.",
+   "fix": [
+    "packages/forge/src/vite/capture/endpoint.ts"
+   ],
+   "size": "function",
+   "cause": "ownOrigin doesn't share ownHost's host list",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D35",
+    "sightings": [
+     23,
+     25,
+     26
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D5",
+   "claim": "Two functions compute the directory a stories glob searches from, using different rules, so they can disagree",
+   "where": "packages/forge/src/vite/autoTitle.ts:12 (globDirectory)",
+   "severity": "low",
+   "scenario": "`globDirectory` (used for auto-titles) and `storyGlob.ts`'s `globBase` both compute the fixed leading directory of a `stories` glob, but they disagree on what counts as glob syntax. `globDirectory` treats `!` as magic only at the start of a segment and skips backslash-escaped characters. `globBase` treats `!`, `]`, `}` and `)` anywhere in a segment as magic. For a segment such as `src/a!b/**/*.stories.tsx` or `src/(group)x/...` the two disagree, so the title and whatever `globBase` feeds start from different directories. The plain cases agree, which is why nothing has failed yet; it is still one decision made in two places.",
+   "fix": [
+    "packages/forge/src/vite/autoTitle.ts",
+    "packages/forge/src/vite/storyGlob.ts"
+   ],
+   "size": "function",
+   "cause": "duplicated glob-base logic",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D36",
+    "sightings": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Ref API tables omit overloads.",
+   "where": "packages/forge/src/vite/apiTable.ts:187 (memberEntry)",
+   "severity": "medium",
+   "scenario": "An imperative handle exposes focus(id: string) and focus(index: number) as overloads → the ref table lists only the first signature and hides the numeric form callers can use.",
+   "fix": [
+    "packages/forge/src/vite/apiTable.ts"
+   ],
+   "size": "function",
+   "cause": "only the first call signature is read",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Compound component links can resolve to unrelated declarations.",
+   "where": "packages/forge/src/vite/bindings.ts:94 (memberKey)",
+   "severity": "medium",
+   "scenario": "A module imports Panel from another file, declares a separate Body, and exports Tabs = Object.assign(Root, { Panel: Body }) → a story for Tabs.Panel resolves to the imported Panel instead of Body. The lookup never reads the owner's member assignment.",
+   "fix": [
+    "packages/forge/src/vite/bindings.ts",
+    "packages/forge/src/vite/moduleInfo.ts"
+   ],
+   "size": "design",
+   "cause": "member resolution guesses by file-level name",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Capture timeouts leave outgoing fetches running.",
+   "where": "packages/forge/src/vite/capture/browser.ts:87 (passThrough)",
+   "severity": "medium",
+   "scenario": "A story loads an allowed image from a server that accepts the request but never finishes the response → the screenshot times out and Chromium's context closes, but Node's fetch and its connection can outlive the shot. Repeated captures can accumulate outstanding requests because no shot cancellation reaches the fetch or body reader.",
+   "fix": [
+    "packages/forge/src/vite/capture/browser.ts"
+   ],
+   "size": "design",
+   "cause": "Node fetch has no abort signal tied to the shot",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Capture availability checks for the full browser even though capture launches the headless shell.",
+   "where": "packages/forge/src/vite/capture/browser.ts:46 (captureAvailability)",
+   "severity": "medium",
+   "scenario": "Install Playwright Chromium with the supported --only-shell option → the status check reports Chromium missing because executablePath points at the full browser, even though the default headless launch can succeed. The reverse installation with --no-shell can report available while the default launch fails.",
+   "fix": [
+    "packages/forge/src/vite/capture/browser.ts"
+   ],
+   "size": "function",
+   "cause": "status and launch test different Chromium installations",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The capture cache can return a PNG from a different listening origin.",
+   "where": "packages/forge/src/vite/capture/endpoint.ts:206 (serveCapture)",
+   "severity": "low",
+   "scenario": "Open the same dev server via loopback and its LAN address and capture a story that displays window.location.hostname → the second capture hits the first PNG because only the payload and allowlist are hashed, even though separate live captures would render from different page URLs.",
+   "fix": [
+    "packages/forge/src/vite/capture/endpoint.ts"
+   ],
+   "size": "function",
+   "cause": "render URL missing from cache key",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "API tables change spaces inside string literal types.",
+   "where": "packages/forge/src/vite/apiTable.ts:125 (writtenType)",
+   "severity": "low",
+   "scenario": "A required prop is declared as label: 'New  York' | 'Chicago' → the table shows 'New York' as an allowed value even though TypeScript requires two spaces. Whitespace within literal tokens should survive display formatting.",
+   "fix": [
+    "packages/forge/src/vite/apiTable.ts"
+   ],
+   "size": "line",
+   "cause": "whitespace collapse runs inside literal tokens",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A local alias for an imported component can erase the component graph link.",
+   "where": "packages/forge/src/vite/bindings.ts:109 (componentOf)",
+   "severity": "medium",
+   "scenario": "A story file imports Button, declares const DemoButton = Button, and uses component: DemoButton with title 'Controls/Buttons' → Forge finds no source or dependency link because neither DemoButton nor Buttons is an import key. The parser already records the local alias to Button.",
+   "fix": [
+    "packages/forge/src/vite/bindings.ts"
+   ],
+   "size": "function",
+   "cause": "component lookup skips the recorded local alias map",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A namespace re-export hides the component source.",
+   "where": "packages/forge/src/vite/bindings.ts:71 (declaring)",
+   "severity": "medium",
+   "scenario": "A barrel uses export * as Widgets from './widgets', and a story imports { Widgets } and names Widgets.Button as its component → Forge cannot link to Button because declaring discards the namespace export before the requested member can be resolved. A direct namespace import from './widgets' works.",
+   "fix": [
+    "packages/forge/src/vite/bindings.ts"
+   ],
+   "size": "design",
+   "cause": "resolution loses namespace identity through re-exports",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Capture can launch another Chromium while an idle browser is still closing.",
+   "where": "packages/forge/src/vite/capture/browser.ts:165 (shut)",
+   "severity": "low",
+   "scenario": "A capture comes in just after the idle timer triggers but while Chromium's asynchronous close is pending → browser sees an empty slot and starts another instance. A server close during the same interval can also resolve before the idle close has finished.",
+   "fix": [
+    "packages/forge/src/vite/capture/browser.ts"
+   ],
+   "size": "function",
+   "cause": "the closing promise is discarded before teardown settles",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Allowlisted redirects lose cookies required by the destination.",
+   "where": "packages/forge/src/vite/capture/browser.ts:89 (passThrough)",
+   "severity": "medium",
+   "scenario": "An allowed image service responds with a same-origin redirect that sets a cookie needed to fetch the image → Forge discards the intermediate Set-Cookie and follows the redirect with the original headers. Its final response to Chromium is a synthetic redirect without that cookie, so the image that works in the live story can fail in the capture.",
+   "fix": [
+    "packages/forge/src/vite/capture/browser.ts"
+   ],
+   "size": "design",
+   "cause": "redirect handling discards intermediate cookie updates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Type assertions hide the component named by story metadata.",
+   "where": "packages/forge/src/vite/ast.ts:31 (dottedName)",
+   "severity": "medium",
+   "scenario": "Meta uses component: Button as React.ComponentType<Props> and title: 'Controls/Primary'. The index omits componentName, so the dependency graph looks for an import called Primary and leaves the Button story without a source or edges.",
+   "fix": [
+    "packages/forge/src/vite/ast.ts",
+    "packages/forge/src/vite/indexFile.ts",
+    "packages/forge/src/vite/componentOf.ts"
+   ],
+   "size": "function",
+   "cause": "component-name extraction stops at type-only wrappers",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Redirected capture assets can request their final URL twice.",
+   "where": "packages/forge/src/vite/capture/browser.ts:97 (passThrough)",
+   "severity": "medium",
+   "scenario": "An allowed image CDN redirects to a one-time download URL. Node fetches that URL and cancels its successful body, then Forge sends Chromium a synthetic redirect to the same URL. A second GET can fail after the first consumed the token, leaving the image absent from the capture.",
+   "fix": [
+    "packages/forge/src/vite/capture/browser.ts"
+   ],
+   "size": "design",
+   "cause": "terminal redirect response discarded before browser follows it",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Capture availability still reports ready after endpoint teardown.",
+   "where": "packages/forge/src/vite/capture/endpoint.ts:231 (status)",
+   "severity": "low",
+   "scenario": "A middleware-mode host keeps serving while its Vite instance shuts down. GET continues to return available when Playwright is installed, because close leaves the middleware mounted and status ignores closed. POST on the same route answers that the dev server is closing.",
+   "fix": [
+    "packages/forge/src/vite/capture/endpoint.ts"
+   ],
+   "size": "function",
+   "cause": "readiness check ignores endpoint lifecycle",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Exporting a const alias can split one component into two graph bindings",
+   "where": "packages/forge/src/vite/bindings.ts:66 (declaring)",
+   "severity": "medium",
+   "scenario": "A component module exports `Button` and `const Primary = Button`. The Button story names Primary, while Toolbar imports and renders Button. The Button story is indexed under the Primary key and the Toolbar resolves the Button key, so the graph misses their dependency edge even though the parser records the alias.",
+   "size": "function",
+   "cause": "export resolution stops at a const alias",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Ref dossiers expose private and protected class members",
+   "where": "packages/forge/src/vite/apiTable.ts:173 (refOf)",
+   "severity": "medium",
+   "scenario": "A class component exposed through a React ref declares `private resetInternal()` or a protected field. The checker includes those class members in the type's properties and Forge filters only by platform origin, so it documents members consumers cannot access through the ref.",
+   "size": "function",
+   "cause": "ref member filtering ignores accessibility modifiers",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A getter-only ref property is documented as writable",
+   "where": "packages/forge/src/vite/apiTable.ts:195 (memberEntry)",
+   "severity": "low",
+   "scenario": "A ref handle is a class instance exposing `get width() { return this.size }` with no setter. The ref row reports readonly false because the getter has no explicit readonly modifier, although a caller cannot assign to width.",
+   "size": "function",
+   "cause": "readonly detection only checks explicit modifier flags",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Computed literal names lose destructuring defaults in API rows",
+   "where": "packages/forge/src/vite/apiTable.ts:230 (destructuredDefaults)",
+   "severity": "low",
+   "scenario": "A component destructures `{ ['aria-label']: label = 'Field' }` from its props. The API lists aria-label but omits its actual default or falls back to a stale JSDoc default, since the name is a ComputedPropertyName around a string literal.",
+   "size": "function",
+   "cause": "binding key detection does not unwrap computed literals",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Inherited rows merge unrelated same-named types from one package",
+   "where": "packages/forge/src/vite/apiTable.ts:51 (apiTable)",
+   "severity": "low",
+   "scenario": "A skipped package has independent internal `Options` types in two modules. A component intersects imports of both types, each contributing different props. Forge combines the counts under one Options row although each declaring type should have its own row.",
+   "size": "function",
+   "cause": "inherited grouping uses package and name instead of declaration identity",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Skipped workspace types do not invalidate their inherited API counts",
+   "where": "packages/forge/src/vite/apiTable.ts:48 (apiTable)",
+   "severity": "medium",
+   "scenario": "A skipped workspace package supplies an inherited props interface used only by a type import in the component. Add a property to that interface without touching the component. The skipped branch counted its existing props but omitted the interface file from the API's watch sources, so the displayed count can stay stale during development.",
+   "size": "line",
+   "cause": "inherited branch exits before recording the declarations",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Ref dossiers omit valid targets after the first reference object",
+   "where": "packages/forge/src/vite/apiTable.ts:179 (refOf)",
+   "severity": "medium",
+   "scenario": "A component declares `ref?: React.Ref<HTMLInputElement> | React.Ref<HTMLTextAreaElement>`. Forge stops after the first object-ref arm and shows only one DOM target even though callers can pass either ref.",
+   "size": "function",
+   "cause": "ref extraction returns as soon as one union arm has current",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Hoisted build pages can retain nested URLs for HTML added by a Vite plugin",
+   "where": "packages/forge/src/vite/build.ts:25 (up)",
+   "severity": "low",
+   "scenario": "A pre-build transformIndexHtml hook inserts an image with a single-quoted src or a responsive srcset. With a relative base, Vite writes its processed asset URLs relative to node_modules/.forge while preserving those attribute forms. Hoisting only rewrites double-quoted src and href, so the inserted asset points outside the workshop deployment directory.",
+   "size": "function",
+   "cause": "rebasing only recognizes two attribute names and one quote style",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The component graph can link an explicit import to a different component.",
+   "where": "packages/forge/src/vite/bindings.ts:107 (componentOf)",
+   "severity": "medium",
+   "scenario": "A story titled Forms/Button documents a Button imported as VendorButton from an npm dependency and also imports a local Button for its render → the graph rejects the dependency's path, then uses the title to attribute the story to the local Button. It should leave the source unresolved for the named component.",
+   "size": "function",
+   "cause": "title fallback also runs after an explicit import fails to resolve to project source",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "forge.vite.part1",
+ "carried": {
+  "area": "forge.vite.part1",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1637334,
+    "minutes": 0.11495,
+    "at": "2026-11-25T21:18:25.099Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.468191,
+    "minutes": 5.100033333333333,
+    "at": "2026-11-26T05:27:15.977Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 2.01431,
+    "minutes": 5.958516666666667,
+    "at": "2026-11-26T05:34:18.416Z",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.7895058,
+    "minutes": 4.025833333333333,
+    "at": "2026-11-26T05:38:20.110Z",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.6886745999999999,
+    "minutes": 3.2719833333333335,
+    "at": "2026-11-26T05:41:36.625Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.8981907999999998,
+    "minutes": 4.683450000000001,
+    "at": "2026-11-26T05:46:17.781Z",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.8122575999999999,
+    "minutes": 3.8984,
+    "at": "2026-11-26T05:50:11.983Z",
+    "findings": 1
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.9709619999999999,
+    "minutes": 5.084066666666667,
+    "at": "2026-11-26T05:55:17.192Z",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.2515822,
+    "minutes": 6.824566666666667,
+    "at": "2026-11-26T06:02:06.824Z",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.4438715999999998,
+    "minutes": 5.558783333333333,
+    "at": "2026-11-26T06:07:40.539Z",
+    "findings": 2
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.3891778000000001,
+    "minutes": 7.206966666666667,
+    "at": "2026-11-26T06:14:53.083Z",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.8412504000000001,
+    "minutes": 4.080583333333333,
+    "at": "2026-11-26T06:18:58.057Z",
+    "findings": 3
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.000738,
+    "minutes": 5.109216666666667,
+    "at": "2026-11-26T06:24:04.787Z",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.8325746,
+    "minutes": 4.178783333333333,
+    "at": "2026-11-26T06:28:15.641Z",
+    "findings": 2
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.8363840000000001,
+    "minutes": 3.935983333333333,
+    "at": "2026-11-26T06:32:11.932Z",
+    "findings": 4
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 1.0022928000000002,
+    "minutes": 4.422433333333333,
+    "at": "2026-11-26T06:36:37.400Z",
+    "findings": 4
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.8385706,
+    "minutes": 4.4047,
+    "at": "2026-11-26T06:41:01.800Z",
+    "findings": 1
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 1.1752196000000001,
+    "minutes": 3.73935,
+    "at": "2026-11-26T06:44:46.280Z",
+    "findings": 3
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 1.621426,
+    "minutes": 6.0463,
+    "at": "2026-11-26T06:50:49.179Z",
+    "findings": 3
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 1.9154803999999999,
+    "minutes": 5.616766666666666,
+    "at": "2026-11-30T23:08:09.977Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 1.6290550000000001,
+    "minutes": 3.7933333333333334,
+    "at": "2026-11-30T23:12:00.054Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 1.2396862,
+    "minutes": 5.725833333333333,
+    "at": "2026-11-30T23:17:45.826Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 2.4511432,
+    "minutes": 7.730816666666667,
+    "at": "2026-11-30T23:25:32.440Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 2.1076254,
+    "minutes": 6.4988166666666665,
+    "at": "2026-12-01T00:28:30.290Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 2.1887994,
+    "minutes": 6.33235,
+    "at": "2026-12-01T00:34:51.836Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 1.2124682,
+    "minutes": 5.373049999999999,
+    "at": "2026-12-01T00:40:14.476Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 1.4475000000000002,
+    "minutes": 6.8387166666666666,
+    "at": "2026-12-01T00:47:07.244Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1520,
+ "firstArea": "forge.vite.part1_1"
+}
