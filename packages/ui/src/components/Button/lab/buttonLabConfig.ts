@@ -44,48 +44,66 @@ export const BUTTON_LAB_DEFAULTS: ButtonLabConfig = {
 /** Set for the preview only: the theme owns them, so pasting one into the stylesheet would override it. */
 const PREVIEW_ONLY = new Set(['--wzl-accent', '--wzl-gloss']);
 
-/** The shape knobs only a button reads: a segmented bar keeps its own radius, padding, and weight. */
-export const BUTTON_ONLY_KNOBS = { '--wzl-button-radius': 'Radius', '--wzl-button-pad-x': 'Pad x', '--wzl-button-font-weight': 'Weight' };
-
 // `+ 0` turns a rounded -0 into 0, which `toFixed` would write as `-0.00`.
 const px2 = (n: number) => `${(Math.round(n * 100) / 100 + 0).toFixed(2)}px`;
+// Compass angle: 0° up, 90° right, 180° down, as a CSS gradient reads one.
+const insetAngle = (c: ButtonLabConfig) => c.depth.textInsetAngle * DEG_TO_RAD;
+
+/** Each custom property the lab sets, the knob that sets it (its config path), and its value. */
+const KNOB_VARS: readonly { path: string; prop: string; value: (c: ButtonLabConfig) => string }[] = [
+  { path: 'accent', prop: '--wzl-accent', value: (c) => c.accent },
+  // The lab tunes the glass, which the default theme leaves off.
+  { path: 'accent', prop: '--wzl-gloss', value: () => '1' },
+  { path: 'shape.radius', prop: '--wzl-button-radius', value: (c) => `calc(var(--btn-height) * ${c.shape.radius / 100})` },
+  { path: 'shape.height', prop: '--wzl-button-h', value: (c) => `${c.shape.height}px` },
+  { path: 'shape.padx', prop: '--wzl-button-pad-x', value: (c) => `${c.shape.padx}px` },
+  { path: 'shape.fontsize', prop: '--wzl-field-font-size', value: (c) => `${c.shape.fontsize}px` },
+  { path: 'shape.fontweight', prop: '--wzl-button-font-weight', value: (c) => c.shape.fontweight },
+  { path: 'body.topAlpha', prop: '--btn-top-alpha', value: (c) => `${c.body.topAlpha}%` },
+  { path: 'body.upperAlpha', prop: '--btn-upper-alpha', value: (c) => `${c.body.upperAlpha}%` },
+  { path: 'body.equator', prop: '--btn-equator', value: (c) => `${c.body.equator}%` },
+  { path: 'body.equatorSpread', prop: '--btn-equator-spread', value: (c) => `${c.body.equatorSpread}%` },
+  { path: 'body.equatorTint', prop: '--btn-equator-tint', value: (c) => `${c.body.equatorTint}%` },
+  { path: 'body.baseTint', prop: '--btn-base-tint', value: (c) => `${c.body.baseTint}%` },
+  { path: 'body.blur', prop: '--btn-blur', value: (c) => `${c.body.blur}px` },
+  { path: 'body.saturate', prop: '--btn-saturate', value: (c) => String(c.body.saturate) },
+  { path: 'gloss.top', prop: '--btn-gloss-top', value: (c) => String(c.gloss.top) },
+  { path: 'gloss.mid', prop: '--btn-gloss-mid', value: (c) => String(c.gloss.mid) },
+  { path: 'gloss.end', prop: '--btn-gloss-bottom', value: (c) => `${100 - c.gloss.end}%` },
+  { path: 'depth.rim', prop: '--btn-rim', value: (c) => String(c.depth.rim) },
+  { path: 'depth.dropNear', prop: '--btn-drop-near', value: (c) => String(c.depth.dropNear) },
+  { path: 'depth.dropFar', prop: '--btn-drop-far', value: (c) => String(c.depth.dropFar) },
+  { path: 'depth.insetHi', prop: '--btn-inset-hi', value: (c) => String(c.depth.insetHi) },
+  { path: 'depth.insetLo', prop: '--btn-inset-lo', value: (c) => String(c.depth.insetLo) },
+  { path: 'depth.textShadow', prop: '--btn-text-shadow', value: (c) => String(c.depth.textShadow) },
+  { path: 'depth.textInset', prop: '--btn-text-inset', value: (c) => String(c.depth.textInset) },
+  { path: 'depth.textInsetAngle', prop: '--btn-text-inset-x', value: (c) => px2(Math.sin(insetAngle(c)) * c.depth.textInsetDist) },
+  { path: 'depth.textInsetAngle', prop: '--btn-text-inset-y', value: (c) => px2(-Math.cos(insetAngle(c)) * c.depth.textInsetDist) },
+];
 
 /** The custom properties `Button.module.css` reads, as the lab's knobs set them. The shape goes through the button's
  *  theme hooks, which the `.size_*` rules read, rather than the `--btn-*` values those rules set. */
 export function buttonVarsOf(c: ButtonLabConfig): Record<string, string> {
-  const { shape, body, gloss, depth } = c;
-  // Compass angle: 0° up, 90° right, 180° down, as a CSS gradient reads one.
-  const angle = depth.textInsetAngle * DEG_TO_RAD;
-  return {
-    '--wzl-accent': c.accent,
-    // The lab tunes the glass, which the default theme leaves off.
-    '--wzl-gloss': '1',
-    '--wzl-button-radius': `calc(var(--btn-height) * ${shape.radius / 100})`,
-    '--wzl-button-h': `${shape.height}px`,
-    '--wzl-button-pad-x': `${shape.padx}px`,
-    '--wzl-field-font-size': `${shape.fontsize}px`,
-    '--wzl-button-font-weight': shape.fontweight,
-    '--btn-top-alpha': `${body.topAlpha}%`,
-    '--btn-upper-alpha': `${body.upperAlpha}%`,
-    '--btn-equator': `${body.equator}%`,
-    '--btn-equator-spread': `${body.equatorSpread}%`,
-    '--btn-equator-tint': `${body.equatorTint}%`,
-    '--btn-base-tint': `${body.baseTint}%`,
-    '--btn-blur': `${body.blur}px`,
-    '--btn-saturate': String(body.saturate),
-    '--btn-gloss-top': String(gloss.top),
-    '--btn-gloss-mid': String(gloss.mid),
-    '--btn-gloss-bottom': `${100 - gloss.end}%`,
-    '--btn-rim': String(depth.rim),
-    '--btn-drop-near': String(depth.dropNear),
-    '--btn-drop-far': String(depth.dropFar),
-    '--btn-inset-hi': String(depth.insetHi),
-    '--btn-inset-lo': String(depth.insetLo),
-    '--btn-text-shadow': String(depth.textShadow),
-    '--btn-text-inset': String(depth.textInset),
-    '--btn-text-inset-x': px2(Math.sin(angle) * depth.textInsetDist),
-    '--btn-text-inset-y': px2(-Math.cos(angle) * depth.textInsetDist),
-  };
+  return Object.fromEntries(KNOB_VARS.map(({ prop, value }) => [prop, value(c)]));
+}
+
+/** What the lab previews: a segmented bar, or a button of one variant. */
+type Look = 'segmented' | ButtonLabConfig['variant'];
+
+/** The knobs (config paths, or a group's path for all of it) each look draws nothing from. A segmented bar keeps its
+ *  own label, variant, radius, padding, and weight; a neutral solid body is drained of the accent the tint knobs
+ *  mix; a ghost has no glass at all. */
+const UNREAD: Record<Look, readonly string[]> = {
+  segmented: ['variant', 'label', 'shape.radius', 'shape.padx', 'shape.fontweight'],
+  confirm: [],
+  solid: ['body.topAlpha', 'body.upperAlpha', 'body.equatorTint', 'body.baseTint'],
+  ghost: ['body', 'gloss', 'depth'],
+};
+
+/** Whether the look `c` previews reads the knob at `path`: the lab disables one it does not, and exports nothing for it. */
+export function knobReads(c: ButtonLabConfig, path: string): boolean {
+  const look: Look = c.target === 'segmented' ? 'segmented' : c.variant;
+  return !UNREAD[look].some((u) => path === u || path.startsWith(`${u}.`));
 }
 
 /** Where a shape hook's tuned value ships. Set on `.button`, the hook would size every button at the md size the lab
@@ -99,15 +117,14 @@ const SHIPS_AS: Record<string, { rule: '.button' | '.size_md'; prop: string; hoo
 };
 
 /** The declarations to change in `Button.module.css` to ship the tuned look: each property that differs from what
- *  ships and the target reads, under the rule it goes in, replacing the declaration of that name there. The accent
+ *  ships and the previewed look reads, under the rule it goes in, replacing the declaration of that name there. The accent
  *  is the theme's, previewed but not exported. */
 export function exportDeltas(c: ButtonLabConfig): string {
   const now = buttonVarsOf(c);
   const was = buttonVarsOf(BUTTON_LAB_DEFAULTS);
   const rules: Record<'.button' | '.size_md', string[]> = { '.button': [], '.size_md': [] };
-  for (const k of Object.keys(now)) {
-    if (PREVIEW_ONLY.has(k) || now[k] === getOwn(was, k)) continue;
-    if (c.target === 'segmented' && getOwn(BUTTON_ONLY_KNOBS, k) !== undefined) continue;
+  for (const { path, prop: k } of KNOB_VARS) {
+    if (PREVIEW_ONLY.has(k) || now[k] === getOwn(was, k) || !knobReads(c, path)) continue;
     const to = getOwn(SHIPS_AS, k);
     const value = to?.hooked ? `var(${k}, ${now[k]})` : now[k];
     rules[to?.rule ?? '.button'].push(`  ${to?.prop ?? k}: ${value};`);

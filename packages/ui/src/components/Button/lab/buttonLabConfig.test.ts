@@ -59,6 +59,13 @@ describe('button lab export', () => {
     expect(exportDeltas(tuned((c) => { c.target = 'button'; knobs(c); }))).toMatch(/--btn-padx/);
   });
 
+  it('exports no knob the previewed variant does not read', () => {
+    const tint = (c: ButtonLabConfig) => { c.target = 'button'; c.body.topAlpha = 80; c.body.equatorTint = 50; };
+    expect(exportDeltas(tuned((c) => { tint(c); c.variant = 'solid'; }))).toMatch(/No deltas/);
+    expect(exportDeltas(tuned((c) => { tint(c); c.variant = 'confirm'; }))).toMatch(/--btn-top-alpha/);
+    expect(exportDeltas(tuned((c) => { c.target = 'button'; c.variant = 'ghost'; c.depth.rim = 0.5; }))).toMatch(/No deltas/);
+  });
+
   it('ships the gloss endpoint as its inset from the bottom', () => {
     expect(buttonVarsOf(tuned((c) => { c.gloss.end = 90; }))['--btn-gloss-bottom']).toBe('10%');
   });

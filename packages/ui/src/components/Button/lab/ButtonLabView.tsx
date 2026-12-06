@@ -3,7 +3,7 @@ import { copyText } from '@weasel-js/react';
 import { Button } from '@weasel-js/ui/components/Button';
 import { CodeBlock } from '@weasel-js/ui/components/CodeBlock';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
-import { asStyle, BUTTON_ONLY_KNOBS, buttonVarsOf, exportDeltas, type ButtonLabConfig } from './buttonLabConfig';
+import { asStyle, buttonVarsOf, exportDeltas, type ButtonLabConfig } from './buttonLabConfig';
 import s from './ButtonLab.stories.module.css';
 
 const SEGMENTS = [
@@ -55,7 +55,6 @@ export function ButtonLabView({ config }: { config: ButtonLabConfig }): ReactEle
           </>
         )}
       </div>
-      {config.target === 'segmented' && <p>{new Intl.ListFormat('en').format(Object.values(BUTTON_ONLY_KNOBS))} tune a button only.</p>}
       <div>
         <Button variant="ghost" size="sm" onClick={exportNow}>Export deltas</Button>
       </div>
