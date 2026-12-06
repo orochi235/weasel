@@ -191,7 +191,7 @@ export function labRowContext(
     setValue: write,
     update: (fn) => write(fn(latest)),
     ...(send ? { drafts: { setValue: send, update: (fn) => send(fn(latest)), cancel } } : {}),
-    auto: input.auto?.has(path) ?? false,
+    auto: (input.auto?.has(path) ?? false) && prefCanAuto(pref),
     setAuto: setAuto ?? (() => {}),
     fields: row.fields,
     disabled: row.disabled,

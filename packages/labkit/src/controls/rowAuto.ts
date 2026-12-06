@@ -67,7 +67,8 @@ function useUnpinned(
 export function useRowAuto(source: RowAutoSource) {
   const { path, leaf, config, shown, auto, setRowAuto } = source;
   const pinned = leafValueAt(config, path, leaf);
-  const isAutoRow = auto?.has(path) ?? false;
+  // A mark on a leaf that never opted into auto is stale, and ignored.
+  const isAutoRow = (auto?.has(path) ?? false) && prefCanAuto(leaf);
   const canAuto = setRowAuto !== undefined && prefCanAuto(leaf);
   // Read out of the resolved config rather than re-running this leaf's own
   // resolver, so the row reports the value the instrument actually got — the
