@@ -31,10 +31,10 @@ describe('createInputRecorder', () => {
       bubbles: true, clientX: 10, clientY: 20, pointerType: 'mouse', pointerId: 1, isPrimary: true,
     }));
     canvas.dispatchEvent(new PointerEvent('pointermove', {
-      bubbles: true, clientX: 12, clientY: 24,
+      bubbles: true, clientX: 12, clientY: 24, pointerId: 1,
     }));
     canvas.dispatchEvent(new PointerEvent('pointerup', {
-      bubbles: true, clientX: 15, clientY: 30,
+      bubbles: true, clientX: 15, clientY: 30, pointerId: 1,
     }));
     document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }));
     document.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'a' }));
@@ -126,13 +126,23 @@ describe('createInputRecorder', () => {
     canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 1, clientY: 1 }));
     canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 10, clientY: 10, pointerId: 1 }));
     // Inside gesture — captured.
-    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 12, clientY: 12 }));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 12, clientY: 12, pointerId: 1 }));
     canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 14, clientY: 14, pointerId: 1 }));
     // After pointerup — dropped again.
     canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 20, clientY: 20 }));
     const out = rec.stop();
     expect(out.events.map((e) => e.type)).toEqual(['pointerdown', 'pointermove', 'pointerup']);
     expect(out.profile).toBe('gesture-only');
+  });
+
+  it('keeps only the moves of a pointer that is itself held, not every move while some pointer is', () => {
+    const rec = createInputRecorder({ canvas: () => canvas });
+    rec.start({ throttleMs: 0 });
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, pointerType: 'touch' }));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: 5 }));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: 6 }));
+    const moves = rec.stop().events.filter((e) => e.type === 'pointermove');
+    expect(moves.map((e) => e.clientX)).toEqual([6]);
   });
 
   it("profile='full' captures every pointermove regardless of gesture state", () => {

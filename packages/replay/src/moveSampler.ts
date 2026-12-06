@@ -21,7 +21,7 @@ export class MoveSampler {
   /** Whether a move of `pointerId` at `t` is kept; a kept move restarts that pointer's throttle. */
   keeps(pointerId: number, t: number): boolean {
     if (this.profile === 'events-only') return false;
-    if (this.profile === 'gesture-only' && this.held.size === 0) return false;
+    if (this.profile === 'gesture-only' && !this.held.has(pointerId)) return false;
     if (this.throttleMs > 0 && t - (this.lastMoveT.get(pointerId) ?? -Infinity) < this.throttleMs) return false;
     this.lastMoveT.set(pointerId, t);
     return true;
