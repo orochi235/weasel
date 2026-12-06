@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import type { DisplayKind, Part } from '../kind';
+import { signed, type DisplayKind, type Part } from '../kind';
 import type { Unit } from '../units';
 
 /** Milliseconds in one of each time unit a value can be tagged with, by name and by symbol. */
@@ -51,6 +51,9 @@ const ISO_FIELDS: Intl.DateTimeFormatOptions = {
   era: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
 };
 
+/** The furthest a `Date` reaches either side of the epoch, in milliseconds. */
+const MAX_DATE_MS = 8.64e15;
+
 function epochMs(value: number, d: InstantDisplay, unit: Unit | undefined): number {
   return (d.origin ?? 0) + value * msPer(unit);
 }
@@ -80,7 +83,7 @@ export const instantKind: DisplayKind<InstantDisplay> = {
   kind: 'instant',
   format: (value, d, ctx) => {
     const ms = epochMs(value, d, ctx.unit);
-    if (!Number.isFinite(ms)) return [{ type: 'number', value: String(value) }];
+    if (!(Math.abs(ms) <= MAX_DATE_MS)) return [{ type: 'number', value: signed(String(value)) }];
     if (d.iso !== undefined) return isoParts(ms, d);
     const f = new Intl.DateTimeFormat(ctx.locale, { ...(d.fields ?? DEFAULT_FIELDS), timeZone: d.timeZone });
     return f.formatToParts(ms).map((p) => ({ type: p.type, value: p.value }));

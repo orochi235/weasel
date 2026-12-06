@@ -17,4 +17,9 @@ describe('instant', () => {
     expect(iso('-000044-03-15T00:00:00Z')).toBe('-000044-03-15');
     expect(iso('+012026-11-26T00:00:00Z')).toBe('+012026-11-26');
   });
+
+  it('writes a time past what a Date holds as its number', () => {
+    expect(present(tag(9e15, instant({ timeZone: 'UTC' }), 'ms'), undefined, en).text).toBe('9000000000000000');
+    expect(present(tag(-9e12, instant({ iso: 'date', timeZone: 'UTC' })), undefined, en).text).toBe('−9000000000000');
+  });
 });
