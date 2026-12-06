@@ -63,6 +63,16 @@ describe('RimContour story', () => {
     expect([seam('bevel', 'last'), seam('spline', 'first')]).toEqual(['at 0.4, 0.3', 'at 0.4, 0.3']);
   });
 
+  it('keeps the grip where it was grabbed under the pointer', () => {
+    render(RimContour.render!({ initialB: 0.4, width: 600 }, {} as never));
+    const svg = document.querySelector('svg')!;
+    // Eight pixels right of the seam's line, then one more: the seam moves the one pixel, to x 0.4017.
+    fireEvent.pointerDown(svg, { clientX: 248, clientY: 190, button: 0, pointerId: 1 });
+    fireEvent.pointerMove(document, { clientX: 249, clientY: 190, pointerId: 1, buttons: 1 });
+    fireEvent.pointerUp(document, { clientX: 249, clientY: 190, pointerId: 1 });
+    expect(seam('bevel', 'last')).toBe('at 0.402, 0.78');
+  });
+
   it('holds the seam between interior anchors nearer it than the sliver', () => {
     const story = (initialB: number): ReactNode => RimContour.render!({ initialB, width: 600 }, {} as never);
     const { rerender } = render(story(0.4));

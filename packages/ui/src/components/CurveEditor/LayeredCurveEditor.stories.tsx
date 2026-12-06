@@ -108,11 +108,12 @@ function createPartitionLayer(lo: number, hi: number): CurveLayer<PartitionState
       const onGrip = Math.abs(plot.x - x) < 10 && Math.abs(plot.y - ctx.plotSize.height / 2) <= 14 + 4;
       return onGrip ? { kind: 'handle' } : null;
     },
-    onPointerDown(_state, hit, e) {
+    onPointerDown(state, hit, e, _ctx, { model: pressed }) {
       if (hit.kind !== 'handle' || !isPrimaryPress(e)) return;
+      const offset = state.x - pressed.x;
       return {
         onMove(_state, model) {
-          return { x: Math.max(lo, Math.min(hi, model.x)) };
+          return { x: Math.max(lo, Math.min(hi, model.x + offset)) };
         },
       };
     },
