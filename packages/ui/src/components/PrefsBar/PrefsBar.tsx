@@ -4,7 +4,7 @@ import type { LiveControl } from '../Prefs/commitPolicy';
 import { entryApplier, type EntryAt } from '../Prefs/entry';
 import { useParamsPolicy } from '../Prefs/useParamsPolicy';
 import { paneChildren } from '../Prefs/PrefsPane';
-import type { WalkCtx } from '../Prefs/PrefsRow';
+import { pathIsMixed, type WalkCtx } from '../Prefs/PrefsRow';
 import { prefFieldChoices, type PrefFieldChoice } from '../Prefs/schema';
 import { PropertyList } from '../Properties/PropertyList';
 import { PropertyRow } from '../Properties/PropertyRow';
@@ -135,6 +135,9 @@ function leafCell({ path: own, leaf, at }: BarLeafNode, surface: ControlForm, dr
     setValue: (v) => onChange?.(path, v),
     // One set of values, so there is one prior value to derive from.
     update: (fn) => onChange?.(path, fn(shown)),
+    // A field of an object the targets disagree on is written at its own path, so each target keeps its others.
+    mixedAt: (under, below = false) => pathIsMixed(mixed, under, below),
+    setValueAt: (under, v) => onChange?.(under, v),
     source: draw.source,
     setAuto: () => {},
     fields,
