@@ -119,7 +119,11 @@ function memberText(member: TdReflection): string[] {
   if (member.signatures?.length) return member.signatures.map((s) => `${name}${optional}${signatureParts(s, ': ')}`);
   const { getSignature: get, setSignature: set } = member;
   if (get || set) {
-    const type = get ? typeText(get.type) : typeText(set?.parameters?.[0]?.type);
+    const [input] = set?.parameters ?? [];
+    const type = get ? typeText(get.type) : typeText(input?.type);
+    if (get && set && typeText(input?.type) !== type) {
+      return [`get ${name}(): ${type}`, `set ${name}(${input?.name ?? 'value'}: ${typeText(input?.type)})`];
+    }
     return [`${get && !set ? 'readonly ' : ''}${name}${optional}: ${type}`];
   }
   return [`${member.flags?.isReadonly ? 'readonly ' : ''}${name}${optional}: ${typeText(member.type)}`];

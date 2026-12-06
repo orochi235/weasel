@@ -498,6 +498,21 @@ describe('typeText', () => {
     );
   });
 
+  it("prints an accessor pair whose setter takes another type as a getter and a setter, and a matching pair as a property", () => {
+    const num: TdType = { type: 'intrinsic', name: 'number' };
+    const wide: TdType = { type: 'union', types: [{ type: 'intrinsic', name: 'string' }, num] };
+    const accessor = (setType: TdType) => ({
+      id: 2,
+      kind: 262144,
+      name: 'value',
+      getSignature: { id: 3, kind: 524288, name: 'value', type: num },
+      setSignature: { id: 4, kind: 1048576, name: 'value', parameters: [{ id: 5, kind: 32768, name: 'input', type: setType }], type: { type: 'intrinsic', name: 'void' } },
+    });
+    const of = (setType: TdType): TdType => ({ type: 'reflection', declaration: { id: 1, kind: 65536, name: '__type', children: [accessor(setType)] } });
+    expect(typeText(of(wide))).toBe('{ get value(): number; set value(input: string | number) }');
+    expect(typeText(of(num))).toBe('{ value: number }');
+  });
+
   it('prints a construct signature with its new', () => {
     const foo: TdType = { type: 'reference', name: 'Foo' };
     const construct = { id: 2, kind: 16384, name: '__type', parameters: [{ id: 3, kind: 32768, name: 'x', type: { type: 'intrinsic', name: 'number' } }], type: foo };
