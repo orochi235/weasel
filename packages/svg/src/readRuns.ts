@@ -241,11 +241,11 @@ function readTspanRun(
   if (setsOwnFill(el, tspanStyle)) {
     run.fill = coreTextFill(tspanStyle, gradients, onWarn);
   }
-  // Only where it overrides one — see `setsOwnStroke`.
-  if (setsOwnStroke(el, tspanStyle)) {
-    const stroke = coreStroke(withOutlinedStroke(el, readStroke(tspanStyle, gradients, onWarn, isNonScalingStroke(el))));
-    // A stroke with no paint draws nothing, so it still replaces the node's.
-    run.stroke = stroke ?? {};
-  }
+  // Only where it overrides one — see `setsOwnStroke` — or pins the one it inherits to pixels.
+  const ownStroke = setsOwnStroke(el, tspanStyle);
+  const nonScaling = isNonScalingStroke(el);
+  const stroke = ownStroke || nonScaling ? readStroke(tspanStyle, gradients, onWarn, nonScaling) : undefined;
+  // A stroke with no paint draws nothing, so it still replaces the node's.
+  if (ownStroke || stroke) run.stroke = coreStroke(withOutlinedStroke(el, stroke)) ?? {};
   return run;
 }

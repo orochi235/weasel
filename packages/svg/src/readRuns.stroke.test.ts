@@ -77,3 +77,15 @@ describe("a <tspan>'s user-space stroke gradient under the text's transform", ()
     expect(run.stroke?.paint).toEqual(fill.paint);
   });
 });
+
+describe('a <tspan> with a non-scaling stroke', () => {
+  it('takes the text\'s stroke at a width in pixels', () => {
+    const { runs } = runsOf('<text stroke="red" stroke-width="2"><tspan vector-effect="non-scaling-stroke">AB</tspan></text>');
+    expect(runs[0]?.stroke).toMatchObject({ width: { px: 2 }, paint: { kind: 'solid', color: '#ff0000' } });
+  });
+
+  it('takes no stroke where nothing strokes it', () => {
+    const { runs } = runsOf('<text>A<tspan vector-effect="non-scaling-stroke" font-weight="bold">B</tspan></text>');
+    expect(runs[1]?.stroke).toBeUndefined();
+  });
+});
