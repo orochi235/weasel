@@ -14,6 +14,8 @@ export type TreeNode =
       index?: IndexEntry;
       /** What tells this folder apart from another at its path: the library of a components-view folder that groups. */
       scope?: string;
+      /** The path of the folder a gallery was folded into, which this row stands for as well as its own. */
+      folded?: string;
     }
   | { kind: 'story'; entry: IndexEntry; tag?: string; label?: string };
 
@@ -45,7 +47,7 @@ export function foldGalleries(nodes: TreeNode[]): TreeNode[] {
       && only.index
       && isGallery(only.index)
     ) {
-      return { ...only, label: node.label, tag: node.tag ?? only.tag };
+      return { ...only, label: node.label, tag: node.tag ?? only.tag, folded: node.path };
     }
     return { ...node, children };
   });

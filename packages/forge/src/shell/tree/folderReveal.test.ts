@@ -1,6 +1,8 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { IndexEntry } from '../../story/types';
+import { librariesFrom } from '../../story/library';
+import { buildComponents, componentNodes } from './buildComponents';
 import { buildTree } from './buildTree';
 import { revealedRowIn, useRowScroll } from './folderReveal';
 
@@ -19,6 +21,13 @@ describe('revealedRowIn', () => {
     const found = revealedRowIn('ui/KeyDiagram', ['tree'], () => tree);
     expect(found?.node).toMatchObject({ kind: 'story', entry: { id: lone.id } });
     expect(found?.ancestors.map((folder) => folder.path)).toEqual(['ui']);
+  });
+
+  it('reveals a folder a gallery was folded into by the gallery’s row', () => {
+    const gallery = (title: string): IndexEntry => ({ ...entry(title, 'Default'), tags: ['gallery'] });
+    const nodes = componentNodes(buildComponents([gallery('ui/Cursors/Gallery'), gallery('ui/Icons/Gallery')], librariesFrom()));
+    const found = revealedRowIn('ui/Cursors', ['gallery'], () => nodes);
+    expect(found?.node).toMatchObject({ kind: 'folder', label: 'Cursors', path: 'ui/Cursors/Gallery' });
   });
 
   it('reveals a folder by its folder row', () => {

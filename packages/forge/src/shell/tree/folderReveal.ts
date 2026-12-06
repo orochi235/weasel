@@ -10,7 +10,7 @@ export function folderPathsOf(path: string): string[] {
 
 /**
  * The row standing for the folder at `path` in `list` or below it, after the folders it sits in, outermost first: the
- * folder, or the story a component holding only that story was hoisted into.
+ * folder, the gallery folded into it, or the story a component holding only that story was hoisted into.
  */
 function rowAt(list: readonly StoryNode[], path: string): [...StoryFolder[], StoryNode] | undefined {
   for (const node of list) {
@@ -18,7 +18,7 @@ function rowAt(list: readonly StoryNode[], path: string): [...StoryFolder[], Sto
       if (node.entry.title === path) return [node];
       continue;
     }
-    if (node.path === path) return [node];
+    if (node.path === path || node.folded === path) return [node];
     const inner = rowAt(node.children, path);
     if (inner) return [node, ...inner];
   }
