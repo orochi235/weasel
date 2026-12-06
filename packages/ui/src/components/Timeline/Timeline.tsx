@@ -90,13 +90,7 @@ export function Timeline(props: TimelineProps): ReactElement {
   const pressHold = useKeyEditsHeldByPress();
   const latest = useLatest(tracks);
 
-  // Each track's fold as the last build gave it, so a track keeps its fold while siblings come and go.
-  const folds = useRef<WeakMap<Track, string> | undefined>(undefined);
-  const rows = useMemo(() => buildLanes(tracks, expanded, folds.current), [tracks, expanded]);
-  useEffect(() => { folds.current = foldsOf(rows); }, [rows]);
-
-  const snapTimes = useMemo(() => snapTimesOf(rows, duration), [rows, duration]);
-
+  const { rows, snapTimes } = useRows(tracks, expanded, duration);
 
   const onInput = props.onInput && ((next: Track[]): void => {
     send(next);
@@ -237,6 +231,16 @@ function TransportRow({ transport, playhead, duration, hold, graph, onGraphChang
       </button>
     </div>
   );
+}
+
+/** The rows drawn, and the times a dragged key snaps to on them. */
+function useRows(tracks: readonly Track[], expanded: ReadonlySet<string>, duration: number) {
+  // Each track's fold as the last build gave it, so a track keeps its fold while siblings come and go.
+  const folds = useRef<WeakMap<Track, string> | undefined>(undefined);
+  const rows = useMemo(() => buildLanes(tracks, expanded, folds.current), [tracks, expanded]);
+  useEffect(() => { folds.current = foldsOf(rows); }, [rows]);
+  const snapTimes = useMemo(() => snapTimesOf(rows, duration), [rows, duration]);
+  return { rows, snapTimes };
 }
 
 /** Every key and event time on every row drawn — what a dragged key snaps to — and either end, where it has one. */

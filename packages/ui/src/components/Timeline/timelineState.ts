@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { arrowMove } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
+import { createPart } from '@weasel-js/registry';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import { openPointerSession, type PointerSession } from '@weasel-js/routing';
 import type { Track } from '@weasel-js/animator';
@@ -172,9 +173,9 @@ function trackReading(tracks: readonly Track[], path: readonly number[]): string
   return `${track.kind}:${track.label ?? ''}:${times.join(',')}`;
 }
 
-// An id for each value that cannot be written out, so two such values still read apart.
-const valueIds = new WeakMap<object, number>();
 let nextValueId = 0;
+/** An id for a value that cannot be written out, so two such values still read apart. */
+const valueIdOf = createPart((_value: object): number => nextValueId++);
 
 /** A key's value as text: equal values read alike, though rebuilt each render. */
 function valueReading(value: unknown): string {
@@ -183,12 +184,7 @@ function valueReading(value: unknown): string {
     const text = JSON.stringify(value);
     if (text !== undefined) return text;
   } catch { /* a cycle or a BigInt: read by identity below */ }
-  let id = valueIds.get(value);
-  if (id === undefined) {
-    id = nextValueId++;
-    valueIds.set(value, id);
-  }
-  return `#${id}`;
+  return `#${valueIdOf(value)}`;
 }
 
 /**
