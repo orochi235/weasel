@@ -123,4 +123,15 @@ describe('useKeyAndSegment against tracks changed from outside', () => {
     rerender({ given: { trackPath: [0], keyIndex: 2 }, tracks: start });
     expect(result.current.selection).toEqual({ trackPath: [0], keyIndex: 2 });
   });
+
+  it('shows a segment taken under a given key selection the consumer does not clear as the only selection', () => {
+    const sel = { trackPath: [0], keyIndex: 2 };
+    const { result } = renderHook(({ given, tracks }) => useKeyAndSegment(given, tracks), { initialProps: { given: sel, tracks: start } });
+    act(() => result.current.selectSegment({ trackPath: [0], keyIndex: 1 }));
+    expect(result.current.segmentSelection).toEqual({ trackPath: [0], keyIndex: 1 });
+    expect(result.current.selection).toBeNull();
+    act(() => result.current.selectKey(sel));
+    expect(result.current.segmentSelection).toBeNull();
+    expect(result.current.selection).toEqual(sel);
+  });
 });

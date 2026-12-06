@@ -80,14 +80,16 @@ export function useKeyAndSegment(
     }
     else if (!pin || pin.reads !== now || pin.before) setKeyPin({ id, reads: now });
   } else if (keyPin) setKeyPin(null);
+  let segmentNow = segment;
   if (segment) {
     const now = readsOwn(segment.sel.trackPath, segment.reads);
-    if (now === null) setSegment(null);
+    if (now === null) setSegment(segmentNow = null);
     else if (now !== segment.reads) setSegment({ ...segment, reads: now });
   }
   const drop = useLatest(() => setHeld(null));
   useEffect(() => { if (stale !== null) drop.current(); }, [stale, drop]);
-  if (stale !== null) selection = null;
+  // A segment taken while a given key stays given, its consumer not clearing it, is the selection on its own.
+  if (stale !== null || segmentNow) selection = null;
   const pv = previewed?.selection;
   const inspected = selection && pv && samePath(pv.trackPath, selection.trackPath)
     && trackReading(tracks, pv.trackPath) === trackReading(previewed.tracks, pv.trackPath) ? pv : selection;
@@ -109,7 +111,7 @@ export function useKeyAndSegment(
     if (selection) setHeld(null);
   };
   const dropSegment = (): void => setSegment(null);
-  return { selection, inspected, segmentSelection: segment?.sel ?? null, selectKey, selectSegment, dropSegment, send: setSent, preview: setPreviewed };
+  return { selection, inspected, segmentSelection: segmentNow?.sel ?? null, selectKey, selectSegment, dropSegment, send: setSent, preview: setPreviewed };
 }
 
 interface KeyPin {
