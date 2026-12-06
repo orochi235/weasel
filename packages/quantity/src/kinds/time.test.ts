@@ -43,5 +43,12 @@ describe('relative wakes', () => {
     expect(wake(121, relative({ thresholds: { second: 120, minute: 1 } }), -1)).toBeCloseTo(1, 2);
   });
 
+  it('wakes at once when zero heads into the past', () => {
+    const d = relative({ smallest: 'minute' });
+    const t = nextChangeFor(tag(0, d), -1, undefined, en);
+    expect(t).toBeLessThan(0.01);
+    expect(text(-t, d)).toBe('0 min. ago');
+  });
+
 });
 

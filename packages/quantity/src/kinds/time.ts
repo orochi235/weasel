@@ -180,11 +180,10 @@ export const relativeKind: DisplayKind<RelativeDisplay> = {
     if (speed === 0 || !Number.isFinite(seconds)) return Infinity;
     const away = Math.abs(seconds);
     const c = counted(away, d);
-    const step = UNIT_SECONDS[c.unit];
     // Moving away from now, the count next rises a whole unit; toward it, it falls at the larger of its own
     // floor and where the unit below takes over, and at now itself the sign turns.
-    const receding = seconds === 0 ? true : Math.sign(seconds) === Math.sign(rate);
-    const span = receding ? (c.count + 1) * step - away : away - Math.max(c.count * step, c.floor) + PAST;
-    return span / speed;
+    const receding = seconds === 0 ? rate > 0 : Math.sign(seconds) === Math.sign(rate);
+    if (receding) return ((c.count + 1) * UNIT_SECONDS[c.unit] - away) / speed;
+    return (away - Math.max(c.count * UNIT_SECONDS[c.unit], c.floor) + PAST) / speed;
   },
 };
