@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A sweeping `ToggleChips` that is disabled or read-only, or whose every chip is disabled, lets a touch drag across it scroll the page or panel it sits in.
+A sweeping `ToggleChips` that takes no input lets a touch drag across it scroll. That holds when it is disabled or read-only, or every chip is disabled.
 
 <!-- entry: fix -->
