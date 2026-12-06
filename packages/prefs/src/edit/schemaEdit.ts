@@ -5,7 +5,7 @@ import {
   checkFits, childrenOf, editChildren, insertAt, isUnder, joinPath, keyOf, nodeAt, outermost, parentPath,
   type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
 } from './schemaTree';
-import { rebaseValuePaths, valueMoves, valuePathsAt } from './valuePaths';
+import { rebaseValuePaths, valueMoves, valueRootsAt } from './valuePaths';
 
 export {
   branchUnder, childrenOf, entryHolderAt, fitsUnder, isUnder, joinPath, keyOf, keysOf, levelsOf, nodeAt, outermost, ownChildrenOf,
@@ -34,13 +34,13 @@ export function removeNode<R extends SchemaRoot>(root: R, path: string): R {
   });
 }
 
-/** The tree paths of the aliases showing a value at or beneath one of `values`. */
-function aliasesOf(root: SchemaRoot, values: readonly string[]): string[] {
+/** The tree paths of the aliases showing a value at or beneath one of `values`; at one only, where it is `exact`. */
+function aliasesOf(root: SchemaRoot, values: ReadonlyArray<readonly [path: string, exact: boolean]>): string[] {
   const out: string[] = [];
   const walk = (node: SchemaNode, path: string | null): void => {
     if (path !== null && isPrefLeaf(node) && node.kind === 'alias') {
       const of = (node as PrefAlias).of;
-      if (values.some((v) => of === v || of.startsWith(`${v}.`))) out.push(path);
+      if (values.some(([v, exact]) => of === v || (!exact && of.startsWith(`${v}.`)))) out.push(path);
     }
     for (const [key, kid] of Object.entries(childrenOf(node) ?? {})) walk(kid, joinPath(path, key));
   };
@@ -57,7 +57,7 @@ export function removeNodes<R extends SchemaRoot>(root: R, paths: readonly strin
   for (let gone = outermost(paths); gone.length > 0;) {
     const values = gone.flatMap((p) => {
       const node = nodeAt(next, p);
-      return node ? valuePathsAt(next, p, node) : [];
+      return node ? valueRootsAt(next, p, node) : [];
     });
     next = gone.reduce((r, p) => removeNode(r, p), next);
     gone = outermost(aliasesOf(next, values));

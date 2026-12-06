@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import { isPrefCondition, isPrefLeaf, isPrefSection, mapPrefConditionPaths, PREF_CONDITION_FIELDS, PREF_ENTRY, type PrefConditionField, type PrefLeaf } from '../index';
+import { isPrefCondition, isPrefLeaf, isPrefSection, mapPrefConditionPaths, prefHoldsValue, PREF_CONDITION_FIELDS, PREF_ENTRY, type PrefConditionField, type PrefLeaf } from '../index';
 import { childrenOf, innerOf, joinPath, keysOf, nodeAt, ownChildrenOf, pathOf, slotOf, withChildren, type ChildMap, type SchemaNode, type SchemaRoot } from './schemaTree';
 
 /**
@@ -25,8 +25,17 @@ export function valuePathOf(root: SchemaRoot, path: string): string {
  * section, and for the root, each of its children's.
  */
 export function valuePathsAt(root: SchemaRoot, path: string | null, node: SchemaNode): string[] {
-  if (path !== null && !isPrefSection(node)) return [valuePathOf(root, path)];
-  return Object.entries(childrenOf(node) ?? {}).flatMap(([key, kid]) => valuePathsAt(root, joinPath(path, key), kid));
+  return valueRootsAt(root, path, node).map(([at]) => at);
+}
+
+/** Whether `node` is a row that holds no value, a label or a separator: nothing lies beneath its path, so only a
+ *  path naming it exactly is about it. */
+const valueless = (node: SchemaNode): boolean => isPrefLeaf(node) && !prefHoldsValue(node);
+
+/** {@link valuePathsAt}, each with whether it is a valueless row's, which no longer path extends. */
+export function valueRootsAt(root: SchemaRoot, path: string | null, node: SchemaNode): Array<readonly [path: string, exact: boolean]> {
+  if (path !== null && !isPrefSection(node)) return [[valuePathOf(root, path), valueless(node)]];
+  return Object.entries(childrenOf(node) ?? {}).flatMap(([key, kid]) => valueRootsAt(root, joinPath(path, key), kid));
 }
 
 /**
@@ -46,8 +55,8 @@ export function heldValuePaths(root: SchemaRoot): Set<string> {
   return out;
 }
 
-/** A value path before and after a move. */
-export type ValueMove = readonly [from: string, to: string];
+/** A value path before and after a move; `exact` where it is a valueless row's, which carries no path under it. */
+export type ValueMove = readonly [from: string, to: string, exact?: boolean];
 
 /**
  * The value paths a node going from tree path `from` in `before` to `to` in `after` takes along: its own, or for a
@@ -56,9 +65,9 @@ export type ValueMove = readonly [from: string, to: string];
 export function valueMoves(before: SchemaRoot, from: string, after: SchemaRoot, to: string): ValueMove[] {
   const node = nodeAt(before, from);
   if (!node) return [];
-  if (!isPrefSection(node)) return [[valuePathOf(before, from), valuePathOf(after, to)]];
+  if (!isPrefSection(node)) return [[valuePathOf(before, from), valuePathOf(after, to), valueless(node)]];
   const is = valuePathsAt(after, to, nodeAt(after, to) ?? node);
-  return valuePathsAt(before, from, node).map((was, i): ValueMove => [was, is[i] ?? was]);
+  return valueRootsAt(before, from, node).map(([was, exact], i): ValueMove => [was, is[i] ?? was, exact]);
 }
 
 const under = (at: string, key: string): string => (at === '' ? key : `${at}.${key}`);
@@ -108,11 +117,11 @@ function entryStepsOf(path: readonly string[], from: readonly string[]): string[
 }
 
 /** `path` where `moves` leave it: a moved value path, or one under it, goes where that went, in the same entry. */
-function rebased(path: string, moves: ReadonlyArray<readonly [from: string, to: string]>): string {
+function rebased(path: string, moves: readonly ValueMove[]): string {
   const steps = path.split('.');
-  for (const [from, to] of moves) {
+  for (const [from, to, exact] of moves) {
     const took = entryStepsOf(steps, from.split('.'));
-    if (took === undefined) continue;
+    if (took === undefined || (exact && steps.length !== from.split('.').length)) continue;
     const dest = to.split('.');
     // A field moved into or out of an entry has no one entry to follow it to.
     if (dest.filter((s) => s === PREF_ENTRY).length !== took.length) continue;
