@@ -130,8 +130,9 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     // Only what is gone from the container once the edit has landed: a child
     // that left and came back did not depart.
     const left = heldMoves(nodes, departures, false);
-    departures = new Map();
     const touched = new Set([...changed].filter((id) => nodes.has(id)));
+    departures = new Map();
+    changed = new Set();
     if (landed.size === 0 && touched.size === 0) return [];
     const poses = handler(landed, touched, left);
     if (poses === null) throw new SceneArrivalRefused(landed);
@@ -146,6 +147,8 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
 
   function abandon(): void {
     arrivals = null;
+    departures = new Map();
+    changed = new Set();
     reflowDue = null;
   }
 
