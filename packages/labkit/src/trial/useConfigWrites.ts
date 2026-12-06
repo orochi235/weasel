@@ -1,11 +1,10 @@
-import { useLatest } from '@weasel-js/core';
 import { isDev } from '@weasel-js/react';
 import { deepEqual } from '@weasel-js/registry';
-import { type RefObject, useCallback, useContext, useMemo } from 'react';
+import { type RefObject, useCallback, useMemo } from 'react';
 import { useStore } from 'zustand/react';
 import { isAuto } from '../config/auto';
 import { resolveAutoConfig } from '../config/autoConfig';
-import { LabOverContext, writesOver } from '../config/over';
+import { writesOver } from '../config/over';
 import { configValueAt, hasConfigPath, schemaNodeAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 import type { Instrument } from '../instrument/types';
@@ -14,6 +13,7 @@ import type { TrialRecord } from '../state/types';
 import { stateOp } from '../undo/stateOp';
 import type { TrialConfigChangeHandler } from './trialConfigChange';
 import type { TrialHistorySource } from './trialHistory';
+import type { OverWrites } from './useOverWrites';
 import type { useWriteGestures } from './useWriteGestures';
 import { settledGesture, type WriteGesture } from './writeGesture';
 
@@ -34,6 +34,8 @@ export interface ConfigWritesOptions {
   /** The gesture the trial's last write began or continued, which these read and replace. */
   lastWriteRef: RefObject<WriteGesture | null>;
   gestures: ReturnType<typeof useWriteGestures>;
+  /** The trial's reads and writes of the lab's `over`. */
+  over: OverWrites;
 }
 
 /** Whether writing `value` at `path` would leave `record` as it is. A write that changes nothing records nothing,
@@ -68,23 +70,22 @@ export function useConfigWrites({
   ownHistory,
   lastWriteRef,
   gestures,
+  over,
 }: ConfigWritesOptions): { setConfig: ConfigWrite; draftConfig: ConfigWrite } {
   const { version, continuing, keyFor, recordWrite, takeBackIfUnchanged } = gestures;
   const updateTrialState = useStore(store, (s) => s.updateTrialState);
   const updateTrialConfig = useStore(store, (s) => s.updateTrialConfig);
-  const over = useLatest(useContext(LabOverContext));
 
   const apply = useCallback(
     (path: string, value: unknown, draft: boolean): void => {
       if (writesOver(schema, path)) {
-        const lab = over.current;
-        if (!lab) return;
-        const read = () => configValueAt(over.current?.values, path);
+        if (!over.lab()) return;
+        const read = () => over.read(path);
         if (!isAuto(value) && deepEqual(read(), value)) return;
-        const put = (v: unknown) => over.current?.set(path, v);
+        const put = (v: unknown) => over.write(path, v);
         const same = continuing(path);
         recordWrite(path, draft, same, keyFor(same), stateOp(structuredClone(read()), read, put));
-        lab.set(path, value);
+        over.write(path, value);
         return;
       }
       const before = stored();
@@ -164,16 +165,13 @@ export function useShowConfig({
   trialId,
   schema,
   stored,
-}: Pick<ConfigWritesOptions, 'store' | 'trialId' | 'schema' | 'stored'>): ConfigWrite {
+  over,
+}: Pick<ConfigWritesOptions, 'store' | 'trialId' | 'schema' | 'stored' | 'over'>): ConfigWrite {
   const updateTrialConfig = useStore(store, (s) => s.updateTrialConfig);
-  const over = useLatest(useContext(LabOverContext));
   return useCallback(
     (path: string, value: unknown): void => {
       if (writesOver(schema, path)) {
-        const lab = over.current;
-        if (lab && (isAuto(value) || !deepEqual(configValueAt(lab.values, path), value))) {
-          lab.set(path, value);
-        }
+        if (isAuto(value) || !deepEqual(over.read(path), value)) over.write(path, value);
         return;
       }
       const before = stored();
