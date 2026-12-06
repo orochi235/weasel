@@ -1,7 +1,9 @@
 ---
-'@weasel-js/path-tools': patch
+'@weasel-js/path-tools': minor
 ---
 
-A Girth drag replayed from the last-operation panel takes the `reachPx` given to `useGirthTool` over the panel's Grab reach, as the drag itself does.
+A replayed Girth drag uses the `reachPx` given to `useGirthTool` over the panel's Grab reach, as the drag does.
 
-<!-- entry: fix -->
+`GirthEnv` gains an optional `reachOverride`, the reach the tool fixes.
+
+<!-- entry: fix api -->
