@@ -169,8 +169,8 @@ export class TilePyramid<K, V, P> {
     return t.dirtiedAt < frame - 1 ? 'stale' : 'waiting';
   }
 
-  /** Floor, then what is missing on screen, then what is stale there, then up to `room` of the level
-   *  above and the ring that need a bake; and how many stale tiles wait out their hold before they can join it. */
+  /** Floor, then what is missing on screen, then what is stale there, then what of the level above and
+   *  the ring needs a bake, up to `room` of it missing; and how many stale tiles wait out their hold before they can join it. */
   private bakeOrder(
     floor: readonly K[], onScreen: readonly K[], ring: readonly K[], level: number, view: V, frame: number,
     room: (missing: number) => number,
@@ -195,13 +195,10 @@ export class TilePyramid<K, V, P> {
     // A scheme with a top has no level above it to prefetch.
     const above = onScreen.some((k) => scheme.parentOf(k) === null) ? null : wantedOrNull(scheme, view, level - 1);
     const extra = [...(above ?? []).filter((w) => !w.ring).map((w) => w.key), ...ring];
-    // A tile already held costs no room.
+    // Only a missing tile takes room: a stale one rebakes in the place it holds.
     const left = room(missing);
-    const before = out.length + waiting;
-    for (const k of extra) {
-      if (out.length + waiting - before >= left) break;
-      take(k, 'either');
-    }
+    const before = missing;
+    for (const k of extra) take(k, missing - before < left ? 'either' : 'stale');
     return { order: out, waiting };
   }
 
