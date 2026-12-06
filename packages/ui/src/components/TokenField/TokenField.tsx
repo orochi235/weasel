@@ -32,7 +32,7 @@ export interface TokenFieldProps<T = string> extends HoldProps {
   minItems?: number;
   /** Tokens cannot be added at this many. */
   maxItems?: number;
-  /** Shown in the text field while there are no tokens. */
+  /** Shown in the empty text field, whether or not there are tokens, to mark where a new one is typed. */
   placeholder?: string;
   /** Whether the token at `index` opens no editor. It can still be moved and removed. */
   locked?: (index: number) => boolean;
