@@ -241,7 +241,7 @@ export function runsToMarkdown(
   };
   // An empty run would write its markers back to back, which read as a toggle.
   const shown = runs.filter((r) => r.text.length > 0);
-  const wants = shown.map((r) => spelled(flagsOf(r, grammar), grammar));
+  const wants = shown.map((r) => flagsOf(r, grammar));
   for (let i = 0; i < shown.length; i++) {
     // Markers on one delimiter written in a row fuse, and the run they make can read as another marker.
     if (!moveTo(wants[i]!)) return fittedMarkdown(shown.map((r) => escapeFor(r.text, chars)), wants, byDelimiter);
@@ -250,13 +250,6 @@ export function runsToMarkdown(
   // The reader takes a marker nothing closes as text, so closing markers that would misread are fitted too.
   if (!moveTo(new Set())) return fittedMarkdown(shown.map((r) => escapeFor(r.text, chars)), wants, byDelimiter);
   return out;
-}
-
-/** `flags` less any the grammar can only spell in combination with others it
- *  does not hold: those are dropped, as no marker says them alone. */
-function spelled(flags: Set<RunFlag>, grammar: RunGrammar): Set<RunFlag> {
-  if (grammar.markers.some((m) => sameFlags(flags, m.flags))) return flags;
-  return new Set([...flags].filter((f) => grammar.markers.some((m) => m.flags.length === 1 && m.flags[0] === f)));
 }
 
 /**

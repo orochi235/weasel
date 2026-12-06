@@ -57,4 +57,13 @@ describe('runsToMarkdown in a grammar whose markers fuse', () => {
     const md = fittedMarkdown(runs.map((r) => r.text), wants, markersByDelimiter(g));
     expect(markdownToRuns(md, g)).toEqual(runs);
   });
+
+  it('writes flags no one marker spells by combining markers that each toggle several', () => {
+    const g: RunGrammar = { markers: [
+      { delimiter: '*', repeat: 1, flags: ['bold', 'italic'] },
+      { delimiter: '~', repeat: 1, flags: ['underline', 'strikethrough'] },
+    ] };
+    const runs = [{ text: 'x', bold: true, italic: true, underline: true, strikethrough: true }];
+    expect(roundTrip(runs, g)).toEqual(runs);
+  });
 });
