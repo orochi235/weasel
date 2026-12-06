@@ -163,10 +163,11 @@ export function inferTokenType(value: string): string {
   return 'string';
 }
 
-/** A number and its unit, or null for a value that is not one. */
+/** A number and its unit, or null for a value that is not one, or whose number is too large to hold. */
 export function splitUnit(value: string): { amount: number; unit: string } | null {
   const match = new RegExp(`^(${AMOUNT})([a-z%]*)$`, 'i').exec(value.trim());
-  return match ? { amount: Number(match[1]), unit: match[2] ?? '' } : null;
+  const amount = Number(match?.[1]);
+  return match && Number.isFinite(amount) ? { amount, unit: match[2] ?? '' } : null;
 }
 
 /** The four control points of a `cubic-bezier()`, or null for any other easing. */
