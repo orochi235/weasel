@@ -3,6 +3,7 @@
  * (the tile, or a coarser one held above it and any finer ones held below), and which tiles to bake
  * in what order under a budget. The payload and how it is baked are the caller's.
  */
+import { BakeLedger } from './bakeLedger';
 import { DEFAULT_MIN_TILE_COUNT, TileCache, tileMeets, type HeldTile, type TileCacheOptions } from './cache';
 import { boxesMeet, type TileBox, type TileScheme, type WantedTile } from './scheme';
 
@@ -65,14 +66,7 @@ export class TilePyramid<K, V, P> {
   readonly cache: TileCache<K, P>;
   private frameNo = 0;
   private level: number | undefined;
-  /** Bakes that answered null and may yet arrive, with the last frame an edit met each (or -1). */
-  private readonly inFlight = new Map<string, { key: K; askedAt: number; dirtiedAt: number }>();
-  /** The earliest frame a bake was asked in whose record was dropped while it may still arrive. */
-  private forgottenAt = Infinity;
-  /** The last frame an edit was made in. */
-  private editedAt = -1;
-  /** Tiles held stale only because they arrived untracked after an edit: their next arrival is fresh. */
-  private readonly presumed = new Set<string>();
+  private readonly bakes = new BakeLedger<K>();
 
   constructor(private readonly opts: TilePyramidOptions<K, V, P>) {
     this.cache = new TileCache(opts.scheme as TileScheme<K, unknown>, opts);
@@ -84,24 +78,19 @@ export class TilePyramid<K, V, P> {
 
   /** Mark held tiles meeting `box` stale. */
   dirty(box: TileBox, padTexels = 1): number {
-    this.editedAt = this.frameNo;
-    for (const b of this.inFlight.values()) {
-      if (tileMeets(this.opts.scheme as TileScheme<K, unknown>, b.key, box, padTexels)) b.dirtiedAt = this.frameNo;
-    }
+    this.bakes.edit(this.frameNo, (k) => tileMeets(this.opts.scheme as TileScheme<K, unknown>, k, box, padTexels));
     return this.cache.dirty(box, this.frameNo, padTexels);
   }
 
   dirtyAll(): void {
-    this.editedAt = this.frameNo;
-    for (const b of this.inFlight.values()) b.dirtiedAt = this.frameNo;
+    this.bakes.edit(this.frameNo);
     this.cache.dirtyAll(this.frameNo);
   }
 
-  /** The bake of `key` out now was thrown away and starts over, from content after every edit so far:
-   *  it arrives fresh, whatever edit met the bake thrown away. */
+  /** The bake of `key` out now was thrown away: nothing of it will arrive, and its next bake starts over
+   *  from content after every edit so far, whatever edit met the bake thrown away. */
   restartBake(key: K): void {
-    const b = this.inFlight.get(this.opts.scheme.idOf(key));
-    if (b !== undefined) b.dirtiedAt = -1;
+    this.bakes.restart(this.opts.scheme.idOf(key));
   }
 
   /** Plan and run one frame under `view`: bake what the budget allows with `bake`, and answer what to draw. */
@@ -148,12 +137,11 @@ export class TilePyramid<K, V, P> {
     const start = budget.clock();
     for (const key of order) {
       if (baked >= budget.tiles || (baked > 0 && budget.clock() - start >= budget.ms)) break;
+      this.bakes.ask(scheme.idOf(key), key, frame);
       const payload = bake(key);
       baked++;
-      if (payload === null) {
-        unfinished++;
-        this.defer(key, frame);
-      } else if (this.arrive(key, payload, frame, now)) unfinished++;
+      if (payload === null) unfinished++;
+      else if (this.arrive(key, payload, frame, now)) unfinished++;
     }
     const pending = order.length - baked + unfinished + waiting;
 
@@ -161,68 +149,25 @@ export class TilePyramid<K, V, P> {
     const { draws, fading, stale } = this.drawsFor(onScreen, frame, now, floor, floorLevel);
     const workingSet = onScreen.length + ring.length + floor.length;
     this.cache.trim(frame, workingSet);
-    this.trimInFlight(Math.max(2 * workingSet, this.opts.minCount ?? DEFAULT_MIN_TILE_COUNT));
+    this.bakes.trim(Math.max(2 * workingSet, this.opts.minCount ?? DEFAULT_MIN_TILE_COUNT));
     return { level, draws, live: false, baked, pending, fading, stale };
   }
 
   /** Free every tile. */
   clear(): void {
-    // A bake asked before now may still arrive, holding content from before the clear.
-    this.editedAt = this.frameNo;
-    for (const b of this.inFlight.values()) b.dirtiedAt = this.frameNo;
-    this.presumed.clear();
+    this.bakes.clear(this.frameNo);
     this.level = undefined;
     this.cache.clear();
   }
 
-  private defer(key: K, frame: number): void {
-    const id = this.opts.scheme.idOf(key);
-    const b = this.inFlight.get(id);
-    if (b) b.askedAt = frame;
-    else this.inFlight.set(id, { key, askedAt: frame, dirtiedAt: -1 });
-  }
-
   /** Hold a baked payload, stale if an edit met the tile while its bake was out; answers whether it was. */
   private arrive(key: K, payload: P, frame: number, now: number): boolean {
-    const id = this.opts.scheme.idOf(key);
     const tile = this.cache.put(key, payload, frame, now);
-    const b = this.inFlight.get(id);
-    let dirtiedAt: number;
-    if (b !== undefined) {
-      this.inFlight.delete(id);
-      this.presumed.delete(id);
-      dirtiedAt = b.dirtiedAt;
-    } else if (this.forgottenAt <= this.editedAt && !this.presumed.delete(id)) {
-      // It may be a dropped bake asked before the edit: rebake once to be sure.
-      this.presumed.add(id);
-      dirtiedAt = this.editedAt;
-    } else return false;
+    const dirtiedAt = this.bakes.arrived(tile.id);
     if (dirtiedAt < 0) return false;
     tile.stale = true;
     tile.dirtiedAt = dirtiedAt;
     return true;
-  }
-
-  /** Forget the bakes asked for longest ago past `max`, and the oldest presumptions past it. */
-  private trimInFlight(max: number): void {
-    if (this.inFlight.size > max) {
-      const old = [...this.inFlight].sort((a, b) => a[1].askedAt - b[1].askedAt);
-      this.forget(old.slice(0, this.inFlight.size - max).map(([id]) => id));
-    }
-    for (const id of this.presumed) {
-      if (this.presumed.size <= max) break;
-      this.presumed.delete(id);
-    }
-  }
-
-  /** Stop tracking these bakes, remembering that one asked as early as the oldest may still arrive. */
-  private forget(ids: readonly string[]): void {
-    for (const id of ids) {
-      const b = this.inFlight.get(id);
-      if (b === undefined) continue;
-      this.forgottenAt = Math.min(this.forgottenAt, b.askedAt);
-      this.inFlight.delete(id);
-    }
   }
 
   private needs(key: K, frame: number): 'missing' | 'stale' | 'waiting' | null {
