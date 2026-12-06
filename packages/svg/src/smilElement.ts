@@ -1,8 +1,11 @@
 /**
  * What an SVG animation element says about itself, read alike by the clip it becomes and by the
- * parse that records what it animates: the element it animates, and how it adds to what is under it.
+ * parse that records what it animates: its name, the element it animates, and how it adds to what is under it.
  */
 import { tagOf } from './svgTag';
+
+/** The tags of SVG's animation elements, as {@link tagOf} reads them. */
+export const SMIL_TAGS = ['animate', 'set', 'animatetransform', 'animatecolor', 'animatemotion'];
 
 /** `el`'s `href`, or its `xlink:href`; null with neither. */
 export const hrefOf = (el: Element): string | null => el.getAttribute('href') ?? el.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
@@ -23,4 +26,12 @@ export function addsOf(el: Element): { sum: boolean; accumulate: boolean; byOnly
   const free = tagOf(el) !== 'set' && !(has('to') && !has('values') && !has('from'));
   const byOnly = has('by') && !has('values') && !has('from') && !has('to');
   return { sum: free && (byOnly || el.getAttribute('additive') === 'sum'), accumulate: free && el.getAttribute('accumulate') === 'sum', byOnly };
+}
+
+/** Named once, for the track that moves it and every warning about it: its id, or with none, what it moves. */
+export function nameOf(el: Element): string {
+  if (el.id) return `#${el.id}`;
+  const what = tagOf(el) === 'animatetransform' ? `type="${el.getAttribute('type') ?? 'translate'}"` : `attributeName="${el.getAttribute('attributeName') ?? ''}"`;
+  const on = hrefOf(el) ?? (el.parentElement?.id ? `#${el.parentElement.id}` : null);
+  return tagOf(el) === 'animatemotion' ? `<animateMotion>${on ? ` on ${on}` : ''}` : `<${el.tagName} ${what}>${on ? ` on ${on}` : ''}`;
 }

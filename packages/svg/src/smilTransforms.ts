@@ -5,7 +5,6 @@
  * turned, scaled or skewed about the box's center. Where several animated transforms reach one
  * leaf, their changes compose, the outer applied last, as the document nests them.
  */
-import { getOwn } from '@weasel-js/registry';
 import { createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
 import type { NodeId, PoseOverride } from '@weasel-js/core';
 import { invert, multiply, rotate, transformPoint, type Affine, type PoseLinear } from '@weasel-js/geom';
@@ -14,7 +13,7 @@ import { cssTransformMatrix, cssTransformRest, isCssTransformType } from './cssT
 import type { AnimatedTransform } from './types';
 import type { SvgDraftPose } from './draftPose';
 import type { SvgClipScene } from './smilGeometry';
-import { NEUTRAL } from './smilValues';
+import { NEUTRAL, neutralOf } from './smilValues';
 
 /** A leaf transforms reach: its pose as the import left it, the map from the document's
  *  coordinates into its frame, its one ply, and the elements reaching it, outermost first. */
@@ -142,7 +141,7 @@ export function createTransformTargets(scene: SvgClipScene): (element: string, t
     if (held) return held;
     const css = isCssTransformType(type);
     if (!css && !Object.hasOwn(NEUTRAL, type)) return undefined;
-    const neutral = css ? cssTransformRest(type, record.own) : [...getOwn(NEUTRAL, type)!];
+    const neutral = css ? cssTransformRest(type, record.own) : neutralOf(type);
     let e = elements.get(element);
     if (!e) {
       e = { record, depth: reach.depth, committed: new Map(), shown: new Map(), leaves: [] };

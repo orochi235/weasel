@@ -32,3 +32,17 @@ describe('SMIL document order', () => {
     expect(tracks.map((t) => t.label)).toEqual(['#a', '#b']);
   });
 });
+
+describe('SMIL with an indefinite simple duration', () => {
+  it('holds a set with no dur from its begin on', () => {
+    const { clip, tracks } = read('<rect id="r" width="1" height="1" opacity="1"><set attributeName="opacity" to="0.5" begin="1s"/></rect>');
+    expect(clip?.loop).toBeUndefined();
+    expect(tracks.map((t) => t.keys)).toEqual([[{ t: 1000, value: 0.5 }]]);
+  });
+
+  it('holds an animate with no dur at its first value until it ends, then lets go', () => {
+    const { tracks } = read('<rect id="r" x="3" width="1" height="1"><animate attributeName="x" values="0;10" end="2s"/></rect>');
+    expect(tracks.map((t) => t.keys.map((k) => [k.t, k.value]))).toEqual([[[0, 0], [2000, 3]]]);
+  });
+});
+

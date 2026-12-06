@@ -3,6 +3,7 @@
  * lists, colors as RGBA in 0..1, path data, and strings that only step.
  */
 import { tryParseColor } from '@weasel-js/paint';
+import { lerp } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
 
 /** A value a SMIL animation takes, as a clip key holds it. */
@@ -98,10 +99,13 @@ export function transformValue(type: string, raw: string): number[] | null {
 /** The `<animateTransform>` values of each type that leave a point where it is. */
 export const NEUTRAL: Readonly<Record<string, readonly number[]>> = { translate: [0, 0], scale: [1, 1], rotate: [0, 0, 0], skewX: [0], skewY: [0] };
 
+/** A copy of `type`'s neutral values; empty for a type with none. */
+export const neutralOf = (type: string): number[] => [...(getOwn(NEUTRAL, type) ?? [])];
+
 /** An element's own `transform`, `raw`, as the values of a `type` animation of it: the type's neutral values where it
  *  has none, and null where it is anything but one function of that type. */
 export function ownTransformValue(type: string, raw: string | null): number[] | null {
-  const neutral = Object.hasOwn(NEUTRAL, type) ? [...getOwn(NEUTRAL, type)!] : null;
+  const neutral = Object.hasOwn(NEUTRAL, type) ? neutralOf(type) : null;
   if (raw === null || /^\s*(none)?\s*$/i.test(raw)) return neutral;
   const one = /^\s*([a-zA-Z]+)\s*\(([^()]*)\)\s*$/.exec(raw);
   return one && one[1] === type ? transformValue(type, one[2]) : null;
@@ -116,5 +120,5 @@ export function lerpPathData(from: string, to: string, t: number): string {
   const b = to.match(PATH_NUMBERS) ?? [];
   const gaps = from.split(PATH_NUMBERS);
   if (a.length !== b.length || gaps.join() !== to.split(PATH_NUMBERS).join()) return t < 0.5 ? from : to;
-  return gaps.reduce((out, gap, i) => (i === 0 ? gap : `${out}${+(Number(a[i - 1]) + (Number(b[i - 1]) - Number(a[i - 1])) * t).toFixed(6)}${gap}`), '');
+  return gaps.reduce((out, gap, i) => (i === 0 ? gap : `${out}${+lerp(Number(a[i - 1]), Number(b[i - 1]), t).toFixed(6)}${gap}`), '');
 }
