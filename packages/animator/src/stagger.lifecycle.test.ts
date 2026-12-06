@@ -84,3 +84,53 @@ describe('animator.stagger: which items it counts', () => {
     expect(animator.isActive('s')).toBe(false);
   });
 });
+
+describe('animator.stagger: changed from its own start event', () => {
+  it('starts no item once a start watcher cancels it', () => {
+    const { animator, advance } = mountAnimator();
+    animator.watch((e) => {
+      if (e.type === 'start' && e.animation.key === 'intro') animator.cancelKey('intro');
+    });
+    const started: number[] = [];
+    animator.stagger([0, 1], 50, (_, i) => {
+      started.push(i);
+      return animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} });
+    }, { cancelKey: 'intro' });
+    advance(128);
+    expect(started).toEqual([]);
+    expect(animator.isActive()).toBe(false);
+  });
+
+  it('pauses its first items once a start watcher pauses it', () => {
+    const { animator, advance } = mountAnimator();
+    animator.watch((e) => {
+      if (e.type === 'start' && e.animation.key === 'intro') animator.pauseKey('intro');
+    });
+    const seen: number[] = [];
+    const handle = animator.stagger([0], 0, () => animator.tween({
+      from: 0, to: 1, ms: 100, easing: (t) => t, onTick: (v) => { seen.push(v); },
+    }), { cancelKey: 'intro' });
+    advance(64);
+    expect(seen.filter((v) => v > 0)).toEqual([]);
+    handle.resume();
+    advance(32);
+    expect(seen.some((v) => v > 0)).toBe(true);
+  });
+});
+
+describe('animator.loop: changed from its own start event', () => {
+  it('starts no pass once a start watcher cancels it', () => {
+    const { animator, advance } = mountAnimator();
+    animator.watch((e) => {
+      if (e.type === 'start' && e.animation.key === 'intro') animator.cancelKey('intro');
+    });
+    const passes: number[] = [];
+    animator.loop((i, next) => {
+      passes.push(i);
+      return animator.tween({ from: 0, to: 1, ms: 32, onTick: () => {}, onDone: next });
+    }, { cancelKey: 'intro', count: 2 });
+    advance(96);
+    expect(passes).toEqual([]);
+    expect(animator.isActive()).toBe(false);
+  });
+});

@@ -24,9 +24,11 @@ export interface Supervisor {
   /** Runs `start`, which starts the composite's children: at their ends, given `end`, else
    *  `ahead` ms into themselves. */
   starting<T>(end: boolean, start: () => T, ahead?: number): T;
+  /** `cb` hears the entry canceled; at once, for one canceled before `cb` was installed. */
   setOnCancel(cb: () => void): void;
   /** `cb` hears every pause, resume, and time scale set on the entry, by its
-   *  handle or by `cancelKey`, so the composite can pass it to its children. */
+   *  handle or by `cancelKey`, so the composite can pass it to its children; at once, the
+   *  entry's pause and time scale, for one set before `cb` was installed. */
   setOnRate(cb: (paused: boolean, timeScale: number) => void): void;
   /** `cb` hears the entry's virtual time once a frame, after every animation
    *  has ticked: what it starts is started outside the tick, as a caller's
@@ -78,6 +80,10 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
     let onCancelCb: (() => void) | undefined;
     let onRateCb: ((paused: boolean, timeScale: number) => void) | undefined;
     let onFrameCb: ((virtualNow: number) => void) | undefined;
+    // A `start` listener can cancel, pause or rescale the entry as it registers, before the
+    // composite installs its callbacks: each is handed what it missed as it is installed.
+    let canceledEarly = false;
+    let rateEarly = false;
     const base = host.register({
       id,
       kind,
@@ -87,8 +93,14 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
         if (onFrameCb) host.afterTicks(() => onFrameCb?.(virtualNow));
         return false;
       },
-      onCancel: () => onCancelCb?.(),
-      onRate: (paused, timeScale) => onRateCb?.(paused, timeScale),
+      onCancel: () => {
+        if (onCancelCb) onCancelCb();
+        else canceledEarly = true;
+      },
+      onRate: (paused, timeScale) => {
+        if (onRateCb) onRateCb(paused, timeScale);
+        else rateEarly = true;
+      },
     });
     return {
       id: base.id,
@@ -101,8 +113,20 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
       rate: () => host.rateOf(id),
       atEnd,
       starting: host.starting,
-      setOnCancel: (cb) => { onCancelCb = cb; },
-      setOnRate: (cb) => { onRateCb = cb; },
+      setOnCancel: (cb) => {
+        onCancelCb = cb;
+        if (canceledEarly) {
+          canceledEarly = false;
+          cb();
+        }
+      },
+      setOnRate: (cb) => {
+        onRateCb = cb;
+        if (rateEarly) {
+          rateEarly = false;
+          cb(base.isPaused(), base.timeScale());
+        }
+      },
       setOnFrame: (cb) => { onFrameCb = cb; },
       sleep: (ms) => host.sleep(id, ms),
       finish: () => host.finish(id),
