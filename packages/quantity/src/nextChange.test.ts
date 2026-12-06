@@ -79,6 +79,10 @@ describe('searchedChange', () => {
   it('gives up on text that never changes', () => {
     expect(searchedChange(() => 'same', 3, 1)).toBe(Infinity);
   });
+
+  it('ends at the smallest step when the text changes at once', () => {
+    expect(searchedChange(String, 0, 1)).toBe(Number.MIN_VALUE);
+  });
 });
 
 describe('instant', () => {

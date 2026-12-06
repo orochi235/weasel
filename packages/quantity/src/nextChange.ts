@@ -28,6 +28,8 @@ export function searchedChange(text: (value: number) => string, value: number, r
   }
   while (hi - lo > hi * TOLERANCE) {
     const mid = (lo + hi) / 2;
+    // No double between the bounds: they are as close as they can be.
+    if (mid <= lo || mid >= hi) break;
     if (same(mid)) lo = mid;
     else hi = mid;
   }
