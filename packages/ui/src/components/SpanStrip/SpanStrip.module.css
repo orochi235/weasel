@@ -35,7 +35,6 @@
   left: calc(var(--span-from, 0) * 100%);
   width: calc(var(--span-share, 1) * 100%);
   overflow: hidden;
-  padding: 0 var(--wzl-space-3);
   box-sizing: border-box;
   background: color-mix(in oklab, var(--span-color, var(--wzl-accent)) 16%, transparent);
   color: var(--span-ink, var(--wzl-fg));
@@ -50,9 +49,12 @@
 }
 
 /* The label is cut short with an ellipsis at the segment's end, or, where nothing follows it on its stripe, at the
-   strip's: its width there is the rest of the strip past its start, whatever the segment's own width. */
+   strip's: its width there is the rest of the strip past its start, whatever the segment's own width. It holds the
+   padding, not the segment, whose painted width is its time's. */
 .label {
   display: block;
+  box-sizing: border-box;
+  padding: 0 var(--wzl-space-3);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -63,7 +65,7 @@
 .strip > .segment[data-open] { color: var(--wzl-fg); }
 .segment[data-open] > .label {
   width: max-content;
-  max-width: calc((1 - var(--span-from, 0)) * 100cqw - var(--wzl-space-3));
+  max-width: calc((1 - var(--span-from, 0)) * 100cqw);
 }
 
 .segment[data-state='pending'] { opacity: 0.5; }
