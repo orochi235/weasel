@@ -25,8 +25,10 @@ export function objectFieldContext(
   // A field of an object the target does not hold has nothing behind it, whatever the field says absence means.
   const fieldOf = (o: Record<string, unknown> | undefined): unknown => (o === undefined ? undefined : shown(child, prefObjectField(o, key)));
   const each = eachObject.map(fieldOf);
-  // A values map standing for several holds no one object: what it marks mixed is all it says.
-  const shared = ctx.mixedAt?.(path) === true || (ctx.mixed === true && each.length === 0)
+  // A values map standing for several holds no one object: what it marks mixed is all it says, and the one object
+  // it holds is no reading of each target's.
+  const marked = ctx.mixedAt?.(path) === true || (ctx.mixed === true && each.length === 0);
+  const shared = marked
     ? { mixed: true, value: undefined }
     : ctx.mixed === true ? sharedReading(each) : { mixed: false, value: fieldOf(held) };
   const { value } = shared;
@@ -57,9 +59,9 @@ export function objectFieldContext(
     value,
     mixed: shared.mixed,
     unset: !shared.mixed && value === undefined,
-    each,
+    each: marked ? [] : each,
     siblings: held,
-    eachSiblings: eachObject,
+    eachSiblings: marked ? undefined : eachObject,
     update,
     setValue: atOwnPath ? (v) => atOwnPath(path, v) : (v) => update(() => v),
     ...(draft ? { drafts: { update: draft, setValue: (v: unknown) => draft(() => v), cancel: ctx.drafts?.cancel } } : {}),

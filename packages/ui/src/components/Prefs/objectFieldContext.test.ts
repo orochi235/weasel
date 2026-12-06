@@ -1,6 +1,7 @@
 import { prefValueOrDefault, type PrefLeaf, type PrefObject } from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
 import type { LeafContext } from '../PrefsSource/types';
+import { leafField } from './leafField';
 import { objectFieldContext } from './objectFieldContext';
 
 const width = { kind: 'number', name: 'Width', description: '', default: 1 } as PrefLeaf;
@@ -28,4 +29,19 @@ describe('objectFieldContext', () => {
     objectFieldContext(ctx, 'width', width, prefValueOrDefault).setValue(5);
     expect(held).toEqual([{ width: 5 }, { width: 5 }]);
   });
+});
+
+it('draws an encoded field a values map marks mixed as mixed, not as the one object it holds reads', () => {
+  const dash = {
+    kind: 'enum', name: 'Dash', description: '', default: 'solid', control: 'select',
+    options: [{ value: 'solid', label: 'Solid' }, { value: 'dashed', label: 'Dashed' }],
+    encoding: { read: (stored: unknown) => (stored ? 'dashed' : 'solid'), write: (option: string) => option === 'dashed' },
+  } as PrefLeaf;
+  const dashed = { ...stroke, children: { dash } } as PrefObject;
+  const ctx = {
+    path: 'stroke', pref: dashed, value: { dash: true }, mixed: false, each: [{ dash: true }],
+    mixedAt: (at: string) => at === 'stroke.dash', setValueAt: () => {}, update: () => {}, source: { valueAt: () => ({ value: undefined }) },
+  } as unknown as LeafContext;
+  const field = leafField(objectFieldContext(ctx, 'dash', dash, prefValueOrDefault), 'form');
+  expect(field).toMatchObject({ mixed: true, value: undefined });
 });
