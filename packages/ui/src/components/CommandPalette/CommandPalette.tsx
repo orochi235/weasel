@@ -159,7 +159,7 @@ function PaletteRow({ id, idx, item, items, highlighted, reasonLabels, onPointer
  * A dialog that lists every action registered with the surrounding
  * `<ActionsProvider>`, filters by label or tag, and runs the chosen one. The host
  * owns `open`. The list and each row's `enabled` state are read when it
- * opens and not again while it is open. A row found by a tag and not its
+ * opens, and again only when the registry gains or loses an action while it is open. A row found by a tag and not its
  * label names that tag beside the label. An entry whose action carries
  * settings opens their form in a dialog rather than running bare. With a `<SelectionContextProvider>`
  * in scope the footer says how much is selected.

@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react';
+import { render, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { ActionsProvider, useAction } from '@weasel-js/routing/react';
@@ -51,5 +51,24 @@ describe('usePaletteItems enabled state', () => {
     rerender({ open: true });
     const [item] = result.current.filtered;
     expect(result.current.enabledOf(item!).enabled).toBe(true);
+  });
+});
+
+function Labels({ open }: { open: boolean }) {
+  return <span data-testid="labels">{usePaletteItems(open, '').filtered.map((i) => i.label).join()}</span>;
+}
+
+describe('usePaletteItems while open', () => {
+  it('lists the actions the same mount registers, before or after it', () => {
+    render(<ActionsProvider><Labels open /><Group /></ActionsProvider>);
+    expect(screen.getByTestId('labels').textContent).toBe('Group');
+  });
+
+  it('drops an action unregistered while it is open', () => {
+    const view = (group: boolean) => <ActionsProvider>{group && <Group />}<Labels open /></ActionsProvider>;
+    const { rerender } = render(view(true));
+    expect(screen.getByTestId('labels').textContent).toBe('Group');
+    rerender(view(false));
+    expect(screen.getByTestId('labels').textContent).toBe('');
   });
 });

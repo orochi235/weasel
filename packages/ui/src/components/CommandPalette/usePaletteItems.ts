@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
 import {
   actionItems,
   createActionDeps,
   eligibleNow,
   matchActionItem,
+  type Action,
   type ActionItem,
   type ActionEnabledResult,
   type ActionsRegistry,
@@ -24,21 +25,40 @@ const ENABLED: ActionEnabledResult = { enabled: true };
 
 const NONE: readonly ActionItem[] = [];
 
-/** The registry's entries and each one's `enabled` state, both read when
- *  `open` turns true, narrowed to `query`. Once closed, the last list stays,
- *  so a dialog fading out still shows what it held. */
+interface Read {
+  open: boolean;
+  registry: ActionsRegistry | null;
+  list: readonly Action[] | null;
+  items: readonly ActionItem[];
+}
+
+/** What `registry` lists now, as `read` holds it: `read` itself when the list has not changed. */
+function reread(read: Read, open: boolean, registry: ActionsRegistry | null): Read {
+  const list = registry && open ? registry.list() : null;
+  if (read.open === open && read.registry === registry && read.list === list) return read;
+  return { open, registry, list, items: list ? list.flatMap(actionItems) : NONE };
+}
+
+/** The registry's entries and each one's `enabled` state, read when `open` turns true and again whenever the
+ *  registry changes while open, narrowed to `query`. Once closed, the last list stays, so a dialog fading out still
+ *  shows what it held. */
 export function usePaletteItems(open: boolean, query: string): PaletteItems {
   const registry = useActionsRegistry();
   const depReg = useOptionalDepRegistry();
 
-  const [read, setRead] = useState<{ open: boolean; registry: ActionsRegistry | null; items: readonly ActionItem[] }>(
-    () => ({ open, registry, items: registry && open ? registry.list().flatMap(actionItems) : NONE }),
-  );
+  const [read, setRead] = useState<Read>(() => reread({ open: false, registry: null, list: null, items: NONE }, open, registry));
   if (open && (!read.open || read.registry !== registry)) {
-    setRead({ open, registry, items: registry ? registry.list().flatMap(actionItems) : NONE });
+    setRead(reread(read, open, registry));
   } else if (!open && read.open) {
     setRead({ ...read, open });
   }
+  // An action registered by an effect after this render, or unregistered while open, reaches the list here.
+  useEffect(() => {
+    if (!open || !registry) return;
+    const update = () => setRead((cur) => (cur.open ? reread(cur, true, registry) : cur));
+    update();
+    return registry.subscribe(update);
+  }, [open, registry]);
   const allItems = registry ? read.items : NONE;
 
   const enabledByKey = useMemo<ReadonlyMap<string, ActionEnabledResult>>(() => {
