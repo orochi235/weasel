@@ -105,8 +105,10 @@ function scopeGroups(scopes: ToolScopes) {
   const bound = new Map<Contribution<unknown>, Contribution<unknown>>();
   const asBound = (e: Contribution<unknown>): Contribution<unknown> => {
     if (!e.bindings || (!overrides?.size && roled.size === 0)) return e;
-    let out = bound.get(e);
-    if (!out) bound.set(e, out = { ...e, bindings: withRoles(overrides?.size ? overriddenBindings(e.bindings, e.id, overrides) : e.bindings) });
+    const known = bound.get(e);
+    if (known) return known;
+    const out = { ...e, bindings: withRoles(overrides?.size ? overriddenBindings(e.bindings, e.id, overrides) : e.bindings) };
+    bound.set(e, out);
     return out;
   };
   const registry = (Array.isArray(scopes.registry)

@@ -11,14 +11,14 @@ const shadowsOf = (c: ReturnType<typeof findScopedConflicts>) => c.filter((x) =>
 
 describe('findScopedConflicts — a hotkey action over a lower tier', () => {
   it('reports it shadowing an ambient tool, as it does a registry one', () => {
-    const escape = { kind: 'key', key: 'Escape' };
-    expect(shadowsOf(findScopedConflicts({ registry: [], ambient: [tool('esc', escape)], actions: [hotkey('open', escape)] }))).toEqual(['open,esc']);
+    const esc = { kind: 'key', key: 'Escape' };
+    expect(shadowsOf(findScopedConflicts({ registry: [], ambient: [tool('esc', esc)], actions: [hotkey('open', esc)] }))).toEqual(['open,esc']);
   });
 
   it('reports it shadowing an ungated ambient action', () => {
-    const escape = { kind: 'key', key: 'Escape' };
-    const ambientAction = { id: 'leave', label: 'leave', defaultBinding: escape, invoker: { timing: 'immediate', run: () => {} } } as never;
-    expect(shadowsOf(findScopedConflicts({ registry: [], actions: [hotkey('open', escape), ambientAction] }))).toEqual(['open,leave']);
+    const esc = { kind: 'key', key: 'Escape' };
+    const ambientAction = { id: 'leave', label: 'leave', defaultBinding: esc, invoker: { timing: 'immediate', run: () => {} } } as never;
+    expect(shadowsOf(findScopedConflicts({ registry: [], actions: [hotkey('open', esc), ambientAction] }))).toEqual(['open,leave']);
   });
 
   it('reports an untargeted click over a tool\'s click on `empty`', () => {
@@ -64,11 +64,11 @@ describe('findScopedConflicts — every shadow between two owners', () => {
   const run = { timing: 'immediate', run: () => {} };
   const bindings = (...specs: unknown[]) => specs.map((spec) => ({ spec }));
   const enter = { kind: 'key', key: 'Enter' };
-  const escape = { kind: 'key', key: 'Escape' };
+  const esc = { kind: 'key', key: 'Escape' };
 
   it('reports each of the action\'s bindings that shadows one of the tool\'s', () => {
-    const t = { id: 't', eligibility: { focus: true }, bindings: [{ spec: enter, actionId: 't.go' }, { spec: escape, actionId: 't.stop' }] } as never;
-    const h = { id: 'h', label: 'h', scope: 'hotkey', defaultBinding: bindings(enter, escape), invoker: run } as never;
+    const t = { id: 't', eligibility: { focus: true }, bindings: [{ spec: enter, actionId: 't.go' }, { spec: esc, actionId: 't.stop' }] } as never;
+    const h = { id: 'h', label: 'h', scope: 'hotkey', defaultBinding: bindings(enter, esc), invoker: run } as never;
     const c = findScopedConflicts({ registry: [t], actions: [h] });
     expect(c.filter((x) => x.shadows).map((x) => x.arg)).toEqual(['Enter', 'Escape']);
   });

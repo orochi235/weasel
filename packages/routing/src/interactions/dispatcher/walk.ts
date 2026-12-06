@@ -113,7 +113,10 @@ export function rank(
   const holds = (a: Action): boolean => {
     if (ruleCtx === undefined) return true;
     let h = held.get(a);
-    if (h === undefined) held.set(a, h = isEligible(a, ruleCtx));
+    if (h === undefined) {
+      h = isEligible(a, ruleCtx);
+      held.set(a, h);
+    }
     return h;
   };
   // Ranking the ineligible alongside the rest leaves the survivors in the
