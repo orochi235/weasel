@@ -1,6 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, screen } from '@testing-library/react';
-import type { GradientPaint } from '@weasel-js/paint';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
+import type { GradientPaint, Paint } from '@weasel-js/paint';
+import type { PaintKind } from '@weasel-js/paint-kinds';
 import { renderWithIcons } from '../../testing/withIcons';
 import { PaintInput } from './PaintInput';
 
@@ -15,11 +17,38 @@ const LINEAR: GradientPaint = {
   units: 'bounds',
 };
 
+function Host(props: { initial: Paint; kinds?: readonly PaintKind[]; onCommit: (next: Paint | null) => void }) {
+  const [value, setValue] = useState<Paint | null>(props.initial);
+  return (
+    <PaintInput
+      value={value}
+      kinds={props.kinds}
+      onChange={(next) => {
+        setValue(next);
+        props.onCommit(next);
+      }}
+    />
+  );
+}
+
+const clickKind = (label: string): void => {
+  fireEvent.click(screen.getByRole('radio', { name: label }));
+};
+
 describe('PaintInput — switching kinds', () => {
   afterEach(cleanup);
 
   it('settles on a subject that is not equal to itself', () => {
     renderWithIcons(<PaintInput subject={Number.NaN} value={LINEAR} onChange={() => {}} />);
     expect(screen.getByRole('radio', { name: 'Linear' })).toBeChecked();
+  });
+
+  it('never brings back a remembered paint of a kind `kinds` leaves out', () => {
+    const onCommit = vi.fn();
+    const image = { kind: 'image', src: 'data:image/png;base64,AAAA', units: 'bounds' } as Paint;
+    renderWithIcons(<Host initial={image} kinds={['solid', 'hatch']} onCommit={onCommit} />);
+    clickKind('Solid');
+    clickKind('Pattern');
+    expect(onCommit.mock.calls.at(-1)?.[0]).toMatchObject({ kind: 'hatch' });
   });
 });

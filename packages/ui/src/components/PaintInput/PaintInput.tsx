@@ -181,7 +181,8 @@ export function PaintInput(props: PaintInputProps): ReactElement {
       return;
     }
     const seen = remembered.get(kind);
-    if (seen !== undefined) {
+    // The memory is by segment, and a family's segment may have held a member `kinds` now leaves out.
+    if (seen !== undefined && entries.some((entry) => entry.id === kindOf(seen))) {
       onChange(seen);
       return;
     }
