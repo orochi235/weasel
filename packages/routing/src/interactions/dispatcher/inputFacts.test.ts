@@ -28,6 +28,14 @@ it.each(['wheel', 'pinch'] as const)('gives a %s the body it landed on', (kind) 
   expect(p).toMatchObject({ bodyTarget: 'selected-body', bodyKind: 'text' });
 });
 
+it('marks a key autorepeat, and only an autorepeat, as a repeat', () => {
+  const key = (repeat: boolean) => immediateParams({
+    kind: 'key', key: 'F9', repeat, shiftKey: false, altKey: false, metaKey: false, ctrlKey: false,
+  } as never, undefined);
+  expect(key(true).repeat).toBe(true);
+  expect(key(false)).not.toHaveProperty('repeat');
+});
+
 it("keeps the binding's own viewId and roles over the dispatcher's", () => {
   const action = { id: 'a', label: 'a', modifierRoles: { fine: { label: 'fine', keys: ['shift'] } }, invoker: { timing: 'immediate', run: () => {} } };
   const p = immediateRunParams({
