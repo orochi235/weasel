@@ -82,7 +82,8 @@ async function openWithStore(database: string, store: string): Promise<IDBDataba
 
 /** Persist to IndexedDB, which stores structured-clone values natively — typed
  *  arrays, `Map`s, `Blob`s — and holds far more than localStorage. Other tabs
- *  hear writes through a `BroadcastChannel`. The database opens on first use. */
+ *  hear writes through a `BroadcastChannel`, each read back from the database
+ *  as it arrives. The database opens on first use. */
 export function createIndexedDbAdapter({
   database = 'weasel',
   store = 'records',
@@ -178,16 +179,40 @@ export function createIndexedDbAdapter({
       announce([[key, undefined]]);
     },
   };
+  // What the database holds under `keys` now, read in one transaction.
+  const readStored = (keys: string[]): Promise<StorageChange[]> =>
+    run('readonly', (s) => {
+      const requests = keys.map((key) => s.get(key));
+      return () => keys.map((key, i): StorageChange => [key, requests[i]!.result as unknown]);
+    });
+
   if (typeof BroadcastChannel !== 'undefined') {
     adapter.subscribe = (prefix, on) => {
       const ch = getChannel();
       if (!ch) return () => {};
+      let live = true;
+      // Announcements carry no commit order, so a tab suspended before announcing can announce an older value
+      // late. Each is read back and delivered in turn as what the database holds; failing that, as announced.
+      let delivering: Promise<unknown> = Promise.resolve();
       const handler = (e: MessageEvent<StorageChange[]>): void => {
         const mine = e.data.filter(([key]) => key.startsWith(prefix));
-        if (mine.length > 0) on(mine);
+        if (mine.length === 0) return;
+        const stored = delivering.then(() => readStored([...new Set(mine.map(([key]) => key))]));
+        delivering = stored.catch(() => {});
+        void stored.then(
+          (changes) => {
+            if (live) on(changes);
+          },
+          () => {
+            if (live) on(mine);
+          },
+        );
       };
       ch.addEventListener('message', handler);
-      return () => ch.removeEventListener('message', handler);
+      return () => {
+        live = false;
+        ch.removeEventListener('message', handler);
+      };
     };
   }
   return adapter;

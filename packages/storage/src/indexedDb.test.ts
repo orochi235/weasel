@@ -140,3 +140,25 @@ describe('createIndexedDbAdapter — telling other tabs', () => {
     stop();
   });
 });
+
+describe('createIndexedDbAdapter — a late announcement', () => {
+  it('hands its subscriber what the database holds, not the older value announced', async () => {
+    const database = fresh();
+    const writer = createIndexedDbAdapter({ database });
+    const peer = createIndexedDbAdapter({ database });
+    const heard: unknown[] = [];
+    const stop = peer.subscribe!('', (changes) => heard.push(...changes));
+    await writer.set('k', 2);
+    await vi.waitFor(() => expect(heard).toHaveLength(1));
+    // A tab suspended before announcing its earlier commit of 1 announces it now.
+    const late = new BroadcastChannel(`weasel-storage:${database}:records`);
+    late.postMessage([['k', 1]]);
+    late.close();
+    await vi.waitFor(() => expect(heard).toHaveLength(2));
+    expect(heard).toEqual([
+      ['k', 2],
+      ['k', 2],
+    ]);
+    stop();
+  });
+});
