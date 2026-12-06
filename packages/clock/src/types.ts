@@ -23,6 +23,9 @@ export interface ClockSpec {
   speed?: number;
   /** The speeds a transport offers, unsigned. Default `CLOCK_SPEEDS`. */
   speeds?: readonly number[];
+  /** Renamed `speeds` in 2.0. Typed `never` so a 1.x spec fails to compile even where excess-property checks do not
+   *  run, such as a literal returned from a function. */
+  rates?: never;
   /** `false` for a clock whose state is built up by running, so time can
    *  only move by running: no seek and no negative rate, and a new duration,
    *  loop, origin or declaration keeps `elapsed`, clamped to the run, rather

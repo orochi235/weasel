@@ -16,6 +16,7 @@ export type TexSource = HTMLImageElement | ImageBitmap | ImageData | HTMLCanvasE
  *  satisfies it structurally, so nothing registers or adapts. */
 export interface GlyphTextureSink {
   has(id: string): boolean;
+  /** Uploads a distance-field atlas, kept straight; an `ImageBitmap` source holds its texels straight. */
   upload(id: string, source: TexSource): string;
   uploadR8(id: string, width: number, height: number, data: Uint8Array): void;
   subImageR8(id: string, x: number, y: number, w: number, h: number, data: Uint8Array): void;

@@ -979,12 +979,6 @@ these entries are what is left of them.
   Closes when output deeper than 8 bits lands and the ramp's error is measured under one step of it, or
   on 2027-01-01 with none, delete it.
 
-- **(P2) [agent] WebGPU premultiplies a bitmap uploaded with `premultiply: false`** (ruled 2026-11-28:
-  `premultiply: false` means straight texels on both backends). WebGL honors it (`glResources.ts`); WebGPU's `upload`
-  (`wgpuResources.ts`) passes `premultipliedAlpha: data.premultiply` to `copyExternalImageToTexture`, which
-  premultiplies a default-option `ImageBitmap` anyway. The font atlas uploads this way. Closes when both backends keep
-  a straight-alpha atlas straight, proven by the text parity browser test.
-
 - **(P3) [design] `colorAt` under `<SceneCanvas worker>` samples the default draw, not the worker's** (scour
   core.canvas.SceneCanvas.part2_2 D1). `useSceneColorAt` paints the kit's `defaultDrawOne` on the main thread, so a
   custom `drawOne` in the worker, and the page ghosts, sample wrong. A true answer comes from the worker, which makes
@@ -1032,19 +1026,6 @@ these entries are what is left of them.
   (`JavaScript heap out of memory` 2–6 minutes in), while every project run alone passes. `scripts/vitest-overlap.mjs`
   now gives its vitest processes 8 GB. Closes when a heap snapshot (`scripts/heap-retainers.mjs`) shows what the
   process holds that grows with the run, and that is let go.
-
-- **(P2) [agent] `LabLoupe.browser.test.tsx`'s "F2 opens a lens over the pointer, carries it while held, and a tap
-  closes it" fails under the fleet suite's load** (2026-11-22): `expected <div class="lk-lens-interior" …> to be null`
-  after the tap, in one of audit round 73's six gate runs, while two runs of the file alone on a GUI node passed on the
-  same commit, and `main` passes it alone too. Likely the lens's fade (`c6211023d2`) outlasting the assertion when the
-  node is busy. Closes when the test waits for the lens to close rather than asserting at once, or the fade has a
-  test-time zero.
-
-- **(P2) [agent] A 1.x clock option `rates` typechecks silently under 2.0 when the clock comes from a function**
-  (2026-11-23). x-xstitch's instrument declared `clock: (c) => ({ … rates })`; the returned literal isn't
-  excess-property checked, so the renamed field (`speeds`, clock 2.0.0) was dropped without an error and found
-  only by grep. Other 1.x names removed in 2.0 can slip through the same way. Closes when a `ClockSpec` carrying
-  `rates` fails to typecheck in that position (e.g. `rates?: never`), with a type test.
 
 - **(P3) [maintainer] Without rolldown's native binding, vite 8.3.8 writes a lazy import's preload list as `[]`
   and a stray hash, and the bundle does not parse** (2026-11-21). Not weasel's: nothing here installs without
