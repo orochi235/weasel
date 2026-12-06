@@ -126,6 +126,8 @@ export class TileStream<K, V, P> {
     for (const l of this.loading.values()) l.abort.abort();
     this.loading.clear();
     this.queue = [];
+    this.wanted = [];
+    this.wantedIds = new Set();
     const held = [...this.held.values()];
     this.held.clear();
     let failed: { error: unknown } | undefined;

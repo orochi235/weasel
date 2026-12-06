@@ -25,4 +25,14 @@ describe('TileStream disposed', () => {
     expect(stream.waiting).toBe(0);
   });
 
+  it('lets go of the keys its last view wanted', () => {
+    const stream = new TileStream<PlaneTileKey, PlaneTileView, string>({
+      scheme, level: 0, load: () => new Promise<string>(() => {}), release: () => {},
+    });
+    stream.update(view(0, 0));
+    stream.dispose();
+    const kept = stream as unknown as { wanted: readonly unknown[]; wantedIds: { size: number } };
+    expect(kept.wanted).toHaveLength(0);
+    expect(kept.wantedIds.size).toBe(0);
+  });
 });
