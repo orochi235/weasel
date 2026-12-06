@@ -203,14 +203,19 @@ function listenKeys(
   listeners.on(win, 'keyup', keys.onKeyUp, true);
 }
 
+/** Hear every key go down and up for the modifiers it changes, ahead of every element, so a widget that stops the key
+ *  from bubbling still leaves the pointer's modifiers current. */
+function listenModifiers(listeners: ListenerSet, win: Window, onKey: (e: KeyboardEvent) => void): void {
+  listeners.on(win, 'keydown', onKey, true);
+  listeners.on(win, 'keyup', onKey, true);
+}
+
 /** The pointer channel's listeners, and the hover cursor's beside them. */
 function listenPointer(listeners: ListenerSet, canvas: HTMLElement | null, win: Window, pointer: PointerInput, hover: HoverCursorInput): void {
   // Separate from the key channel's listeners, so the cursor also tracks
   // modifiers when `keyboard: false` turns gesture key dispatch off.
-  listeners.on(win, 'keydown', hover.onKey);
-  listeners.on(win, 'keyup', hover.onKey);
-  listeners.on(win, 'keydown', pointer.modifiersChanged);
-  listeners.on(win, 'keyup', pointer.modifiersChanged);
+  listenModifiers(listeners, win, hover.onKey);
+  listenModifiers(listeners, win, pointer.modifiersChanged);
   listeners.on(canvas, 'pointerleave', hover.onLeave);
   listeners.on(canvas, 'pointerdown', pointer.onPointerDown);
   listeners.on(canvas, 'pointermove', pointer.onHoverMove);
@@ -227,8 +232,7 @@ function listenHover(
   hover: HoverCursorInput,
   through: boolean,
 ): void {
-  listeners.on(win, 'keydown', hover.onKey);
-  listeners.on(win, 'keyup', hover.onKey);
+  listenModifiers(listeners, win, hover.onKey);
   listeners.on(canvas, 'pointerleave', hover.onLeave);
   listeners.on(canvas, 'pointermove', (e: PointerEvent) => {
     if (!through && landedNestedIn(canvas, e)) {
