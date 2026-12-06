@@ -236,8 +236,9 @@ export function diffSchemas(before: SchemaRoot, after: SchemaRoot, originOf?: Or
   for (const [from, to] of [['', ''] as [string, string], ...pairs]) {
     const was = keysAt(before, a, from);
     const now = keysAt(after, b, to);
-    const shared = (list: string[], other: string[]) => list.filter((k) => other.includes(k)).join(',');
-    if (shared(was, now) !== shared(now, was)) out.push({ op: 'reorder', path: to });
+    const shared = (list: string[], other: string[]) => list.filter((k) => other.includes(k));
+    const [x, y] = [shared(was, now), shared(now, was)];
+    if (x.some((k, i) => k !== y[i])) out.push({ op: 'reorder', path: to });
   }
   out.push(...attrChanges('', before, after));
   return out;
