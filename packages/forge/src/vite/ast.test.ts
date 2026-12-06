@@ -22,4 +22,10 @@ describe('bindingsOf', () => {
     const program = parseFile("var meta = { title: 'A' };\nif (flag) { var meta; }\nfunction f() { var meta = 1; }\n", 'x.ts');
     expect(bindingsOf(program).get('meta')?.type).toBe('ObjectExpression');
   });
+
+  it('reads a top-level `var` declared again without a value at the top level as its first value', () => {
+    expect(bindingsOf(parseFile("var title = 'Workshop';\nvar title;\nexport default { title };\n", 'x.js')).get('title')?.type).toBe(
+      'StringLiteral',
+    );
+  });
 });

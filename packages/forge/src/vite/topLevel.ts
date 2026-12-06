@@ -18,6 +18,8 @@ export function bindingsOf(program: t.Program): Bindings {
     const decl = stmt.type === 'ExportNamedDeclaration' ? stmt.declaration : stmt;
     if (decl?.type === 'VariableDeclaration') {
       for (const d of decl.declarations) {
+        // `var x;` again changes nothing at runtime, so it keeps what an earlier declaration bound.
+        if (decl.kind === 'var' && !d.init && d.id.type === 'Identifier' && bindings.has(d.id.name)) continue;
         const fixed = decl.kind === 'const' || !(reassigned ??= assignedNames(program)).has(d.id.type === 'Identifier' ? d.id.name : '');
         if (d.id.type === 'Identifier' && d.init && fixed) bindings.set(d.id.name, d.init);
         // A destructured, uninitialized or reassigned local is still a local, though nothing here can read its value.
