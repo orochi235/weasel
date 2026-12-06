@@ -1,0 +1,260 @@
+{
+ "run": 303,
+ "area": "prefs.edit.assets",
+ "commit": "804dc5045feae00af031e3143edef590dacc0d1a",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T22:47:18.680Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "804dc5045feae00af031e3143edef590dacc0d1a",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/prefs-editor/src/PrefSchemaEditor/treeDropRules.ts",
+      "packages/prefs-editor/src/PrefSchemaEditor/useBundleView.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/bundleTree.ts",
+      "packages/prefs-editor/src/PrefSchemaEditor/BundlePreview.tsx",
+      "packages/prefs-editor/src/PrefSchemaEditor/useRowMarks.tsx",
+      "packages/prefs/src/edit/bundleChecks.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/bundleTree.ts",
+      "packages/prefs/src/edit/assetSetEdit.ts",
+      "packages/prefs/src/edit/bundleChecks.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/bundleChecks.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/bundleChecks.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/assetSetEdit.ts",
+      "packages/prefs/src/edit/bundleTree.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/bundleTree.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/prefs-editor/src/PrefSchemaEditor/useBundleView.tsx",
+      "packages/prefs-editor/src/PrefSchemaEditor/treeDropRules.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/prefs-editor/src/PrefSchemaEditor/useBundleView.tsx",
+      "packages/prefs/src/edit/bundleChecks.ts",
+      "packages/prefs/src/edit/bundleTree.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/attrAggregate.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/attrAggregate.ts",
+      "packages/prefs-editor/src/PrefSchemaEditor/AttributesPane.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/attrAggregate.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/bundleExport.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/schemaExport.ts",
+      "packages/prefs/src/edit/bundleExport.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/bundleExport.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/edit/actionCatalog.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 18beffa039 (guided)",
+     "sha": "18beffa039"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 0069d06e3f (guided)",
+     "sha": "0069d06e3f"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 79d794e83c (guided)",
+     "sha": "79d794e83c"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed f22e195427 (guided)",
+     "sha": "f22e195427"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed acbeed6f49 (guided)",
+     "sha": "acbeed6f49"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed cb039e497e (guided)",
+     "sha": "cb039e497e"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 99e34bed49 (guided)",
+     "sha": "99e34bed49"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 18beffa039 (guided)",
+     "sha": "18beffa039"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 582684a113 (guided)",
+     "sha": "582684a113"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed e0f1e2de55 (guided)",
+     "sha": "e0f1e2de55"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed af13becfa7 (guided)",
+     "sha": "af13becfa7"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed e9107b3a9e (guided)",
+     "sha": "e9107b3a9e"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed c193546096 (guided)",
+     "sha": "c193546096"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed e42f8c9c45 (guided)",
+     "sha": "e42f8c9c45"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed d49ae0e9da (guided)",
+     "sha": "d49ae0e9da"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 336ca67999 (guided)",
+     "sha": "336ca67999"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour303-prefs.edit.assets-b1",
+   "verify": {
+    "ok": true,
+    "files": 39,
+    "testFiles": {
+     "failed": 0,
+     "passed": 135,
+     "total": 135
+    },
+    "gui": true,
+    "tip": "11886d532036c048fdc95b088ecd8bb7dbe12561"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 38.756616666666666,
+   "guided": true
+  }
+ ]
+}
