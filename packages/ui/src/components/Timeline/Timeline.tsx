@@ -1,4 +1,4 @@
-import { useMemo, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import type { EasingSpec } from '@weasel-js/geom';
 import { isEditableTarget } from '@weasel-js/gestures';
 import { useLatest } from '@weasel-js/react';
@@ -9,7 +9,7 @@ import s from './Timeline.module.css';
 import { Lane, type LaneHold } from './Lane';
 import { TimeRuler } from './TimeRuler';
 import { PlayheadReadout, Transport, type TransportProps } from '../Transport/Transport';
-import { buildLanes, rowTimes, type LaneRow } from './lanes';
+import { buildLanes, foldsOf, rowTimes, type LaneRow } from './lanes';
 import { deleteKey, samePath, type KeyEdit, type KeySeed, type KeySelection } from './keys';
 import { bindLaneEdits } from './laneEdits';
 import type { TimeWindow } from './timeScale';
@@ -87,7 +87,10 @@ export function Timeline(props: TimelineProps): ReactElement {
   const pressHold = useKeyEditsHeldByPress();
   const latest = useLatest(tracks);
 
-  const rows = useMemo(() => buildLanes(tracks, expanded), [tracks, expanded]);
+  // Each track's fold as the last build gave it, so a track keeps its fold while siblings come and go.
+  const folds = useRef<WeakMap<Track, string> | undefined>(undefined);
+  const rows = useMemo(() => buildLanes(tracks, expanded, folds.current), [tracks, expanded]);
+  useEffect(() => { folds.current = foldsOf(rows); }, [rows]);
 
   const snapTimes = useMemo(() => snapTimesOf(rows, duration), [rows, duration]);
 

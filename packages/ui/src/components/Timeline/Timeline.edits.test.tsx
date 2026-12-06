@@ -127,3 +127,19 @@ describe('Timeline ruler under a window held by the consumer', () => {
     expect(onWindowChange).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Timeline folds under tracks removed from outside', () => {
+  it('keeps an open nested timeline open when a same-labeled one before it is removed', () => {
+    const intro = (child: string): Track => ({
+      kind: 'timeline', label: 'Intro', at: 0,
+      timeline: { tracks: [{ kind: 'sampled', label: child, keys: [{ t: 0, value: 0 }], onTick: () => {} }] },
+    }) as Track;
+    const all = [intro('a'), intro('b'), intro('c')];
+    const { rerender } = renderWithIcons(<Timeline {...base} tracks={all} />);
+    fireEvent.click(screen.getAllByTestId('timeline-disclosure')[1]!);
+    const open = () => screen.getAllByTestId('timeline-disclosure').map((el) => el.getAttribute('aria-expanded'));
+    expect(open()).toEqual(['false', 'true', 'false']);
+    rerender(<Timeline {...base} tracks={all.slice(1)} />);
+    expect(open()).toEqual(['true', 'false']);
+  });
+});
