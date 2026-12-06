@@ -106,9 +106,7 @@ export function caretAt(
 ): number | undefined {
   const line = fieldLine(draft, w, m, measure, field);
   if (x < Math.max(line.left, field?.left ?? -Infinity) - m.padX) return undefined;
-  let best = 0;
-  for (const i of clusterStops(draft)) if (Math.abs(line.xAt(i) - x) < Math.abs(line.xAt(best) - x)) best = i;
-  return best;
+  return line.nearest(x, clusterStops(draft));
 }
 
 /** Panel-local x of the caret `edit` draws, after any composition in progress, in a row whose value column starts

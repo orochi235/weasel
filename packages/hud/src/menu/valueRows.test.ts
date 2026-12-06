@@ -9,6 +9,7 @@ import { panelCommands, OPENED_VALUES, measurePanel } from './panelCommands';
 import { charEnv, menuTokens, THEME_METRICS as m } from './menu.fixture';
 import { createMenuWidget } from './menuWidget';
 import { caretAt, numberChips } from './valueRows';
+import { clusterStops as clusterStopsOf } from './segments';
 import { startEdit } from './textEdit';
 
 const ctx = {
@@ -125,6 +126,22 @@ describe('caretAt', () => {
     const draft = 'ae\u0301';
     const between = 200 - m.padX - 3 - measure('\u0301');
     expect(caretAt(draft, 200, m, between, measure)).toBe(1);
+  });
+
+  it('finds the nearest boundary in a long draft with a few dozen measures, as a search of every boundary would', () => {
+    const measure = vi.fn((text: string) => Array.from(text).length * 7);
+    caretAt('x'.repeat(10_000), 400, m, 300, measure);
+    expect(measure.mock.calls.length).toBeLessThan(60);
+    const right = 400 - m.padX - 3;
+    for (const draft of ['ab cd', 'ae\u0301 x', 'hello']) {
+      const n = Array.from(draft).length;
+      for (let x = right - n * 7; x <= right + 4; x += 1.5) {
+        const xAt = (i: number) => right - (n - i) * 7;
+        let best = 0;
+        for (const i of clusterStopsOf(draft)) if (Math.abs(xAt(i) - x) < Math.abs(xAt(best) - x)) best = i;
+        expect(caretAt(draft, 400, m, x, measure)).toBe(best);
+      }
+    }
   });
 });
 
