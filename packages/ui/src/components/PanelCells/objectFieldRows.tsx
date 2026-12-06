@@ -27,19 +27,22 @@ interface ObjectRow {
   disabled: boolean;
   /** Every field in the row is one a `showIf` hides. */
   hidden: boolean;
+  /** Every field in the row says for itself whether it is disabled, so a disabled row dims its label alone. */
+  selfHeld: boolean;
   controls: ReactNode[];
 }
 
 /** Rendered cells as rows: a run of adjacent same-`pair` fields shares one. */
 function pairedRows(rendered: readonly RenderedCell[]): ObjectRow[] {
   const rows: ObjectRow[] = [];
-  for (const { key, leaf, block, disabled, hidden, content, pair } of rendered) {
+  for (const { key, leaf, block, disabled, hidden, selfHeld = false, content, pair } of rendered) {
     const prev = rows[rows.length - 1];
     if (pair !== undefined && prev?.pair === pair.key) {
       prev.controls.push(<Fragment key={key}>{content}</Fragment>);
       prev.block &&= block;
       prev.disabled &&= disabled;
       prev.hidden &&= hidden;
+      prev.selfHeld &&= selfHeld;
       continue;
     }
     rows.push({
@@ -51,6 +54,7 @@ function pairedRows(rendered: readonly RenderedCell[]): ObjectRow[] {
       block,
       disabled,
       hidden,
+      selfHeld,
       controls: [<Fragment key={key}>{content}</Fragment>],
     });
   }
@@ -80,7 +84,7 @@ export function objectFieldRows(
       </div>
     ) : (
       <LabeledRow key={entry.key} label={entry.label} title={entry.title} marked={marked(entry)} disabled={entry.disabled} disabledReason={entry.disabledReason}
-        attrs={{ ...attrs(entry), ...hiddenAttrs(marked(entry)) }}>
+        holds={!entry.selfHeld} attrs={{ ...attrs(entry), ...hiddenAttrs(marked(entry)) }}>
         {entry.controls}
       </LabeledRow>
     ),

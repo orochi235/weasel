@@ -35,4 +35,15 @@ describe("an object leaf its own enableIf turns off, in SelectionPanel", () => {
     fireEvent.click(on);
     expect(scene.get(asNodeId('a'))?.data.stroke).toEqual({ on: true, width: 1 });
   });
+
+  it('turns a nested object back on from its own switch, inside a field row of the object holding it', () => {
+    const scene = createScene<Data, 'default', Record<string, number>>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
+    scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'default', pose: {}, data: { kind: 'thing', look: { stroke: { on: false, width: 1 } } } });
+    const nested = { ...stroke, enableIf: { path: 'data.look.stroke.on' } } as PrefLeaf;
+    const look = { kind: 'object', name: 'Look', description: '', default: {}, children: { stroke: nested } } as PrefLeaf;
+    const properties: NodePropertiesEntry[] = [{ name: 'thing', schema: { name: 'Properties', members: { 'data.look': look } } }];
+    render(<SelectionPanel scene={scene} selection={{ current: ['a'] } as unknown as SelectionApi} properties={properties} routing={routing} />);
+    expect(screen.getByRole('switch', { name: 'Stroke on' })).toBeEnabled();
+    expect(screen.getByLabelText('Width')).toBeDisabled();
+  });
 });
