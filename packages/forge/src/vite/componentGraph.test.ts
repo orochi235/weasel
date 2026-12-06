@@ -176,6 +176,17 @@ describe('createComponentGraph', () => {
     expect(graph['ui/Button']?.usedBy).toEqual(['ui/Dialog']);
   });
 
+  it('walks only the helper bindings a component imports, through a re-export', async () => {
+    const ws = workspace({
+      ...FILES,
+      'ui/Dialog/Dialog.tsx': `import { renderA } from './helpers';\nexport const Dialog = () => renderA();\n`,
+      'ui/Dialog/helpers.tsx': `export { renderA } from './renderA';\nimport { Button } from '../Button/Button';\nexport const renderB = () => <Button />;\n`,
+      'ui/Dialog/renderA.tsx': `import { Badge } from '@ui';\nimport { Button } from '../Button/Button';\nexport const renderA = () => <Badge />;\nexport const renderC = () => <Button />;\n`,
+    });
+    const graph = await createComponentGraph({ root: ROOT, read: ws.read }).build(ENTRIES, ws.resolve);
+    expect(graph['ui/Dialog']?.uses).toEqual(['ui/Badge']);
+  });
+
   it('counts only the imports the component’s own declaration reaches in a file it shares', async () => {
     const ws = workspace({
       ...FILES,
