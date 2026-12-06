@@ -128,7 +128,10 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
     if (!loading || rejected.current.has(loading)) {
       const importer = getOwn(liveRef.current.importers ?? {}, file);
       if (!importer) missing.current.add(file);
-      const next = importer ? importer() : Promise.reject(new Error(`No importer for ${file}`));
+      // An importer that throws before returning its promise rejects it, as one whose promise rejects does.
+      const next = importer
+        ? new Promise<Record<string, unknown>>((resolve) => resolve(importer()))
+        : Promise.reject(new Error(`No importer for ${file}`));
       next.catch(() => rejected.current.add(next));
       imports.current.set(file, next);
       loading = next;

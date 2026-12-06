@@ -64,7 +64,8 @@ export async function mountFrame(options: MountFrameOptions): Promise<void> {
     if (!loading) {
       const importer = getOwn(options.importers, file);
       if (!importer) throw new Error(`No importer for ${file}`);
-      loading = importer();
+      // A throw before the importer returns its promise rejects it, so the frame reports it rather than hang unmounted.
+      loading = new Promise<Record<string, unknown>>((resolve) => resolve(importer()));
       imports.set(file, loading);
     }
     return loading;

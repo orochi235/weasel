@@ -166,4 +166,15 @@ describe('useStoryLoads', () => {
     expect(importer).toHaveBeenCalledTimes(2);
     expect(result.current.loaded.has('x--a')).toBe(true);
   });
+
+  it('faults the story whose importer throws before returning its promise', async () => {
+    const live = source(() => Promise.resolve());
+    const throwing: StoryLoadSource = { ...live, importers: { '/x.stories.tsx': () => { throw new Error('lookup failed'); } } };
+    const { result } = renderHook(() => useStoryLoads(throwing));
+    await act(async () => {
+      result.current.request(index[0]!);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(result.current.faults.get('x--a')?.message).toBe('lookup failed');
+  });
 });
