@@ -51,7 +51,8 @@ function fieldsOf(leaf: PrefLeaf): Array<[key: string, field: PrefLeaf]> {
  * `entryOf`, the list or map whose entry the condition's node is drawn in, the fields of that entry come first,
  * each read from the entry. With `over`, the schema `schema` is drawn over, that schema's leaves come last, less
  * each at a path a leaf of `schema` holds, which a condition reads there. With `group`, the value path of the group
- * the condition's node is declared in, the leaves inside that group come after the entry's, each read from the group.
+ * the condition's node is declared in, the leaves inside that group, of either schema, come after the entry's, each
+ * read from the group.
  */
 export function conditionLeaves(schema: PrefGroup | PrefSection, entryOf?: PrefList | PrefMap, over?: PrefGroup | PrefSection, group?: string): ConditionLeaf[] {
   const out: ConditionLeaf[] = [];
@@ -75,11 +76,12 @@ export function conditionLeaves(schema: PrefGroup | PrefSection, entryOf?: PrefL
   };
   const own = out.length;
   all(schema, {});
+  if (over) all(over, { over: true });
   if (group !== undefined) {
     const prefix = group === '' ? '' : `${group}.`;
-    const inGroup = out.slice(own).filter((l) => l.path.startsWith(prefix)).map((l): ConditionLeaf => ({ path: l.path.slice(prefix.length), leaf: l.leaf, from: 'group' }));
+    const inGroup = out.slice(own).filter((l) => l.path.startsWith(prefix))
+      .map((l): ConditionLeaf => ({ path: l.path.slice(prefix.length), leaf: l.leaf, from: 'group', ...(l.over ? { over: true } : {}) }));
     out.splice(own, 0, ...inGroup);
   }
-  if (over) all(over, { over: true });
   return out;
 }

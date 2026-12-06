@@ -75,3 +75,13 @@ describe('a union\'s fields', () => {
     expect(leaves.map((l) => l.path)).toEqual(['shape', 'shape.type', 'shape.locked']);
   });
 });
+
+describe('a layout\'s group', () => {
+  it('offers the dialog\'s settings beneath the group\'s path, read from the group', () => {
+    const dialog: PrefGroup = { name: 'Dialog', children: { canvas: { name: 'Canvas', children: { grid: flag } }, mode } };
+    const layout: PrefGroup = { name: 'Layout', children: { canvas: { name: 'Canvas', children: {} } } };
+    const leaves = conditionLeaves(layout, undefined, dialog, 'canvas');
+    expect(leaves.map(({ path, from }) => [path, from])).toEqual([['grid', 'group'], ['canvas.grid', undefined], ['mode', undefined]]);
+    expect(conditionLeafOf(leaves, { from: 'group', path: 'grid', is: true })?.leaf).toBe(flag);
+  });
+});
