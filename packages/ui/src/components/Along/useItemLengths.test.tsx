@@ -78,6 +78,23 @@ test('watches each item by the border box its width is measured across', () => {
   }
 });
 
+test('keeps the fraction of a px of an item\'s width', () => {
+  const root = document.createElement('div');
+  const a = document.createElement('span');
+  a.setAttribute('data-key', 'a');
+  a.style.width = '20px';
+  a.style.padding = '0 0.25px';
+  Object.defineProperty(a, 'offsetWidth', { value: 21 });
+  root.append(a);
+  document.body.append(root);
+  try {
+    const hook = renderHook(() => useItemLengths({ current: root }, ['a'], keyOf));
+    expect(hook.result.current.get('a')).toBe(20.5);
+  } finally {
+    root.remove();
+  }
+});
+
 test('measures the items of a run in another document', () => {
   const frame = document.createElement('iframe');
   document.body.append(frame);

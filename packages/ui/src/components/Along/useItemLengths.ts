@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cssPx } from '../../cssPx';
+import { layoutWidth } from './layoutWidth';
 import { compositeKey } from '@weasel-js/registry';
 import { useLatest, watchResize } from '@weasel-js/react';
 
@@ -39,7 +40,7 @@ function read(el: HTMLElement | null, keyOf: RunKeyOf, itemsOf: RunItemsOf, keys
   for (const child of el === null ? [] : itemsOf(el)) {
     const key = keyOf(child);
     if (key === null || !('offsetWidth' in child)) continue;
-    known.set(key, (child as HTMLElement).offsetWidth);
+    known.set(key, layoutWidth(child as HTMLElement));
     keep.add(key);
     seen.add(child);
   }
