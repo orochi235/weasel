@@ -40,6 +40,11 @@ describe('editKey', () => {
     expect(shown(run('x👩‍👩‍👧', ['ArrowLeft', ['ArrowRight', { shift: true }]]))).toBe('x👩‍👩‍👧|');
   });
 
+  it('puts the caret past a cluster that typing joins, so Backspace takes all of it', () => {
+    expect(shown(run('́', ['Home', 'e']))).toBe('é|');
+    expect(shown(run('́', ['Home', 'e', 'Backspace']))).toBe('|');
+  });
+
   it('types and deletes at the caret', () => {
     expect(shown(run('abc', ['ArrowLeft', 'X']))).toBe('abX|c');
     expect(shown(run('abc', ['ArrowLeft', 'Backspace']))).toBe('a|c');

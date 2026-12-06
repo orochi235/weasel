@@ -90,12 +90,15 @@ export function selectionOf(edit: HudTextEdit): [number, number] {
   return edit.caret < edit.anchor ? [edit.caret, edit.anchor] : [edit.anchor, edit.caret];
 }
 
-/** `edit` with `[from, to)` replaced by `text` and the caret after it. */
+/** `edit` with `[from, to)` replaced by `text` and the caret after it, past the end of the cluster it lands in
+ *  when the edit joins what is either side of it into one, as a base letter typed before a lone mark does. */
 function splice(edit: HudTextEdit, from: number, to: number, text: string): HudTextEdit {
   const chars = Array.from(edit.draft);
-  const caret = from + Array.from(text).length;
+  const draft = [...chars.slice(0, from), text, ...chars.slice(to)].join('');
+  const after = from + Array.from(text).length;
+  const caret = clusterStops(draft).find((stop) => stop >= after) ?? after;
   const { preedit: _, ...rest } = edit;
-  return { ...rest, draft: [...chars.slice(0, from), text, ...chars.slice(to)].join(''), caret, anchor: caret };
+  return { ...rest, draft, caret, anchor: caret };
 }
 
 /** `edit` composing `text`, or with no composition when `text` is empty. */
