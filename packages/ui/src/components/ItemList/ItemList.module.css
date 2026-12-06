@@ -94,6 +94,10 @@
    the row's own `overflow: hidden`. */
 .row[data-drop='before'] { box-shadow: 0 -2px 0 0 var(--wzl-accent); }
 .row[data-drop='after']  { box-shadow: 0 2px 0 0 var(--wzl-accent); }
+.list[data-axis='x'] > .row[data-drop='before'] { box-shadow: -2px 0 0 0 var(--wzl-accent); }
+.list[data-axis='x'] > .row[data-drop='after']  { box-shadow: 2px 0 0 0 var(--wzl-accent); }
+.list[data-axis='x'] > .row[data-drop='before']:dir(rtl) { box-shadow: 2px 0 0 0 var(--wzl-accent); }
+.list[data-axis='x'] > .row[data-drop='after']:dir(rtl)  { box-shadow: -2px 0 0 0 var(--wzl-accent); }
 .row[data-dragging] { opacity: 0.4; }
 
 /* Present but not in effect. */
