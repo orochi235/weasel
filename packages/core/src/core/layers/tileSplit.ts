@@ -50,7 +50,10 @@ export interface TileBakes {
   dispose(): void;
 }
 
-export function createTileBakes(baker: TileBaker, scheme: Scheme, tilePx: number, clock: () => number): TileBakes {
+/** `dropped` hears of each part-baked tile thrown away, for whatever reason: its next bake starts over. */
+export function createTileBakes(
+  baker: TileBaker, scheme: Scheme, tilePx: number, clock: () => number, dropped?: (key: PlaneTileKey) => void,
+): TileBakes {
   const size = tilePx + 2 * GUTTER;
   const area = size * size;
   /** Milliseconds a texel, by level: the costliest part baked there lately. */
@@ -88,8 +91,11 @@ export function createTileBakes(baker: TileBaker, scheme: Scheme, tilePx: number
     return out;
   };
   const cancel = () => {
-    part?.bake.cancel();
+    const was = part;
     part = null;
+    if (!was) return;
+    was.bake.cancel();
+    dropped?.(was.key);
   };
 
   return {

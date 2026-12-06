@@ -54,6 +54,19 @@ describe('a tiled layer baking in parts', () => {
     expect(r.begunAtOrigin() - mid).toBe(1);
   });
 
+  it('bakes a tile once on its return when an edit met it after its part bake was dropped', () => {
+    const r = rig(40);
+    r.frame();
+    const far = { x: 100_000, y: 0, scale: { x: 1, y: 1 } };
+    for (let f = 0; f < 3; f++) r.frame(far);
+    r.damage([20, 20, 30, 30]);
+    r.frame(far);
+    const before = r.begunAtOrigin();
+    for (let f = 0; f < 100; f++) r.frame();
+    expect(r.host.owesFrame()).toBe(false);
+    expect(r.begunAtOrigin() - before).toBe(1);
+  });
+
   it('stops owing frames once a part-baked tile is no longer asked for, as past maxLevel', () => {
     const r = rig(40, undefined, { maxLevel: 0 });
     r.frame();
