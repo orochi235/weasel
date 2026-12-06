@@ -66,7 +66,9 @@ export function PrefsBar(props: PrefsBarProps) {
   const { shown, disabled, active } = applyPrefConditions(schema, judge(), { aliasOver: over, aliasHolds: targets.holds });
   const entryAt = entryApplier(judge);
   const { settles, textWaitMs } = useParamsPolicy('panel');
-  const source = barSource(schema, overProp, read, onChange, mixed);
+  // As a form's source does: a path the bar draws disabled is held, so a reset passes it by.
+  const stateAt = (path: string) => ({ enabled: !disabled.has(path), shown: true, active: active.has(path) });
+  const source = barSource(schema, overProp, read, onChange, mixed, stateAt);
   const draw: Draw = { values, mixed, renderers, onChange, source, fields, disabled, active, entryAt, targets, settles, textWaitMs };
   const open = (group: PrefGroup, path: string) => <GroupBody draw={draw} group={group} path={path} />;
   const menu = { values: read, onChange, over };

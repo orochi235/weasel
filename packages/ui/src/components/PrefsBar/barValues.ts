@@ -1,5 +1,5 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { prefReader, prefValueAt, FREE_LEAF_STATUS, sourceResetPlan, writeResetPlan, type PrefGroup, type PrefsSource, type PrefSection } from '@weasel-js/prefs';
+import { prefReader, prefValueAt, sourceResetPlan, writeResetPlan, type PrefGroup, type PrefLeafStatus, type PrefsSource, type PrefSection } from '@weasel-js/prefs';
 
 /** The value a condition reads at `path`: the entry there, else the part of an entry above it that the rest of the path names. */
 export function valueAt(values: Readonly<Record<string, unknown>> | undefined, path: string): unknown {
@@ -38,13 +38,15 @@ export function nestedValues(values: Readonly<Record<string, unknown>> | undefin
   return out;
 }
 
-/** A source over a bar's values, keyed by whole dotted paths, that reads each one as `read` does. */
+/** A source over a bar's values, keyed by whole dotted paths, that reads each one as `read` does, and holds each
+ *  path as `stateAt` says the bar's conditions leave it. */
 export function barSource(
   schema: PrefGroup,
   over: PrefGroup | PrefSection | undefined,
   read: (path: string) => unknown,
   onChange: ((path: string, value: unknown) => void) | undefined,
   mixed: ReadonlySet<string> | undefined,
+  stateAt: (path: string) => PrefLeafStatus,
 ): PrefsSource {
   const write = (path: string, value: unknown): void => onChange?.(path, value);
   const source: PrefsSource = {
@@ -58,7 +60,7 @@ export function barSource(
     write,
     update: (path, fn) => write(path, fn(read(path))),
     autoAt: () => undefined,
-    stateAt: () => FREE_LEAF_STATUS,
+    stateAt,
     reset: (paths) => writeResetPlan(sourceResetPlan(source, paths), write),
   };
   return source;
