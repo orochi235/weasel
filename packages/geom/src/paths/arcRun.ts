@@ -103,7 +103,13 @@ export function arcRun(sub: readonly PenAnchor[], from: number, to: number): Arc
       const end = segs[mid].from + segs[mid].len;
       if (arriving ? end < d : end <= d) k = mid + 1; else hi = mid;
     }
+    // A segment of no length has no heading: take its nearest neighbor of some length, on the side asked for first.
+    if (segs[k].len === 0) k = nonzeroFrom(k, arriving ? -1 : 1) ?? nonzeroFrom(k, arriving ? 1 : -1) ?? k;
     return { seg: segs[k], t: paramAt(segs[k], d - segs[k].from) };
+  };
+  const nonzeroFrom = (k: number, step: number): number | undefined => {
+    for (let j = k + step; j >= 0 && j < segs.length; j += step) if (segs[j].len > 0) return j;
+    return undefined;
   };
   const start: Point = { x: sub[from % n].x, y: sub[from % n].y };
   return {
