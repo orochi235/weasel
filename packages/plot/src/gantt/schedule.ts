@@ -2,15 +2,11 @@
 import { maxOf, minOf } from '@weasel-js/geom';
 import { GANTT_DATE_FORMAT, formatGanttDate, parseGanttDate } from './dates';
 import type { GanttData, GanttTask, GanttUnit } from './types';
+import { DAY, addWorkdays, createGanttExcludes, workdaysBetween, type GanttExcludes } from './workdays';
 
-/** Milliseconds in a day. */
-export const DAY = 86_400_000;
+export { DAY };
 const HOUR = 3_600_000;
 const FIXED: Readonly<Partial<Record<GanttUnit, number>>> = { ms: 1, s: 1000, m: 60_000, h: HOUR };
-/** Past this many days, a duration is not walked day by day for excluded days. */
-const WALK_LIMIT = 100_000;
-/** The furthest instant from the epoch a `Date` holds; past it a day neither has a weekday nor moves a float. */
-const MAX_INSTANT = 8.64e15;
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
 /** Where one task runs, in milliseconds since the epoch. */
@@ -30,8 +26,8 @@ export const dateFormatOf = (data: GanttData): string => data.dateFormat?.trim()
 
 const dayOf = (t: number) => Math.floor(t / DAY);
 
-/** Whether the day `t` falls on is one `excludes` names. With every weekday excluded, none is. */
-export function excludedDays(data: GanttData): (t: number) => boolean {
+/** The days `excludes` names. With every weekday excluded, none is. */
+export function excludedDays(data: GanttData): GanttExcludes {
   const format = dateFormatOf(data);
   const weekdays = new Set<number>();
   const dates = new Set<number>();
@@ -47,8 +43,7 @@ export function excludedDays(data: GanttData): (t: number) => boolean {
       if (t !== null) dates.add(dayOf(t));
     }
   }
-  if (weekdays.size === 7) return () => false;
-  return (t) => weekdays.has(new Date(t).getUTCDay()) || dates.has(dayOf(t));
+  return createGanttExcludes(weekdays, dates);
 }
 
 /** `t` moved by `months` calendar months, a day past the target month's last held to it, as Day.js adds months; past
@@ -67,37 +62,25 @@ function addMonths(t: number, months: number): number {
 
 /** Where a task of `amount` `unit`s from `start` ends, held to what a number holds. Days and weeks count only days not
  *  `excluded`. */
-export function addGanttDuration(start: number, amount: number, unit: GanttUnit, excluded: (t: number) => boolean): number {
+export function addGanttDuration(start: number, amount: number, unit: GanttUnit, excluded: GanttExcludes): number {
   return Math.min(Number.MAX_VALUE, Math.max(-Number.MAX_VALUE, endAfter(start, amount, unit, excluded)));
 }
 
 /** {@link addGanttDuration}'s end before it is held to what a number holds. */
-function endAfter(start: number, amount: number, unit: GanttUnit, excluded: (t: number) => boolean): number {
+function endAfter(start: number, amount: number, unit: GanttUnit, excluded: GanttExcludes): number {
   const n = Number.isFinite(amount) ? amount : 0;
   const fixed = FIXED[unit];
   if (fixed !== undefined) return start + n * fixed;
   if (unit === 'M' || unit === 'y') return addMonths(start, unit === 'y' ? n * 12 : n);
-  const days = unit === 'w' ? n * 7 : n;
-  let end = start + days * DAY;
-  if (days > WALK_LIMIT || !(Math.abs(start) <= MAX_INSTANT)) return end;
-  for (let t = start; t < end; t += DAY) if (excluded(t)) end += DAY;
-  return end;
+  return addWorkdays(start, unit === 'w' ? n * 7 : n, excluded);
 }
 
 /** How many whole `unit`s run from `start` to `end`, counted as {@link addGanttDuration} counts them. */
-export function ganttDurationBetween(start: number, end: number, unit: GanttUnit, excluded: (t: number) => boolean): number {
+export function ganttDurationBetween(start: number, end: number, unit: GanttUnit, excluded: GanttExcludes): number {
   const fixed = FIXED[unit];
   if (fixed !== undefined) return Math.round((end - start) / fixed);
   if (unit === 'M' || unit === 'y') return monthsBetween(start, end, unit === 'y' ? 12 : 1);
-  const span = Math.round((end - start) / DAY);
-  // endAfter walks only durations up to WALK_LIMIT days, which span at most a week for each.
-  let days = span;
-  if (span > 0 && span <= 7 * (WALK_LIMIT + 1) && Math.abs(start) <= MAX_INSTANT) {
-    let counted = 0;
-    for (let k = 0; k < span; k++) if (!excluded(start + k * DAY)) counted++;
-    if (counted <= WALK_LIMIT) days = counted;
-  }
-  return unit === 'w' ? Math.round(days / 7) : days;
+  return Math.round(workdaysBetween(start, end, excluded) / (unit === 'w' ? 7 : 1));
 }
 
 /** The whole number of `per`-month steps from `start` whose end by {@link addMonths} falls nearest `end`. */
