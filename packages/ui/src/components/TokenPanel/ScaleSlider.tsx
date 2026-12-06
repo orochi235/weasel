@@ -94,7 +94,12 @@ export function ScaleSlider({
         min={min}
         max={max}
         step={0.001}
-        keyStep={(thumb, steps) => Math.log2(Math.max(finest, round(2 ** thumb.value + steps * finest)))}
+        keyStep={(thumb, steps) => {
+          const now = 2 ** thumb.value;
+          const amount = round(now + steps * finest);
+          // A step finer than the slider writes stays put rather than round the wrong way.
+          return amount > 0 && Math.sign(amount - now) === Math.sign(steps) ? Math.log2(amount) : thumb.value;
+        }}
         thumbShape="dot" trackHeight="var(--wzl-slider-track-h)" thumbSize="var(--wzl-slider-thumb-size)"
         readoutPlacement="below-thumb"
         renderReadout={(_, i) => (

@@ -125,6 +125,13 @@ describe('Scale slider', () => {
     expect(onChange.mock.calls.at(-1)).toEqual(['--s-1', null]);
     expect(screen.queryByRole('button', { name: 'Reset --s-1' })).toBeNull();
   });
+
+  it('never raises a step on ArrowDown, though it is finer than the slider writes', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<TokenPanel tokens={px('s', [0.00005, 0.001, 0.002], 'em')} onChange={onChange} />);
+    fireEvent.keyDown(slider('s', '--s-0'), { key: 'ArrowDown' });
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });
 
 describe('Scale slider on a generated scale', () => {
