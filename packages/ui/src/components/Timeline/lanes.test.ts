@@ -61,6 +61,13 @@ describe('buildLanes', () => {
     expect(after.map((r) => r.label)).toEqual(['x', 'blink', 'o']);
   });
 
+  it('bounds a windowed nested track\'s rows by its window, in its parent\'s time', () => {
+    const windowed = { kind: 'timeline', label: 'w', at: 100, window: [200, 500], timeline: { duration: 1000, tracks: [sampled('o', [0])] } } as Track;
+    const outer = nested('out', 50, [windowed]);
+    const rows = buildLanes([outer], new Set(['out', 'out/w']));
+    expect(rows.map((r) => [r.start, r.end])).toEqual([[-Infinity, Infinity], [-Infinity, Infinity], [250, 550]]);
+  });
+
   it('keeps a seen track\'s fold when a same-labeled sibling before it is removed', () => {
     const [a, b, c] = [0, 1, 2].map(() => nested('Intro', 0, [sampled('o', [0])]));
     const open = new Set([buildLanes([a!, b!, c!], new Set())[1]!.fold]);

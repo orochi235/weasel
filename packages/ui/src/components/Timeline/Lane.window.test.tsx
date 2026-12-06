@@ -45,3 +45,24 @@ describe('Lane marks at the window edges', () => {
     expect(bar.style.width).toBe('20%');
   });
 });
+
+describe('Lane marks under a windowed nested track', () => {
+  it('marks a key outside the window, before it or past it, as never played', () => {
+    const windowed = {
+      kind: 'timeline', label: 'n', at: 0, window: [1100, 1500],
+      timeline: { duration: 2000, tracks: [sampled([1050, 1200, 1750])] },
+    } as unknown as Track;
+    render(<Lane {...base} row={buildLanes([windowed], new Set(['n']))[1]!} />);
+    const past = screen.getAllByTestId('timeline-key').map((k) => k.getAttribute('data-past'));
+    expect(past).toEqual(['true', null, 'true']);
+  });
+
+  it('cuts a nested bar to the window of the timeline around it', () => {
+    const inner = { kind: 'timeline', label: 'i', at: 0, timeline: { duration: 2000, tracks: [] } } as unknown as Track;
+    const windowed = { kind: 'timeline', label: 'n', at: 0, window: [1200, 1600], timeline: { tracks: [inner] } } as unknown as Track;
+    render(<Lane {...base} row={buildLanes([windowed], new Set(['n']))[1]!} />);
+    const bar = screen.getByTestId('timeline-nested');
+    expect(bar.style.left).toBe('20%');
+    expect(bar.style.width).toBe('40%');
+  });
+});

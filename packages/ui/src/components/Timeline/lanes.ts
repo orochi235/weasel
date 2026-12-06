@@ -16,8 +16,11 @@ export interface LaneRow {
   /** Accumulated `at` from every nested parent, in ms. A key drawn on this row
    *  sits at `offset + key.t` on the ruler. */
   offset: number;
+  /** Where, on the ruler, the timelines around this row start playing it: the latest of their windows' in points,
+   *  `-Infinity` when none has a window. A key before it never plays. */
+  start: number;
   /** Where, on the ruler, the timelines around this row stop playing it: the soonest of their declared
-   *  durations, `Infinity` when none declares one. A key past it never plays. */
+   *  durations and windows' out points, `Infinity` when none declares either. A key past it never plays. */
   end: number;
   kind: Track['kind'];
   /** True only for a sampled track whose every key value is a number — the
@@ -39,7 +42,7 @@ export function buildLanes(
   prior?: WeakMap<Track, string>,
 ): LaneRow[] {
   const out: LaneRow[] = [];
-  const walk = (list: readonly Track[], path: number[], parent: string, depth: number, offset: number, end: number): void => {
+  const walk = (list: readonly Track[], path: number[], parent: string, depth: number, offset: number, start: number, end: number): void => {
     const folds = foldsIn(list, depth > 0 ? `${parent}/` : '', prior);
     list.forEach((track, i) => {
       const nextPath = [...path, i];
@@ -52,17 +55,21 @@ export function buildLanes(
         label: track.label ?? `${track.kind} ${i}`,
         depth,
         offset,
+        start,
         end,
         kind: track.kind,
         numeric: isNumeric(track),
       });
       if (track.kind === 'timeline' && expanded.has(fold)) {
-        const start = offset + track.at;
-        walk(track.timeline.tracks, nextPath, fold, depth + 1, start, Math.min(end, start + (declaredSpan(track.timeline) ?? Infinity)));
+        const at = offset + track.at;
+        // A window is in the parent's time, which starts at `offset` on the ruler.
+        const [from, to] = track.window ?? [-Infinity, Infinity];
+        walk(track.timeline.tracks, nextPath, fold, depth + 1, at, Math.max(start, offset + from),
+          Math.min(end, offset + to, at + (declaredSpan(track.timeline) ?? Infinity)));
       }
     });
   };
-  walk(tracks, [], '', 0, 0, Infinity);
+  walk(tracks, [], '', 0, 0, -Infinity, Infinity);
   return out;
 }
 
