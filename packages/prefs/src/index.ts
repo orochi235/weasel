@@ -70,6 +70,7 @@ export {
   prefVariantDefault,
   prefVariantOf,
   PX_UNIT,
+  prefStringHeld,
   repairPrefValue,
   resolvePrefGroupConditions,
   resolvePrefUnit,

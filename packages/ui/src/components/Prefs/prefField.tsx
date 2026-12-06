@@ -1,7 +1,7 @@
 import { numericWeight } from '@weasel-js/text';
 import { isPaint, type Paint } from '@weasel-js/paint';
 import { clampToBounds, endlessAllows, withInfinity } from '@weasel-js/quantity';
-import { isBuiltinPref, prefDisplayBounds, prefUnitAccepts, resolvePrefUnit, type PrefBoolean, type PrefEnum, type PrefEnumOption, type PrefField, type PrefLeaf, type PrefNumber, type PrefPaint } from '@weasel-js/prefs';
+import { isBuiltinPref, prefDisplayBounds, prefStringHeld, prefUnitAccepts, resolvePrefUnit, type PrefBoolean, type PrefEnum, type PrefEnumOption, type PrefField, type PrefLeaf, type PrefNumber, type PrefPaint } from '@weasel-js/prefs';
 import { defaultDisplay } from '../Properties/NumberControls';
 import { resolveIcon } from '../Icon/resolveIcon';
 import { RampSwatch } from '../RampSwatch';
@@ -246,7 +246,7 @@ function enabledFieldProps(leaf: PrefLeaf, state: PrefFieldState): PropertyContr
       return {
         kind: 'string',
         control: leaf.control,
-        value: typeof value === 'string' ? value : '',
+        value: typeof value === 'string' ? prefStringHeld(leaf, value) : '',
         mixed,
         unset,
         onChange: setValue, placeholder: leaf.placeholder, maxLength: leaf.maxLength,

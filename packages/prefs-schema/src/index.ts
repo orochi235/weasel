@@ -87,7 +87,7 @@ export type { PrefMap } from './map';
 export { prefVariantDefault, prefVariantOf, type PrefUnion } from './union';
 export { prefDrawsAsBox, prefGroupIsPage } from './groups';
 export type { PrefBarLead, PrefBarOverflow, PrefGroup, PrefGroupAs, PrefSection, PrefSectionAs } from './groups';
-export { repairPrefValue, type PrefValidator } from './repair';
+export { prefStringHeld, repairPrefValue, type PrefValidator } from './repair';
 export {
   isPrefLinearUnit,
   prefUnit,
