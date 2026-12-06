@@ -1,11 +1,15 @@
 import { getOwn, setOwn } from './ownKeys.ts';
-import { parseFile, type Wrappers } from './ast.ts';
+import type * as t from '@babel/types';
+import { objectOf, parseFile, type Wrappers } from './ast.ts';
 import { indexProgram, scan } from './indexFile.ts';
-import { type Foreign, type ForeignStories, mayBeStory, mayCallStory, type Scope } from './nativeExports.ts';
+import { type Foreign, type ForeignSpec, type ForeignStories, mayBeStory, mayCallStory, type Scope } from './nativeExports.ts';
+import { isolateOf, tagsOf, viewportOf } from './storySpec.ts';
 import type { Trace } from './trace.ts';
 
-type Kind = keyof ForeignStories;
-type Ask = (kind: Kind, name: string) => Promise<boolean | undefined>;
+type Kind = Exclude<keyof ForeignStories, 'specs'>;
+/** What following one name found: whether it is a story, or returns one, and what its declaration's spec sets. */
+type Answer = { story: boolean; spec?: ForeignSpec } | undefined;
+type Ask = (kind: Kind, name: string) => Promise<Answer>;
 
 const MAX_DEPTH = 8;
 const WRAPPERS = ['meta', 'story'] as const;
@@ -15,7 +19,7 @@ const WRAPPERS = ['meta', 'story'] as const;
  * is synchronous and following an import is not, so each pass reads with what the passes before it learned.
  */
 async function settled<T>(read: (foreign: Foreign) => T, ask: Ask): Promise<{ result: T; known: ForeignStories }> {
-  const known: ForeignStories = { values: {}, calls: {}, reexports: {} };
+  const known: ForeignStories = { values: {}, calls: {}, reexports: {}, specs: {} };
   const asked = new Set<string>();
   for (;;) {
     const fresh: [Kind, string][] = [];
@@ -23,12 +27,18 @@ async function settled<T>(read: (foreign: Foreign) => T, ask: Ask): Promise<{ re
       if (!asked.has(`${kind}:${name}`)) fresh.push([kind, name]);
       return getOwn(known[kind], name);
     };
-    const result = read({ value: answer('values'), call: answer('calls'), reexport: answer('reexports') });
+    const result = read({
+      value: answer('values'),
+      call: answer('calls'),
+      reexport: answer('reexports'),
+      spec: (name) => getOwn(known.specs, name),
+    });
     if (fresh.length === 0) return { result, known };
     for (const [kind, name] of fresh) {
       asked.add(`${kind}:${name}`);
       const found = await ask(kind, name);
-      if (found !== undefined) setOwn(known[kind], name, found);
+      if (found !== undefined) setOwn(known[kind], name, found.story);
+      if (found?.spec) setOwn(known.specs, name, found.spec);
     }
   }
 }
@@ -45,13 +55,13 @@ export async function foreignStories(
   trace: Trace,
   read: (file: string) => string,
 ): Promise<ForeignStories> {
-  const answers = new Map<string, Promise<boolean | undefined>>();
+  const answers = new Map<string, Promise<Answer>>();
 
   /** Whether the binding `at` exports as `name` is a story, or, `called`, returns one. */
-  const exported = async (at: string, name: string, called: boolean, depth: number): Promise<boolean | undefined> => {
+  const exported = async (at: string, name: string, called: boolean, depth: number): Promise<Answer> => {
     const key = await trace.declaring(at, name);
     if (!key) return undefined;
-    if (own.has(key)) return called && own.get(key) === 'story';
+    if (own.has(key)) return { story: called && own.get(key) === 'story' };
     if (depth > MAX_DEPTH) return undefined;
     // Keyed by depth too: a walk asks only deeper, so it never waits on its own answer, and what the depth limit cut
     // short at one depth is not reused at a shallower one.
@@ -60,7 +70,7 @@ export async function foreignStories(
     return answers.get(memo);
   };
 
-  const declared = async (key: string, called: boolean, depth: number): Promise<boolean | undefined> => {
+  const declared = async (key: string, called: boolean, depth: number): Promise<Answer> => {
     const at = key.slice(0, key.lastIndexOf('#'));
     const local = key.slice(at.length + 1);
     let scope: Scope;
@@ -75,7 +85,8 @@ export async function foreignStories(
       (foreign) => (called ? mayCallStory : mayBeStory)(node, { ...scope, foreign }),
       asking(at, depth + 1),
     );
-    return result;
+    const spec = result && !called ? specOf(node, scope) : undefined;
+    return { story: result, ...(spec ? { spec } : {}) };
   };
 
   /** The imports `local` in `at` reaches through the file's own bindings that are forge's `meta` or `story`. */
@@ -121,6 +132,26 @@ export async function foreignStories(
     const program = parseFile(read(file), file);
     return (await settled((foreign) => void indexProgram(program, file, '', wrappers, foreign), asking(file, 0))).known;
   } catch {
-    return { values: {}, calls: {}, reexports: {} };
+    return { values: {}, calls: {}, reexports: {}, specs: {} };
   }
+}
+
+/** The isolate, viewport, and tags a story's declaration sets on its own spec, where it sets any. */
+function specOf(node: t.Node, { bindings, wrappers }: Scope): ForeignSpec | undefined {
+  const spec = objectOf(node, bindings, wrappers);
+  if (!spec) return undefined;
+  let isolate: string | undefined;
+  try {
+    isolate = isolateOf(spec, bindings, wrappers, '') ?? undefined;
+  } catch {
+    // A reason that is not a literal is refused where the story file declares it, not here.
+  }
+  const viewport = viewportOf(spec, bindings, wrappers);
+  const tags = tagsOf(spec, bindings, wrappers);
+  const out: ForeignSpec = {
+    ...(isolate === undefined ? {} : { isolate }),
+    ...(viewport === undefined ? {} : { viewport }),
+    ...(tags === undefined ? {} : { tags }),
+  };
+  return Object.keys(out).length === 0 ? undefined : out;
 }

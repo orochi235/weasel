@@ -89,4 +89,20 @@ export const table = [1, 2];
     const { entries } = await indexStoryResolved(transformed, STORY, source, resolveMixed, createWrapperResolver((path) => onDisk[path] ?? ''));
     expect(entries.map((e) => e.exportName)).toEqual(['Small']);
   });
+
+  it("reads an imported or re-exported story's isolate, viewport, and tags where it is declared", async () => {
+    const files: Record<string, string> = {
+      ...mixed,
+      [STORY]: `import { meta } from '@weasel-js/forge';\nimport { Solo } from './solo';\nexport default meta({ title: 'ui/Mixed' });\nexport { Solo };\nexport { Apart } from './solo';\n`,
+      [`${ROOT}/src/solo.ts`]: `import { story } from '@weasel-js/forge';
+export const Solo = story({ isolate: 'needs its own document', viewport: { width: 320, height: 200 }, tags: ['slow'], render: () => null });
+export const Apart = story({ isolate: 'imports a global stylesheet', render: () => null });
+`,
+    };
+    const { entries } = await indexStoryResolved(files[STORY] as string, STORY, source, resolveMixed, createWrapperResolver((path) => files[path] ?? ''));
+    expect(entries.map(({ exportName, isolate, viewport, tags }) => ({ exportName, isolate, viewport, tags }))).toEqual([
+      { exportName: 'Solo', isolate: 'needs its own document', viewport: { width: 320, height: 200 }, tags: ['slow'] },
+      { exportName: 'Apart', isolate: 'imports a global stylesheet', viewport: undefined, tags: undefined },
+    ]);
+  });
 });

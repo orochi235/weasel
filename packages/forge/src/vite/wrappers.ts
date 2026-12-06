@@ -15,7 +15,7 @@ export interface WrapperResolution {
   unresolved: boolean;
 }
 
-export const NO_FOREIGN: ForeignStories = { values: {}, calls: {}, reexports: {} };
+export const NO_FOREIGN: ForeignStories = { values: {}, calls: {}, reexports: {}, specs: {} };
 
 /** Whether two resolutions index a file the same way. */
 export function sameResolution(a: WrapperResolution | undefined, b: WrapperResolution): boolean {

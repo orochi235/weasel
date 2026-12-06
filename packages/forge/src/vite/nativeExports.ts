@@ -1,4 +1,5 @@
 import type * as t from '@babel/types';
+import type { StoryViewport } from '../protocol/messages.ts';
 import { getOwn } from './ownKeys.ts';
 import { type Bindings, calleeName, isLiteralValue, stringLiteral, uncast, type Wrappers } from './ast.ts';
 import { patternNames } from './topLevel.ts';
@@ -16,6 +17,15 @@ export interface ForeignStories {
   calls: Record<string, boolean>;
   /** Whether a name re-exported from another module is a story, by exported name. */
   reexports: Record<string, boolean>;
+  /** What the declaration of an imported or re-exported story sets, by the name `values` or `reexports` asks it by. */
+  specs: Record<string, ForeignSpec>;
+}
+
+/** The fields the index reads off a story's own spec, as its declaration in another module sets them. */
+export interface ForeignSpec {
+  isolate?: string;
+  viewport?: StoryViewport;
+  tags?: string[];
 }
 
 /** `ForeignStories` as it is asked; `undefined` is "not known". */
@@ -23,12 +33,14 @@ export interface Foreign {
   value(name: string): boolean | undefined;
   call(name: string): boolean | undefined;
   reexport(name: string): boolean | undefined;
+  spec(name: string): ForeignSpec | undefined;
 }
 
 export const foreignFrom = (known: ForeignStories): Foreign => ({
   value: (name) => getOwn(known.values, name),
   call: (name) => getOwn(known.calls, name),
   reexport: (name) => getOwn(known.reexports, name),
+  spec: (name) => getOwn(known.specs, name),
 });
 
 /** What a file is read against: its top-level bindings, its callees that are forge's, its imports, and what they are. */

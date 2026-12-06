@@ -23,7 +23,7 @@ import {
 } from './ast.ts';
 import { bindingsOf, patternNames } from './topLevel.ts';
 import { combineTags, isolateOf, storyFilter, tagsOf, viewportOf } from './storySpec.ts';
-import { type Foreign, mayBeStory } from './nativeExports.ts';
+import { type Foreign, type ForeignSpec, mayBeStory } from './nativeExports.ts';
 
 /**
  * The stories `code` declares, in source order, without running it. `file` is absolute; `autoTitle` titles a meta
@@ -167,10 +167,12 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
     .filter((e) => !native || (e.from ? (foreign?.reexport(e.name) ?? true) : mayBeStory(e.node, { bindings, wrappers, imports, foreign })))
     .map(({ name, local, node, doc, from }) => {
       const spec = withAssigned(objectOf(node, bindings, wrappers), from ? undefined : assigned.get(local));
-      const own = isolateOf(spec, bindings, wrappers, name);
+      // A story imported or re-exported has its spec where it is declared, which following it read.
+      const borrowed = native && !spec ? foreignSpec(name, node, from, foreign) : undefined;
+      const own = borrowed ? borrowed.isolate : isolateOf(spec, bindings, wrappers, name);
       const isolate = own === undefined ? metaIsolate : (own ?? undefined);
-      const tags = combineTags(metaTags, tagsOf(spec, bindings, wrappers));
-      const viewport = native ? viewportOf(spec, bindings, wrappers) : undefined;
+      const tags = combineTags(metaTags, borrowed ? borrowed.tags : tagsOf(spec, bindings, wrappers));
+      const viewport = native ? (borrowed ? borrowed.viewport : viewportOf(spec, bindings, wrappers)) : undefined;
       return {
         id: storyId(metaId ?? title, name),
         title,
@@ -190,6 +192,13 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
         ...(tags === undefined ? {} : { tags }),
       };
     });
+}
+
+/** What following an imported or re-exported story found its declaration's spec to set. */
+function foreignSpec(name: string, node: t.Node | undefined, from: boolean | undefined, foreign: Foreign | undefined): ForeignSpec | undefined {
+  if (from) return foreign?.spec(name);
+  const bare = uncast(node);
+  return bare?.type === 'Identifier' ? foreign?.spec(bare.name) : undefined;
 }
 
 /**
