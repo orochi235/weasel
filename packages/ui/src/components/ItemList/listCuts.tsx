@@ -5,6 +5,7 @@ import {
 import { REORDER_SKIP } from '../../useReorderDragList';
 import { CutBar, type CutKey } from './CutBar';
 import { CutDragger, type CutPreview } from './cutDrag';
+import { sameCuts } from './cutDragSession';
 import s from './CutBar.module.css';
 
 /** The props that split an {@link ItemList} into groups with cuts. */
@@ -62,18 +63,21 @@ export function useListCuts(o: ListCutsInput): ListCuts {
   const { ids, axis, onCutsChange, renderGroup, cutLabel } = o;
   const [preview, setPreview] = useState<CutPreview | null>(null);
   const bars = useRef(new Map<number, HTMLDivElement>());
-  const refocus = useRef<number | null>(null);
+  const refocus = useRef<{ slot: number; cuts: readonly string[] } | null>(null);
   const cuts = preview?.cuts ?? o.cuts ?? [];
   const rules = { minGroup: o.minGroup ?? 1 };
   const editable = onCutsChange !== undefined;
 
-  // Moving a bar among its siblings moves its node, which drops focus.
+  // Moving a bar among its siblings moves its node, which drops focus. Only the render showing the key's edit puts it
+  // back, and only while focus is still lost.
   useLayoutEffect(() => {
-    const slot = refocus.current;
-    if (slot === null) return;
+    const pending = refocus.current;
+    if (pending === null) return;
     refocus.current = null;
-    const el = bars.current.get(slot);
-    if (el && el.ownerDocument.activeElement !== el) el.focus();
+    if (!sameCuts(o.cuts ?? [], pending.cuts)) return;
+    const el = bars.current.get(pending.slot);
+    const active = el?.ownerDocument.activeElement;
+    if (el && (!active || active === el.ownerDocument.body)) el.focus();
   });
 
   if (!editable && !o.cuts?.length && !renderGroup) return { before: () => [], dragger: null, cutAbove: undefined };
@@ -99,7 +103,7 @@ export function useListCuts(o: ListCutsInput): ListCuts {
     }
     const next = withCutMoved(ids, given, cut, key.gap, rules);
     if (next === given) return;
-    refocus.current = place.slot;
+    refocus.current = { slot: place.slot, cuts: next };
     onCutsChange?.([...next]);
   };
 

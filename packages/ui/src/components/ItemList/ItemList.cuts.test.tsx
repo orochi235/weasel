@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { ItemList, type ItemListProps } from './ItemList';
 
@@ -155,4 +155,14 @@ describe('ItemList cuts', () => {
     fireEvent.keyDown(a, { key: 'ArrowRight' });
     expect(document.activeElement).toBe(screen.getByRole('option', { name: 'B' }));
   });
+
+  it('does not take focus back for a key edit the owner rejected', () => {
+    const { rerender } = render(<ItemList rows={ROWS} selectionMode="single" cuts={['c']} onCutsChange={() => {}} />);
+    fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowDown' });
+    const a = screen.getByRole('option', { name: 'A' });
+    act(() => { a.focus(); });
+    rerender(<ItemList rows={ROWS} selectionMode="single" cuts={['c']} onCutsChange={() => {}} containerProps={{ 'aria-label': 'Later' }} />);
+    expect(document.activeElement).toBe(a);
+  });
+
 });
