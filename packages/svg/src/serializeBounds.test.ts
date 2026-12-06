@@ -82,3 +82,22 @@ describe('svgBoundsOf boxes live text', () => {
     expect(svgBoundsOf([text({ runs })])).toEqual({ x: -2, y: -2, width: 54, height: 24 });
   });
 });
+
+describe('svgBoundsOf under a group', () => {
+  const WIDE = new PathBuilder().moveTo(0, 0).lineTo(1000, 0).lineTo(1000, 10).lineTo(0, 10).close().build();
+  const fill = (path: SvgPathNode['path']): SvgPathNode => ({ kind: 'path', path, fill: { kind: 'solid', paint: INK } as never });
+
+  it('boxes only what a group\'s clip leaves', () => {
+    const clip = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 10).lineTo(0, 10).close().build();
+    expect(svgBoundsOf([{ kind: 'group', clip, children: [fill(WIDE)] }])).toEqual({ x: 0, y: 0, width: 100, height: 10 });
+    expect(svgBoundsOf([{ kind: 'group', transform: [2, 0, 0, 2, 5, 0], clip, children: [fill(WIDE)] }]))
+      .toEqual({ x: 5, y: 0, width: 200, height: 20 });
+  });
+
+  it('takes a non-scaling stroke at its own width through a group that scales its path', () => {
+    const line = pathNode(new PathBuilder().moveTo(0, 0).lineTo(1000, 0).build(), { paint: INK, width: { px: 10 } });
+    const b = svgBoundsOf([{ kind: 'group', transform: [0.1, 0, 0, 0.1, 0, 0], children: [line] }]);
+    expect(b.y).toBeCloseTo(-5, 6);
+    expect(b.height).toBeCloseTo(10, 6);
+  });
+});

@@ -4,47 +4,78 @@ import { corePaint } from './readPaint';
 import { type Matrix, type SvgNode, type SvgStroke, IDENTITY_MATRIX } from './types';
 import { textInkBox, type TextLayoutOf } from './textBounds';
 import { multiply } from './transform';
-import type { Rect } from '@weasel-js/geom';
+import { transformPath, type Rect } from '@weasel-js/geom';
 
 /**
  * Tight bounding box around everything the tree draws, in the root's
  * coordinates — the fallback `viewBox` when the caller supplies none. A
  * node's `rotation` and a group's `transform` both move ink, so both are
- * applied here; a box taken from unrotated geometry crops the document. A
- * `hidden` node draws nothing and is left out. Live text is its box, grown
- * by its stroke, and given `layoutOf` (core's `layoutTextPose`), by the lines
- * it lays out into, which an unwrapped line can run past the box.
+ * applied here; a box taken from unrotated geometry crops the document, and a
+ * group's `clip` cuts what its children add. A `hidden` node draws nothing
+ * and is left out. Live text is its box, grown by its stroke, and given
+ * `layoutOf` (core's `layoutTextPose`), by the lines it lays out into, which
+ * an unwrapped line can run past the box.
  */
 export function svgBoundsOf(nodes: SvgNode[], layoutOf?: TextLayoutOf): Rect {
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  const visit = (n: SvgNode, ctm: Matrix): void => {
+  let all: Box | null = null;
+  const visit = (n: SvgNode, ctm: Matrix, clip: Box | undefined): void => {
     if (n.hidden) return;
     if (n.kind === 'group') {
       const childCtm = n.transform ? multiply(ctm, n.transform) : ctm;
-      n.children.forEach((c) => visit(c, childCtm));
+      const inner = n.clip ? intersect(clip, mapped(pathBounds(n.clip), childCtm)) : clip;
+      if (inner !== null) n.children.forEach((c) => visit(c, childCtm, inner));
       return;
     }
-    const b = n.kind === 'text' ? textInkBox(n, layoutOf)
-      : n.kind === 'image' ? { minX: n.x, minY: n.y, maxX: n.x + n.width, maxY: n.y + n.height }
-      : pathBounds(n.path);
-    const frame = n.kind === 'path' ? null : poseFrameOf(n);
-    const local = frame ? multiply(ctm, frame)
-      : n.rotation ? rotateAboutCenter(ctm, b, n.rotation) : ctm;
-    for (const [x, y] of corners(n.kind === 'path' ? inked(n.path, b, n.stroke) : b)) {
-      const px = local[0] * x + local[2] * y + local[4];
-      const py = local[1] * x + local[3] * y + local[5];
-      if (px < minX) minX = px;
-      if (py < minY) minY = py;
-      if (px > maxX) maxX = px;
-      if (py > maxY) maxY = py;
-    }
+    const ink = intersect(clip, leafBox(n, ctm, layoutOf));
+    if (ink) all = all ? union(all, ink) : ink;
   };
-  nodes.forEach((n) => visit(n, IDENTITY_MATRIX));
-  if (!Number.isFinite(minX)) {
-    return { x: 0, y: 0, width: 0, height: 0 };
-  }
-  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+  nodes.forEach((n) => visit(n, IDENTITY_MATRIX, undefined));
+  const b = all as Box | null;
+  if (!b) return { x: 0, y: 0, width: 0, height: 0 };
+  return { x: b.minX, y: b.minY, width: b.maxX - b.minX, height: b.maxY - b.minY };
 }
+
+/** The root-space box of what leaf `n` draws under `ctm`. A non-scaling stroke
+ *  grows the path after `ctm` moves it, at its own width in root units. */
+function leafBox(n: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, layoutOf?: TextLayoutOf): Box {
+  const b = n.kind === 'text' ? textInkBox(n, layoutOf)
+    : n.kind === 'image' ? { minX: n.x, minY: n.y, maxX: n.x + n.width, maxY: n.y + n.height }
+    : pathBounds(n.path);
+  const frame = n.kind === 'path' ? null : poseFrameOf(n);
+  const local = frame ? multiply(ctm, frame)
+    : n.rotation ? rotateAboutCenter(ctm, b, n.rotation) : ctm;
+  if (n.kind !== 'path') return mapped(b, local);
+  if (n.stroke && typeof n.stroke.width !== 'number') {
+    const path = transformPath(n.path, local);
+    return inked(path, pathBounds(path), n.stroke);
+  }
+  return mapped(inked(n.path, b, n.stroke), local);
+}
+
+/** The axis-aligned box around `b`'s corners through `m`. */
+function mapped(b: Box, m: Matrix): Box {
+  const out: Box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+  for (const [x, y] of corners(b)) {
+    const px = m[0] * x + m[2] * y + m[4];
+    const py = m[1] * x + m[3] * y + m[5];
+    out.minX = Math.min(out.minX, px);
+    out.minY = Math.min(out.minY, py);
+    out.maxX = Math.max(out.maxX, px);
+    out.maxY = Math.max(out.maxY, py);
+  }
+  return out;
+}
+
+/** `b` cut to `clip`, `b` itself with no clip, or null where nothing of it is left. */
+function intersect(clip: Box | undefined, b: Box): Box | null {
+  if (!clip) return b;
+  const out = { minX: Math.max(clip.minX, b.minX), minY: Math.max(clip.minY, b.minY), maxX: Math.min(clip.maxX, b.maxX), maxY: Math.min(clip.maxY, b.maxY) };
+  return out.minX <= out.maxX && out.minY <= out.maxY ? out : null;
+}
+
+const union = (a: Box, b: Box): Box => ({
+  minX: Math.min(a.minX, b.minX), minY: Math.min(a.minY, b.minY), maxX: Math.max(a.maxX, b.maxX), maxY: Math.max(a.maxY, b.maxY),
+});
 
 type Box = { minX: number; minY: number; maxX: number; maxY: number };
 
