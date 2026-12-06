@@ -1,5 +1,6 @@
 /** A gantt's time axis fitted across its width: only as many ticks as their labels have room for, and the timeline
  *  inset so the labels at either end stay on the chart. */
+import { lerp } from '@weasel-js/geom';
 import { timeScale, type TimeScale } from '@weasel-js/scale';
 import type { PlotMeasure } from '../measure';
 import type { PlotTheme } from '../theme';
@@ -56,6 +57,6 @@ function placed(ticks: readonly Tick[], bounds: { from: number; to: number; min:
 
 /** Whether every two neighboring labels, centered on their ticks along `left`..`right`, stand apart. */
 function overlapFree(ticks: readonly Tick[], left: number, right: number): boolean {
-  const at = (t: Tick) => left + t.along * (right - left);
+  const at = (t: Tick) => lerp(left, right, t.along);
   return ticks.every((t, i) => i === 0 || Math.abs(at(t) - at(ticks[i - 1]!)) >= (t.width + ticks[i - 1]!.width) / 2 + LABEL_GAP);
 }
