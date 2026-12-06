@@ -37,9 +37,10 @@ export interface LinePiece { text: string; attrs: readonly string[] | null }
  * The body of a `<text>`: each piece as a `<tspan>`, split wherever its text
  * breaks, with the first glyphs on each new line sent back to `x` and down by
  * `pitch` per line stepped. Breaks that end the text go on an empty tspan,
- * which only weasel's reader acts on.
+ * which only weasel's reader acts on. `lead` is the `<text>`'s own `dy`, which
+ * a tspan's `dy` replaces, so a tspan opening the first glyphs adds it to its own.
  */
-export function linesXml(pieces: readonly LinePiece[], x: number, pitch: number): string {
+export function linesXml(pieces: readonly LinePiece[], x: number, pitch: number, lead = 0): string {
   let out = '';
   let pending = 0;
   let wrote = false;
@@ -47,7 +48,7 @@ export function linesXml(pieces: readonly LinePiece[], x: number, pitch: number)
     `<tspan${attrs.map((a) => ` ${a}`).join('')}>${escapeText(text)}</tspan>`;
   const lineAttrs = (): string[] => {
     if (pending === 0) return [];
-    const attrs = [`x="${trimNumber(x)}"`, `dy="${trimNumber(pending * pitch)}"`];
+    const attrs = [`x="${trimNumber(x)}"`, `dy="${trimNumber(pending * pitch + (wrote ? 0 : lead))}"`];
     // Before any text a line-opening tspan reads as no break at all, so the
     // count is stated there even when it is one.
     if (pending > 1 || !wrote) attrs.push(`${LINES_ATTR}="${pending}"`);

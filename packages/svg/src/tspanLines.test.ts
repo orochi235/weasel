@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
+import { linesXml } from './tspanLines';
 import type { SvgTextNode } from './types';
 
 const text = (body: string): { node: SvgTextNode; warnings: string[] } => {
@@ -133,5 +134,12 @@ describe('white space under a tspan\'s own xml:space', () => {
 
   it('keeps a preserving tspan\'s trailing space at the end of the text', () => {
     expect(text('<text>a <tspan xml:space="preserve">b </tspan></text>').node.text).toBe('a b ');
+  });
+});
+
+describe('linesXml', () => {
+  it('adds the text\'s own dy to the tspan that opens its first glyphs, which replaces it', () => {
+    expect(linesXml([{ text: '\nab\ncd', attrs: null }], 0, 10, 3))
+      .toBe('<tspan x="0" dy="13" data-weasel-lines="1">ab</tspan><tspan x="0" dy="10">cd</tspan>');
   });
 });

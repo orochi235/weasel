@@ -10,7 +10,7 @@ import {
 } from '@weasel-js/core';
 import { type StyledRun, type TextStyle } from '@weasel-js/text';
 import type { SvgDraftPose } from './draftPose';
-import { svgDraftSpecs } from './draftSpecs';
+import { lockedSpecIds, svgDraftSpecs } from './draftSpecs';
 import * as coreOps from '@weasel-js/core/ops';
 
 const VIEWPORT_FIT = 0.9;
@@ -55,8 +55,9 @@ function scaleDraftData(
  * drop point (or the viewport center), with later files cascading by a fixed
  * offset. A multi-root file is wrapped in one container so it arrives as a
  * single selectable unit. Content the file hides arrives hidden
- * (`SceneNode.hidden`) rather than being left out. A file that fails to parse, parses to nothing,
- * or cannot be inserted is skipped with a `console.warn` saying which.
+ * (`SceneNode.hidden`) rather than being left out, and a node it wrote locked
+ * arrives locked. A file that fails to parse, parses to nothing, or cannot be
+ * inserted is skipped with a `console.warn` saying which.
  */
 export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<void> {
   const layer = ((ctx.scene.layers[0]?.id as string | undefined) ?? 'default');
@@ -110,6 +111,7 @@ export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<voi
       }) as typeof d);
       const specs = svgDraftSpecs(placed, { layer, composition: ctx.scene.composition as PoseComposition<SvgDraftPose> });
       const ops: Op[] = specs.map((node) => coreOps.insert({ node: node as unknown as { id: string }, label: 'Insert SVG' }));
+      for (const id of lockedSpecIds(placed, specs)) ops.push(coreOps.setLocked({ id, from: false, to: true, label: 'Insert SVG' }));
       ctx.applyOps(ops, 'Insert SVG');
       index++;
     } catch (err) {

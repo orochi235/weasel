@@ -16,14 +16,16 @@ const INITIAL: Readonly<Record<string, string>> = {
 
 /**
  * `prop`'s computed value on `el` as written: its own cascaded value or attribute, else its parent's for a
- * property that inherits, else the property's initial value. Null where it has none the import knows.
+ * property that inherits or one the element sets to `inherit`, else the property's initial value. Null where it has
+ * none the import knows.
  */
 export function underlyingValueOf(el: Element, prop: string): string | null {
-  for (let at: Element | null = el; at; at = INHERITS.has(prop) ? at.parentElement : null) {
+  for (let at: Element | null = el; at;) {
     const own = declaredOf(at, prop) ?? at.getAttribute(prop);
-    if (own === null || keepsParent(own)) continue;
-    if (own.trim().toLowerCase() === 'initial') break;
-    return own;
+    const word = own?.trim().toLowerCase();
+    if (own !== null && !keepsParent(own)) return word === 'initial' ? (getOwn(INITIAL, prop) ?? null) : own;
+    if (word !== 'inherit' && !INHERITS.has(prop)) break;
+    at = at.parentElement;
   }
   return getOwn(INITIAL, prop) ?? null;
 }

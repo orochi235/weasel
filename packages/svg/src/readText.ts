@@ -2,7 +2,9 @@
 
 import type { Matrix, SvgNode, SvgTextNode } from './types';
 import { resolveScreenLength } from '@weasel-js/core';
-import { type StyledRun, type TextStyle, type TextPaint, layoutRuns, resolveRuns, resolveTextStyle } from '@weasel-js/text';
+import {
+  DEFAULT_TEXT_STYLE, type StyledRun, type TextStyle, type TextPaint, layoutRuns, resolveRuns, resolveTextStyle,
+} from '@weasel-js/text';
 import { multiply, parseTransform, isIdentity } from './transform';
 import { anchorOffset } from './textAnchor';
 import { placeNode } from './placeBox';
@@ -115,6 +117,8 @@ export function parseTextElement(
   const ay = readFirstLength(el, 'y', 0, onWarn, fontSizeOf(leafStyle));
 
   const textStyle = readTextStyle(leafStyle, onWarn);
+  // weasel states the default family on every text it writes, so stating it says nothing of its own.
+  if (writtenByWeasel(el) && textStyle.fontFamily === DEFAULT_TEXT_STYLE.fontFamily) delete textStyle.fontFamily;
   const lang = inheritedLang(el);
   if (lang) textStyle.lang = lang;
   const textPaint = readTextPaint(el, leafStyle, gradients, onWarn, isNonScalingStroke(el));

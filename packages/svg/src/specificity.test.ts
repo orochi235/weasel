@@ -1,0 +1,14 @@
+import { describe, it, expect } from 'vitest';
+import { specificity } from './specificity';
+
+describe('specificity escapes', () => {
+  it('ends a hex escape at its terminating whitespace, inside the identifier', () => {
+    expect(specificity('.\\31 foo')).toEqual([0, 1, 0]);
+    expect(specificity('#\\000031 a')).toEqual([1, 0, 0]);
+    expect(specificity('.\\31  rect')).toEqual([0, 1, 1]);
+  });
+
+  it('skips an escaped bracket inside an attribute selector', () => {
+    expect(specificity('[data-name=a\\]b]')).toEqual([0, 1, 0]);
+  });
+});

@@ -80,3 +80,25 @@ describe('a path effect in a saved document', () => {
     }
   });
 });
+
+describe('a path effect\'s sources on reopen', () => {
+  const roughen: PathEffect = { kind: 'roughen', size: 4, seed: 1 };
+
+  it('opens as the paths it was written as where it names fewer sources than its kind reads', async () => {
+    const svg = await saved(pagedScene(PAGES, [box('a', 0, '#ff0000'), effect('fx', roughen, ['a'])]));
+    const back = reopened(svg.replace(/depends-on="[^"]*"/, 'depends-on="[]"'));
+    expect(effectsIn(back)).toEqual([]);
+    const group = contentOf(back).find((n) => n!.kind === 'group')!;
+    expect(back.childrenOf(group.id)).toHaveLength(1);
+  });
+
+  it('reopens live over another live effect', async () => {
+    const scene = pagedScene(PAGES, [
+      box('a', 0, '#ff0000'), effect('fx', roughen, ['a']), effect('fx2', { kind: 'zigzag', size: 2 }, ['fx']),
+    ]);
+    const back = reopened(await saved(scene));
+    const [first, second] = effectsIn(back);
+    expect(second!.data.pathEffect).toMatchObject({ kind: 'zigzag' });
+    expect(second!.dependsOn).toEqual([first!.id]);
+  });
+});
