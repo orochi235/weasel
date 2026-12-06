@@ -7,7 +7,7 @@ interface WebStorage {
   writeNow(key: string, value: unknown): void;
 }
 
-function webStorage(area: () => Storage, name: string, crossTab: boolean): WebStorage {
+function webStorage(area: () => Storage, name: string): WebStorage {
   const warnLoss = jsonLossWarner(name);
   const keysNow = (prefix: string): string[] => {
     const store = area();
@@ -59,52 +59,47 @@ function webStorage(area: () => Storage, name: string, crossTab: boolean): WebSt
     delete: async (key) => writeNow(key, undefined),
     sameStored,
   };
-  if (crossTab) {
-    adapter.subscribe = (prefix, on) => {
-      if (typeof window === 'undefined') return () => {};
-      // Where the browser refuses site data, reading the area throws; the read that follows reports it.
-      let known: string[] = [];
-      try {
-        known = keysNow(prefix);
-      } catch {}
-      const sub = { prefix, keys: new Set(known) };
-      subscribers.add(sub);
-      const handler = (e: StorageEvent): void => {
-        if (e.storageArea === null || e.storageArea !== area()) return;
-        const store = e.storageArea;
-        if (e.key === null) {
-          const gone = [...sub.keys].filter((key) => store.getItem(key) === null);
-          for (const key of gone) sub.keys.delete(key);
-          if (gone.length > 0) on(gone.map((key): [string, unknown] => [key, undefined]));
-          return;
-        }
-        if (!e.key.startsWith(prefix)) return;
-        if (e.newValue === null) sub.keys.delete(e.key);
-        else sub.keys.add(e.key);
-        on([[e.key, e.newValue === null ? undefined : parse(e.newValue)]]);
-      };
-      window.addEventListener('storage', handler);
-      return () => {
-        subscribers.delete(sub);
-        window.removeEventListener('storage', handler);
-      };
+  adapter.subscribe = (prefix, on) => {
+    if (typeof window === 'undefined') return () => {};
+    // Where the browser refuses site data, reading the area throws; the read that follows reports it.
+    let known: string[] = [];
+    try {
+      known = keysNow(prefix);
+    } catch {}
+    const sub = { prefix, keys: new Set(known) };
+    subscribers.add(sub);
+    const handler = (e: StorageEvent): void => {
+      if (e.storageArea === null || e.storageArea !== area()) return;
+      const store = e.storageArea;
+      if (e.key === null) {
+        const gone = [...sub.keys].filter((key) => store.getItem(key) === null);
+        for (const key of gone) sub.keys.delete(key);
+        if (gone.length > 0) on(gone.map((key): [string, unknown] => [key, undefined]));
+        return;
+      }
+      if (!e.key.startsWith(prefix)) return;
+      if (e.newValue === null) sub.keys.delete(e.key);
+      else sub.keys.add(e.key);
+      on([[e.key, e.newValue === null ? undefined : parse(e.newValue)]]);
     };
-  }
+    window.addEventListener('storage', handler);
+    return () => {
+      subscribers.delete(sub);
+      window.removeEventListener('storage', handler);
+    };
+  };
   return { adapter, readNow, writeNow };
 }
 
-const local = webStorage(() => localStorage, 'localStorage', true);
+const local = webStorage(() => localStorage, 'localStorage');
 
 /** Persist to `localStorage`, one JSON value per record. Survives a reload and
  *  reaches other tabs through the `storage` event. */
 export const localStorageAdapter: SyncStorageAdapter = local.adapter;
 
-/** Persist to `sessionStorage` — survives a reload but not a new tab. */
-export const sessionStorageAdapter: SyncStorageAdapter = webStorage(
-  () => sessionStorage,
-  'sessionStorage',
-  false,
-).adapter;
+/** Persist to `sessionStorage` — survives a reload but not a new tab. Same-origin frames in the tab share it and
+ *  hear each other's writes through the `storage` event. */
+export const sessionStorageAdapter: SyncStorageAdapter = webStorage(() => sessionStorage, 'sessionStorage').adapter;
 
 /** A store shaped like `localStorage`, as much of it as {@link readLocal} and {@link writeLocal} use. */
 export type StorageArea = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;

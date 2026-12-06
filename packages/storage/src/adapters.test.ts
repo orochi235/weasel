@@ -49,9 +49,10 @@ describeAdapterContract('localStorageAdapter', () => {
   return { adapter: localStorageAdapter, binary: false, foreign: foreignWebStorage(localStorage) };
 });
 
+// A same-origin frame in the tab shares sessionStorage, and its writes arrive as `storage` events.
 describeAdapterContract('sessionStorageAdapter', () => {
   sessionStorage.clear();
-  return { adapter: sessionStorageAdapter, binary: false };
+  return { adapter: sessionStorageAdapter, binary: false, foreign: foreignWebStorage(sessionStorage) };
 });
 
 function foreignHash() {
