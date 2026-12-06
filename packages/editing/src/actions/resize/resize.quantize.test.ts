@@ -121,6 +121,13 @@ describe('a resize under a quantize rule', () => {
       expect(current?.width).toBe(11);
     });
 
+    it("rounds a size its minimum stopped up to the next step that meets it", () => {
+      const scene = unitScene();
+      scene.add({ id: asNodeId('n0'), kind: 'mark', layer: 'main', data: { kind: 'box', minSize: { width: 10.4, height: 0 } } as Data, pose: { x: 0, y: 0, width: 20, height: 10 } });
+      dragIds(scene, [asNodeId('n0')], { x: 20, y: 5 }, { x: 5, y: 5 });
+      expect(scene.get(asNodeId('n0'))!.pose).toMatchObject({ x: 0, width: 11 });
+    });
+
     it('records the resize the grid committed for Transform Again', () => {
       for (const ids of [['n0'], ['n0', 'n1']]) {
         const scene = unitScene({ x: 0, y: 0, width: 10, height: 10 }, { x: 0, y: 20, width: 10, height: 10 });

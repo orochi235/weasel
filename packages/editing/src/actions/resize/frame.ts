@@ -1,9 +1,10 @@
 import { poseFrameOf } from '@weasel-js/geom';
 import { holdInPlace } from './held';
 import type { InvocationCtx } from '@weasel-js/routing';
-import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, insetBox, outsetBox, quantizedPreview, framedBounds, invertPlane, unionAabb, visualBoundsViaDescriptor } from '@weasel-js/core';
+import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, insetBox, outsetBox, quantizedPreview, framedBounds } from '@weasel-js/core';
 import type { NodeId, Bounds, GestureReaders, BoundsConstraint, GestureContext, ResizeAnchor, RotatedPose } from '@weasel-js/core';
 import { boxFrame } from './boxFrame';
+import { landedBox, pastShortfall } from './landed';
 import type { ResizeBox, ResizeFrame, ResizeSession } from './session';
 import { clampToMinSize, clampToMinSizeKeepingAspect } from './behaviors/clampMinSize';
 import { edgeAspect, onDiagonal } from './aspect';
@@ -100,7 +101,7 @@ function storedPose(
 /** Every write id's stored pose with the box taken from where the press found
  *  it to `asked`, held to the place's minimum, scaling every axis alike when
  *  `aspect` locks them together, and put on the scene's output grid holding
- *  the anchored side. Each node a written frame holds is re-expressed in its
+ *  the anchored side, at a step no smaller than the minimum. Each node a written frame holds is re-expressed in its
  *  frame's pose, so it stays where it draws. A lone target is also pinned at
  *  the fixed corner, and comes back with its world pose. `proposed` is the box
  *  they landed in. The drag and the command path both resize through it. */
@@ -109,68 +110,32 @@ export function posesInBox(
   asked: Bounds,
   opts: { aspect?: boolean } = {},
 ): BoxedPoses {
+  let { landed, quantized, clamped } = quantizedInBox(place, asked, opts);
+  // Nearest rounding can take a size the minimum held back under it: ask again past the shortfall
+  // until the grid's step meets the minimum.
+  for (let i = 0; i < 3 && place.minimum; i++) {
+    const grown = pastShortfall(clamped, landed.proposed, place.minimum, place.box.anchor);
+    if (!grown) break;
+    ({ landed, quantized, clamped } = quantizedInBox(place, grown, opts));
+  }
+  return { ...landed, previews: holdInPlace(quantized, place.held, place.poseFrame) };
+}
+
+/** {@link rawPosesInBox} with the poses put on the output grid, and the box read back off them. */
+function quantizedInBox(
+  place: Pick<ResizeSession, 'scene' | 'poseFrame' | 'view' | 'geometryOf' | 'writeIds' | 'startWorlds' | 'box' | 'sharedBox' | 'minimum'>,
+  asked: Bounds,
+  opts: { aspect?: boolean },
+): { landed: BoxedPoses; quantized: Map<NodeId, unknown>; clamped: Bounds } {
   const boxed = rawPosesInBox(place, asked, opts);
   // The output grid is the invariant, so it shapes the poses after the snap and the constraints.
   const quantized = new Map([...boxed.previews].map(([id, pose]) => [id, quantizedPreview(place.scene, id, pose, place.box.anchor)]));
   const landed = [...quantized].every(([id, pose]) => pose === boxed.previews.get(id)) ? boxed : landedBox(place, boxed, quantized);
-  return { ...landed, previews: holdInPlace(quantized, place.held, place.poseFrame) };
-}
-
-/** `boxed` with its box, and a lone target's world pose, read back off the
- *  poses the output grid left, so what the gesture reports is what lands. */
-function landedBox(
-  place: Pick<ResizeSession, 'scene' | 'poseFrame' | 'view' | 'geometryOf' | 'box'>,
-  boxed: BoxedPoses,
-  quantized: ReadonlyMap<NodeId, unknown>,
-): BoxedPoses {
-  const worlds = new Map([...quantized].map(([id, pose]) => [id, worldOfStored(place, id, pose)]));
-  const { proposed, lone } = boxed;
-  if (lone) {
-    const world = worlds.get(lone.id);
-    if (world === undefined) return boxed;
-    const b = lone.g.getBounds(world);
-    const frame = boxFrame(place.box, proposed);
-    // A turned box is pinned at its fixed corner, so only its size carries over.
-    const box = frame.identity ? b : sizedAtAnchor(proposed, b.width, b.height, place.box.anchor);
-    return { ...boxed, proposed: box, lone: { ...lone, world } };
-  }
-  const union = unionAabb([...worlds].map(([id, w]) => visualBoundsViaDescriptor(w, place.geometryOf(id))));
-  if (!union) return boxed;
-  // The union is unsigned; a box dragged through its anchor stays flipped.
-  const fx = proposed.width < 0;
-  const fy = proposed.height < 0;
-  return {
-    ...boxed,
-    proposed: {
-      x: fx ? union.x + union.width : union.x,
-      y: fy ? union.y + union.height : union.y,
-      width: fx ? -union.width : union.width,
-      height: fy ? -union.height : union.height,
-    },
-  };
-}
-
-/** `b` resized to `width` by `height`, holding the sides `anchor` holds. */
-function sizedAtAnchor(b: Bounds, width: number, height: number, anchor: ResizeAnchor): Bounds {
-  const at = (pos: number, from: number, to: number, side: ResizeAnchor['x']): number =>
-    side === 'min' ? pos : side === 'max' ? pos + from - to : pos + (from - to) / 2;
-  return { x: at(b.x, b.width, width, anchor.x), y: at(b.y, b.height, height, anchor.y), width, height };
-}
-
-/** A stored pose of `id` in the world the drag measures in: {@link storedPose} run backwards. */
-function worldOfStored(
-  place: Pick<ResizeSession, 'scene' | 'poseFrame' | 'view' | 'geometryOf'>,
-  id: NodeId,
-  stored: unknown,
-): unknown {
-  const above = place.poseFrame.parentWorld(id);
-  const world = above === null ? stored : place.poseFrame.pc.compose(above, stored);
-  const layer = place.scene.get(id)?.layer;
-  return carryPose(place.geometryOf(id), world, layer === undefined ? null : invertPlane(planeOf(place.view, layer)));
+  return { landed, quantized, clamped: boxed.proposed };
 }
 
 /** `proposed` is the box the poses landed in, after the minimum and the output grid. */
-type BoxedPoses = { previews: Map<NodeId, unknown>; proposed: Bounds; lone?: { id: NodeId; g: PoseDescriptor<unknown>; world: unknown } };
+export type BoxedPoses = { previews: Map<NodeId, unknown>; proposed: Bounds; lone?: { id: NodeId; g: PoseDescriptor<unknown>; world: unknown } };
 
 /** {@link posesInBox} before the output grid and the held contents. */
 function rawPosesInBox(
