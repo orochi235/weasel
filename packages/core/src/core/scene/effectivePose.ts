@@ -111,7 +111,10 @@ function derivedPoseIn<TPose>(
   const ids = dependencyIdsOf(node, source.childrenOf);
   if (ids.length === 0) return null;
   let onStack = resolving.get(source);
-  if (onStack === undefined) resolving.set(source, (onStack = new Set()));
+  if (onStack === undefined) {
+    onStack = new Set();
+    resolving.set(source, onStack);
+  }
   if (onStack.has(node.id)) {
     cycleHits++;
     return null;

@@ -65,11 +65,15 @@ class RecordedDep<TPose> implements DerivedDep<TPose> {
   }
 
   get path(): Path | null {
-    return (this.record.paths[this.index] = this.dep.path);
+    const path = this.dep.path;
+    this.record.paths[this.index] = path;
+    return path;
   }
 
   get inherited(): InheritedPaint | undefined {
-    return (this.record.inherited[this.index] = this.dep.inherited);
+    const inherited = this.dep.inherited;
+    this.record.inherited[this.index] = inherited;
+    return inherited;
   }
 
   get scene(): object | undefined {
@@ -82,10 +86,13 @@ class RecordedDep<TPose> implements DerivedDep<TPose> {
     const kids = this.dep.children;
     if (kids === undefined) {
       this.record.children[this.index] = null;
-      return (this.kids = undefined);
+      this.kids = undefined;
+      return undefined;
     }
-    const into = (this.record.children[this.index] = emptyDepRecord<TPose>());
-    return (this.kids = recordDeps(into, kids));
+    const into = emptyDepRecord<TPose>();
+    this.record.children[this.index] = into;
+    this.kids = recordDeps(into, kids);
+    return this.kids;
   }
 }
 

@@ -71,7 +71,10 @@ export function resolveDerivedPath<TPose>(
   const ids = dependencyIdsOf(node, childrenOf);
   if (ids.length === 0) return null;
   let onStack = resolving.get(scope);
-  if (onStack === undefined) resolving.set(scope, (onStack = new Set()));
+  if (onStack === undefined) {
+    onStack = new Set();
+    resolving.set(scope, onStack);
+  }
   if (onStack.has(node.id)) {
     cycleHits++;
     return null;
