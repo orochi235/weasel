@@ -81,9 +81,13 @@ export function routeThroughKeymap(
 
   if (isPlainEscape(event)) {
     // A gesture in flight — a key held through a keymap, say — is Escape's to cancel before the keymap's to close.
-    if (passes.engaged() && passes.run('none', event) === 'handled') {
-      effects.inputSeen();
-      return 'handled';
+    // Whether it did is whether the gesture is gone, not whether a binding handled the key.
+    if (passes.engaged()) {
+      passes.run('none', event);
+      if (!passes.engaged()) {
+        effects.inputSeen();
+        return 'handled';
+      }
     }
     effects.closeInnermost();
     return 'handled';

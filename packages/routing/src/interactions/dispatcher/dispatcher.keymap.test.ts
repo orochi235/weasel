@@ -135,6 +135,17 @@ describe('the dispatcher with a keymap open', () => {
     expect(stack.open()).toEqual([]);
   });
 
+  it('closes on an Escape that reaches an outside binding but leaves a scrub in flight', () => {
+    stack.push('loupe', 'Loupe', { heldBy: 'leader' });
+    const scrub: Action = { id: 'scrub', label: 'scrub', invoker: { timing: 'ongoing', start: () => ({ onMove: () => {} }) } };
+    const d = createDispatcher({ getAction: (id) => (id === 'scrub' ? scrub : undefined) });
+    expect(d.beginUiOngoing('scrub', {})).not.toBeNull();
+    keystroke(d, ctxFor(), 'Escape');
+    expect(outsideEscape.run).toHaveBeenCalledOnce();
+    expect(d.inFlight().size).toBe(1);
+    expect(stack.open()).toEqual([]);
+  });
+
   it('lets a bare modifier through without closing', () => {
     stack.push('loupe', 'Loupe');
     const d = createDispatcher();
