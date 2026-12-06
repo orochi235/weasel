@@ -10,7 +10,7 @@ import type { DockDragView } from './useDockDrag';
 export interface BarDragNow {
   docks: readonly DockSpec[];
   layout: ToolbarLayout;
-  dragPx: number;
+  dragPx: number | undefined;
 }
 
 /** What {@link startBarDrag} works with. */
