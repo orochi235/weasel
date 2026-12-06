@@ -156,20 +156,26 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, source, o
     commit(moved.next);
   };
 
-  const handlers = useStableHandlers(onPointerDown, onKeyDown);
+  const handlers = useStableHandlers(onPointerDown, onKeyDown, bars);
   return { view, layout, announcement, handlers };
 }
 
 /**
  * One handler object per bar, the same across renders, calling the latest `down` and `key`. Stable, so the dock's
- * context for each bar does not change, and redraw every bar, on each frame of a drag.
+ * context for each bar does not change, and redraw every bar, on each frame of a drag. A bar no longer in `bars`
+ * lets its handlers go.
  */
 function useStableHandlers(
   down: (barId: string, e: ReactPointerEvent<HTMLElement>) => void,
   key: (barId: string, e: ReactKeyboardEvent<HTMLElement>) => void,
+  bars: readonly DockBar[],
 ): DockDrag['handlers'] {
   const on = useLatest({ down, key });
   const made = useRef(new Map<string, DockHandleHandlers>());
+  useEffect(() => {
+    const ids = new Set(bars.map((b) => b.id));
+    for (const id of made.current.keys()) if (!ids.has(id)) made.current.delete(id);
+  }, [bars]);
   return useCallback((barId: string): DockHandleHandlers => {
     let got = made.current.get(barId);
     if (!got) {

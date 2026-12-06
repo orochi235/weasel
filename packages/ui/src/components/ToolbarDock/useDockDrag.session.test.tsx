@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, renderHook } from '@testing-library/react';
 import { ToolbarDock } from './ToolbarDock';
+import { useDockDrag } from './useDockDrag';
 import type { ToolbarLayout } from './layout';
 import { bar, bars, docks, handle, installDockGeometry, press, pt, release, scroll, setup, start } from './testing/dockHarness';
 
@@ -106,5 +107,20 @@ describe('a move the host has not taken up', () => {
     release([260, 15]);
     rerender(dock(start([['shape', 'file', 'view']])));
     expect(order()).toEqual(['shape', 'file', 'view']);
+  });
+});
+
+describe('the handlers kept for each bar', () => {
+  // A proxy: a map's size is not in reach, so a bar that comes back getting handlers made afresh shows its old ones
+  // were let go.
+  it('lets a removed bar’s handlers go', () => {
+    const layout = start([['file', 'view']]);
+    const nulls = { current: null };
+    const { result, rerender } = renderHook(({ offered }) => useDockDrag({ root: nulls, layer: nulls, docks, bars: offered, layout, source: layout, onLayoutChange: () => {}, movable: true }), { initialProps: { offered: bars } });
+    const was = result.current.handlers('file');
+    expect(result.current.handlers('file')).toBe(was);
+    rerender({ offered: bars.slice(1) });
+    rerender({ offered: bars });
+    expect(result.current.handlers('file')).not.toBe(was);
   });
 });
