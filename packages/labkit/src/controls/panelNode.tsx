@@ -8,11 +8,12 @@ import { boundAction } from './boundAction';
 import { ControlBar } from './ControlBar';
 import { ControlRow } from './ControlRow';
 import type { Rows } from './controlPack';
-import { bareSpans, leafValueAt, siblingsAt } from './fields';
+import { bareSpans } from './fields';
 import { headingActions, type liftedControl } from './panelHeadings';
 import type { PanelRowsSource } from './panelRows';
 import { ResetGroup } from './ResetGroup';
 import { resetCloses } from './labSource';
+import { controlReadingAt } from './rowAuto';
 import { PairedRow } from './rows';
 
 /** A panel's source with what its conditions say of each path, fixed for one draw of its rows. */
@@ -82,8 +83,11 @@ function barRow<TC extends Record<string, unknown>>(
       visible={s.visible}
       enabled={s.enabled}
       active={s.active}
-      value={(p, leaf) => leafValueAt(s.shown, p, leaf)}
-      siblings={(p) => siblingsAt(s.shown, p)}
+      value={(p, leaf) => controlReadingAt(s, p, leaf).value}
+      siblings={(p) => {
+        const leaf = schemaNodeAt(s.resolved.group, p);
+        return leaf && isPrefLeaf(leaf) ? controlReadingAt(s, p, leaf).siblings : undefined;
+      }}
       read={(p) => configValueAt(s.shown, p)}
       write={s.setConfig}
       bind={(leaf) => boundAction(leaf, s.config as Record<string, unknown>, s.setConfig)}
@@ -171,11 +175,10 @@ export function pairedRow<TC extends Record<string, unknown>>(
   label: string,
   rows: Rows,
 ): ReactNode {
-  const cells = items.map((path) => ({
-    path,
-    leaf: schemaNodeAt(s.resolved.group, path) as PrefLeaf,
-    disabled: !s.enabled(path),
-  }));
+  const cells = items.map((path) => {
+    const leaf = schemaNodeAt(s.resolved.group, path) as PrefLeaf;
+    return { path, leaf, disabled: !s.enabled(path), ...controlReadingAt(s, path, leaf) };
+  });
   return (
     <PairedRow
       key={items[0]}

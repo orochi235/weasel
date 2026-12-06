@@ -10,7 +10,7 @@ import { useMemo } from 'react';
 import { autoQuotes, autoResolverOf, resolveAutoConfig } from '../config/autoConfig';
 import { configValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
-import { fieldValue, leafValueAt } from './fields';
+import { fieldValue, leafValueAt, siblingsAt } from './fields';
 import { autoReadout, summarizeAuto } from './inDialog';
 import { createLabConfigSource, resetCloses } from './labSource';
 
@@ -18,6 +18,19 @@ import { createLabConfigSource, resetCloses } from './labSource';
  *  the report or the resolver's, else `auto.value`), as {@link fieldValue} hands a pinned one. */
 export function autoRowValue(leaf: PrefLeaf, shown: unknown, path: string): unknown {
   return fieldValue(leaf, prefAutoValue(leaf, configValueAt(shown, path)));
+}
+
+/** What the control of `leaf` at `path` is handed outside a row of its own (a paired cell, a bar, a heading), as
+ *  its row would hand it: an auto leaf's value in effect against the resolved siblings, a pinned one's stored
+ *  value against the stored siblings. */
+export function controlReadingAt(
+  at: { config: unknown; shown: unknown; auto: ReadonlySet<string> | undefined },
+  path: string,
+  leaf: PrefLeaf,
+): { value: unknown; siblings: Record<string, unknown> | undefined } {
+  return (at.auto?.has(path) ?? false) && prefCanAuto(leaf)
+    ? { value: autoRowValue(leaf, at.shown, path), siblings: siblingsAt(at.shown, path) }
+    : { value: leafValueAt(at.config, path, leaf), siblings: siblingsAt(at.config, path) };
 }
 
 /** What a row reads its auto state from. */

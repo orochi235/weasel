@@ -8,7 +8,7 @@ import {
 } from '@weasel-js/ui/components/Properties';
 import { Fragment, type ReactNode } from 'react';
 import { configValueAt } from '../config/path';
-import { BareControl, leafValueAt, siblingsAt } from './fields';
+import { BareControl } from './fields';
 
 /** A leaf this panel has no control for is named rather than dropped: a silent
  *  gap reads as "this control does not exist". */
@@ -48,6 +48,10 @@ export interface PairCellSpec {
   path: string;
   leaf: PrefLeaf;
   disabled: boolean;
+  /** What the cell's control is handed, and the object an `encoding` reads and writes against, as the leaf's
+   *  own row would hand them. */
+  value: unknown;
+  siblings: Record<string, unknown> | undefined;
 }
 
 /**
@@ -91,7 +95,7 @@ export function PairedRow<TC extends Record<string, unknown>>({
         layout={layout}
         disabled={cells.every((cell) => cell.disabled)}
       >
-        {cells.map(({ path, leaf, disabled }) => (
+        {cells.map(({ path, leaf, disabled, value, siblings }) => (
           // The row is named by the pair, so a cell that shares it says which
           // knob it is — without a caption a paired switch reads only to a
           // screen reader. A cell whose leaf is deliberately unnamed keeps none.
@@ -101,8 +105,8 @@ export function PairedRow<TC extends Record<string, unknown>>({
             ) : null}
             <BareControl
               leaf={leaf}
-              value={leafValueAt(shown, path, leaf)}
-              siblings={siblingsAt(shown, path)}
+              value={value}
+              siblings={siblings}
               write={(value) => setConfig(path, value)}
               draft={draftConfig && ((value) => draftConfig(path, value))}
               cancel={cancelDraft && (() => cancelDraft(path))}
