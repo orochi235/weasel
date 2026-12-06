@@ -78,6 +78,13 @@ export function withRoleMods<S extends object>(spec: S, roles: ModifierRoles, re
   return widened ? { ...spec, mods } : spec;
 }
 
+/** `binding` with its spec through {@link withRoleMods} under its own `opts.roles`: the same binding when no role
+ *  moved. */
+export function withBindingRoleMods<B extends { spec: object; opts?: { roles?: RoleRebinds } }>(binding: B, roles: ModifierRoles): B {
+  const spec = withRoleMods(binding.spec, roles, binding.opts?.roles);
+  return spec === binding.spec ? binding : { ...binding, spec };
+}
+
 /** `record`'s own entry for `id`: a role named like an `Object.prototype` member must not read the prototype's. */
 const ownOf = <V>(record: Readonly<Record<string, V>> | undefined, id: string): V | undefined =>
   record && getOwn(record, id);

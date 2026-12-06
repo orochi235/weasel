@@ -133,3 +133,15 @@ describe('findScopedConflicts — targets one input can hit together', () => {
     expect(shadowed('affordance:handle:ne', 'affordance:handle:nw')).toEqual([]);
   });
 });
+
+describe('findScopedConflicts — a modifier role moved to another key', () => {
+  it('reads a binding as routing does, taking the role\'s new key from the press', () => {
+    const roles = { snap: { label: 'Snap', keys: ['shift'] } };
+    const h = {
+      id: 'h', label: 'h', scope: 'hotkey', modifierRoles: roles, invoker: { timing: 'ongoing', start: () => ({}) },
+      defaultBinding: [{ spec: { kind: 'drag', mods: { shift: 'optional' } }, opts: { roles: { snap: ['alt'] } } }],
+    } as never;
+    const c = findScopedConflicts({ registry: [tool('t', { kind: 'drag', mods: { alt: true } })], actions: [h] });
+    expect(shadowsOf(c)).toEqual(['h,t']);
+  });
+});

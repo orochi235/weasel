@@ -1,6 +1,7 @@
 import type { Contribution } from '../../../contributions/types';
 import type { Action } from '../../../interactions/actions/action';
-import { actionBindings } from '../../../interactions/actions/binding';
+import { actionBindings, type GestureBinding } from '../../../interactions/actions/binding';
+import { withBindingRoleMods } from '../../../interactions/actions/modifierRoles';
 import { overriddenBindings, type ResolvedBindingOverrides } from '../../../interactions/actions/bindingOverrides';
 import { formatRoute } from '../routeGrammar';
 import { activeModeOf, DEFAULT_MODES, type ActiveMode } from '@weasel-js/modes';
@@ -86,16 +87,58 @@ function claimsMeet(a: Contribution<unknown>, b: Contribution<unknown>): boolean
   return [a.id, ...(ca === true ? [] : ca)].some((owner) => ownsAffordance(b.id, cb, owner));
 }
 
-/** An action's `defaultBinding`s in the shape the route registry reads, so a
- *  tool-vs-action collision buckets with the tool-vs-tool ones. */
-function actionAsEntry(action: Action): Contribution<unknown> {
-  return { id: action.id, eligibility: {}, bindings: actionBindings(action) };
-}
-
 function eligibleRule(action: Action): Rule | undefined {
   const eligible = action.eligible;
   if (eligible === undefined) return undefined;
   return typeof eligible === 'function' ? eligible.rule : eligible;
+}
+
+/** The entries of `scopes` as the dispatcher reads them, by the pass each is compared in, with their rules. */
+function scopeGroups(scopes: ToolScopes) {
+  const actions = scopes.actions ?? [];
+  const overrides = scopes.overrides;
+  // A binding of an action with modifier roles lets a moved role's keys be held from the press, as routing reads it.
+  const roled = new Map(actions.filter((a) => a.modifierRoles).map((a) => [a.id, a.modifierRoles!]));
+  const withRoles = <B extends GestureBinding>(bindings: readonly B[]): B[] =>
+    bindings.map((b) => { const roles = roled.get(b.actionId); return roles ? withBindingRoleMods(b, roles) : b; });
+  // An entry in both registry and ambient stays one object, so the passes below can tell it is one entry.
+  const bound = new Map<Contribution<unknown>, Contribution<unknown>>();
+  const asBound = (e: Contribution<unknown>): Contribution<unknown> => {
+    if (!e.bindings || (!overrides?.size && roled.size === 0)) return e;
+    let out = bound.get(e);
+    if (!out) bound.set(e, out = { ...e, bindings: withRoles(overrides?.size ? overriddenBindings(e.bindings, e.id, overrides) : e.bindings) });
+    return out;
+  };
+  const registry = (Array.isArray(scopes.registry)
+    ? (scopes.registry as readonly Contribution<unknown>[])
+    : Object.values(scopes.registry as Readonly<Record<string, Contribution<unknown>>>)).map(asBound);
+  const declaredAmbient = (scopes.ambient ?? []).map(asBound);
+  const rules = new Map<Contribution<unknown>, Rule>();
+  const gatedActions: Contribution<unknown>[] = [];
+  const ungated: Contribution<unknown>[] = [];
+  const gatedHotkey: Contribution<unknown>[] = [];
+  const hotkeyActions: Contribution<unknown>[] = [];
+  for (const a of actions) {
+    // Its `defaultBinding`s in the shape the route registry reads, so a tool-vs-action collision buckets with the rest.
+    const entry: Contribution<unknown> = { id: a.id, eligibility: {}, bindings: withRoles(actionBindings(a)) };
+    const rule = eligibleRule(a);
+    if (rule) rules.set(entry, rule);
+    const hotkey = a.scope === 'hotkey';
+    const gated = a.eligible !== undefined;
+    (hotkey ? (gated ? gatedHotkey : hotkeyActions) : (gated ? gatedActions : ungated)).push(entry);
+  }
+  // With no modes given there is no mode system, and the dispatcher lets every entry in.
+  if (scopes.modes) {
+    for (const e of [...registry, ...declaredAmbient]) {
+      const tags = e.eligibility?.capabilities;
+      if (tags?.length) rules.set(e, { all: tags.map((capability) => ({ capability })) });
+    }
+  }
+  // A keymap is live only while it is the one open, so it can collide with nothing but itself.
+  const isKeymap = (e: Contribution<unknown>): boolean => e.eligibility?.keymap !== undefined;
+  const keymaps = declaredAmbient.filter(isKeymap);
+  const ambient = [...declaredAmbient.filter((e) => !isKeymap(e)), ...ungated];
+  return { registry, ambient, keymaps, gatedActions, gatedHotkey, hotkeyActions, rules, modes: scopes.modes ?? KIT_MODES };
 }
 
 /**
@@ -121,45 +164,7 @@ function eligibleRule(action: Action): Rule | undefined {
  * collide.
  */
 export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
-  const overrides = scopes.overrides;
-  // An entry in both registry and ambient stays one object, so the passes below can tell it is one entry.
-  const bound = new Map<Contribution<unknown>, Contribution<unknown>>();
-  const asBound = (e: Contribution<unknown>): Contribution<unknown> => {
-    if (!overrides?.size || !e.bindings) return e;
-    let out = bound.get(e);
-    if (!out) bound.set(e, out = { ...e, bindings: overriddenBindings(e.bindings, e.id, overrides) });
-    return out;
-  };
-  const registry = (Array.isArray(scopes.registry)
-    ? (scopes.registry as readonly Contribution<unknown>[])
-    : Object.values(scopes.registry as Readonly<Record<string, Contribution<unknown>>>)).map(asBound);
-  const declaredAmbient = (scopes.ambient ?? []).map(asBound);
-  const actions = scopes.actions ?? [];
-  const rules = new Map<Contribution<unknown>, Rule>();
-  const gatedActions: Contribution<unknown>[] = [];
-  const ungated: Contribution<unknown>[] = [];
-  const gatedHotkey: Contribution<unknown>[] = [];
-  const hotkeyActions: Contribution<unknown>[] = [];
-  for (const a of actions) {
-    const entry = actionAsEntry(a);
-    const rule = eligibleRule(a);
-    if (rule) rules.set(entry, rule);
-    const hotkey = a.scope === 'hotkey';
-    const gated = a.eligible !== undefined;
-    (hotkey ? (gated ? gatedHotkey : hotkeyActions) : (gated ? gatedActions : ungated)).push(entry);
-  }
-  const modes = scopes.modes ?? KIT_MODES;
-  // With no modes given there is no mode system, and the dispatcher lets every entry in.
-  if (scopes.modes) {
-    for (const e of [...registry, ...declaredAmbient]) {
-      const tags = e.eligibility?.capabilities;
-      if (tags?.length) rules.set(e, { all: tags.map((capability) => ({ capability })) });
-    }
-  }
-  // A keymap is live only while it is the one open, so it can collide with nothing but itself.
-  const isKeymap = (e: Contribution<unknown>): boolean => e.eligibility?.keymap !== undefined;
-  const keymaps = declaredAmbient.filter(isKeymap);
-  const ambient = [...declaredAmbient.filter((e) => !isKeymap(e)), ...ungated];
+  const { registry, ambient, keymaps, gatedActions, gatedHotkey, hotkeyActions, rules, modes } = scopeGroups(scopes);
 
   // A pass that finds bindings another pass reported, with more beside them, reports them once with the rest.
   let reported: { ids: ReadonlySet<string>; conflict: Conflict }[] = [];
