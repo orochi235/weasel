@@ -30,7 +30,7 @@ function open(extra: Pick<TrialWritesOptions, 'mounted'> = {}) {
     useTrialWrites({ store, trialId, instrument, schema, ...extra }),
   );
   const history = () => store.getState().trials[0]?.history;
-  const config = () => (store.getState().trials[0]?.config as { a: number }).a;
+  const config = () => (store.getState().trials[0]?.config as { a: number } | undefined)?.a;
   return {
     store,
     trialId,
