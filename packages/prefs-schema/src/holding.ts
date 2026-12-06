@@ -3,7 +3,7 @@
 // asks here.
 
 import type { PrefGroup, PrefSection } from './groups';
-import { isPrefLeaf, isPrefSection, prefSectionLeaves } from './helpers';
+import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves } from './helpers';
 import { isBuiltinPref, type PrefEnum, type PrefLeaf, type PrefObject } from './schema';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
@@ -114,12 +114,15 @@ export function prefLeavesHoldingIn(item: PrefLeaf, path: string): PrefLeavesFou
 
 /**
  * The schema that answers for the value at `path`: `schema` where a leaf of
- * it describes that value, else `over`, the schema `schema` is drawn over.
+ * it describes that value, else `over`, the schema `schema` is drawn over. A
+ * leaf holding no value, a label's text, describes none.
  * So a path both hold is `schema`'s. Every reader of a condition's paths
  * that takes a second schema asks here which one to read.
  */
 export function prefSchemaHolding(
   schema: PrefGroup | PrefSection, path: string, over?: PrefGroup | PrefSection,
 ): PrefGroup | PrefSection {
-  return over === undefined || prefLeavesHolding(schema, path) !== undefined ? schema : over;
+  if (over === undefined) return schema;
+  const found = prefLeavesHolding(schema, path);
+  return found === UNSEEN || (found !== undefined && found.some(({ leaf }) => prefHoldsValue(leaf))) ? schema : over;
 }

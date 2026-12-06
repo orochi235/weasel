@@ -142,3 +142,14 @@ describe('a path two declared leaves lie on', () => {
     }
   });
 });
+
+describe('a row holding no value over a setting at its key', () => {
+  it('leaves the setting to answer', () => {
+    const over: PrefGroup = { name: '', children: { enabled: { kind: 'boolean', name: 'On', description: '', default: true } as PrefLeaf } };
+    const label = { kind: 'label', name: 'Enabled', description: '', default: undefined } as unknown as PrefLeaf;
+    const own: PrefSection = { name: '', members: { enabled: label } };
+    const read = prefReader(own, {}, over);
+    expect(read('enabled')).toBe(true);
+    expect(prefJudge(own, read, undefined, over)({ path: 'enabled', is: true }, 'showIf')).toBe(true);
+  });
+});
