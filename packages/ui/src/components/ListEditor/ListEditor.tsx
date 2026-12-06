@@ -122,7 +122,9 @@ export function ListEditor<T>({
     } else entries.keyDown(e);
   };
   const name = (i: number): string => `${ariaLabel ?? 'Entry'} ${i + 1}`;
-  const set = (at: number, next: T): void => entries.write(list.map((v, j) => (j === at ? next : v)));
+  const set = (at: number, next: T): void => {
+    if (!disabled) entries.write(list.map((v, j) => (j === at ? next : v)));
+  };
 
   return holdScope(hold, (
     <div className={[s.editor, className].filter(Boolean).join(' ')} role="group" aria-label={ariaLabel}>

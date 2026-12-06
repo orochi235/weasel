@@ -25,4 +25,23 @@ describe('ListEditor access', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Cue' }));
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it('writes nothing through a drawn entry while read-only or disabled', () => {
+    for (const hold of [{ readOnly: true }, { disabled: true }]) {
+      const onChange = vi.fn();
+      const { unmount } = renderWithIcons(
+        <ListEditor<number>
+          {...hold}
+          aria-label="Phase"
+          value={[1]}
+          onChange={onChange}
+          newEntry={() => 0}
+          renderEntry={(entry, set, name) => <button onClick={() => set(entry + 1)}>{name}</button>}
+        />,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Phase 1' }));
+      expect(onChange).not.toHaveBeenCalled();
+      unmount();
+    }
+  });
 });
