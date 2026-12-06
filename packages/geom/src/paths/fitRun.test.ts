@@ -29,4 +29,17 @@ describe('fitPointRun', () => {
     fitPointRun([{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 10, y: 0 }], unit(1, 0), unit(-1, 0), 0.1, out, false);
     expect(out).toEqual([{ x: 0, y: 0 }, { x: 10, y: 0 }]);
   });
+
+  it('keeps one tangent through each split of a bending run, the first interval included', () => {
+    const pts = [0, 1, 2, 3, 4, 5].map((k) => ({ x: Math.cos(k * 0.6) * 10, y: Math.sin(k * 0.6) * 10 }));
+    const out: PenAnchor[] = [];
+    fitPointRun(pts, unit(0, 1), unit(Math.cos(3), Math.sin(3)), 1e-6, out, false);
+    expect(out.length).toBeGreaterThan(2);
+    for (const a of out.slice(1, -1)) {
+      const back = { x: a.inHandle!.x - a.x, y: a.inHandle!.y - a.y }, on = { x: a.outHandle!.x - a.x, y: a.outHandle!.y - a.y };
+      expect(back.x * on.y - back.y * on.x).toBeCloseTo(0, 9);
+      expect(back.x * on.x + back.y * on.y).toBeLessThan(0);
+    }
+  });
 });
+

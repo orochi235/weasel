@@ -58,7 +58,8 @@ function fitGreedy(pts: Point[], tStart: Point, tEnd: Point, tol: number, out: S
     const whole = fitOne(pts.slice(from), tIn, tEnd, tol);
     if (whole) { out.push(whole); return; }
     let lo = from + 1, hi = pts.length - 1;
-    let piece: Seg = { end: pts[lo] };
+    // Two samples always fit, held to the tangent the next piece starts along.
+    let piece = fitOne(pts.slice(from, lo + 1), tIn, neg(tangentAt(pts, lo)), tol)!;
     while (hi - lo > 1) {
       const mid = (lo + hi) >> 1;
       const fit = fitOne(pts.slice(from, mid + 1), tIn, neg(tangentAt(pts, mid)), tol);
