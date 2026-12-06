@@ -128,8 +128,8 @@ function segmentsOf(authored: readonly StyledRun[], node: Parameters<typeof reso
 
 /**
  * Word-wrap parsed runs into lines bounded by `maxWidth`, breaking at the
- * UAX #14 opportunities `layoutRuns` breaks at; pass `Infinity` for
- * single-line layout. A tab is a run of its own, as wide as it takes to reach
+ * UAX #14 opportunities `layoutRuns` breaks at; with `Infinity` a line
+ * ends only at a hard break. A tab is a run of its own, as wide as it takes to reach
  * its next stop, `tabSize` spaces apart.
  */
 export function layoutCanvasRuns(
