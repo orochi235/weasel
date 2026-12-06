@@ -115,6 +115,14 @@ describe('kindSchemas', () => {
     expect(normalizeAttr('min', 0)).toBe(0);
   });
 
+  it('keeps an emptied optional attribute whose control defaults to something else, which removing it would read as', () => {
+    const on = { kind: 'boolean', name: 'Snap', description: '', default: true } as PrefLeaf;
+    expect(normalizeAttr('snap', false, on)).toBe(false);
+    expect(normalizeAttr('snap', true, on)).toBe(true);
+    expect(normalizeAttr('label', '', { kind: 'string', name: 'Label', description: '', default: 'x' } as PrefLeaf)).toBe('');
+    expect(normalizeAttr('hidden', false, { kind: 'boolean', name: 'Hidden', description: '', default: false } as PrefLeaf)).toBeUndefined();
+  });
+
   it('changes kind, keeping base fields and reporting dropped attributes', () => {
     const root: PrefGroup = { name: 'R', children: { n: { ...num, unit: undefined, hidden: true } as PrefLeaf } };
     const { root: next, dropped } = changeKind(root, 'n', 'boolean');

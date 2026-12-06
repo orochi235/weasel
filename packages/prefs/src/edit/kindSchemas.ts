@@ -204,12 +204,15 @@ export function attributeSchema(
   return { shared, own, auto, entry, readOnly };
 }
 
-/** The value to store for an edited attribute: an optional one left empty is removed rather than written. */
+const isEmpty = (value: unknown): boolean => value === undefined || value === '' || value === false || (Array.isArray(value) && value.length === 0);
+
+/**
+ * The value to store for an edited attribute: an optional one left empty is removed rather than written, unless its
+ * control's default is not empty, which a removed one would read back as.
+ */
 export function normalizeAttr(key: string, value: unknown, attr?: KindAttr): unknown {
   if (REQUIRED.has(key) || attr?.required) return value;
-  if (value === undefined || value === '' || value === false) return undefined;
-  if (Array.isArray(value) && value.length === 0) return undefined;
-  return value;
+  return isEmpty(value) && isEmpty(attr?.default) ? undefined : value;
 }
 
 /** A new leaf of `kind`, a built-in or one of `custom`, holding that kind's plainest default. */
