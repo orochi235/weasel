@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder, polygonFromPoints } from '../paths/builder';
-import { deleteAnchorsAt, translateAnchorBy } from '../paths/anchorEdits';
+import { deleteAnchorsAt, moveHandleTo, translateAnchorBy } from '../paths/anchorEdits';
 import { editAnchorSetTracked } from '../paths/anchorOrigins';
 import type { PolygonPath } from '../path';
 import { pathAnchorPoints } from './pathConstraints';
@@ -163,5 +163,19 @@ describe('constrainPathsEdit', () => {
     const r = constrainPathsEdit([{ before: path, after: edit.path, constraints, origins: edit.origins }]);
     expect(r.items[0].unsatisfied).toEqual([1]);
     expect(pathAnchorPoints(r.items[0].path)[1].y).toBe(100000001);
+  });
+
+  it('holds a dragged handle on a path stored far from the origin, turning the other one', () => {
+    const o = 100000000;
+    const path = new PathBuilder().setOrigin(o, o).moveTo(o - 50, o).curveTo(o - 40, o, o - 10, o, o, o)
+      .curveTo(o + 10, o, o + 40, o, o + 50, o).build() as PolygonPath;
+    const edit = editAnchorSetTracked(path, (set) => moveHandleTo(set, 1, 'out', o + 10, o + 1, true))!;
+    const r = constrainPathsEdit([
+      { before: path, after: edit.path, constraints: [{ kind: 'tangent', anchor: 1 }], origins: edit.origins },
+    ]);
+    expect(r.converged).toBe(true);
+    const anchor = pathAnchorPoints(r.items[0].path)[1];
+    expect(anchor.outHandle).toEqual({ x: o + 10, y: o + 1 });
+    expect(anchor.inHandle!.y).toBeLessThan(o);
   });
 });
