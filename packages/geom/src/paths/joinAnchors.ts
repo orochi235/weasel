@@ -82,7 +82,7 @@ export function joinSubpathEnds(set: AnchorSet, a: SubpathEnd, b: SubpathEnd, op
     const first = subA[0];
     const last = subA[subA.length - 1];
     if (coincide(first, last)) {
-      if (last.inHandle) first.inHandle = last.inHandle;
+      takeHandle(first, 'inHandle', last);
       subA.pop();
     } else {
       bridge(subA, subA, options.tension ?? 0);
@@ -96,7 +96,7 @@ export function joinSubpathEnds(set: AnchorSet, a: SubpathEnd, b: SubpathEnd, op
   const head = subB[0];
   let joined: PenAnchor[];
   if (coincide(tail, head)) {
-    if (head.outHandle) tail.outHandle = head.outHandle;
+    takeHandle(tail, 'outHandle', head);
     joined = [...subA, ...subB.slice(1)];
   } else {
     bridge(subA, subB, options.tension ?? 0);
@@ -147,6 +147,13 @@ export function nearestOpenEnds(
     }
   }
   return best;
+}
+
+/** Give `to` `from`'s handle on `side`, or none when `from` has none there. */
+function takeHandle(to: PenAnchor, side: 'inHandle' | 'outHandle', from: PenAnchor): void {
+  const h = from[side];
+  if (h) to[side] = h;
+  else delete to[side];
 }
 
 const coincide = (p: PenAnchor, q: PenAnchor): boolean => Math.hypot(p.x - q.x, p.y - q.y) <= COINCIDENT;

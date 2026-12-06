@@ -208,5 +208,20 @@ describe('joinSubpathEnds on degenerate runs', () => {
     expect(set.anchors[0][0]).toEqual(pt(0, 0));
     expect(set.anchors[0][2]).toEqual(pt(20, 0));
   });
+
+  it('merges coincident ends taking the surviving side handles as they are, absent ones included', () => {
+    const joined: AnchorSet = {
+      anchors: [[pt(0, 0), { x: 10, y: 0, outHandle: pt(12, 5) }], [pt(10, 0), pt(20, 0)]],
+      closed: [false, false],
+    };
+    joinSubpathEnds(joined, { sub: 0, end: 'last' }, { sub: 1, end: 'first' });
+    expect(joined.anchors).toEqual([[pt(0, 0), pt(10, 0), pt(20, 0)]]);
+    const closed: AnchorSet = {
+      anchors: [[{ x: 0, y: 0, inHandle: pt(-3, 5) }, pt(10, 10), pt(0, 0)]],
+      closed: [false],
+    };
+    joinSubpathEnds(closed, { sub: 0, end: 'last' }, { sub: 0, end: 'first' });
+    expect(closed.anchors).toEqual([[pt(0, 0), pt(10, 10)]]);
+  });
 });
 
