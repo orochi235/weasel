@@ -59,3 +59,14 @@ describe('a fallback', () => {
     expect(r.members).toEqual([target]);
   });
 });
+
+describe('a required candidate', () => {
+  it('stays a member when an ordinary one on it implies it', () => {
+    const required = cand(vline(0), { required: true });
+    const onIt = cand(point(0, 1));
+    const r = resolveSnap(problem([required, onIt]));
+    expectVecClose(r.delta, [0, 1]);
+    expect(r.codim).toBe(2);
+    expect(new Set(r.members)).toEqual(new Set([required, onIt]));
+  });
+});

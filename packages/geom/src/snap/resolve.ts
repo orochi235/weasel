@@ -218,11 +218,16 @@ function flatsOf<M>(members: readonly Live<M>[], input: Flat, eps: number): { di
 }
 
 /** `members` less every one the rest already imply, oldest first, so a
- *  redundant member neither shows in `members` nor decides a tie on order. */
+ *  redundant member neither shows in `members` nor decides a tie on order.
+ *  The last required member stays, implied or not. */
 function prune<M>(members: Live<M>[], input: Flat, dim: number, targetDim: number, eps: number): Live<M>[] {
   let kept = members;
   for (let i = 0; i < kept.length && kept.length > 1;) {
     const rest = kept.filter((_, j) => j !== i);
+    if (kept[i]!.c.required && !rest.some((l) => l.c.required)) {
+      i++;
+      continue;
+    }
     const f = flatsOf(rest, input, eps);
     if (f && f.dim === dim && f.targetDim === targetDim) kept = rest;
     else i++;

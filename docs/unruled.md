@@ -4862,3 +4862,6 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): `portCurvePoints` throws a `RangeError` for `samples` that is not a non-negative safe
   integer, through its 2D and 3D wrappers too. An infinite count looped forever, and a fractional one stopped short of
   the far end. Rounding the count was the alternative.
+- 2026-12-06 (the fixer's call): `resolveSnap`'s `members` keeps a required member the others imply when it is the only
+  required one, so the smallest-set rule of 2026-10-19 gives way to the rule that the result includes a required
+  candidate. Ranking the combinations without pruning first was the alternative.
