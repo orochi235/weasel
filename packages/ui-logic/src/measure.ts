@@ -93,6 +93,11 @@ export function envFontWeight(env: MeasureEnv, name: string, fallback: number): 
   return n >= 1 && n <= 1000 ? n : fallback;
 }
 
+/** Collapsible CSS whitespace becomes a single space, with none at the line edges. */
+export function collapseLabelWhitespace(text: string): string {
+  return text.replace(/[ \t\n\r\f]+/g, ' ').replace(/^ | $/g, '');
+}
+
 /** The family text is measured in: the one the target sets its text in, else the UI face's token. */
 export function envFamily(env: MeasureEnv): string | undefined {
   return env.family?.() || env.token('--wzl-font-ui');

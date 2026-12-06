@@ -1,6 +1,6 @@
 import { clamp, maxOf, type Rect } from '@weasel-js/geom';
 import {
-  centeredBaseline, envFontWeight, envNumber, envFamily, envPx,
+  collapseLabelWhitespace, centeredBaseline, envFontWeight, envNumber, envFamily, envPx,
   type Constraints, type FontSpec, type MeasureEnv, type Measured,
 } from './measure';
 
@@ -34,6 +34,7 @@ export interface MenuPanelMetrics {
   readonly font: FontSpec;
   /** A current row's font: {@link font} at `--wzl-font-weight-bold`, which `.current` sets. */
   readonly currentFont: FontSpec;
+  readonly shortcutFamily?: string;
   /** A line of text's height: the font size times `--wzl-leading-snug`, which `.row` sets. */
   readonly lineHeight: number;
 }
@@ -42,7 +43,7 @@ export interface MenuPanelMetrics {
 export function menuPanelMetrics(env: MeasureEnv): MenuPanelMetrics {
   const inset = MENU_BORDER_WIDTH + envPx(env, '--wzl-space-2');
   const size = envPx(env, '--wzl-font-size');
-  const font = { family: envFamily(env), size, weight: 400 };
+  const font = { family: envFamily(env), size, weight: envFontWeight(env, '--wzl-font-weight-normal', 300) };
   return {
     rowHeight: envPx(env, '--wzl-control-h-sm'),
     inset,
@@ -55,6 +56,7 @@ export function menuPanelMetrics(env: MeasureEnv): MenuPanelMetrics {
     iconSize: MENU_ICON_SIZE,
     font,
     currentFont: { ...font, weight: envFontWeight(env, '--wzl-font-weight-bold', 700) },
+    shortcutFamily: env.token('--wzl-font-numeric'),
     lineHeight: size * envNumber(env, '--wzl-leading-snug', 1.2),
   };
 }
@@ -110,11 +112,14 @@ export function menuRowAtY(spans: readonly { y: number; h: number }[], y: number
 export function measureMenuPanel(face: MenuPanelFace, c: Constraints, env: MeasureEnv): Measured<MenuPanelLayout> {
   const m = menuPanelMetrics(env);
   const spans = menuRowSpans(face.rows, m);
-  const trailingWidth = (t: string | number | undefined) =>
-    (t === undefined ? 0 : typeof t === 'number' ? t : env.text(t, m.font).width);
-  const labelText = (r: { label: string; current?: boolean }) => env.text(r.label, r.current ? m.currentFont : m.font);
+  const trailingWidth = (t: string | number | undefined, current?: boolean) => {
+    if (typeof t !== 'string') return t ?? 0;
+    const font = current ? m.currentFont : m.font;
+    return env.text(collapseLabelWhitespace(t), { ...font, family: m.shortcutFamily ?? font.family }).width;
+  };
+  const labelText = (r: { label: string; current?: boolean }) => env.text(collapseLabelWhitespace(r.label), r.current ? m.currentFont : m.font);
   const intrinsic = maxOf(face.rows, (r) => (r.kind === 'separator' ? 0
-    : m.padX * 2 + m.iconSize + m.gap * 2 + labelText(r).width + m.labelPad + trailingWidth(r.trailing)));
+    : m.padX * 2 + m.iconSize + m.gap * 2 + labelText(r).width + m.labelPad + trailingWidth(r.trailing, r.current)));
   const width = clamp(Math.max(m.minWidth, Math.ceil(intrinsic)), c.minWidth, c.maxWidth);
   const last = spans.at(-1);
   const height = clamp((last ? last.y + last.h : m.padY) + m.padY, c.minHeight, c.maxHeight);
@@ -123,10 +128,10 @@ export function measureMenuPanel(face: MenuPanelFace, c: Constraints, env: Measu
     const { y, h } = spans[i]!;
     const rect = { x: m.inset, y, width: Math.max(0, width - m.inset * 2), height: h };
     if (r.kind === 'separator') {
-      return { kind: 'separator', rect, line: { x: m.inset, y: y + Math.floor(h / 2), width: rect.width, height: 1 } };
+      return { kind: 'separator', rect, line: { x: m.inset, y: y + (h - 1) / 2, width: rect.width, height: 1 } };
     }
     const icon = { x: m.padX, y: y + (h - m.iconSize) / 2, width: m.iconSize, height: m.iconSize };
-    const tw = trailingWidth(r.trailing);
+    const tw = trailingWidth(r.trailing, r.current);
     const right = width - m.padX;
     const labelX = m.padX + m.iconSize + m.gap;
     const label = { x: labelX, y: y + (h - m.lineHeight) / 2, width: Math.max(0, right - tw - m.gap - labelX), height: m.lineHeight };

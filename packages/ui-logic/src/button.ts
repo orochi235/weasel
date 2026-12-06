@@ -1,6 +1,6 @@
 import { clamp, type Rect } from '@weasel-js/geom';
 import {
-  centeredBaseline, envFontWeight, envFamily, envPx,
+  collapseLabelWhitespace, centeredBaseline, envFontWeight, envFamily, envPx,
   type Constraints, type FontSpec, type MeasureEnv, type Measured, type TextExtent,
 } from './measure';
 import type { ControlSize } from './controlSize';
@@ -103,13 +103,16 @@ export function measureButton(face: ButtonFace, c: Constraints, env: MeasureEnv)
   const widths = parts.map((p) => {
     if (p === 'spinner') return m.spinnerSize;
     if (p !== 'label') return m.iconSize;
-    text = env.text(face.label ?? '', m.font);
+    text = env.text(collapseLabelWhitespace(face.label ?? ''), m.font);
     return text.width;
   });
   const gaps = Math.max(0, parts.length - 1) * m.gap;
   const content = widths.reduce((a, b) => a + b, 0) + gaps;
-  const width = clamp(face.iconOnly ? m.height : content + m.padX * 2, c.minWidth, c.maxWidth);
-  const height = clamp(m.height, c.minHeight, c.maxHeight);
+  const minSide = Math.max(c.minWidth, c.minHeight);
+  const maxSide = Math.min(c.maxWidth, c.maxHeight);
+  const side = face.iconOnly && minSide <= maxSide ? clamp(m.height, minSide, maxSide) : undefined;
+  const width = side ?? clamp(face.iconOnly ? m.height : content + m.padX * 2, c.minWidth, c.maxWidth);
+  const height = side ?? clamp(m.height, c.minHeight, c.maxHeight);
 
   const over = content - (width - m.padX * 2);
   const label = parts.indexOf('label');
