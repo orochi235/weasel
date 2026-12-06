@@ -21,6 +21,14 @@ const trackIn = (clip: Clip | undefined, target: string) => clip?.tracks.find((t
 const at = (track: ClipSampledTrack, t: number) => sampleTrack({ kind: 'sampled', keys: track.keys } as SampledTrack<unknown>, t);
 
 describe('serializeSmilAnimatedSvg', () => {
+  it('skips, warning, a transform track past an element\'s first of its type as it skips the first', () => {
+    const warnings: string[] = [];
+    const keys = [{ t: 0, value: [0, 0] }, { t: 1000, value: [5, 0] }];
+    const out = serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.transform.translate': keys, 'a.transform.translate.2': keys }), { onWarn: (m) => warnings.push(m) });
+    expect(out).not.toContain('<animate');
+    expect(warnings.filter((w) => w.includes('moves a transform'))).toHaveLength(2);
+  });
+
   it('writes one animate per node and attribute, inside its element, keyed by fraction of the duration', () => {
     const out = serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1 }] }));
     expect(out).toMatch(/<path id="a"[^>]*><animate attributeName="opacity" [^>]*\/><\/path>/);

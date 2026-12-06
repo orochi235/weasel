@@ -32,9 +32,10 @@ export interface AnimatedTransform {
    */
   unbaked?: Path;
   /**
-   * Its `<animateTransform>` types in document order, each once at its last: an `additive="sum"`
+   * Its `<animateTransform>`s the clip carries, one entry each in document order: an `additive="sum"`
    * one composes onto what comes before it, the element's own transform first, and any other
-   * replaces it. Without one, the types shown compose with each other and replace `own`.
+   * replaces it. The `n`th entry of a type moves under `<type>.<n>`, the first under `<type>`.
+   * Without a stack, the types shown compose with each other and replace `own`.
    */
   stack?: { type: string; sum: boolean }[];
 }

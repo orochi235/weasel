@@ -129,6 +129,13 @@ export function transformValue(type: string, raw: string): number[] | null {
   }
 }
 
+/** The name an element's `n`th `<animateTransform>` of `type` moves under, counting from 1: the type for the first,
+ *  `<type>.<n>` for each after it. */
+export const transformKeyOf = (type: string, n: number): string => (n <= 1 ? type : `${type}.${n}`);
+
+/** The type a {@link transformKeyOf} name moves. */
+export const transformTypeOf = (key: string): string => key.replace(/\.\d+$/, '');
+
 /** The `<animateTransform>` values of each type that leave a point where it is. */
 export const NEUTRAL: Readonly<Record<string, readonly number[]>> = { translate: [0, 0], scale: [1, 1], rotate: [0, 0, 0], skewX: [0], skewY: [0] };
 

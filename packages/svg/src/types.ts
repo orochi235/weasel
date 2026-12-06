@@ -378,7 +378,9 @@ export interface ParseResult {
   /**
    * The document's SMIL (`<animate>`, `<set>`, `<animateTransform>`) as a clip. Each track names
    * what it moves as `<node id>.<attribute>`, or `<node id>.transform.<type>` with the type's
-   * numbers (`rotate` is `[angle, cx, cy]`); colors are RGBA in 0..1, and an animated `d` names the
+   * numbers (`rotate` is `[angle, cx, cy]`); an element's second and later `<animateTransform>` of
+   * one type is `<node id>.transform.<type>.<n>`, `n` counting from the first, which keeps the plain
+   * name, so each stacks on its own. Colors are RGBA in 0..1, and an animated `d` names the
    * interpolation `svg-path`. An animated element with no `id` is given one, `smil-1` and on. What
    * the clip cannot carry is among `warnings`.
    */

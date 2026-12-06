@@ -15,7 +15,7 @@ import { createSpreadTarget, paintLensFor } from './smilPaints';
 import { createDisplayTarget } from './smilDisplay';
 import { createDraftTree } from './smilReach';
 import { createTransformTargets } from './smilTransforms';
-import { NEUTRAL } from './smilValues';
+import { NEUTRAL, transformTypeOf } from './smilValues';
 import { isCssTransformType } from './cssTransformTrack';
 
 export type { SvgClipScene } from './smilGeometry';
@@ -38,11 +38,14 @@ export interface SvgClipBinderOptions {
   trims?: SvgTrimTargets;
 }
 
-/** `<id>.transform.<type>` split where `<type>` is one a transform target takes, as an id may hold dots, `.transform.` included. */
+/** `<id>.transform.<type>` split where `<type>` is one a transform target takes, or such a type's `<type>.<n>`, as an
+ *  id may hold dots, `.transform.` included. */
 function transformSplit(name: string): { id: string; type: string } | null {
   for (let at = name.lastIndexOf('.transform.'); at > 0; at = name.lastIndexOf('.transform.', at - 1)) {
     const type = name.slice(at + 11);
-    if (Object.hasOwn(NEUTRAL, type) || isCssTransformType(type)) return { id: name.slice(0, at), type };
+    const base = transformTypeOf(type);
+    const smil = Object.hasOwn(NEUTRAL, base) && (base === type || Number(type.slice(base.length + 1)) >= 2);
+    if (smil || isCssTransformType(type)) return { id: name.slice(0, at), type };
   }
   return null;
 }
@@ -79,7 +82,8 @@ function lengthScale(scene: SvgClipScene, id: string, matrix: Affine | undefined
  * `stroke-opacity`, `stroke-width`, `stroke-dasharray`, `stroke-dashoffset` and a shape's
  * geometry (`r`, `cx`, `width`, `points`, `d`, …) move that shape; `fill` and `stroke` set a
  * solid color on the element and every node taking that paint from it; `<id>.transform.<type>`
- * moves the pose of every leaf the element's transform reaches, a text's and an image's included;
+ * (and `<id>.transform.<type>.<n>`, the element's `n`th of a type) moves the pose of every leaf the element's
+ * transform reaches, a text's and an image's included;
  * `<id>.display` shows the element at 1 and hides it, every leaf under it, at 0, as a timeline
  * track's `shown` does; and with `options.trims`, `<id>.trim.start` and `<id>.trim.end` move the
  * edges of the element's stroke trim, as fractions of its path. It also gives the `svg-path`

@@ -84,6 +84,25 @@ describe('svgClipBinder on a singular transform of its own', () => {
   });
 });
 
+describe('svgClipBinder on several animateTransforms of one element', () => {
+  it('stacks only the animations the clip took', () => {
+    const { xAt, parsed } = play('<rect id="r" width="10" height="10" transform="translate(10 0)">'
+      + '<animateTransform attributeName="transform" type="translate" from="0" to="20" dur="1s" additive="sum" fill="freeze"/>'
+      + '<animateTransform attributeName="transform" type="translate" from="0" to="5" dur="1s" begin="click"/></rect>');
+    expect(xAt(500)).toBeCloseTo(10, 5);
+    expect(parsed.animatedTransforms?.r.stack).toEqual([{ type: 'translate', sum: true }]);
+  });
+
+  it('gives each of one type its own track and its own additive mode', () => {
+    const { xAt, parsed } = play('<rect id="r" width="10" height="10" transform="translate(10 0)">'
+      + '<animateTransform attributeName="transform" type="translate" from="0" to="20" dur="1s" fill="freeze"/>'
+      + '<animateTransform attributeName="transform" type="translate" from="0" to="4" begin="2s" dur="1s" additive="sum" fill="freeze"/></rect>');
+    expect((parsed.clip?.tracks ?? []).map((t) => (t as { target?: string }).target)).toEqual(['r.transform.translate', 'r.transform.translate.2']);
+    expect(xAt(500)).toBeCloseTo(0, 5);
+    expect(xAt(2500)).toBeCloseTo(12, 5);
+  });
+});
+
 describe('svgClipBinder on a transform whose leaves are deleted', () => {
   it('commits to the leaves still in the scene, past a deleted one', () => {
     const parsed = parseSvg(doc('<g id="g"><rect id="a" width="10" height="10"/><rect id="b" width="10" height="10"/>'
