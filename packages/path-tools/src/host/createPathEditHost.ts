@@ -95,7 +95,7 @@ export function createPathEditHost(opts: PathEditHostOptions = {}): PathEditStor
       anchors = next;
       changed.emit();
     },
-    editablePath: (path) => (read ? read(path) : undefined),
+    editablePath: (node) => (read ? read(node) : undefined),
     setEditablePath(next) {
       read = next;
       changed.emit();
