@@ -4845,6 +4845,3 @@ Calls the lanes made without a ruling:
   never its children on their initial values. Rendering the children read-only meanwhile was the alternative.
 - 2026-12-06 (the fixer's call): a record cache whose writing stopped for good drops each later write rather than
   queuing it, and its `flush` and `close` resolve false once one was dropped.
-- 2026-12-06 (the fixer's call): a trial another tab writes with no instrument history clears this tab's, whether
-  that tab reset the trial or never held one for it, as the ruling on D15 directs; a tab that read the history keeps
-  writing it, so only a reset or a loaded snapshot sends none.
