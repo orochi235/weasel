@@ -8,19 +8,15 @@ import { ReadoutsAlong } from './ReadoutsAlong';
 import { ReadoutsBelow } from './ReadoutsBelow';
 import s from './Slider.module.css';
 import { SliderBand } from './SliderBand';
-import { useSliderRegions } from './SliderRegion';
 import { SliderStopLabels, SliderTicks, labeledStopsOf } from './SliderMarks';
 import { SliderThumb } from './SliderThumb';
 import { READOUT } from './stops';
 import { reachOf } from './thumbDragValues';
-import { onThumbKeyDown } from './thumbKeys';
 import type { SliderProps, Thumb } from './types';
 import { useBoxes } from './useBoxes';
-import { useSliderPointer } from './useSliderPointer';
 import { trackCtxOf, useSliderGeometry } from './useSliderGeometry';
-import { useSliderHold } from './useSliderHold';
 import { useScale, useSpan } from './useSpan';
-import { useThumbDrags } from './useThumbDrags';
+import { useSliderInput } from './useSliderInput';
 
 const length = (v: number | string) => (typeof v === 'number' ? `${v}px` : v);
 
@@ -66,13 +62,8 @@ export function SliderBody<T extends Thumb = Thumb>(
     rail: () => railRef.current, railFrame: () => railFrameRef.current, band: () => bandRef.current,
   });
   const scale = useScale(span, strict, step, { scale: props.scale, stopSnapPx: props.stopSnapPx, range: props.range });
-  const { valueToFraction, valueAt } = scale;
-  const drags = useThumbDrags<T>({ props, span, scale, geometry });
-  const hold = useSliderHold(props);
-  const regions = useSliderRegions<T>({ props: hold.refuses ? { ...props, regionDrag: false } : props, min, max, scale, geometry, direction, busy: drags.held });
-  // One press owns the slider: a second finger starts neither a thumb drag nor a region drag.
-  const pointer = hold.pointer(useSliderPointer<T>({ thumbs, props, min, max, trackRef, geometry, valueAt, valueToFraction, onInput: drags.onInput, onChange: drags.onChange, drags: { ...drags, held: () => drags.held() || regions.held() } }));
-  const keyDown = hold.keys(onThumbKeyDown<T>({ thumbs, stops, min, max, step, constraint, keyStep: props.keyStep, range: props.range, onInput: drags.onInput, onChange: drags.onChange, direction: run ? screenDirection(run) : direction }));
+  const { valueToFraction } = scale;
+  const { drags, hold, regions, pointer, keyDown } = useSliderInput<T>({ props, span, scale, geometry, trackRef, direction, keyDirection: run ? screenDirection(run) : direction });
 
   const placement = props.readoutPlacement ?? 'none';
   const { renderReadout, display } = props;

@@ -1,9 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
+import { useState } from 'react';
 import { arcShape } from '@weasel-js/geom';
 import { Along } from '../Along';
 import { Slider } from './Slider';
 import { useDetents, type DetentsOptions } from './useDetents';
+import { stubRect } from './testing/stubRect';
 
 const RATES = [0.25, 0.5, 1, 2, 4];
 
@@ -202,6 +204,20 @@ describe('useDetents pointer', () => {
   });
 });
 
+describe('useDetents fast drags', () => {
+  it('reports every detent a single move skips over, in order', () => {
+    const { thumb, onInput } = renderRate({ value: 0.25 });
+    fireEvent.pointerDown(thumb, { clientX: 0, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 200, clientY: 12 });
+    expect(onInput.mock.calls).toEqual([
+      [0.5, 1],
+      [1, 2],
+      [2, 3],
+      [4, 4],
+    ]);
+  });
+});
+
 describe('useDetents value resolution', () => {
   it('shows the nearest detent for a number that is not one of them', () => {
     const { thumb } = renderRate({ value: 1.6 });
@@ -242,5 +258,72 @@ describe('useDetents on a curve', () => {
       </Along>,
     );
     expect(container.querySelector('[role="slider"]')!.hasAttribute('aria-orientation')).toBe(false);
+  });
+});
+
+describe('useDetents with a thumb list it cannot decode', () => {
+  it('ends a drag as a cancel when the detent list shrinks under it', () => {
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const view = render(<Detents items={['a', 'b', 'c']} value="a" onChange={onChange} onCancel={onCancel} />);
+    const thumb = view.container.querySelector('[role="slider"]') as HTMLElement;
+    stubRect(thumb.parentElement!, { width: 200 });
+    fireEvent.pointerDown(thumb, { clientX: 0, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 200, clientY: 12 });
+    view.rerender(<Detents items={['a', 'b']} value="a" onChange={onChange} onCancel={onCancel} />);
+    fireEvent.pointerUp(document, { clientX: 200, clientY: 12 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends the removal of its only thumb as a cancel', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const Removable = () => <Slider aria-label="Rate" onRemoveThumb={() => true} {...useDetents({ items: RATES, value: 1, onInput, onChange, onCancel })} />;
+    const { container } = render(<Removable />);
+    fireEvent.contextMenu(container.querySelector('[role="slider"]')!);
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useDetents for a commit-only caller', () => {
+  it('speaks the detent a drag previews, and the value again once the drag is canceled', () => {
+    const onChange = vi.fn();
+    const view = render(<Detents items={['low', 'medium', 'high']} value="low" onChange={onChange} />);
+    const thumb = view.container.querySelector('[role="slider"]') as HTMLElement;
+    stubRect(thumb.parentElement!, { width: 200 });
+    fireEvent.pointerDown(thumb, { clientX: 0, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 200, clientY: 12 });
+    expect(thumb.getAttribute('aria-valuenow')).toBe('2');
+    expect(thumb.getAttribute('aria-valuetext')).toBe('high');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(thumb.getAttribute('aria-valuetext')).toBe('low');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('useDetents cancel', () => {
+  it('puts a controlled value between detents back as it was, not on the detent it rounds to', () => {
+    const heard: number[] = [];
+    function Controlled() {
+      const [value, setValue] = useState(1.6);
+      return (
+        <>
+          <output>{value}</output>
+          <Detents items={[1, 2, 3]} value={value} onInput={(v) => { heard.push(v); setValue(v); }} onChange={setValue} />
+        </>
+      );
+    }
+    const view = render(<Controlled />);
+    const thumb = view.container.querySelector('[role="slider"]') as HTMLElement;
+    stubRect(thumb.parentElement!, { width: 200 });
+    fireEvent.pointerDown(thumb, { clientX: 100, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 200, clientY: 12 });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(heard).toEqual([3, 2, 1.6]);
+    expect(view.container.querySelector('output')!.textContent).toBe('1.6');
   });
 });

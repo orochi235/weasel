@@ -332,6 +332,24 @@ describe('Slider strict snapping', () => {
     expect(last(onInput)).toBe(25);
   });
 
+  it("lands a track press and a drag on the nearest stop inside the thumb's bounds, never between stops", () => {
+    const { container, thumb, onInput } = renderStrict({ trackClick: 'move-nearest', thumbs: [{ value: 25, bounds: () => [0, 60] }] });
+    const track = container.querySelector('[data-slider-ticks]')!.parentElement as HTMLElement;
+    fireEvent.pointerDown(track, { clientX: 160, clientY: 12, button: 0 });
+    expect(last(onInput)).toBe(50);
+    fireEvent.pointerUp(document, { clientX: 160, clientY: 12 });
+    fireEvent.pointerDown(thumb, { clientX: 50, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 200, clientY: 12 });
+    expect(last(onInput)).toBe(50);
+  });
+
+  it('leaves a thumb whose bounds hold no stop where it is', () => {
+    const { container, onInput } = renderStrict({ trackClick: 'move-nearest', thumbs: [{ value: 30, bounds: () => [30, 40] }] });
+    const track = container.querySelector('[data-slider-ticks]')!.parentElement as HTMLElement;
+    fireEvent.pointerDown(track, { clientX: 160, clientY: 12, button: 0 });
+    expect(last(onInput)).toBe(30);
+  });
+
   it('is free movement when there are no stops', () => {
     const { thumb, onInput } = renderStrict({ stops: undefined });
     fireEvent.pointerDown(thumb, { clientX: 0, clientY: 12, button: 0 });

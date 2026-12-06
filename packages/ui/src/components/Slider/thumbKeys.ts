@@ -18,12 +18,16 @@ export interface ThumbKeyArgs<T extends Thumb> {
   onChange: (next: T[]) => void;
   /** Under `'rtl'` the horizontal arrows are mirrored, as the values run from the right end. */
   direction: 'ltr' | 'rtl';
+  /** Whether a pointer drag holds the slider. Its release commits against where it began, so a key steps nothing
+   *  until it ends. */
+  busy: () => boolean;
 }
 
 /** The keydown handler for thumb `index`: arrows, page keys, Home and End move its value. */
 export function onThumbKeyDown<T extends Thumb>(a: ThumbKeyArgs<T>) {
   const { thumbs, min, max, keyStep } = a;
   return (index: number) => (e: ReactKeyboardEvent) => {
+    if (a.busy()) return;
     const next = thumbs.map(t => ({ ...t }));
     const v = sliderKey(e.key, e.shiftKey, {
       thumbs: next,

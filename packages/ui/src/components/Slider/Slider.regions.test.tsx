@@ -129,6 +129,32 @@ describe('Slider regions', () => {
     expect(onAddThumb).not.toHaveBeenCalled();
   });
 
+  it('leaves a press on a control a region drew to it without regionDrag, and takes a press on bare region', () => {
+    const { region, onInput, container } = setup({
+      thumbs: [{ value: 20 }],
+      regionDrag: undefined,
+      renderRegion: ({ index }) => (index === 1 ? <button type="button">go</button> : null),
+    });
+    fireEvent.pointerDown(container.querySelector('button')!, { clientX: 300, clientY: 12, button: 0 });
+    fireEvent.pointerUp(document, { clientX: 300, clientY: 12 });
+    expect(onInput).not.toHaveBeenCalled();
+    fireEvent.pointerDown(region(1), { clientX: 300, clientY: 12, button: 0 });
+    fireEvent.pointerUp(document, { clientX: 300, clientY: 12 });
+    expect(values(onInput)).toEqual([75]);
+  });
+
+  it('does not click what a region drew at the end of a drag released over it', () => {
+    const onClick = vi.fn();
+    const { container, onChange } = setup({ renderRegion: ({ index }) => (index === 1 ? <button type="button" onClick={onClick}>wide</button> : null) });
+    const button = container.querySelector('button')!;
+    fireEvent.pointerDown(button, { clientX: 160, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 180, clientY: 12 });
+    fireEvent.pointerUp(button, { clientX: 180, clientY: 12 });
+    fireEvent.click(button);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   it('takes no second finger: a region press during a thumb drag, nor a thumb press during a region drag', () => {
     const { container, region, onInput, onChange } = setup();
     const thumb = container.querySelectorAll<HTMLElement>('[role="slider"]')[0]!;
@@ -161,6 +187,30 @@ describe('Slider regions', () => {
     expect(values(onInput)).toEqual([40, 80]);
     fireEvent.pointerUp(document, { clientX: 250, clientY: 12 });
     expect(values(onChange)).toEqual([40, 80]);
+  });
+
+  it('keeps the span of a region whose one end sits on a stop off the step grid', () => {
+    const { region, onInput } = setup({ step: 10, stops: [47], thumbs: [{ value: 20, bounds: between }, { value: 47, bounds: between }] });
+    fireEvent.pointerDown(region(1), { clientX: 120, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 144, clientY: 12 });
+    expect(values(onInput)).toEqual([30, 57]);
+  });
+
+  it('lands a region drag on a magnetic stop either thumb comes near, keeping the span, and passes it by under Alt', () => {
+    const { region, onInput } = setup({ stops: [50], thumbs: [{ value: 20, bounds: between }, { value: 40, bounds: between }] });
+    fireEvent.pointerDown(region(1), { clientX: 120, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 156, clientY: 12 });
+    expect(values(onInput)).toEqual([30, 50]);
+    fireEvent.pointerMove(document, { clientX: 156, clientY: 12, altKey: true });
+    expect(values(onInput)).toEqual([29, 49]);
+  });
+
+  it('moves a strict region one stop on when its stops are unevenly spaced', () => {
+    const { region, onChange } = setup({ snap: 'strict', stops: [0, 50, 90, 100], thumbs: [{ value: 0 }, { value: 90 }] });
+    fireEvent.pointerDown(region(1), { clientX: 180, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 320, clientY: 12 });
+    fireEvent.pointerUp(document, { clientX: 320, clientY: 12 });
+    expect(values(onChange)).toEqual([50, 100]);
   });
 
   it('keeps a region drag on the step grid', () => {

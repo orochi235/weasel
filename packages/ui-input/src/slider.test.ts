@@ -139,6 +139,12 @@ describe('sliderAt', () => {
     expect(sliderAt(0.42, { ...track, stops })).toBe(42);
   });
 
+  it('takes a stop under the pointer that rounding to the step would carry away from', () => {
+    expect(sliderAt(0.49, { ...track, step: 20, stops: [49], pull: 0.02 })).toBe(49);
+    expect(sliderAt(0.475, { ...track, step: 20, stops: [49], pull: 0.02 })).toBe(49);
+    expect(sliderAt(0.44, { ...track, step: 20, stops: [49], pull: 0.02 })).toBe(40);
+  });
+
   it('picks only a stop under strict, however far, free or not', () => {
     expect(sliderAt(0.1, { ...track, stops: [40, 80], strict: true, free: true })).toBe(40);
   });
