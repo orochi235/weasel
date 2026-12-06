@@ -110,9 +110,10 @@ function passValues(el: Element, read: (raw: string) => SmilValue | null, base: 
     const v = el.getAttribute(name);
     return v === null ? undefined : read(v);
   };
-  const from = attr('from') ?? base;
+  const given = attr('from');
   const to = attr('to');
   const by = attr('by');
+  const from = given === undefined ? base : given;
   if (from === null || to === null || by === null) {
     warn(`${nameOf(el)} animates from or to a value it cannot read`);
     return null;
