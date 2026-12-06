@@ -22,6 +22,21 @@ function setup(props: Partial<React.ComponentProps<typeof ResizeHandle>> = {}) {
   return { handle, onInput, onChange, unmount };
 }
 
+/** A handle whose pane follows `onInput`, as a consumer drives it. */
+function ControlledHandle({ onInput, onChange }: { onInput(next: number): void; onChange(next: number): void }) {
+  const [value, setValue] = useState(260);
+  return (
+    <ResizeHandle
+      value={value}
+      min={200}
+      max={600}
+      onInput={(next) => { onInput(next); setValue(next); }}
+      onChange={onChange}
+      aria-label="Resize sidebar"
+    />
+  );
+}
+
 describe('ResizeHandle', () => {
   it('exposes the splitter value range to assistive tech', () => {
     const { handle } = setup();
@@ -80,20 +95,7 @@ describe('ResizeHandle', () => {
   it('commits the size an arrow key set during a drag, and drags on from it', () => {
     const onInput = vi.fn();
     const onChange = vi.fn();
-    function Host() {
-      const [value, setValue] = useState(260);
-      return (
-        <ResizeHandle
-          value={value}
-          min={200}
-          max={600}
-          onInput={(next) => { onInput(next); setValue(next); }}
-          onChange={onChange}
-          aria-label="Resize sidebar"
-        />
-      );
-    }
-    const { container } = render(<Host />);
+    const { container } = render(<ControlledHandle onInput={onInput} onChange={onChange} />);
     const handle = container.querySelector<HTMLElement>('[role="separator"]')!;
     fireEvent.pointerDown(handle, { button: 0, clientX: 500 });
     fireEvent.pointerMove(handle, { clientX: 540 });

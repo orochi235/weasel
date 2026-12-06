@@ -1,7 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render } from '@testing-library/react';
 import { linearScale } from '@weasel-js/scale';
-import type { ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import { Ruler, RulerMark } from '@weasel-js/ui/components/Ruler';
 
@@ -10,8 +10,8 @@ afterEach(cleanup);
 const UNIT = linearScale({ domain: [0, 1], range: [0, 1] });
 
 /** Renders `node`, a ruler, 480 × 28 px. */
-function strip(node: ReactNode): HTMLElement {
-  const { container } = render(<>{node}</>);
+function strip(node: ReactElement): HTMLElement {
+  const { container } = render(node);
   const ruler = container.querySelector<HTMLElement>('[data-ruler]')!;
   ruler.style.setProperty('width', '480px');
   ruler.style.setProperty('height', '28px');

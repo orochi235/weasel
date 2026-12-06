@@ -83,9 +83,15 @@ const peersByStorage = new WeakMap<RecentColorsStorage, Map<string, Peers>>();
 
 function peersFor(storage: RecentColorsStorage, key: string): Peers {
   let byKey = peersByStorage.get(storage);
-  if (!byKey) peersByStorage.set(storage, byKey = new Map());
+  if (!byKey) {
+    byKey = new Map();
+    peersByStorage.set(storage, byKey);
+  }
   let peers = byKey.get(key);
-  if (!peers) byKey.set(key, peers = { version: 0, live: new Set() });
+  if (!peers) {
+    peers = { version: 0, live: new Set() };
+    byKey.set(key, peers);
+  }
   return peers;
 }
 

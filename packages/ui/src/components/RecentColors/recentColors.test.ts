@@ -221,7 +221,7 @@ describe('createRecentColorsStore', () => {
     const off = store.subscribe(() => {});
     expect(store.get()).toEqual(['#0000ffff']);
     store.record('#ff0000ff');
-    expect(JSON.parse(localStorage.getItem(key)!)).toEqual(['#ff0000ff', '#0000ffff']);
+    expect(JSON.parse(localStorage.getItem(key) ?? 'null')).toEqual(['#ff0000ff', '#0000ffff']);
     off();
     localStorage.removeItem(key);
   });
