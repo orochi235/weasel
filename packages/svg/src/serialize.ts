@@ -13,7 +13,7 @@ import type {
   SvgGroupNode, SvgInherits,
   SvgNode, SvgImageNode, SvgPathNode, SvgTextNode,
 } from './types';
-import { pathAsSvgDraws } from './openSubpathFill';
+import { paintOnWhole, pathAsSvgDraws } from './openSubpathFill';
 import { formatMatrix, trimNumber } from './transform';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import { PaintServerRegistry } from './paintServers';
@@ -331,7 +331,9 @@ function pathXml(
     ? `<path ${attrs.join(' ')}${metaAttrs}>${metaEls}</path>`
     : `<path ${attrs.join(' ')}${metaAttrs}/>`;
   if (!outlined) return xml;
-  const both = xml + strokeOutlineXml(node.path, node.stroke!, strokePaintAsFillAttrs(node.stroke!, registry), transform);
+  // The outline's box is wider than the path's, which a box-relative paint is placed on.
+  const onPath = { ...node.stroke!, paint: paintOnWhole(node.stroke!.paint, node.path) };
+  const both = xml + strokeOutlineXml(node.path, node.stroke!, strokePaintAsFillAttrs(onPath, registry), transform);
   return opacity ? strokeGroupXml(opacity, both) : both;
 }
 

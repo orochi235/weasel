@@ -173,3 +173,21 @@ describe('a stroke aligned inside or outside its edge in SVG', () => {
   });
 });
 
+
+describe('an outlined stroke with a box-relative gradient', () => {
+  it('places the gradient on the path\'s box, not the outline\'s', () => {
+    const rect = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).close().build();
+    const svg = serializeSvg([{
+      kind: 'path', path: rect, fill: { kind: 'none' },
+      stroke: {
+        width: 20, align: 'outer',
+        paint: { kind: 'gradient', paint: { kind: 'linear-gradient', units: 'bounds', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }] } },
+      },
+    }]);
+    const outline = svg.match(/<path [^>]*stroke-outline[^>]*>/)![0];
+    const id = /fill="url\(#([^)]+)\)/.exec(outline)![1];
+    const def = new RegExp(`<linearGradient id="${id}"[^>]*>`).exec(svg)![0];
+    expect(def).toContain('gradientUnits="userSpaceOnUse"');
+    expect(def).toContain('x1="0" y1="0" x2="100" y2="0"');
+  });
+});
