@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SceneArrivalRefused } from './arrivals';
 import { createScene } from './scene';
+import { createReparentOp } from 'core/ops/reparent';
 import { asNodeId, type NodeId, type SceneArrivalHandler } from './types';
 
 type Pose = { x: number; y: number; width: number; height: number };
@@ -68,5 +69,19 @@ describe('arrival window', () => {
     const refused = thrown as SceneArrivalRefused;
     expect(refused.containers).toEqual([asNodeId('box')]);
     expect(refused.message).toBe('Scene: "box" refused the edit\'s changes to it');
+  });
+
+  it('writes the poses it settles through the scene, not the adapter an op batch brought', () => {
+    const scene = setup();
+    scene.setArrivalHandler(placeAll);
+    const adapter = {
+      setParent: (id: string, parent: string | null) => scene.move(asNodeId(id), parent === null ? null : asNodeId(parent)),
+      getParent: (id: string) => scene.get(asNodeId(id))?.parent ?? null,
+      getChildren: (parent: string | null) => [...(parent === null ? scene.roots : scene.childrenOf(asNodeId(parent)))],
+    };
+    expect(scene.applyBatch([createReparentOp({ id: 'a', fromParentId: null, toParentId: 'box' })], 'Move', adapter)).toBe(true);
+    expect(scene.get(asNodeId('a'))?.pose).toEqual(PLACED);
+    scene.undo();
+    expect(scene.get(asNodeId('a'))).toMatchObject({ parent: null, pose: POSE });
   });
 });

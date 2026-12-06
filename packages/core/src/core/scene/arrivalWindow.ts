@@ -23,6 +23,8 @@ export interface ArrivalWindowEnv<TData, TLayer extends string, TPose> {
   /** Whether a bare scene call would record an edit of its own right now:
    *  no batch is open and no history engine is driving. */
   recordsBareEdits(): boolean;
+  /** Write one pose a settle decided, as a layout write. */
+  writePose(id: string, pose: unknown): void;
 }
 
 export interface ArrivalWindow<TPose> {
@@ -74,6 +76,19 @@ function heldMoves(
   return out;
 }
 
+/** `op` writing through `own` whatever adapter it is applied with, its inverse too. */
+function writingThrough(op: Op, own: unknown): Op {
+  return {
+    get name() { return op.name; },
+    get args() { return op.args; },
+    label: op.label,
+    get coalesceKey() { return op.coalesceKey; },
+    elideNoop: op.elideNoop,
+    apply: () => op.apply(own),
+    invert: () => writingThrough(op.invert(), own),
+  };
+}
+
 /** Add `id` to `key`'s list in `map`, once. */
 function noteIn(map: Map<NodeId, NodeId[]>, key: NodeId, id: NodeId): void {
   const list = map.get(key);
@@ -101,6 +116,8 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
   /** What the last settle wrote, reported to `onReflow` once its edit lands. */
   let reflowDue: LayoutMove<TPose>[] | null = null;
   const reflowListeners = createEmitter<[moves: readonly LayoutMove<TPose>[]]>();
+  // The arrangement is the scene's own write, so it never leans on what the edit's adapter offers.
+  const ownWrites = { setPose: env.writePose, setLayoutPose: env.writePose };
 
   const activeHandler = (): SceneArrivalHandler<TPose> | null => installed?.handler ?? (hasLayouts ? env.layoutPass : null);
 
@@ -158,7 +175,7 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
    *  the scene its first. The arrange op that settles nothing elides itself. */
   function withArrivalOps(ops: Op[]): { ops: Op[]; owned: boolean } {
     if (!open(true)) return { ops, owned: false };
-    return { ops: [...ops, createArrangeOp({}, settle)], owned: true };
+    return { ops: [...ops, writingThrough(createArrangeOp({}, settle), ownWrites)], owned: true };
   }
 
   return {
