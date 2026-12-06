@@ -27,8 +27,8 @@ export interface RecorderEnv {
   /** A registered op as the engine holds it. */
   makeOp(kind: string, payload: unknown): Op;
   log: AppliedLog;
-  arrivals: Pick<ArrivalWindow<unknown>, 'bareLayoutEdit' | 'open' | 'settle' | 'emitReflow' | 'abandon'>;
-  passes: Pick<EditPasses, 'any' | 'open' | 'note' | 'run' | 'abandon'>;
+  arrivals: Pick<ArrivalWindow<unknown>, 'bareLayoutEdit' | 'open' | 'settle' | 'emitReflow' | 'abandon' | 'mark' | 'restore'>;
+  passes: Pick<EditPasses, 'any' | 'open' | 'note' | 'run' | 'abandon' | 'mark' | 'restore'>;
   selection(): readonly NodeId[];
   /** Write one pose an arrival settle decided. */
   writePose(id: string, pose: unknown): void;
@@ -204,6 +204,10 @@ export function createRecorder(env: RecorderEnv): Recorder {
     join(ops, adapter) {
       const into = collecting!;
       const mark = into.ops.length;
+      // The applied log reverts a throw's writes; these take back what the
+      // arrival window and the passes noted of them.
+      const arrivalMark = arrivals.mark();
+      const passMark = passes.mark();
       const outer: Op[] = [];
       try {
         log.atomically(() => {
@@ -218,6 +222,8 @@ export function createRecorder(env: RecorderEnv): Recorder {
       } catch (err) {
         unwind(outer);
         into.ops.length = mark;
+        arrivals.restore(arrivalMark);
+        passes.restore(passMark);
         throw err;
       }
       into.outer.push(...outer);

@@ -69,10 +69,18 @@ export interface EditPasses {
   run(): number;
   /** Close the summary with nothing run. */
   abandon(): void;
+  /** A copy of the open summary, for `restore` to put back when part of the
+   *  edit is reverted; `null` while none is open. */
+  mark(): EditPassMark | null;
+  /** Put back what `mark` took, while the summary it was taken from is open. */
+  restore(mark: EditPassMark | null): void;
   /** An op that runs the passes when it first applies, for the end of an
    *  op-driven edit whose summary the caller owns. */
   op(): Op;
 }
+
+/** A copy of an open summary, as {@link EditPasses.mark} takes it. */
+export type EditPassMark = Readonly<Collecting>;
 
 interface Collecting {
   added: Set<NodeId>;
@@ -87,7 +95,7 @@ const emptyCollecting = (): Collecting => ({
   added: new Set(), removed: new Set(), posed: new Set(), reparented: new Set(), dataChanged: new Set(), docChanged: new Set(),
 });
 
-const snapshot = (c: Collecting): SceneEditSummary => ({
+const copyOf = (c: Collecting): Collecting => ({
   added: new Set(c.added),
   removed: new Set(c.removed),
   posed: new Set(c.posed),
@@ -123,7 +131,7 @@ export function createEditPasses(env: EditPassEnv): EditPasses {
     let applied = 0;
     try {
       for (const { pass } of [...passes]) {
-        const ops = pass(snapshot(summary));
+        const ops = pass(copyOf(summary));
         if (ops === null) continue;
         const adapter = env.adapter();
         for (const op of ops) {
@@ -160,6 +168,10 @@ export function createEditPasses(env: EditPassEnv): EditPasses {
     run,
     abandon() {
       collecting = null;
+    },
+    mark: () => (collecting === null ? null : copyOf(collecting)),
+    restore(mark) {
+      if (mark !== null && collecting !== null) collecting = copyOf(mark);
     },
     op() {
       return {

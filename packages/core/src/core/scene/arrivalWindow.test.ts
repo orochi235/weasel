@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SceneArrivalRefused } from './arrivals';
 import { createScene } from './scene';
 import { createReparentOp } from 'core/ops/reparent';
+import type { Op } from 'core/ops/types';
 import { asNodeId, type NodeId, type SceneArrivalHandler } from './types';
 
 type Pose = { x: number; y: number; width: number; height: number };
@@ -103,5 +104,22 @@ describe('arrival window', () => {
     });
     scene.applyBatch([createReparentOp({ id: 'a', fromParentId: null, toParentId: 'box' })], 'Move a', adapter);
     expect(reflowed).toEqual([['b'], ['a']]);
+  });
+
+  it('forgets a container a caught inner op batch touched before it threw', () => {
+    const scene = setup();
+    const handler = vi.fn(placeAll);
+    scene.setArrivalHandler(handler);
+    const adapter = {
+      setParent: (id: string, parent: string | null) => scene.move(asNodeId(id), parent === null ? null : asNodeId(parent)),
+      getParent: (id: string) => scene.get(asNodeId(id))?.parent ?? null,
+      getChildren: (parent: string | null) => [...(parent === null ? scene.roots : scene.childrenOf(asNodeId(parent)))],
+    };
+    const boom: Op = { name: 'boom', args: {}, apply: () => { throw new Error('boom'); }, invert: () => boom };
+    scene.batch('Outer', () => {
+      expect(() => scene.applyBatch([createReparentOp({ id: 'a', fromParentId: null, toParentId: 'box' }), boom], 'Inner', adapter)).toThrow('boom');
+    });
+    expect(scene.get(asNodeId('a'))?.parent).toBeNull();
+    expect(handler).not.toHaveBeenCalled();
   });
 });

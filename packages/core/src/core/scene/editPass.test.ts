@@ -173,3 +173,19 @@ describe('a pass whose ops change nothing', () => {
     }
   });
 });
+
+describe('a pass after a caught inner op batch', () => {
+  it('hears none of the writes the inner batch rolled back', () => {
+    const { scene, adapter } = setup();
+    const heard: SceneEditSummary[] = [];
+    scene.addEditPass((summary) => (heard.push(summary), null));
+    const boom = { name: 'boom', args: {}, apply: () => { throw new Error('boom'); }, invert: () => boom };
+    scene.batch('Outer', () => {
+      scene.update(B, { data: { count: 1 } });
+      expect(() => scene.applyBatch([createSetPoseOp({ id: A, from: POSE, to: moved(5) }), boom], 'Inner', adapter)).toThrow('boom');
+    });
+    expect(scene.get(A)!.pose).toEqual(POSE);
+    expect([...heard[0]!.posed]).toEqual([]);
+    expect([...heard[0]!.dataChanged]).toEqual([B]);
+  });
+});

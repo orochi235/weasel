@@ -56,11 +56,26 @@ export interface ArrivalWindow<TPose> {
   /** Close the window with nothing settled or reported: its owner's edit is
    *  over, however it ended. */
   abandon(): void;
+  /** What the open window has collected so far, for `restore` to put back
+   *  when part of the edit is reverted; `null` while it is closed. */
+  mark(): ArrivalMark | null;
+  /** Put back what `mark` took, while the window it was taken in is open. */
+  restore(mark: ArrivalMark | null): void;
   /** Run an op-driven edit that may carry arrivals: a refusal reverts it and
    *  is swallowed, the way a drop onto a full container is — nothing lands.
    *  Returns whether the edit landed. */
   runEdit(ops: Op[], run: (ops: Op[]) => void): boolean;
 }
+
+/** A copy of what an open window has collected. */
+export interface ArrivalMark {
+  readonly arrivals: Map<NodeId, NodeId[]>;
+  readonly departures: Map<NodeId, NodeId[]>;
+  readonly changed: Set<NodeId>;
+}
+
+const copyLists = (map: ReadonlyMap<NodeId, NodeId[]>): Map<NodeId, NodeId[]> =>
+  new Map([...map].map(([key, ids]) => [key, [...ids]]));
 
 /** Of the ids noted per container, those the landed edit bears out: still
  *  under it when `joined`, gone from it otherwise. A container that is itself
@@ -210,6 +225,13 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     settle,
     emitReflow,
     abandon,
+    mark: () => (arrivals === null ? null : { arrivals: copyLists(arrivals), departures: copyLists(departures), changed: new Set(changed) }),
+    restore(mark) {
+      if (mark === null || arrivals === null) return;
+      arrivals = copyLists(mark.arrivals);
+      departures = copyLists(mark.departures);
+      changed = new Set(mark.changed);
+    },
     runEdit(ops, run) {
       const { ops: all, settled } = withArrivalOps(ops);
       // An edit inside another's window leaves a refusal to the one that owns
