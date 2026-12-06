@@ -6,7 +6,7 @@
  */
 import { getOwn } from '@weasel-js/registry';
 import { resolve } from 'node:path';
-import { runnerImport, type Plugin, type ResolvedConfig } from 'vite';
+import { defaultClientConditions, runnerImport, type Plugin, type ResolvedConfig } from 'vite';
 import { prefsCss, type PrefsCssOptions } from './css';
 import { createDefaultsSource } from './defaultsSource';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
@@ -85,16 +85,22 @@ interface Sheet {
   css: Promise<string>;
 }
 
+/** The conditions `config` resolves by beyond Vite's defaults: what the schemas are imported under too. */
+const customConditions = (config: ResolvedConfig): string[] =>
+  config.resolve.conditions.filter((condition) => !defaultClientConditions.includes(condition));
+
 /** Every schema's `prefsCss`, adding each file it reads to `read` as it goes, the schema modules first. */
 async function buildSheet(config: ResolvedConfig, options: WeaselPrefsCssOptions, read: Set<string>): Promise<string> {
   const parts: string[] = [];
   const files = Object.entries(options.schemas).map(([id, name]) => [id, name, resolve(config.root, id)] as const);
   for (const [, , file] of files) read.add(file);
+  const conditions = customConditions(config);
   for (const [id, name, file] of files) {
     const { module, dependencies } = await runnerImport<Record<string, unknown>>(file, {
       root: config.root,
       logLevel: 'error',
       resolve: { alias: config.resolve.alias },
+      environments: { inline: { resolve: { conditions, externalConditions: conditions } } },
     });
     for (const dependency of dependencies) read.add(dependency);
     const schema = getOwn(module, name) as PrefGroup | undefined;
