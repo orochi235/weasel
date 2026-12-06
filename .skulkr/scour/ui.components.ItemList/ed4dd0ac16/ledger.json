@@ -1,0 +1,771 @@
+{
+ "area": "ui.components.ItemList",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/ItemList/CutBar.module.css",
+  "packages/ui/src/components/ItemList/CutBar.tsx",
+  "packages/ui/src/components/ItemList/ItemList.cuts.stories.tsx",
+  "packages/ui/src/components/ItemList/ItemList.module.css",
+  "packages/ui/src/components/ItemList/ItemList.stories.module.css",
+  "packages/ui/src/components/ItemList/ItemList.stories.tsx",
+  "packages/ui/src/components/ItemList/ItemList.tsx",
+  "packages/ui/src/components/ItemList/cutDrag.tsx",
+  "packages/ui/src/components/ItemList/domItemList.tsx",
+  "packages/ui/src/components/ItemList/index.ts",
+  "packages/ui/src/components/ItemList/listCuts.tsx",
+  "packages/ui/src/components/ItemList/useRowInput.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0085548,
+   "minutes": 0.15348333333333333,
+   "at": "2026-12-06T02:59:02.022Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2680884,
+   "minutes": 2.44055,
+   "at": "2026-12-06T03:01:30.304Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 22
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3022488,
+   "minutes": 2.4244166666666667,
+   "at": "2026-12-06T03:03:56.272Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2128532,
+   "minutes": 1.6983000000000001,
+   "at": "2026-12-06T03:05:38.633Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2508448,
+   "minutes": 2.16755,
+   "at": "2026-12-06T03:07:49.149Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Releasing a cut drag can revert changes made to other controlled cuts during the drag.",
+   "where": "packages/ui/src/components/ItemList/cutDrag.tsx:75, :92",
+   "severity": "medium",
+   "scenario": "If the owner updates a different cut during the drag, releasing the moved cut restores the other cut to its previous state.",
+   "cause": "The release emits a full replacement computed from the cuts array captured at gesture start.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/ItemList/listCuts.tsx"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Horizontal lists draw the drop seam on the wrong edge",
+   "where": "packages/ui/src/components/ItemList/ItemList.module.css:95 (.row[data-drop])",
+   "severity": "medium",
+   "scenario": "Show dropIndex between two rows with axis=\"x\" → the seam is painted above the following row instead of between the rows. In RTL the leading and trailing edges should reverse.",
+   "size": "line",
+   "cause": "vertical-only shadow offsets",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Static cuts block native touch scrolling",
+   "where": "packages/ui/src/components/ItemList/CutBar.module.css:14 (.cut)",
+   "severity": "medium",
+   "scenario": "Start a horizontal swipe on a fixed separator in an overflowing horizontal list → touch-action: none prevents native scrolling even though the cut has no drag handler. The swipe should scroll the list.",
+   "size": "line",
+   "cause": "touch suppression applied to all cuts",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Dragging a horizontal cut in RTL reads the wrong gap",
+   "where": "packages/ui/src/components/ItemList/listCuts.tsx:134 (useListCuts)",
+   "severity": "medium",
+   "scenario": "In a right-to-left horizontal list with four rows, drag the cut between rows 2 and 3 toward row 4 at the left → the gap count decreases and the cut moves toward row 1 at the right. Pointer movement should agree with the cut's RTL arrow handling.",
+   "fix": [
+    "packages/ui/src/components/ItemList/cutDrag.tsx"
+   ],
+   "size": "function",
+   "cause": "physical x coordinates counted in logical row order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "RTL arrows on grid controls move to the opposite row",
+   "where": "packages/ui/src/components/ItemList/useRowInput.ts:79 (useRowInput)",
+   "severity": "medium",
+   "scenario": "In an RTL horizontal grid, enter the second row's trailing button with Down and then press Left → focus moves to the first row on the right. Left from the label cell correctly moves to the third row on the left.",
+   "size": "line",
+   "cause": "control navigation assumes LTR",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Editable cuts alone do not make rows keyboard reachable",
+   "where": "packages/ui/src/components/ItemList/ItemList.tsx:132 (ItemList)",
+   "severity": "medium",
+   "scenario": "Render rows with cuts and onCutsChange, with no row selection, onAction, or trailing controls → existing bars can be edited, but no row has a keyboard target or the Mod+Enter handler. A user cannot create a cut using the documented shortcut, even with no existing cuts.",
+   "size": "design",
+   "cause": "row interactivity ignores cut creation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ItemList/listCuts.tsx"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Deleting a cut can drop keyboard focus out of the list",
+   "where": "packages/ui/src/components/ItemList/listCuts.tsx:95 (useListCuts)",
+   "severity": "medium",
+   "scenario": "On a list with editable cuts and otherwise plain rows, Tab to a cut and press Delete → its bar disappears, and focus falls back to the document because there is no registered target for the row below it. Focus should follow the deletion to a reachable target in the list.",
+   "fix": [
+    "packages/ui/src/components/ItemList/ItemList.tsx"
+   ],
+   "size": "function",
+   "cause": "removal fallback assumes an interactive row",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A cut drag can commit after the list becomes read-only",
+   "where": "packages/ui/src/components/ItemList/cutDrag.tsx:92 (Dispatch)",
+   "severity": "medium",
+   "scenario": "Start dragging a cut, then let a permission update set readOnly before pointerup → the active drag keeps previewing and calls onCutsChange on release. A held list should cancel that edit.",
+   "size": "function",
+   "cause": "movable gate only checked at press",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "DOM measurement omits cuts and group headers",
+   "where": "packages/ui/src/components/ItemList/domItemList.tsx:35 (domItemList.measure)",
+   "severity": "medium",
+   "scenario": "Measure a three-row column with a labeled separator and group headers, then draw it through the same adapter → measurement budgets only rows and their gaps even though drawing adds separator and header boxes. A layout sized to the measured height will overflow or clip.",
+   "size": "design",
+   "cause": "measurement face has no group chrome",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui-logic/src/rowList.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "DOM measurement treats a horizontal list as a column",
+   "where": "packages/ui/src/components/ItemList/domItemList.tsx:35 (domItemList.measure)",
+   "severity": "medium",
+   "scenario": "Measure and draw three equal-height rows with axis=\"x\" → the adapter reports the height of three stacked rows while drawing one row high. The measurement should follow the requested axis.",
+   "size": "design",
+   "cause": "axis omitted from measured layout",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui-logic/src/rowList.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A nested fixed cut can drag an outer list's cut",
+   "where": "packages/ui/src/components/ItemList/cutDrag.tsx:49 (slotAt)",
+   "severity": "medium",
+   "scenario": "Render a grouped inner ItemList in an outer ItemList's group header, with slot 0 present in both and the inner cut fixed → dragging the inner separator moves the outer separator. The outer hit test accepts any descendant bar with a matching slot, even one owned by the inner list.",
+   "fix": [
+    "packages/ui/src/components/ItemList/ItemList.tsx"
+   ],
+   "size": "function",
+   "cause": "containment check has no list ownership boundary",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Escape in an iframe fails to cancel a cut drag",
+   "where": "packages/ui/src/components/ItemList/cutDrag.tsx:101 (Dispatch)",
+   "severity": "low",
+   "scenario": "Portal a list into a same-origin iframe from the parent React host, drag a cut, and press Escape in the iframe → keydown stays inside the iframe, while the cancel listener is on the parent window. Releasing the pointer can commit the edit.",
+   "size": "line",
+   "cause": "Escape listener uses the global window",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A rejected keyboard edit can steal focus on a later render",
+   "where": "packages/ui/src/components/ItemList/listCuts.tsx:99 (useListCuts)",
+   "severity": "medium",
+   "scenario": "Press an arrow on a cut while the controlled onCutsChange rejects the update without rendering, then Tab away and trigger an unrelated render → the pending refocus moves focus back to the cut. The repair should apply only to the edit that displaced focus.",
+   "size": "function",
+   "cause": "pending refocus has no expiry or update check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Row IDs can collide with the list's separator and header keys",
+   "where": "packages/ui/src/components/ItemList/ItemList.tsx:205 (ItemList)",
+   "severity": "medium",
+   "scenario": "Give a row the ID \"cut:0\" while drawing the first cut, or \"head:0\" while rendering group headers → the flattened siblings contain duplicate React keys. A cut move or row reorder can then reconcile against the wrong sibling, losing focus or retaining stale nodes.",
+   "fix": [
+    "packages/ui/src/components/ItemList/listCuts.tsx"
+   ],
+   "size": "line",
+   "cause": "synthetic keys share arbitrary row ID namespace",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Holding a row description drops the consumer's description",
+   "where": "packages/ui/src/components/ItemList/ItemList.tsx:225 (ItemList)",
+   "severity": "medium",
+   "scenario": "Pass aria-describedby through rowProps for a listbox option → even when the list is enabled, spreading rowHold last replaces the supplied ID with undefined. When there is a hold reason, both descriptions should be available.",
+   "size": "line",
+   "cause": "hold attributes overwrite consumer descriptions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A conditional trailing control can turn a listbox into a grid without rendering a control",
+   "where": "packages/ui/src/components/ItemList/ItemList.tsx:132 (ItemList)",
+   "severity": "medium",
+   "scenario": "Use trailing={showControls && <Button />} on selectable rows with showControls false → React renders no buttons, but false passes the non-null test and the component changes from options to grid rows with empty control cells. Rows with no rendered controls should keep listbox semantics.",
+   "fix": [
+    "packages/ui/src/components/ItemList/domItemList.tsx"
+   ],
+   "size": "function",
+   "cause": "non-null React nodes treated as rendered controls",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Fixed cuts disappear in forced-colors mode",
+   "where": "packages/ui/src/components/ItemList/CutBar.module.css:54 (.line)",
+   "severity": "medium",
+   "scenario": "Enable Windows high contrast and render an unlabeled fixed cut → the browser forces the line's background to Canvas, and the cut has no grip or text, leaving only a blank gap. The cut should retain a visible separator stroke.",
+   "size": "line",
+   "cause": "separator drawn only with a forced background fill",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Forced colors hide the reorder drop seam",
+   "where": "packages/ui/src/components/ItemList/ItemList.module.css:95 (.row[data-drop])",
+   "severity": "medium",
+   "scenario": "Drag a row toward an unselected target in forced-colors mode → the browser suppresses the target's box shadow, so the insertion position disappears. The seam should remain visible in high contrast.",
+   "size": "line",
+   "cause": "drop feedback depends entirely on box-shadow",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "An empty cut label leaves a focusable separator unnamed",
+   "where": "packages/ui/src/components/ItemList/CutBar.tsx:74 (CutBar)",
+   "severity": "low",
+   "scenario": "Return an empty string from cutLabel while waiting for the group's title → the visible label is omitted, but aria-label is empty and the generic Cut name is skipped. The editable separator should retain its fallback name.",
+   "size": "line",
+   "cause": "label fallback and rendering use different emptiness checks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Clicks in portaled trailing controls activate the row",
+   "where": "packages/ui/src/components/ItemList/useRowInput.ts:92 (useRowInput)",
+   "severity": "medium",
+   "scenario": "Put a menu trigger in trailing that portals its menu to document.body, then click a menu item without preventing default → React bubbles the click through the row, but the DOM containment check cannot identify the portaled item as within that row, so onAction fires. Clicking a trailing menu should leave row selection alone.",
+   "size": "function",
+   "cause": "DOM containment used for a React-bubbled event",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A disabled grid can retain a tab stop on the row itself",
+   "where": "packages/ui/src/components/ItemList/ItemList.tsx:219 (ItemList)",
+   "severity": "low",
+   "scenario": "A consumer gives a grid row rowProps.tabIndex=0, then disables the list without a reason → the label cell leaves the tab order, but the row's own tabindex stays at 0. The entire disabled list should leave the tab order.",
+   "size": "line",
+   "cause": "supplied row tabindex bypasses hold reachability",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Empty lists drop the consumer's accessible description",
+   "where": "packages/ui/src/components/ItemList/ItemList.tsx:174 (ItemList)",
+   "severity": "medium",
+   "scenario": "Provide containerProps with aria-describedby pointing at usage instructions, then filter the rows to zero → the empty branch overwrites the description with the hold description or undefined. The same container description should survive filtering.",
+   "size": "line",
+   "cause": "empty-branch hold attribute overwrites container props",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Enabling editable cuts suppresses ordinary row clicks.",
+   "where": "packages/ui/src/components/ItemList/cutDrag.tsx:116 (Dispatch)",
+   "severity": "high",
+   "scenario": "Add editable cuts to a grid-mode list with onAction and trailing buttons, then click the label cell of a row → the pointer dispatcher captures on the list root because a gridcell is outside its control selector. The click targets the root, so the row's onClick and onAction are skipped. The cut hit test runs at action resolution and does not prevent capture. Listbox options are covered by the dispatcher's control selector.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+    "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts",
+    "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+   ],
+   "size": "design",
+   "cause": "pointer capture before cut hit testing",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Cut dragging maps live row positions to the pre-drag row order.",
+   "where": "packages/ui/src/components/ItemList/cutDrag.tsx:81 (Dispatch action follow)",
+   "severity": "medium",
+   "scenario": "Start dragging a cut above D in [A, B, C, D, E, F], then insert X at the beginning and release between B and C → the live row boxes produce gap 3, which the snapshot resolves to D, leaving the cut where it was. Gap 3 in the displayed list names C and should put the cut above C.",
+   "size": "function",
+   "cause": "live row geometry indexed against stale IDs",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Cut drag hit testing fails inside a shadow root.",
+   "where": "packages/ui/src/components/ItemList/cutDrag.tsx:48 (slotAt)",
+   "severity": "low",
+   "scenario": "Mount an editable ItemList inside an open shadow root and drag a cut → document.elementFromPoint returns the shadow host instead of the internal cut and the action rejects the press. The cut should be draggable inside the shadow root, as it is when mounted directly in the document.",
+   "size": "function",
+   "cause": "hit testing uses the owner document across a shadow boundary",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Group header state stays with its ordinal position when its group moves.",
+   "where": "packages/ui/src/components/ItemList/listCuts.tsx:127 (before)",
+   "severity": "low",
+   "scenario": "Render a header with a local disclosure toggle for each group, expand the header for the group starting at E, then insert a cut above C ahead of E → React reuses E's old header instance for the group starting at C, showing C expanded and resetting E. E's header should keep its local state when another group is inserted.",
+   "size": "line",
+   "cause": "header identity keyed by group index",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Interactive cuts render outside the grid's declared accessibility structure.",
+   "where": "packages/ui/src/components/ItemList/ItemList.tsx:203 (ItemList)",
+   "severity": "medium",
+   "scenario": "Render a list with trailing buttons and editable cuts → Tab can focus a separator that is a direct child of the grid, outside any row or gridcell. Grid navigation in assistive technology has no cell for that control. The separator needs a valid place in the accessibility structure while retaining its keyboard operation.",
+   "fix": [
+    "packages/ui/src/components/ItemList/listCuts.tsx",
+    "packages/ui/src/components/ItemList/CutBar.tsx"
+   ],
+   "size": "design",
+   "cause": "one separator structure inserted into every container role",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Deleting a cut during its active drag can fail to report the deletion and allow the drag to commit a move.",
+   "where": "packages/ui/src/components/ItemList/listCuts.tsx:90 (useListCuts)",
+   "severity": "medium",
+   "scenario": "Focus the cut before B, drag it to C, then press Delete while holding the mouse → the handler tries to remove C from the controlled array containing B and sends an unchanged copy. Releasing the pointer then commits the cut before C. Delete should either delete the active cut or be ignored during the drag without emitting a change.",
+   "fix": [
+    "packages/ui/src/components/ItemList/cutDrag.tsx"
+   ],
+   "size": "function",
+   "cause": "keyboard edits mix preview identity with committed cuts",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A class supplied through containerProps or rowProps overrides the list's built-in styling.",
+   "where": "packages/ui/src/components/ItemList/ItemList.tsx:186 (ItemList)",
+   "severity": "medium",
+   "scenario": "Add containerProps.className for a test hook or product-specific class → it overwrites the list's CSS Module class and removes flex layout, horizontal overflow, and axis styling. Likewise, rowProps.className overwrites the row class and removes its selection and drag feedback.",
+   "size": "function",
+   "cause": "native props spread after computed className",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A read-only cut is announced as adjustable.",
+   "where": "packages/ui/src/components/ItemList/CutBar.tsx:73 (CutBar)",
+   "severity": "medium",
+   "scenario": "Tab to a cut in a read-only list that has onCutsChange. It exposes a focusable separator with range values and no aria-disabled state, but all move and delete keys are ignored. The accessibility tree provides no state distinguishing it from an editable separator.",
+   "fix": [
+    "packages/ui/src/components/ItemList/listCuts.tsx"
+   ],
+   "size": "line",
+   "cause": "adjustable semantics follow callback presence instead of effective hold",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "lines": 1382
+}
