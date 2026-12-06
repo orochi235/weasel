@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { runsToDom } from './domRuns';
 import { clipboardRuns, htmlToRuns } from './pasteRuns';
 
 /** The styles Chromium writes onto every element it copies, as it wrote them for a page's `<p>`. */
@@ -179,5 +180,11 @@ describe('htmlToRuns, an element by its own styles', () => {
     const inner = '<table><tr><td>B</td></tr><tr><td></td></tr></table>';
     expect(htmlToRuns(`<table><tr><td>A</td></tr><tr><td>${inner}</td><td>C</td></tr></table>`))
       .toEqual([{ text: 'A\nB\tC' }]);
+  });
+
+  it('reads the overlay\'s stand-in for a CRLF as the one break it is', () => {
+    const el = document.createElement('div');
+    runsToDom([{ text: 'a\r\nb' }], el);
+    expect(htmlToRuns(`<div style="white-space: pre">${el.innerHTML}</div>`)).toEqual([{ text: 'a\nb' }]);
   });
 });

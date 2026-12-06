@@ -12,6 +12,7 @@
 
 import type { StyledRun } from '@weasel-js/text';
 import { CELLS, isBlock, isUndisplayed, isVisible, shownChildren, spaceMode, UNSEEN, type SpaceMode } from './pasteElements';
+import { BREAK_ATTR } from './overlayBreaks';
 import { createPasteWriter, type PasteWriter } from './pasteWriter';
 import { EMPTY_STYLE, styleStateFromElement, type StyleState } from './runStyle';
 
@@ -29,7 +30,7 @@ export function htmlToRuns(html: string): StyledRun[] {
 
 function visit(out: PasteWriter, node: Node, style: StyleState, mode: SpaceMode, visible: boolean): void {
   if (node.nodeType === Node.TEXT_NODE) {
-    if (visible) out.text(toLineFeeds((node as Text).data), style, mode);
+    if (visible) out.text(toLineFeeds(sourceData(node as Text)), style, mode);
     return;
   }
   if (!(node instanceof HTMLElement) || UNSEEN.has(node.tagName) || isUndisplayed(node)) return;
@@ -48,6 +49,13 @@ function visit(out: PasteWriter, node: Node, style: StyleState, mode: SpaceMode,
   for (const child of shownChildren(node)) visit(out, child, next, childMode, childVisible);
   closeRow?.();
   if (block) out.boundary(node);
+}
+
+/** A text node's data, less the zero-width space the overlay stands in for the CR of a CRLF with, since the LF
+ *  after it is the break. */
+function sourceData(node: Text): string {
+  // A stand-in carries its break's code in hex: `d` is a CR.
+  return node.parentElement?.getAttribute(BREAK_ATTR) === 'd' ? node.data.replace('\u200b', '') : node.data;
 }
 
 /** `runs` with neighbors alike in what was kept joined, since they differed only in what was not. */
