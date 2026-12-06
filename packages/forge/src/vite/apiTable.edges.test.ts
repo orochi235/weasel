@@ -96,5 +96,14 @@ describe('PropReader.api, past the common cases', () => {
     expect(api('anon')?.component).toEqual({ name: 'default', file: at('Anon.ts') });
   });
 
+  it('keeps null in a prop type, written or inherited, and leaves out the undefined an optional prop implies', () => {
+    const table = api('nullish');
+    expect(prop(table, 'label')?.type).toBe('string | null');
+    expect(prop(table, 'size')?.type).toBe("'sm' | 'md'");
+    expect(prop(table, 'hint')?.type).toBe('string | undefined');
+    expect(prop(table, 'value')?.type).toBe('string | null');
+    expect(prop(table, 'picked')?.type).toBe('string | null');
+  });
+
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 });

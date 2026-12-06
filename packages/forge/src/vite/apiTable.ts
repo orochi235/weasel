@@ -141,14 +141,44 @@ function propEntry(reading: ApiReading, prop: ts.Symbol, destructured: string | 
 
 /**
  * The type as its one declaration spells it, when that is the type the prop has here; otherwise, as for a prop
- * inherited through a generic base or a method-shorthand one, as the checker prints it, untruncated.
+ * inherited through a generic base or a method-shorthand one, as the checker prints it, untruncated. Either way it
+ * holds `null` when the prop's type does, and `undefined` only where the prop is required: an optional prop's is
+ * implied.
  */
-function writtenType({ tsm, checker, at }: ApiReading, symbol: ts.Symbol): string {
-  const type = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(symbol, at));
+function writtenType(reading: ApiReading, symbol: ts.Symbol): string {
+  const { tsm, checker, at } = reading;
+  const full = checker.getTypeOfSymbolAtLocation(symbol, at);
+  const type = checker.getNonNullableType(full);
+  const nullish = {
+    null: holds(full, tsm.TypeFlags.Null),
+    undefined: !(symbol.flags & tsm.SymbolFlags.Optional) && holds(full, tsm.TypeFlags.Undefined),
+  };
   const [declaration, ...others] = symbol.getDeclarations() ?? [];
   const node = declaration && others.length === 0 && tsm.isPropertySignature(declaration) ? declaration.type : undefined;
-  if (node && checker.getNonNullableType(checker.getTypeFromTypeNode(node)) === type) return node.getText().replace(/\s+/g, ' ');
-  return checker.typeToString(type, undefined, tsm.TypeFormatFlags.NoTruncation);
+  if (node && checker.getNonNullableType(checker.getTypeFromTypeNode(node)) === type) {
+    const arms = tsm.isUnionTypeNode(node) ? node.types : [node];
+    const kept = arms.filter((arm) => !isNullishNode(tsm, arm));
+    const shown = kept.length === arms.length ? [node] : kept;
+    return withNullish(reading, shown.map(spaced), shown.map((arm) => checker.getTypeFromTypeNode(arm)), nullish) || spaced(node);
+  }
+  if (type.flags & tsm.TypeFlags.Never) return checker.typeToString(full, undefined, tsm.TypeFormatFlags.NoTruncation);
+  return withNullish(reading, [checker.typeToString(type, undefined, tsm.TypeFormatFlags.NoTruncation)], [type], nullish);
+}
+
+const spaced = (node: ts.Node): string => node.getText().replace(/\s+/g, ' ');
+
+const holds = (type: ts.Type, flag: ts.TypeFlags): boolean =>
+  type.isUnion() ? type.types.some((part) => (part.flags & flag) !== 0) : (type.flags & flag) !== 0;
+
+const isNullishNode = (tsm: typeof ts, node: ts.TypeNode): boolean =>
+  node.kind === tsm.SyntaxKind.UndefinedKeyword || (tsm.isLiteralTypeNode(node) && node.literal.kind === tsm.SyntaxKind.NullKeyword);
+
+/** `texts` joined as a union, with `null` and `undefined` added where `nullish` wants them and none of `types` holds them. */
+function withNullish({ tsm }: ApiReading, texts: string[], types: ts.Type[], nullish: { null: boolean; undefined: boolean }): string {
+  const out = [...texts];
+  if (nullish.null && !types.some((t) => holds(t, tsm.TypeFlags.Null))) out.push('null');
+  if (nullish.undefined && !types.some((t) => holds(t, tsm.TypeFlags.Undefined))) out.push('undefined');
+  return out.join(' | ');
 }
 
 /** The package a file is in, `@scope/name` or `name`: under `node_modules` by its path, elsewhere by its nearest
