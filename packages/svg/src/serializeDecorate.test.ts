@@ -35,6 +35,12 @@ describe('serializeSvg decorate', () => {
     expect(out).toContain('<title>T</title><style>a>b{x:1}c&lt;d&amp;e</style>');
   });
 
+  it('escapes a CDATA terminator in the style, so the document parses', () => {
+    const out = serializeSvg([path()], { decorate: { style: '[data-x="]]>"]{fill:red}' } });
+    expect(new DOMParser().parseFromString(out, 'image/svg+xml').querySelector('parsererror')).toBeNull();
+    expect(out).toContain('<style>[data-x="]]&gt;"]{fill:red}</style>');
+  });
+
   it('replaces an attribute the element already has, rather than writing it twice', () => {
     const out = serializeSvg([path({ id: 'a' })], { decorate: { attrsOf: () => ({ 'stroke-width': '5' }) } });
     expect(out.match(/stroke-width=/g)).toHaveLength(1);

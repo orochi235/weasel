@@ -92,7 +92,7 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
     ? `<title>${escapeText(opts.title)}</title>`
     : '';
 
-  const styleXml = opts.decorate?.style ? `<style>${opts.decorate.style.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</style>` : '';
+  const styleXml = opts.decorate?.style ? `<style>${opts.decorate.style.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/]]>/g, ']]&gt;')}</style>` : '';
 
   const xml = `<svg ${rootAttrs.join(' ')}>${titleXml}${styleXml}${fontFacesXml(text.faces)}${defsXml}${docMetaXml}${bodyXml}</svg>`;
   return opts.pretty ? prettyXml(xml) : xml;
