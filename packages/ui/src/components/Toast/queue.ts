@@ -1,7 +1,7 @@
 import { UNSTABLE_ToastQueue } from 'react-aria-components';
 import { flushSync } from 'react-dom';
 import { prefersReducedMotion } from '@weasel-js/react';
-import { isDev, LONGEST_TIMER_MS } from '@weasel-js/registry';
+import { createPart, isDev, LONGEST_TIMER_MS } from '@weasel-js/registry';
 import type { Grade } from '../appearance';
 
 /** Kit-owned payload rendered inside each toast. */
@@ -72,16 +72,18 @@ const RAC_QUEUES = new WeakMap<ToastQueue, UNSTABLE_ToastQueue<ToastContent>>();
 // By queue: the default-ttl reader of each mounted `ToastRegion`, the latest last.
 const REGIONS = new WeakMap<ToastQueue, Array<() => number | undefined>>();
 const warnedTwice = new WeakSet<ToastQueue>();
-// By queue: the last bad `toast.ttlMs` warned of, so a value that keeps changing holds one entry, not one per value.
-const warnedTtl = new WeakMap<ToastQueue, number>();
+// A queue's record of the last bad `toast.ttlMs` warned of, so a value that keeps changing holds one entry, not one
+// per value.
+const ttlWarningOf = createPart((_queue: ToastQueue): { last?: number } => ({}));
 
 /** What the latest region on `queue` reads for `toast.ttlMs`, or the constant where it reads nothing usable. */
 function defaultTtl(queue: ToastQueue): number {
   const read = REGIONS.get(queue)?.at(-1)?.();
   if (read === undefined) return DEFAULT_TTL_MS;
   if (read > 0) return read;
-  if (isDev() && !Object.is(warnedTtl.get(queue), read)) {
-    warnedTtl.set(queue, read);
+  const warned = ttlWarningOf(queue);
+  if (isDev() && !Object.is(warned.last, read)) {
+    warned.last = read;
     console.warn(`weasel: the toast.ttlMs kit setting is ${read}, but a toast's delay must be above 0; timing toasts by ${DEFAULT_TTL_MS} ms instead.`);
   }
   return DEFAULT_TTL_MS;
