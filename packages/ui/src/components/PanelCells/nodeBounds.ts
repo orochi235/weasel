@@ -1,6 +1,6 @@
-import { getOwn, setOwn, isPlainObject } from '@weasel-js/registry';
+import { setOwn, isPlainObject } from '@weasel-js/registry';
 import {
-  isPrefLeaf, prefClampNumber, prefBoundedNumber, prefSectionLeaves,
+  isPrefLeaf, prefClampNumber, prefBoundedNumber, prefObjectField, prefObjectWithField, prefSectionLeaves,
   type PrefLeaf, type PrefNumber, type PrefObject, type PrefSection,
 } from '@weasel-js/prefs';
 import type { PanelRecord } from './model';
@@ -25,13 +25,11 @@ function objectAt(leaf: PrefObject, record: PanelRecord, value: unknown, held: u
   const before = isPlainObject(held) ? held : undefined;
   let out: Record<string, unknown> = value;
   for (const [key, field] of prefSectionLeaves(leaf.children)) {
-    const given = getOwn(value, key);
-    const was = before === undefined ? undefined : getOwn(before, key);
+    const given = prefObjectField(value, key);
+    const was = before === undefined ? undefined : prefObjectField(before, key);
     if (before !== undefined && given === was) continue;
     const bound = boundAt(field, record, given, was);
-    if (bound === given) continue;
-    if (out === value) out = { ...value };
-    setOwn(out, key, bound);
+    if (bound !== given) out = prefObjectWithField(leaf, out, key, bound);
   }
   return out;
 }
