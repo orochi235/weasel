@@ -1850,8 +1850,6 @@ Calls the round made:
 - A tiled layer's source still draws without its `effects` and without `drawOneLayer`'s throw
   guard, unlike `createParallaxLayer`'s. Left as is: running effects per copy or once over all copies
   changes how sources stack.
-- After `close()`, the storage cache's `flush()` still sends what is queued, against `close()`'s doc.
-  Left as is: it may be the intended retry path (`packages/storage/src/records.ts`).
 - `VoiceHandle.setPan` keeps the distance attenuation the voice's position last gave it. Left as is:
   dropping it matches a voice started with `pan` but jumps in loudness.
 - `createGridPreset({ snap: { origin } })` snaps from `origin`, but `createGridLayer` has no

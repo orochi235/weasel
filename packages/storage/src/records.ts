@@ -42,8 +42,9 @@ export interface RecordCache {
   delete(name: string): void;
   subscribe(listener: (changes: RecordChange[]) => void): () => void;
   /** Send queued writes now. Resolves true when every queued write landed or
-   *  none was queued; false when a write threw (it stays queued) or writing
-   *  is off and writes were queued. */
+   *  none was queued; false when a write threw (it stays queued), writing
+   *  is off and writes were queued, or a write was made once the cache had
+   *  closed or stopped writing for good, which is never sent. */
   flush(): Promise<boolean>;
   /** Whether a write to `name` is queued or on its way to storage. After a
    *  flush, one the flush sent that is still pending did not land. */
@@ -169,13 +170,13 @@ function buildCache(
 
   const stopFlushingOnLeave = onLeave(() => void queue.flush(true));
 
-  // Once writing stops for good, a write is never sent: holding it would grow with every edit.
-  let lostSinceStop = false;
+  // Once writing stops for good or the cache closes, a write is never sent: holding it would grow with every edit.
+  let lost = false;
   const enqueue = (name: string, value: unknown): void => {
-    if (stopped) lostSinceStop = true;
+    if (stopped || closed) lost = true;
     else queue.add(name, value);
   };
-  const flush = async (): Promise<boolean> => (await queue.flush()) && !lostSinceStop;
+  const flush = async (): Promise<boolean> => (await queue.flush()) && !lost;
 
   const remove = (name: string): void => {
     // An unread cache cannot tell what storage holds, so it queues the delete.
@@ -208,7 +209,7 @@ function buildCache(
     read: firstRead.read,
     whenRead: firstRead.whenRead,
     close: async () => {
-      if (closed) return queue.size === 0 && !lostSinceStop;
+      if (closed) return queue.size === 0 && !lost;
       firstRead.stopRetrying();
       // A write made, or a flush asked for, while this one is on its way is sent before the cache closes.
       let sent = await flush();

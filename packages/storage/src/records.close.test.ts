@@ -56,3 +56,18 @@ describe('closing a record cache', () => {
     expect(atClose).toEqual({ started: started.length, b: 2 });
   });
 });
+
+describe('a closed record cache', () => {
+  it('holds no write made after it closed, and its flush resolves false', async () => {
+    const backing = new Map<string, unknown>();
+    const cache = createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p:' });
+    expect(await cache.close()).toBe(true);
+    cache.set('a', 1);
+    cache.delete('a');
+    expect(cache.pending('a')).toBe(false);
+    expect(cache.get('a')).toBeUndefined();
+    expect(await cache.flush()).toBe(false);
+    expect(await cache.close()).toBe(false);
+    expect(backing.size).toBe(0);
+  });
+});
