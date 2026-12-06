@@ -142,7 +142,7 @@ export const Odd = (_props: OddProps) => null;
       name: 'array',
       value: { name: 'object', value: { at: { name: 'number' }, label: { name: 'string' } } },
     });
-    expect(bounds?.type).toEqual({ name: 'array', value: { name: 'number' } });
+    expect(bounds?.type).toEqual({ name: 'array', value: { name: 'number' }, length: 2 });
     expect(fill?.type).toEqual({
       name: 'union',
       value: [

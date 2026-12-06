@@ -252,7 +252,7 @@ function shapeOf(reading: Reading, type: ts.Type, depth: number): ArgShape | nul
     const [first] = items;
     // eslint-disable-next-line no-restricted-syntax -- node loads this plugin from source, so it imports no package; one builder made every shape.
     const same = first && items.every((item) => JSON.stringify(item) === JSON.stringify(first));
-    return same ? { name: 'array', value: first } : null;
+    return same ? { name: 'array', value: first, length: items.length } : null;
   }
   if (!(whole.flags & (TypeFlags.Object | TypeFlags.Intersection))) return null;
   if (whole.getCallSignatures().length > 0 || whole.getConstructSignatures().length > 0) return null;

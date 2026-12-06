@@ -195,6 +195,12 @@ describe('argsToSchema', () => {
       expect((node?.annotations as { item: { kind: string } }).item.kind).toBe('object');
     });
 
+    it('holds a fixed-length array to its length', () => {
+      const node = leaf({ bounds: [1, 2] }, { bounds: { type: { name: 'array', value: at, length: 2 } } }, 'bounds');
+      expect(node?.kind).toBe('list');
+      expect(node?.annotations).toMatchObject({ minItems: 2, maxItems: 2 });
+    });
+
     const display = {
       name: 'union',
       value: [
