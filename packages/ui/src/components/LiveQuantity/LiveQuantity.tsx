@@ -34,6 +34,12 @@ function lineAt(r: Reading, t: number): Reading {
   return { value: r.value + r.rate * (t - r.at), at: t, rate: r.rate };
 }
 
+/** `s` moved on to `reading`, weighed against what `s` last drew rather than at the time `reading` was measured. */
+function followed(s: Followed, reading: Reading, maxHold: number | undefined): Followed {
+  const now = Math.max(s.now, reading.at);
+  return { from: reading, shown: nextReading(s.shown, lineAt(reading, now), { maxHold }), now };
+}
+
 /** Host ms until `r`'s text under `display` next changes, counted from `now`. */
 function wakeFor(r: Reading, now: number, display: Display | undefined, unit: Unit | undefined, locale: string): number {
   const options = { locale };
@@ -57,9 +63,7 @@ export function LiveQuantity({ reading, display, unit, locale: localeProp, mute,
   const [state, setState] = useState<Followed>(() => ({ from: reading, shown: nextReading(undefined, reading, { maxHold }), now: Math.max(reading.at, performance.now()) }));
   let current = state;
   if (state.from !== reading) {
-    const now = Math.max(state.now, reading.at, performance.now());
-    // Weighed against what shows at the time it is drawn, not at the time it was measured.
-    current = { from: reading, shown: nextReading(state.shown, lineAt(reading, now), { maxHold }), now };
+    current = followed(state, reading, maxHold);
     setState(current);
   }
   const { shown, now } = current;
