@@ -25,7 +25,7 @@ export function useRecording(target: RecordingTarget): SurfaceContribution {
       setView: (view) => live.current.setView(view),
       tool: () => live.current.tool(),
       setTool: (id) => live.current.setTool(id),
-    }),
+    }, () => drawPrefs().get('recording.afterPlay')),
     profile: () => drawPrefs().get('recording.profile'),
     save: downloadBlob,
     pick: () => pickFile('.json,.gz,application/json,application/gzip'),

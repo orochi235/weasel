@@ -110,4 +110,24 @@ describe('a recording baseline', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/tool "gone"/));
     warn.mockRestore();
   });
+
+  it("hands back what puts the drawing, the camera, and the tool back once the replay ends, or nothing when told to keep the replay's", () => {
+    const live = newScene();
+    live.add({ kind: 'mark', layer: 'default', id: asNodeId('mine'), pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} });
+    let view = { x: 5, y: 6, scale: { x: 1, y: 1 } };
+    let tool = 'pen';
+    const editor = target({
+      scene: live, view: () => view, setView: (v) => { view = v; }, tool: () => tool, setTool: (id) => { tool = id; return true; },
+    });
+    const recorded = { x: 0, y: 0, scale: { x: 2, y: 2 } };
+    const scene = { version: 2, systemLayers: [{ id: 'default' }], nodes: [] };
+    const putBack = baselineOf(editor).restore({ version: 2, scene, view: recorded, tool: 'rect' } as never);
+    expect([live.get(asNodeId('mine')), view, tool]).toEqual([undefined, recorded, 'rect']);
+    expect(putBack).toBeTypeOf('function');
+    (putBack as () => void)();
+    expect(live.get(asNodeId('mine'))).toBeDefined();
+    expect([view, tool]).toEqual([{ x: 5, y: 6, scale: { x: 1, y: 1 } }, 'pen']);
+
+    expect(baselineOf(editor, () => 'keep').restore({ version: 2, scene, view: recorded } as never)).toBeUndefined();
+  });
 });

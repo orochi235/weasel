@@ -81,6 +81,27 @@ describe('recording session', () => {
     expect(playing).toEqual([true, false]);
   });
 
+  it("runs what the host's restore returns once the replay ends, finished or stopped", async () => {
+    const recorded = setup();
+    await recorded.session.toggle();
+    recorded.press();
+    await recorded.session.toggle();
+
+    const order: string[] = [];
+    const t = setup({
+      pick: async () => recorded.saved[0].blob,
+      restore: () => () => { order.push('put back'); },
+    });
+    t.canvas.addEventListener('pointerup', () => order.push('pointerup'));
+    await t.session.play('flush');
+    expect(order).toEqual(['pointerup', 'put back']);
+
+    order.length = 0;
+    t.canvas.addEventListener('pointerdown', () => { void t.session.play(); }, { once: true });
+    await t.session.play('flush');
+    expect(order).toEqual(['put back']);
+  });
+
   it('does nothing when the picker is dismissed', async () => {
     const t = setup();
     await t.session.play('flush');

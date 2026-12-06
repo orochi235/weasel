@@ -7,8 +7,9 @@ import { replayRecording, type ReplayOptions } from './replay';
 export interface RecordingHost<TView = unknown> {
   /** The baseline a recording carries, so it replays from the state it began in. */
   snapshot(): RecordingBaseline<TView> | null;
-  /** Put a recording's baseline back before its first event replays. */
-  restore(snapshot: RecordingBaseline<TView>): void;
+  /** Put a recording's baseline back before its first event replays. May return what puts the app back as it
+   *  was before, which the session runs once the replay ends, finished, stopped, or failed. */
+  restore(snapshot: RecordingBaseline<TView>): void | (() => void);
   profile(): RecordingProfile;
   save(blob: Blob, filename: string): void;
   /** The recording file to play, or null when the user picks none. */
@@ -132,6 +133,7 @@ export function createRecordingSession<TView = unknown>(
       const controller = new AbortController();
       replay = controller;
       host.changed();
+      let putBack: void | (() => void);
       try {
         const recording = await deserializeRecording(blob);
         // A file's baseline is the host's own shape only by convention; the host's restore is what checks it.
@@ -141,12 +143,17 @@ export function createRecordingSession<TView = unknown>(
           canvas: target,
           mode,
           signal: controller.signal,
-          ...(scene ? { beforeFirstEvent: () => host.restore(scene) } : {}),
+          ...(scene ? { beforeFirstEvent: () => { putBack = host.restore(scene); } } : {}),
         });
       } catch (err) {
         host.failed(messageOf(err), 'play');
       } finally {
         replay = null;
+        try {
+          putBack?.();
+        } catch (err) {
+          host.failed(messageOf(err), 'play');
+        }
         host.changed();
       }
     },

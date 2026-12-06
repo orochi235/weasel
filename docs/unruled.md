@@ -4888,3 +4888,11 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): a record cache's `close` sends a write made, or a flush asked for, while its own
   flush is on its way, flushing again until nothing is queued or on its way, and resolves once all of it has landed.
   Leaving such a write unsent and resolving `close` false was the alternative.
+## Audit scour fix 270 (2026-12-06): draw's recording replay
+
+- 2026-12-06 (the fixer's call): draw puts back the drawing, the view, and the tool from before Play once a replay
+  ends, finished or stopped, so playing a recording no longer loses an unsaved drawing; the undo history is still
+  cleared. Preferences › Input recording › When a replay ends › Keep the replay's drawing leaves the replay's result
+  open, as before. A confirmation before Play was the alternative. `RecordingHost.restore` may return the put-back.
+- 2026-12-06 (the fixer's call): a recording that began under a tool this build lacks plays under the tool now
+  active, with a console warning, rather than being refused.

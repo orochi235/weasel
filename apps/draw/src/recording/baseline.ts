@@ -1,5 +1,5 @@
 import { encodeSnapshot, type View } from '@weasel-js/core';
-import type { RecordingHost } from '@weasel-js/replay';
+import type { RecordingBaseline, RecordingHost } from '@weasel-js/replay';
 import { flushSync } from 'react-dom';
 import { DRAW_LOAD_OPTIONS, reviveSnapshot } from '../persistence';
 import { pagedDrawing } from '../sceneLoading';
@@ -30,26 +30,40 @@ const toolOf = (target: RecordingTarget): { tool?: string } => {
   return tool === null ? {} : { tool };
 };
 
-/** The baseline half of a {@link RecordingHost}: the scene, the camera, and the active tool. */
-export function baselineOf(target: RecordingTarget): Pick<RecordingHost<View>, 'snapshot' | 'restore'> {
+/** What a replay leaves open when it ends: the drawing as it was before Play, or the replay's own. */
+export type AfterPlay = 'restore' | 'keep';
+
+/** The baseline half of a {@link RecordingHost}: the scene, the camera, and the active tool. Its restore hands
+ *  back what puts the drawing, the camera, and the tool back as they were, unless `afterPlay` says `'keep'`. */
+export function baselineOf(
+  target: RecordingTarget,
+  afterPlay: () => AfterPlay = () => 'restore',
+): Pick<RecordingHost<View>, 'snapshot' | 'restore'> {
+  const snapshot = (): RecordingBaseline<View> => ({
+    version: 2,
+    // Encoded, so typed-array path data survives the recording's own JSON.
+    scene: encodeSnapshot(target.scene.toJSON()),
+    view: target.view(),
+    ...toolOf(target),
+  });
+  const apply = (baseline: RecordingBaseline<View>): void => {
+    const view = requireView(baseline.view);
+    target.scene.loadState(pagedDrawing(reviveSnapshot(baseline.scene)) as never, DRAW_LOAD_OPTIONS);
+    // Committed now: replay's first press hit-tests against the camera as soon as this returns.
+    flushSync(() => {
+      target.setView(view);
+      if (baseline.tool !== undefined && !target.setTool(baseline.tool)) {
+        console.warn(`WeaselDraw: the recording began under the tool "${baseline.tool}", which this build lacks; it plays under the tool now active`);
+      }
+    });
+  };
   return {
-    snapshot: () => ({
-      version: 2,
-      // Encoded, so typed-array path data survives the recording's own JSON.
-      scene: encodeSnapshot(target.scene.toJSON()),
-      view: target.view(),
-      ...toolOf(target),
-    }),
-    restore: (snapshot) => {
-      const view = requireView(snapshot.view);
-      target.scene.loadState(pagedDrawing(reviveSnapshot(snapshot.scene)) as never, DRAW_LOAD_OPTIONS);
-      // Committed now: replay's first press hit-tests against the camera as soon as this returns.
-      flushSync(() => {
-        target.setView(view);
-        if (snapshot.tool !== undefined && !target.setTool(snapshot.tool)) {
-          console.warn(`WeaselDraw: the recording began under the tool "${snapshot.tool}", which this build lacks; it plays under the tool now active`);
-        }
-      });
+    snapshot,
+    restore: (baseline) => {
+      requireView(baseline.view);
+      const before = snapshot();
+      apply(baseline);
+      return afterPlay() === 'keep' ? undefined : () => apply(before);
     },
   };
 }

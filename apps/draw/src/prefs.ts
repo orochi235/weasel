@@ -26,6 +26,7 @@ import { localStorageAdapter, type SyncStorageAdapter } from '@weasel-js/storage
 import type { ColorModePreference } from '@weasel-js/theme';
 import type { ToolbarLayout } from '@weasel-js/ui/components/ToolbarDock';
 import type { RecordingProfile } from '@weasel-js/replay';
+import type { AfterPlay } from './recording/baseline';
 import type { RegistryEnumFilter } from './registry/types';
 import {
   dropPathToolsChrome, dropSymmetrySwitch, fillRuleToToolOptions, gridToGroup, panelsToSurfaces, featureSettingsToGroups, pathAidsToGroup, renamePathAids, renamePathTools,
@@ -200,6 +201,12 @@ export const PREFS = {
           { value: 'events-only', label: 'None' },
         ], {
           description: 'Which pointer moves a recording keeps. Presses, releases, wheel, and keys are always kept.',
+        }),
+        afterPlay: pref.enum<AfterPlay>('When a replay ends', 'restore', [
+          { value: 'restore', label: 'Put my drawing back' },
+          { value: 'keep', label: "Keep the replay's drawing" },
+        ], {
+          description: "Play replaces the drawing with the one the recording began from. Put my drawing back restores the drawing, the view, and the tool from before Play once the replay ends or is stopped; the drawing's undo history is not restored.",
         }),
       },
     },
