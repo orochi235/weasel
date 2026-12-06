@@ -27,3 +27,15 @@ describe('compileGantt at scale', () => {
     expect(marks.filter((m) => m.key.startsWith('task:')).length).toBe(500_000);
   });
 });
+
+describe('the today marker', () => {
+  const today = (todayMarker: string) =>
+    compileGantt(chart([day('A', '2026-01-05', 5)], { todayMarker }), { width: 800, height: 400 }, PLOT_THEME, measure)
+      .marks.find((m) => m.key === 'today')!.data.stroke;
+
+  it('takes a stroke-width of zero as written', () => {
+    expect(today('stroke-width:0')!.width).toBe(0);
+    expect(today('stroke-width:0px')!.width).toBe(0);
+    expect(today('stroke-width:-1')!.width).toBe(2);
+  });
+});

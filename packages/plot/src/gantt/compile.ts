@@ -11,6 +11,7 @@ import { timeScale, type TimeScale } from '@weasel-js/scale';
 import { seriesColor, type PlotTheme } from '../theme';
 import { ganttSnapFor, strftime } from './dates';
 import { dateFormatOf, scheduleGantt, type GanttSchedule } from './schedule';
+import { todayStroke } from './todayMarker';
 import type { GanttData, GanttTag } from './types';
 
 /** Where a gantt's parts landed: the plot area, its time scale, and every task's resolved span. */
@@ -42,18 +43,6 @@ export function ganttTaskFill(tags: readonly GanttTag[] | undefined, theme: Plot
   if (done) return { color: theme.axis };
   if (tags?.includes('active')) return { color: seriesColor(theme, 1) };
   return { color: seriesColor(theme, 0) };
-}
-
-/** The today line's color and width: the `todayMarker` style's `stroke` and `stroke-width` where it gives them. */
-function todayStroke(style: string | undefined, theme: PlotTheme): { color: string; width: number } {
-  // Declarations part at `;` or `,`, but not at a comma inside `rgb(…)`.
-  const decls = new Map((style ?? '').split(/[;,](?![^(]*\))/).map((d) => {
-    const colon = d.indexOf(':');
-    return [colon < 0 ? '' : d.slice(0, colon).trim().toLowerCase(), d.slice(colon + 1).trim()] as const;
-  }));
-  const color = decls.get('stroke');
-  const width = Number(/^[\d.]+/.exec(decls.get('stroke-width') ?? '')?.[0]);
-  return { color: color || seriesColor(theme, 9), width: Number.isFinite(width) && width > 0 ? width : 2 };
 }
 
 /** Lays out a gantt in a box of `size`: its title, section bands and names, task spans and names, axis, and today. */
