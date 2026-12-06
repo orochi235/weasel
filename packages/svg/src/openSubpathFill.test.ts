@@ -149,6 +149,18 @@ describe('svg export: a path written as parts', () => {
     expect(out.fill).toMatchObject({ kind: 'gradient', paint: { units: 'local', from: { x: 0 }, to: { x: 100 } } });
   });
 
+  it('keeps the strokes in the path\'s order, the fill under them all', () => {
+    const d = 'M0 5L30 5 M10 0L20 0L20 10Z';
+    for (const stroke of [BAR, STROKE]) {
+      const parts = childrenOf(pathAsSvgDraws(node(d, { stroke }, 'none')));
+      expect(parts[0]).toMatchObject({ fill: RED });
+      expect(parts[0]!.stroke).toBeUndefined();
+      expect(parts.slice(1).every((p) => p.fill.kind === 'none' && p.stroke)).toBe(true);
+      const firstStroked = parts[1]!.path as PolygonPath;
+      expect(Array.from(firstStroked.coords.slice(0, 4))).toEqual([0, 5, 30, 5]);
+    }
+  });
+
   it('writes a trimmed path\'s id on the group it becomes', () => {
     const out = serializeSvg([node('M0 0L10 0L10 10Z', { id: 'named', stroke: { ...STROKE, trim: { end: 0.5 } } })]);
     expect(out).toMatch(/<g id="named"/);

@@ -71,8 +71,9 @@ function anchorsBySubpath(path: PolygonPath): number[][] {
   return out;
 }
 
-/** `path`'s subpaths, and its closed and open ones each joined as `splitByClosure` joins them. */
-function partsOf(path: PolygonPath): { subs: Part[]; closed: Part | null; open: Part | null } {
+/** `path`'s subpaths, its closed and open ones each joined as `splitByClosure` joins them, and whether
+ *  every closed one comes before every open one, so stroking the two joins in turn keeps the path's order. */
+function partsOf(path: PolygonPath): { subs: Part[]; closed: Part | null; open: Part | null; closedFirst: boolean } {
   const anchors = anchorsBySubpath(path);
   const subs = splitSubpaths(path).map((sub, i) => ({ path: sub, anchors: anchors[i] ?? [] }));
   const { closed, open } = splitByClosure(path);
@@ -80,24 +81,28 @@ function partsOf(path: PolygonPath): { subs: Part[]; closed: Part | null; open: 
     path: side,
     anchors: subs.filter((p) => p.anchors.length > 0 && isClosed(p.path) === closes).flatMap((p) => p.anchors),
   };
-  return { subs, closed: joined(closed, true), open: joined(open, false) };
+  const held = subs.filter((p) => p.anchors.length > 0);
+  const firstOpen = held.findIndex((p) => !isClosed(p.path));
+  const closedFirst = firstOpen < 0 || held.slice(firstOpen).every((p) => !isClosed(p.path));
+  return { subs, closed: joined(closed, true), open: joined(open, false), closedFirst };
 }
 
 /**
  * The parts `path` is stroked in. A marked stroke goes one subpath to a part,
  * since SVG draws one start and one end marker per `<path>` and a mid marker
  * on every vertex between them, subpath joins included. An unmarked one stays
- * whole unless its fill covers `closed` alone, which then takes its own part.
+ * whole unless its fill covers `closed` alone, which then takes its own part
+ * where that keeps the strokes in the path's order.
  */
 function strokeParts(
   path: PolygonPath, stroke: SvgStroke | undefined, filled: PolygonPath | null,
-  { subs, closed, open }: ReturnType<typeof partsOf>,
+  { subs, closed, open, closedFirst }: ReturnType<typeof partsOf>,
 ): Piece[] {
   const none: SvgPaint = { kind: 'none' };
   if (marked(stroke) && subs.length > 1) {
     return subs.map(({ path: sub, anchors }) => ({ path: sub, anchors, fill: none, stroke: isClosed(sub) ? closedStroke(stroke) : stroke }));
   }
-  if (closed && open && filled === closed.path) {
+  if (closed && open && filled === closed.path && closedFirst) {
     return [{ ...closed, fill: none, stroke: closedStroke(stroke) }, { ...open, fill: none, stroke }];
   }
   return [{ path, fill: none, stroke: open ? stroke : closedStroke(stroke) }];
@@ -182,9 +187,9 @@ function framedOn(piece: Piece, whole: Path): Piece {
   return { ...piece, fill: paintOnWhole(fill, whole), stroke: stroke && strokePaint !== stroke.paint ? { ...stroke, paint: strokePaint! } : stroke };
 }
 
-/** `parts` with `fill` on `filled`, first so it lies under every stroke. */
+/** `parts` with `fill` on `filled`, first so it lies under every stroke: on the first part where that
+ *  traces it, and otherwise a part of its own, since moving a later part ahead would reorder the strokes. */
 function withFill(parts: Piece[], filled: PolygonPath, fill: SvgPaint): Piece[] {
-  const host = parts.findIndex((p) => samePath(p.path, filled));
-  if (host < 0) return [{ path: filled, fill, stroke: undefined }, ...parts];
-  return [{ ...parts[host], fill }, ...parts.filter((_, i) => i !== host)];
+  if (parts.length > 0 && samePath(parts[0].path, filled)) return [{ ...parts[0], fill }, ...parts.slice(1)];
+  return [{ path: filled, fill, stroke: undefined }, ...parts];
 }
