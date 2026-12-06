@@ -14,7 +14,7 @@ import type {
   TrialRecord,
   UnreadableRecord,
 } from './types';
-import type { UndockedPanels } from './undock';
+import { undockedPanelsOf } from './undock';
 
 /**
  * `trials` with the record another tab wrote for trial `id`: replaced, added, or gone. The trial
@@ -33,7 +33,7 @@ function remoteTrial(
     return trials.filter((t) => t.id !== id);
   }
   const { order, ...rest } = value as SerializedTrial & { order?: unknown };
-  orderOf.set(id, isFiniteNumber(order) ? order : nextOrderIn(orderOf));
+  orderOf.set(id, isFiniteNumber(order) ? order : (orderOf.get(id) ?? nextOrderIn(orderOf)));
   const [replacement] = hydrateTrials([{ ...rest, id }], hooks.serializers, hooks, failed);
   // Kept, the stale trial's next edit would write over a record this tab cannot read.
   if (!replacement) return trials.filter((t) => t.id !== id);
@@ -60,15 +60,22 @@ function remoteSnapshot(
     : [...saves, snapshot];
 }
 
+/** Whether `value`, a meta record another tab wrote, is from a newer labkit; stops `records` writing when it is.
+ *  Asked of every meta heard, applied or overruled by a write of this tab's still queued. */
+export function stoppedByNewerLab(records: RecordCache, value: unknown): boolean {
+  const meta = value as Partial<LabMeta> | undefined;
+  if (typeof meta?.version !== 'number' || meta.version <= CURRENT_DOCUMENT_VERSION) return false;
+  if (!records.writable) return true;
+  console.warn('[labkit] another tab wrote this lab with a newer labkit; no longer persisting');
+  if ('stopWriting' in records) (records as OwnedRecordCache).stopWriting();
+  return true;
+}
+
 /** The color mode another tab wrote in the lab's meta record, if it is one; stops `records` writing when that tab
  *  runs a newer labkit. */
 function remoteMode(records: RecordCache, value: unknown): PersistedState['mode'] | undefined {
+  if (stoppedByNewerLab(records, value)) return undefined;
   const meta = value as Partial<LabMeta> | undefined;
-  if (typeof meta?.version === 'number' && meta.version > CURRENT_DOCUMENT_VERSION) {
-    console.warn('[labkit] another tab wrote this lab with a newer labkit; no longer persisting');
-    if ('stopWriting' in records) (records as OwnedRecordCache).stopWriting();
-    return undefined;
-  }
   return isColorModePreference(meta?.mode) ? meta.mode : undefined;
 }
 
@@ -104,7 +111,7 @@ export function remoteState(
         patch.layout = isPlainObject(value) ? value : {};
         break;
       case 'undock':
-        patch.undockedPanels = isPlainObject(value) ? (value as UndockedPanels) : {};
+        patch.undockedPanels = undockedPanelsOf(value);
         break;
       case 'meta': {
         const mode = remoteMode(records, value);

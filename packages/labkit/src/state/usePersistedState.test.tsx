@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryAdapter } from '@weasel-js/storage';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { labPrefix } from './labRecords';
 import { Persistence } from './Persistence';
 import { CatchRecords, createCatch, flushCaught } from './records.fixture';
@@ -42,6 +42,27 @@ function persisted(backing: Map<string, unknown>, children: React.ReactNode) {
 }
 
 describe('usePersistedState', () => {
+  it('waits under <Persistence> for a first read that failed to land', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const backing = new Map<string, unknown>([[`${P}value:lab:tab`, 'stored']]);
+    const memory = createMemoryAdapter(backing);
+    let failures = 1;
+    const storage = {
+      ...memory,
+      list: (prefix: string) =>
+        failures-- > 0 ? Promise.reject(new Error('busy')) : memory.list(prefix),
+    };
+    render(
+      <Persistence storageKey="k" storage={storage} fallback={<p>loading</p>}>
+        <Tab options={{ scope: 'lab' }} />
+      </Persistence>,
+    );
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByText('loading')).toBeInTheDocument();
+    await waitFor(() => expect(shown()).toBe('stored'), { timeout: 3000 });
+    warn.mockRestore();
+  });
+
   it('is plain useState with no provider above it', () => {
     render(<Tab />);
     act(() => screen.getByText('set tab').click());

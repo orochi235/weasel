@@ -1,7 +1,9 @@
-import { sameStored } from '@weasel-js/storage';
+import { isPlainObject } from '@weasel-js/registry';
+import { cloneEqualNow } from '@weasel-js/storage';
 import { repairedConfig } from '../config/leaves';
 import { fillConfigDefaults, ownAt } from '../config/path';
 import { deserializeTrials } from './helpers';
+import { type SavedTrialUndo, withEditConfigs } from './savedUndo';
 import type {
   CreateLabStoreOptions,
   InstrumentSerializers,
@@ -46,6 +48,54 @@ function filledConfig(hydration: ConfigHydration, instrumentName: string, moved:
   return schema ? repairedConfig(schema.group, filled) : filled;
 }
 
+/**
+ * `{ undo }` for a stored trial whose saved history holds configs, each brought up to date as the trial's
+ * own is, so an undo never writes back a config of the old schema; nothing where there is none. A history
+ * whose configs cannot be brought up to date is left out, with a warning, and the trial opens with nothing
+ * to undo.
+ */
+function hydratedUndo(
+  hydration: ConfigHydration,
+  stored: { id: string; instrumentName: string; undo?: SavedTrialUndo },
+): { undo?: SavedTrialUndo } {
+  const { undo } = stored;
+  if (!undo?.trial) return {};
+  try {
+    const trial = withEditConfigs(undo.trial, (config) =>
+      hydratedConfig(hydration, stored.instrumentName, config),
+    );
+    return { undo: { ...undo, trial } };
+  } catch (error) {
+    console.warn(
+      `[labkit] trial "${stored.id}" (${stored.instrumentName}): its saved undo could not be brought up to date; leaving it out`,
+      error,
+    );
+    const { trial: _dropped, ...rest } = undo;
+    return { undo: rest };
+  }
+}
+
+/** `trial` with `held`'s saved history brought up to date as {@link hydratedUndo} does; `trial` itself where
+ *  that changes nothing, so an unchanged trial keeps its object and its record is not rewritten. */
+function withRehydratedUndo(
+  trial: TrialRecord,
+  held: TrialRecord,
+  hydration: ConfigHydration,
+): TrialRecord {
+  const { undo } = hydratedUndo(hydration, held);
+  return undo === undefined || cloneEqualNow(undo, held.undo) ? trial : { ...trial, undo };
+}
+
+/** `entries` without those that are not records with an id, which cannot be named or reported,
+ *  warning of each. */
+export function storedEntries<T>(what: string, entries: readonly T[]): T[] {
+  return entries.filter((e) => {
+    if (isPlainObject(e) && typeof e.id === 'string') return true;
+    console.warn(`[labkit] a stored ${what} is not a record with an id; leaving it out`, e);
+    return false;
+  });
+}
+
 /** Rebuild stored trials: migrate each config, fill its gaps from its
  *  instrument's defaults and repair its values against its schema, then run the deserializer against the result. A
  *  trial either step throws on is left out, with a warning, and reported to
@@ -56,13 +106,19 @@ export function hydrateTrials(
   hydration: ConfigHydration = {},
   onUnreadable?: OnUnreadable,
 ): TrialRecord[] {
-  return trials.flatMap((t) =>
+  return storedEntries('trial', trials).flatMap((t) =>
     hydrated(
       'trial',
       t,
       () =>
         deserializeTrials(
-          [{ ...t, config: hydratedConfig(hydration, t.instrumentName, t.config) }],
+          [
+            {
+              ...t,
+              config: hydratedConfig(hydration, t.instrumentName, t.config),
+              ...hydratedUndo(hydration, t),
+            },
+          ],
           serializers,
         ),
       onUnreadable && ((reason) => onUnreadable(unreadable('trial', t, t.title, reason))),
@@ -76,7 +132,7 @@ export function hydrateSnapshots(
   hydration: ConfigHydration = {},
   onUnreadable?: OnUnreadable,
 ): SavedSnapshot[] {
-  return saves.flatMap((sn) =>
+  return storedEntries('snapshot', saves).flatMap((sn) =>
     hydrated(
       'snapshot',
       sn,
@@ -127,7 +183,30 @@ export function rehydrated<T extends { id: string; instrumentName: string; confi
   if (!moved) return held;
   const config = filledConfig(hydration, held.instrumentName, moved.config);
   // A new object for an unchanged config would rewrite the record.
-  return sameStored(config, held.config) ? held : { ...held, config };
+  return cloneEqualNow(config, held.config) ? held : { ...held, config };
+}
+
+/**
+ * A held trial carried across to an instrument set after it was loaded, as a reload under it would read it:
+ * its config brought up to date as {@link rehydrated} does, and its state put through the old instrument's
+ * `serialize` (none: as it is) and then the new one's `deserialize` against that config. One the new
+ * instrument cannot decode comes back as it was.
+ */
+export function rehydratedTrial(
+  held: TrialRecord,
+  before: InstrumentSerializers,
+  after: ConfigHydration & { serializers: InstrumentSerializers },
+): TrialRecord {
+  const configured = withRehydratedUndo(rehydrated('trial', held, after), held, after);
+  const was = ownAt(before, held.instrumentName);
+  const now = ownAt(after.serializers, held.instrumentName);
+  if (!was?.serialize && !now?.deserialize) return configured;
+  const [moved] = hydrated('trial', held, () => {
+    const data = was?.serialize ? was.serialize(held.state) : held.state;
+    const state = now?.deserialize ? now.deserialize(data, configured.config) : data;
+    return [{ ...configured, state }];
+  });
+  return moved ?? held;
 }
 
 function hydrated<T>(

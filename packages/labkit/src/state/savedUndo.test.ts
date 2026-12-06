@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Instrument } from '../instrument/types';
 import { TRIAL_GUIDES_OP, TRIAL_LAYERS_OP, trialEditOf } from '../trial/trialEditOp';
 import { trialUndoHistory } from '../trial/useRestoredHistory';
+import { emptyDocument } from './document';
 import { serializeTrials } from './helpers';
 import { createLabStore } from './store';
 
@@ -85,5 +86,50 @@ describe("a trial's saved history", () => {
     store.getState().setTrialHistory('t', trialUndoHistory(50));
     const [saved] = serializeTrials(store.getState().trials, {});
     expect(saved).not.toHaveProperty('undo');
+  });
+});
+
+describe("a saved trial history's configs", () => {
+  /** A trial saved with one undoable edit, its config in the old schema. */
+  function savedWithEdit() {
+    const store = createLabStore({ instruments: [counter] });
+    store.getState().addTrial({
+      id: 't',
+      instrumentName: 'Counter',
+      config: { gridSize: 7 },
+      state: { n: 0 },
+      view: null,
+    });
+    const history = trialUndoHistory(50);
+    store.getState().setTrialHistory('t', history);
+    history.recordEntry([trialEditOf(record(store), 'edit', store)], 'state.change');
+    return serializeTrials(store.getState().trials, {});
+  }
+  const moveGrid = (stored: unknown) => {
+    const { gridSize, ...rest } = stored as { gridSize?: number };
+    return gridSize === undefined ? rest : { ...rest, grid: gridSize };
+  };
+  const editArgs = (store: ReturnType<typeof createLabStore>) =>
+    store.getState().trials[0]?.undo?.trial?.undoStack[0]?.forwardOps[0]?.args as
+      | { before: { config: unknown } }
+      | undefined;
+
+  it('are migrated with the trial when it loads', () => {
+    const store = createLabStore({
+      configMigrations: { Counter: moveGrid },
+      initial: { ...emptyDocument('auto'), trials: savedWithEdit() },
+    });
+    expect(store.getState().trials[0]?.config).toEqual({ grid: 7 });
+    expect(editArgs(store)?.before.config).toEqual({ grid: 7 });
+  });
+
+  it('are migrated when the instrument arrives after the trial loaded', () => {
+    const store = createLabStore({
+      instruments: [],
+      initial: { ...emptyDocument('auto'), trials: savedWithEdit() },
+    });
+    store.getState().setInstruments([{ ...counter, migrateConfig: moveGrid }]);
+    expect(store.getState().trials[0]?.config).toEqual({ grid: 7 });
+    expect(editArgs(store)?.before.config).toEqual({ grid: 7 });
   });
 });

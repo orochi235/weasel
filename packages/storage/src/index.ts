@@ -18,3 +18,4 @@ export { decodeUrlHash, encodeUrlHash } from './urlHash';
 export { onLeave, type OnLeaveOptions } from './onLeave';
 export { downloadBlob, pickFile } from './fileIO';
 export { sameStored } from './json';
+export { cloneEqual, cloneEqualNow } from './cloneEqual';

@@ -4838,3 +4838,12 @@ Calls the lanes made without a ruling:
   along its left edge, since the plot only hangs outside labels off its physical left and that edge meets the lanes'
   scrollport there, not the label column. Teaching the plot to hang them off its right edge, into the column the lane
   reserves, was the alternative; it needs a new placement on `Plot2D`'s ticks.
+## Audit scour fix 244 (2026-12-06): labkit's records
+
+- 2026-12-06 (the fixer's call): a trial's saved undo history whose configs the instrument's migration, defaults, or
+  schema throws on is left out with a warning, and the trial opens with nothing to undo. Failing the whole trial as
+  unreadable, as a throw on its current config does, was the alternative.
+- 2026-12-06 (the fixer's call): `<Persistence>` shows its `fallback` for as long as a failed first read keeps failing,
+  never its children on their initial values. Rendering the children read-only meanwhile was the alternative.
+- 2026-12-06 (the fixer's call): a record cache whose writing stopped for good drops each later write rather than
+  queuing it, and its `flush` and `close` resolve false once one was dropped.

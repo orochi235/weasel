@@ -1,9 +1,10 @@
 import { isPlainObject } from '@weasel-js/registry';
-import { type StorageAdapter, sameStored } from '@weasel-js/storage';
+import { cloneEqual, type StorageAdapter } from '@weasel-js/storage';
 import { isColorModePreference } from '@weasel-js/theme';
 import { labStorageKey } from './helpers';
+import { storedEntries } from './hydrate';
 import type { LabDocument, LabMode, Migration, SavedSnapshot, SerializedTrial } from './types';
-import type { UndockedPanels } from './undock';
+import { undockedPanelsOf } from './undock';
 
 /** Bumped whenever the persisted shape changes; every bump needs a migration. */
 export const CURRENT_DOCUMENT_VERSION = 5;
@@ -97,6 +98,11 @@ function bucketOr<T>(value: unknown, fallback: T, bucket: string, shape: 'array'
   return fallback;
 }
 
+/** A legacy theme value read as a mode, `interstellar` kept for `migrateV0toV1`. */
+function legacyMode(theme: unknown): LabMode | 'interstellar' | undefined {
+  return isColorModePreference(theme) || theme === 'interstellar' ? theme : undefined;
+}
+
 /** Assemble a version-0 document out of the four pre-document keys, or null
  *  if none of them is present. `fallbackMode` is used when the theme key is
  *  absent or holds something unrecognized; `interstellar` passes through
@@ -111,7 +117,7 @@ export async function readLegacyDocument(
   );
   if ([workspaces, saves, layout, theme].every((v) => v === undefined)) return null;
 
-  const mode = isColorModePreference(theme) || theme === 'interstellar' ? theme : fallbackMode;
+  const mode = legacyMode(theme) ?? legacyMode(parseStored(theme)) ?? fallbackMode;
 
   return {
     version: 0,
@@ -134,6 +140,18 @@ export async function deleteConfirmed(storage: StorageAdapter, keys: string[]): 
   }
 }
 
+/** Whether `read`, read back from `storage`, is what writing `written` stored: by the adapter's own
+ *  `sameStored`, or as a structured clone of it for one that keeps clones. */
+export function holdsWritten(
+  storage: StorageAdapter,
+  written: unknown,
+  read: unknown,
+): Promise<boolean> {
+  return storage.sameStored
+    ? Promise.resolve(storage.sameStored(written, read))
+    : cloneEqual(written, read);
+}
+
 /** Set `value` aside under the quarantine key, reading it back to confirm it
  *  landed. Returns `false` when it did not — a full disk is exactly when a
  *  document goes unreadable — so the caller can leave the original alone
@@ -145,7 +163,7 @@ export async function quarantineDocument(
 ): Promise<boolean> {
   try {
     await storage.set(quarantineKey(storageKey), value);
-    return sameStored(await storage.get(quarantineKey(storageKey)), value);
+    return await holdsWritten(storage, value, await storage.get(quarantineKey(storageKey)));
   } catch {
     return false;
   }
@@ -161,10 +179,10 @@ export function normalizeDocument(
   const mode = isColorModePreference(doc.mode) ? doc.mode : fallbackMode;
   return {
     version: CURRENT_DOCUMENT_VERSION,
-    trials: Array.isArray(doc.trials) ? (doc.trials as SerializedTrial[]) : [],
-    saves: Array.isArray(doc.saves) ? (doc.saves as SavedSnapshot[]) : [],
+    trials: Array.isArray(doc.trials) ? storedEntries<SerializedTrial>('trial', doc.trials) : [],
+    saves: Array.isArray(doc.saves) ? storedEntries<SavedSnapshot>('snapshot', doc.saves) : [],
     layout: isPlainObject(doc.layout) ? doc.layout : {},
-    undockedPanels: isPlainObject(doc.undockedPanels) ? (doc.undockedPanels as UndockedPanels) : {},
+    undockedPanels: undockedPanelsOf(doc.undockedPanels),
     mode,
   };
 }

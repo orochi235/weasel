@@ -63,6 +63,6 @@ export function TrialIdProvider({
  *  `<TrialIdProvider>`. */
 export function useTrialId(): string {
   const id = useContext(TrialIdContext);
-  if (!id) throw new Error('[labkit] useTrialId must be used inside <TrialIdProvider>');
+  if (id === null) throw new Error('[labkit] useTrialId must be used inside <TrialIdProvider>');
   return id;
 }

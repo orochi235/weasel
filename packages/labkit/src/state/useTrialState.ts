@@ -14,7 +14,9 @@ export function useTrialState<TS = unknown, TC = unknown>(): TrialStateHandle<TS
   if (!ctx) throw new Error('[labkit] useTrialState must be used inside <LabStoreProvider>');
 
   const trialId = useContext(TrialIdContext);
-  if (!trialId) throw new Error('[labkit] useTrialState must be used inside <TrialIdProvider>');
+  if (trialId === null) {
+    throw new Error('[labkit] useTrialState must be used inside <TrialIdProvider>');
+  }
 
   const record = useStore(ctx.store, (s) => s.trials.find((w) => w.id === trialId));
   const writes = useContext(TrialWritersContext);

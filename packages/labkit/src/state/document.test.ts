@@ -110,6 +110,13 @@ describe('readLegacyDocument', () => {
     });
   });
 
+  it('reads a theme stored as JSON text', async () => {
+    const read = reader({ [labStorageKey('lab', 'theme')]: JSON.stringify('dark') });
+    expect((await readLegacyDocument(read, 'lab', 'auto'))?.mode).toBe('dark');
+    const old = reader({ [labStorageKey('lab', 'theme')]: JSON.stringify('interstellar') });
+    expect((await readLegacyDocument(old, 'lab', 'auto'))?.mode).toBe('interstellar');
+  });
+
   it('survives one unparseable bucket without losing the others', async () => {
     const read = reader({
       [labStorageKey('lab', 'workspaces')]: '{{{not json',
@@ -271,6 +278,44 @@ describe('quarantineDocument', () => {
 });
 
 describe('normalizeDocument', () => {
+  it('drops trial and snapshot entries that are not records with an id', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const w1 = { id: 'w1', instrumentName: 'T', config: {}, state: {}, view: null };
+    const s1 = {
+      id: 's1',
+      name: 'n',
+      trialId: 'w1',
+      instrumentName: 'T',
+      config: {},
+      state: {},
+      savedAt: 1,
+    };
+    const doc = normalizeDocument(
+      {
+        version: CURRENT_DOCUMENT_VERSION,
+        trials: [null, w1, { title: 'no id' }],
+        saves: [s1, null, 7],
+      },
+      'auto',
+    );
+    expect(doc.trials).toEqual([w1]);
+    expect(doc.saves).toEqual([s1]);
+    expect(warn).toHaveBeenCalledTimes(4);
+    warn.mockRestore();
+  });
+
+  it('drops undocked panel entries that are not panels', () => {
+    const tile = { trialId: 'w1', sectionId: 's', as: 'tile' };
+    const doc = normalizeDocument(
+      {
+        version: CURRENT_DOCUMENT_VERSION,
+        undockedPanels: { a: null, b: { trialId: 3, sectionId: 's', as: 'tile' }, c: tile },
+      },
+      'auto',
+    );
+    expect(doc.undockedPanels).toEqual({ c: tile });
+  });
+
   it('fills in every missing section', () => {
     expect(normalizeDocument({ version: CURRENT_DOCUMENT_VERSION }, 'auto')).toEqual({
       version: CURRENT_DOCUMENT_VERSION,
