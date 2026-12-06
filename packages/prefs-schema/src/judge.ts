@@ -9,9 +9,8 @@ import { prefIsClearable, prefValueAbsent } from './leafValue';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
 import type { PrefLeaf, PrefObject } from './schema';
-import { setOwn } from '@weasel-js/registry';
-import { isPrefScope, prefScopeValue } from './scope';
-import { prefOverridesLookup, prefScopedDefault, prefScopesOf } from './scopeSpec';
+import { isPrefScope, prefScopeOptionValue } from './scope';
+import { prefOverridesLookup, prefScopedDefault } from './scopeSpec';
 import { prefShownReader } from './shown';
 import { prefVariantOf, type PrefUnion } from './union';
 
@@ -163,14 +162,15 @@ function shownValue(leaf: PrefLeaf, held: unknown, read: Read): unknown {
   return stale ? leaf.default : value;
 }
 
+/** A split value's option each scope's own selector, read by `read`, names: as the store reads it, whether or not the
+ *  leaf still declares that selector. */
 function scopedValue(leaf: PrefLeaf, value: unknown, read: Read): unknown {
-  if (!isPrefScope(value)) return value;
-  const selection: Record<string, string> = {};
-  for (const { selector } of prefScopesOf(leaf)) {
-    const option = read(selector);
-    if (option !== undefined && option !== null) setOwn(selection, selector, String(option));
+  const overridesOf = prefOverridesLookup(leaf);
+  while (isPrefScope(value)) {
+    const option = read(value.$by);
+    value = prefScopeOptionValue(value, option === undefined || option === null ? undefined : String(option), leaf.default, overridesOf);
   }
-  return prefScopeValue(value, selection, leaf.default, prefOverridesLookup(leaf));
+  return value;
 }
 
 function unsetValue(leaf: PrefLeaf): unknown {

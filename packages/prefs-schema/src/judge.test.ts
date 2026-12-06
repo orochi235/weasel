@@ -208,3 +208,11 @@ describe('a union holding a tag no variant has', () => {
     expect(read('box.fill.width')).toBe(2);
   });
 });
+
+describe('a split value stored for a leaf that no longer declares its selector', () => {
+  it('reads the option the stored selector names, as the store does', () => {
+    const mode = { kind: 'enum', name: 'Mode', description: '', default: 'b', options: ['a', 'b'] } as unknown as PrefLeaf;
+    const read = prefReader({ name: '', children: { mode, gap: num('Gap') } }, { gap: { $by: 'mode', $in: { b: 9 }, $else: 1 } });
+    expect(read('gap')).toBe(9);
+  });
+});
