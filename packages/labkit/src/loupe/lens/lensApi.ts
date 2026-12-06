@@ -144,6 +144,7 @@ export interface LensApi<C> extends LensActionApi<C> {
    *  off, closes it. Each is one undo step. */
   latchGlass(on: boolean): void;
   latched(): string | null;
+  heldPose(lensId: string): { id: string; pose: RectPose } | null;
 }
 
 /**
