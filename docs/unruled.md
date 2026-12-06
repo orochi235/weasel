@@ -4878,3 +4878,8 @@ Calls the lanes made without a ruling:
   at the size it had, off the `step` grid or not, rather than snapping it onto the grid. Bounds still clamp it.
 - 2026-12-06 (the fixer's call): an infinite recent-colors `limit`, either sign, reads as the default 12, as a NaN does,
   rather than throwing; a store with no bound was what `Infinity` gave before.
+## Audit scour fix 259 (2026-12-06): storage
+
+- 2026-12-06 (the fixer's call): a record cache's `close` sends a write made, or a flush asked for, while its own
+  flush is on its way, flushing again until nothing is queued or on its way, and resolves once all of it has landed.
+  Leaving such a write unsent and resolving `close` false was the alternative.

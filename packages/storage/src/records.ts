@@ -55,8 +55,8 @@ export interface RecordCache {
    *  opened with them, and when a later read lands for one whose first read
    *  failed. Never resolves for a cache closed or stopped before that. */
   whenRead(): Promise<void>;
-  /** Send queued writes, stop hearing other writers, and stop retrying.
-   *  Resolves as `flush` does; a write still queued after it is never sent. */
+  /** Send queued writes, including any made while it sends, then stop hearing other writers and stop retrying.
+   *  Resolves as `flush` does; a write made after it resolves is never sent. */
   close(): Promise<boolean>;
 }
 
@@ -210,7 +210,9 @@ function buildCache(
     close: async () => {
       if (closed) return queue.size === 0 && !lostSinceStop;
       firstRead.stopRetrying();
-      const sent = await flush();
+      // A write made, or a flush asked for, while this one is on its way is sent before the cache closes.
+      let sent = await flush();
+      while (sent && queue.busy) sent = await flush();
       closed = true;
       queue.stopRetrying();
       unsubscribe?.();
