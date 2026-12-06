@@ -65,7 +65,7 @@ describe('parseInline', () => {
       }
       return best;
     };
-    for (const mark of ['[', '[a', '**a ', '~~a ']) {
+    for (const mark of ['[', '[a', '**a ', '~~a ', '<kbd>', '*<kbd>']) {
       const short = mark.repeat(Math.ceil(5_000 / mark.length));
       const long = mark.repeat(Math.ceil(40_000 / mark.length));
       expect(parseInline(long)).toEqual([{ type: 'text', text: long }]);

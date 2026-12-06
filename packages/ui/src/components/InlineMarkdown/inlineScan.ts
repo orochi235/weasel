@@ -30,34 +30,6 @@ const ESCAPABLE = '`*~[]\\<';
 
 const codePointLength = (src: string, i: number): number => ((src.codePointAt(i) ?? 0) > 0xffff ? 2 : 1);
 
-/** Where a `<kbd>` span opening at `p` ends, past its `</kbd>`, or -1 where none opens there. */
-function kbdEnd(src: string, p: number): number {
-  if (!src.startsWith('<kbd>', p)) return -1;
-  const j = src.indexOf('</kbd>', p + 5);
-  return j > p + 5 ? j + 6 : -1;
-}
-
-/**
- * Where the unit of a mark's text at `i` ends, or -1 where text cannot go on: a backslash pair is one unit and a
- * code span another and a `<kbd>` span a third, so none can hold the close; a backtick that a later one would pair with but cannot, as in
- * two side by side, ends the text.
- */
-function unitEnd(src: string, i: number, stop: string): number {
-  if (i >= src.length) return -1;
-  const c = src[i];
-  if (c === '\\') return i + 1 < src.length ? i + 1 + codePointLength(src, i + 1) : -1;
-  if (c === '`') {
-    const j = src.indexOf('`', i + 1);
-    return j < 0 ? i + 1 : j > i + 1 ? j + 1 : -1;
-  }
-  if (c === '<') {
-    const k = kbdEnd(src, i);
-    if (k >= 0) return k;
-  }
-  if (stop.includes(c)) return -1;
-  return i + codePointLength(src, i);
-}
-
 /**
  * Whether a mark `len` long at `p` opens: against a non-space, and before punctuation only after a space or the
  * line's start, so `a * b` and globs such as `src/*.ts` stay as written. `refuse` is what may not follow it.
@@ -78,6 +50,8 @@ export class InlineScan {
   private readonly ends = new Map<Body, Map<number, number>>();
   private readonly hrefs = new Map<number, number>();
   private readonly src: string;
+  /** Where each `</kbd>` starts, in order, found on the first `<kbd>`. */
+  private kbdCloses: number[] | undefined;
 
   constructor(src: string) {
     this.src = src;
@@ -92,7 +66,7 @@ export class InlineScan {
         return j > p + 1 ? { kind: 'code', start: p, end: j + 1, body: src.slice(p + 1, j) } : null;
       }
       case '<': {
-        const end = kbdEnd(src, p);
+        const end = this.kbdEnd(p);
         return end < 0 ? null : { kind: 'keys', start: p, end, body: src.slice(p + 5, end - 6) };
       }
       case '*':
@@ -111,10 +85,52 @@ export class InlineScan {
     }
   }
 
+  /**
+   * Where the unit of a mark's text at `i` ends, or -1 where text cannot go on: a backslash pair is one unit and a
+   * code span another and a `<kbd>` span a third, so none can hold the close; a backtick that a later one would pair
+   * with but cannot, as in two side by side, ends the text.
+   */
+  private unitEnd(i: number, body: Body): number {
+    const src = this.src;
+    if (i >= src.length) return -1;
+    const c = src[i];
+    if (c === '\\') return i + 1 < src.length ? i + 1 + codePointLength(src, i + 1) : -1;
+    if (c === '`') {
+      const j = src.indexOf('`', i + 1);
+      return j < 0 ? i + 1 : j > i + 1 ? j + 1 : -1;
+    }
+    if (c === '<') {
+      const k = this.kbdEnd(i);
+      if (k >= 0) return k;
+    }
+    if (body.stop.includes(c)) return -1;
+    return i + codePointLength(src, i);
+  }
+
+  /** Where a `<kbd>` span opening at `p` ends, past its `</kbd>`, or -1 where none opens there. */
+  private kbdEnd(p: number): number {
+    const src = this.src;
+    if (!src.startsWith('<kbd>', p)) return -1;
+    if (this.kbdCloses === undefined) {
+      this.kbdCloses = [];
+      for (let j = src.indexOf('</kbd>'); j >= 0; j = src.indexOf('</kbd>', j + 1)) this.kbdCloses.push(j);
+    }
+    const closes = this.kbdCloses;
+    let lo = 0;
+    let hi = closes.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (closes[mid] < p + 5) lo = mid + 1;
+      else hi = mid;
+    }
+    const j = lo < closes.length ? closes[lo] : -1;
+    return j > p + 5 ? j + 6 : -1;
+  }
+
   private mark(kind: 'both' | 'strong' | 'em' | 'del', body: Body, p: number, refuse: (c: string) => boolean): InlineMatch | null {
     const len = body.close.length;
     if (!this.src.startsWith(body.close, p) || !opensAt(this.src, p, len, refuse)) return null;
-    const first = unitEnd(this.src, p + len, body.stop);
+    const first = this.unitEnd(p + len, body);
     if (first < 0) return null;
     const close = this.walk(body, first);
     return close < 0 ? null : { kind, start: p, end: close + len, body: this.src.slice(p + len, close) };
@@ -122,7 +138,7 @@ export class InlineScan {
 
   private link(p: number): InlineMatch | null {
     const src = this.src;
-    const first = unitEnd(src, p + 1, LABEL.stop);
+    const first = this.unitEnd(p + 1, LABEL);
     if (first < 0) return null;
     const labelEnd = this.walk(LABEL, first);
     if (src[labelEnd] !== ']' || src[labelEnd + 1] !== '(') return null;
@@ -151,7 +167,7 @@ export class InlineScan {
         answer = i;
         break;
       }
-      const next = unitEnd(this.src, i, body.stop);
+      const next = this.unitEnd(i, body);
       if (next < 0) {
         answer = body.close ? -1 : i;
         break;
