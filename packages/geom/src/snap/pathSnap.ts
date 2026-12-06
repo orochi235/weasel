@@ -130,7 +130,10 @@ export function createPathSnapIndex(paths: readonly Path[], extra: readonly Path
     segments,
     targets(kind) {
       let hit = cache.get(kind);
-      if (!hit) cache.set(kind, (hit = build(kind)));
+      if (!hit) {
+        hit = build(kind);
+        cache.set(kind, hit);
+      }
       return hit;
     },
   };
@@ -169,7 +172,8 @@ function targetsIn(index: PathSnapIndex, kind: StaticPathSnapKind, box: readonly
   let held = sp.targets.get(kind);
   if (held?.list !== list) {
     const tree = createBvh<number>(2, list.map((t, i) => [i, [t.x, t.y, t.x, t.y]] as const));
-    sp.targets.set(kind, (held = { list, tree }));
+    held = { list, tree };
+    sp.targets.set(kind, held);
   }
   const out: number[] = [];
   held.tree.queryBox(box, (i) => { out.push(i); });
@@ -183,10 +187,12 @@ function segmentsIn(index: PathSnapIndex, box: readonly number[]): (readonly [nu
   if (sp.segments?.list !== list) {
     const at: (readonly [number, number])[] = [];
     const entries: (readonly [number, readonly number[]])[] = [];
-    list.forEach((segs, path) => segs.forEach((seg, k) => {
-      entries.push([at.length, [seg.box.x0, seg.box.y0, seg.box.x1, seg.box.y1]]);
-      at.push([path, k]);
-    }));
+    list.forEach((segs, path) => {
+      segs.forEach((seg, k) => {
+        entries.push([at.length, [seg.box.x0, seg.box.y0, seg.box.x1, seg.box.y1]]);
+        at.push([path, k]);
+      });
+    });
     sp.segments = { list, tree: createBvh<number>(2, entries), at };
   }
   const { tree, at } = sp.segments;

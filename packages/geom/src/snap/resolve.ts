@@ -107,7 +107,10 @@ function makeMeasure<M>(problem: SnapProblem<M>, base: Vec, eps: number): Measur
     eps,
     move(probeId, probe, delta) {
       let h = home.get(probeId);
-      if (!h) home.set(probeId, (h = problem.toScreen(plus(probe, base))));
+      if (!h) {
+        h = problem.toScreen(plus(probe, base));
+        home.set(probeId, h);
+      }
       const d = distance(problem.toScreen(plus(probe, delta)), h);
       return Number.isFinite(d) ? d : NaN;
     },
