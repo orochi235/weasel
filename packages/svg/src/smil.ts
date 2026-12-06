@@ -1,96 +1,16 @@
 /**
  * SMIL animation as a clip: each `<animate>`, `<set>` and `<animateTransform>` becomes a sampled
- * track named for what it moves, `<id>.<attribute>` or `<id>.transform.<type>`, with its repeats laid
- * out as keys. What it cannot carry is reported, never dropped silently.
+ * track named for what it moves, `<id>.<attribute>` or `<id>.transform.<type>`, placed on the clip's
+ * clock by `smilLayout`. What it cannot carry is reported, never dropped silently.
  */
-import { sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type ClipTimelineTrack, type SampledTrack } from '@weasel-js/animator';
-import { clockValue, timeList, type TimeRef } from './smilTime';
-import { addScaled, addValues, distance, sameShape, smilKind, smilValue, transformValue, type SmilKind, type SmilValue } from './smilValues';
-import { underlyingValueOf } from './underlyingValue';
-import { tagOf, taggedIn } from './svgTag';
-
-const TAGS = ['animate', 'set', 'animatetransform', 'animatecolor', 'animatemotion'];
-
-/** Where an animation is active on the document's clock, and how long one pass of it is. */
-interface Interval { begin: number; end: number; pass: number }
-
 type Warn = (message: string) => void;
-
-/** Named once, for the track that moves it and every warning about it: its id, or with none, what it moves. */
-function nameOf(el: Element): string {
-  if (el.id) return `#${el.id}`;
-  const what = tagOf(el) === 'animatetransform' ? `type="${el.getAttribute('type') ?? 'translate'}"` : `attributeName="${el.getAttribute('attributeName') ?? ''}"`;
-  const on = el.getAttribute('href') ?? el.getAttributeNS('http://www.w3.org/1999/xlink', 'href') ?? (el.parentElement?.id ? `#${el.parentElement.id}` : null);
-  return tagOf(el) === 'animatemotion' ? `<animateMotion>${on ? ` on ${on}` : ''}` : `<${el.tagName} ${what}>${on ? ` on ${on}` : ''}`;
-}
-
-/** The interval of each animation element, resolved through the others' begins and ends. */
-function createTimes(doc: Document, warn: Warn): (el: Element) => Interval | null {
-  const known = new Map<Element, Interval | null>();
-  const resolving = new Set<Element>();
-
-  /** Where `ref` falls on the document's clock, for `of`'s begin or end (`which`); null, warned, where nothing tells. */
-  const resolve = (ref: TimeRef, of: Element, which: 'begins' | 'ends'): number | null => {
-    if (ref.kind === 'offset') return ref.ms;
-    if (ref.kind === 'other') {
-      warn(`${nameOf(of)} ${which} on "${ref.raw}", which waits on an event, a key, a wall clock or a script; a clip has no such clock, so it never ${which === 'begins' ? 'begins' : 'ends'} there`);
-      return null;
-    }
-    const other = doc.getElementById(ref.id);
-    if (!other || !TAGS.includes(tagOf(other))) {
-      warn(`${nameOf(of)} times itself by #${ref.id}, which is no animation`);
-      return null;
-    }
-    const at = intervalOf(other);
-    if (!at) {
-      warn(`${nameOf(of)} ${which} by #${ref.id}, which has no time the import knows`);
-      return null;
-    }
-    if (ref.kind === 'sync') return (ref.edge === 'begin' ? at.begin : at.end) + ref.ms;
-    const repeat = at.begin + ref.n * at.pass;
-    if (repeat < at.end) return repeat + ref.ms;
-    warn(`${nameOf(of)} ${which} at #${ref.id}'s repeat ${ref.n}, which it never reaches`);
-    return null;
-  };
-
-  /** The earliest of `raw`'s times, or `fallback` where there is no `raw`; null where none resolves. */
-  const earliest = (raw: string | null, of: Element, which: 'begins' | 'ends', fallback: number | null): number | null => {
-    if (raw === null) return fallback;
-    const times = timeList(raw).map((r) => resolve(r, of, which)).filter((t): t is number => t !== null);
-    if (times.length > 1) warn(`${nameOf(of)} lists several times; it is imported at the earliest, once`);
-    if (times.length === 0 && which === 'begins') warn(`${nameOf(of)} has no begin the import can place; it is not imported`);
-    return times.length ? Math.min(...times) : null;
-  };
-
-  function intervalOf(el: Element): Interval | null {
-    if (known.has(el)) return known.get(el)!;
-    if (resolving.has(el)) {
-      warn(`${nameOf(el)} is timed by a chain that comes back to it`);
-      return null;
-    }
-    resolving.add(el);
-    const begin = earliest(el.getAttribute('begin'), el, 'begins', 0);
-    const durRaw = el.getAttribute('dur');
-    const dur = durRaw === null || durRaw.trim() === 'indefinite' ? Infinity : clockValue(durRaw);
-    let out: Interval | null = null;
-    if (begin === null) out = null;
-    else if (dur === null || dur <= 0) warn(`${nameOf(el)} has a dur of "${durRaw}", which plays nothing`);
-    else {
-      const repeat = el.getAttribute('repeatCount')?.trim();
-      const repeatDur = el.getAttribute('repeatDur')?.trim();
-      const byCount = repeat === undefined ? undefined : repeat === 'indefinite' ? Infinity : Number(repeat) * dur;
-      const byDur = repeatDur === undefined ? undefined : repeatDur === 'indefinite' ? Infinity : clockValue(repeatDur) ?? undefined;
-      let active = byCount === undefined && byDur === undefined ? dur : Math.min(byCount ?? Infinity, byDur ?? Infinity);
-      const end = earliest(el.getAttribute('end'), el, 'ends', null);
-      if (end !== null && end > begin) active = Math.min(active, end - begin);
-      out = Number.isNaN(active) || active <= 0 ? null : { begin, end: begin + active, pass: dur };
-    }
-    resolving.delete(el);
-    known.set(el, out);
-    return out;
-  }
-  return intervalOf;
-}
+import type { Clip, ClipKey, ClipSampledTrack, ClipTimelineTrack, ClipTrack } from '@weasel-js/animator';
+import { createTimes, type Interval } from './smilTime';
+import { placed } from './smilLayout';
+import { addScaled, addValues, distance, lerpPathData, neutralOf, ownTransformValue, sameShape, smilKind, smilValue, transformValue, type SmilKind, type SmilValue } from './smilValues';
+import { underlyingValueOf } from './underlyingValue';
+import { tagOf } from './svgTag';
+import { addsOf, hrefOf, nameOf, SMIL_TAGS, smilTargetOf } from './smilElement';
 
 /** The values one pass moves through, from `values`, or `from` / `to` / `by` against `base`. */
 function passValues(el: Element, read: (raw: string) => SmilValue | null, base: SmilValue | null, warn: Warn): SmilValue[] | null {
@@ -106,11 +26,16 @@ function passValues(el: Element, read: (raw: string) => SmilValue | null, base: 
     const v = el.getAttribute(name);
     return v === null ? undefined : read(v);
   };
-  const from = attr('from') ?? base;
+  const given = attr('from');
   const to = attr('to');
   const by = attr('by');
-  if (from === null || to === null || by === null) {
+  if (given === null || to === null || by === null) {
     warn(`${nameOf(el)} animates from or to a value it cannot read`);
+    return null;
+  }
+  const from = given ?? base;
+  if (from === null) {
+    warn(`${nameOf(el)} starts from its target's own value, which the import cannot read`);
     return null;
   }
   if (to !== undefined) return from === undefined ? null : [from, to];
@@ -126,18 +51,27 @@ function passKeys(el: Element, values: SmilValue[], pass: number, steps: boolean
   const n = values.length;
   let mode = tagOf(el) === 'set' ? 'discrete' : (el.getAttribute('calcMode') ?? 'linear');
   if (steps || n === 1) mode = 'discrete';
-  const given = el.getAttribute('keyTimes')?.split(';').map((s) => Number(s.trim()));
+  // A paced animation is timed by its values' distances; SMIL ignores its keyTimes.
+  const given = mode === 'paced' ? undefined : el.getAttribute('keyTimes')?.split(';').map((s) => Number(s.trim()));
   let times = given ?? values.map((_, i) => (mode === 'discrete' ? i / n : i / Math.max(1, n - 1)));
-  if (mode === 'paced' && !given) {
+  if (mode === 'paced') {
     const gaps = values.slice(1).map((v, i) => distance(values[i], v));
     const total = gaps.reduce<number>((s, g) => s + (g ?? NaN), 0);
     if (Number.isFinite(total) && total > 0) {
+      times = [0];
       let run = 0;
-      times = [0, ...gaps.map((g) => (run += g!) / total)];
+      for (const g of gaps) {
+        run += g ?? 0;
+        times.push(run / total);
+      }
     } else warn(`${nameOf(el)} is paced over values with no distance; it is timed evenly`);
   }
   if (times.length !== n || times.some((t) => !(t >= 0 && t <= 1))) {
     warn(`${nameOf(el)} has keyTimes that do not match its ${n} values`);
+    return null;
+  }
+  if (times[0] !== 0 || times.some((t, i) => i > 0 && t < times[i - 1]) || (mode !== 'discrete' && times[n - 1] !== 1)) {
+    warn(`${nameOf(el)} has keyTimes that do not run from 0 in order, to 1 where its values interpolate; it is not imported`);
     return null;
   }
   const splines = mode === 'spline' ? el.getAttribute('keySplines')?.split(';').map((s) => s.trim().split(/[\s,]+/).map(Number)) : undefined;
@@ -155,44 +89,17 @@ function passKeys(el: Element, values: SmilValue[], pass: number, steps: boolean
   return keys;
 }
 
-/** The keys of every pass from `begin` to `end`, the last cut where the active duration ends, each
- *  pass's values moved by `step` times the passes before it, as `accumulate="sum"` adds them. */
-function laidOut(pass: ClipKey[], at: Interval, lerps: boolean, el: Element, warn: Warn, step?: (value: SmilValue, passes: number) => SmilValue): ClipKey[] {
-  const span = Number.isFinite(at.end) ? at.end - at.begin : at.pass;
-  const out: ClipKey[] = [];
-  for (let start = 0, n = 0; start < span; start += at.pass, n += 1) {
-    const cut = span - start;
-    const moved = (v: SmilValue): SmilValue => (step && n > 0 ? step(v, n) : v);
-    for (const k of pass) if (k.t <= cut) out.push({ ...k, t: at.begin + start + k.t, value: moved(k.value as SmilValue) });
-    if (cut < at.pass) {
-      const track: SampledTrack<unknown> = { kind: 'sampled', keys: pass.map((k) => ({ ...k })) as never };
-      if (!lerps) warn(`${nameOf(el)} ends partway through a pass of values that step; it holds the last one reached`);
-      out.push({ t: at.begin + span, value: moved((lerps ? sampleTrack(track, cut) : [...pass].reverse().find((k) => k.t <= cut)!.value) as SmilValue) });
-    }
-  }
-  return out;
-}
-
 /** What an animation of `el`'s target reads the target's computed value as, for `to`, `by` and `fill="remove"`. */
 function baseOf(target: Element, attribute: string, read: (raw: string) => SmilValue | null): SmilValue | null {
   const own = underlyingValueOf(target, attribute);
   return own === null ? null : read(own);
 }
 
-/** How an animation adds to what is under it: `sum` onto the underlying value, and `accumulate` each repeat onto the
- *  last's end, both ignored for a `set` and a `to` animation, as SMIL ignores them. */
-function addsOf(el: Element): { sum: boolean; accumulate: boolean; byOnly: boolean } {
-  const has = (name: string) => el.hasAttribute(name);
-  const free = tagOf(el) !== 'set' && !(has('to') && !has('values') && !has('from'));
-  const byOnly = has('by') && !has('values') && !has('from') && !has('to');
-  return { sum: free && el.getAttribute('additive') === 'sum', accumulate: free && el.getAttribute('accumulate') === 'sum', byOnly };
-}
-
 /**
- * The track one animation element makes, or null, warned, where it makes none. `under` says
+ * The tracks one animation element makes, or null, warned, where it makes none. `under` says
  * whether another animation of the same attribute of the target comes before it.
  */
-function trackOf(el: Element, target: Element, at: Interval, under: boolean, warn: Warn): ClipSampledTrack | null {
+function trackOf(el: Element, target: Element, at: Interval, under: boolean, warn: Warn): ClipTrack[] | null {
   const transform = tagOf(el) === 'animatetransform';
   const attribute = el.getAttribute('attributeName') ?? '';
   const type = el.getAttribute('type') ?? 'translate';
@@ -202,11 +109,12 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, war
     warn(`${nameOf(el)} names no attributeName`);
     return null;
   }
-  const base = transform ? null : baseOf(target, attribute, read);
+  const adds = addsOf(el);
+  // A transform's by animation adds onto the element's own, so it starts from the type's neutral values.
+  const base = !transform ? baseOf(target, attribute, read) : adds.byOnly ? neutralOf(type) : ownTransformValue(type, underlyingValueOf(target, 'transform'));
   let values = passValues(el, read, base, warn);
   if (!values) return null;
-  const steps = kind === 'string' || !sameShape(values);
-  const adds = addsOf(el);
+  const steps = kind === 'string' || kind === 'display' || !sameShape(values);
   const sums = adds.sum && !steps && kind !== 'path';
   if (adds.sum && !sums) warn(`${nameOf(el)} adds to the value under it, which ${attribute} cannot be added to; it is imported replacing it`);
   if (sums && under && !transform) warn(`${nameOf(el)} adds to another animation of ${attribute || 'transform'} under it, which a clip cannot compose; it is imported adding to the attribute`);
@@ -214,30 +122,23 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, war
   const last = values[values.length - 1];
   const stride = adds.accumulate && !steps && kind !== 'path' ? (adds.byOnly ? addScaled(kind, last, values[0], -1) : last) : null;
   if (stride !== null && !Number.isFinite(at.end)) warn(`${nameOf(el)} accumulates over a repeat that never ends; each repeat is imported from its first value`);
-  if (sums && !transform) {
-    // Added onto the attribute here; an added transform is composed onto the element's own by the binder.
+  if (sums && !transform && !adds.byOnly) {
+    // Added onto the attribute here (a by animation's values start there already); an added transform is composed onto the element's own by the binder.
     if (base === null) warn(`${nameOf(el)} adds to a ${attribute} the import cannot read; it is imported replacing it`);
     else values = values.map((v) => addScaled(kind, base, v) ?? v);
   }
-  const pass = passKeys(el, values, at.pass, steps, warn);
-  if (!pass) return null;
+  const keys = passKeys(el, values, at.pass, steps, warn);
+  if (!keys) return null;
   const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;
-  const keys = laidOut(pass, at, !steps && kind !== 'path', el, warn, step);
+  let rest: SmilValue | null = null;
   if (el.getAttribute('fill') !== 'freeze' && Number.isFinite(at.end)) {
-    if (base === null) warn(`${nameOf(el)} lets go at its end, and its target has no ${attribute || 'transform'} of its own to go back to; it holds its last value`);
-    else keys.push({ t: at.end, value: base, easing: STEP });
+    // A transform lets go to the element's own: an added one adds nothing, and an empty list unsets a replacing one.
+    rest = !transform ? base : sums ? neutralOf(type) : [];
+    if (rest === null) warn(`${nameOf(el)} lets go at its end, and its target has no ${attribute} of its own to go back to; it holds its last value`);
   }
-  const track: ClipSampledTrack = { kind: 'sampled', label: nameOf(el), target: `${target.id}.${transform ? `transform.${type}` : attribute}`, keys };
+  const track: Omit<ClipSampledTrack, 'keys'> = { kind: 'sampled', label: nameOf(el), target: `${target.id}.${transform ? `transform.${type}` : attribute}` };
   if (kind === 'path' && !steps) track.interpolate = 'svg-path';
-  return track;
-}
-
-/** An animation that repeats forever on `at.pass` as a nested timeline track looping one pass, from `at.begin`. */
-function looped(track: ClipSampledTrack, at: Interval): ClipTimelineTrack {
-  const nested: ClipTimelineTrack = { kind: 'timeline', label: track.label, at: at.begin, loop: true, timeline: { tracks: [track], duration: at.pass } };
-  // Its clock stands at its first frame before it begins, where SMIL shows the element's own value.
-  if (at.begin > 0) nested.window = [at.begin, null];
-  return nested;
+  return placed(track, { keys, lerps: !steps, interpolate: kind === 'path' ? lerpPathData : undefined, step, rest }, at, nameOf(el), warn);
 }
 
 /**
@@ -249,21 +150,20 @@ function looped(track: ClipSampledTrack, at: Interval): ClipTimelineTrack {
  */
 export function readSmil(root: Element, warn: Warn, targets?: Map<Element, Set<string>>): Clip | undefined {
   const doc = root.ownerDocument;
-  const elements = TAGS.flatMap((tag) => taggedIn(root, tag));
+  const elements = Array.from(root.getElementsByTagName('*')).filter((el) => SMIL_TAGS.includes(tagOf(el)));
   if (elements.length === 0) return undefined;
   const times = createTimes(doc, warn);
   let minted = 0;
-  const made: { track: ClipSampledTrack; at: Interval }[] = [];
+  const made: { tracks: ClipTrack[]; at: Interval }[] = [];
   const animated = new Set<string>();
   for (const el of elements) {
     if (tagOf(el) === 'animatemotion') {
       warn(`${nameOf(el)} moves along a path, which the import does not carry yet`);
       continue;
     }
-    const href = el.getAttribute('href') ?? el.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
-    const target = href?.startsWith('#') ? doc.getElementById(href.slice(1)) : el.parentElement;
+    const target = smilTargetOf(el);
     if (!target || target === root) {
-      warn(`${nameOf(el)} has no element to animate`);
+      warn(hrefOf(el)?.startsWith('#') === false ? `${nameOf(el)} names an element outside this document; it is not imported` : `${nameOf(el)} has no element to animate`);
       continue;
     }
     if (!target.id) {
@@ -271,19 +171,19 @@ export function readSmil(root: Element, warn: Warn, targets?: Map<Element, Set<s
     }
     const at = times(el);
     if (!at) continue;
-    const forever = !Number.isFinite(at.end);
     const moves = `${target.id}\u0000${tagOf(el) === 'animatetransform' ? 'transform' : el.getAttribute('attributeName')}`;
-    const track = trackOf(el, target, forever ? { begin: 0, end: Infinity, pass: at.pass } : at, animated.has(moves), warn);
+    const tracks = trackOf(el, target, at, animated.has(moves), warn);
     animated.add(moves);
-    if (!track) continue;
-    made.push({ track, at });
+    if (!tracks) continue;
+    made.push({ tracks, at });
     if (targets) targets.set(target, (targets.get(target) ?? new Set<string>()).add(tagOf(el) === 'animatetransform' ? 'transform' : el.getAttribute('attributeName') ?? ''));
   }
   if (made.length === 0) return undefined;
   const [first] = made;
-  if (made.every(({ at }) => !Number.isFinite(at.end) && at.begin === 0 && at.pass === first.at.pass)) {
-    return { version: 1, tracks: made.map(({ track }) => track), loop: true, duration: first.at.pass };
+  const endless = ({ at }: (typeof made)[number]): boolean => !Number.isFinite(at.end) && Number.isFinite(at.pass);
+  if (made.every((m) => endless(m) && m.at.begin === 0 && m.at.pass === first.at.pass)) {
+    // Each is one looping nested timeline; the clip loops their one pass itself.
+    return { version: 1, tracks: made.flatMap(({ tracks }) => (tracks[0] as ClipTimelineTrack).timeline.tracks), loop: true, duration: first.at.pass };
   }
-  const tracks = made.map(({ track, at }) => (Number.isFinite(at.end) ? track : looped(track, at)));
-  return { version: 1, tracks, ...(tracks.some((t) => t.kind === 'timeline') ? { duration: null } : {}) };
+  return { version: 1, tracks: made.flatMap(({ tracks }) => tracks), ...(made.some(endless) ? { duration: null } : {}) };
 }

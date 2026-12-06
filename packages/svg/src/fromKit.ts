@@ -20,6 +20,8 @@ export interface SvgKitTreeNode {
   kind: string;
   data: unknown;
   pose: SvgKitPose;
+  /** The node's parent, whose paint it inherits where a walk starts below it; null or absent at the top. */
+  parent?: string | null;
   /** The kit's `SceneNode.hidden`: written with `display="none"`, which
    *  `parseSvg(…, { keepHidden: true })` reads back as `hidden`. */
   hidden?: boolean;
@@ -118,13 +120,13 @@ export function svgNodesFromKit<TId extends string>(
   const ancestorsOf = (id: TId): SvgKitTreeNode[] => {
     const chain: SvgKitTreeNode[] = [];
     const seen = new Set<string>([id]);
-    let at = (tree.get(id) as { parent?: TId | null } | undefined)?.parent ?? null;
+    let at = (tree.get(id)?.parent ?? null) as TId | null;
     while (at !== null && !seen.has(at)) {
       seen.add(at);
       const n = tree.get(at);
       if (!n) break;
       chain.unshift(n);
-      at = (n as { parent?: TId | null }).parent ?? null;
+      at = (n.parent ?? null) as TId | null;
     }
     return chain;
   };

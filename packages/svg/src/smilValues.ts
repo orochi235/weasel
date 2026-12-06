@@ -3,12 +3,15 @@
  * lists, colors as RGBA in 0..1, path data, and strings that only step.
  */
 import { tryParseColor } from '@weasel-js/paint';
+import { lerp } from '@weasel-js/geom';
+import { getOwn } from '@weasel-js/registry';
 
 /** A value a SMIL animation takes, as a clip key holds it. */
 export type SmilValue = number | number[] | string;
 
-/** How an attribute's values are read and whether they interpolate. */
-export type SmilKind = 'number' | 'list' | 'color' | 'path' | 'string';
+/** How an attribute's values are read and whether they interpolate: `display` as 1 where it shows and 0 at `none`,
+ *  as its clip target takes it, stepping. */
+export type SmilKind = 'number' | 'list' | 'color' | 'path' | 'display' | 'string';
 
 const NUMBERS = new Set([
   'opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity', 'flood-opacity', 'stroke-width', 'stroke-dashoffset',
@@ -22,7 +25,7 @@ export function smilKind(attribute: string): SmilKind {
   if (NUMBERS.has(attribute)) return 'number';
   if (COLORS.has(attribute)) return 'color';
   if (LISTS.has(attribute)) return 'list';
-  return attribute === 'd' ? 'path' : 'string';
+  return attribute === 'd' ? 'path' : attribute === 'display' ? 'display' : 'string';
 }
 
 const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
@@ -46,6 +49,7 @@ export function smilValue(kind: SmilKind, raw: string): SmilValue | null {
       const rgba = tryParseColor(raw.trim());
       return rgba ? [...rgba] : null;
     }
+    case 'display': return raw.trim() === 'none' ? 0 : 1;
     default: return raw.trim();
   }
 }
@@ -90,4 +94,31 @@ export function transformValue(type: string, raw: string): number[] | null {
     case 'skewX': case 'skewY': return n.length === 1 ? n : null;
     default: return null;
   }
+}
+
+/** The `<animateTransform>` values of each type that leave a point where it is. */
+export const NEUTRAL: Readonly<Record<string, readonly number[]>> = { translate: [0, 0], scale: [1, 1], rotate: [0, 0, 0], skewX: [0], skewY: [0] };
+
+/** A copy of `type`'s neutral values; empty for a type with none. */
+export const neutralOf = (type: string): number[] => [...(getOwn(NEUTRAL, type) ?? [])];
+
+/** An element's own `transform`, `raw`, as the values of a `type` animation of it: the type's neutral values where it
+ *  has none, and null where it is anything but one function of that type. */
+export function ownTransformValue(type: string, raw: string | null): number[] | null {
+  const neutral = Object.hasOwn(NEUTRAL, type) ? neutralOf(type) : null;
+  if (raw === null || /^\s*(none)?\s*$/i.test(raw)) return neutral;
+  const one = /^\s*([a-zA-Z]+)\s*\(([^()]*)\)\s*$/.exec(raw);
+  return one && one[1] === type ? transformValue(type, one[2]) : null;
+}
+
+/** Every number in a path string. */
+export const PATH_NUMBERS = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi;
+
+/** `from` to `to` at `t`, number by number, where both have the same commands; `from` until halfway where not. */
+export function lerpPathData(from: string, to: string, t: number): string {
+  const a = from.match(PATH_NUMBERS) ?? [];
+  const b = to.match(PATH_NUMBERS) ?? [];
+  const gaps = from.split(PATH_NUMBERS);
+  if (a.length !== b.length || gaps.join() !== to.split(PATH_NUMBERS).join()) return t < 0.5 ? from : to;
+  return gaps.reduce((out, gap, i) => (i === 0 ? gap : `${out}${+lerp(Number(a[i - 1]), Number(b[i - 1]), t).toFixed(6)}${gap}`), '');
 }

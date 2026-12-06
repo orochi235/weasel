@@ -99,7 +99,10 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
   const poses = { ...scenePoseAdapter(scene as never), getPose: (id: string) => effectivePose(scene, scene.get(id as never)!) };
   const pose = (node: SceneNode): RectPose => {
     let p = poseCache.get(node.id);
-    if (p === undefined) poseCache.set(node.id, (p = composeWorldPose(poses as never, node.id, scene.composition.compose as never) as RectPose));
+    if (p === undefined) {
+      p = composeWorldPose(poses as never, node.id, scene.composition.compose as never) as RectPose;
+      poseCache.set(node.id, p);
+    }
     return p;
   };
 
@@ -136,7 +139,7 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
       const node = scene.get(id as never);
       if (!node) return undefined;
       return {
-        kind: node.kind, data: node.data, pose: poseOf(pose(node)),
+        kind: node.kind, data: node.data, pose: poseOf(pose(node)), parent: node.parent ?? null,
         ...(node.hidden ? { hidden: true } : {}),
         ...(node.consumesChildren ? { consumesChildren: true } : {}),
         ...(node.clip ? { clip: node.clip } : {}),
@@ -169,6 +172,8 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
         return marks.effect(node, { kind: 'group', children: path ? derivedNodes(node, path, inherited) : [] });
       }
       if (path) return one(derivedNodes(node, path, inherited));
+      // Deriving nothing, the canvas paints nothing; an export that marks keeps the node so it reopens.
+      if (derives(node) && !walk.marks) return null;
       const painter = painterOf(painters, node, shapes);
       return painter ? svgFromPainter(painter as NodeShapeEntry, node, kit.pose, inherited, warn) : undefined;
     },

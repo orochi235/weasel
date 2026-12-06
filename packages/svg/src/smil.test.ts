@@ -158,9 +158,11 @@ describe('SMIL as a clip', () => {
       + '<animate id="d" href="#r" attributeName="height" from="0" to="1" dur="1s" begin="c.end" fill="freeze"/>'
       + '<animate id="e" href="#r" attributeName="opacity" from="0" to="1" dur="1s" begin="0s; accessKey(x)" end="click" fill="freeze"/>',
     );
-    expect(tracks.map((t) => t.target)).toEqual(['r.x', 'r.y', 'r.opacity']);
-    expect(keys(tracks[1])).toEqual([[2600, 0], [3600, 1]]);
-    expect(keys(tracks[2])).toEqual([[0, 0], [1000, 1]]);
+    // #a's repeats come first, as a nested timeline.
+    const sampled = tracks.filter((t) => t.kind === 'sampled');
+    expect(sampled.map((t) => t.target)).toEqual(['r.x', 'r.y', 'r.opacity']);
+    expect(keys(sampled[1])).toEqual([[2600, 0], [3600, 1]]);
+    expect(keys(sampled[2])).toEqual([[0, 0], [1000, 1]]);
     expect(about(warnings)).toEqual([
       '#c begins on "r.click", which waits on an event, a key, a wall clock or a script; a clip has no such clock, so it never begins there',
       '#c has no begin the import can place; it is not imported',

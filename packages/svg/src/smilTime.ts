@@ -1,7 +1,9 @@
 /**
- * SMIL timing as an SVG animation element writes it: clock values, and `begin` / `end` lists whose
- * entries are offsets or another animation's begin or end.
+ * SMIL timing as an SVG animation element writes it: clock values, `begin` / `end` lists whose
+ * entries are offsets or another animation's begin or end, and the interval each animation is active.
  */
+import { nameOf, SMIL_TAGS } from './smilElement';
+import { tagOf } from './svgTag';
 
 const UNIT_MS = { h: 3_600_000, min: 60_000, s: 1000, ms: 1 } as const;
 
@@ -46,4 +48,82 @@ function timeRef(s: string): TimeRef {
     }
   }
   return { kind: 'other', raw: s };
+}
+
+/** Where an animation is active on the document's clock, and how long one pass of it is: `Infinity` for an
+ *  indefinite one. */
+export interface Interval { begin: number; end: number; pass: number }
+
+type Warn = (message: string) => void;
+
+/** The interval of each animation element, resolved through the others' begins and ends. */
+export function createTimes(doc: Document, warn: Warn): (el: Element) => Interval | null {
+  const known = new Map<Element, Interval | null>();
+  const resolving = new Set<Element>();
+
+  /** Where `ref` falls on the document's clock, for `of`'s begin or end (`which`); null, warned, where nothing tells. */
+  const resolve = (ref: TimeRef, of: Element, which: 'begins' | 'ends'): number | null => {
+    if (ref.kind === 'offset') return ref.ms;
+    if (ref.kind === 'other') {
+      warn(`${nameOf(of)} ${which} on "${ref.raw}", which waits on an event, a key, a wall clock or a script; a clip has no such clock, so it never ${which === 'begins' ? 'begins' : 'ends'} there`);
+      return null;
+    }
+    const other = doc.getElementById(ref.id);
+    if (!other || !SMIL_TAGS.includes(tagOf(other))) {
+      warn(`${nameOf(of)} times itself by #${ref.id}, which is no animation`);
+      return null;
+    }
+    const at = intervalOf(other);
+    if (!at) {
+      warn(`${nameOf(of)} ${which} by #${ref.id}, which has no time the import knows`);
+      return null;
+    }
+    if (ref.kind === 'sync') return (ref.edge === 'begin' ? at.begin : at.end) + ref.ms;
+    const repeat = at.begin + ref.n * at.pass;
+    if (repeat < at.end) return repeat + ref.ms;
+    warn(`${nameOf(of)} ${which} at #${ref.id}'s repeat ${ref.n}, which it never reaches`);
+    return null;
+  };
+
+  /** The earliest of `raw`'s times at or after `floor`, or `fallback` where there is no `raw`; null where none resolves.
+   *  Where some resolve but every one falls before `floor`, `floor` itself. */
+  const earliest = (raw: string | null, of: Element, which: 'begins' | 'ends', fallback: number | null, floor = -Infinity): number | null => {
+    if (raw === null) return fallback;
+    const resolved = timeList(raw).map((r) => resolve(r, of, which)).filter((t): t is number => t !== null);
+    const times = resolved.filter((t) => t >= floor);
+    if (resolved.length > 0 && times.length === 0) return floor;
+    if (times.length > 1) warn(`${nameOf(of)} lists several times; it is imported at the earliest, once`);
+    if (times.length === 0 && which === 'begins') warn(`${nameOf(of)} has no begin the import can place; it is not imported`);
+    return times.length ? Math.min(...times) : null;
+  };
+
+  function intervalOf(el: Element): Interval | null {
+    if (known.has(el)) return known.get(el)!;
+    if (resolving.has(el)) {
+      warn(`${nameOf(el)} is timed by a chain that comes back to it`);
+      return null;
+    }
+    resolving.add(el);
+    const begin = earliest(el.getAttribute('begin'), el, 'begins', 0);
+    const durRaw = el.getAttribute('dur');
+    const dur = durRaw === null || durRaw.trim() === 'indefinite' ? Infinity : clockValue(durRaw);
+    let out: Interval | null = null;
+    if (begin === null) out = null;
+    else if (dur === null || dur <= 0) warn(`${nameOf(el)} has a dur of "${durRaw}", which plays nothing`);
+    else {
+      const repeat = el.getAttribute('repeatCount')?.trim();
+      const repeatDur = el.getAttribute('repeatDur')?.trim();
+      const byCount = repeat === undefined ? undefined : repeat === 'indefinite' ? Infinity : Number(repeat) * dur;
+      const byDur = repeatDur === undefined ? undefined : repeatDur === 'indefinite' ? Infinity : clockValue(repeatDur) ?? undefined;
+      let active = byCount === undefined && byDur === undefined ? dur : Math.min(byCount ?? Infinity, byDur ?? Infinity);
+      const end = earliest(el.getAttribute('end'), el, 'ends', null, begin);
+      if (end !== null) active = Math.min(active, end - begin);
+      if (end === begin) warn(`${nameOf(el)} ends where it begins; it plays nothing`);
+      out = Number.isNaN(active) || active <= 0 ? null : { begin, end: begin + active, pass: dur };
+    }
+    resolving.delete(el);
+    known.set(el, out);
+    return out;
+  }
+  return intervalOf;
 }

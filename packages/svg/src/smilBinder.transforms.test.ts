@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { bindClip, createHostedAnimator } from '@weasel-js/animator';
+import { createScene, type NodeId, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from './index';
+
+const doc = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+
+/** `body` parsed, drafted into a scene and bound; `xAt(ms)` is where rect `r` is shown with the clip seeked there. */
+function play(body: string) {
+  let clock = 0;
+  const hosted = createHostedAnimator({ now: () => clock, requestFrame: () => {} });
+  const parsed = parseSvg(doc(body));
+  const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  let n = 0;
+  const drafts = svgNodesToKitDrafts(parsed, () => `n${++n}`);
+  for (const spec of svgDraftSpecs(drafts, { layer: 'main', composition: scene.composition as PoseComposition<SvgDraftPose> })) scene.add(spec as never);
+  const timeline = hosted.animator.timeline({ ...bindClip(parsed.clip!, svgClipBinder(scene, parsed, drafts)), autoplay: false });
+  const id = drafts.find((d) => d.source === 'r')!.id as NodeId;
+  const rest = scene.get(id)!.pose.x;
+  const xAt = (ms: number) => {
+    timeline.seek(ms);
+    clock += 16;
+    hosted.tick(clock);
+    return ((scene.overrides.read(id)?.pose as RectPose | undefined) ?? scene.get(id)!.pose).x - rest;
+  };
+  return { xAt, parsed };
+}
+
+describe('svgClipBinder on SMIL transforms against the element\'s own', () => {
+  it('moves a by-only translate by its by from where the element stands', () => {
+    const { xAt } = play('<rect id="r" width="10" height="10"><animateTransform attributeName="transform" type="translate" by="20 0" dur="1s" fill="freeze"/></rect>');
+    expect(xAt(500)).toBeCloseTo(10, 5);
+    expect(xAt(1500)).toBeCloseTo(20, 5);
+  });
+
+  it('moves a to-only translate from the element\'s own translate', () => {
+    const { xAt } = play('<rect id="r" width="10" height="10" transform="translate(20 0)"><animateTransform attributeName="transform" type="translate" to="40 0" dur="1s" fill="freeze"/></rect>');
+    expect(xAt(500)).toBeCloseTo(10, 5);
+    expect(xAt(1500)).toBeCloseTo(20, 5);
+  });
+
+  it('lets go at its end without freeze, back to the element\'s own transform', () => {
+    const { xAt, parsed } = play('<rect id="r" width="10" height="10" transform="translate(10 0)"><animateTransform attributeName="transform" type="translate" from="10" to="50" dur="1s"/></rect>');
+    expect(xAt(500)).toBeCloseTo(20, 5);
+    expect(xAt(1500)).toBeCloseTo(0, 5);
+    expect(parsed.warnings.filter((w) => w.includes('holds its last value'))).toEqual([]);
+  });
+
+  it('plays a finite repeat through its looped passes and its cut last one, then lets go', () => {
+    const { xAt } = play('<rect id="r" width="10" height="10"><animateTransform attributeName="transform" type="translate" from="0" to="10" begin="1s" dur="1s" repeatCount="2.5"/></rect>');
+    expect([500, 1500, 2500, 3250, 4000].map((t) => xAt(t))).toEqual([0, 5, 5, 2.5, 0].map((x) => expect.closeTo(x, 5)));
+  });
+
+  it('holds the last value of a whole number of repeats where it freezes', () => {
+    const { xAt } = play('<rect id="r" width="10" height="10"><animateTransform attributeName="transform" type="translate" from="0" to="10" dur="1s" repeatCount="3" fill="freeze"/></rect>');
+    expect([2500, 3500].map((t) => xAt(t))).toEqual([5, 10].map((x) => expect.closeTo(x, 5)));
+  });
+});
+

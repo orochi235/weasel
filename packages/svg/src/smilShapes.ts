@@ -9,6 +9,7 @@ import { ownValue, setsOwn } from './cascade';
 import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint } from './types';
 import { taggedIn } from './svgTag';
 import { insideUse } from './use';
+import { addsOf, smilTargetOf } from './smilElement';
 
 interface Watch {
   /** Each animated element, with the attributes animated on it (`transform` for an `<animateTransform>`). */
@@ -54,11 +55,10 @@ function stackOf(el: Element): { type: string; sum: boolean }[] {
   const doc = el.ownerDocument;
   const byType = new Map<string, boolean>();
   for (const a of taggedIn(doc, 'animatetransform')) {
-    const href = a.getAttribute('href') ?? a.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
-    if ((href?.startsWith('#') ? doc.getElementById(href.slice(1)) : a.parentElement) !== el) continue;
+    if (smilTargetOf(a) !== el) continue;
     const type = a.getAttribute('type') ?? 'translate';
     byType.delete(type);
-    byType.set(type, a.getAttribute('additive') === 'sum');
+    byType.set(type, addsOf(a).sum);
   }
   return [...byType].map(([type, sum]) => ({ type, sum }));
 }
@@ -88,7 +88,8 @@ export function animatedFromOf(el: Element): SvgAnimatedFrom | undefined {
       if (!animated && !setsOwn(at, prop)) continue;
       if (animated && at.id) {
         const value = prop === 'fill' || prop === 'stroke' ? 1 : ownValue(at, prop) ?? 1;
-        (out ??= {})[prop] = { id: at.id, value };
+        out ??= {};
+        out[prop] = { id: at.id, value };
       }
       break;
     }
