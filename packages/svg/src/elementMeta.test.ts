@@ -29,3 +29,18 @@ describe('declared metadata on elements that draw through others', () => {
     expect(nodes.map((n) => n.kind)).toEqual(['path', 'path']);
   });
 });
+
+describe('writing nested metadata for a subset of its namespaces', () => {
+  it('leaves out the attributes and elements in namespaces it does not declare', () => {
+    const both = { a: 'urn:a', b: 'urn:b' };
+    const { nodes } = parseSvg(
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:a="urn:a" xmlns:b="urn:b">'
+      + '<g><a:record b:key="K" plain="P"><b:value>V</b:value><a:note>N</a:note></a:record><rect width="1" height="1"/></g></svg>',
+      { namespaces: both },
+    );
+    const svg = serializeSvg(nodes, { viewBox: { x: 0, y: 0, width: 1, height: 1 }, namespaces: { a: 'urn:a' } });
+    expect(svg).toContain('<a:record plain="P"><a:note>N</a:note></a:record>');
+    expect(svg).not.toContain('b:');
+    expect(new DOMParser().parseFromString(svg, 'image/svg+xml').getElementsByTagName('parsererror')).toHaveLength(0);
+  });
+});
