@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PrefEnum, PrefGroup, PrefLeaf } from '@weasel-js/prefs';
+import { repairPrefValue, type PrefEnum, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { BUILTIN_KINDS, CONDITION_KIND, attributeSchema, blankLeaf, changeKind, convertLeaf, leafOf, normalizeAttr, type CustomKinds } from './kindSchemas';
 import { nodeAt } from './schemaEdit';
 import { STUB } from './schemaExport';
@@ -271,5 +271,16 @@ describe('the conditions a node is shown and enabled by', () => {
 
   it("shows a group drawn as an unknown form with no extra attributes, though the form's name is an Object member", () => {
     expect(Object.keys(attributeSchema({ name: 'G', as: 'toString', children: {} } as unknown as PrefGroup).shared)).toContain('as');
+  });
+});
+
+describe('the value controls a number\'s attributes draw', () => {
+  it('take the endless end and infinity text the number has, so its Default and Auto value hold infinity', () => {
+    const leaf = { kind: 'number', name: 'Cap', description: '', default: Infinity, max: 100, endless: 'max', infinity: 'never', auto: { can: true } } as PrefLeaf;
+    const { own, auto } = attributeSchema(leaf);
+    for (const attr of [own.default!, auto.value!]) {
+      expect(attr).toMatchObject({ endless: 'max', infinity: 'never' });
+      expect(repairPrefValue(attr, Infinity)).toBe(Infinity);
+    }
   });
 });
