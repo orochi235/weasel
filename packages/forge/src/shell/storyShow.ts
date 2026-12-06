@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * Calls `done` once `host`'s fonts are ready and a frame has painted after, or at once then while its document is
@@ -53,7 +53,7 @@ export function useStoryShow(
   const [held, setHeld] = useState(0);
   const [waiters] = useState<(() => void)[]>(() => []);
   // Set while the host is unmounted, so a `show` called then answers at once rather than waiting on an effect.
-  const [mount] = useState({ gone: false });
+  const gone = useRef(false);
   // Bumped by every `show`, so a waiter is picked up even when a release in the same batch leaves `held` unchanged.
   const [asked, setAsked] = useState(0);
   const live = inView || held > 0;
@@ -61,7 +61,7 @@ export function useStoryShow(
   const show = useCallback(
     () =>
       new Promise<() => void>((resolve) => {
-        if (mount.gone) {
+        if (gone.current) {
           resolve(() => {});
           return;
         }
@@ -75,7 +75,7 @@ export function useStoryShow(
         setHeld((n) => n + 1);
         setAsked((n) => n + 1);
       }),
-    [waiters, mount],
+    [waiters],
   );
 
   useEffect(() => {
@@ -94,12 +94,12 @@ export function useStoryShow(
 
   // A caller still waiting when the host goes finds it gone rather than hanging.
   useEffect(() => {
-    mount.gone = false;
+    gone.current = false;
     return () => {
-      mount.gone = true;
+      gone.current = true;
       for (const resolve of waiters.splice(0)) resolve();
     };
-  }, [waiters, mount]);
+  }, [waiters]);
 
   return { live, show };
 }
