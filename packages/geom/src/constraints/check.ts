@@ -34,7 +34,7 @@ function joinedBy(pairs: readonly AnchorPair[]): (a: number) => number {
     let r = a;
     for (let p = parent.get(r); p !== undefined && p !== r; p = parent.get(r)) r = p;
     for (let at = a; at !== r;) {
-      const next = parent.get(at)!;
+      const next = parent.get(at) ?? r;
       parent.set(at, r);
       at = next;
     }
