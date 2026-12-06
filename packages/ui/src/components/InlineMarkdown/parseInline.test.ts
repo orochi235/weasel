@@ -41,6 +41,18 @@ describe('parseInline', () => {
     ]);
   });
 
+  it('keeps a link whole inside a mark, so a mark in its address cannot close it', () => {
+    expect(parseInline('*See [results](/search?q=*.ts)*')).toEqual([
+      { type: 'em', children: [
+        { type: 'text', text: 'See ' },
+        { type: 'link', href: '/search?q=*.ts', children: [{ type: 'text', text: 'results' }] },
+      ] },
+    ]);
+    expect(parseInline('**[a](/x**y)**')).toEqual([
+      { type: 'strong', children: [{ type: 'link', href: '/x**y', children: [{ type: 'text', text: 'a' }] }] },
+    ]);
+  });
+
   it('keeps balanced parentheses in a link address', () => {
     expect(parseInline('[x](https://en.wikipedia.org/wiki/Foo_(bar)) after')).toEqual([
       { type: 'link', href: 'https://en.wikipedia.org/wiki/Foo_(bar)', children: [{ type: 'text', text: 'x' }] },

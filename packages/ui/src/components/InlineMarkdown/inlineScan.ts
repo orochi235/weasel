@@ -86,9 +86,9 @@ export class InlineScan {
   }
 
   /**
-   * Where the unit of a mark's text at `i` ends, or -1 where text cannot go on: a backslash pair is one unit and a
-   * code span another and a `<kbd>` span a third, so none can hold the close; a backtick that a later one would pair
-   * with but cannot, as in two side by side, ends the text.
+   * Where the unit of a mark's text at `i` ends, or -1 where text cannot go on: a backslash pair is one unit, and a
+   * code span, a `<kbd>` span, and outside a link's label a whole link are others, so none can hold the close; a
+   * backtick that a later one would pair with but cannot, as in two side by side, ends the text.
    */
   private unitEnd(i: number, body: Body): number {
     const src = this.src;
@@ -102,6 +102,10 @@ export class InlineScan {
     if (c === '<') {
       const k = this.kbdEnd(i);
       if (k >= 0) return k;
+    }
+    if (c === '[' && body !== LABEL) {
+      const link = this.link(i);
+      if (link !== null) return link.end;
     }
     if (body.stop.includes(c)) return -1;
     return i + codePointLength(src, i);
