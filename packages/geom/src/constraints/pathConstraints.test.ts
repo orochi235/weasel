@@ -205,6 +205,11 @@ describe('segmentBetween', () => {
     const dot = new PathBuilder().moveTo(0, 0).close().moveTo(10, 0).lineTo(20, 0).build() as PolygonPath;
     expect(segmentBetween(dot, 0, 0)).toBeNull();
   });
+
+  it('answers the closing curve of a one-anchor loop', () => {
+    const loop = new PathBuilder().moveTo(0, 0).curveTo(0, 10, 10, 10, 0, 0).close().build() as PolygonPath;
+    expect(segmentBetween(loop, 0, 0)).toEqual([0, 0]);
+  });
 });
 
 describe('anchorsBefore', () => {

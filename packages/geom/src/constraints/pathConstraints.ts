@@ -6,7 +6,7 @@
 import type { PolygonPath } from '../path';
 import { anchorPointIndices, type PointOrigin } from '../paths/anchorOrigins';
 import { anchorAt, editAnchorSet } from '../paths/anchorEdits';
-import { pathToAnchors } from '../paths/anchors';
+import { isOneAnchorLoop, pathToAnchors } from '../paths/anchors';
 import type { ConstraintPoint } from './points';
 import { solveConstraints, type SolveConstraintsOptions, type SolveConstraintsResult } from './solve';
 import { mapConstraintAnchors, type AnchorPair, type PathConstraint } from './types';
@@ -124,14 +124,15 @@ export function remapConstraints(
 /**
  * The segment of `path` joining anchors `a` and `b`, as the pair in the order
  * the path runs it, or null when no segment joins them. Where two segments
- * join them — a closed subpath of two anchors — the one from `a` to `b`.
+ * join them — a closed subpath of two anchors — the one from `a` to `b`. A
+ * one-anchor loop with a handle joins its anchor to itself.
  */
 export function segmentBetween(path: PolygonPath, a: number, b: number): AnchorPair | null {
   const { anchors, closed } = pathToAnchors(path);
   let base = 0;
   for (let s = 0; s < anchors.length; s++) {
     const n = anchors[s].length;
-    const next = (i: number) => (i + 1 < n ? i + 1 : closed[s] && n > 1 ? 0 : -1);
+    const next = (i: number) => (i + 1 < n ? i + 1 : closed[s] && (n > 1 || isOneAnchorLoop(anchors[s], true)) ? 0 : -1);
     for (const [p, q] of [[a, b], [b, a]] as const) {
       const i = p - base;
       if (i >= 0 && i < n && next(i) >= 0 && base + next(i) === q) return [p, q];
