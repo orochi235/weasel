@@ -1,6 +1,6 @@
 /** A gantt's tasks resolved to instants: dependencies followed, durations counted past excluded days. */
 import { maxOf, minOf } from '@weasel-js/geom';
-import { GANTT_DATE_FORMAT, parseGanttDate } from './dates';
+import { GANTT_DATE_FORMAT, formatGanttDate, parseGanttDate } from './dates';
 import type { GanttData, GanttTask, GanttUnit } from './types';
 
 /** Milliseconds in a day. */
@@ -155,6 +155,12 @@ function widened(t: number): [number, number] {
   return Number.isFinite(t + by) ? [t, t + by] : [t - by, t];
 }
 
+/** The start of `today`'s day as `format` reads it back: today for a dated format, 1970-01-01 for one with no year. */
+function todayIn(today: number, format: string): number {
+  const back = parseGanttDate(formatGanttDate(dayOf(today) * DAY, format), format);
+  return back === null ? dayOf(today) * DAY : dayOf(back) * DAY;
+}
+
 /** Each task with where it sits, in document order. */
 export function ganttTasks(data: GanttData): { task: GanttTask; section: number; index: number }[] {
   return data.sections.flatMap((s, section) => s.tasks.map((task, index) => ({ task, section, index })));
@@ -163,7 +169,7 @@ export function ganttTasks(data: GanttData): { task: GanttTask; section: number;
 /**
  * Every task's span. A date that does not read in the `dateFormat`, an id no task holds, and the far end of a
  * dependency cycle all resolve to the chart's first date: its earliest written start, else the start of `today`'s
- * day. An end before its start is moved up to the start.
+ * day as the `dateFormat` reads it back. An end before its start is moved up to the start.
  */
 export function scheduleGantt(data: GanttData, today = Date.now()): GanttSchedule {
   const format = dateFormatOf(data);
@@ -175,7 +181,7 @@ export function scheduleGantt(data: GanttData, today = Date.now()): GanttSchedul
   });
   const written = flat.flatMap(({ task }) => (task.start.kind === 'date' ? [parseGanttDate(task.start.date, format)] : []))
     .filter((t): t is number => t !== null);
-  const first = written.length > 0 ? minOf(written) : dayOf(today) * DAY;
+  const first = written.length > 0 ? minOf(written) : todayIn(today, format);
   // Node 2i is task i's start, 2i + 1 its end; `null` stands for `first`.
   const ref = (ids: readonly string[], end: number) => ids.map((id) => (byId.has(id) ? 2 * byId.get(id)! + end : null));
   const depsOf = (n: number): (number | null)[] => {

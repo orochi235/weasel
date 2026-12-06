@@ -3,6 +3,7 @@ import { PLOT_THEME } from '../theme';
 import { compileGantt } from './compile';
 import { setGanttEndDay, setGanttStartDay } from './edit';
 import { ganttEditor } from './editor';
+import { scheduleGantt } from './schedule';
 import type { GanttData, GanttTask } from './types';
 
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
@@ -66,5 +67,20 @@ describe('gantt date edits', () => {
       { name: 'a', id: 'a', start: { kind: 'date', date: '2026-01-05' }, end: { kind: 'duration', amount: 12, unit: 'h' } },
       { name: 'b', start: { kind: 'after', ids: ['a'] }, end: { kind: 'date', date: '2026-01-07' } });
     expect(setGanttEndDay(data, 0, 1, day(2026, 1, 4)).sections[0]!.tasks[1]!.end).toEqual({ kind: 'date', date: '2026-01-06' });
+  });
+});
+
+describe('a gantt with no written date', () => {
+  it('anchors a year-less format on the day its dates read as, so a drag stays on the chart', () => {
+    const day: GanttTask['end'] = { kind: 'duration', amount: 1, unit: 'd' };
+    const data = chart('HH:mm', { name: 'a', start: { kind: 'previous' }, end: day }, { name: 'b', start: { kind: 'previous' }, end: day });
+    expect(scheduleGantt(data, Date.UTC(2026, 0, 14, 15)).spans[0]![0]!.start).toBe(0);
+    const { drag, x } = dragOf(data, 0, 'move');
+    expect(drag({ x: x(3_600_000), y: 0 }).sections[0]!.tasks[0]!.start).toEqual({ kind: 'date', date: '01:00' });
+  });
+
+  it('anchors a dated format on today', () => {
+    const data = chart('YYYY-MM-DD', { name: 'a', start: { kind: 'previous' }, end: { kind: 'duration', amount: 1, unit: 'd' } });
+    expect(scheduleGantt(data, Date.UTC(2026, 0, 14, 15)).spans[0]![0]!.start).toBe(Date.UTC(2026, 0, 14));
   });
 });
