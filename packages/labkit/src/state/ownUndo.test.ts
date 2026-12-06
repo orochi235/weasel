@@ -51,6 +51,21 @@ describe("an instrument history's last saved form, kept once it unmounts", () =>
     expect(ownUndoOf(store, 't')).toBeUndefined();
   });
 
+  it('is gone by the time the store writes a Reset or a loaded snapshot', () => {
+    const store = storeWithTrial();
+    const heard: unknown[] = [];
+    store.subscribe((state, prev) => {
+      if (state.trials !== prev.trials) heard.push(ownUndoOf(store, 't'));
+    });
+    holdOwnUndo(store, 't', source)();
+    store.getState().resetTrial('t', [counter]);
+    store.getState().saveSnapshot('t', 'one');
+    holdOwnUndo(store, 't', source)();
+    const snapshot = store.getState().savedSnapshots[0];
+    if (snapshot) store.getState().loadSnapshot(snapshot.id, 't');
+    expect(heard).toEqual([undefined, undefined]);
+  });
+
   it('is dropped by a Reset, so the next save writes no stack', () => {
     const store = storeWithTrial();
     holdOwnUndo(store, 't', source)();

@@ -1,5 +1,6 @@
 import type { InstrumentList } from '../instrument/types';
 import { resetTrial as resetTrialOp } from '../trial/trialOps';
+import { dropParkedOwnUndo } from './ownUndo';
 import { loadedFrom, snapshotOf } from './snapshots';
 import { announceTrialRestart } from './trialRestarts';
 import type { InstrumentHooks, LabStoreState, SavedSnapshot } from './types';
@@ -24,7 +25,13 @@ export function snapshotActions(
   api: object,
   hooks: () => InstrumentHooks,
 ): SnapshotActions {
-  const restarted = (trialId: string): void => announceTrialRestart(api, trialId);
+  // The parked history goes before the new state is set, which the store's binding writes at once; the
+  // announcement comes after, since its listeners read the new state.
+  const restart = (trialId: string, write: () => void): void => {
+    dropParkedOwnUndo(api, trialId);
+    write();
+    announceTrialRestart(api, trialId);
+  };
   return {
     saveSnapshot: (trialId, name) => {
       const trial = get().trials.find((w) => w.id === trialId);
@@ -44,10 +51,11 @@ export function snapshotActions(
         );
         return;
       }
-      set((s) => ({
-        trials: s.trials.map((w) => (w.id === trialId ? loadedFrom(w, snapshot, hooks()) : w)),
-      }));
-      restarted(trialId);
+      restart(trialId, () =>
+        set((s) => ({
+          trials: s.trials.map((w) => (w.id === trialId ? loadedFrom(w, snapshot, hooks()) : w)),
+        })),
+      );
     },
 
     deleteSnapshot: (snapshotId) => {
@@ -64,8 +72,9 @@ export function snapshotActions(
 
     resetTrial: (trialId, instruments) => {
       if (!get().trials.some((w) => w.id === trialId)) return;
-      set((s) => ({ trials: resetTrialOp(s.trials, trialId, instruments) }));
-      restarted(trialId);
+      restart(trialId, () =>
+        set((s) => ({ trials: resetTrialOp(s.trials, trialId, instruments) })),
+      );
     },
   };
 }
