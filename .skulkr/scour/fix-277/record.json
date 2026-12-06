@@ -1,0 +1,159 @@
+{
+ "run": 277,
+ "area": "editing.actions.resize",
+ "commit": "5cf9c745a1860cc03576b5d712031ebba71de691",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T16:20:12.845Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5cf9c745a1860cc03576b5d712031ebba71de691",
+   "defects": [
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/action.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/action.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/action.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/action.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/action.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/action.ts",
+      "packages/editing/src/actions/transformAgain/transformSelection.ts",
+      "packages/core/src/interactions/actions/transform-again/memory.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/behaviors/clampMinSize.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/behaviors/clampMinSize.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/resize/aspect.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed af8879a44b (guided)",
+     "sha": "af8879a44b"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 02b0ebeefb (guided)",
+     "sha": "02b0ebeefb"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed f07c9755b8 (guided)",
+     "sha": "f07c9755b8"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 444e7155fe (guided)",
+     "sha": "444e7155fe"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 114dbf8eda (guided)",
+     "sha": "114dbf8eda"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed f5039b44e7 (guided)",
+     "sha": "f5039b44e7"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 57eaed397c (guided)",
+     "sha": "57eaed397c"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 9afcbdb82c (guided)",
+     "sha": "9afcbdb82c"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed a671b15578 (guided)",
+     "sha": "a671b15578"
+    }
+   ],
+   "commits": 10,
+   "branch": "scour277-editing.actions.resize-b1",
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2461,
+     "total": 2461
+    },
+    "gui": true,
+    "tip": "a671b1557853f18bac456db410dcbd56ce2270d5"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 12.473983333333333,
+   "guided": true
+  }
+ ]
+}
