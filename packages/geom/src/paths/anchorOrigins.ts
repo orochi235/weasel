@@ -184,7 +184,7 @@ export function editAnchorSetTracked(
   // An edit that swaps or hands over handle objects (a subpath reversed in place) moves their points with them.
   const byHandle = new Map<Point, number>();
   const heldAt = new Map<number, Held>();
-  heldBy(path, set).forEach((sub, s) => sub.forEach((held, i) => {
+  for (const [s, sub] of heldBy(path, set).entries()) sub.forEach((held, i) => {
     const anchor = set.anchors[s][i];
     heldAt.set(held.point, held);
     byAnchor.set(anchor, held);
@@ -195,7 +195,7 @@ export function editAnchorSetTracked(
     if (anchor.inHandle) byPlace.set(`${keyOf(anchor)}:${keyOf(anchor.inHandle)}`, { point: held.in! });
     if (anchor.outHandle) byPlace.set(`${keyOf(anchor)}:${keyOf(anchor.outHandle)}`, { point: held.out! });
     byPlace.set(keyOf(anchor), { point: held.point, sub: held.sub, idx: held.idx });
-  }));
+  });
 
   const before = { lengths: set.anchors.map((sub) => sub.length), closed: [...set.closed] };
   if (edit(set) === false) return null;

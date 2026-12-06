@@ -152,12 +152,14 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   const angles: (number | undefined)[] = [];
   // One naming an anchor its own path lacks stays out of the solve, and comes back as it was, failing.
   const misfit = new Map<number, { item: number; c: PathConstraint }>();
-  items.forEach((it, i) => it.constraints.forEach((c) => {
-    const mapped = constraintFits(c, was[i].length) && mapConstraintAnchors(c, (a) => wasStart[i] + a);
-    if (!mapped) misfit.set(all.length, { item: i, c });
-    all.push(mapped || { kind: 'fixed', anchor: -1 });
-    angles.push(it.axisAngle);
-  }));
+  items.forEach((it, i) => {
+    for (const c of it.constraints) {
+      const mapped = constraintFits(c, was[i].length) && mapConstraintAnchors(c, (a) => wasStart[i] + a);
+      if (!mapped) misfit.set(all.length, { item: i, c });
+      all.push(mapped || { kind: 'fixed', anchor: -1 });
+      angles.push(it.axisAngle);
+    }
+  });
   const ownCount = all.length;
   for (const link of links) {
     all.push(mapConstraintAnchors(link.constraint, linkToGlobal(link, was.map((p) => p.length), wasStart))

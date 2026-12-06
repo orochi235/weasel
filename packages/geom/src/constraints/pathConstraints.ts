@@ -88,7 +88,9 @@ export function anchorsBefore(
   origins: readonly (PointOrigin | null)[],
 ): (number | undefined)[] {
   const anchorOfPoint = new Map<number, number>();
-  anchorPointIndices(before).forEach((point, anchor) => anchorOfPoint.set(point, anchor));
+  anchorPointIndices(before).forEach((point, anchor) => {
+    anchorOfPoint.set(point, anchor);
+  });
   return anchorPointIndices(after).map((point) => {
     const o = origins[point];
     if (!o || o.made || (o.t !== 0 && o.a !== o.b)) return undefined;

@@ -214,7 +214,10 @@ function buildSystem(
   const frames = new Map<number, ResidualSpace>();
   const spaceAt = (angle: number) => {
     let space = frames.get(angle);
-    if (!space) frames.set(angle, (space = { frame: frameAt(angle), count }));
+    if (!space) {
+      space = { frame: frameAt(angle), count };
+      frames.set(angle, space);
+    }
     return space;
   };
   for (const i of activeIndices) {
