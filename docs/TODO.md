@@ -505,6 +505,12 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   away, so the ref's cleanup never runs; ActionButton, MenuButton, ItemList, and several of core's canvas components
   forward refs through it. Closes when the returned cleanup runs on detach, checked beside `assignRef`'s tests.
 
+- **(P3) [agent] `useClockLoop` counts an unreported target as on screen** (2026-12-06, found fixing scour 264
+  `react.hooks` D6). `packages/clock/src/useClockLoop.ts` treats a target its IntersectionObserver hasn't reported on
+  yet as seen, so it runs frames for an off-screen canvas until the first report. `useVisibleRaf` now judges such a
+  target by its bounding rectangle against the viewport (`packages/react/src/visibleRafTarget.ts`). Closes when
+  `useClockLoop` does the same, with a test of an off-screen target before its first report.
+
 - **(P3) [agent] Timeline draws and edits nested tracks as if every nested `rate` were 1** (2026-12-05). Scour
   ui.components.Timeline_2 D9, ruled filed. `buildLanes` (`packages/ui/src/components/Timeline/lanes.ts`) gives each row
   only an accumulated `offset`, so a nested `TimelineTrack` with `rate: 2` or a negative rate plays its keys elsewhere
