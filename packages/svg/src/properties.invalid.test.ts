@@ -119,3 +119,22 @@ describe('display', () => {
     expect(isDeclarationInvalid('display', v)).toBe(true);
   });
 });
+
+describe('a paint-server reference with a fallback', () => {
+  it('is invalid when the fallback is not a color or none', () => {
+    for (const prop of ['fill', 'stroke']) {
+      expect(isDeclarationInvalid(prop, 'url(#missing) bogus'), prop).toBe(true);
+      expect(isDeclarationHonored(prop, 'url(#missing) bogus'), prop).toBe(false);
+      expect(isDeclarationInvalid(prop, 'url(#a) url(#b)'), prop).toBe(true);
+    }
+    const { nodes } = parse('<path d="M0 0h9v9z" fill="#00ff00" style="fill: url(#missing) bogus"/>');
+    expect((leafOf(nodes[0]) as SvgPathNode).fill).toMatchObject({ color: '#00ff00' });
+  });
+
+  it('keeps the reference under a fallback function it cannot read, but does not honor it', () => {
+    expect(isDeclarationInvalid('fill', 'url(#a) color(display-p3 9 9 9 / bad)')).toBe(false);
+    expect(isDeclarationHonored('fill', 'url(#a) color(display-p3 9 9 9 / bad)')).toBe(false);
+    expect(isDeclarationHonored('fill', 'url(#a) red')).toBe(true);
+    expect(isDeclarationHonored('fill', 'url(#a) none')).toBe(true);
+  });
+});

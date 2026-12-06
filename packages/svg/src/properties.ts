@@ -17,7 +17,7 @@ import {
   worldLength, type Warn,
 } from './propertyLengths';
 import {
-  readClipRef, readColor, readLinecap, readLinejoin, readMarkerRef, readPaint, readSolidColor,
+  badPaint, readClipRef, readColor, readLinecap, readLinejoin, readMarkerRef, readPaint, readSolidColor,
 } from './propertyPaint';
 import {
   badDecorationLine, badDisplay, keyword, readDecoration, readFontStyle, readFontVariant, readFontWeight, readTextTransform,
@@ -74,10 +74,10 @@ const unreadColor = (read: (v: string) => unknown) => (v: string): boolean =>
   !v.includes('(') && read(v) === undefined;
 
 export const PROPERTIES = {
-  'fill': inherited(readPaint, unreadColor(readPaint)),
+  'fill': inherited(readPaint, badPaint),
   'fill-opacity': inherited(readRatio, 'plain'),
   'fill-rule': inherited(keyword('nonzero', 'evenodd'), 'unread'),
-  'stroke': inherited(readPaint, unreadColor(readPaint)),
+  'stroke': inherited(readPaint, badPaint),
   'stroke-width': inherited(readStrokeWidth, 'plain'),
   'stroke-opacity': inherited(readRatio, 'plain'),
   'stroke-linecap': inherited(readLinecap, 'unread'),

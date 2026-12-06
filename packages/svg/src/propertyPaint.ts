@@ -9,11 +9,23 @@ export const isCurrentColor = (v: string): boolean => v.toLowerCase() === 'curre
 /** A paint as written: `currentColor` has been resolved by the caller, `context-*` has not. */
 export type PaintValue = ParsedColor | { kind: 'context'; of: 'fill' | 'stroke' };
 
-export function readPaint(v: string): PaintValue | undefined {
+export function readPaint(v: string, warn: Warn, prop: string): PaintValue | undefined {
   const k = v.toLowerCase();
   if (k === 'context-fill') return { kind: 'context', of: 'fill' };
   if (k === 'context-stroke') return { kind: 'context', of: 'stroke' };
-  return parsePaintAttr(v) ?? undefined;
+  const parsed = parsePaintAttr(v);
+  if (parsed?.kind === 'ref' && !parsed.fallback && parseUrlRef(v)?.rest) {
+    warn(`${prop} "${v}": its fallback is not read; the reference is taken without one`);
+  }
+  return parsed ?? undefined;
+}
+
+/** Whether CSS rejects `v` as a paint: what the reader cannot read, but for a color function it may not know,
+ *  alone or as a reference's fallback. */
+export function badPaint(v: string): boolean {
+  const tail = parseUrlRef(v)?.rest ?? v;
+  const unknownFunction = tail.includes('(') && !parseUrlRef(tail);
+  return !unknownFunction && readPaint(v, () => {}, '') === undefined;
 }
 
 export function readSolidColor(v: string, warn: Warn, prop: string): { color: string; alpha: number } | undefined {

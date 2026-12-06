@@ -43,7 +43,9 @@ export function parsePaintAttr(raw: string | null | undefined): ParsedColor | nu
   // url(#id) reference, optionally followed by the fallback paint SVG's own
   // grammar allows — what a renderer takes when it cannot resolve the
   // reference. A mesh gradient or any other paint outside this package's
-  // vocabulary arrives that way.
+  // vocabulary arrives that way. A fallback that is not `none` or a color
+  // makes the whole value invalid; one in a color function this parser does
+  // not know is left off.
   const url = parseUrlRef(s);
   if (url) {
     const out: ParsedColor = { kind: 'ref', id: url.id };
@@ -51,6 +53,8 @@ export function parsePaintAttr(raw: string | null | undefined): ParsedColor | nu
       const fallback = parsePaintAttr(url.rest);
       if (fallback?.kind === 'solid' || fallback?.kind === 'none') {
         (out as { fallback?: typeof fallback }).fallback = fallback;
+      } else if (!url.rest.includes('(') || fallback?.kind === 'ref') {
+        return null;
       }
     }
     return out;
