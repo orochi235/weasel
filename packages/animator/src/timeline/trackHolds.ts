@@ -67,7 +67,11 @@ function createNestedPaths(): (tracks: Track[], k: number, path: string) => stri
   let placed = 0;
   return (tracks, k, path) => {
     let id = ids.get(tracks[k]);
-    if (id === undefined) ids.set(tracks[k], id = placed += 1);
+    if (id === undefined) {
+      placed += 1;
+      id = placed;
+      ids.set(tracks[k], id);
+    }
     return `${path}/${id}${occurrence(tracks, k)}`;
   };
 }
@@ -119,10 +123,13 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
   const openOn = (st: SampledTrack<unknown>, h: Held): TrackHold => openHold(open, st, h);
 
   const place = (st: SampledTrack<unknown>, path: string, value: unknown, t: number): void => {
-    let runs = held.get(st);
-    if (!runs) held.set(st, runs = new Map());
+    const runs = held.get(st) ?? new Map<string, Held>();
+    held.set(st, runs);
     let h = runs.get(path);
-    if (!h) runs.set(path, h = { hold: null, value, where: null, t, edit, pass });
+    if (!h) {
+      h = { hold: null, value, where: null, t, edit, pass };
+      runs.set(path, h);
+    }
     if (h.hold && h.edit !== edit && stale(st, h.opened!)) {
       // A target the track no longer names keeps what it shows, as one whose track was removed does.
       h.hold.leave(h.opened!.target !== st.target);
@@ -197,7 +204,8 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
   return {
     apply(tracks, t) {
       pass += 1;
-      const mine = applying += 1;
+      applying += 1;
+      const mine = applying;
       visit(tracks, t, '', mine);
       if (applying !== mine) return;
       // A track an edit took out of the timeline, or emptied, was not sampled this pass.

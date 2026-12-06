@@ -13,7 +13,8 @@ function played(body: string, name: string, base: number, times: number[]): numb
   const timeline = hosted.animator.timeline({ ...bindClip(parsed.clip!, binder), autoplay: false });
   return times.map((t) => {
     timeline.seek(t);
-    hosted.tick(clock += 16);
+    clock += 16;
+    hosted.tick(clock);
     return target.read() as number;
   });
 }
