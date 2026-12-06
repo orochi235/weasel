@@ -31,7 +31,9 @@ const SPACE_MODES: Readonly<Record<string, SpaceMode>> = {
 export function spaceMode(el: HTMLElement, inherited: SpaceMode): SpaceMode {
   const collapse = el.style.getPropertyValue('white-space-collapse');
   const ws = (collapse || el.style.getPropertyValue('white-space')).trim().toLowerCase();
-  if (ws === '') return el.tagName === 'PRE' ? 'keep' : inherited;
+  // `initial` is `normal`; `revert` goes back to the tag's own default.
+  if (ws === 'initial') return 'collapse';
+  if (ws === '' || ws === 'revert' || ws === 'revert-layer') return el.tagName === 'PRE' ? 'keep' : inherited;
   for (const token of ws.split(/\s+/)) {
     const mode = getOwn(SPACE_MODES, token);
     if (mode !== undefined) return mode;

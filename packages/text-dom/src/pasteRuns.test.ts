@@ -141,3 +141,9 @@ describe('clipboardRuns', () => {
 it('reads a lone CR in plain text as the line break an HTML paste of it gives', () => {
   expect(clipboardRuns(transfer({ 'text/plain': 'a\rb\r\nc' }))).toEqual([{ text: 'a\nb\nc' }]);
 });
+
+describe('htmlToRuns, white space', () => {
+  it('collapses white space an element resets to its initial value inside a pre', () => {
+    expect(htmlToRuns('<pre><span style="white-space: initial">a   b</span></pre>')).toEqual([{ text: 'a b' }]);
+  });
+});
