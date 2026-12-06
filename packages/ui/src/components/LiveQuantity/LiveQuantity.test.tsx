@@ -2,6 +2,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { bytes, duration, relative } from '@weasel-js/quantity';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { LiveQuantity } from './LiveQuantity';
+import meta, { Ago, Countdown } from './LiveQuantity.stories';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'requestAnimationFrame', 'cancelAnimationFrame'] });
@@ -89,4 +90,16 @@ it('draws nothing new while the page is hidden, and catches up when it shows', (
   act(() => { document.dispatchEvent(new Event('visibilitychange')); });
   advance(20);
   expect(text(container)).toBe('0:05');
+});
+
+it('starts a timed story where its description says, however long after loading it opens', () => {
+  advance(60_000);
+  const open = (story: typeof Countdown) => {
+    const args = { ...meta.args, ...story.args, locale: 'en-US' } as Parameters<typeof LiveQuantity>[0];
+    const context = { id: story.name ?? 'story' } as Parameters<NonNullable<typeof meta.render>>[1];
+    return render(<>{meta.render ? meta.render(args, context) : <LiveQuantity {...args} />}</>).container;
+  };
+  expect(text(open(Countdown))).toBe('1:00');
+  cleanup();
+  expect(text(open(Ago))).toBe('58 sec. ago');
 });
