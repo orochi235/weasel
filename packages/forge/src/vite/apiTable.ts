@@ -1,20 +1,11 @@
 import { basename, relative, sep } from 'node:path';
 import type ts from 'typescript';
-import type { ApiInherited, ApiMember, ApiProp, ApiRef, ApiTable } from '../story/api.ts';
+import type { ApiInherited, ApiProp, ApiRef, ApiTable } from '../story/api.ts';
+import { type ApiReading, docOf, filesOf } from './apiReading.ts';
+import { refOf } from './apiRef.ts';
 import { propsOf } from './componentProps.ts';
 import { packageNameOf, packageRootOf } from './packageName.ts';
 import { addTypeDef, addTypeDefs, createTypeDefs } from './typeDefs.ts';
-
-/** What reading one story file's component API needs. */
-export interface ApiReading {
-  tsm: typeof ts;
-  checker: ts.TypeChecker;
-  at: ts.SourceFile;
-  /** True for a file whose declarations are inherited rather than listed: the platform's, or a skipped package's. */
-  skipped: (file: string) => boolean;
-  /** True for a file of the platform's own: React's types or TypeScript's libraries. */
-  platform: (file: string) => boolean;
-}
 
 /** An API as read, with the project files it is declared in, which the plugin watches and the page never sees. */
 export type ReadApi = ApiTable & {
@@ -113,12 +104,6 @@ function componentOf(tsm: typeof ts, declaration: ts.Declaration | undefined): P
   return anonymous ? { component: { name: 'default', file } } : {};
 }
 
-const filesOf = (symbol: ts.Symbol): string[] =>
-  (symbol.getDeclarations() ?? []).map((declaration) => declaration.getSourceFile().fileName);
-
-const docOf = ({ tsm, checker }: ApiReading, symbol: ts.Symbol): string =>
-  tsm.displayPartsToString(symbol.getDocumentationComment(checker)).replace(/\s+/g, ' ').trim();
-
 function tagText({ tsm, checker }: ApiReading, symbol: ts.Symbol, names: readonly string[]): string | undefined {
   const tag = symbol.getJsDocTags(checker).find((t) => names.includes(t.name));
   return tag ? tsm.displayPartsToString(tag.text).trim() : undefined;
@@ -212,60 +197,6 @@ function containerOf({ tsm, checker }: ApiReading, prop: ts.Symbol): { name: str
         : undefined;
   if (!owner?.name) return undefined;
   return { name: owner.name.text, symbol: checker.getSymbolAtLocation(owner.name) ?? owner, file: owner.getSourceFile().fileName };
-}
-
-/** What `ref` holds: the type of `current` on the ref object it accepts, and its members but the platform's own. */
-function refOf(
-  reading: ApiReading,
-  prop: ts.Symbol,
-  record: (symbol: ts.Symbol) => void,
-  define: (symbol: ts.Symbol, text: string) => void,
-  defineType: (symbol: ts.Symbol) => void,
-): ApiRef | null {
-  const { tsm, checker, at } = reading;
-  const type = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(prop, at));
-  for (const part of type.isUnion() ? type.types : [type]) {
-    const current = part.getProperty('current');
-    if (!current) continue;
-    const held = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(current, at));
-    const name = checker.typeToString(held, undefined, tsm.TypeFormatFlags.NoTruncation);
-    const named = held.aliasSymbol ?? held.getSymbol();
-    if (named) defineType(named);
-    const declared = (held.getSymbol() ?? held.aliasSymbol)?.getDeclarations() ?? [];
-    if (declared.length > 0 && declared.every((d) => reading.platform(d.getSourceFile().fileName))) {
-      return { type: name, members: [] };
-    }
-    const own = (member: ts.Symbol) => {
-      const files = filesOf(member);
-      return files.length === 0 || !files.every(reading.platform);
-    };
-    const members = checker.getPropertiesOfType(held).filter(own).map((member) => {
-      record(member);
-      const entry = memberEntry(reading, member);
-      define(member, entry.signature);
-      return entry;
-    });
-    return { type: name, members };
-  }
-  return null;
-}
-
-function memberEntry(reading: ApiReading, member: ts.Symbol): ApiMember {
-  const { tsm, checker, at } = reading;
-  const type = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(member, at));
-  const [call] = type.getCallSignatures();
-  const declarations = member.getDeclarations() ?? [];
-  const entry: ApiMember = {
-    name: member.getName(),
-    kind: call ? 'method' : 'property',
-    signature: call
-      ? checker.signatureToString(call, undefined, tsm.TypeFormatFlags.WriteArrowStyleSignature | tsm.TypeFormatFlags.NoTruncation)
-      : checker.typeToString(type, undefined, tsm.TypeFormatFlags.NoTruncation),
-    readonly: declarations.some((d) => (tsm.getCombinedModifierFlags(d) & tsm.ModifierFlags.Readonly) !== 0),
-  };
-  const description = docOf(reading, member);
-  if (description) entry.description = description;
-  return entry;
 }
 
 /**

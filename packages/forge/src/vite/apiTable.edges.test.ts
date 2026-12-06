@@ -113,5 +113,9 @@ describe('PropReader.api, past the common cases', () => {
     expect(prop(api('nullish'), 'tone')?.type).toBe("'calm' | 'loud'");
   });
 
+  it("lists none of a ref class's private, protected or #private members", () => {
+    expect(api('gauge')?.ref?.members.map((m) => m.name)).toEqual(['width', 'height', 'focus']);
+  });
+
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 });
