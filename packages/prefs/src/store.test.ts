@@ -294,6 +294,27 @@ describe('createPrefsStore', () => {
     expect(store.get('pen')).toEqual({ nib: { limit: Infinity } });
   });
 
+  it('stores a list and a map that declare no item as given, and warns at open', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const schema = {
+      name: 'T',
+      children: {
+        tags: { kind: 'list', name: 'Tags', description: '', default: [] },
+        named: { kind: 'map', name: 'Named', description: '', default: {} },
+      },
+    } as unknown as PrefGroup;
+    const backing = new Map<string, unknown>();
+    const cache = createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p.' });
+    const store = createPrefsStore(schema, cache, { list: (v) => v, map: (v) => v });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"tags" is a list with no `item`'));
+    store.set('tags' as never, ['a', 'b'] as never);
+    store.set('named' as never, { a: 1 } as never);
+    await cache.flush();
+    expect(recordValue(backing.get('p.tags'))).toEqual(['a', 'b']);
+    expect(recordValue(backing.get('p.named'))).toEqual({ a: 1 });
+    warn.mockRestore();
+  });
+
   it('holds nothing for an action leaf', () => {
     const schema = {
       name: 'T',

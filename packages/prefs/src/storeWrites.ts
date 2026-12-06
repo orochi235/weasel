@@ -11,14 +11,13 @@ import { isAutoRecord, recordValue, stampRecord } from './stamp';
 /** JSON storage cannot keep an infinity; `repairPrefValue` reads these back. */
 const encodeInfinity = (leaf: PrefLeaf, value: unknown): unknown => {
   if (leaf.kind === 'number') return value === Infinity || value === -Infinity ? String(value) : value;
-  if (leaf.kind === 'list' && Array.isArray(value)) {
-    const { item } = leaf as PrefList;
-    return value.map((entry) => encodeInfinity(item, entry));
-  }
+  // A list or map that declares no item (an app's validator reads it) holds entries nothing here describes.
+  const { item } = leaf as Partial<PrefList | PrefMap>;
+  if (leaf.kind === 'list' && Array.isArray(value)) return item ? value.map((entry) => encodeInfinity(item, entry)) : value;
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return value;
   const held = value as Record<string, unknown>;
   if (leaf.kind === 'map') {
-    const { item } = leaf as PrefMap;
+    if (!item) return value;
     return Object.fromEntries(Object.entries(held).map(([key, entry]) => [key, encodeInfinity(item, entry)]));
   }
   const fields = leaf.kind === 'union' ? prefVariantOf(leaf as PrefUnion, held)?.[1] : leaf;
