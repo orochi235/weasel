@@ -3,7 +3,7 @@ import { describePresets, type PresetDescription } from '@weasel-js/core';
 import { FEATURE_PRESETS } from '@weasel-js/editing';
 import {
   aliasNodes, BUNDLE_LINKS, type BundleMember, bundleParts, bundleTree, isBundleAt, membership, moveNodes, nodeAt,
-  readBundles, removeNodes, renameKey,
+  readBundles, removeNodes, renameKey, setAttribute,
 } from '@weasel-js/prefs/edit';
 
 const CORE = describePresets({ '@weasel-js/core': Object.values(FEATURE_PRESETS) });
@@ -59,6 +59,12 @@ describe('bundleTree', () => {
     expect(readBundles(renamed).find((b) => b.id === 'outer')!.members).toEqual([{ kind: 'bundle', id: 'core2' }]);
     const gone = removeNodes(tree, ['pkg/inner']);
     expect(readBundles(gone).find((b) => b.id === 'outer')!.members).toEqual([]);
+  });
+
+  it('reads a link whose target is gone as naming nothing, not a bundle sharing its last key', () => {
+    const tree = bundleTree([d('edit', { package: 'live' }), d('outer', { includes: ['edit'] })]);
+    const dangling = setAttribute(tree, 'pkg/outer/edit', 'of', 'missing.edit');
+    expect(readBundles(dangling).find((b) => b.id === 'outer')!.members).toEqual([]);
   });
 
   it('links a bundle by the link drag, and refuses a leaf that names one thing', () => {

@@ -131,7 +131,8 @@ export function bundleTree(presets: readonly PresetDescription[]): PrefGroup {
   return { name: 'Bundles', description: '', children };
 }
 
-/** The member a leaf of `root` names, `undefined` for one that names none. A link names the bundle it reaches. */
+/** The member a leaf of `root` names, `undefined` for one that names none. A link names the bundle it reaches, and
+ *  one reaching no bundle names none. */
 export function memberOf(root: SchemaRoot, leaf: SchemaNode): BundleMember | undefined {
   if (!isPrefLeaf(leaf)) return undefined;
   const held = leaf as unknown as Record<string, unknown>;
@@ -140,8 +141,8 @@ export function memberOf(root: SchemaRoot, leaf: SchemaNode): BundleMember | und
   if (leaf.kind === 'atom' && typeof held.atom === 'string') return { kind: 'atom', id: held.atom };
   if (leaf.kind !== 'alias') return undefined;
   const keys = String(held.of).split('.');
-  const group = nodeAt(root, pathOf(keys));
-  return { kind: 'bundle', id: group ? bundleIdOf(keys.at(-1)!, group) : keys.at(-1)! };
+  const path = pathOf(keys);
+  return path !== null && isBundleAt(root, path) ? { kind: 'bundle', id: bundleIdOf(keys.at(-1)!, nodeAt(root, path)!) } : undefined;
 }
 
 /** Every bundle `root` holds, in its order, each with its tree path. */
