@@ -55,4 +55,12 @@ describe('foreignStories', () => {
     };
     expect(await exportsOf(files)).toEqual(['Big', 'Small']);
   });
+
+  it('reads a factory written through a type assertion by what it returns', async () => {
+    const files = {
+      [STORY]: `import { meta } from '@weasel-js/forge';\nimport { makeStory, makeCalled } from './h';\nexport default meta({ title: 'ui/S' });\nexport const Made = makeStory();\nexport const Called = makeCalled();\nexport const Local = ((() => 1) as () => number)();\n`,
+      [`${ROOT}/src/h.ts`]: `import { story } from '@weasel-js/forge';\nexport const makeStory = (() => story({})) as () => unknown;\nconst inner = () => story({});\nexport const makeCalled = inner satisfies () => unknown;\n`,
+    };
+    expect(await exportsOf(files)).toEqual(['Made', 'Called']);
+  });
 });

@@ -1,6 +1,6 @@
 import type * as t from '@babel/types';
 import { getOwn } from './ownKeys.ts';
-import { type Bindings, calleeName, isLiteralValue, stringLiteral, type Wrappers } from './ast.ts';
+import { type Bindings, calleeName, isLiteralValue, stringLiteral, uncast, type Wrappers } from './ast.ts';
 import { patternNames } from './topLevel.ts';
 
 type Fn = t.ArrowFunctionExpression | t.FunctionExpression | t.FunctionDeclaration;
@@ -141,7 +141,11 @@ export function mayReturnStory(fn: Fn, outer: Scope, depth = 0): boolean {
 
 /** Whether calling `node`, the value a callee is bound to, may hand back a story: a function by what it returns, else by whether a call made it. */
 export function mayCallStory(node: t.Node | undefined, scope: Scope, depth = 0): boolean {
-  return isFn(node) ? mayReturnStory(node, scope, depth) : !isLiteralValue(node, scope.bindings);
+  const bare = uncast(node);
+  if (bare?.type === 'Identifier' && scope.bindings.has(bare.name)) {
+    return depth > 16 || mayCallStory(scope.bindings.get(bare.name), scope, depth + 1);
+  }
+  return isFn(bare) ? mayReturnStory(bare, scope, depth) : !isLiteralValue(bare, scope.bindings);
 }
 
 /**
@@ -169,15 +173,13 @@ export function mayBeStory(node: t.Node | undefined, scope: Scope, depth = 0): b
       // A constructor can hand back an object of its own, but no global one hands back a story.
       return !isGlobal(node.callee, scope);
     case 'CallExpression': {
-      const { callee } = node;
+      const callee = uncast(node.callee) ?? node.callee;
       const sources = objectCallSources(node, scope);
       if (sources) return sources.some((arg) => mayBeStory(arg, scope, depth + 1));
       const wrapper = scope.wrappers.get(calleeName(callee) ?? '');
       if (wrapper) return wrapper === 'story';
       if (callee.type === 'MemberExpression') return !isLiteralValue(callee.object, scope.bindings) && !isGlobal(callee.object, scope);
-      if (isFn(callee)) return mayReturnStory(callee, scope, depth);
-      if (callee.type !== 'Identifier') return !isLiteralValue(callee, scope.bindings);
-      if (scope.bindings.has(callee.name)) return mayCallStory(scope.bindings.get(callee.name), scope, depth);
+      if (callee.type !== 'Identifier' || scope.bindings.has(callee.name)) return mayCallStory(callee, scope, depth);
       return scope.locals?.has(callee.name) || (scope.foreign?.call(callee.name) ?? true);
     }
     case 'ConditionalExpression':
