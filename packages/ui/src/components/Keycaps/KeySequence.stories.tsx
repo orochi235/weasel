@@ -135,10 +135,12 @@ export const InKeymap: Story = {
   },
 };
 
-/** A `then`-style separator for two-step (chord) sequences. */
+/** A `then` separator for keys pressed one after another, `G then I`. A
+ *  sequence draws one chord, its modifiers first and unjoined, so this works
+ *  only for plain keys. */
 export const CustomSeparator: Story = {
   args: {
-    keys: [{ label: '⌘' }, { label: 'K' }],
+    keys: [{ label: 'G' }, { label: 'I' }],
     separator: ' then ',
   },
 };
