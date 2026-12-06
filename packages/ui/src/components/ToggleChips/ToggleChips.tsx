@@ -7,6 +7,7 @@ import { useRovingTabIndex } from '../../useRovingTabIndex';
 import { ButtonTooltip, useButtonAccess, type TooltipFields } from '../Tooltip/buttonTooltip';
 import { holdScope, type DisableableProps, type ReadOnlyProps } from '../Disabled';
 import { useFieldControl } from '../Field/fieldSemantics';
+import { elementKeyFor } from '../../optionKey';
 import s from './ToggleChips.module.css';
 
 /** One chip of a {@link ToggleChips}, identified by its `value`. Its `label` is drawn as given: text, a `Badge`, anything. */
@@ -52,7 +53,7 @@ export function ToggleChips<V extends string | number = string>(props: ToggleChi
       {items.map((item, i) => {
         const state = model.stateOf(i);
         return (
-          <ButtonTooltip key={String(item.value)} tip={item} disabled={item.disabled} disabledReason={item.disabledReason} holdsValue>
+          <ButtonTooltip key={elementKeyFor(item.value)} tip={item} disabled={item.disabled} disabledReason={item.disabledReason} holdsValue>
             <button
               type="button"
               aria-pressed={state === 'mixed' ? 'mixed' : state === 'on'}

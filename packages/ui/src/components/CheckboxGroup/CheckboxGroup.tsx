@@ -8,6 +8,7 @@ import type { ToggleModifiers } from '../toggleModifiers';
 import { useButtonAccess } from '../Tooltip/buttonTooltip';
 import { holdScope, type DisableableProps, type ReadOnlyProps } from '../Disabled';
 import { useFieldControl } from '../Field/fieldSemantics';
+import { elementKeyFor } from '../../optionKey';
 import type { Orientation } from '../Run';
 import s from './CheckboxGroup.module.css';
 
@@ -62,7 +63,7 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
       {items.map((item, i) => {
         const state = model.stateOf(i);
         return (
-          <div key={String(item.value)} className={s.item} {...(props.sweep ? { [SWEEP_INDEX_ATTR]: i } : {})}>
+          <div key={elementKeyFor(item.value)} className={s.item} {...(props.sweep ? { [SWEEP_INDEX_ATTR]: i } : {})}>
             <Box
               isSelected={state === 'on'}
               indeterminate={state === 'mixed'}

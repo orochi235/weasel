@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { CheckboxGroup, type CheckboxGroupProps } from './CheckboxGroup';
@@ -24,6 +24,16 @@ const boxes = (role: 'checkbox' | 'switch' = 'checkbox') => screen.getAllByRole(
 const checked = (role: 'checkbox' | 'switch' = 'checkbox') => boxes(role).map((b) => b.checked);
 
 describe('CheckboxGroup', () => {
+  it('keeps a number and the string of its digits apart as boxes', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const items = [{ value: 1, label: 'one' }, { value: '1', label: 'text one' }];
+    const { rerender } = render(<CheckboxGroup<string | number> aria-label="n" items={items} value={[1]} onChange={() => {}} />);
+    rerender(<CheckboxGroup<string | number> aria-label="n" items={[{ value: 0, label: 'zero' }, ...items]} value={[1]} onChange={() => {}} />);
+    expect(error.mock.calls.filter((args) => String(args[0]).includes('same key'))).toEqual([]);
+    expect(checked()).toEqual([false, true, false]);
+    error.mockRestore();
+  });
+
   it('names its group and flips one box on a click', () => {
     const seen: string[][] = [];
     render(<Group initial={['a']} seen={seen} />);
