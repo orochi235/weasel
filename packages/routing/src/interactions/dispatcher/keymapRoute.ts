@@ -41,8 +41,16 @@ const STROKES: ReadonlySet<InputEvent['kind']> = new Set([
 const isPlainEscape = (e: InputEvent): boolean =>
   e.kind === 'key' && e.key === 'Escape' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
 
-/** What a press may yet become, and a keymap may bind, once the recognizer settles it. */
+/** What a primary press may yet become, and a keymap may bind, once the recognizer settles it. */
 const SETTLES_INTO: readonly InputEvent['kind'][] = ['click', 'doubleclick', 'longpress', 'contextmenu'];
+/** A secondary press becomes only its context menu, and a middle one only ever a drag. */
+const SECONDARY_SETTLES_INTO: readonly InputEvent['kind'][] = ['contextmenu'];
+
+function settlesInto(press: InputEvent & { kind: 'pointerdown' }): readonly InputEvent['kind'][] {
+  const button = press.pointerButton ?? 'primary';
+  if (button === 'primary') return SETTLES_INTO;
+  return button === 'secondary' ? SECONDARY_SETTLES_INTO : [];
+}
 
 /** Whether the keymap `id` names is still installed and allowed by the active mode. */
 function stillLive(id: string, ctx: DispatcherContext): boolean {
@@ -117,7 +125,7 @@ export function routeThroughKeymap(
   }
 
   // A press the keymap may yet take as a click is kept from the drag a tool would start on it.
-  if (event.kind === 'pointerdown' && SETTLES_INTO.some((kind) => passes.binds({ ...event, kind } as InputEvent))) {
+  if (event.kind === 'pointerdown' && settlesInto(event).some((kind) => passes.binds({ ...event, kind } as InputEvent))) {
     return 'unhandled';
   }
 

@@ -184,6 +184,25 @@ describe('the dispatcher with a keymap open', () => {
     expect(pin.run).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ['middle', ['click'], true],
+    ['secondary', ['click', 'doubleClick', 'longPress'], true],
+    ['secondary', ['contextMenu'], false],
+  ] as const)('lets a %s press binding %j start the drag outside it, as it is kept only for what it can become', (button, kinds, starts) => {
+    stack.push('loupe', 'Loupe');
+    const dragStart = vi.fn().mockReturnValue({ onEnd: vi.fn() });
+    const drag: Action = {
+      id: 'drag', label: 'drag', defaultBinding: { kind: 'drag', button }, invoker: { timing: 'ongoing', start: dragStart },
+    };
+    const entry: Contribution<never> = {
+      id: 'loupe', eligibility: { keymap: true }, bindings: kinds.map((kind) => ({ spec: { kind }, actionId: 'pin' })),
+    };
+    const ctx = makeCtx({ actions: makeRegistry([drag, act('pin')]), entriesById: new Map([['loupe', entry]]), keymaps: stack });
+    const p = { pointerId: 1, pointerType: 'mouse' as const, pointerButton: button, x: 0, y: 0, clientX: 0, clientY: 0, ...mods };
+    stack.batch(() => createDispatcher().handleInput({ kind: 'pointerdown', ...p } as InputEvent, ctx));
+    expect(dragStart).toHaveBeenCalledTimes(starts ? 1 : 0);
+  });
+
   it('closes, and swallows nothing, once its entry is gone', () => {
     stack.push('loupe', 'Loupe');
     const d = createDispatcher();
