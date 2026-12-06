@@ -143,3 +143,19 @@ describe('a section copied or moved into an `object` leaf, whose leaves join the
     expect(keyClashes(next).size).toBe(0);
   });
 });
+
+describe('a copied group\'s paths to its own settings', () => {
+  const flag = (name: string): PrefLeaf => ({ kind: 'boolean', name, description: '', default: false });
+  const root: PrefGroup = { name: 'R', children: {
+    g: { name: 'G', children: { on: flag('On'), size: { ...num('Size'), showIf: { path: 'g.on' } } as PrefLeaf, far: { ...num('Far'), showIf: { path: 'h.on' } } as PrefLeaf } },
+    h: { name: 'H', children: { on: flag('On') } },
+  } };
+
+  it('read the copy\'s settings, and paths outside it stay', () => {
+    const { root: next, paths } = copyNodes(root, ['g'], { parentPath: null, index: 1 });
+    expect(paths).toEqual(['g2']);
+    expect(nodeAt(next, 'g2/size')).toMatchObject({ showIf: { path: 'g2.on' } });
+    expect(nodeAt(next, 'g2/far')).toMatchObject({ showIf: { path: 'h.on' } });
+    expect(nodeAt(next, 'g')).toBe(root.children.g);
+  });
+});

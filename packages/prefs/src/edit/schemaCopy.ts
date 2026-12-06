@@ -2,10 +2,10 @@ import { setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, type PrefAlias } from '../index';
 import { claimSectionKey, claimTopSectionKey, keyFor, keysTakenAt, panelScopeAt, rekeyMembers, uniqueKey, uniqueLeafKey } from './schemaKeys';
 import {
-  checkFits, childrenOf, editChildren, insertAt, joinPath, keyOf, keysOf, nodeAt, outermost, pathOf,
+  checkFits, childrenOf, editChildren, insertAt, joinPath, keyOf, keysOf, nodeAt, outermost, parentPath, pathOf,
   type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
 } from './schemaTree';
-import { valuePathOf } from './valuePaths';
+import { rebaseValuePaths, valueMoves, valuePathOf } from './valuePaths';
 
 /** Whether the node at `path` can be shown a second time: a leaf that holds a value, or an alias of one, and no field of an `object` leaf. */
 export function canAlias(root: SchemaRoot, path: string): boolean {
@@ -66,6 +66,7 @@ export function aliasNodes<R extends SchemaRoot>(root: R, paths: readonly string
   return { root: next, paths: out };
 }
 
+
 /**
  * `root` with a copy of each node at `paths` set at `target`, the originals left where they are. A copy keeps its
  * key where {@link keysTakenAt} has none like it for the target, and takes a numbered one where it does. `paths`
@@ -118,5 +119,27 @@ export function copyNodes<R extends SchemaRoot>(root: R, paths: readonly string[
     });
     return insertAt(kids, entries, target.index);
   });
-  return { root: next, paths: out };
+  return { root: followedInCopies(root, next, copying.map((c) => c.path), out), paths: out };
+}
+
+/**
+ * `next` with every value path a copy holds to a value inside the node it copies followed to the copy's own, as a move
+ * would: a copied group's condition that reads a setting of the group reads the copy's. An alias a copy is made as
+ * holds no value of its own, so nothing follows to one.
+ */
+function followedInCopies<R extends SchemaRoot>(root: R, next: R, from: readonly string[], to: readonly string[]): R {
+  const aliased = new Set<string>();
+  const walk = (node: SchemaNode, path: string): void => {
+    if (isPrefLeaf(node) && node.kind === 'alias') aliased.add(valuePathOf(next, path));
+    for (const [key, kid] of Object.entries(childrenOf(node) ?? {})) walk(kid, joinPath(path, key));
+  };
+  for (const p of to) walk(nodeAt(next, p)!, p);
+  const moves = from.flatMap((f, i) => valueMoves(root, f, next, to[i]!)).filter(([, at]) => !aliased.has(at));
+  const followed = rebaseValuePaths(next, moves, root);
+  if (followed === next) return next;
+  return editChildren(next, to.length > 0 ? parentPath(to[0]!) : null, (kids) => {
+    const kept: ChildMap = { ...kids };
+    for (const p of to) setOwn(kept, keyOf(p), nodeAt(followed, p)!);
+    return kept;
+  });
 }
