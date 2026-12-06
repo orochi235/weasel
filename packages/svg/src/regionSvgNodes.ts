@@ -7,6 +7,7 @@ import {
   documentOf,
   drawnAabbOf,
   drawnBoundsScene,
+  type DrawnBoundsScene,
   type NodeShapeEntry,
   type NodeId,
   type RectPose,
@@ -43,12 +44,14 @@ export function regionSvgNodes(live: ExportScene, region: ExportRegion, opts: Re
   const scene = documentOf(live);
   // The page run and pages frame what is on them; an export writes that content, not the frames.
   const tops = contentRoots(scene);
-  // Measured as drawn — turned, stroked, a group reaching as far as its members — as the raster formats clip.
-  const drawn = drawnBoundsScene(scene as never);
+  // Measured as drawn — turned, stroked, a group reaching as far as its members — as the raster formats clip,
+  // by the painters the walk draws with.
+  let drawn: DrawnBoundsScene | undefined;
   return sceneSvgNodes(live, {
     ...opts,
     roots: scene.layers.flatMap((l) => tops.filter((id) => scene.get(id)?.layer === l.id)),
-    include(node, worldPoseOf) {
+    include(node, worldPoseOf, shapes) {
+      drawn ??= { ...drawnBoundsScene(scene as never), shapes };
       const worldPose = (id: NodeId) => { const n = scene.get(id as never); return n && worldPoseOf(n); };
       return meets(drawnAabbOf(drawn, node.id as NodeId, worldPoseOf(node), { worldPoseOf: worldPose }), region);
     },
