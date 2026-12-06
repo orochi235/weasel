@@ -53,7 +53,18 @@ export function isVisible(el: HTMLElement, inherited: boolean): boolean {
   return visibility === 'visible' || inherited;
 }
 
-/** Whether `el` starts and ends on a line of its own. */
+/** Displays that put a box on lines of its own. */
+const BLOCK_DISPLAYS: ReadonlySet<string> = new Set([
+  'block', 'flex', 'flow-root', 'grid', 'list-item', 'table', 'table-caption', 'table-footer-group',
+  'table-header-group', 'table-row', 'table-row-group',
+]);
+
+/** Whether `el` starts and ends on a line of its own: as its own `display` says, or else as its tag does. */
 export function isBlock(el: HTMLElement): boolean {
+  const display = el.style.getPropertyValue('display').trim().toLowerCase();
+  const outer = display.split(/\s+/)[0] ?? '';
+  if (BLOCK_DISPLAYS.has(outer)) return true;
+  // `initial` is `inline`; `contents` draws no box of its own.
+  if (outer === 'inline' || outer.startsWith('inline-') || outer === 'initial' || outer === 'contents') return false;
   return BLOCKS.has(el.tagName);
 }

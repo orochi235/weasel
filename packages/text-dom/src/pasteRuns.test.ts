@@ -155,4 +155,11 @@ describe('htmlToRuns, an element by its own styles', () => {
     expect(htmlToRuns('a<span style="visibility:hidden">x<br></span>b')).toEqual([{ text: 'ab' }]);
     expect(htmlToRuns('a<br style="visibility:hidden">b')).toEqual([{ text: 'ab' }]);
   });
+
+  it('starts lines where an element\'s own display makes it a block, and none where it makes a block inline', () => {
+    expect(htmlToRuns('<span style="display:block">a</span><span style="display:block">b</span>'))
+      .toEqual([{ text: 'a\nb' }]);
+    expect(htmlToRuns('<div style="display:inline">a</div><div style="display: inline-block">b</div>'))
+      .toEqual([{ text: 'ab' }]);
+  });
 });
