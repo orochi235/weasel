@@ -164,6 +164,12 @@ function relativeParts(value: number, d: RelativeDisplay, locale: string, unit: 
     p.type === 'literal' ? { type: 'literal', value: p.value } : { type: 'number', value: p.value });
 }
 
+/** Whether `d`'s text changes as a zero count of `unit` turns from future to past: `in 0 sec.` to `0 sec. ago`. */
+function turnShows(d: RelativeDisplay, locale: string, unit: RelativeUnit): boolean {
+  const f = new Intl.RelativeTimeFormat(locale, { style: d.style ?? 'short', numeric: d.numeric ?? 'always' });
+  return f.format(0, unit) !== f.format(-0, unit);
+}
+
 /** A hair past a boundary, in seconds: a wake there finds the text already changed. */
 const PAST = 1e-3;
 
@@ -184,6 +190,10 @@ export const relativeKind: DisplayKind<RelativeDisplay> = {
     // floor and where the unit below takes over, and at now itself the sign turns.
     const receding = seconds === 0 ? rate > 0 : Math.sign(seconds) === Math.sign(rate);
     if (receding) return ((c.count + 1) * UNIT_SECONDS[c.unit] - away) / speed;
-    return (away - Math.max(c.count * UNIT_SECONDS[c.unit], c.floor) + PAST) / speed;
+    const below = Math.max(c.count * UNIT_SECONDS[c.unit], c.floor);
+    if (below > 0) return (away - below + PAST) / speed;
+    // Where the text reads the same either side of now (`now`), it next changes as the count rises past it.
+    const nearest = counted(0, d).unit;
+    return (turnShows(d, ctx.locale, nearest) ? away + PAST : away + UNIT_SECONDS[nearest]) / speed;
   },
 };

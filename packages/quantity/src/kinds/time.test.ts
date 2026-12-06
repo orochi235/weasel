@@ -50,5 +50,9 @@ describe('relative wakes', () => {
     expect(text(-t, d)).toBe('0 min. ago');
   });
 
+  it('wakes past now when the text reads the same either side of it', () => {
+    expect(wake(0.5, relative({ numeric: 'auto' }), -1)).toBeCloseTo(1.5, 2);
+    expect(wake(0, relative({ numeric: 'auto' }), -1)).toBeCloseTo(1, 2);
+  });
 });
 
