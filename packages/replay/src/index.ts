@@ -5,3 +5,6 @@ export {
 export { replayRecording, type ReplayOptions } from './replay';
 export { deserializeRecording, RECORDING_EXTENSION, serializeRecording } from './recordingIO';
 export { createRecordingSession, type RecordingHost, type RecordingSession, type RecordingSessionOptions } from './session';
+
+// Carries replay's IconName augmentation into the published declarations.
+export type { ReplayIconName } from './icons.gen';

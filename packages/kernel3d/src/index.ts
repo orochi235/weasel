@@ -65,3 +65,6 @@ export { kernel3dKitSettingsSchema, type Orbit3dKitSettings } from './kitSetting
 // import would be emitted and then dropped under `sideEffects: false`.
 import type {} from './cameraDep';
 export type { DollyParams } from './actionParamSchema';
+
+// Carries kernel3d's IconName augmentation into the published declarations.
+export type { Kernel3dIconName } from './icons.gen';

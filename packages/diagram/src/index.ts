@@ -396,3 +396,6 @@ export { ARCHITECTURE_GROUP, ARCHITECTURE_STENCILS } from './stencils/architectu
 export { KANBAN_GROUP, KANBAN_STENCILS } from './stencils/kanban';
 export * from './sequence';
 export type { DrawMessageParams, WrapFragmentParams } from './actionParamSchema';
+
+// Carries diagram's IconName augmentation into the published declarations.
+export type { DiagramIconName } from './icons.gen';

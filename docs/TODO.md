@@ -1028,11 +1028,6 @@ these entries are what is left of them.
   node is busy. Closes when the test waits for the lens to close rather than asserting at once, or the fade has a
   test-time zero.
 
-- **(P2) [agent] `@weasel-js/kernel3d` 2.0.0 shipped without its `IconName` entries** (2026-11-22). No `.d.ts` in its
-  `dist` declares the augmentation in `src/icons.gen.ts`, so `kernel3d:dollyIn` and the other camera icons don't
-  typecheck as `IconName` for a consumer; astv declares them itself in `kernel3dIconNames.ts`. Closes when the packed
-  kernel3d declares them, and a check fails a package whose packed types miss its `IconName` entries.
-
 - **(P2) [agent] A 1.x clock option `rates` typechecks silently under 2.0 when the clock comes from a function**
   (2026-11-23). x-xstitch's instrument declared `clock: (c) => ({ … rates })`; the returned literal isn't
   excess-property checked, so the renamed field (`speeds`, clock 2.0.0) was dropped without an error and found

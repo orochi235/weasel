@@ -158,6 +158,9 @@ jobs:
       # A public declaration naming a type its package does not export. See
       # scripts/check-unnameable-types.mjs.
       - run: npm run check:unnameable
+      # A package's IconName entries must survive into its built declarations.
+      # See scripts/check-icon-types.mjs.
+      - run: npm run check:icon-types
       # Build the two Vite-built packages a SECOND time and re-check. This is the
       # only step that exercises a WARM build, and a warm build is precisely the
       # blind spot that let @weasel-js/ui@0.5.0 and @weasel-js/hud@0.5.0 ship with
