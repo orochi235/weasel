@@ -1,0 +1,238 @@
+{
+ "run": 230,
+ "area": "ui.components.CurveEditor_1",
+ "commit": "817ddaaba8572e410cfebde6308e23cd69e8c0ab",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T03:07:58.863Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "817ddaaba8572e410cfebde6308e23cd69e8c0ab",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CurveEditor/LayeredCurveEditor.stories.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CurveEditor/LayeredCurveEditor.stories.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CurveEditor/LayeredCurveEditor.stories.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CurveEditor/LayeredCurveEditor.stories.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CurveEditor/CurveEditor.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CurveEditor/CurveEditor.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CurveEditor/layerDispatch.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CurveEditor/layerDispatch.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CurveEditor/CurveEditor.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 9a6b854f36 (guided)",
+     "sha": "9a6b854f36"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 9934a7bbca (guided)",
+     "sha": "9934a7bbca"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 3813520600 (guided)",
+     "sha": "3813520600"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 051141c8c5 (guided)",
+     "sha": "051141c8c5"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 608db18d47 (guided)",
+     "sha": "608db18d47"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 8408a77aed (guided)",
+     "sha": "8408a77aed"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 3f48532925 (guided)",
+     "sha": "3f48532925"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 7300bccee3 (guided)",
+     "sha": "7300bccee3"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed dd0ceff3da (guided)",
+     "sha": "dd0ceff3da"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 408858200a (guided)",
+     "sha": "408858200a"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 408858200a (guided)",
+     "sha": "408858200a"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 583624b7e8 (guided)",
+     "sha": "583624b7e8"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 2bd65a66b0 (guided)",
+     "sha": "2bd65a66b0"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed ebf6948782 (guided)",
+     "sha": "ebf6948782"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 0103ab05ec (guided)",
+     "sha": "0103ab05ec"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed f306e3d4aa (guided)",
+     "sha": "f306e3d4aa"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour230-ui.components.CurveEditor_1-b1",
+   "verify": null,
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 15.859633333333333,
+   "guided": true
+  }
+ ]
+}
