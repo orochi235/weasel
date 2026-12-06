@@ -58,4 +58,13 @@ describe("a trial's marks when the instrument drops its own storage", () => {
     act(() => void vi.advanceTimersByTime(300));
     expect(markCount(save.mock.calls.at(-1)?.[1])).toBe(1);
   });
+
+  it('saves a mark still waiting on its save to the storage it was made in', () => {
+    const { result, storage, save, toRecord } = open();
+    act(() => void result.current.annotations.add(MARK));
+    toRecord();
+    act(() => void vi.advanceTimersByTime(300));
+    expect(markCount(vi.mocked(storage.save).mock.calls.at(-1)?.[0])).toBe(1);
+    expect(save.mock.calls.map((call) => markCount(call[1]))).not.toContain(1);
+  });
 });

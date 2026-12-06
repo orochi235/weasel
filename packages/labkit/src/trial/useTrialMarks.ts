@@ -173,20 +173,21 @@ function useSavedMarks(
   annotationsCap: AnnotationsCapability | undefined,
   keep: (doc: unknown) => void,
 ): void {
-  const saveCap = annotationsCap?.storage;
-  const saveRef = useLatest((doc: unknown): void => {
-    if (saveCap) saveCap.save(doc as never);
-    else keep(doc);
-  });
+  const keepRef = useLatest(keep);
   const held = useLatest(annotations);
+  const owner = useLatest(annotationsCap?.storage);
   useEffect(() => {
     if (!annotationsCap) return;
+    // Where the marks were kept as they were edited, which their save goes to even once other storage replaces it.
+    const storage = annotationsCap.storage;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let dirty = false;
     const flush = (): void => {
       if (!dirty) return;
       dirty = false;
-      saveRef.current(annotations.toJSON());
+      const doc = annotations.toJSON();
+      if (storage) storage.save(doc as never);
+      else keepRef.current(doc);
     };
     // Captured, so it runs ahead of the lab storage's own flush on the same event.
     const stopLeave = onLeave(
@@ -209,9 +210,10 @@ function useSavedMarks(
       off();
       stopLeave();
       if (timer) clearTimeout(timer);
-      // A store the record's marks replaced lost to that write, unsaved marks and all.
+      // A store the record's marks replaced lost to that write, unsaved marks and all; one replaced because its
+      // marks moved to other storage still saves to its own.
       // eslint-disable-next-line react-hooks/exhaustive-deps -- read at cleanup on purpose: by then it is the store that took this one's place
-      if (held.current === annotations) flush();
+      if (held.current === annotations || owner.current !== storage) flush();
     };
-  }, [annotations, annotationsCap, saveRef, held]);
+  }, [annotations, annotationsCap, keepRef, held, owner]);
 }
