@@ -124,7 +124,7 @@ export function weighScope(
       return;
     }
     for (const option of inOrder(Object.keys(given), optionsOf?.(value.$by))) {
-      const share = given[option]!;
+      const share = getOwn(given, option)!;
       if (share > 0) walk(prefScopeOptionValue(value, option, absent, overridesOf), weight * share);
     }
   };
