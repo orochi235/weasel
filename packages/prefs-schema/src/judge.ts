@@ -3,16 +3,15 @@
 import { prefConditionHolds, prefConditionReadsItem, type PrefCondition, type PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves, prefValueAt } from './helpers';
-import { prefSchemaHolding } from './holding';
-import { prefObjectBase, prefObjectField } from './object';
-import { prefValueAbsent } from './leafValue';
+import { fieldHolding, prefSchemaHolding } from './holding';
+import { prefObjectField, prefObjectOf } from './object';
+import { prefIsClearable, prefValueAbsent } from './leafValue';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
-import type { PrefLeaf, PrefObject } from './schema';
-import { setOwn } from '@weasel-js/registry';
-import { isPrefScope, prefScopeValue } from './scope';
+import { isBuiltinPref, type PrefLeaf, type PrefObject } from './schema';
+import { isPrefScope, prefScopeOptionValue } from './scope';
 import { prefOverridesLookup, prefScopedDefault, prefScopesOf } from './scopeSpec';
-import { prefShownReader } from './shown';
+import { shownReaderOver } from './shown';
 import { prefVariantOf, type PrefUnion } from './union';
 
 /** Every field a schema node holds a {@link PrefCondition} in. `activeIf` is an action leaf's alone. */
@@ -28,17 +27,20 @@ export type PrefConditionField = (typeof PREF_CONDITION_FIELDS)[number];
  */
 export type PrefConditionJudge = (condition: PrefCondition, field: PrefConditionField) => boolean;
 
+/** Reads a value by path, as {@link prefReader} makes one. */
+type Read = (path: string) => unknown;
+
 /** One entry of a list or a map: the `item` leaf describing it, and what it holds. */
 export interface PrefEntry {
   item: PrefLeaf;
   value: unknown;
 }
 
-/** What `entry` holds at `path`, the empty path being the entry itself: its own value, else that part of what the item
- *  holds unset, a field read as {@link fieldValue} reads it. */
-function entryValue({ item, value }: PrefEntry, path: string): unknown {
-  const held = prefValueAbsent(item, value) ? unsetValue(item) : value;
-  return path === '' ? held : fieldValue(item, held, path);
+/** What `entry` holds at `path`, the empty path being the entry itself: what the item shows holding its value
+ *  ({@link shownValue}, its selectors read by `read`), a field read as {@link fieldValue} reads it. */
+function entryValue({ item, value }: PrefEntry, path: string, read: Read): unknown {
+  const held = shownValue(item, value, read);
+  return path === '' ? held : fieldValue(item, held, path, read);
 }
 
 /**
@@ -53,8 +55,8 @@ function entryValue({ item, value }: PrefEntry, path: string): unknown {
 export function prefJudge(
   schema: PrefGroup | PrefSection, read: (path: string) => unknown, entry?: PrefEntry, over?: PrefGroup | PrefSection,
 ): PrefConditionJudge {
-  const stored: PrefConditionReader = (path, from) => (from === 'item' ? entry && entryValue(entry, path) : read(path));
-  const shown = prefShownReader(schema, stored, entry?.item, over);
+  const stored: PrefConditionReader = (path, from) => (from === 'item' ? entry && entryValue(entry, path, read) : read(path));
+  const shown = shownReaderOver(schema, stored, entry?.item, over, BENEATH.get(read));
   return (condition) => prefConditionHolds(condition, shown);
 }
 
@@ -75,39 +77,40 @@ export function deferEntryConditions(holds: PrefConditionJudge): PrefConditionJu
  * {@link fieldValue} reads it. A split
  * value reads as the one its selectors' options, read the same way, name.
  * `over` is the schema `schema` is drawn over: a path no leaf of `schema`
- * holds is read as a reader over `over` reads it.
+ * holds is read as the leaf of `over` there shows it, its selectors read as
+ * this reader reads them, so a selector `schema` redeclares picks the option.
  */
 export function prefReader(schema: PrefGroup | PrefSection, values: unknown, over?: PrefGroup | PrefSection): (path: string) => unknown {
-  const beyond = over && prefReader(over, values);
   // A selector split by the leaf it selects for reads as nothing held while that leaf is being read.
   const reading = new Set<string>();
   const read = (path: string): unknown => {
     if (reading.has(path)) return undefined;
     reading.add(path);
     try {
-      return readAt(path);
+      return readIn(over && prefSchemaHolding(schema, path, over) === over ? over : schema, path);
     } finally {
       reading.delete(path);
     }
   };
-  const readAt = (path: string): unknown => {
-    if (beyond && prefSchemaHolding(schema, path, over) === over) return beyond(path);
-    const found = leafHolding(schema, path);
+  const readIn = (from: PrefGroup | PrefSection, path: string): unknown => {
+    const found = leafHolding(from, path);
     if (found === undefined) return prefValueAt(values, path);
     const [key, leaf] = found;
     const value = shownValue(leaf, prefValueAt(values, key), read);
     if (key === path) return value;
-    const rest = path.slice(key.length + 1);
-    return fieldValue(leaf, value, rest);
+    return fieldValue(leaf, value, path.slice(key.length + 1), read);
   };
+  if (over) BENEATH.set(read, (path) => readIn(over, path));
   return read;
 }
+
+/** For each reader {@link prefReader} made over a second schema, how that schema alone reads a path. */
+const BENEATH = new WeakMap<Read, Read>();
 
 /** The leaf of `schema` at `path`, or the one whose value `path` names a part of, with that leaf's own path. */
 function leafHolding(schema: PrefGroup | PrefSection, path: string): [key: string, leaf: PrefLeaf] | undefined {
   if (isPrefSection(schema)) {
-    const leaves = prefSectionLeaves(schema.members);
-    return leaves.find(([key]) => key === path) ?? leaves.find(([key]) => path.startsWith(`${key}.`));
+    return fieldHolding(prefSectionLeaves(schema.members), path);
   }
   const steps = path.split('.');
   let node: PrefGroup = schema;
@@ -123,46 +126,65 @@ function leafHolding(schema: PrefGroup | PrefSection, path: string): [key: strin
 /**
  * The field at `rest` of `value`, which `leaf` shows, as a form draws it: each field on the way read as its own leaf
  * shows it, so where an object omits one, the default of the leaf describing it, and absent where none does. An
- * object leaf's scalar is read as the object it lifts to.
+ * object leaf's scalar is read as the object it lifts to, and one it cannot lift as holding no fields, as the form
+ * draws them blank.
  */
-function fieldValue(leaf: PrefLeaf, value: unknown, rest: string): unknown {
-  if (leaf.kind === 'list' || leaf.kind === 'map') return entryAt(leaf as Partial<PrefList | PrefMap>, value, rest);
+function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): unknown {
+  if (leaf.kind === 'list' || leaf.kind === 'map') return entryAt(leaf as Partial<PrefList | PrefMap>, value, rest, read);
   if (leaf.kind === 'union') {
     const variant = prefVariantOf(leaf as PrefUnion, value);
-    return variant === undefined ? prefValueAt(value, rest) : fieldValue(variant[1], value, rest);
+    return variant === undefined ? prefValueAt(value, rest) : fieldValue(variant[1], value, rest, read);
   }
   if (leaf.kind !== 'object') return prefValueAt(value, rest);
-  const held = prefObjectBase(leaf as PrefObject, value);
-  const fields = prefSectionLeaves((leaf as PrefObject).children);
-  const found = fields.find(([key]) => key === rest) ?? fields.find(([key]) => rest.startsWith(`${key}.`));
+  const held = prefObjectOf(leaf as PrefObject, value);
+  if (held === undefined && !prefValueAbsent(leaf, value)) return undefined;
+  const found = fieldHolding(prefSectionLeaves((leaf as PrefObject).children), rest);
   if (found === undefined) return prefValueAt(held, rest);
   const [key, field] = found;
   const own = prefObjectField(held, key);
-  const shown = prefValueAbsent(field, own) ? unsetValue(field) : own;
-  return key === rest ? shown : fieldValue(field, shown, rest.slice(key.length + 1));
+  const shown = shownValue(field, own, read);
+  return key === rest ? shown : fieldValue(field, shown, rest.slice(key.length + 1), read);
 }
 
 /** What the entry `rest` begins with holds at the rest of it, as {@link entryValue} reads it; absent where there is no such entry. */
-function entryAt({ item }: Partial<PrefList | PrefMap>, value: unknown, rest: string): unknown {
+function entryAt({ item }: Partial<PrefList | PrefMap>, value: unknown, rest: string, read: Read): unknown {
   const dot = rest.indexOf('.');
   const key = dot < 0 ? rest : rest.slice(0, dot);
   if (item === undefined || typeof value !== 'object' || value === null || !Object.hasOwn(value, key)) return prefValueAt(value, rest);
-  return entryValue({ item, value: (value as Record<string, unknown>)[key] }, dot < 0 ? '' : rest.slice(dot + 1));
+  return entryValue({ item, value: (value as Record<string, unknown>)[key] }, dot < 0 ? '' : rest.slice(dot + 1), read);
 }
 
-/** What `leaf`, holding `held`, reads as: with nothing held, what it holds unset; a split value, the option `read` selects. */
-function shownValue(leaf: PrefLeaf, held: unknown, read: (path: string) => unknown): unknown {
-  const value = prefValueAbsent(leaf, held) ? unsetValue(leaf) : held;
-  if (!isPrefScope(value)) return value;
-  const selection: Record<string, string> = {};
-  for (const { selector } of prefScopesOf(leaf)) {
-    const option = read(selector);
-    if (option !== undefined && option !== null) setOwn(selection, selector, String(option));
+/**
+ * What `leaf`, holding `held`, reads as: with nothing held, what it holds unset; a split value, the option `read`
+ * selects; a union's value whose tag names no variant, the union's default.
+ */
+function shownValue(leaf: PrefLeaf, held: unknown, read: Read): unknown {
+  const value = scopedValue(leaf, prefValueAbsent(leaf, held) ? unsetValue(leaf) : held, read);
+  const stale = leaf.kind === 'union' && value !== undefined && prefVariantOf(leaf as PrefUnion, value) === undefined;
+  return stale ? leaf.default : value;
+}
+
+/** Leaves whose own values are plain objects, which may hold `$by` and `$in` as keys of their own. */
+const holdsObjects = (leaf: PrefLeaf): boolean => OBJECT_KINDS.has(leaf.kind) || !isBuiltinPref(leaf);
+const OBJECT_KINDS: ReadonlySet<string> = new Set(['object', 'map', 'union']);
+
+/**
+ * A split value's option each scope's own selector, read by `read`, names: as the store reads it, whether or not the
+ * leaf still declares that selector. A leaf {@link holdsObjects} reads a scope's shape as split only where it declares
+ * `scopes`.
+ */
+function scopedValue(leaf: PrefLeaf, value: unknown, read: Read): unknown {
+  if (holdsObjects(leaf) && prefScopesOf(leaf).length === 0) return value;
+  const overridesOf = prefOverridesLookup(leaf);
+  while (isPrefScope(value)) {
+    const option = read(value.$by);
+    value = prefScopeOptionValue(value, option === undefined || option === null ? undefined : String(option), leaf.default, overridesOf);
   }
-  return prefScopeValue(value, selection, leaf.default, prefOverridesLookup(leaf));
+  return value;
 }
 
 function unsetValue(leaf: PrefLeaf): unknown {
   if (prefHoldsValue(leaf) && typeof leaf.auto === 'object' && leaf.auto !== null && leaf.auto.on === true) return leaf.auto.value;
+  if (prefIsClearable(leaf)) return undefined;
   return prefScopedDefault(leaf) ?? leaf.default;
 }

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { PrefGroup } from './groups';
+import type { PrefGroup, PrefSection } from './groups';
 import type { PrefLeaf, PrefObject } from './schema';
+import { prefLeavesHolding } from './holding';
 import { prefJudge, prefReader } from './judge';
+import { prefStatusAt } from './statusAt';
 
 const num = (name: string, extra: Partial<PrefLeaf> = {}): PrefLeaf =>
   ({ kind: 'number', name, description: '', default: 5, ...extra }) as PrefLeaf;
@@ -118,5 +120,178 @@ describe('a field of a field an object omits', () => {
 
   it('reads a list field’s entries from the list’s default', () => {
     expect(read('style.phases.0')).toBe(7);
+  });
+});
+
+describe('a path two declared leaves lie on', () => {
+  const border = { kind: 'object', name: 'Border', description: '', default: {}, children: { width: num('Width', { default: 2 }) } } as PrefObject;
+  const style = { kind: 'app-style', name: 'Style', description: '', default: undefined } as unknown as PrefLeaf;
+
+  it('is read as the more specific leaf describes it, whichever is listed first', () => {
+    for (const members of [{ style, 'style.border': border }, { 'style.border': border, style }]) {
+      const section: PrefSection = { name: '', members };
+      expect(prefReader(section, {})('style.border.width')).toBe(2);
+      expect(prefLeavesHolding(section, 'style.border.width')).toEqual([{ leaf: border.children.width, within: 'style.border' }]);
+    }
+  });
+
+  it('takes its status from the more specific leaf, whichever is listed first', () => {
+    const hidden = { ...border, showIf: { path: 'off' } } as PrefObject;
+    for (const members of [{ style, 'style.border': hidden }, { 'style.border': hidden, style }]) {
+      expect(prefStatusAt({ name: '', members }, 'style.border.width', prefJudge({ name: '', members }, () => undefined)).shown).toBe(false);
+    }
+  });
+});
+
+describe('a row holding no value over a setting at its key', () => {
+  it('leaves the setting to answer', () => {
+    const over: PrefGroup = { name: '', children: { enabled: { kind: 'boolean', name: 'On', description: '', default: true } as PrefLeaf } };
+    const label = { kind: 'label', name: 'Enabled', description: '', default: undefined } as unknown as PrefLeaf;
+    const own: PrefSection = { name: '', members: { enabled: label } };
+    const read = prefReader(own, {}, over);
+    expect(read('enabled')).toBe(true);
+    expect(prefJudge(own, read, undefined, over)({ path: 'enabled', is: true }, 'showIf')).toBe(true);
+  });
+});
+
+describe('a clearable leaf holding nothing', () => {
+  const limit = num('Limit', { clearable: true } as Partial<PrefLeaf>);
+
+  it('reads as cleared, as its field shows, not as its default', () => {
+    const box = { kind: 'object', name: 'Box', description: '', default: {}, children: { limit } } as PrefObject;
+    const rows = { kind: 'list', name: 'Rows', description: '', default: [], item: limit } as unknown as PrefLeaf;
+    const root: PrefGroup = { name: '', children: { limit, box, rows } };
+    const read = prefReader(root, { box: {}, rows: [null] });
+    expect(read('limit')).toBeUndefined();
+    expect(read('box.limit')).toBeUndefined();
+    expect(read('rows.0')).toBeUndefined();
+    expect(prefJudge(root, read)({ path: 'limit' }, 'showIf')).toBe(false);
+    expect(prefJudge(root, () => undefined, { item: limit, value: undefined })({ from: 'item', path: '' }, 'showIf')).toBe(false);
+  });
+});
+
+describe('an object leaf holding a scalar it cannot lift', () => {
+  it('reads its fields as absent, as the form shows them blank', () => {
+    const line = { kind: 'object', name: 'Line', description: '', default: { width: 2 }, children: { width: num('Width', { default: undefined }) } } as PrefObject;
+    const root: PrefGroup = { name: '', children: { line } };
+    expect(prefReader(root, { line: 'medium' })('line.width')).toBeUndefined();
+    expect(prefReader(root, { line: { width: 3 } })('line.width')).toBe(3);
+  });
+});
+
+describe('a scoped field of an object or an entry', () => {
+  const mode = { kind: 'enum', name: 'Mode', description: '', default: 'advanced', options: ['basic', 'advanced'] } as unknown as PrefLeaf;
+  const gap = num('Gap', { default: 1, scopes: [{ selector: 'mode' }], defaultScope: { $by: 'mode', $in: { advanced: 4 } } } as Partial<PrefLeaf>);
+
+  it('reads the option its selector names, as a leaf of the root does', () => {
+    const box = { kind: 'object', name: 'Box', description: '', default: {}, children: { gap } } as PrefObject;
+    const gaps = { kind: 'list', name: 'Gaps', description: '', default: [], item: gap } as unknown as PrefLeaf;
+    const root: PrefGroup = { name: '', children: { mode, box, gaps, gap } };
+    const read = prefReader(root, { box: {}, gaps: [null] });
+    expect(read('gap')).toBe(4);
+    expect(read('box.gap')).toBe(4);
+    expect(read('gaps.0')).toBe(4);
+    expect(prefJudge(root, read, { item: gap, value: undefined })({ from: 'item', path: '', is: 4 }, 'showIf')).toBe(true);
+  });
+});
+
+describe('a union holding a tag no variant has', () => {
+  it('reads as the union’s default, its tag and its fields', () => {
+    const fill = {
+      kind: 'union', name: 'Fill', description: '', tag: 'type', default: { type: 'solid', width: 2 },
+      variants: { solid: { kind: 'object', name: 'Solid', description: '', default: { width: 2 }, children: { width: num('Width') } } },
+    } as unknown as PrefLeaf;
+    const box = { kind: 'object', name: 'Box', description: '', default: {}, children: { fill } } as PrefObject;
+    const read = prefReader({ name: '', children: { fill, box } }, { fill: { type: 'legacy' }, box: { fill: { type: 'legacy' } } });
+    expect(read('fill.type')).toBe('solid');
+    expect(read('fill.width')).toBe(2);
+    expect(read('box.fill.width')).toBe(2);
+  });
+});
+
+describe('a split value stored for a leaf that no longer declares its selector', () => {
+  it('reads the option the stored selector names, as the store does', () => {
+    const mode = { kind: 'enum', name: 'Mode', description: '', default: 'b', options: ['a', 'b'] } as unknown as PrefLeaf;
+    const read = prefReader({ name: '', children: { mode, gap: num('Gap') } }, { gap: { $by: 'mode', $in: { b: 9 }, $else: 1 } });
+    expect(read('gap')).toBe(9);
+  });
+});
+
+describe('a value shaped like a split one on a leaf that holds objects and declares no scopes', () => {
+  it('reads as the value it is', () => {
+    const tags = { kind: 'map', name: 'Tags', description: '', default: {}, item: num('Tag') } as unknown as PrefLeaf;
+    const held = { $by: 'mode', $in: { a: 1 } };
+    const root: PrefGroup = { name: '', children: { tags } };
+    const read = prefReader(root, { tags: held });
+    expect(read('tags')).toEqual(held);
+    expect(prefJudge(root, read)({ path: 'tags' }, 'showIf')).toBe(true);
+  });
+});
+
+describe('a split value the schema beneath holds', () => {
+  it('reads the option its selector names as the schema over it reads that selector', () => {
+    const mode = (def: string) => ({ kind: 'enum', name: 'Mode', description: '', default: def, options: ['a', 'b'] }) as unknown as PrefLeaf;
+    const gap = num('Gap', { scopes: [{ selector: 'mode' }], defaultScope: { $by: 'mode', $in: { a: 1, b: 4 } } } as Partial<PrefLeaf>);
+    const over: PrefGroup = { name: '', children: { mode: mode('a'), gap } };
+    const own: PrefGroup = { name: '', children: { mode: mode('b') } };
+    const read = prefReader(own, {}, over);
+    expect(read('mode')).toBe('b');
+    expect(read('gap')).toBe(4);
+  });
+});
+
+describe('a field the schema beneath holds, under a leaf the panel redeclares', () => {
+  const judge = (own: PrefGroup, over: PrefGroup) => prefJudge(own, prefReader(own, {}, over), undefined, over);
+
+  it('is decoded under the variant of the value it came from', () => {
+    const on = { kind: 'boolean', name: 'On', description: '', default: false, encoding: { read: (s: unknown) => s === 'on', write: (v: boolean) => (v ? 'on' : 'off') } } as unknown as PrefLeaf;
+    const fill = {
+      kind: 'union', name: 'Fill', description: '', tag: 'type', default: { type: 'linear', switch: 'on' },
+      variants: {
+        linear: { kind: 'object', name: 'Linear', description: '', default: {}, children: { switch: on } },
+        radial: { kind: 'object', name: 'Radial', description: '', default: {}, children: {} },
+      },
+    } as unknown as PrefLeaf;
+    const front = { kind: 'object', name: 'Fill', description: '', default: { type: 'radial' }, children: {} } as PrefObject;
+    expect(judge({ name: '', children: { fill: front } }, { name: '', children: { fill } })({ path: 'fill.switch', is: true }, 'showIf')).toBe(true);
+  });
+
+  it('is decoded against its siblings in the value it came from', () => {
+    const dash = {
+      kind: 'boolean', name: 'Dash', description: '', default: false,
+      encoding: { read: (s: unknown, sib?: Record<string, unknown>) => Array.isArray(s) && s[0] === sib?.width, write: () => [] },
+    } as unknown as PrefLeaf;
+    const base = { kind: 'object', name: 'Stroke', description: '', default: { width: 2, dash: [2] }, children: { width: num('Width'), dash } } as PrefObject;
+    const front = { kind: 'object', name: 'Stroke', description: '', default: { width: 4 }, children: { width: num('Width') } } as PrefObject;
+    expect(judge({ name: '', children: { stroke: front } }, { name: '', children: { stroke: base } })({ path: 'stroke.dash', is: true }, 'showIf')).toBe(true);
+  });
+});
+
+describe('a field of an object leaf holding a scalar it lifts', () => {
+  it('is decoded against the siblings the scalar lifts to', () => {
+    const bold = {
+      kind: 'boolean', name: 'Bold', description: '', default: false,
+      encoding: { read: (s: unknown, sib?: Record<string, unknown>) => s === 'yes' && sib?.inherited === true, write: () => 'no' },
+    } as unknown as PrefLeaf;
+    const style = {
+      kind: 'object', name: 'Style', description: '', default: {}, children: { bold },
+      fromScalar: (v: unknown) => ({ bold: v, inherited: true }),
+    } as unknown as PrefObject;
+    const root: PrefGroup = { name: '', children: { style } };
+    expect(prefJudge(root, prefReader(root, { style: 'yes' }))({ path: 'style.bold', is: true }, 'showIf')).toBe(true);
+  });
+});
+
+describe('an entry a list does not hold', () => {
+  it('is not decoded, so a decoder reading absence as on does not make it hold', () => {
+    const toggle = {
+      kind: 'boolean', name: 'On', description: '', default: false,
+      encoding: { read: (s: unknown) => s !== 'off', write: (v: boolean) => (v ? 'on' : 'off') },
+    } as unknown as PrefLeaf;
+    const items = { kind: 'list', name: 'Items', description: '', default: [], item: toggle } as unknown as PrefLeaf;
+    const root: PrefGroup = { name: '', children: { items } };
+    const holds = (values: unknown) => prefJudge(root, prefReader(root, values))({ path: 'items.0', is: true }, 'showIf');
+    expect(holds({ items: [] })).toBe(false);
+    expect(holds({ items: ['on'] })).toBe(true);
   });
 });

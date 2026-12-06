@@ -4940,3 +4940,11 @@ Calls the lanes made without a ruling:
   registered after the palette opened (by the same mount, say) appears and one unregistered drops out, along with every
   row's `enabled` state; a registry that does not change leaves the list as read on opening. Checking only at selection
   whether the chosen action still exists was the alternative, and would have left the mount's own actions missing.
+
+## Audit scour fix 295 (2026-12-06): preference conditions
+
+- 2026-12-06 (the fixer's call): a condition reads a value shaped like a split one (`{ $by, $in }`) as split where its
+  leaf declares `scopes`, or where the leaf's own values are never plain objects (a number, a string, an enum), and
+  then by each stored scope's own selector, declared or not, as the store does. An `object`, `map`, `union`, or
+  app-defined leaf without `scopes` reads it as the value it holds. The store still reads such a value as split, so
+  the two disagree on that shape until this is ruled. Reading every such shape as split was the alternative.

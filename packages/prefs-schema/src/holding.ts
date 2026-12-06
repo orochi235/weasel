@@ -3,7 +3,7 @@
 // asks here.
 
 import type { PrefGroup, PrefSection } from './groups';
-import { isPrefLeaf, isPrefSection, prefSectionLeaves } from './helpers';
+import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves } from './helpers';
 import { isBuiltinPref, type PrefLeaf, type PrefObject } from './schema';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
@@ -29,6 +29,15 @@ export interface PrefHeld {
   within?: string;
   /** The variants the value is a field of, outermost first: it is described by `leaf` only while each union holds its variant. */
   variants?: readonly PrefHeldVariant[];
+  /** The entries of lists and maps the value is in, outermost first: it exists only while each collection holds its key. */
+  entries?: readonly PrefHeldEntry[];
+}
+
+/** A list or a map on the way to a value, and the key of the entry the value is in. */
+export interface PrefHeldEntry {
+  /** The collection leaf's path. */
+  at: string;
+  key: string;
 }
 
 /** What a path resolves to among a schema's leaves: the leaves holding it, `UNSEEN` when no leaf's key reaches it, or undefined. */
@@ -37,11 +46,25 @@ export type PrefLeavesFound = PrefHeld[] | typeof UNSEEN | undefined;
 const under = (at: string, key: string): string => (at === '' ? key : `${at}.${key}`);
 
 /** `at` is the path of the leaf the fields belong to, `undefined` for a section schema's own leaves. */
+/**
+ * The field whose key is `path`, else the one with the longest key `path` lies under: of a section's `style` and
+ * `style.border`, `style.border.width` is the latter's.
+ */
+export function fieldHolding(fields: [key: string, leaf: PrefLeaf][], path: string): [key: string, leaf: PrefLeaf] | undefined {
+  let found: [key: string, leaf: PrefLeaf] | undefined;
+  for (const field of fields) {
+    if (field[0] === path) return field;
+    if (path.startsWith(`${field[0]}.`) && (found === undefined || field[0].length > found[0].length)) found = field;
+  }
+  return found;
+}
+
 function amongFields(fields: [key: string, leaf: PrefLeaf][], path: string, at: string | undefined): PrefLeavesFound {
-  const exact = fields.find(([key]) => key === path);
-  if (exact) return [{ leaf: exact[1], ...(at === undefined ? {} : { within: at }) }];
-  const outer = fields.find(([key]) => path.startsWith(`${key}.`));
-  return outer && insideLeaf(outer[1], path.slice(outer[0].length + 1), under(at ?? '', outer[0]));
+  const found = fieldHolding(fields, path);
+  if (found === undefined) return undefined;
+  const [key, leaf] = found;
+  if (key === path) return [{ leaf, ...(at === undefined ? {} : { within: at }) }];
+  return insideLeaf(leaf, path.slice(key.length + 1), under(at ?? '', key));
 }
 
 function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
@@ -65,8 +88,9 @@ function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
     const step = dot < 0 ? rest : rest.slice(0, dot);
     if (leaf.kind === 'map' || /^\d+$/.test(step)) {
       const { item } = leaf as PrefList | PrefMap;
-      const found = dot < 0 ? [{ leaf: item }] : insideLeaf(item, rest.slice(dot + 1), under(at, step));
-      if (found !== undefined) return found;
+      const found: PrefLeavesFound = dot < 0 ? [{ leaf: item }] : insideLeaf(item, rest.slice(dot + 1), under(at, step));
+      if (found === UNSEEN) return found;
+      if (found !== undefined) return found.map((each) => ({ ...each, entries: [{ at, key: step }, ...(each.entries ?? [])] }));
     }
     return UNSEEN;
   }
@@ -97,12 +121,15 @@ export function prefLeavesHoldingIn(item: PrefLeaf, path: string): PrefLeavesFou
 
 /**
  * The schema that answers for the value at `path`: `schema` where a leaf of
- * it describes that value, else `over`, the schema `schema` is drawn over.
+ * it describes that value, else `over`, the schema `schema` is drawn over. A
+ * leaf holding no value, a label's text, describes none.
  * So a path both hold is `schema`'s. Every reader of a condition's paths
  * that takes a second schema asks here which one to read.
  */
 export function prefSchemaHolding(
   schema: PrefGroup | PrefSection, path: string, over?: PrefGroup | PrefSection,
 ): PrefGroup | PrefSection {
-  return over === undefined || prefLeavesHolding(schema, path) !== undefined ? schema : over;
+  if (over === undefined) return schema;
+  const found = prefLeavesHolding(schema, path);
+  return found === UNSEEN || (found !== undefined && found.some(({ leaf }) => prefHoldsValue(leaf))) ? schema : over;
 }
