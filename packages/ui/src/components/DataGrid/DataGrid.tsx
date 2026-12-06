@@ -96,7 +96,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   const onRowClick = hold.disabled ? undefined : props.onRowClick;
   const activates = !!props.onRowClick;
   const [sort, setSort] = useState<SortState>(defaultSort ?? null);
-  const [expanded, toggleExpanded] = useExpanded(expandedIds, defaultExpandedIds, onExpandedChange);
+  const [expanded, toggleExpanded] = useExpanded(expandedIds, defaultExpandedIds, onExpandedChange, rows);
   const detailIdBase = useId();
   const [body, setBody] = useState<HTMLTableSectionElement | null>(null);
 
@@ -173,14 +173,23 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   ));
 }
 
-/** The expanded rows, held here unless `given` is, and a toggle of one that reports the next set either way. */
+/** The expanded rows, held here unless `given` is, and a toggle of one that reports the next set either way. A row
+ *  that leaves `rows` leaves the set it holds, so an id that comes back starts closed. */
 function useExpanded(
   given: ReadonlySet<string> | undefined,
   initial: Iterable<string> | undefined,
   onChange: ((ids: ReadonlySet<string>) => void) | undefined,
+  rows: readonly { id: string }[],
 ): [ReadonlySet<string>, (id: string) => void] {
   const [own, setOwn] = useState<ReadonlySet<string>>(() => new Set(initial));
-  const expanded = given ?? own;
+  const [rowsSeen, setRowsSeen] = useState(rows);
+  let held = own;
+  if (rows !== rowsSeen) {
+    setRowsSeen(rows);
+    held = withoutDeparted(own, rowsSeen, rows);
+    if (held !== own) setOwn(held);
+  }
+  const expanded = given ?? held;
   const toggle = (id: string) => {
     const next = new Set(expanded);
     if (next.has(id)) next.delete(id);
@@ -189,4 +198,13 @@ function useExpanded(
     onChange?.(next);
   };
   return [expanded, toggle];
+}
+
+/** `ids` without those that were rows in `before` and are not in `after`; an id no row has held yet, such as an
+ *  initial one whose row has not arrived, stays. */
+function withoutDeparted(ids: ReadonlySet<string>, before: readonly { id: string }[], after: readonly { id: string }[]): ReadonlySet<string> {
+  const now = new Set(after.map((r) => r.id));
+  const was = new Set(before.map((r) => r.id));
+  const kept = [...ids].filter((id) => now.has(id) || !was.has(id));
+  return kept.length === ids.size ? ids : new Set(kept);
 }

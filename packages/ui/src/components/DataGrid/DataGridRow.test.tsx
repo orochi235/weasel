@@ -41,6 +41,24 @@ describe('DataGridRow activation', () => {
 });
 
 describe('DataGridRow detail', () => {
+  it('starts a row closed when its id comes back after leaving an uncontrolled grid', () => {
+    const onExpandedChange = vi.fn();
+    const grid = (rows: Row[]) => (
+      <DataGrid<Row>
+        rows={rows} columns={[{ id: 'name', header: 'Name' }]}
+        renderDetail={(r) => <span>detail {r.name}</span>} onExpandedChange={onExpandedChange}
+      />
+    );
+    const { rerender } = render(grid(ROWS));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show details' })[0]!);
+    expect(screen.getByText('detail Alpha')).toBeInTheDocument();
+    rerender(grid([ROWS[1]!]));
+    rerender(grid([{ id: 'a', name: 'Another' }, ROWS[1]!]));
+    expect(screen.queryByText('detail Another')).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show details' })[1]!);
+    expect(onExpandedChange).toHaveBeenLastCalledWith(new Set(['b']));
+  });
+
   it('offers no disclosure on a row renderDetail draws nothing for, unless rowExpandable says it does', () => {
     const renderDetail = (r: Row) => (r.id === 'a' ? null : <span>detail {r.id}</span>);
     const columns = [{ id: 'name', header: 'Name' }];
