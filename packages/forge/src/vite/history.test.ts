@@ -234,6 +234,21 @@ describe('createHistoryReader on a renamed package', () => {
   );
 });
 
+describe('createHistoryReader on version-like tags', () => {
+  it.skipIf(process.platform === 'win32')('passes over a tag that only looks like a version for the release past it', () =>
+    withRepo(async (top, sh) => {
+      writeFileSync(join(top, 'A.tsx'), 'a\n');
+      sh('add', '.');
+      sh('commit', '-qm', 'a');
+      sh('tag', 'v2-preview');
+      sh('tag', '3d-assets');
+      sh('commit', '-q', '--allow-empty', '-m', 'b');
+      sh('tag', 'v2.0.0');
+      expect((await createHistoryReader(top, runGit).read(['A.tsx']))['A.tsx']?.introduced).toBe('2.0.0');
+    }),
+  );
+});
+
 describe('createHistoryReader on a merge', () => {
   it.skipIf(process.platform === 'win32')('dates a change to the merge that resolved its conflict, and not to a clean merge', () =>
     withRepo(async (top, sh) => {

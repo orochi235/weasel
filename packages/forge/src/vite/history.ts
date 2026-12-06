@@ -112,8 +112,34 @@ export function versionOf(named: string): string | null {
   return /(?:^v?|@)(\d+\.\d+\.\d+[-+.\w]*)$/.exec(tag)?.[1] ?? null;
 }
 
-/** How many commits one `git name-rev` names, keeping its command line under Windows' 32,767 characters. */
+/** How many commits one `git name-rev` names at most. */
 const NAME_REV_BATCH = 500;
+
+/** The characters one `git name-rev` command line may take, under Windows' 32,767. */
+const COMMAND_ROOM = 30_000;
+/** A commit's room on that line: its 40-character hash and a space. */
+const SHA_ARG = 41;
+
+/** The tag names a `git show-ref --tags` answer lists. */
+const tagsIn = (showRef: string): string[] =>
+  showRef.split('\n').flatMap((line) => {
+    const ref = line.split(' ')[1] ?? '';
+    return ref.startsWith('refs/tags/') ? [ref.slice('refs/tags/'.length)] : [];
+  });
+
+/**
+ * The `git name-rev` flags admitting the release tags of the package `name`: `v1.2.0`, `1.2.0` and `name@1.2.0`.
+ * Anchored: name-rev also tries a pattern on every tail after a `/`, so `foo@[0-9]*` would take `@scope/foo@2.0.0`.
+ * A tag a pattern admits that names no version (`v2-preview`) is excluded, or name-rev could prefer it to a release.
+ */
+function releaseRefs(name: string | null, tags: readonly string[]): string[] {
+  const prefixes = ['v', '', ...(name === null ? [] : [`${name}@`])];
+  const admitted = (tag: string) => prefixes.some((prefix) => tag.startsWith(prefix) && /^[0-9]/.test(tag.slice(prefix.length)));
+  return [
+    ...prefixes.map((prefix) => `--refs=refs/tags/${prefix}[0-9]*`),
+    ...tags.filter((tag) => admitted(tag) && versionOf(tag) === null).map((tag) => `--exclude=refs/tags/${tag}`),
+  ];
+}
 
 /** The repository's top directory, and the vite root's path inside it. */
 interface Where {
@@ -147,7 +173,7 @@ export function createHistoryReader(root: string, git: Git = runGit): HistoryRea
     );
   };
 
-  async function load(sources: readonly string[]): Promise<{ at: Where; history: Record<string, ComponentHistory> }> {
+  async function load(sources: readonly string[], tags: readonly string[]): Promise<{ at: Where; history: Record<string, ComponentHistory> }> {
     const [top = '', prefix = ''] = (await git(['rev-parse', '--show-toplevel', '--show-prefix'], root)).split('\n');
     const inRepo = new Map(sources.map((source) => [posix.normalize(posix.join(prefix, source)), source]));
     // dense-combined lists, for a merge, the files it changed from every parent: a conflict's resolution among them.
@@ -162,13 +188,12 @@ export function createHistoryReader(root: string, git: Git = runGit): HistoryRea
     }
     const history: Record<string, ComponentHistory> = {};
     for (const [name, paths] of byPackage) {
-      // Anchored: name-rev also tries a pattern on every tail after a `/`, so `foo@[0-9]*` would take `@scope/foo@2.0.0`.
-      const tags = ['v[0-9]*', '[0-9]*', ...(name === null ? [] : [`${name}@[0-9]*`])];
-      const refs = tags.map((tag) => `--refs=refs/tags/${tag}`);
+      const refs = releaseRefs(name, tags);
+      const size = Math.max(1, Math.min(NAME_REV_BATCH, Math.floor((COMMAND_ROOM - refs.join(' ').length) / SHA_ARG)));
       const commits = [...new Set(paths.flatMap((path) => [dates.get(path)!.createdBy, dates.get(path)!.modifiedBy]))];
       const named = new Map<string, string>();
-      for (let at = 0; at < commits.length; at += NAME_REV_BATCH) {
-        const batch = commits.slice(at, at + NAME_REV_BATCH);
+      for (let at = 0; at < commits.length; at += size) {
+        const batch = commits.slice(at, at + size);
         const names = (await git(['name-rev', '--tags', '--name-only', ...refs, ...batch], top)).split('\n');
         batch.forEach((commit, i) => named.set(commit, names[i] ?? ''));
       }
@@ -197,7 +222,7 @@ export function createHistoryReader(root: string, git: Git = runGit): HistoryRea
         if (cached?.refs === refs && cached.sources === key && cached.packages === packagesOf(sorted, cached.at)) {
           return cached.history;
         }
-        const { at, history } = await load(sources);
+        const { at, history } = await load(sources, tagsIn(refs));
         cached = { refs, sources: key, at, packages: packagesOf(sorted, at), history };
         return history;
       } catch {
