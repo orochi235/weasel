@@ -147,9 +147,10 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
         const decl = stmt.declaration as t.ExportDefaultDeclaration['declaration'] | t.TSInterfaceDeclaration;
         if (decl.type === 'TSInterfaceDeclaration' || decl.type === 'TSDeclareFunction') break;
         const named = (decl.type === 'FunctionDeclaration' || decl.type === 'ClassDeclaration') && decl.id ? decl.id.name : null;
+        const bare = named ? null : bareName(decl);
         if (named) declare(named, decl);
-        else if (decl.type === 'Identifier') {
-          exports.set('default', { kind: 'local', local: decl.name });
+        else if (bare) {
+          exports.set('default', { kind: 'local', local: bare });
           break;
         } else {
           declare(DEFAULT_LOCAL, decl);
@@ -213,7 +214,7 @@ const isObjectAssign = (callee: t.Node): boolean =>
 const isExpression = (node: t.Node): node is t.Expression => !node.type.endsWith('Pattern') && node.type !== 'RestElement';
 
 /** The name `expr` is, through parentheses and type-only wrappers, or null when it is anything else. */
-function bareName(expr: t.Expression): string | null {
+function bareName(expr: t.Node): string | null {
   switch (expr.type) {
     case 'Identifier':
       return expr.name;

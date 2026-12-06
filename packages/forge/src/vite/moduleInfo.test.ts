@@ -52,6 +52,11 @@ describe('moduleInfo exports and imports', () => {
     expect(info.imports.get('half')).toEqual({ spec: './x', imported: '1.5' });
   });
 
+  it('records a default export through a type assertion as the name it wraps', () => {
+    const info = moduleInfo("import { meta } from '@weasel-js/forge';\nexport default (meta as typeof meta);\n", '/r/a.ts');
+    expect(info.exports.get('default')).toEqual({ kind: 'local', local: 'meta' });
+  });
+
   it('records a computed literal key destructured off a namespace import, and no computed name', () => {
     const info = moduleInfo("import * as ns from './x';\nconst key = 'b';\nconst { ['a']: a, [`c`]: c, [key]: b } = ns;\n", '/r/a.ts');
     expect(info.imports.get('a')).toEqual({ spec: './x', imported: 'a' });
