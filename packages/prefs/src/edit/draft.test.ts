@@ -32,6 +32,13 @@ describe('a schema draft', () => {
     expect((nodeAt(back, 'view/cut') as { default: unknown }).default).toEqual(table);
   });
 
+  it('comes back equal holding settings keyed by the markers it writes for itself', () => {
+    const leaf = (name: string) => ({ kind: 'number', name, description: '', default: 1 }) as const;
+    const marked: PrefGroup = { name: 'Root', children: { $type: leaf('Type'), box: { name: 'Box', children: { $data: leaf('Data'), $num: leaf('Num') } } } };
+    const back = unpackDraft(JSON.parse(JSON.stringify(packDraft(marked, marked))), marked);
+    expect(back).toEqual(marked);
+  });
+
   it('keeps a node’s code when the node was moved and re-keyed', () => {
     const moved = moveNodes(SOURCE, ['view/snap'], { parentPath: 'other', index: 0 }).root;
     const back = round(renameKey(moved, 'other/snap', 'stick'));

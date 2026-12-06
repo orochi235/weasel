@@ -98,6 +98,9 @@ function codeOrigins(root: SchemaRoot): Map<unknown, Origin> {
   return out;
 }
 
+/** `fields`, wrapped when one of its keys is a marker, so it reads back as data and not as what the marker stands for. */
+const escaped = (fields: Record<string, unknown>): unknown => (MARKERS.some((m) => Object.hasOwn(fields, m)) ? { [DATA]: fields } : fields);
+
 function pack(value: unknown, origins: Map<unknown, Origin>, at: Origin | null): unknown {
   if (value === STUB) return { [NEW]: true };
   if (containsCode(value)) {
@@ -109,8 +112,7 @@ function pack(value: unknown, origins: Map<unknown, Origin>, at: Origin | null):
   if (typeof value === 'number' && !Number.isFinite(value)) return { [NUM]: String(value) };
   if (Array.isArray(value)) return value.map((v) => pack(v, origins, null));
   if (isPlainObject(value)) {
-    const out = Object.fromEntries(Object.entries(value).map(([k, v]) => [k, pack(v, origins, null)]));
-    return MARKERS.some((m) => Object.hasOwn(out, m)) ? { [DATA]: out } : out;
+    return escaped(Object.fromEntries(Object.entries(value).map(([k, v]) => [k, pack(v, origins, null)])));
   }
   return value;
 }
@@ -135,7 +137,7 @@ function packAttrs(node: SchemaNode, at: Origin, ctx: Packing): Record<string, u
 function packNode(node: SchemaNode, path: string | null, ctx: Packing): unknown {
   const kids = ownChildrenOf(node);
   const out = packAttrs(node, [path], ctx);
-  const fields = (held: ChildMap) => Object.fromEntries(Object.entries(held).map(([k, child]) => [k, packNode(child, joinPath(path, k), ctx)]));
+  const fields = (held: ChildMap) => escaped(Object.fromEntries(Object.entries(held).map(([k, child]) => [k, packNode(child, joinPath(path, k), ctx)])));
   if (kids) out[ownSlotOf(node)!] = fields(kids);
   else if (slotOf(node) === 'item') (out.item as Record<string, unknown>).children = fields(childrenOf(node)!);
   return out;
