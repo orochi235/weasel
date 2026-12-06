@@ -238,7 +238,7 @@ export function findPathSnaps(index: PathSnapIndex, probe: Point, query: PathSna
       for (const [kind, ts] of lists) {
         for (const t of ts) {
           const p = evalSeg(s.pts, t);
-          if (metric(p.x - o.x, p.y - o.y) > r) offer(kind, p.x, p.y, [path]);
+          if (metric(p.x - o.x, p.y - o.y) >= r) offer(kind, p.x, p.y, [path]);
         }
       }
     }

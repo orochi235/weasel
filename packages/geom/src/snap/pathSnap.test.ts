@@ -156,3 +156,11 @@ describe('findPathSnaps over many paths', () => {
     expect(c.reads()).toBeLessThan(100);
   });
 });
+
+describe('the origin\'s own radius', () => {
+  it('keeps a perpendicular foot exactly one radius from the origin', () => {
+    const wall = createPathSnapIndex([pathFromD('M8 -10 L8 10')]);
+    const hit = findPathSnap(wall, { x: 8, y: 0 }, { radius: 8, origin: { x: 0, y: 0 }, kinds: ['perpendicular'] });
+    expect(hit).toMatchObject({ kind: 'perpendicular', x: 8, y: 0 });
+  });
+});
