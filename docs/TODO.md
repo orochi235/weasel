@@ -1028,6 +1028,12 @@ only story runner in the repo.
 
 ## Demos & visual regression
 
+- **(P2) [agent] labkit: `LabLightbox.browser.test.tsx` reads a mark's pixel color flakily** (2026-12-06). "an
+  expanded trial keeps its marks over it and takes new ones" failed once in guided fix 294's gate (`expected
+  '67,56,202' to be '0,0,255'`), then passed on the same tree in the capstone retest and on `main`; the batch
+  touched no labkit code. A read before the mark finishes painting is the likely cause. Closes when the test waits
+  for the painted mark and passes repeatedly under load.
+
 - **(P3) [maintainer] Ten published packages have no badge on the site's Releases chips:** `export`, `lottie`,
   `paint-kinds`, `prefs-editor`, `prefs-schema`, `replay`, `scale`, `text-tools`, `tiles`, and `ui-canvas`. `PACKAGE_ICONS`
   (`apps/site/releaseIcons.ts`) has no entry for them, so their chips draw no glyph; the badges are drawn in
