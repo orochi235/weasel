@@ -47,14 +47,20 @@ function writableHashMap(): Map<string, string> {
  *  so `hashchange` reports only somebody else's. */
 const hashSubscribers = new Set<{ last: Map<string, string> }>();
 
-function writeHashMap(map: Map<string, string>): void {
+/** Write `map` as the fragment, after a change to `key`. */
+function writeHashMap(map: Map<string, string>, key: string): void {
   if (!URL_HASH_GUARD) return;
   // An absolute URL: a relative one resolves against a `<base>` element, which can name another path or origin.
   const url = new URL(window.location.href);
   url.hash = map.size === 0 ? '' : encodeUrlHash(JSON.stringify(Object.fromEntries(map)));
   window.history.replaceState(window.history.state, '', url.href);
   lastRecords = new Map(map);
-  for (const sub of hashSubscribers) sub.last = new Map(map);
+  // Only our own key: the fragment may hold a change made elsewhere whose `hashchange` has yet to arrive.
+  const raw = map.get(key);
+  for (const sub of hashSubscribers) {
+    if (raw === undefined) sub.last.delete(key);
+    else sub.last.set(key, raw);
+  }
 }
 
 const warnLoss = jsonLossWarner('the URL fragment');
@@ -76,14 +82,14 @@ export const urlHashAdapter: StorageAdapter = {
     warnLoss(key, value);
     const map = writableHashMap();
     map.set(key, toJson(value));
-    writeHashMap(map);
+    writeHashMap(map, key);
   },
   delete: async (key) => {
     warnLoss(key, undefined);
     const map = writableHashMap();
     // Nothing to remove: a fragment someone else wrote, an anchor say, stays as it is.
     if (!map.delete(key)) return;
-    writeHashMap(map);
+    writeHashMap(map, key);
   },
   sameStored,
   subscribe: (prefix, on) => {

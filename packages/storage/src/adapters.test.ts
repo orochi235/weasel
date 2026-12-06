@@ -225,6 +225,18 @@ describe('urlHashAdapter', () => {
     stop();
   });
 
+  it('still reports a change made elsewhere when a write of its own lands before the hashchange', async () => {
+    window.history.replaceState(null, '', '#');
+    await urlHashAdapter.set('p:a', 1);
+    const heard: unknown[] = [];
+    const stop = urlHashAdapter.subscribe!('p:', (changes) => heard.push(...changes));
+    setHash('{"p:a":"1","p:f":"9"}');
+    await urlHashAdapter.set('p:b', 2);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(heard).toEqual([['p:f', 9]]);
+    stop();
+  });
+
   it('keeps the page path under a base element', async () => {
     const path = window.location.pathname;
     window.history.replaceState(null, '', '/editor');
