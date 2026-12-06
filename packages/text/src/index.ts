@@ -118,7 +118,8 @@ export type { TextRenderer } from './markdownRenderer';
 
 export { MIXED, styleAtRange, applyStyleToRange, patchRangeStyle, hasStyledRun, supersededKey } from './runs/rangeStyle';
 export type { Mixed, RangeStyle, RunStylePatch, StyleKey } from './runs/rangeStyle';
-export { effectiveRangeStyle, rangeWeight } from './runs/effectiveRangeStyle';
+export { effectiveRangeStyle, rangeRendersBold, rangeWeight } from './runs/effectiveRangeStyle';
+export type { RangeRuns } from './runs/effectiveRangeStyle';
 export type { InheritedStyle } from './runs/inheritedStyle';
 export { clearScriptOverRange, setFlagOverRange, styleHasFlag, unboldPatch } from './runs/flagRange';
 export type { FlagKey, SetFlagResult } from './runs/flagRange';

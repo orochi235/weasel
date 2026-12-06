@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MIXED, styleAtRange } from './rangeStyle';
 import { runsToPlainText, type StyledRun } from '../runs';
 import type { TextStyle } from '../textStyle';
-import { effectiveRangeStyle } from './effectiveRangeStyle';
+import { effectiveRangeStyle, rangeWeight } from './effectiveRangeStyle';
 
 describe('effectiveRangeStyle', () => {
   it('falls back to the kit defaults when nothing is set', () => {
@@ -161,5 +161,26 @@ describe('effectiveRangeStyle over styleAtRange given the node', () => {
 
   it('still reads a differing override as mixed', () => {
     expect(read([{ text: 'ab' }, { text: 'cd', fontFamily: 'Mono' }], { fontFamily: 'Inter' }).fontFamily).toBe(MIXED);
+  });
+});
+
+describe('rangeWeight given the runs', () => {
+  const runs: StyledRun[] = [{ text: 'a', fontWeight: 600 }, { text: 'b', fontWeight: 700 }, { text: 'c', fontWeight: 500 }];
+
+  it('reads differing weights as bold when every one is bold', () => {
+    const range = styleAtRange(runs, 0, 2, { style: {} });
+    expect(rangeWeight(range, {}, { runs, start: 0, end: 2 })).toEqual({ fontWeight: MIXED, bold: true });
+    expect(effectiveRangeStyle(range, {}, undefined, { runs, start: 0, end: 2 }).bold).toBe(true);
+  });
+
+  it('reads them as mixed when one is not bold', () => {
+    const range = styleAtRange(runs, 1, 3, { style: {} });
+    expect(rangeWeight(range, {}, { runs, start: 1, end: 3 })).toEqual({ fontWeight: MIXED, bold: MIXED });
+  });
+
+  it('counts a bold flag as 700', () => {
+    const flagged: StyledRun[] = [{ text: 'a', fontWeight: 600 }, { text: 'b', bold: true }];
+    const range = styleAtRange(flagged, 0, 2, { style: {} });
+    expect(rangeWeight(range, {}, { runs: flagged, start: 0, end: 2 }).bold).toBe(true);
   });
 });

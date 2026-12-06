@@ -1,6 +1,6 @@
 /** The range an edit publishes: where its caret or selection is, and the styling the overlay carries across it. */
 import { useCallback, useRef, useState } from 'react';
-import { styleAtRange, type InheritedStyle, type RangeStyle, type StyledRun } from '@weasel-js/text';
+import { styleAtRange, type InheritedStyle, type RangeRuns, type RangeStyle, type StyledRun } from '@weasel-js/text';
 import { domToRuns } from './domRuns';
 import { readSelectionOffsets, sameSelection } from './overlaySelection';
 import { runStyleAt } from './runSplice';
@@ -24,6 +24,8 @@ export function usePublishedRange(
 ) {
   const [selection, setSelection] = useState<TextEditSelection | null>(null);
   const [rangeStyle, setRangeStyle] = useState<RangeStyle | null>(null);
+  /** The runs a selection's `rangeStyle` was read from; none at a caret. */
+  const [rangeRuns, setRangeRuns] = useState<RangeRuns | undefined>(undefined);
   /** The published range, mirrored in a ref: the fallback when the DOM
    *  selection has moved into editing chrome. */
   const selectionRef = useRef<TextEditSelection | null>(null);
@@ -44,6 +46,7 @@ export function usePublishedRange(
       ? styleAtCaret(runs, range.start)
       : styleAtRange(runs, range.start, range.end,
         editingIdRef.current === null ? undefined : inheritedOf(editingIdRef.current)));
+    setRangeRuns(collapsed ? undefined : { runs, start: range.start, end: range.end });
   }, [dropPending, pendingAtRef, editingIdRef, inheritedOf]);
 
   const syncSelection = useCallback(() => {
@@ -61,8 +64,9 @@ export function usePublishedRange(
     selectionRef.current = null;
     setSelection(null);
     setRangeStyle(null);
+    setRangeRuns(undefined);
     dropPending();
   }, [dropPending]);
 
-  return { selection, rangeStyle, selectionRef, publishRange, syncSelection, clearSelection };
+  return { selection, rangeStyle, rangeRuns, selectionRef, publishRange, syncSelection, clearSelection };
 }

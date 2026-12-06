@@ -2,7 +2,7 @@
 import { useCallback, useRef } from 'react';
 import {
   applyStyleToRange, clearScriptOverRange, rangeWeight, setFlagOverRange, styleAtRange, styleHasFlag, unboldPatch,
-  type FlagKey, type RangeStyle, type RunStylePatch, type TextStyle,
+  type FlagKey, type RangeRuns, type RangeStyle, type RunStylePatch, type TextStyle,
 } from '@weasel-js/text';
 import { armedOver, armPatch } from './armedStyle';
 import { domToRuns, type OverlayRunBase } from './domRuns';
@@ -17,12 +17,14 @@ import type { StyleToggle, TextEditSelection, UseTextEditOptions } from './textE
  * already carried, clear it; otherwise set it — so a mixed range turns fully
  * on. `nodeStyle` is read as well as `current`: a node flag renders on every
  * run whether or not the runs carry it, so the runs alone would read Cmd+B
- * inside a `fontWeight: 700` node as "not bold" and *add* bold.
+ * inside a `fontWeight: 700` node as "not bold" and *add* bold. `runs`, the
+ * runs `current` was read from, lets a range of differing bold weights read bold.
  */
 export function patchForToggle(
   current: RangeStyle,
   toggle: StyleToggle,
   nodeStyle: TextStyle,
+  runs?: RangeRuns,
 ): RunStylePatch {
   if (toggle === 'super' || toggle === 'sub') {
     const shown = current.script === undefined ? nodeStyle.script : current.script;
@@ -35,7 +37,7 @@ export function patchForToggle(
     return { italic: !on === node ? undefined : !on };
   }
   const on = toggle === 'bold'
-    ? rangeWeight(current, nodeStyle).bold === true
+    ? rangeWeight(current, nodeStyle, runs).bold === true
     : current[toggle] === true || styleHasFlag(nodeStyle, toggle);
   return { [toggle]: !on };
 }
@@ -162,10 +164,12 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     // At a collapsed caret the styling in play is what the caret sits in plus
     // whatever is already armed, so pressing Cmd+B twice disarms rather than
     // arming a second time.
-    const current = range.start === range.end
+    const collapsed = range.start === range.end;
+    const current = collapsed
       ? armedOver(styleAtCaret(runs, range.start), pendingRef.current)
       : styleAtRange(runs, range.start, range.end, { style: nodeStyle });
-    applyStyleToSelection(patchForToggle(current, toggle, nodeStyle));
+    const over = collapsed ? undefined : { runs, start: range.start, end: range.end };
+    applyStyleToSelection(patchForToggle(current, toggle, nodeStyle, over));
   }, [applyStyleToSelection, editingIdRef, styleOf, pendingRef, selectionRef, overlayRef]);
 
   return { applyStyleToSelection, toggleStyle, focusRef };
