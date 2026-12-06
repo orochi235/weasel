@@ -122,6 +122,15 @@ Owner tags, after the priority (2026-10-26):
 
 ## Paths & booleans
 
+- **(P3) [agent] Path opening with a curve: give its implicit start point an anchor id of its own** (2026-12-06).
+  Scour geom.tessellate D3, ruled filed: when a path opens with a curve and no `M`, `extractPolygon`
+  (`packages/geom/src/tessellate/polyline.ts`) gives the implicit pen start `startAnchor = 0` before `anchorCounter`
+  moves. The curve's interior samples then carry A = B = 0, and `anchorIndices` (`atCurve.ts`) reads them as
+  anchor-aligned points, so a trim or outline position on the first curve lands on a short subdivision. The fix needs
+  an id for a point no command authored, one that `extractPolylines`, `tessellate.ts`'s own flattening,
+  `along/pathTable.ts`'s `anchorRun`, and per-anchor color lookups all read the same way. Closes when the scour
+  defect's scenario passes, with tests.
+
 - **(P3) [agent] `serializeSvg` with no `textLayout` cannot size an overflowing text line** (2026-12-06).
   Scour fix 256 (svg.smil D2) made the export's frame take in each line `textLayout` lays the text out into, but a
   caller that passes no `textLayout` still gets a frame cut at the text box, since nothing measures the line. Needs a
