@@ -174,4 +174,14 @@ describe('live runner previews', () => {
     expect(runner.state.run!.stages).toEqual({});
   });
 
+  it('moves a kept stage\'s preview under its new first output while paused', () => {
+    const osc = stage('a', 'audio.oscillator');
+    const named = (port: string): EffectPipeline => ({ stages: [{ ...osc, type: 'sig', outputs: [{ id: port, type: 'audio' }] }], wires: [] });
+    const { runner } = setup(named('signal'), { nodes: { sig: audioStageNodes['audio.oscillator']! } });
+    runner.setPreviews('scope');
+    runner.frame();
+    const shown = runner.state.run!.stages.a!.previews!.signal;
+    runner.setPipeline(named('wave'));
+    expect(runner.state.run!.stages.a!.previews).toEqual({ wave: shown });
+  });
 });

@@ -88,7 +88,7 @@ export function createLiveCore(opts: LiveAudioRunnerOptions): LiveCore {
       core.plan = synced.plan;
       previews.follow(book.graph, synced.removed, Object.keys(core.plan.nodes));
       core.errors = synced.errors;
-      const run = previews.carry(synced.errors, core.state.run);
+      const run = previews.carry(synced.errors, core.state.run, core.previewPort);
       if (!sameShown(run, core.state.run)) core.set({ run });
     },
   };

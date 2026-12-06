@@ -18,8 +18,9 @@ export interface LivePreviews {
   /** A run with the previews drawn from every tap, each under the port `portOf` gives its stage, over `errors`;
    *  undefined when nothing is tapped. */
   draw(errors: Readonly<Record<string, string>>, portOf: (id: string) => string | undefined): EffectRun | undefined;
-  /** A run holding `errors` and the previews `from` shows on stages still tapped, so an edit keeps them up between frames. */
-  carry(errors: Readonly<Record<string, string>>, from: EffectRun | undefined): EffectRun;
+  /** A run holding `errors` and the preview `from` shows on each stage still tapped, under the port `portOf` now gives
+   *  it, so an edit keeps them up between frames. */
+  carry(errors: Readonly<Record<string, string>>, from: EffectRun | undefined, portOf: (id: string) => string | undefined): EffectRun;
   /** Notes a run the runner published, so `drawn` can tell which came before it. */
   track(run: EffectRun): void;
   drawn(run: EffectRun | undefined): void;
@@ -101,11 +102,14 @@ export function createLivePreviews(): LivePreviews {
       }
       return { stages };
     },
-    carry(errors, from) {
+    carry(errors, from, portOf) {
       const stages: Record<string, EffectStageRun> = { ...errorsRun(errors).stages };
       for (const id of mode === 'off' ? [] : taps.keys()) {
         const shown = from === undefined ? undefined : getOwn(from.stages, id)?.previews;
-        if (shown !== undefined) setOwn(stages, id, { ...getOwn(stages, id), previews: shown });
+        const port = portOf(id);
+        // `draw` puts one bitmap per stage, so it is that one whatever port it was under.
+        const bitmap = shown === undefined ? undefined : Object.values(shown)[0];
+        if (bitmap !== undefined && port !== undefined) setOwn(stages, id, { ...getOwn(stages, id), previews: { [port]: bitmap } });
       }
       return { stages };
     },
