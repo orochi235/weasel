@@ -3,6 +3,7 @@
    start and length, as fractions of the window), `--span-track`, `--span-track-span` and `--span-tracks` (its first
    stripe, how many it covers, and how many there are), `--span-ink` and
    `--span-color` from its own, and each seam's `--seam-at`.
+   Time runs left to right in any direction, so whatever is placed by it is placed and centered in physical terms.
    No rule here sets a font family: the text takes its container's. */
 .strip {
   position: relative;
@@ -99,8 +100,8 @@
   top: calc(var(--span-track, 0) * 100% / var(--span-tracks, 1));
   height: calc(var(--span-track-span, 1) * 100% / var(--span-tracks, 1));
   left: calc(var(--seam-at) * 100%);
-  margin-inline-start: -1px;
-  border-inline-start: 2px dotted white;
+  margin-left: -1px;
+  border-left: 2px dotted white;
   mix-blend-mode: difference;
   opacity: 0.6;
   pointer-events: none;
@@ -111,7 +112,7 @@
   inset-block: 0;
   left: calc(var(--at, 0) * 100%);
   width: 2px;
-  margin-inline-start: -1px;
+  margin-left: -1px;
   border-radius: var(--wzl-radius-sm);
   background: var(--wzl-accent);
   box-shadow: 0 0 6px var(--wzl-accent);
@@ -161,7 +162,7 @@
   inset-block: 0;
   left: calc(var(--at, 0) * 100%);
   width: 2px;
-  margin-inline-start: -1px;
+  margin-left: -1px;
   border-radius: var(--wzl-radius-sm);
   background: var(--wzl-accent);
   box-shadow: 0 0 6px var(--wzl-accent);

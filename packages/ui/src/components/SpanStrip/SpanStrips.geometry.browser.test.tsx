@@ -1,13 +1,18 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { SpanStrip } from '@weasel-js/ui/components/SpanStrip';
+import { SpanStrip, SpanStrips } from '@weasel-js/ui/components/SpanStrip';
 
 // Where boxes land and what color resolves to are layout and computed style, which jsdom does not do.
 
 afterEach(cleanup);
 
 const strip = (name: string) => screen.getByRole('meter', { name });
+/** The x of `el`'s center from the inside of `of`'s left border. */
+const centerIn = (of: HTMLElement, el: Element) => {
+  const r = el.getBoundingClientRect();
+  return r.left + r.width / 2 - of.getBoundingClientRect().left - of.clientLeft;
+};
 
 describe('a span', () => {
   it('paints no wider than its share of the strip, and paints nothing with no length', () => {
@@ -30,6 +35,21 @@ describe('a span', () => {
 });
 
 describe('in a right-to-left page', () => {
+  it('centers the playhead and each seam on their time', () => {
+    const spans = [{ id: 'a', label: 'a', ms: 50, state: 'done' as const }, { id: 'b', label: 'b', ms: 50 }];
+    render(<div dir="rtl" style={{ width: 402 }}><SpanStrip aria-label="s" window={{ from: 0, to: 100 }} at={25} spans={spans} /></div>);
+    const marks = [...strip('s').children].filter((el) => el.tagName === 'SPAN' && el.getAttribute('aria-hidden') === 'true');
+    expect(marks).toHaveLength(2);
+    expect(centerIn(strip('s'), marks[0]!)).toBeCloseTo(200, 0);
+    expect(centerIn(strip('s'), marks[1]!)).toBeCloseTo(100, 0);
+  });
+
+  it("centers a stack's playhead on its time", () => {
+    render(<div dir="rtl"><SpanStrips window={{ from: 0, to: 10 }} at={5} rows={[{ id: 'r', 'aria-label': 'r', spans: [{ id: 'a', label: 'a', ms: 10 }] }]} /></div>);
+    const head = screen.getByRole('list').lastElementChild!;
+    expect(getComputedStyle(head, '::before').marginLeft).toBe('-1px');
+  });
+
   it("runs a narrow open span's label on toward the strip's end", () => {
     const spans = [
       { id: 'x', label: 'first', ms: 4, start: 0, state: 'done' as const },
