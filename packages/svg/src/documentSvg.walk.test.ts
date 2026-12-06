@@ -2,12 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   addOnPages, boundsOfPath, createPageRun, createScene, IDENTITY_POSE_COMPOSITION, rectPath,
-  type AddNodeSpec, type DerivePoseFn, type NodeId, type PoseComposition, type RectPose,
+  type AddNodeSpec, type DerivePathFn, type DerivePoseFn, type NodeId, type PoseComposition, type RectPose,
 } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
 import { parseSvg } from './parse';
 import type { SvgNode } from './types';
 import { exportDocumentSvg } from './documentSvg';
+import { regionSvgNodes } from './regionSvgNodes';
 import { id, pagedScene, saved, type DocSpec } from './testing/documentScene';
 
 const PAGES = [{ id: 'p1', width: 600, height: 600 }];
@@ -135,3 +136,22 @@ describe('exportDocumentSvg on a selection under a group', () => {
     expect(path.fill).toMatchObject({ kind: 'solid', color: '#ff0000' });
   });
 });
+
+describe('a scene export of a derived mark', () => {
+  it('draws nothing in a region for a mark that derives no path, as the canvas paints nothing', async () => {
+    const lost: DerivePathFn<RectPose> = () => null;
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: { derivePath: { lost } } });
+    scene.batch('Load', () => {
+      createPageRun(scene, PAGES);
+      addOnPages(scene, [
+        box('src', 0, 0) as AddNodeSpec<Record<string, unknown>, 'main', RectPose>,
+        { ...box('a', 50, 50, { data: { path: rectPath(0, 0, 10, 10), fill: solidFill('#00ff00') } }), dependsOn: [id('src')], derivePath: lost } as AddNodeSpec<Record<string, unknown>, 'main', RectPose>,
+      ]);
+    });
+    const region = regionSvgNodes(scene, { x: 0, y: 0, width: 600, height: 600 });
+    expect(JSON.stringify(region)).not.toContain('#00ff00');
+    // A document export keeps the node, so it reopens.
+    expect(pathsIn(await exportDocumentSvg(scene, { roots: ['a'] }))).toHaveLength(1);
+  });
+});
+

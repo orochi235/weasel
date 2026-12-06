@@ -169,6 +169,8 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
         return marks.effect(node, { kind: 'group', children: path ? derivedNodes(node, path, inherited) : [] });
       }
       if (path) return one(derivedNodes(node, path, inherited));
+      // Deriving nothing, the canvas paints nothing; an export that marks keeps the node so it reopens.
+      if (derives(node) && !walk.marks) return null;
       const painter = painterOf(painters, node, shapes);
       return painter ? svgFromPainter(painter as NodeShapeEntry, node, kit.pose, inherited, warn) : undefined;
     },
