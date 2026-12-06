@@ -3,6 +3,8 @@
 '@weasel-js/labkit': minor
 ---
 
-`Subpanel` takes `description`, help text drawn under its title, and `pack`, how its rows pack as on `PropertyList`; a `ControlPanel` group drawn as a section shows its help text and packs its rows as the panel does.
+`Subpanel` takes `description` and `pack`, as `PropertyGroup` does.
+
+A `ControlPanel` group drawn as a section passes both, so it shows its help text and packs its rows as the panel does.
 
 <!-- entry: new api fix -->
