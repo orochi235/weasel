@@ -10,7 +10,7 @@ import type { ParseResult } from './types';
 import type { SvgSceneDraft } from './unpack';
 import { createFadeTargets, type FadedLeaf } from './smilFades';
 import { createGeometryTargets, type SvgClipScene } from './smilGeometry';
-import { lerpPathData } from './smilValues';
+import { lerpPathData } from './smilPathData';
 import { createSpreadTarget, paintLensFor } from './smilPaints';
 import { createDisplayTarget } from './smilDisplay';
 import { createDraftTree } from './smilReach';

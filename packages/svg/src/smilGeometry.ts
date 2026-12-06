@@ -12,7 +12,7 @@ import type { Affine, Rect } from '@weasel-js/geom';
 import { shapePath, type ShapeGeometry } from './lowerLeaf';
 import type { AnimatedShape } from './types';
 import type { SvgDraftPose } from './draftPose';
-import { PATH_NUMBERS } from './smilValues';
+import { pathPartsOf, writePathData } from './smilPathData';
 
 /** The part of a scene `svgClipBinder` reads and writes. A `Scene` of the drafts' poses satisfies it. */
 export interface SvgClipScene extends DataTargetScene<Record<string, unknown>> {
@@ -36,11 +36,11 @@ interface Shape {
 /** A path string's numbers as axes, put back into its own commands: what moves a `d` whose
  *  values share the commands of the one it starts from, as SMIL interpolates one. */
 export function pathDataAxes(template: string): TargetAxes<string> {
-  const gaps = template.split(PATH_NUMBERS);
+  const { gaps } = pathPartsOf(template);
   return {
     count: gaps.length - 1,
-    to: (d) => (d.match(PATH_NUMBERS) ?? []).map(Number),
-    from: (n) => gaps.reduce((out, gap, i) => (i === 0 ? gap : `${out}${+n[i - 1].toFixed(6)}${gap}`), ''),
+    to: (d) => pathPartsOf(d).numbers,
+    from: (n) => writePathData(gaps, Array.from(n)),
   };
 }
 

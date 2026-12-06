@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { lerpPathData } from './smilPathData';
+import { pathDataAxes } from './smilGeometry';
+
+describe('lerpPathData', () => {
+  it('interpolates paths whose commands match, whatever separators each uses', () => {
+    expect(lerpPathData('M0,0 L10,10', 'M0 0 L20 20', 0.25)).toBe('M0,0 L12.5,12.5');
+  });
+
+  it('keeps adjacent compact coordinates apart', () => {
+    expect(lerpPathData('M1.0.2L3.0.4', 'M3.0.4L5.0.6', 0.5)).toBe('M2 0.3L4 0.5');
+    expect(lerpPathData('M0-1L2-3', 'M2-3L4-5', 0.5)).toBe('M1 -2L3 -4');
+  });
+
+  it('steps at halfway between different commands', () => {
+    expect(lerpPathData('M0 0L1 1', 'M0 0Q1 1', 0.4)).toBe('M0 0L1 1');
+    expect(lerpPathData('M0 0L1 1', 'M0 0Q1 1', 0.6)).toBe('M0 0Q1 1');
+  });
+});
+
+describe('pathDataAxes', () => {
+  it('writes compact coordinates back apart', () => {
+    const axes = pathDataAxes('M1.0.2L3.0.4');
+    expect(axes.from(axes.to('M3.0.4L5.0.6'))).toBe('M3 0.4L5 0.6');
+  });
+});

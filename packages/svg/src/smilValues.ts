@@ -3,7 +3,6 @@
  * lists, colors as RGBA in 0..1, path data, and strings that only step.
  */
 import { tryParseColor } from '@weasel-js/paint';
-import { lerp } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
 
 /** A value a SMIL animation takes, as a clip key holds it. */
@@ -109,16 +108,4 @@ export function ownTransformValue(type: string, raw: string | null): number[] | 
   if (raw === null || /^\s*(none)?\s*$/i.test(raw)) return neutral;
   const one = /^\s*([a-zA-Z]+)\s*\(([^()]*)\)\s*$/.exec(raw);
   return one && one[1] === type ? transformValue(type, one[2]) : null;
-}
-
-/** Every number in a path string. */
-export const PATH_NUMBERS = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi;
-
-/** `from` to `to` at `t`, number by number, where both have the same commands; `from` until halfway where not. */
-export function lerpPathData(from: string, to: string, t: number): string {
-  const a = from.match(PATH_NUMBERS) ?? [];
-  const b = to.match(PATH_NUMBERS) ?? [];
-  const gaps = from.split(PATH_NUMBERS);
-  if (a.length !== b.length || gaps.join() !== to.split(PATH_NUMBERS).join()) return t < 0.5 ? from : to;
-  return gaps.reduce((out, gap, i) => (i === 0 ? gap : `${out}${+lerp(Number(a[i - 1]), Number(b[i - 1]), t).toFixed(6)}${gap}`), '');
 }
