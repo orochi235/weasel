@@ -6,26 +6,28 @@ type Global = { __THREE_DEVTOOLS__?: Hook; [ctor: string]: unknown };
 
 const byTrial = createKeyedEmitter<string, [how: string]>();
 
-/** How long a renderer's canvas has to join the DOM, for one created by three
- *  and appended after the constructor returns. */
+/** How long a renderer's canvas has to join a trial, for one created by three and appended after the
+ *  constructor returns, or built into a host that joins the trial later. */
 const RETRIES_MS = [0, 50, 250, 1000];
 
-/** Reports `canvas` to its trial, waiting for it to join the DOM; `done` hears whether it found one. */
+/** Reports `canvas` to its trial, waiting for it to join one; `done` hears whether it found one. */
 function findTrial(
   canvas: Element,
   how: string,
   attempt = 0,
   done?: (found: boolean) => void,
 ): void {
-  if (!canvas.isConnected) {
-    const wait = RETRIES_MS[attempt + 1];
-    if (wait !== undefined) after(wait, () => findTrial(canvas, how, attempt + 1, done));
-    else done?.(false);
+  const id = canvas.isConnected
+    ? canvas.closest('[data-trial-id]')?.getAttribute('data-trial-id')
+    : null;
+  if (id) {
+    byTrial.emit(id, how);
+    done?.(true);
     return;
   }
-  const id = canvas.closest('[data-trial-id]')?.getAttribute('data-trial-id');
-  if (id) byTrial.emit(id, how);
-  done?.(!!id);
+  const wait = RETRIES_MS[attempt + 1];
+  if (wait !== undefined) after(wait, () => findTrial(canvas, how, attempt + 1, done));
+  else done?.(false);
 }
 
 /** Duck-typed: the canvas may come from another realm than this module, or be an `OffscreenCanvas`. */
