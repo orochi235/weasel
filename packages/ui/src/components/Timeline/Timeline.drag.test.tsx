@@ -148,16 +148,11 @@ describe('Timeline key drags while a track is inserted above the dragged one', (
 
   it('finds the dragged track by its echoed preview', () => {
     const onChange = vi.fn();
-    let insert = (): void => {};
-    function Echo() {
-      const [tracks, setTracks] = useState(three);
-      insert = () => setTracks((now) => [inserted, ...now]);
-      return <Timeline {...base} tracks={tracks} onChange={onChange} onInput={setTracks} />;
-    }
-    renderWithIcons(<Echo />);
+    const host: { insert?: () => void } = {};
+    renderWithIcons(<EchoInserting start={three} inserted={inserted} host={host} onChange={onChange} />);
     fireEvent.pointerDown(laneKey(2, 1), { clientX: 250, clientY: 10, button: 0 });
     fireEvent.pointerMove(document, { clientX: 350, clientY: 10 });
-    act(() => insert());
+    act(() => host.insert!());
     fireEvent.pointerUp(document, { clientX: 350, clientY: 10 });
     const out = onChange.mock.calls.at(-1)![0] as Track[];
     expect(out.map((t) => t.label)).toEqual(['new', 'a', 'b', 'c']);
@@ -191,3 +186,15 @@ describe('Timeline key drags the consumer declines', () => {
     expect((onChange.mock.calls.at(-1)![0][0] as SampledTrack<number>).keys.map((k) => k.value)).toEqual([2]);
   });
 });
+
+/** A host echoing a timeline's input, with a way for a test to insert a track at the top as an outside edit. */
+function EchoInserting({ start, inserted, host, onChange }: {
+  start: () => Track[];
+  inserted: Track;
+  host: { insert?: () => void };
+  onChange: (next: Track[]) => void;
+}) {
+  const [tracks, setTracks] = useState(start);
+  host.insert = () => setTracks((now) => [inserted, ...now]);
+  return <Timeline {...base} tracks={tracks} onChange={onChange} onInput={setTracks} />;
+}

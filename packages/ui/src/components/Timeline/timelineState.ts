@@ -83,7 +83,10 @@ export function useKeyAndSegment(
   let segmentNow = segment;
   if (segment) {
     const now = readsOwn(segment.sel.trackPath, segment.reads);
-    if (now === null) setSegment(segmentNow = null);
+    if (now === null) {
+      segmentNow = null;
+      setSegment(null);
+    }
     else if (now !== segment.reads) setSegment({ ...segment, reads: now });
   }
   const drop = useLatest(() => setHeld(null));
@@ -181,7 +184,10 @@ function valueReading(value: unknown): string {
     if (text !== undefined) return text;
   } catch { /* a cycle or a BigInt: read by identity below */ }
   let id = valueIds.get(value);
-  if (id === undefined) valueIds.set(value, id = nextValueId++);
+  if (id === undefined) {
+    id = nextValueId++;
+    valueIds.set(value, id);
+  }
   return `#${id}`;
 }
 

@@ -27,24 +27,26 @@ function capture() {
   return { ctx, render };
 }
 
+/** A host applying every change, whose key editor sets a value and an easing in one click. */
+function PresetHost({ onChange }: { onChange: (next: Track[]) => void }) {
+  const [value, setValue] = useState(tracks);
+  return (
+    <Timeline
+      {...base} tracks={value} selection={sel}
+      onChange={(next) => { onChange(next); setValue(next); }}
+      renderKeyEditor={(ctx) => (
+        <button type="button" data-testid="preset" onClick={() => { ctx.commit({ ...ctx.key, value: 42 }); ctx.setEasing('easeIn'); }} />
+      )}
+    />
+  );
+}
+
 describe('Timeline key editor edits made together', () => {
   it('keeps both a value and an easing set in one click', () => {
-    let last: Track[] = [];
-    function Host() {
-      const [value, setValue] = useState(tracks);
-      return (
-        <Timeline
-          {...base} tracks={value} selection={sel}
-          onChange={(next) => { last = next; setValue(next); }}
-          renderKeyEditor={(ctx) => (
-            <button type="button" data-testid="preset" onClick={() => { ctx.commit({ ...ctx.key, value: 42 }); ctx.setEasing('easeIn'); }} />
-          )}
-        />
-      );
-    }
-    renderWithIcons(<Host />);
+    const onChange = vi.fn();
+    renderWithIcons(<PresetHost onChange={onChange} />);
     fireEvent.click(screen.getByTestId('preset'));
-    expect(keyOf(last)).toMatchObject({ t: 500, value: 42, easing: 'easeIn' });
+    expect(keyOf(onChange.mock.calls.at(-1)![0] as Track[])).toMatchObject({ t: 500, value: 42, easing: 'easeIn' });
   });
 });
 
