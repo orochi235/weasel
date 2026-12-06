@@ -113,7 +113,7 @@ describe('TokenPanel', () => {
       return (
         <TokenPanel
           tokens={held}
-          onChange={(name, value) => setHeld((was) => was.map((t) => (t.name === name && value !== null ? { ...t, value } : t)))}
+          onChange={(name, value) => setHeld((was) => was.map((t, j) => (t.name !== name ? t : value === null ? start[j]! : { ...t, value })))}
         />
       );
     }
