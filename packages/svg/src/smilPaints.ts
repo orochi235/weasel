@@ -72,7 +72,7 @@ export function createSpreadTarget<T>(scene: SvgClipScene, nodes: readonly strin
   const live = nodes.filter((id) => scene.get(id as NodeId));
   if (live.length === 0) return undefined;
   const lenses = new Map(live.map((id) => [id, typeof lens === 'function' ? lens(id) : lens]));
-  const lensOf = (id: string): DataLens<Data, T> => lenses.get(id)!;
+  const lensOf = (id: string): DataLens<Data, T> => lenses.get(id) as DataLens<Data, T>;
   const target: Target<T> = createTarget<T>({
     get: () => lensOf(live[0]).get(scene.get(live[0] as NodeId)?.data ?? {}),
     set(value) {
