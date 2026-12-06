@@ -1,0 +1,1077 @@
+{
+ "area": "ui.components.Timeline.state",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui/src/components/Timeline/TimelineInspector.tsx",
+  "packages/ui/src/components/Timeline/index.ts",
+  "packages/ui/src/components/Timeline/keys.ts",
+  "packages/ui/src/components/Timeline/lanes.ts",
+  "packages/ui/src/components/Timeline/timeScale.ts",
+  "packages/ui/src/components/Timeline/timelineState.ts",
+  "packages/ui/src/components/Timeline/useKeyDrag.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.008668799999999999,
+   "minutes": 0.1259,
+   "at": "2026-12-06T04:32:30.769Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.27312359999999997,
+   "minutes": 2.1349666666666667,
+   "at": "2026-12-06T04:34:40.589Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2258984,
+   "minutes": 2.1185666666666667,
+   "at": "2026-12-06T04:36:48.291Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.24840920000000002,
+   "minutes": 1.8077666666666667,
+   "at": "2026-12-06T04:38:37.264Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3054428,
+   "minutes": 2.46555,
+   "at": "2026-12-06T04:41:05.694Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1992976,
+   "minutes": 1.6060333333333334,
+   "at": "2026-12-06T04:42:42.492Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "When the track list shifts during a drag, the drag's result is grafted onto a different track",
+   "where": "packages/ui/src/components/Timeline/keys.ts:58 (graftTrack)",
+   "severity": "high",
+   "scenario": "a dope-sheet key drag on the track at `[2]` starts. During the drag the consumer inserts a track at index 0 (an `AnimatedTimeline` whose handle another part of the app edits, for example). On release, `bindLaneEdits.moved` calls `graftTrack(now(), r.tracks, [2])`. `trackAtPath(onto, [2])` exists, but it is now the track that used to be at `[1]`, and that track gets replaced by the dragged track's copy. One track is lost and another is duplicated. The guard checks only that the path exists, not that it still holds the same track (kind/label, as `trackReading` reads it elsewhere).",
+   "fix": [
+    "packages/ui/src/components/Timeline/keys.ts",
+    "packages/ui/src/components/Timeline/Timeline.tsx",
+    "packages/ui/src/components/Timeline/useKeyDrag.ts"
+   ],
+   "size": "design",
+   "cause": "graft target identified by index path only",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D41",
+    "sightings": [
+     35
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D2",
+   "claim": "Unmounting a Timeline while a lane press is held leaves three capture listeners on window",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:139 (useKeyEditsHeldByPress)",
+   "severity": "medium",
+   "scenario": "press a key on a lane (pointerdown captured on `.lanes`), and while it is held the Timeline unmounts (its panel closes on a shortcut, a route change). The `pointerup`/`pointercancel`/`pointermove` capture listeners added to `window` stay until a later pointer event with the same id ends a press; nothing removes them on unmount, and the closure keeps the unmounted component's `pressed` set alive until then. Teardown should remove any listeners still registered.",
+   "fix": [
+    "packages/ui/src/components/Timeline/timelineState.ts"
+   ],
+   "size": "function",
+   "cause": "no unmount cleanup for per-press window listeners",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6
+    ]
+   },
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D43",
+    "sightings": [
+     37
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D3",
+   "claim": "Releasing a pointer in another window can leave keyboard keyframe edits suppressed.",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:143",
+   "severity": "medium",
+   "scenario": "Focus moves to another window and the pointer release is delivered there. Arrow and deletion commands remain suppressed until a matching pointer event reaches the original window.",
+   "cause": "Held pointer IDs are cleared only by pointer events delivered to the original window.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D4",
+   "claim": "Removing an earlier same-named timeline transfers its expansion state to a sibling.",
+   "where": "packages/ui/src/components/Timeline/lanes.ts:45 (buildLanes)",
+   "severity": "medium",
+   "scenario": "Render three nested timelines all labeled \"Intro\". Open the middle one, whose fold is Intro#1, then remove the first timeline via the tracks prop while retaining the other track objects. The previously open timeline closes and the formerly third timeline opens. The surviving tracks should retain their disclosure state.",
+   "size": "design",
+   "cause": "fold identity depends on the ordinal among same-named siblings",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Timeline/timelineState.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Undoing a Timeline edit can leave the wrong key selected.",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:60 (useKeyAndSegment)",
+   "severity": "medium",
+   "scenario": "Drag key A at 100 ms past key B at 200 ms to 300 ms, and echo the committed tracks into the Timeline. The selection follows A to index 1. Undo by restoring the original immutable tracks array. Because that array is still sent.from, readsOwn accepts it as a pending response and pins index 1 to B. Subsequent Delete can remove B. The selection should clear when the external undo changes the meaning of the index.",
+   "size": "function",
+   "cause": "a sent edit stays pending after acknowledgment",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Retimed nested keys are drawn at the wrong parent time.",
+   "where": "packages/ui/src/components/Timeline/lanes.ts:61 (buildLanes)",
+   "severity": "medium",
+   "scenario": "Expand a nested timeline starting at 100 ms with rate 2 and a key at child time 400 ms. The key is drawn at 500 ms, but the animator reaches it at parent time 300 ms. The same offset-only mapping feeds the snap stops and editing coordinates, and a declared 1000 ms child duration produces a cutoff at 1100 ms instead of 600 ms.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Lane.tsx",
+    "packages/ui/src/components/Timeline/LaneGraph.tsx",
+    "packages/ui/src/components/Timeline/Timeline.tsx",
+    "packages/ui/src/components/Timeline/useKeyDrag.ts"
+   ],
+   "size": "design",
+   "cause": "nested lane coordinates assume every child clock runs at the parent rate",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A controlled key and a segment can remain selected simultaneously.",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:89 (useKeyAndSegment)",
+   "severity": "medium",
+   "scenario": "Pass a controlled selection of key 2 with no onSelectionChange, then click the segment into key 1. The hook stores the segment and requests a key clear through useHeld, which cannot clear the controlled value. Both marks remain current, and the inspector switches to the segment. The selection should resolve to a single target.",
+   "size": "function",
+   "cause": "segment selection assumes the controlled key clears on request",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Dragging a key vertically from an off-center grab can change its time.",
+   "where": "packages/ui/src/components/Timeline/useKeyDrag.ts:89 (useKeyDrag)",
+   "severity": "medium",
+   "scenario": "In dope mode, Alt-press a diamond several pixels to the right of its center, then move and release vertically at the same clientX. The two-axis threshold activates a drag and the release converts the grab point's absolute x to time, committing several extra milliseconds even though there was no horizontal movement. A horizontal drag should retain the press offset and commit nothing for this move.",
+   "size": "function",
+   "cause": "absolute pointer mapping discards the horizontal grab offset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An active drag can overwrite a value committed by the inspector during the drag.",
+   "where": "packages/ui/src/components/Timeline/TimelineInspector.tsx:53 (TimelineInspector)",
+   "severity": "medium",
+   "scenario": "A custom key editor schedules a debounced value commit. Start dragging that same dope-sheet key before the debounce fires, with a commit-only drag consumer. The inspector lets the pending commit through while the drag is active. On release, the drag commits from its press-time keys and publishes the old value at the new time, erasing the inspector's completed edit.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.tsx",
+    "packages/ui/src/components/Timeline/timelineState.ts"
+   ],
+   "size": "design",
+   "cause": "lane press protection is absent from inspector callbacks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "At zero duration, the ruler and lane place time zero at different positions.",
+   "where": "packages/ui/src/components/Timeline/timeScale.ts:22 (toPercent)",
+   "severity": "low",
+   "scenario": "Mount a Timeline with duration 0, playhead 0 and a key at 0. The empty span maps the key to 0% of the lane, while TimeRuler uses a degenerate linear scale that maps the playhead to 50% of the ruler. The two marks for time zero should align.",
+   "fix": [
+    "packages/ui/src/components/Timeline/TimeRuler.tsx"
+   ],
+   "size": "line",
+   "cause": "empty spans and degenerate scales use different positions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Reordering equal-time keys can make the selected index point to a different key.",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:126 (trackReading)",
+   "severity": "medium",
+   "scenario": "A sampled track contains distinct key objects A and B at the same time, which the animator explicitly supports. Select B at index 1, then have the host reverse those two objects without changing any times. The track signature is identical, so index 1 stays selected and the inspector or root Delete now acts on A. The selection should be cleared or follow B when the index changes meaning.",
+   "size": "design",
+   "cause": "track fingerprint cannot distinguish permutations of equal-time keys",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Lane playback bounds omit nested tracks’ out points.",
+   "where": "packages/ui/src/components/Timeline/lanes.ts:62 (buildLanes)",
+   "severity": "medium",
+   "scenario": "A nested track starts at 0, declares a duration of 1000 ms, and has a parent-time window of [0, 500]. Expand it with a key at 750 ms. The lane marks the key as inside the playable region because its end is 1000 ms, even though the animator never samples the track at 750 ms. The lane should indicate the out point and show this key as outside playback.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Lane.tsx"
+   ],
+   "size": "design",
+   "cause": "lane playback bounds only consider timeline durations",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Pen eraser drags bypass the keyboard edit guard.",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:141 (useKeyEditsHeldByPress)",
+   "severity": "low",
+   "scenario": "Start a drag with a pen eraser, which the lane treats as a primary press, then press Delete while the key is held. The capture guard ignores pen button 5, so the deletion can commit and the drag release can overwrite it with the press-time key list. Pen eraser drags should block those edits as pen tip drags do.",
+   "size": "line",
+   "cause": "raw button check differs from the drag's primary-press predicate",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Previewing a move at the original timestamp reorders coincident keys or events.",
+   "where": "packages/ui/src/components/Timeline/keys.ts:84 (moveKey)",
+   "severity": "low",
+   "scenario": "On a track with two different-valued keys at 100ms, drag the earlier array entry and snap back to 100ms before releasing. The preview puts the dragged key last among the equal-time entries, changing the sampled value at 100ms even though the key is back at its original time. Coincident events likewise switch firing order in the preview. Returning to the original time should restore the original order.",
+   "size": "function",
+   "cause": "remove and reinsert after all ties even for an unchanged time",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Folding away a dragged lane leaves its drag preview applied.",
+   "where": "packages/ui/src/components/Timeline/useKeyDrag.ts:116 (useKeyDrag)",
+   "severity": "medium",
+   "scenario": "Preview a nested key move with a host that echoes onInput. While the pointer stays held, use the keyboard or a second pointer to collapse its parent. The lane unmounts and cancels the session, but the host retains the previewed time and receives no onCancel to close its edit transaction. Unmount is a cancellation under the edit callback convention and should restore the preview and notify the host.",
+   "size": "function",
+   "cause": "unmount suppresses both revert and cancellation callbacks",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Escape cancels a commit-only drag without notifying the caller.",
+   "where": "packages/ui/src/components/Timeline/useKeyDrag.ts:116 (useKeyDrag)",
+   "severity": "medium",
+   "scenario": "Supply onChange and onCancel with no onInput, move a key far enough to display a ghost, then press Escape. The ghost disappears and nothing commits, but onCancel never fires. A canceled edit should notify onCancel even if no external preview needs restoring.",
+   "size": "function",
+   "cause": "the presence of an external preview is used to decide whether an edit was canceled",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Changing a value and its easing in a single inspector edit saves only the last write.",
+   "where": "packages/ui/src/components/Timeline/TimelineInspector.tsx:53 (TimelineInspector)",
+   "severity": "medium",
+   "scenario": "A consumer's key editor implements Apply Preset by calling commit with the preset value and setEasing with the preset easing in the same click. A host applying onChange with React state receives two snapshots based on the original tracks. The second overwrites the first, so the easing is saved but the value reverts.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.tsx"
+   ],
+   "size": "design",
+   "cause": "both inspector setters replace the track list from the same render snapshot",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A nearby snap stop can prevent a leftward drag from reaching the start of a nested track.",
+   "where": "packages/ui/src/components/Timeline/useKeyDrag.ts:71 (useKeyDrag)",
+   "severity": "low",
+   "scenario": "A nested row starts at ruler 500ms with a snap stop at 505ms inside the snap radius and no stop at 500ms. Drag a later key far to the left of the row start. The pointer value is clamped to 500ms before measuring snap distance, so it always lands at local 5ms. Once the pointer is outside the stop's radius, it should reach local 0ms without requiring Alt.",
+   "size": "function",
+   "cause": "snap distance is measured from the clamped value",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Replacing a track with one that shares its labels and times retains the old track's selection.",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:126 (trackReading)",
+   "severity": "medium",
+   "scenario": "Select a key in one unlabeled numeric track, then replace the track with another unlabeled numeric track whose keys use the same times but animate a different property. The inspector remains selected on that unrelated property and Delete can remove its key. The replacement should invalidate the selection.",
+   "size": "design",
+   "cause": "selection fingerprint ignores track identity",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Collapsing a lane during a drag can commit the dragged key at the start of the time window.",
+   "where": "packages/ui/src/components/Timeline/useKeyDrag.ts:57 (useKeyDrag)",
+   "severity": "medium",
+   "scenario": "Start dragging a key, hide the still-mounted Timeline in a tab panel with display none, then release. The lane width is zero, so the missing geometry becomes fraction zero and the release commits a move to the window start or the row's lower bound. The drag should retain a real pointer position or cancel.",
+   "size": "function",
+   "cause": "unavailable geometry interpreted as a valid left-edge position",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A delayed key editor commit can overwrite a newer track list.",
+   "where": "packages/ui/src/components/Timeline/TimelineInspector.tsx:53 (TimelineInspector)",
+   "severity": "medium",
+   "scenario": "A consumer's key editor starts an asynchronous value calculation. While it is pending, the parent updates another track or puts the Timeline into read-only mode. Calling the supplied commit after the calculation uses the captured tracks and hold flag, restoring the other track's old state or editing despite the hold. It should check the current hold and apply to the current track tree only if the original key can still be identified.",
+   "size": "function",
+   "cause": "editor callbacks capture the render-time track list and hold",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An unbounded animation produces an unusable default time window.",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:26 (useTimeWindow)",
+   "severity": "medium",
+   "scenario": "Give AnimatedTimeline a valid animator handle with duration Infinity, finite keys at 100 and 200 ms, and no explicit window. The default window runs from zero to Infinity, so both keys map to 0% and interior pointer positions map to Infinity. A finite visible window should keep the finite keys separately positioned and editable.",
+   "size": "design",
+   "cause": "playback duration used directly as the visible extent",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Timeline/TimeRuler.tsx"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "A stale controlled selection reappears without a new selection prop.",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:66 (useKeyAndSegment)",
+   "severity": "medium",
+   "scenario": "Hold selection at track 0, key 1. Insert a key earlier in that track from outside the Timeline while keeping the selection prop fixed. The selection clears and reports null. Undo the insertion without changing the selection prop. The old track signature matches the untouched pin and the key selection and inspector return, although the selection is supposed to stay clear until the caller supplies another selection.",
+   "size": "function",
+   "cause": "stale status is recomputed without a persistent invalidation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Declining a key move can leave a different key selected.",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:85 (useKeyAndSegment)",
+   "severity": "medium",
+   "scenario": "Start with keys at 100ms and 200ms. Drag the first beyond the second, and have the consumer decline the onChange proposal by retaining its original tracks. selectKey installs index 1 from the proposed order, and readsOwn accepts the unchanged tracks as pending. The inspector now shows the 200ms key and Delete removes it. Until the proposed ordering appears, selection should continue to address the key the user moved in the displayed tracks.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.tsx"
+   ],
+   "size": "design",
+   "cause": "post-edit index applied to pre-edit tracks",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Releasing a lane press inside an iframe can leave keyboard editing locked.",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:150 (useKeyEditsHeldByPress)",
+   "severity": "medium",
+   "scenario": "Portal a Timeline from the main document into a same-origin iframe. Press and release a key inside the iframe. React handles the press, and the drag session observes release in the mark's ownerDocument, but the keyboard guard listens on the main window and never observes the release. Arrow steps and Delete remain blocked in the iframe.",
+   "size": "function",
+   "cause": "release listeners use the module's window instead of the lane's window",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.Timeline",
+ "carried": {
+  "area": "ui.components.Timeline",
+  "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 0.9444083999999998,
+    "minutes": 2.8890166666666666,
+    "at": "2026-11-26T12:35:46.178Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.1321202000000001,
+    "minutes": 4.032583333333333,
+    "at": "2026-11-26T12:39:48.241Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.3176049999999997,
+    "minutes": 4.605816666666667,
+    "at": "2026-11-26T12:44:24.697Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9703408,
+    "minutes": 3.864116666666667,
+    "at": "2026-11-26T12:48:16.650Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.6109498,
+    "minutes": 2.2415333333333334,
+    "at": "2026-11-26T12:50:31.250Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.6189908000000001,
+    "minutes": 2.274766666666667,
+    "at": "2026-11-26T12:52:47.882Z",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.1781564,
+    "minutes": 5.0894,
+    "at": "2026-11-26T12:57:53.380Z",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.0802502,
+    "minutes": 3.8065,
+    "at": "2026-11-26T13:01:41.907Z",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.687863,
+    "minutes": 2.517183333333333,
+    "at": "2026-11-26T13:04:13.149Z",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.8403238,
+    "minutes": 3.192766666666667,
+    "at": "2026-11-26T13:07:24.951Z",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.7893802000000001,
+    "minutes": 2.8596833333333334,
+    "at": "2026-11-26T13:10:16.770Z",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.2403566000000004,
+    "minutes": 4.916183333333334,
+    "at": "2026-11-26T13:15:11.959Z",
+    "findings": 4
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.47133200000000003,
+    "minutes": 1.6759833333333334,
+    "at": "2026-11-26T13:16:52.698Z",
+    "findings": 1
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 1.0388538,
+    "minutes": 3.8225333333333333,
+    "at": "2026-11-26T13:20:42.225Z",
+    "findings": 2
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.2915712,
+    "minutes": 4.655633333333333,
+    "at": "2026-11-26T13:25:21.735Z",
+    "findings": 2
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.8288198,
+    "minutes": 3.27925,
+    "at": "2026-11-26T13:28:38.728Z",
+    "findings": 2
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 1.0138521999999999,
+    "minutes": 4.0319666666666665,
+    "at": "2026-11-26T13:32:40.845Z",
+    "findings": 2
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.694669,
+    "minutes": 2.7762333333333333,
+    "at": "2026-11-26T13:35:28.046Z",
+    "findings": 2
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.7003514,
+    "minutes": 2.589166666666667,
+    "at": "2026-11-26T13:38:03.727Z",
+    "findings": 2
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 1.0654352,
+    "minutes": 4.286383333333333,
+    "at": "2026-11-26T13:43:34.982Z",
+    "findings": 4
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.6825261999999999,
+    "minutes": 2.662333333333333,
+    "at": "2026-11-26T13:46:14.928Z",
+    "findings": 1
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.7714176000000001,
+    "minutes": 3.178733333333333,
+    "at": "2026-11-26T13:49:25.931Z",
+    "findings": 3
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.8821378,
+    "minutes": 3.1494500000000003,
+    "at": "2026-11-26T13:52:35.118Z",
+    "findings": 4
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 0.7984232,
+    "minutes": 2.909616666666667,
+    "at": "2026-11-26T13:55:29.950Z",
+    "findings": 3
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 0.5879466,
+    "minutes": 2.4944,
+    "at": "2026-11-26T13:57:59.826Z",
+    "findings": 3
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 1.6386824,
+    "minutes": 6.285683333333333,
+    "at": "2026-11-26T14:04:17.219Z",
+    "findings": 2
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 0.7689831999999999,
+    "minutes": 2.7368,
+    "at": "2026-11-26T14:07:01.636Z",
+    "findings": 2
+   },
+   {
+    "n": 28,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/28-claude.md",
+    "costUsd": 0.9919018,
+    "minutes": 3.9013500000000003,
+    "at": "2026-11-26T14:10:55.894Z",
+    "findings": 3
+   },
+   {
+    "n": 29,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/29-claude.md",
+    "costUsd": 1.0682608,
+    "minutes": 3.9862666666666664,
+    "at": "2026-11-26T14:14:55.221Z",
+    "findings": 4
+   },
+   {
+    "n": 30,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/30-claude.md",
+    "costUsd": 0.7442908000000001,
+    "minutes": 2.7635166666666664,
+    "at": "2026-11-26T14:17:41.201Z",
+    "findings": 4
+   },
+   {
+    "n": 31,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/31-claude.md",
+    "costUsd": 0.7563812,
+    "minutes": 3.18275,
+    "at": "2026-11-26T14:20:52.338Z",
+    "findings": 2
+   },
+   {
+    "n": 32,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/32-claude.md",
+    "costUsd": 1.251143,
+    "minutes": 6.5262,
+    "at": "2026-11-26T14:27:24.103Z",
+    "findings": 4
+   },
+   {
+    "n": 33,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/33-claude.md",
+    "costUsd": 0.9725826000000001,
+    "minutes": 3.9242166666666667,
+    "at": "2026-11-26T14:31:19.731Z",
+    "findings": 2
+   },
+   {
+    "n": 34,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/34-claude.md",
+    "costUsd": 1.4270601999999997,
+    "minutes": 5.313866666666667,
+    "at": "2026-11-26T14:36:38.716Z",
+    "findings": 3
+   },
+   {
+    "n": 35,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/35-claude.md",
+    "costUsd": 1.58617,
+    "minutes": 3.0213833333333335,
+    "at": "2026-12-01T03:09:43.939Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 36,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/36-claude.md",
+    "costUsd": 1.1719428,
+    "minutes": 2.253416666666667,
+    "at": "2026-12-01T03:11:59.576Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 37,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/37-claude.md",
+    "costUsd": 1.9999920000000004,
+    "minutes": 6.231566666666667,
+    "at": "2026-12-01T03:18:13.883Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 38,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/38-claude.md",
+    "costUsd": 1.2581172,
+    "minutes": 3.5797833333333333,
+    "at": "2026-12-01T03:21:50.634Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 698,
+ "firstArea": "ui.components.Timeline_3"
+}
