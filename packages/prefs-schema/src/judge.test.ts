@@ -227,3 +227,15 @@ describe('a value shaped like a split one on a leaf that holds objects and decla
     expect(prefJudge(root, read)({ path: 'tags' }, 'showIf')).toBe(true);
   });
 });
+
+describe('a split value the schema beneath holds', () => {
+  it('reads the option its selector names as the schema over it reads that selector', () => {
+    const mode = (def: string) => ({ kind: 'enum', name: 'Mode', description: '', default: def, options: ['a', 'b'] }) as unknown as PrefLeaf;
+    const gap = num('Gap', { scopes: [{ selector: 'mode' }], defaultScope: { $by: 'mode', $in: { a: 1, b: 4 } } } as Partial<PrefLeaf>);
+    const over: PrefGroup = { name: '', children: { mode: mode('a'), gap } };
+    const own: PrefGroup = { name: '', children: { mode: mode('b') } };
+    const read = prefReader(own, {}, over);
+    expect(read('mode')).toBe('b');
+    expect(read('gap')).toBe(4);
+  });
+});

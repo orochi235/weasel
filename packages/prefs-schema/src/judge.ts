@@ -77,30 +77,28 @@ export function deferEntryConditions(holds: PrefConditionJudge): PrefConditionJu
  * {@link fieldValue} reads it. A split
  * value reads as the one its selectors' options, read the same way, name.
  * `over` is the schema `schema` is drawn over: a path no leaf of `schema`
- * holds is read as a reader over `over` reads it.
+ * holds is read as the leaf of `over` there shows it, its selectors read as
+ * this reader reads them, so a selector `schema` redeclares picks the option.
  */
 export function prefReader(schema: PrefGroup | PrefSection, values: unknown, over?: PrefGroup | PrefSection): (path: string) => unknown {
-  const beyond = over && prefReader(over, values);
   // A selector split by the leaf it selects for reads as nothing held while that leaf is being read.
   const reading = new Set<string>();
   const read = (path: string): unknown => {
     if (reading.has(path)) return undefined;
     reading.add(path);
     try {
-      return readAt(path);
+      return readIn(over && prefSchemaHolding(schema, path, over) === over ? over : schema, path);
     } finally {
       reading.delete(path);
     }
   };
-  const readAt = (path: string): unknown => {
-    if (beyond && prefSchemaHolding(schema, path, over) === over) return beyond(path);
-    const found = leafHolding(schema, path);
+  const readIn = (from: PrefGroup | PrefSection, path: string): unknown => {
+    const found = leafHolding(from, path);
     if (found === undefined) return prefValueAt(values, path);
     const [key, leaf] = found;
     const value = shownValue(leaf, prefValueAt(values, key), read);
     if (key === path) return value;
-    const rest = path.slice(key.length + 1);
-    return fieldValue(leaf, value, rest, read);
+    return fieldValue(leaf, value, path.slice(key.length + 1), read);
   };
   return read;
 }
