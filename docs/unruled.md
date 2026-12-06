@@ -4838,3 +4838,10 @@ Calls the lanes made without a ruling:
   along its left edge, since the plot only hangs outside labels off its physical left and that edge meets the lanes'
   scrollport there, not the label column. Teaching the plot to hang them off its right edge, into the column the lane
   reserves, was the alternative; it needs a new placement on `Plot2D`'s ticks.
+
+## Audit scour fix 249 (2026-12-06): quantity's instants
+
+- 2026-12-06 (the fixer's call): an `instant` display reading text with no year, month or day (a time-only `14:32`)
+  takes the missing fields from its `origin` in its `timeZone`, so its own text reads back; a two-digit year reads as
+  the year ending in those digits nearest the current one. A locale whose calendar is not the Gregorian (`th-TH`'s
+  Buddhist) reads only ISO text, and its own form is NaN.

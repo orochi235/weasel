@@ -1,6 +1,8 @@
 import { getOwn } from '@weasel-js/registry';
 import { signed, type DisplayKind, type Part } from '../kind';
 import type { Unit } from '../units';
+import { instantMsOf } from './instantParse';
+import { MAX_DATE_MS } from './instantZone';
 
 /** Milliseconds in one of each time unit a value can be tagged with, by name and by symbol. */
 const MILLISECONDS: Readonly<Record<string, number>> = {
@@ -27,6 +29,8 @@ export function secondsPer(unit: Unit | undefined): number {
  * span in the same space as {@link DurationDisplay}'s: seconds, or the time unit
  * the value is tagged with, counted from `origin`. An instant plus a duration
  * is an instant, and two instants apart are a duration, by plain arithmetic.
+ * Text reads back in the display's own locale form or as ISO 8601, a wall time
+ * with no offset in the display's `timeZone`.
  */
 export type InstantDisplay = {
   kind: 'instant';
@@ -50,9 +54,6 @@ const DEFAULT_FIELDS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeSt
 const ISO_FIELDS: Intl.DateTimeFormatOptions = {
   era: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
 };
-
-/** The furthest a `Date` reaches either side of the epoch, in milliseconds. */
-const MAX_DATE_MS = 8.64e15;
 
 function epochMs(value: number, d: InstantDisplay, unit: Unit | undefined): number {
   return (d.origin ?? 0) + value * msPer(unit);
@@ -88,8 +89,10 @@ export const instantKind: DisplayKind<InstantDisplay> = {
     const f = new Intl.DateTimeFormat(ctx.locale, { ...(d.fields ?? DEFAULT_FIELDS), timeZone: d.timeZone });
     return f.formatToParts(ms).map((p) => ({ type: p.type, value: p.value }));
   },
-  // What `Date` reads: ISO 8601, and the forms the engine's own `toString` writes.
-  parse: (text, d, ctx) => (Date.parse(text.trim()) - (d.origin ?? 0)) / msPer(ctx.unit),
+  parse: (text, d, ctx) => {
+    const reading = { fields: d.fields ?? DEFAULT_FIELDS, iso: d.iso !== undefined, timeZone: d.timeZone, origin: d.origin ?? 0 };
+    return (instantMsOf(text, reading, ctx.locale) - reading.origin) / msPer(ctx.unit);
+  },
 };
 
 /** The units a {@link RelativeDisplay} counts in, smallest first. */
