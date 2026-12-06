@@ -156,11 +156,15 @@ export function createPrefsStore<S extends PrefGroup>(
     if (mine.length > 0) drop();
     const now = current();
     const origins = new Map(mine.map((c) => [c.name, c.origin]));
-    for (const c of mine) {
-      for (const path of [...(before?.splitUnder.get(c.name) ?? []), ...(now.splitUnder.get(c.name) ?? [])]) {
-        if (!origins.has(path)) origins.set(path, c.origin);
+    // A selector holding a scope by another changes whatever it splits too, so follow each path a change reaches.
+    const reach = (name: string, origin: PrefChange['origin']): void => {
+      for (const path of [...(before?.splitUnder.get(name) ?? []), ...(now.splitUnder.get(name) ?? [])]) {
+        if (origins.has(path)) continue;
+        origins.set(path, origin);
+        reach(path, origin);
       }
-    }
+    };
+    for (const c of mine) reach(c.name, c.origin);
     changed.emit([...origins].map(([path, origin]): PrefChange => ({ path, value: now.byPath.get(path), origin })));
   });
 

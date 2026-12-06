@@ -2,7 +2,7 @@ import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
 import { describe, expect, it } from 'vitest';
 import { type PrefGroup, PREF_ELSE } from '@weasel-js/prefs-schema';
 import { recordValue } from './stamp';
-import { createPrefsStore } from './store';
+import { createPrefsStore, type PrefChange } from './store';
 
 const option = (value: string) => ({ value, label: value });
 const enumOf = (values: string[], scopes?: { selector: string }[]) => ({
@@ -32,5 +32,41 @@ describe('a value stored split by a selector no pref declares any longer', () =>
     store.set('mode', 'dark');
     store.set('gap', 5);
     expect(recordValue(cache.get('gap'))).toEqual({ $by: 'density', $in: { compact: 5 }, [PREF_ELSE]: 12 });
+  });
+});
+
+describe('a selector that still holds a value stored split before its scopes were removed', () => {
+  const schema = {
+    name: 'Test',
+    children: {
+      mode: enumOf(['dark', 'light']),
+      style: enumOf(['plain', 'bold']),
+      gap: { kind: 'number', name: 'Gap', description: '', default: 4, scopes: [{ selector: 'mode' }] },
+      pad: { kind: 'number', name: 'Pad', description: '', default: 0, scopes: [{ selector: 'style' }] },
+    },
+  } satisfies PrefGroup;
+
+  it('selects the option it reads as, for reads and writes of what it splits', () => {
+    const { store, cache } = make(schema, [
+      ['style', { $by: 'mode', $in: { dark: 'bold', light: 'plain' } }],
+      ['pad', { $by: 'style', $in: { plain: 1, bold: 2 } }],
+    ]);
+    expect(store.get('style')).toBe('bold');
+    expect(store.get('pad')).toBe(2);
+    store.set('pad', 9);
+    expect(recordValue(cache.get('pad'))).toEqual({ $by: 'style', $in: { plain: 1, bold: 9 } });
+    store.set('mode', 'light');
+    expect(store.get('pad')).toBe(1);
+  });
+
+  it('tells subscribers a change to the selector its scope is split by changes what it splits', () => {
+    const { store } = make(schema, [
+      ['style', { $by: 'mode', $in: { dark: 'bold', light: 'plain' } }],
+      ['pad', { $by: 'style', $in: { plain: 1, bold: 2 } }],
+    ]);
+    const heard: PrefChange[] = [];
+    store.subscribe((changes) => heard.push(...changes));
+    store.set('mode', 'light');
+    expect(heard.map((c) => [c.path, c.value])).toEqual(expect.arrayContaining([['style', 'plain'], ['pad', 1]]));
   });
 });

@@ -139,8 +139,7 @@ export function createSnapshots(source: SnapshotSource): { current: () => Snapsh
     }
     previous = { raw, held };
 
-    const selection: Record<string, string> = {};
-    for (const path of selectors.keys()) setOwnPrefValue(selection, path, held.get(path) as string);
+    const selection = selectionOf(held, (path) => unsetHeld(path, leaves.get(path)!));
     const weights = selectionWeights(selection);
     const byPath = new Map<string, unknown>();
     const splitUnder = new Map<string, string[]>();
@@ -155,6 +154,27 @@ export function createSnapshots(source: SnapshotSource): { current: () => Snapsh
       assignPrefValueAt(tree, path, read);
     }
     return { byPath, held, scopes, selection, splitUnder, tree, unset, auto };
+  };
+
+  /**
+   * The option each selector is set to: what it holds, or for one still holding
+   * a scope stored before its own scopes were removed, the option that reads as
+   * under the others, else its unset value.
+   */
+  const selectionOf = (held: ReadonlyMap<string, unknown>, unsetOf: (path: string) => unknown): PrefSelection => {
+    const selection: Record<string, string> = {};
+    const split: string[] = [];
+    for (const path of selectors.keys()) {
+      const value = held.get(path);
+      if (isPrefScope(value)) split.push(path);
+      else setOwnPrefValue(selection, path, value as string);
+    }
+    const plain = selectionWeights(selection);
+    for (const path of split) {
+      const read = resolveHeld(source, leaves.get(path)!, held.get(path), plain);
+      setOwnPrefValue(selection, path, (selectors.get(path)!.includes(read as string) ? read : unsetOf(path)) as string);
+    }
+    return selection;
   };
 
   return {
