@@ -1,0 +1,681 @@
+{
+ "area": "diagram.effect.audio",
+ "commit": "8ae91537ceade8d22f17bf42201d4db12559feae",
+ "files": [
+  "packages/diagram/src/effect/audio/livePreviews.ts",
+  "packages/diagram/src/effect/audio/liveRunner.ts",
+  "packages/diagram/src/effect/audio/liveSync.ts",
+  "packages/diagram/src/effect/audio/nodes.ts",
+  "packages/diagram/src/effect/audio/patches.ts",
+  "packages/diagram/src/effect/audio/plan.ts",
+  "packages/diagram/src/effect/audio/scope.ts",
+  "packages/diagram/src/effect/audio/stageTypes.ts",
+  "packages/diagram/src/effect/audio/useFollowAudioRunner.ts",
+  "packages/diagram/src/effect/audio/useLiveAudioRunner.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.142784,
+   "minutes": 0.16115,
+   "at": "2026-12-05T01:55:23.756Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5038382,
+   "minutes": 2.3136166666666664,
+   "at": "2026-12-06T05:37:26.207Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.470441,
+   "minutes": 1.76475,
+   "at": "2026-12-06T05:39:17.018Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5339178,
+   "minutes": 2.3672166666666667,
+   "at": "2026-12-06T05:47:01.453Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 17
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.466473,
+   "minutes": 1.90445,
+   "at": "2026-12-06T05:48:56.182Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Reset leaves the previous audio preview samples on screen because the run is republished only when the error map changes",
+   "where": "packages/diagram/src/effect/audio/liveRunner.ts:153 (Reset)",
+   "severity": "medium",
+   "scenario": "Healthy graph with waveform or spectrum previews; press Reset; old samples stay visible until playback resumes, since the React adapter only draws while playing",
+   "fix": [
+    "packages/diagram/src/effect/audio/liveRunner.ts",
+    "packages/diagram/src/effect/audio/livePreviews.ts"
+   ],
+   "size": "function",
+   "cause": "publish gated on error-map change",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "A Play overtaken by Pause/Reset/another Play still rejects when its unlock fails, because the token is checked only on the resolve path",
+   "where": "packages/diagram/src/effect/audio/liveRunner.ts:122 (Play)",
+   "severity": "",
+   "scenario": "Pause, Reset or a later Play overtakes an unlock that then rejects; UI announces a failure for an action that no longer applies",
+   "fix": [
+    "packages/diagram/src/effect/audio/liveRunner.ts"
+   ],
+   "size": "line",
+   "cause": "token not checked on rejection path",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Disposing a runner closes a bitmap that the current render may still be showing",
+   "where": "packages/diagram/src/effect/audio/livePreviews.ts:102 (dispose)",
+   "severity": "medium",
+   "scenario": "A render acknowledges run A, a later frame publishes run B, then the runner is disposed before the render showing B commits → disposal treats B as drawn and closes A immediately even though A is the acknowledged render. When replacing a hook-owned runner, cleanup can occur while the old runner is still displayed. The bitmap must remain open until that display has stopped using it.",
+   "fix": [
+    "packages/diagram/src/effect/audio/useLiveAudioRunner.ts"
+   ],
+   "size": "function",
+   "cause": "disposal treats the latest publication as a render acknowledgement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A second Play clears a source's error without retrying that source",
+   "where": "packages/diagram/src/effect/audio/liveRunner.ts:125 (play)",
+   "severity": "medium",
+   "scenario": "A custom source throws a stage-named error on its first start and the other sources keep playing. Call Play again without pausing → the runner deletes the error, and the graph's start returns early because its transport is already playing. The source remains stopped, but Play now resolves and the stage no longer shows the error.",
+   "fix": [
+    "packages/diagram/src/effect/audio/liveSync.ts",
+    "packages/audio/src/graph/transport.ts"
+   ],
+   "size": "function",
+   "cause": "error state cleared before a transport no-op",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A wiring edit clears the error of a source that is still stopped",
+   "where": "packages/diagram/src/effect/audio/liveSync.ts:160 (syncGraph)",
+   "severity": "medium",
+   "scenario": "While playing, add a custom source whose start throws a stage-named error. Next, connect that same source to a second processor → the connect patch clears its broken entry even though it neither starts nor replaces the source. The stage should retain its error until the source is restarted, replaced, or removed.",
+   "fix": [
+    "packages/diagram/src/effect/audio/liveRunner.ts"
+   ],
+   "size": "function",
+   "cause": "edge endpoints are treated as repaired nodes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An ordinary exception from a custom source can't be tied to the stage that threw it",
+   "where": "packages/diagram/src/effect/audio/liveSync.ts:185 (startGraph)",
+   "severity": "medium",
+   "scenario": "A custom source start throws new Error('device unavailable') → the audio graph forwards the exception unchanged, and Play rejects while the stage has no error because the message omits its quoted ID. Adding or replacing the source during playback has the same attribution problem in applyStructure. The stage should show the failure regardless of the wording of the exception.",
+   "fix": [
+    "packages/diagram/src/effect/audio/liveRunner.ts",
+    "packages/audio/src/graph/wrapper.ts",
+    "packages/audio/src/graph/createAudioGraph.ts"
+   ],
+   "size": "design",
+   "cause": "stage identity inferred from exception text",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A subscriber that pauses during a failed Play leaves the playing state true",
+   "where": "packages/diagram/src/effect/audio/liveRunner.ts:129 (play)",
+   "severity": "medium",
+   "scenario": "A stage-named source failure makes Play publish a run with an error. A subscriber responds by calling pause() → the graph stops and the transport token is dropped, but the original Play resumes after notification and publishes playing: true. The later pause should determine both graph and published transport state.",
+   "size": "function",
+   "cause": "transport state written after synchronous notification without token recheck",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A stop hook that throws leaves the runner reporting playback after the graph has stopped",
+   "where": "packages/diagram/src/effect/audio/liveRunner.ts:135 (pause)",
+   "severity": "medium",
+   "scenario": "Play a custom source, suspend the audio context, and pause while the source's stop hook throws. With zero fade, the graph marks itself stopped and invokes the hook synchronously → pause propagates the exception before publishing playing: false. The hook error can propagate while the public state still reflects the completed stop.",
+   "size": "function",
+   "cause": "state update depends on a nonthrowing stop",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A disposal hook that throws leaves Reset stuck on a disposed graph",
+   "where": "packages/diagram/src/effect/audio/liveRunner.ts:156 (reset)",
+   "severity": "medium",
+   "scenario": "Reset a stopped runner with a custom node whose dispose hook throws → the audio graph completes teardown and throws, so Reset never assigns a fresh graph. Subsequent Play calls use the disposed graph and fail. Reset should leave a usable runner even when old graph teardown reports an error.",
+   "size": "function",
+   "cause": "graph recreation skipped after teardown error",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A non-finite numeric param passes planning, while the same value given as text fails",
+   "where": "packages/diagram/src/effect/audio/nodes.ts:27 (givenNumber)",
+   "severity": "medium",
+   "scenario": "Set an oscillator's numeric frequency value to Infinity, for example after evaluating a division by zero → livePlan includes the oscillator with an infinite frequency and no error, so the hook before engine creation shows no failure. Giving the string 'Infinity' fails immediately. Both representations should be rejected at planning, as the audio factory requires a finite frequency.",
+   "size": "line",
+   "cause": "numeric inputs bypass the finite check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Lowering an extended delay time rebuilds a node that could have taken the new time",
+   "where": "packages/diagram/src/effect/audio/nodes.ts:77 (audioDelay.settings)",
+   "severity": "low",
+   "scenario": "A running delay is built for a programmatically supplied time of 2500 ms. Lower its time to 2400 ms or back to the palette range → maxTime falls in the settings record, so diffPlans replaces the entire delay and loses its tail. The existing node already accepts the lower time as a level write.",
+   "fix": [
+    "packages/diagram/src/effect/audio/patches.ts",
+    "packages/diagram/src/effect/audio/liveSync.ts"
+   ],
+   "size": "design",
+   "cause": "required capacity compared as an exact setting",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A failed build leaves stages that depend only on its missing signal in the live graph",
+   "where": "packages/diagram/src/effect/audio/liveSync.ts:65 (prune)",
+   "severity": "low",
+   "scenario": "Connect oscillator → reverb with seconds set to 0 → delay → output. The reverb build fails, yet the delay is still installed, connected to the output, and tapped despite having no input. If the reverb had failed during settings parsing instead, planning would skip the delay for lack of signal. The failure phase should give the same downstream reachability.",
+   "fix": [
+    "packages/diagram/src/effect/audio/plan.ts"
+   ],
+   "size": "function",
+   "cause": "pruning removes only edges directly touching failed nodes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Updating the pipeline and the source together briefly plays the new wiring with the old buffer",
+   "where": "packages/diagram/src/effect/audio/useFollowAudioRunner.ts:32 (useFollowAudioRunner)",
+   "severity": "medium",
+   "scenario": "While playing, a caller commits new wiring that adds a file stage and a new audio buffer in the same render. The pipeline effect adds and starts the new stage using the old buffer, then the source effect replaces it using the new buffer. The first source is opened and crossfaded out even though neither committed configuration calls for it.",
+   "fix": [
+    "packages/diagram/src/effect/audio/liveRunner.ts"
+   ],
+   "size": "design",
+   "cause": "one render's configuration is applied in two separate graph transactions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An error during disposal stops cleanup of the remaining refused node definitions",
+   "where": "packages/diagram/src/effect/audio/liveSync.ts:158 (syncGraph)",
+   "severity": "low",
+   "scenario": "An edit builds several custom definitions, the graph rejects the structural batch, and the first new definition's dispose callback throws → cleanup skips each later fresh definition and the sync exits before sending otherwise valid writes or publishing its errors. Each fresh definition should be released even if one callback throws.",
+   "size": "function",
+   "cause": "unguarded disposal loop",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Removing the last tapped stage in a sync leaves its old preview in the runner's state",
+   "where": "packages/diagram/src/effect/audio/liveRunner.ts:101 (sync)",
+   "severity": "medium",
+   "scenario": "Draw a scope for a connected oscillator, then delete the oscillator with no change to stage errors. The runner leaves the last run published, and every subsequent frame returns without publishing because there are no taps. The removed stage's bitmap stays retained and the run continues to list the deleted stage.",
+   "size": "function",
+   "cause": "run updates gated on errors or a nonempty tap set",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/audio/livePreviews.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "An input port that takes a single wire sums several incoming sources instead of rejecting them",
+   "where": "packages/diagram/src/effect/audio/plan.ts:80 (livePlan)",
+   "severity": "medium",
+   "scenario": "Build a pipeline with two oscillators wired to a custom effect input whose many flag is omitted. EffectPort declares the default capacity as one wire, but the plan emits both connections and Web Audio sums them. The built-in palette explicitly opts into summing on every input.",
+   "size": "function",
+   "cause": "incoming wires ignore port cardinality",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The React audio hooks throw during server rendering",
+   "where": "packages/diagram/src/effect/audio/useFollowAudioRunner.ts:36 (useFollowAudioRunner)",
+   "severity": "medium",
+   "scenario": "Server-render a component that calls useFollowAudioRunner(null, opts), or a component that calls useLiveAudioRunner before its mount effect creates a runner. React throws for the missing getServerSnapshot argument, so the documented pre-mount plan-error state is unavailable.",
+   "size": "line",
+   "cause": "external store has no server snapshot",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Detaching a runner the caller owns leaves the last rendered bitmap open",
+   "where": "packages/diagram/src/effect/audio/useFollowAudioRunner.ts:57 (useFollowAudioRunner)",
+   "severity": "medium",
+   "scenario": "Render a playing caller-owned runner with scopes, unmount its consumer, and dispose the runner. Disposal deliberately preserves its final published bitmap until drawn(undefined). The hook never calls that on detach or unmount, leaving that bitmap open in the retained runner.",
+   "size": "function",
+   "cause": "no render-release notification on detach",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/audio/useLiveAudioRunner.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "A refused structural edit can dispose a node definition the live graph still owns",
+   "where": "packages/diagram/src/effect/audio/liveSync.ts:158 (syncGraph)",
+   "severity": "medium",
+   "scenario": "A custom stage factory accidentally returns its current graph definition during a settings edit. Graph validation refuses the replace because the def is already owned and leaves the old graph in place. The runner then calls dispose on that same def, disconnecting the supposedly preserved node.",
+   "size": "design",
+   "cause": "rejected definitions assumed to be freshly owned",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/audio/src/graph/createAudioGraph.ts",
+    "packages/audio/src/graph/types.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "A failure while wiring the graph can leave a phantom node behind that blocks recovery",
+   "where": "packages/diagram/src/effect/audio/liveSync.ts:132 (applyStructure)",
+   "severity": "low",
+   "scenario": "Add a custom stage whose builder returns a node from a different AudioContext. The structural check passes because it validates ids and ports, but AudioNode.connect throws while the graph builds the wrapper before installing the node. The runner nevertheless records the addition as landed. Enabling previews attempts to tap the missing node, and a corrected definition with the same id and settings never gets added because the plan already lists it.",
+   "size": "design",
+   "cause": "successful structural validation treated as proof every mutation landed",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Changing a stage's preview port while paused keeps the preview under the old key",
+   "where": "packages/diagram/src/effect/audio/livePreviews.ts:88 (carry)",
+   "severity": "low",
+   "scenario": "Pause with a preview showing, then change the first shown port while retaining the same graph node. The runner recomputes the port but leaves the prior run alone when errors are unchanged. Even if another edit changes errors, carry copies the old port-keyed previews wholesale. The new slot stays empty until another frame is drawn.",
+   "fix": [
+    "packages/diagram/src/effect/audio/liveRunner.ts"
+   ],
+   "size": "function",
+   "cause": "carried previews are keyed by the old stage layout",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A source that recovers when restarted keeps the error recorded at its live insertion",
+   "where": "packages/diagram/src/effect/audio/liveSync.ts:162 (syncGraph)",
+   "severity": "medium",
+   "scenario": "Add a custom source during playback and have its first start throw an error quoting its ID. Sync records it as broken. Pause and play again after the source becomes available. Its start succeeds, but the error remains in the run because the structural-start failure never entered the runner's startFailed set and play does not republish it.",
+   "fix": [
+    "packages/diagram/src/effect/audio/liveRunner.ts",
+    "packages/diagram/src/effect/audio/liveSync.ts"
+   ],
+   "size": "design",
+   "cause": "live-edit start failures are tracked separately from explicit start failures",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Bypassing a mix fed only on its second input silences its output",
+   "where": "packages/diagram/src/effect/audio/plan.ts:80 (livePlan)",
+   "severity": "medium",
+   "scenario": "Connect an oscillator to input b of a mix and the mix to output. Bypass the mix. The planner chooses a before checking for incoming sound, drops b, then treats the mix as unfed. The generic effect runner's bypass path picks the first matching input that actually has a value, which would carry the b signal through.",
+   "size": "function",
+   "cause": "bypass chooses a declared port before checking whether it is fed",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Wires between mismatched port types are accepted for playback and can create false feedback loops",
+   "where": "packages/diagram/src/effect/audio/plan.ts:61 (livePlan)",
+   "severity": "medium",
+   "scenario": "Connect a custom stage's signal-typed output to a built-in gain's audio input. checkPipeline reports a type mismatch, but livePlan accepts it because both port IDs exist and plays the connection. A mismatched return wire between two recognized stages can also make the planner reject stages that have no valid audio feedback loop.",
+   "size": "function",
+   "cause": "wire eligibility checks port IDs without comparing types",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The scope can draw a steady audible tone as an almost flat line",
+   "where": "packages/diagram/src/effect/audio/scope.ts:29 (drawScope)",
+   "severity": "low",
+   "scenario": "At 48 kHz, the default 96-pixel preview samples a 2048-sample buffer about every 21.55 samples. A full-amplitude sine around 2228 Hz advances about one cycle between displayed samples. The selected points stay near the same phase, and most of the waveform's amplitude disappears from the scope. Covering the sample range of each pixel column would preserve those peaks.",
+   "size": "function",
+   "cause": "point sampling decimates the waveform without preserving peaks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An inharmonic oscillator setting passes preflight but fails to build",
+   "where": "packages/diagram/src/effect/audio/nodes.ts:91 (audioStageNodes)",
+   "severity": "low",
+   "scenario": "Supply an oscillator wave as a supported audio Waveform partials object, for example through a custom oscillator stage control. The plan calls checkWave, which accepts the object, and the hook reports no error while an engine is absent. createOscillatorNode explicitly rejects that shape when the runner builds the stage.",
+   "size": "function",
+   "cause": "stage settings use a broader validator than the graph node factory",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "lines": 1004
+}
