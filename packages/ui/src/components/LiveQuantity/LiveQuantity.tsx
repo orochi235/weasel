@@ -29,6 +29,11 @@ interface Followed {
   now: number;
 }
 
+/** `r`'s line, re-anchored at host time `t`. */
+function lineAt(r: Reading, t: number): Reading {
+  return { value: r.value + r.rate * (t - r.at), at: t, rate: r.rate };
+}
+
 /** Host ms until `r`'s text under `display` next changes, counted from `now`. */
 function wakeFor(r: Reading, now: number, display: Display | undefined, unit: Unit | undefined, locale: string): number {
   const options = { locale };
@@ -52,7 +57,9 @@ export function LiveQuantity({ reading, display, unit, locale: localeProp, mute,
   const [state, setState] = useState<Followed>(() => ({ from: reading, shown: nextReading(undefined, reading, { maxHold }), now: Math.max(reading.at, performance.now()) }));
   let current = state;
   if (state.from !== reading) {
-    current = { from: reading, shown: nextReading(state.shown, reading, { maxHold }), now: Math.max(state.now, reading.at, performance.now()) };
+    const now = Math.max(state.now, reading.at, performance.now());
+    // Weighed against what shows at the time it is drawn, not at the time it was measured.
+    current = { from: reading, shown: nextReading(state.shown, lineAt(reading, now), { maxHold }), now };
     setState(current);
   }
   const { shown, now } = current;

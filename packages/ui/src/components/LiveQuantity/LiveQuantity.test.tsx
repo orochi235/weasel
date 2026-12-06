@@ -117,3 +117,14 @@ it('draws a reading measured a while ago as of now, from its first render', () =
   rerender(<LiveQuantity reading={{ value: 8.4, at: performance.now() - 2000, rate: seconds }} display={duration()} locale="en-US" />);
   expect(text(container)).toBe('0:10');
 });
+
+it('holds against what shows now when a reading arrives late', () => {
+  const t0 = performance.now();
+  const props = { display: duration(), locale: 'en-US', maxHold: 4000 };
+  const { container, rerender } = render(<LiveQuantity reading={{ value: 0, at: t0, rate: seconds }} {...props} />);
+  advance(2000);
+  expect(text(container)).toBe('0:02');
+  // Measured a second ago at 1 s and slower: its line reads 1.25 s now, 3 s of host time behind 2 s.
+  rerender(<LiveQuantity reading={{ value: 1, at: t0 + 1000, rate: seconds / 4 }} {...props} />);
+  expect(text(container)).toBe('0:02');
+});
