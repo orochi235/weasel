@@ -60,15 +60,22 @@ function remoteSnapshot(
     : [...saves, snapshot];
 }
 
+/** Whether `value`, a meta record another tab wrote, is from a newer labkit; stops `records` writing when it is.
+ *  Asked of every meta heard, applied or overruled by a write of this tab's still queued. */
+export function stoppedByNewerLab(records: RecordCache, value: unknown): boolean {
+  const meta = value as Partial<LabMeta> | undefined;
+  if (typeof meta?.version !== 'number' || meta.version <= CURRENT_DOCUMENT_VERSION) return false;
+  if (!records.writable) return true;
+  console.warn('[labkit] another tab wrote this lab with a newer labkit; no longer persisting');
+  if ('stopWriting' in records) (records as OwnedRecordCache).stopWriting();
+  return true;
+}
+
 /** The color mode another tab wrote in the lab's meta record, if it is one; stops `records` writing when that tab
  *  runs a newer labkit. */
 function remoteMode(records: RecordCache, value: unknown): PersistedState['mode'] | undefined {
+  if (stoppedByNewerLab(records, value)) return undefined;
   const meta = value as Partial<LabMeta> | undefined;
-  if (typeof meta?.version === 'number' && meta.version > CURRENT_DOCUMENT_VERSION) {
-    console.warn('[labkit] another tab wrote this lab with a newer labkit; no longer persisting');
-    if ('stopWriting' in records) (records as OwnedRecordCache).stopWriting();
-    return undefined;
-  }
   return isColorModePreference(meta?.mode) ? meta.mode : undefined;
 }
 

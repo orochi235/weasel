@@ -1,7 +1,7 @@
-import type { RecordCache } from '@weasel-js/storage';
+import type { OwnedRecordCache, RecordCache } from '@weasel-js/storage';
 import { serializeTrials } from './helpers';
-import { remoteState } from './labRecordReads';
-import { trialRecord } from './labRecords';
+import { remoteState, stoppedByNewerLab } from './labRecordReads';
+import { META_RECORD, trialRecord } from './labRecords';
 import { type UnsavedState, writeStoreChanges, writeUnsaved } from './labRecordWrites';
 import { ownUndoOf } from './ownUndo';
 import type { LabStore } from './store';
@@ -50,6 +50,16 @@ export function bindLabStore(
     }
   });
 
+  // The meta of a newer labkit, heard while this tab's own meta write is queued, is never applied.
+  const offOverruled =
+    'onOverruled' in records
+      ? (records as OwnedRecordCache).onOverruled((changes) => {
+          for (const [name, value] of changes) {
+            if (name === META_RECORD) stoppedByNewerLab(records, value);
+          }
+        })
+      : () => {};
+
   if (options.unsaved) {
     writeUnsaved(records, store.getState(), options.unsaved, orderOf, writeTrial);
   }
@@ -57,6 +67,7 @@ export function bindLabStore(
   return () => {
     offStore();
     offRecords();
+    offOverruled();
     offSteps();
   };
 }
