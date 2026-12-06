@@ -66,8 +66,21 @@ describe('the gantt layout', () => {
   it('keeps half the width for the timeline however wide a section heading is', () => {
     const data: GanttData = { kind: 'gantt', dateFormat: 'YYYY-MM-DD', sections: [{ name: 'x'.repeat(50), tasks: [day('A', '2026-01-05', 5)] }] };
     const { layout, outside } = inChart(data, 300);
-    expect(layout.plot.width).toBeGreaterThanOrEqual((300 - 24) / 2 - 0.5);
+    expect(layout.plot.x).toBeLessThanOrEqual(12 + (300 - 24) / 2);
     expect(layout.plot.x + layout.plot.width).toBeLessThanOrEqual(300);
     expect(outside.filter((k) => !k.startsWith('section:') && !k.startsWith('axis:time:label'))).toEqual([]);
+  });
+
+  it('ticks only as often as the axis labels fit, and keeps the labels at either end on the chart', () => {
+    const week = [day('A', '2026-01-05', 3), day('B', '2026-01-08', 4)];
+    for (const extra of [{ axisFormat: '%A, %B %d' }, {}, { sections: [{ name: 'Plan', tasks: week }] }]) {
+      for (const width of [300, 500, 800]) {
+        const { marks, outside } = inChart(chart(week, extra), width);
+        const labels = marks.filter((m) => m.key.startsWith('axis:time:label:')).sort((a, b) => a.pose.x - b.pose.x);
+        expect(labels.length).toBeGreaterThan(0);
+        expect(outside.filter((k) => k.startsWith('axis:'))).toEqual([]);
+        labels.forEach((l, i) => { if (i > 0) expect(l.pose.x).toBeGreaterThan(labels[i - 1]!.pose.x + labels[i - 1]!.pose.width); });
+      }
+    }
   });
 });

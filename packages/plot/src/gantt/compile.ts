@@ -7,9 +7,10 @@ import { areaMark, ruleMark } from '../marks/paths';
 import { boldFont, textMark } from '../marks/text';
 import type { PlotMark } from '../marks/types';
 import type { PlotMeasure } from '../measure';
-import { timeScale, type TimeScale } from '@weasel-js/scale';
+import type { TimeScale } from '@weasel-js/scale';
 import { seriesColor, type PlotTheme } from '../theme';
-import { ganttSnapFor, strftime } from './dates';
+import { fitGanttAxis, ganttTimeScale } from './axis';
+import { ganttSnapFor } from './dates';
 import { dateFormatOf, scheduleGantt, type GanttSchedule } from './schedule';
 import { todayStroke } from './todayMarker';
 import type { GanttData, GanttTag } from './types';
@@ -28,12 +29,6 @@ const ROW_MAX = 32;
 const BAR = 0.7;
 const GAP = 8;
 const LABEL_GAP = 4;
-
-/** A time scale over `domain` whose labels read in strftime `axisFormat`, when one is given. */
-export function ganttTimeScale(domain: readonly [number, number], range: readonly [number, number], axisFormat?: string): TimeScale {
-  const scale = timeScale({ domain, range });
-  return axisFormat ? { ...scale, format: (v: number) => strftime(v, axisFormat) } : scale;
-}
 
 /** The fill a task's tags give it: critical in the fourth series color (faded when also done), done in the axis
  *  color, active in the second series color, else the first. */
@@ -55,10 +50,10 @@ export function compileGantt(
   // The section names take at most half the width, so the timeline keeps the rest; a wider name runs over its rows.
   const headings = names.some((n) => n !== '') ? maxOf(names, (n) => measure(n, boldFont(theme.font)).width) + 2 * GAP : 0;
   const sectionWidth = Math.min(headings, Math.max(0, (size.width - 2 * PAD) / 2));
-  const left = PAD + sectionWidth;
-  const right = Math.max(left + 1, size.width - PAD);
+  const bounds = { from: PAD + sectionWidth, to: size.width - PAD, min: PAD, max: size.width - PAD };
+  const { left, right, axis: axisScale } = fitGanttAxis(schedule.domain, data.axisFormat, bounds, theme, measure);
   const axis = { theme, measure, side: 'bottom' as const };
-  const room = axisRoom({ ...axis, scale: ganttTimeScale(schedule.domain, [0, 1], data.axisFormat), at: 0 });
+  const room = axisRoom({ ...axis, scale: axisScale, at: 0 });
   const rows = data.sections.reduce((n, s) => n + s.tasks.length, 0);
   const avail = Math.max(1, size.height - PAD - room - top);
   const rowHeight = rows === 0 ? 0 : Math.min(ROW_MAX, avail / rows);
@@ -83,7 +78,7 @@ export function compileGantt(
     }
   });
   // Appended one at a time: a spread into `push` overflows the stack past some hundred thousand marks.
-  for (const m of axisMarks({ ...axis, key: 'axis:time', scale: time, at: bottom, gridTo: top })) marks.push(m);
+  for (const m of axisMarks({ ...axis, key: 'axis:time', scale: axisScale, at: bottom, gridTo: top })) marks.push(m);
   const today = Date.now();
   const [d0, d1] = schedule.domain;
   if (data.todayMarker?.trim() !== 'off' && today >= d0 && today <= d1) {
