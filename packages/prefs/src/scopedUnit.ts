@@ -22,7 +22,8 @@ export function unitScopedPrefUnit(
   const c = toRoot(0, scopes);
   const k = lengthInRoot(scopes);
   const offset = (own.offset ?? 0) * k + c;
-  return { ...own, scale: own.scale * k, ...(offset === 0 ? {} : { offset }) };
+  const { offset: _, ...rest } = own;
+  return { ...rest, scale: own.scale * k, ...(offset === 0 ? {} : { offset }) };
 }
 
 /**
