@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { exportedComponents, settle, staleUnmounted } from './fontCascade';
+import { describe, expect, it, vi } from 'vitest';
+import { caseStrays, exportedComponents, type Kit, settle, staleUnmounted } from './fontCascade';
+
+const noKit: Kit = { types: new Set(), names: new Set() };
 
 describe('settle', () => {
   it('waits for markup a story only puts in after its first commit', async () => {
@@ -36,5 +38,17 @@ describe('staleUnmounted', () => {
     const components = new Map<string, unknown>([['Bar', 1], ['BarSpacer', 2], ['Slider', 3]]);
     const unmounted = { BarSpacer: 'renders nothing', Slider: 'needs a frame', BarGap: 'renamed since' };
     expect(staleUnmounted(components, unmounted, (name) => name === 'Slider')).toEqual(['Slider', 'BarGap']);
+  });
+});
+
+describe('caseStrays', () => {
+  it('takes its container out of the document when the story throws', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const Broken = () => {
+      throw new Error('broken story');
+    };
+    await expect(caseStrays(Broken, { kit: noKit, mounted: new Set() })).rejects.toThrow('broken story');
+    quiet.mockRestore();
+    expect(document.querySelector('[data-font-probe]')).toBeNull();
   });
 });

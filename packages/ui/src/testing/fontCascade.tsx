@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
-import { act, render } from '@testing-library/react';
+import { act, render, type RenderResult } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fontFamilies } from '@weasel-js/font';
 import { shown } from './shown';
@@ -90,7 +90,7 @@ interface Fiber {
  *  `@weasel-js/ui/components/X` and a glob of `./components/X` can load the module twice. */
 const isKit = (kit: Kit, type: unknown) => kit.types.has(type) || kit.names.has(nameOf(type) ?? '');
 
-interface Kit {
+export interface Kit {
   readonly types: ReadonlySet<unknown>;
   readonly names: ReadonlySet<string>;
 }
@@ -173,27 +173,37 @@ export async function settle(): Promise<void> {
   }
 }
 
+/** Renders `Story` in a probe container and lists what a kit component made there strays from the cascade, adding
+ *  what mounted to `mounted`. The container leaves the document however the render or the settling ends. */
+export async function caseStrays(
+  Story: ComponentType,
+  { kit, mounted, wrap: Wrap = Bare }: { kit: Kit; mounted: Set<unknown>; wrap?: ComponentType<{ children: ReactNode }> },
+): Promise<string[]> {
+  const host = document.body.appendChild(document.createElement('div'));
+  host.setAttribute('data-font-probe', '');
+  const before = new Set(document.body.children);
+  let view: RenderResult | null = null;
+  try {
+    view = render(<Wrap><Story /></Wrap>, { container: host, wrapper: withIcons });
+    await settle();
+    mountedTypes(host, mounted);
+    const portals = [...document.body.children].filter((el) => el !== host && !before.has(el));
+    return [host, ...portals].flatMap((el) => strays(el, kit));
+  } finally {
+    view?.unmount();
+    host.remove();
+  }
+}
+
 /** One test per case, failing on text in a face it should not be in, then one that every component was mounted. */
-export function describeFontCascade(title: string, { cases, components, alsoKit, unmounted, skip = {}, wrap: Wrap = Bare }: FontCascadeSuite): void {
+export function describeFontCascade(title: string, { cases, components, alsoKit, unmounted, skip = {}, wrap }: FontCascadeSuite): void {
   installProbe();
   const all = [...components.values(), ...(alsoKit?.values() ?? [])];
   const kit: Kit = { types: new Set(all), names: new Set(all.map(nameOf).filter((n): n is string => !!n)) };
   const mounted = new Set<unknown>();
   describe(title, { timeout: 30_000 }, () => {
     it.each(cases.filter(([name]) => !Object.hasOwn(skip, name)))('%s', async (_, Story) => {
-      const host = document.body.appendChild(document.createElement('div'));
-      host.setAttribute('data-font-probe', '');
-      const before = new Set(document.body.children);
-      const view = render(<Wrap><Story /></Wrap>, { container: host, wrapper: withIcons });
-      await settle();
-      try {
-        mountedTypes(host, mounted);
-        const portals = [...document.body.children].filter((el) => el !== host && !before.has(el));
-        expect([host, ...portals].flatMap((el) => strays(el, kit))).toEqual([]);
-      } finally {
-        view.unmount();
-        host.remove();
-      }
+      expect(await caseStrays(Story, { kit, mounted, wrap })).toEqual([]);
     });
 
     it('mounts every exported component in some case', () => {

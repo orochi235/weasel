@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, type RenderResult } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { grownSince, installLeakProbe, type LeakProbe } from '@weasel-js/react/testing/leakProbe';
 import { domResidue } from '@weasel-js/react/testing/domResidue';
@@ -68,14 +68,19 @@ function fileProbe(): () => LeakProbe {
   };
 }
 
-async function cycle(probe: LeakProbe, Story: ComponentType): Promise<void> {
+/** Mounts `Story`, pokes it, and unmounts it; its container leaves the document however the mount ends. */
+export async function cycle(probe: LeakProbe, Story: ComponentType): Promise<void> {
   const host = document.body.appendChild(document.createElement('div'));
-  const view = render(<Story />, { container: host, wrapper: withIcons });
-  await act(async () => {});
-  poke(host);
-  await act(async () => {});
-  view.unmount();
-  host.remove();
+  let view: RenderResult | null = null;
+  try {
+    view = render(<Story />, { container: host, wrapper: withIcons });
+    await act(async () => {});
+    poke(host);
+    await act(async () => {});
+  } finally {
+    view?.unmount();
+    host.remove();
+  }
   probe.flush();
   await act(async () => {});
   probe.flush();
