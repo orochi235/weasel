@@ -10,6 +10,7 @@ import type { PropertyControlProps } from '../Properties/PropertyField';
 import type { ParamsSurface } from './commitPolicy';
 import { entriesDisabled, entryConditions } from './entry';
 import { leafField } from './leafField';
+import { leafAtValues } from './leafAtValues';
 import { ListLeaf } from './ListLeaf';
 import { MapEditor } from './MapEditor';
 import { ActionLeaf } from './ActionLeaf';
@@ -41,7 +42,9 @@ export function entryContext(
   ctx: LeafContext, key: string | number, item: PrefLeaf, value: unknown, set: (next: unknown) => void, name?: string,
 ): LeafContext {
   const path = `${ctx.path}.${key}`;
-  const { item: drawn, ...conditions } = entryConditions(ctx, path, item, value);
+  const { item: conditioned, ...conditions } = entryConditions(ctx, path, item, value);
+  // Bounds read from the form's values, as an object's field and a row have them.
+  const drawn = ctx.values === undefined ? conditioned : leafAtValues(conditioned, ctx.values);
   const draft = ctx.drafts && key !== '' ? entryDraft(ctx.value, key, ctx.drafts.setValue) : undefined;
   return {
     ...ctx,

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { PrefGroup } from '@weasel-js/prefs';
+import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PrefsForm } from './PrefsForm';
 
@@ -45,5 +45,27 @@ describe('a field of an object leaf with a minAt', () => {
     fireEvent.change(width, { target: { value: '1' } });
     fireEvent.blur(width);
     expect(onChange).toHaveBeenLastCalledWith('stroke', { width: 3 });
+  });
+});
+
+const LIST_SCHEMA: PrefGroup = {
+  name: 'Preferences',
+  children: {
+    cap: { kind: 'number', name: 'Cap', description: '', default: 10 },
+    sizes: {
+      kind: 'list', name: 'Sizes', description: '', default: [5],
+      item: { kind: 'number', name: 'Size', description: '', default: 5, max: 100, maxAt: (read) => read('cap') as number },
+    } as PrefLeaf,
+  },
+};
+
+describe('an entry of a list whose number item has a maxAt', () => {
+  it('holds a typed value to the bound read from the form\'s values', () => {
+    const onChange = vi.fn();
+    render(<PrefsForm layout="list" schema={LIST_SCHEMA} values={{ cap: 10, sizes: [5] }} onChange={onChange} />);
+    const entry = screen.getAllByRole('spinbutton').find((el) => (el as HTMLInputElement).value === '5')!;
+    fireEvent.change(entry, { target: { value: '11' } });
+    fireEvent.blur(entry);
+    expect(onChange).toHaveBeenLastCalledWith('sizes', [10]);
   });
 });
