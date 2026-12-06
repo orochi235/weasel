@@ -29,7 +29,10 @@ class FakeGpuDevice {
   createRenderPipeline(_descriptor: unknown): object {
     return {};
   }
-  createRenderPipelineAsync(descriptor: { fails?: boolean }): Promise<object> {
+  createRenderPipelineAsync(descriptor: {
+    fails?: boolean;
+    depthStencil?: object;
+  }): Promise<object> {
     return descriptor.fails ? Promise.reject(new Error('invalid')) : Promise.resolve({});
   }
   createCommandEncoder(): FakeGpuEncoder {
