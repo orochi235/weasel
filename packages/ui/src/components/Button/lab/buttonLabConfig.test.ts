@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TOKEN_MANIFEST } from '@weasel-js/theme';
-import { BUTTON_LAB_DEFAULTS as D, buttonVarsOf, exportDeltas, type ButtonLabConfig } from './buttonLabConfig';
+import { BUTTON_LAB_DEFAULTS as D, buttonVarsOf, type ButtonLabConfig } from './buttonLabConfig';
+import { exportDeltas, MD_SIZES_SHIPS, WEIGHT_SHIPS } from './buttonLabExport';
 
 const css = readFileSync(resolve(__dirname, '../Button.module.css'), 'utf8');
 /** Each literal `--btn-*` value the stylesheet's `.button` rule ships. */
@@ -11,6 +12,7 @@ const shipped = new Map(
     .filter(([, , v]) => !v!.includes('var('))
     .map(([, k, v]) => [k!, v!.trim()]),
 );
+const logic = readFileSync(resolve(__dirname, '../../../../../ui-logic/src/button.ts'), 'utf8');
 const token = (name: string) => TOKEN_MANIFEST.find((t) => t.name === name)!.defaultValue;
 const tuned = (patch: (c: ButtonLabConfig) => void): ButtonLabConfig => {
   const c = structuredClone(D);
@@ -42,6 +44,7 @@ describe('button lab export', () => {
       c.target = 'button'; c.shape.height = 40; c.shape.fontsize = 16; c.shape.radius = 20; c.accent = '#ff0000';
     }));
     expect(out).toBe([
+      '/* packages/ui/src/components/Button/Button.module.css */',
       '.button {',
       '  --btn-radius: var(--wzl-button-radius, calc(var(--btn-height) * 0.2));',
       '}',
@@ -49,14 +52,54 @@ describe('button lab export', () => {
       '  --btn-fontsize: 16px;',
       '  --btn-height: var(--wzl-button-h, 40px);',
       '}',
+      "/* packages/ui-logic/src/button.ts, md's row of SIZES */",
+      "  md: { height: 40, padX: '--wzl-space-6', icon: 14, font: 16 },",
     ].join('\n'));
     expect(out).not.toMatch(/^\s*--wzl-/m);
+  });
+
+  it("edits ui-logic's metrics to what the exported .size_md and .button values draw", () => {
+    const { height, padX, icon, font } = MD_SIZES_SHIPS;
+    expect(logic).toContain(`md: { height: ${height}, padX: ${padX}, icon: ${icon}, font: ${font} },`);
+    expect(logic).toContain(WEIGHT_SHIPS);
+    const out = exportDeltas(tuned((c) => {
+      c.target = 'button'; c.shape.height = 40; c.shape.padx = 20; c.shape.fontsize = 16.5; c.shape.fontweight = '600';
+    }));
+    const css = (prop: string) => new RegExp(`${prop}: (?:var\\([^,]+, )?([\\d.]+)px`).exec(out)?.[1];
+    const md = /md: \{ height: ([\d.]+), padX: ([\d.]+), icon: 14, font: ([\d.]+) \}/.exec(out);
+    expect(md?.slice(1)).toEqual([css('--btn-height'), css('--btn-padx'), css('--btn-fontsize')]);
+    expect(out).toContain('--btn-fontweight: var(--wzl-button-font-weight, 600);');
+    expect(out).toContain("weight: envFontWeight(env, '--wzl-button-font-weight', 600),");
+  });
+
+  it('exports a segmented bar to its own stylesheet, naming no Button rule', () => {
+    const out = exportDeltas(tuned((c) => { c.shape.height = 40; c.shape.fontsize = 16; c.body.topAlpha = 60; }));
+    expect(out).toBe([
+      '/* packages/ui/src/components/Segmented/segmentedControl.module.css */',
+      '.root {',
+      '  --btn-fontsize: 16px;',
+      '  --btn-top-alpha: 60%;',
+      '  height: var(--tb-h, 40px);',
+      '}',
+    ].join('\n'));
+    expect(out).not.toMatch(/\.button|\.size_md|Button\.module/);
   });
 
   it('exports no shape a segmented bar does not read', () => {
     const knobs = (c: ButtonLabConfig) => { c.shape.radius = 30; c.shape.padx = 20; c.shape.fontweight = '600'; };
     expect(exportDeltas(tuned((c) => { c.target = 'segmented'; knobs(c); }))).toMatch(/No deltas/);
     expect(exportDeltas(tuned((c) => { c.target = 'button'; knobs(c); }))).toMatch(/--btn-padx/);
+  });
+
+  it('exports no knob the previewed variant does not read', () => {
+    const tint = (c: ButtonLabConfig) => { c.target = 'button'; c.body.topAlpha = 80; c.body.equatorTint = 50; };
+    expect(exportDeltas(tuned((c) => { tint(c); c.variant = 'solid'; }))).toMatch(/No deltas/);
+    expect(exportDeltas(tuned((c) => { tint(c); c.variant = 'confirm'; }))).toMatch(/--btn-top-alpha/);
+    expect(exportDeltas(tuned((c) => { c.target = 'button'; c.variant = 'ghost'; c.depth.rim = 0.5; }))).toMatch(/No deltas/);
+  });
+
+  it('ships the gloss endpoint as its inset from the bottom', () => {
+    expect(buttonVarsOf(tuned((c) => { c.gloss.end = 90; }))['--btn-gloss-bottom']).toBe('10%');
   });
 
   it('exports no inset x offset for an angle whose sine rounds to zero', () => {

@@ -122,11 +122,11 @@
 
 /* A square never gives up width to its row. */
 .iconOnly { flex: 0 0 auto; }
-.iconOnly:is(.size_xs, .size_sm, .size_md) { width: var(--btn-height); --btn-padx: 0; }
+.iconOnly:is(.size_xs, .size_sm, .size_md):not(.variant_link) { width: var(--btn-height); --btn-padx: 0; }
 
 /* ---------- Variants ---------- */
 
-/* Confirm stance on a solid button: tinted aqua glass — body uses --wzl-accent. The upper / equator
+/* Confirm stance on a solid button: tinted aqua glass in its tint, grade, or accent. The upper / equator
    / lower stops are positioned around --btn-equator so dragging the equator
    shifts the entire transition zone as one block. */
 .variant_solid[data-stance='confirm'] {
@@ -134,14 +134,16 @@
   text-shadow: var(--wzl-button-text-shadow, var(--btn-engraving));
   box-shadow: var(--wzl-button-confirm-bevel, var(--wzl-bevel-raised, var(--btn-relief)));
   --btn-hover-filter: brightness(1.08) saturate(1.06);
-  --_flat-fill: color-mix(in srgb, var(--wzl-accent) var(--_flat), transparent);
+  /* A tint or grade paints the body ahead of the stance's own accent. */
+  --_confirm: var(--_s-accent, var(--wzl-accent));
+  --_flat-fill: color-mix(in srgb, var(--_confirm) var(--_flat), transparent);
   --btn-glass: linear-gradient(var(--_flat-fill), var(--_flat-fill)), linear-gradient(
     180deg,
-    color-mix(in srgb, var(--wzl-accent) var(--btn-top-alpha), transparent) 0%,
-    color-mix(in srgb, var(--wzl-accent) var(--btn-upper-alpha), transparent) calc(var(--btn-equator) - var(--btn-equator-spread)),
-    color-mix(in srgb, var(--wzl-accent) var(--btn-equator-tint), white) var(--btn-equator),
-    var(--wzl-accent) calc(var(--btn-equator) + var(--btn-equator-spread) * 1.6),
-    color-mix(in srgb, var(--wzl-accent) var(--btn-base-tint), black) 100%
+    color-mix(in srgb, var(--_confirm) var(--btn-top-alpha), transparent) 0%,
+    color-mix(in srgb, var(--_confirm) var(--btn-upper-alpha), transparent) calc(var(--btn-equator) - var(--btn-equator-spread)),
+    color-mix(in srgb, var(--_confirm) var(--btn-equator-tint), white) var(--btn-equator),
+    var(--_confirm) calc(var(--btn-equator) + var(--btn-equator-spread) * 1.6),
+    color-mix(in srgb, var(--_confirm) var(--btn-base-tint), black) 100%
   );
   backdrop-filter: blur(calc(var(--btn-blur) * var(--wzl-gloss))) saturate(calc(1 + (var(--btn-saturate) - 1) * var(--wzl-gloss)));
   -webkit-backdrop-filter: blur(calc(var(--btn-blur) * var(--wzl-gloss))) saturate(calc(1 + (var(--btn-saturate) - 1) * var(--wzl-gloss)));
@@ -167,12 +169,12 @@
 .variant_solid[data-stance='confirm']:active:not(:disabled, [data-disabled], [data-readonly]) {
   background: var(--wzl-button-confirm-pressed-surface, var(--btn-glass-pressed));
   box-shadow: var(--wzl-bevel-pressed, var(--btn-relief-pressed));
-  --_flat-fill: color-mix(in srgb, color-mix(in srgb, var(--wzl-accent) 85%, black) var(--_flat), transparent);
+  --_flat-fill: color-mix(in srgb, color-mix(in srgb, var(--_confirm) 85%, black) var(--_flat), transparent);
   --btn-glass-pressed: linear-gradient(var(--_flat-fill), var(--_flat-fill)), linear-gradient(
     180deg,
-    color-mix(in srgb, var(--wzl-accent) 80%, black) 0%,
-    color-mix(in srgb, var(--wzl-accent) 95%, black) 50%,
-    color-mix(in srgb, var(--wzl-accent) 60%, white) 100%
+    color-mix(in srgb, var(--_confirm) 80%, black) 0%,
+    color-mix(in srgb, var(--_confirm) 95%, black) 50%,
+    color-mix(in srgb, var(--_confirm) 60%, white) 100%
   );
   --btn-relief-pressed:
     inset 0 2px 4px rgba(0, 0, 0, calc(0.35 * var(--wzl-gloss))),
@@ -180,7 +182,7 @@
     0 0 0 1px rgba(0, 0, 0, calc((var(--btn-rim) + 0.06) * var(--wzl-gloss)));
   transform: translateY(0.5px);
 }
-.variant_solid[data-stance='confirm']:active:not(:disabled, [data-disabled], [data-readonly])::before { opacity: calc(0.3 * var(--wzl-gloss)); }
+.variant_solid[data-stance='confirm']:active:not(:disabled, [data-disabled], [data-readonly])::before { opacity: calc(0.3 * var(--wzl-button-gloss, 1) * var(--wzl-gloss)); }
 
 /* Solid: neutral glass — drained of color. Flat, it is the raised
    surface, which needs a line around it to read as a button on a panel of
@@ -231,7 +233,7 @@
     0 0 0 1px rgba(0, 0, 0, calc(0.3 * var(--wzl-gloss)));
   transform: translateY(0.5px);
 }
-.variant_solid:active:not(:disabled, [data-disabled], [data-readonly])::before { opacity: calc(0.2 * var(--wzl-gloss)); }
+.variant_solid:active:not(:disabled, [data-disabled], [data-readonly])::before { opacity: calc(0.2 * var(--wzl-button-gloss, 1) * var(--wzl-gloss)); }
 
 /* Ghost: silhouette only — no glass body, no gloss. Low emphasis mutes it until pointed at. */
 .variant_ghost {
@@ -242,7 +244,8 @@
 }
 .variant_ghost::before { display: none; }
 
-.variant_ghost:hover:not(:disabled, [data-disabled], [data-readonly]):not(.pressed) {
+/* `:where` keeps the held-toggle exclusion from outranking the press below. */
+.variant_ghost:hover:not(:disabled, [data-disabled], [data-readonly]):not(:where(.pressed)) {
   background: var(--btn-hover-surface);
 }
 
@@ -289,14 +292,15 @@
 
 /* ---------- Modifiers ---------- */
 
-/* A confirm button keeps its accent body when pressed; the rule after this dims it instead. */
-.pressed:not(:disabled, [data-disabled]):not(:where(.variant_solid[data-stance='confirm'])) {
+/* A confirm button keeps its accent body when pressed, and a link its inline text; the rules after this mark them. */
+.pressed:not(:disabled, [data-disabled]):not(:where(.variant_solid[data-stance='confirm'], .variant_link)) {
   background: var(--wzl-surface-pressed);
   color: var(--wzl-fg);
   box-shadow: var(--wzl-bevel-pressed, inset 0 1px 2px rgb(0 0 0 / 18%));
 }
 
 .variant_solid[data-stance='confirm'].pressed:not(:disabled, [data-disabled]) { filter: brightness(0.92); }
+.variant_link.pressed { text-decoration-thickness: 2px; }
 
 .fullWidth { width: 100%; }
 .loading .label { opacity: 0.7; }
