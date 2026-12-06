@@ -262,6 +262,15 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     expect([...picked.props.keys()]).toEqual(['label']);
   });
 
+  const lit = (value: string): TdType => ({ type: 'literal', value });
+
+  it('reads the props two Picks of one type each take', () => {
+    const props: TdType = { type: 'intersection', types: [react('Pick', to(100, 'ButtonProps'), lit('onClick')), react('Pick', to(100, 'ButtonProps'), lit('label'))] };
+    const picked = readTypedoc(project(fn(300, props)), 0).component('Thing', FILE)!;
+    expect(picked.props.get('onClick')).toEqual({ description: 'Fires on a click.' });
+    expect(picked.props.get('label')).toEqual({ description: 'The text.' });
+  });
+
   const handle: TdReflection = {
     id: 400,
     name: 'ThingHandle',

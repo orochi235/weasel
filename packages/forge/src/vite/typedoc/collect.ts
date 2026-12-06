@@ -43,7 +43,7 @@ export function collect(index: TdIndex, type: TdType | undefined, props: Map<str
       else if ((type.name === 'Omit' || type.name === 'Pick') && base && keyType) {
         const keys = keysOf(index, keyType);
         const taken = new Map<string, TdReflection>();
-        collect(index, base, taken, handle, seen);
+        collect(index, base, taken, handle, new Set(seen));
         for (const [name, child] of taken) {
           if (keys && keys.has(name) === (type.name === 'Omit')) continue;
           if (!props.has(name)) props.set(name, child);
