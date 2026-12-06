@@ -64,7 +64,9 @@ export interface ToolScopes {
   actions?: readonly Action[];
   /** Every mode the canvas can be in (`activeModeOf` builds one from a
    *  definition). Two gated actions conflict only when some mode lets both
-   *  rules hold. Default: the kit's `DEFAULT_MODES`. */
+   *  rules hold, and two entries with `eligibility.capabilities` only when some
+   *  mode allows both. Default: the kit's `DEFAULT_MODES`, with every entry's
+   *  capabilities allowed, as the dispatcher reads a canvas with no modes. */
   modes?: readonly ActiveMode[];
   /** Binding overrides in force, applied to the entries' bindings. Actions are
    *  read as given: an `ActionsRegistry`'s `list()` has applied them already. */
@@ -129,6 +131,13 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
     (hotkey ? (gated ? gatedHotkey : hotkeyActions) : (gated ? gatedActions : ungated)).push(entry);
   }
   const modes = scopes.modes ?? KIT_MODES;
+  // With no modes given there is no mode system, and the dispatcher lets every entry in.
+  if (scopes.modes) {
+    for (const e of [...registry, ...declaredAmbient]) {
+      const tags = e.eligibility?.capabilities;
+      if (tags?.length) rules.set(e, { all: tags.map((capability) => ({ capability })) });
+    }
+  }
   // A keymap is live only while it is the one open, so it can collide with nothing but itself.
   const isKeymap = (e: Contribution<unknown>): boolean => e.eligibility?.keymap !== undefined;
   const keymaps = declaredAmbient.filter(isKeymap);
