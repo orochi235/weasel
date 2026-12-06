@@ -375,6 +375,19 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     expect(thing.members.get('value')).toEqual({ description: 'The current value.', signatures: [] });
   });
 
+  it("reads an inline ref handle's members", () => {
+    const focus: TdReflection = {
+      id: 511,
+      name: 'focus',
+      variant: 'declaration',
+      kind: 2048,
+      signatures: [{ id: 512, name: 'focus', variant: 'signature', kind: 4096, comment: said('Moves focus here.'), type: { type: 'intrinsic', name: 'void' } }],
+    };
+    const props: TdType = { type: 'intersection', types: [to(100, 'ButtonProps'), react('RefAttributes', object(510, [focus]))] };
+    const thing = readTypedoc(project(fn(500, props)), 0).component('Thing', FILE)!;
+    expect(thing.members.get('focus')).toEqual({ description: 'Moves focus here.', signatures: ['() => void'] });
+  });
+
   it('reads the props and instance members of a class component', () => {
     const thing: TdReflection = {
       id: 600,

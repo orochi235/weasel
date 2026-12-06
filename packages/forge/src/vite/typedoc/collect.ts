@@ -90,7 +90,7 @@ function keysOf(index: TdIndex, type: TdType): Set<string> | undefined {
   return declared?.kind === Kind.TypeAlias && declared.type ? keysOf(index, declared.type) : undefined;
 }
 
-/** The project type a ref holds: `Ref<H>`, `RefObject<H | null>` and the like looked through to `H`. */
+/** The project or inline object type a ref holds: `Ref<H>`, `RefObject<H | null>` and the like looked through to `H`. */
 export function handleOf(index: TdIndex, type: TdType): TdType | undefined {
   if (type.type === 'union') {
     for (const part of type.types ?? []) {
@@ -99,6 +99,8 @@ export function handleOf(index: TdIndex, type: TdType): TdType | undefined {
     }
     return undefined;
   }
+  // An object type written inline is a handle too; a function type, as a callback ref's, is not.
+  if (type.type === 'reflection') return type.declaration?.children?.length ? type : undefined;
   if (type.type !== 'reference') return undefined;
   const declared = inProject(index, type);
   if (declared && declared.kind !== Kind.TypeAlias) return type;
