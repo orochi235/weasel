@@ -26,6 +26,9 @@ export interface GraphPage extends PageBase {
   /** What the graph models, such as `'class'` or `'state'`: a format with a notation of that name writes it in
    *  that notation. Unset, a plain flowchart. */
   notation?: string;
+  /** The diagram type the page was drawn as, by id (`'network'`), where its `notation` cannot tell it: set only when
+   *  the type that claims the notation is another. Unset, the type the notation names. */
+  type?: string;
 }
 
 /** A layout by its name in `@weasel-js/diagram`'s `LAYOUTS`, and the options a file can carry for it. */

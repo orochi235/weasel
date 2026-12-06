@@ -39,6 +39,7 @@ function pageProblem(page: Record<string, unknown>, kind: PageKind, version: num
   if (kind === 'sequence') return sequenceDataProblem(data as Record<string, unknown>, label);
   if (kind === 'plot') return plotDataProblem(data as Record<string, unknown>, label);
   if (kind === 'graph') {
+    if (page.type !== undefined && typeof page.type !== 'string') return `${label}whose diagram type is not a string`;
     const d = data as Record<string, unknown>;
     if (!Array.isArray(d.nodes) || !Array.isArray(d.edges)) return `${label}whose graph data has no nodes and edges lists`;
     if (!d.nodes.every(hasId)) return `${label}with a node that has no string id`;

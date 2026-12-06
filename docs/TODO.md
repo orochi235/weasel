@@ -1150,10 +1150,6 @@ these entries are what is left of them.
   `crossPageEdges` waypoints and label point in the scene's world while the ends are page-relative, and
   `documentSpecs` (`toScene.ts`) places pages by the default layout and adds the edge unshifted. Closes when a
   connector between vertically stacked pages round-trips with its bends and label still on its path.
-- **(P2) [agent] A network, BPMN or org chart diagram reopens as a flowchart** (ruled 2026-11-28: a graph page
-  records `type` where its notation cannot tell it). Those types declare no notation, so `documentFromScene` writes
-  none and `typeOfGraphs` (`toScene.ts`) reads the flowchart type back. Closes when each of the three survives a
-  Diagram JSON round trip with its `diagram:type`, in a test beside `toScene.ts`.
 - **(P3) [maintainer] Check `@weasel-js/rig`'s and `@weasel-js/diagram-formats`' trusted-publisher
   registration.** Both are on the registry at 1.11.1 under `latest` and `pre` (`npm view`,
   2026-10-21); whether each is registered as a trusted publisher (`docs/releasing.md`, "Setting up a

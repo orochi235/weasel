@@ -1,5 +1,5 @@
 /** Templates: a new page of every kind a document holds, from an empty graph of each diagram type to a small chart. */
-import { DIAGRAM_TYPES, FLOWCHART_NOTATION, type DiagramType } from '@weasel-js/diagram';
+import { DIAGRAM_TYPES, FLOWCHART_NOTATION, diagramTypeOfNotation, type DiagramType } from '@weasel-js/diagram';
 import type { PlotKind } from '@weasel-js/plot';
 import type { DiagramDocument, DocumentPage, GraphPage } from '../document';
 import { DIAGRAM_MERMAID } from '../mermaid/format';
@@ -30,11 +30,13 @@ function readPage(source: string, id: string): DocumentPage {
 }
 
 function graphTemplate(type: DiagramType): PageTemplate {
+  const notation = type.notations?.[0] ?? FLOWCHART_NOTATION;
   return {
     id: type.id, label: type.label, group: 'diagram', diagramType: type.id, ...(type.icon !== undefined ? { icon: type.icon } : {}),
     page: (id, size = TEMPLATE_PAGE_SIZE): GraphPage => ({
       kind: 'graph', id, width: size.width, height: size.height, data: { nodes: [], edges: [] },
-      notation: type.notations?.[0] ?? FLOWCHART_NOTATION,
+      notation,
+      ...(diagramTypeOfNotation(notation)?.id !== type.id ? { type: type.id } : {}),
     }),
   };
 }

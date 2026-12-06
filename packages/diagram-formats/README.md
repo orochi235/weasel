@@ -81,8 +81,9 @@ label color, axes in the connector stroke, grid lines in the container stroke,
 series in the theme's `series` (`plotThemeOf`).
 
 A graph page with no `notation` of its own takes the one its scene's diagram type writes (`diagramNotationOf`), and
-`documentSpecs` sets `diagram:type` when every graph page's notation names one type, so an imported class diagram
-opens with the UML stencils.
+`documentSpecs` sets `diagram:type` when every graph page is of one type, so an imported class diagram
+opens with the UML stencils. A page whose notation names another type than its own, as a network's, a BPMN
+diagram's, or an org chart's flowchart notation does, records its own as `type` (`'network'`), which wins over the notation.
 
 `PAGE_TEMPLATES` holds a new page of every kind: an empty graph page per diagram type, in its notation; a small
 sequence diagram; and a small chart of each plot kind, each with the `group` a menu lists it under. `templateSpecs`

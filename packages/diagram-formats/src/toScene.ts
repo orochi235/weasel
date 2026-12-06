@@ -4,9 +4,10 @@ import {
   type Scene, type SerializedDoc,
 } from '@weasel-js/core';
 import {
-  DIAGRAM_THEME_KEY, DIAGRAM_TYPE_DOC_KEY, diagramScene, diagramThemeFrom, diagramTypeDocValue, diagramTypeOfNotation, themeDocValue,
+  DIAGRAM_THEME_KEY, DIAGRAM_TYPES, DIAGRAM_TYPE_DOC_KEY, diagramScene, diagramThemeFrom, diagramTypeDocValue, diagramTypeOfNotation, themeDocValue,
   type DataEdge, type DiagramData, type DiagramSpec, type DiagramTheme, type DiagramType, type MeasureRowText,
 } from '@weasel-js/diagram';
+import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, DocumentPage, GraphPage } from './document';
 import { graphPageMeta } from './graphPageMeta';
 import { laidOutPage, needsLayout } from './pageLayout';
@@ -69,8 +70,8 @@ function graphSpecs(pages: readonly { page: GraphPage; at: PlacedPage }[], cross
  * grows to hold its layout. A plot page is one plot root filling its page, its
  * marks under it (`plotSpecs`), drawn in the theme's colors. A graph page's
  * notation, layout, and direction go on its page's `meta`, under
- * `meta['diagram:graph']`, where `documentFromScene` reads them back. When
- * every graph page's notation is one a diagram type claims, the scene opens as
+ * `meta['diagram:graph']`, where `documentFromScene` reads them back, and so does its `type`. When
+ * every graph page is of one diagram type, its own `type` or the one its notation names, the scene opens as
  * that type (`diagram:type`), its stencils with it.
  */
 export function documentSpecs<TLayer extends string = 'main'>(
@@ -132,9 +133,11 @@ export function pageSpecs<TLayer extends string = 'main'>(
   return { page: listed, specs: placedSpecs([{ page: ready, at: placeAt(listed) }], [], draw, opts.layer) };
 }
 
-/** The diagram type every graph page's notation names, or `null` when there are none, they differ, or no type claims it. */
+/** The diagram type of every graph page, its own `type` or else the one its notation names, or `null` when there are
+ *  none, they differ, or no type claims one. */
 function typeOfGraphs(pages: readonly DocumentPage[]): DiagramType | null {
-  const types = new Set(pages.flatMap((p) => (p.kind === 'graph' ? [diagramTypeOfNotation(p.notation)] : [])));
+  const typeOf = (p: GraphPage) => (p.type !== undefined ? getOwn(DIAGRAM_TYPES, p.type) : undefined) ?? diagramTypeOfNotation(p.notation);
+  const types = new Set(pages.flatMap((p) => (p.kind === 'graph' ? [typeOf(p)] : [])));
   return types.size === 1 ? [...types][0]! : null;
 }
 

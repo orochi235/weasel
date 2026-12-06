@@ -4,7 +4,7 @@ import {
   type NodeId, type PlacedPage, type RectPose, type Scene,
 } from '@weasel-js/core';
 import {
-  DIAGRAM_THEME_KEY, DIAGRAM_THEMES, FLOWCHART_NOTATION, diagramLabelOf, diagramNotationOf, endLabelIdOf, diagramThemeFrom, sequenceRootOf, type DataContainer,
+  DIAGRAM_THEME_KEY, DIAGRAM_THEMES, FLOWCHART_NOTATION, diagramLabelOf, diagramNotationOf, diagramTypeOf, diagramTypeOfNotation, endLabelIdOf, diagramThemeFrom, sequenceRootOf, type DataContainer,
   type DataEdge, type DataCluster, type DataNode, type DiagramTheme, type SequenceData,
 } from '@weasel-js/diagram';
 import type { DiagramDocument, DocumentPage, GraphPage, PlotPage } from './document';
@@ -63,7 +63,9 @@ function contentPage(scene: AnyScene): PlacedPage {
  * its data; the parts drawn from it, and anything else on that page, are not read.
  * A plot or sequence that is not its page's root is left out, with a `warn`.
  * A graph page takes the notation, layout, and direction its scene page keeps; with no notation there, the one the
- * scene's diagram type writes (`diagramNotationOf`).
+ * scene's diagram type writes (`diagramNotationOf`). Where that notation does not name the page's diagram type (a
+ * network's, a BPMN diagram's, an org chart's), the page records the type as `type`: the one its scene page keeps,
+ * else the scene's when the page keeps no notation of its own.
  */
 export function documentFromScene<TData, TLayer extends string>(
   scene: Scene<TData, TLayer, RectPose>, opts: DocumentFromSceneOptions = {},
@@ -155,13 +157,15 @@ export function documentFromScene<TData, TLayer extends string>(
       const { nodes, edges: pageEdges, clusters, containers, sequence } = buckets.get(p.id)!;
       const base = { id: p.id, ...(p.name !== undefined ? { name: p.name } : {}), width: p.width, height: p.height };
       if (sequence !== undefined) return { kind: 'sequence', ...base, data: sequence };
-      const { notation: own, ...settings } = graphPageSettingsOf(p);
+      const { notation: own, type: ownType, ...settings } = graphPageSettingsOf(p);
       const notation = own ?? diagramNotationOf(s);
+      const type = ownType ?? (own !== undefined ? undefined : diagramTypeOf(s).id);
       return {
         kind: 'graph',
         ...base,
         ...settings,
         ...(notation !== FLOWCHART_NOTATION ? { notation } : {}),
+        ...(type !== undefined && type !== diagramTypeOfNotation(notation)?.id ? { type } : {}),
         data: { nodes, edges: pageEdges, ...(clusters.length > 0 ? { clusters } : {}), ...(containers.length > 0 ? { containers } : {}) },
       } satisfies GraphPage;
     }),
