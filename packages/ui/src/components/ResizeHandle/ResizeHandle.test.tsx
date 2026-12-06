@@ -77,6 +77,43 @@ describe('ResizeHandle', () => {
     expect(onInput).toHaveBeenLastCalledWith(300);
   });
 
+  it('commits the size an arrow key set during a drag, and drags on from it', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    function Host() {
+      const [value, setValue] = useState(260);
+      return (
+        <ResizeHandle
+          value={value}
+          min={200}
+          max={600}
+          onInput={(next) => { onInput(next); setValue(next); }}
+          onChange={onChange}
+          aria-label="Resize sidebar"
+        />
+      );
+    }
+    const { container } = render(<Host />);
+    const handle = container.querySelector<HTMLElement>('[role="separator"]')!;
+    fireEvent.pointerDown(handle, { button: 0, clientX: 500 });
+    fireEvent.pointerMove(handle, { clientX: 540 });
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    expect(onInput).toHaveBeenLastCalledWith(301);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.pointerUp(handle, { clientX: 540 });
+    expect(onInput).toHaveBeenLastCalledWith(301);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(301);
+  });
+
+  it('measures a drag after an arrow key from the size the key set', () => {
+    const { handle, onInput } = setup({ value: 300 });
+    fireEvent.pointerDown(handle, { button: 0, clientX: 540 });
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    fireEvent.pointerMove(handle, { clientX: 550 });
+    expect(onInput).toHaveBeenLastCalledWith(311);
+  });
+
   it('grows toward the start of the axis when inverted', () => {
     const { handle, onInput } = setup({ invert: true });
     fireEvent.pointerDown(handle, { button: 0, clientX: 500 });

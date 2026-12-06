@@ -85,7 +85,10 @@ export function ResizeHandle(props: ResizeHandleProps) {
   // Drag origin. Measured on pointerdown so every move is measured against
   // the gesture's start rather than the previous sample — accumulating
   // per-sample deltas drifts once the pointer leaves the clamped range.
-  const drag = useRef<{ origin: number; startValue: number; last: number } | null>(null);
+  // A key step mid-drag moves `origin` to the pointer and `base` to the
+  // key's size, so the drag goes on from what the key set; `startValue`
+  // stays for Escape.
+  const drag = useRef<{ origin: number; base: number; startValue: number; last: number; axis: number } | null>(null);
   const session = useRef<PointerSession | null>(null);
   useEffect(() => () => { session.current?.cancel(); }, []);
 
@@ -94,8 +97,8 @@ export function ResizeHandle(props: ResizeHandleProps) {
     const p = latest.current;
     const delta = axis - d.origin;
     // No distance from the press is no resize: a click that focuses the handle must not snap the pane to the grid.
-    if (delta === 0) return clamp(d.startValue, p.min, p.max);
-    return settle(d.startValue + (p.invert ? -delta : delta), p.min, p.max, p.step ?? 1);
+    if (delta === 0) return clamp(d.base, p.min, p.max);
+    return settle(d.base + (p.invert ? -delta : delta), p.min, p.max, p.step ?? 1);
   }, [latest]);
 
   const finish = useCallback((next: number) => {
@@ -109,14 +112,13 @@ export function ResizeHandle(props: ResizeHandleProps) {
     const p = latest.current;
     const vertical = (p.orientation ?? 'vertical') === 'vertical';
     const axisOf = (ev: { clientX: number; clientY: number }) => (vertical ? ev.clientX : ev.clientY);
-    drag.current = {
-      origin: axisOf(e),
-      startValue: p.value,
-      last: p.value,
-    };
+    const origin = axisOf(e);
+    drag.current = { origin, base: p.value, startValue: p.value, last: p.value, axis: origin };
     session.current = openPointerSession(e.currentTarget, e, {
       onMove: (ev) => {
-        const next = valueAt(axisOf(ev));
+        const axis = axisOf(ev);
+        const next = valueAt(axis);
+        drag.current!.axis = axis;
         drag.current!.last = next;
         latest.current.onInput(next);
       },
@@ -156,7 +158,10 @@ export function ResizeHandle(props: ResizeHandleProps) {
     e.preventDefault();
     if (settled === value) return;
     onInput(settled);
-    onChange?.(settled);
+    const d = drag.current;
+    // Mid-drag the release commits, so the key only moves the pane.
+    if (d) Object.assign(d, { origin: d.axis, base: settled, last: settled });
+    else onChange?.(settled);
   }, [invert, max, min, onInput, onChange, orientation, step, value]);
 
   const cls = [s.handle, orientation === 'horizontal' && s.horizontal, className]
