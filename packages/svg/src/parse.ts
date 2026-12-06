@@ -355,10 +355,9 @@ function parseLeaf(
   const opacity = ownValue(el, 'opacity');
   // `fill-rule` defaults to `nonzero`; only stamp when explicitly `evenodd`
   // and the lowered geometry is a PolygonPath (RectPath has no fillRule slot).
-  if (styleValue(leafStyle, 'fill-rule') === 'evenodd' && path.kind === 'polygon') {
-    path = { ...path, fillRule: 'evenodd' };
-  }
-  noteShape(el, tag, () => shapeGeometry(el, tag, quiet, fontSizeOf(leafStyle)), baked);
+  const evenodd = styleValue(leafStyle, 'fill-rule') === 'evenodd';
+  if (evenodd && path.kind === 'polygon') path = { ...path, fillRule: 'evenodd' };
+  noteShape(el, tag, () => shapeGeometry(el, tag, quiet, fontSizeOf(leafStyle)), baked, evenodd);
   const node: SvgPathNode = { kind: 'path', path, fill };
   if (stroke) node.stroke = stroke;
   if (opacity != null) node.opacity = opacity;

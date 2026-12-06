@@ -59,3 +59,13 @@ describe('svgClipBinder on compact point lists', () => {
     expect(path?.kind === 'polygon' && Array.from(path.coords)).toEqual([0, 0, 10, -10, 20, 0]);
   });
 });
+
+describe('svgClipBinder on a path\'s fill rule', () => {
+  it('keeps an evenodd path\'s rule as it moves its d', () => {
+    const { at, shown } = play('<path id="p" fill-rule="evenodd" d="M0 0H10V10H0Z M2 2H8V8H2Z">'
+      + '<animate attributeName="d" to="M0 0H10V10H0Z M3 3H7V7H3Z" dur="1s"/></path>', 'p');
+    at(500);
+    const path = shown()?.path;
+    expect(path?.kind === 'polygon' && path.fillRule).toBe('evenodd');
+  });
+});

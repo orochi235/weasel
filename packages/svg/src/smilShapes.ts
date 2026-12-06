@@ -33,12 +33,12 @@ export function isAnimated(el: Element, attribute: string): boolean {
 /** Whether `el`'s `transform` is animated, so the parse keeps it apart from its geometry's rotation. */
 export const isTransformAnimated = (el: Element): boolean => isAnimated(el, 'transform');
 
-/** Records shape `el` if it is watched: its geometry, and the matrix that geometry went through.
+/** Records shape `el` if it is watched: its geometry, the matrix that geometry went through, and its fill rule.
  *  A copy a `<use>` draws is not the element, so it records nothing. */
-export function noteShape(el: Element, tag: string, geometry: () => ShapeGeometry, matrix: Matrix): void {
+export function noteShape(el: Element, tag: string, geometry: () => ShapeGeometry, matrix: Matrix, evenodd: boolean): void {
   const watch = watches.get(el.ownerDocument);
   if (!watch?.elements.has(el) || !el.id || insideUse()) return;
-  setOwn(watch.shapes, el.id, { tag, geometry: geometry(), matrix });
+  setOwn(watch.shapes, el.id, { tag, geometry: geometry(), matrix, ...(evenodd ? { evenodd: true } : {}) });
 }
 
 /** Records `el`'s transform if it is animated: the matrix above it, its own, and how its `<animateTransform>`s stack.

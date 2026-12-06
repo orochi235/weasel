@@ -9,6 +9,8 @@ export interface AnimatedShape {
   geometry: Readonly<Record<string, number | string>>;
   /** The matrix its geometry was lowered through: every transform above it, and its own unless that became a rotation. */
   matrix: Affine;
+  /** Set where its `fill-rule` is `evenodd`, which a path lowered from its geometry takes. */
+  evenodd?: true;
 }
 
 /** For each paint property a clip animates, the element a node takes it from, and the value it

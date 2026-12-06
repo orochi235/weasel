@@ -74,7 +74,10 @@ export function createGeometryTargets(scene: SvgClipScene): (id: string, shape: 
   const shapes = new Map<string, Shape>();
   const targets = new Map<string, Target<Value>>();
 
-  const lowered = (shape: AnimatedShape, g: ShapeGeometry): Path | null => (sizeDisables(shape.tag, g) ? null : shapePath(shape.tag, g, shape.matrix, quiet));
+  const lowered = (shape: AnimatedShape, g: ShapeGeometry): Path | null => {
+    const path = sizeDisables(shape.tag, g) ? null : shapePath(shape.tag, g, shape.matrix, quiet);
+    return path?.kind === 'polygon' && shape.evenodd ? { ...path, fillRule: 'evenodd' } : path;
+  };
 
   const reshow = (id: NodeId, s: Shape, shape: AnimatedShape): void => {
     if (s.shown.size === 0) {
