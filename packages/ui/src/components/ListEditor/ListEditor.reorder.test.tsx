@@ -81,6 +81,36 @@ describe('ListEditor reorder', () => {
     expect(onChange).toHaveBeenLastCalledWith(['b', 'c', 'a']);
   });
 
+  const grab = (name: string, y: number): void => {
+    fireEvent.pointerDown(screen.getByRole('button', { name }), { pointerId: 1, button: 0, clientX: 10, clientY: y });
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 10, clientY: y + 20 });
+  };
+  const release = (y: number): void => {
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 10, clientY: y });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 10, clientY: y });
+  };
+
+  it('drops nothing when the list changed during the drag', () => {
+    const onChange = vi.fn();
+    const { rerender } = renderWithIcons(<ListEditor aria-label="Glob" reorder value={['a', 'b', 'c']} onChange={onChange} />);
+    stubRows();
+    grab('Drag to reorder Glob 2', 48);
+    rerender(<ListEditor aria-label="Glob" reorder value={['x', 'a', 'b', 'c']} onChange={onChange} />);
+    stubRows();
+    release(4 * ROW_H - 2);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('drops as usual when the list was drawn again unchanged during the drag', () => {
+    const onChange = vi.fn();
+    const { rerender } = renderWithIcons(<ListEditor aria-label="Glob" reorder value={['a', 'b', 'c']} onChange={onChange} />);
+    stubRows();
+    grab('Drag to reorder Glob 1', 16);
+    rerender(<ListEditor aria-label="Glob" reorder value={['a', 'b', 'c']} onChange={onChange} />);
+    release(90);
+    expect(onChange).toHaveBeenLastCalledWith(['b', 'c', 'a']);
+  });
+
   it('offers no handle while disabled', () => {
     renderWithIcons(<ListEditor aria-label="Glob" reorder disabled value={['a', 'b']} onChange={() => {}} />);
     expect(screen.getByRole('button', { name: 'Drag to reorder Glob 1' })).toBeDisabled();

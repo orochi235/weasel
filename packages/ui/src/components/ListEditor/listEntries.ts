@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { moveItems, movedIndex, nudgeGap, nudgeOf } from '@weasel-js/ui-input';
-import { useReorderDragList, type ReorderItem } from '../../useReorderDragList';
+import { useReorderDragList, type ReorderDragHandlers, type ReorderItem } from '../../useReorderDragList';
 
 /** Where focus goes once the list has committed an edit. `removed`: the entry that held it is gone. */
 export type FocusRequest = { at: number; to: 'input' | 'handle' | 'removed' };
@@ -44,13 +44,24 @@ export function useEntryMoves<T>(
   enabled: boolean,
 ) {
   const items = useMemo((): ReorderItem[] => value.map((_, i) => ({ id: String(i), label: '' })), [value]);
+  // Ids are positions, so a drop onto a list that changed since the press would move another entry.
+  const pressed = useRef<readonly T[] | null>(null);
   const drag = useReorderDragList({
     items,
     selectedIds: [],
     onReorder: ([id], target) => {
+      const began = pressed.current;
+      pressed.current = null;
+      if (began === null || !sameEntries(began, value)) return;
       const from = Number(id);
       onChange(moveItems(value, [from], target));
       focus.request({ at: movedIndex([from], target, value.length), to: 'handle' });
+    },
+  });
+  const rowProps: ReorderDragHandlers['rowProps'] = (id, index) => ({
+    onPointerDown: (e) => {
+      pressed.current = value;
+      drag.rowProps(id, index).onPointerDown(e);
     },
   });
   const move = (e: KeyboardEvent, at: number): void => {
@@ -62,5 +73,9 @@ export function useEntryMoves<T>(
     onChange(moveItems(value, [at], gap));
     focus.request({ at: at + by, to: e.target === focus.inputs.current[at] ? 'input' : 'handle' });
   };
-  return { drag, move };
+  return { drag: { ...drag, rowProps }, move };
+}
+
+function sameEntries<T>(a: readonly T[], b: readonly T[]): boolean {
+  return a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
 }
