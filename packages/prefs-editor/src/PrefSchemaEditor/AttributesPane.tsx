@@ -171,7 +171,7 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
           }
           if (p.startsWith(`${AUTO}.`)) { writeAuto(attrOf(p) as AutoRow, value); return; }
           const attr = attrOf(p);
-          if (isObjectField(agg.schema, attr)) onChange(setObjectField(schema, targets, attr, value)); else writeAll(attr, normalizeAttr(attr, value, getOwn(own, attr)));
+          if (isObjectField(agg.schema, attr)) onChange(setObjectField(schema, targets, attr, value, agg.schema)); else writeAll(attr, normalizeAttr(attr, value, getOwn(own, attr)));
         }}
       />
       </Lockable>

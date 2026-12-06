@@ -25,16 +25,22 @@ const partsOf = (key: string): string[] => key.split(/(?<=[.:])/).filter((part) 
 const title = (part: string): string => part.charAt(0).toUpperCase() + part.slice(1);
 
 /** `group` with a pref firing `action` under the groups `parts` name from it down, each made where there is none. */
-function fileUnder(group: PrefGroup, parts: readonly string[], action: SchemaAction): PrefGroup {
+function fileUnder(group: PrefGroup, parts: readonly string[], action: SchemaAction, depth = 0): PrefGroup {
   const kids: ChildMap = group.children;
   const [head, ...rest] = parts;
   if (head === undefined) return { ...group, children: { ...group.children, [uniqueKey(kids, actionLeafKey(action.key))]: actionLeaf(action) } };
   const key = actionLeafKey(head);
+  // The key path down to this group: `snap-grid.` and `snapGrid.` key their groups alike, and are two namespaces.
+  const prefix = partsOf(action.key).slice(0, depth + 1).join('');
+  const ours = (group: SchemaNode): boolean => {
+    const keys = keysUnder(group);
+    return keys.length === 0 || keys.some((held) => held.slice(0, depth + 1).join('') === prefix);
+  };
   // By name too: a group made beside a pref that had its key took another.
-  const at = [key, ...Object.keys(kids)].find((k) => Object.hasOwn(kids, k) && !isPrefLeaf(kids[k]!) && (k === key || kids[k]!.name === title(head)))
+  const at = [key, ...Object.keys(kids)].find((k) => Object.hasOwn(kids, k) && !isPrefLeaf(kids[k]!) && ((k === key && ours(kids[k]!)) || kids[k]!.name === title(head)))
     ?? uniqueKey(kids, key);
   const under = (getOwn(kids, at) as PrefGroup | undefined) ?? { name: title(head), description: '', children: {} };
-  return { ...group, children: { ...group.children, [at]: fileUnder(under, rest, action) } };
+  return { ...group, children: { ...group.children, [at]: fileUnder(under, rest, action, depth + 1) } };
 }
 
 /**

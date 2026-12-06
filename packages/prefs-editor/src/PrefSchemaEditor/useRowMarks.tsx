@@ -60,6 +60,7 @@ export function useRowMarks({ schema, over, changes, actions, bundles = false, r
         )}
         {bundled.get(path)?.cycle && <Badge size="xs" grade="danger" variant="subtle" tooltip="It includes itself through the bundles it includes">cycle</Badge>}
         {bundled.get(path)?.twice !== undefined && <Badge size="xs" grade="warn" variant="subtle" tooltip={bundled.get(path)!.twice}>twice</Badge>}
+        {bundled.get(path)?.sameId !== undefined && <Badge size="xs" grade="danger" variant="subtle" tooltip={bundled.get(path)!.sameId}>same id</Badge>}
         {hostMark(path)}
       </>
     );

@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import type { PresetDescription } from '@weasel-js/prefs-schema';
+import { assetOf, bundlesAsset, type AssetSet } from './assetSet';
+import { editAsset, moveInAsset, NO_MOVES, renameInAsset } from './assetSetEdit';
+import { bundleChanges } from './bundleExport';
+import { freeBundleKey } from './bundleEdit';
+import { bundleParts, readBundles } from './bundleTree';
+import { addNode, nodeAt } from './schemaEdit';
+
+const d = (id: string, more: Partial<PresetDescription> = {}): PresetDescription =>
+  ({ id, label: id, package: 'pkg', atom: false, actions: [], tools: [], includes: [], ...more });
+
+const setOf = (presets: readonly PresetDescription[]): AssetSet => ({ assets: [bundlesAsset('bundles', 'Bundles', presets)] });
+const rootOf = (assetSet: AssetSet) => assetOf(assetSet, 'bundles')!.root;
+
+describe('renameInAsset on a Bundles asset', () => {
+  it('gives a bundle keyed by hand the id its key reads as, a numbered one included', () => {
+    const start = setOf([d('edit')]);
+    const renamed = renameInAsset(start, 'bundles', 'pkg/edit', 'edit2');
+    expect(readBundles(rootOf(renamed)).map((b) => b.id)).toEqual(['edit2']);
+    expect(bundleChanges(rootOf(start), rootOf(renamed))).toEqual([{ op: 'rename', kind: 'bundle', id: 'edit', to: 'edit2' }]);
+  });
+
+  it('gives a bundle keyed back to its own id\'s key that id again', () => {
+    const start = setOf([d('tools:select')]);
+    const away = renameInAsset(start, 'bundles', 'pkg/toolsSelect', 'pick');
+    const back = renameInAsset(away, 'bundles', 'pkg/pick', 'toolsSelect');
+    expect(readBundles(rootOf(away)).map((b) => b.id)).toEqual(['pick']);
+    expect(readBundles(rootOf(back)).map((b) => b.id)).toEqual(['tools:select']);
+  });
+});
+
+describe('bundle ids across packages', () => {
+  const start = setOf([d('edit', { package: 'p' }), d('other', { package: 'q' })]);
+
+  it('numbers a key typed for a bundle where another package\'s bundle holds its id', () => {
+    const renamed = renameInAsset(start, 'bundles', 'q/other', 'edit');
+    expect(readBundles(rootOf(renamed)).map((b) => b.id)).toEqual(['edit', 'edit2']);
+  });
+
+  it('offers a new bundle a key whose id no package holds', () => {
+    expect(freeBundleKey(rootOf(start), 'edit')).toBe('edit2');
+    expect(freeBundleKey(rootOf(start), 'fresh')).toBe('fresh');
+  });
+});
+
+describe('the shape a Bundles asset keeps', () => {
+  const presets = [d('inner', { package: 'p', actions: ['x'] }), d('outer', { package: 'p', includes: ['inner'] }), d('tools', { package: 'q', tools: ['rect'] })];
+  const start = setOf(presets);
+
+  it('refuses a bundle moved to the root, where the export would read it as a package and lose it', () => {
+    expect(moveInAsset(start, 'bundles', ['p/inner'], { parentPath: null, index: 0 }).assetSet).toBe(start);
+    const moved = moveInAsset(start, 'bundles', ['p/inner'], { parentPath: 'q', index: 0 }).assetSet;
+    expect(readBundles(rootOf(moved)).map((b) => b.id)).toContain('inner');
+  });
+
+  it('refuses a tool or an action set down outside a bundle, and takes one in a bundle', () => {
+    const rect = nodeAt(bundleParts(presets), 'tools/rect')!;
+    expect(editAsset(start, 'bundles', addNode(rootOf(start), 'p', 'rect', rect), NO_MOVES)).toBe(start);
+    expect(editAsset(start, 'bundles', addNode(rootOf(start), 'p/outer', 'rect', rect), NO_MOVES)).not.toBe(start);
+  });
+
+  it('still takes a link set down beside a bundle, to be dragged into one', () => {
+    const link = nodeAt(rootOf(start), 'p/outer/inner')!;
+    expect(editAsset(start, 'bundles', addNode(rootOf(start), 'p', 'link', link), NO_MOVES)).not.toBe(start);
+  });
+});

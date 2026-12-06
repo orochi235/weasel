@@ -10,6 +10,13 @@ const bool: PrefLeaf = { kind: 'boolean', name: 'B', description: 'd', default: 
 const group: PrefGroup = { name: 'G', children: {} };
 
 describe('aggregateAttributes', () => {
+  it('is an empty form for no nodes, as after the selection is cleared', () => {
+    const none = aggregateAttributes([]);
+    expect(none.schema).toEqual({ shared: {}, own: {}, auto: {}, entry: {}, readOnly: [] });
+    expect(none.values).toEqual({});
+    expect(none.mixed.size).toBe(0);
+  });
+
   it('is the node\'s own schema for one node', () => {
     const one = aggregateAttributes([num()]);
     expect(one.schema).toEqual(attributeSchema(num()));
@@ -63,6 +70,24 @@ describe('aggregateAttributes', () => {
     expect(both.apart).toContain('action');
   });
 
+  const NIBBED = {
+    nibbed: {
+      pen: {
+        kind: 'object', name: 'Pen', description: '', default: {},
+        children: { 'nib.angle': { kind: 'number', name: 'Angle', description: '', default: 0 }, width: { kind: 'number', name: 'Width', description: '', default: 1 } },
+      } as PrefLeaf,
+    },
+  };
+  const nibbed = (pen: unknown): PrefLeaf => ({ kind: 'nibbed', name: 'P', description: '', default: '', pen }) as PrefLeaf;
+
+  it('reads a dotted field of an object attribute as a field of a field, agreed or mixed', () => {
+    const same = aggregateAttributes([nibbed({ nib: { angle: 30 }, width: 1 }), nibbed({ nib: { angle: 30 }, width: 2 })], NIBBED);
+    expect(same.values.pen).toEqual({ nib: { angle: 30 } });
+    expect([...same.mixed]).toEqual(['pen.width']);
+    const apart = aggregateAttributes([nibbed({ nib: { angle: 30 }, width: 1 }), nibbed({ nib: { angle: 45 }, width: 1 })], NIBBED);
+    expect([...apart.mixed]).toEqual(['pen.nib.angle']);
+  });
+
   it('still sets an object attribute apart when a field that disagrees has no mixed state', () => {
     const both = aggregateAttributes([boxed({ tags: ['a'] }), boxed({ tags: ['b'] })], KINDS);
     expect(both.schema.own).not.toHaveProperty('frame');
@@ -78,5 +103,16 @@ describe('setObjectField', () => {
     expect(nodeAt(setObjectField(set, ['n'], 'frame.edge', undefined), 'n')).not.toHaveProperty('frame');
     expect(nodeAt(setObjectField(root, ['n'], 'frame.a.b', undefined), 'n')).not.toHaveProperty('frame');
   });
-});
 
+  it('starts a field edit on a node holding a scalar from what the attribute lifts it to', () => {
+    const stroke = {
+      kind: 'object', name: 'Stroke', description: '', default: {}, fromScalar: (v: unknown) => ({ paint: v }),
+      children: { paint: { kind: 'string', name: 'Paint', description: '', default: '' }, width: { kind: 'number', name: 'Width', description: '', default: 1 } },
+    } as unknown as PrefLeaf;
+    const kinds = { stroked: { stroke } };
+    const node = { kind: 'stroked', name: 'S', description: '', default: '', stroke: 'red' } as unknown as PrefLeaf;
+    const root: PrefGroup = { name: 'R', children: { n: node } };
+    const set = setObjectField(root, ['n'], 'stroke.width', 2, aggregateAttributes([node], kinds).schema);
+    expect(nodeAt(set, 'n')).toMatchObject({ stroke: { paint: 'red', width: 2 } });
+  });
+});

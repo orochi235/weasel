@@ -20,6 +20,8 @@ export {
   BUNDLE_KINDS, BUNDLE_LINKS, bundleIdOf, bundleParts, bundleTree, isAtomLeaf, isBundleAt, memberKey, memberOf,
   membership, readBundles, type Bundle, type BundleMember, type PrefAtom,
 } from './edit/bundleTree';
+export { bundleTakes } from './edit/bundleShape';
+export { freeBundleKey } from './edit/bundleEdit';
 export {
   CONDITION_FLOW_END, CONDITION_FLOW_START, prefConditionFlow, type ConditionFlow, type ConditionFlowEdge,
   type ConditionFlowCluster, type ConditionFlowNode, type ConditionFlowOptions,

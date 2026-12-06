@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { describePresets, type PresetDescription } from '@weasel-js/core';
 import { FEATURE_PRESETS } from '@weasel-js/editing';
 import {
-  addNode, bundleChanges, bundlesDocument, bundleTree, moveNodes, presetsHash, removeNodes, renameKey, setAttribute,
+  addNode, bundleChanges, bundlesDocument, bundleTree, moveNodes, nodeAt, presetsHash, removeNodes, renameKey, type SchemaNode,
+  setAttribute,
 } from '@weasel-js/prefs/edit';
 
 const CORE = describePresets({ '@weasel-js/core': Object.values(FEATURE_PRESETS) });
@@ -42,6 +43,15 @@ describe('bundlesDocument', () => {
     expect(doc.bundles.map((b) => b.id).sort()).toEqual(['a1', 'a2', 'inc']);
   });
 
+  it('says a bundle whose members only changed order was reordered, and lists its package', () => {
+    const all = [d('x'), d('y'), d('top', { includes: ['x', 'y'] })];
+    const tree = bundleTree(all);
+    const moved = moveNodes(tree, ['pkg/top/y'], { parentPath: 'pkg/top', index: 0 }).root;
+    const doc = bundlesDocument(all, tree, moved);
+    expect(doc.changes).toEqual([{ op: 'order', kind: 'bundle', id: 'top', members: ['bundle:y', 'bundle:x'] }]);
+    expect(doc.bundles.map((b) => b.id)).toEqual(['x', 'y', 'top']);
+  });
+
   it('hashes the descriptions it was made from, and another set to another hash', () => {
     expect(presetsHash(CORE)).toMatch(/^[0-9a-f]{16}$/);
     expect(presetsHash(CORE.slice(1))).not.toBe(presetsHash(CORE));
@@ -65,12 +75,28 @@ describe('bundleChanges', () => {
     ]);
   });
 
+  it('says a bundle given both a new key and a new label was renamed, with no origins to go by', () => {
+    const tree = setAttribute(renameKey(base, 'pkg/a', 'alpha'), 'pkg/alpha', 'name', 'Alpha');
+    expect(bundleChanges(base, tree)).toEqual([{ op: 'rename', kind: 'bundle', id: 'a', to: 'alpha', label: 'Alpha' }]);
+  });
+
   it('says a member joined or left a bundle, and an include of a renamed bundle by its new id', () => {
     let tree = renameKey(base, 'pkg/a', 'alpha');
     tree = removeNodes(tree, ['pkg/c/rect']);
     expect(bundleChanges(base, tree)).toEqual([
       { op: 'rename', kind: 'bundle', id: 'a', to: 'alpha' },
       { op: 'exclude', kind: 'tool', id: 'rect', bundle: 'c' },
+    ]);
+  });
+
+  it('takes a bundle made at a renamed bundle\'s old key for a new one, where origins say which is which', () => {
+    const renamed = renameKey(base, 'pkg/a', 'b2');
+    const tree = addNode(renamed, 'pkg', 'a', { name: 'a', description: '', children: {} });
+    const moved = nodeAt(tree, 'pkg/b2');
+    const originOf = (node: SchemaNode) => (node === moved ? 'pkg/a' : undefined);
+    expect(bundleChanges(base, tree, originOf)).toEqual([
+      { op: 'create', kind: 'bundle', id: 'a', package: 'pkg', label: 'a' },
+      { op: 'rename', kind: 'bundle', id: 'a', to: 'b2' },
     ]);
   });
 });

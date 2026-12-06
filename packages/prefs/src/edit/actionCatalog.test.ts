@@ -30,6 +30,13 @@ describe('actionCatalog', () => {
     expect((catalog.children.align as PrefGroup).children).toEqual({ alignLeft: actionLeaf(LEFT) });
   });
 
+  it('files two namespaces whose parts key alike under a group each', () => {
+    const catalog = actionCatalog([{ key: 'snap-grid.toggle', label: 'Toggle' }, { key: 'snapGrid.reset', label: 'Reset' }]);
+    expect(Object.keys(catalog.children)).toEqual(['snapGrid', 'snapGrid2']);
+    expect(keyTails(catalog).get('snapGrid')).toBe('snap-grid');
+    expect(keyTails(catalog).get('snapGrid2')).toBe('snapGrid');
+  });
+
   it('lists an action given twice once', () => {
     expect(Object.keys(actionCatalog([SAVE, SAVE]).children)).toEqual(['save']);
   });

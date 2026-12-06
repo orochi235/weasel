@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { describePresets, type PresetDescription } from '@weasel-js/core';
 import * as corePresets from '@weasel-js/core/presets';
 import { FEATURE_PRESETS } from '@weasel-js/editing';
-import { aliasNodes, BUNDLE_LINKS, bundleLoads, bundleProblems, bundleTree, copyNodes } from '@weasel-js/prefs/edit';
+import { addNode, aliasNodes, BUNDLE_LINKS, bundleLoads, bundleProblems, bundleTree, copyNodes, removeNodes, renameKey } from '@weasel-js/prefs/edit';
 
 const d = (id: string, more: Partial<PresetDescription> = {}): PresetDescription =>
   ({ id, label: id, package: 'pkg', atom: false, actions: [], tools: [], includes: [], ...more });
@@ -31,6 +31,22 @@ describe('bundleProblems', () => {
     expect(problems.get('pkg/b/a')).toEqual({ cycle: true });
   });
 
+  it('marks an atom whose includes close a loop back to the bundle holding it', () => {
+    const tree = bundleTree([d('at', { atom: true, includes: ['draw'] }), d('draw')]);
+    const looped = copyNodes(tree, ['pkg/at'], { parentPath: 'pkg/draw', index: 0 }).root;
+    const problems = bundleProblems(looped);
+    expect(problems.get('pkg/draw')).toEqual({ cycle: true });
+    expect(problems.get('pkg/draw/at')).toEqual({ cycle: true });
+  });
+
+  it('marks two bundles in different packages that hold one id', () => {
+    const tree = addNode(bundleTree([d('a', { package: 'p' }), d('b', { package: 'q' })]), 'q', 'a', { name: 'New bundle', description: '', children: {} });
+    const problems = bundleProblems(tree);
+    expect(problems.get('p/a')?.sameId).toBe('A bundle in q has the id a too');
+    expect(problems.get('q/a')?.sameId).toBe('A bundle in p has the id a too');
+    expect(problems.get('q/b')).toBeUndefined();
+  });
+
   it('marks an id two bundles name where one bundle loads both, and not where none does', () => {
     const apart = bundleTree([d('a', { actions: ['x'] }), d('b', { actions: ['y'] })]);
     const both = copyNodes(apart, ['pkg/a/x'], { parentPath: 'pkg/b', index: 0 }).root;
@@ -48,6 +64,13 @@ describe('bundleProblems', () => {
     expect(problems.get('pkg/w/x')).toBeUndefined();
   });
 
+  it('marks an atom whose nested atom names what the bundle holding it names', () => {
+    const tree = bundleTree([d('c', { atom: true, actions: ['x'] }), d('b', { atom: true, includes: ['c'] }), d('a', { actions: ['x'], includes: ['b'] })]);
+    const problems = bundleProblems(tree);
+    expect(problems.get('pkg/a/x')?.twice).toBeDefined();
+    expect(problems.get('pkg/a/b')?.twice).toMatch(/a and c both name it/);
+  });
+
   it("marks an atom whose own action a bundle loaded with it names", () => {
     const tree = bundleTree([d('resize', { atom: true, actions: ['resize'] }), d('top', { actions: ['resize'], includes: ['resize'] })]);
     const problems = bundleProblems(tree);
@@ -60,5 +83,19 @@ describe('bundleLoads', () => {
   it('gathers what a bundle reaches through its includes and its atoms', () => {
     const tree = bundleTree([d('atom', { atom: true, actions: ['z'] }), d('inner', { actions: ['y'] }), d('top', { actions: ['x'], includes: ['inner', 'atom'] })]);
     expect(bundleLoads(tree, 'top')).toEqual({ holders: ['top', 'inner', 'atom'], names: ['atom:atom', 'action:x', 'action:y', 'action:z'] });
+  });
+
+  it('keeps an atom reached only through another atom once its last row is removed', () => {
+    const tree = bundleTree([d('second', { atom: true, actions: ['s'] }), d('first', { atom: true, includes: ['second'] }), d('b', { includes: ['first', 'second'] })]);
+    const loads = bundleLoads(removeNodes(tree, ['pkg/b/second']), 'b');
+    expect(loads.holders).toEqual(['b', 'first', 'second']);
+    expect(loads.names).toContain('action:s');
+  });
+
+  it('follows an atom\'s include of a bundle to the id that bundle was renamed to', () => {
+    const tree = bundleTree([d('c', { actions: ['x'] }), d('atom', { atom: true, includes: ['c'] }), d('a', { includes: ['atom'] })]);
+    const loads = bundleLoads(renameKey(tree, 'pkg/c', 'd'), 'a');
+    expect(loads.holders).toEqual(['a', 'atom', 'd']);
+    expect(loads.names).toContain('action:x');
   });
 });

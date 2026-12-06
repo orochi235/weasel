@@ -1,4 +1,4 @@
-import { isPrefLeaf, prefSectionLeaves, type PrefLeaf, type PrefObject } from '../index';
+import { isPrefLeaf, prefObjectField, prefObjectOf, prefSectionLeaves, type PrefLeaf, type PrefObject } from '../index';
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { autoRowsOf, withAutoRow, type AutoRow } from './autoRows';
 import { attributeSchema, type AttributeSchema, type CustomKinds, type KindAttrs } from './kindSchemas';
@@ -18,16 +18,18 @@ const fieldsOf = (value: unknown): Record<string, unknown> =>
 function splitObject(
   def: PrefObject, each: readonly unknown[], at: string, drawsMixed: (kind: string) => boolean,
 ): { agreed: Record<string, unknown>; mixed: string[] } | null {
-  const agreed: Record<string, unknown> = {};
+  let agreed: Record<string, unknown> = {};
   const mixed: string[] = [];
+  // A field's key is dotted where it sits in a section (`nib.angle`), and is read and written as a path.
+  const agree = (key: string, value: unknown) => { agreed = withObjectField(agreed, key.split('.'), value) ?? {}; };
   for (const [key, field] of prefSectionLeaves(def.children)) {
-    const held = each.map((value) => getOwn(fieldsOf(value), key));
+    const held = each.map((value) => prefObjectField(prefObjectOf(def, value), key));
     if (held.every((value) => deepEqual(value, held[0]))) {
-      if (held[0] !== undefined) setOwn(agreed, key, held[0]);
+      if (held[0] !== undefined) agree(key, held[0]);
     } else if (field.kind === 'object') {
       const inner = splitObject(field as PrefObject, held, `${at}.${key}`, drawsMixed);
       if (inner === null) return null;
-      setOwn(agreed, key, inner.agreed);
+      agree(key, inner.agreed);
       mixed.push(...inner.mixed);
     } else if (drawsMixed(field.kind)) {
       mixed.push(`${at}.${key}`);
@@ -51,15 +53,25 @@ function withObjectField(held: unknown, keys: readonly string[], value: unknown)
 /** Whether `attr` names a field inside an object attribute of `schema`, as `frame.edge` does, and not an attribute. */
 export function isObjectField(schema: AttributeSchema, attr: string): boolean {
   const top = attr.split('.')[0]!;
-  return top !== attr && (getOwn(schema.shared, top) ?? getOwn(schema.own, top) ?? getOwn(schema.auto, top))?.kind === 'object';
+  return top !== attr && objectAttr(schema, top) !== undefined;
 }
 
-/** The field `attr` names set on the node at each of `paths`, inside that node's own object, as one edit. */
-export function setObjectField<R extends SchemaRoot>(root: R, paths: ReadonlyArray<string | null>, attr: string, value: unknown): R {
+/** The `object` attribute `schema` defines as `name`, `undefined` where it defines another kind or none. */
+function objectAttr(schema: AttributeSchema, name: string): PrefObject | undefined {
+  const def = getOwn(schema.shared, name) ?? getOwn(schema.own, name) ?? getOwn(schema.auto, name);
+  return def?.kind === 'object' ? def as PrefLeaf as PrefObject : undefined;
+}
+
+/**
+ * The field `attr` names set on the node at each of `paths`, inside that node's own object, as one edit. Given the
+ * `schema` the attribute is in, a node holding a scalar there starts from what the attribute's `fromScalar` lifts it to.
+ */
+export function setObjectField<R extends SchemaRoot>(root: R, paths: ReadonlyArray<string | null>, attr: string, value: unknown, schema?: AttributeSchema): R {
   const [top, ...field] = attr.split('.');
+  const def = schema && objectAttr(schema, top!);
   return paths.reduce<R>((next, path) => {
     const holds = getOwn(nodeAt(next, path) as unknown as Record<string, unknown>, top!);
-    return setAttribute(next, path, top!, withObjectField(holds, field, value));
+    return setAttribute(next, path, top!, withObjectField(def ? prefObjectOf(def, holds) ?? holds : holds, field, value));
   }, root);
 }
 
@@ -93,6 +105,9 @@ export function aggregateAttributes(
   nodes: readonly SchemaNode[], custom: CustomKinds = {}, drawsMixed: (kind: string) => boolean = (k) => !WHOLE.has(k),
   actions?: readonly RegisteredAction[],
 ): AttributeAggregate {
+  if (nodes.length === 0) {
+    return { schema: { shared: {}, own: {}, auto: {}, entry: {}, readOnly: [] }, values: {}, mixed: new Set(), auto: { values: {}, mixed: new Set() }, apart: [], kind: undefined };
+  }
   const [first, ...rest] = nodes.map((n) => attributeSchema(n, custom, actions));
   const fields = nodes.map((n) => n as unknown as Record<string, unknown>);
   const rows = nodes.map((n) => (isPrefLeaf(n) ? autoRowsOf(n) : {}) as Record<string, unknown>);

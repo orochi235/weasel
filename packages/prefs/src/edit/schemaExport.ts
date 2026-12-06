@@ -179,23 +179,30 @@ export interface NodePairs {
 }
 
 /**
- * The nodes of `before` matched with those of `after`, as `diffSchemas` matches them. A node `originOf` places at a
- * path `before` holds and `after` does not is paired with it before any is matched by name.
+ * The nodes of `before` matched with those of `after`, as `diffSchemas` matches them. A node `originOf` places at
+ * another path `before` holds is paired with it before any is matched by path or name, so a node made where one
+ * moved away from is not taken for it.
  */
 export function pairNodes(before: SchemaRoot, after: SchemaRoot, originOf?: OriginOf): NodePairs {
   const a = flatten(before);
   const b = flatten(after);
   const pairs: Array<[string, string]> = [];
   const left: Array<[string, string | undefined]> = [];
-  const gone = [...a.keys()].filter((p) => !b.has(p));
-  const added = new Set([...b.keys()].filter((p) => !a.has(p)));
-  const moved = new Map<string, string>();
-  // A destination an origin names is that node's, whichever node before it a name would also match.
+  // A destination an origin names is that node's, whichever node before it a path or a name would also match.
   const claimed = new Map<string, string>();
-  for (const p of added) {
-    const origin = originOf?.(b.get(p)!);
-    if (origin !== undefined && gone.includes(origin) && !claimed.has(origin)) claimed.set(origin, p);
+  const strayed = new Set<string>();
+  for (const [p, node] of b) {
+    const origin = originOf?.(node);
+    if (origin === undefined || origin === p || !a.has(origin)) continue;
+    strayed.add(p);
+    if (!claimed.has(origin)) claimed.set(origin, p);
   }
+  // A path an origin moves a node off or onto, and everything under it, is not paired with itself.
+  const moors = [...claimed.keys(), ...strayed];
+  const apart = (p: string): boolean => moors.some((q) => p === q || isUnder(p, q));
+  const gone = [...a.keys()].filter((p) => !b.has(p) || apart(p));
+  const added = new Set([...b.keys()].filter((p) => !a.has(p) || apart(p)));
+  const moved = new Map<string, string>();
   const reserved = new Set(claimed.values());
   for (const from of gone.sort((x, y) => keysOf(x).length - keysOf(y).length)) {
     const via = [...moved].find(([f]) => isUnder(from, f));
@@ -213,7 +220,7 @@ export function pairNodes(before: SchemaRoot, after: SchemaRoot, originOf?: Orig
     moved.set(from, to);
     pairs.push([from, to]);
   }
-  for (const p of a.keys()) if (b.has(p)) pairs.push([p, p]);
+  for (const p of a.keys()) if (b.has(p) && !apart(p)) pairs.push([p, p]);
   return { pairs, left, added: [...added] };
 }
 
@@ -289,7 +296,7 @@ export function formatChanges(changes: readonly SchemaChange[]): string {
       case 'remove': return `− ${c.path}  (${c.kind})`;
       case 'move': return `↕ ${c.from} → ${c.to}`;
       case 'reorder': return `⇅ ${c.path || '(root)'}  children reordered`;
-      case 'attr': return `~ ${c.path ? `${c.path}.` : ''}${c.key}  ${brief(c.from)} → ${brief(c.to)}`;
+      default: return `~ ${c.path ? `${c.path}.` : ''}${c.key}  ${brief(c.from)} → ${brief(c.to)}`;
     }
   }).join('\n');
 }
