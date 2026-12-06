@@ -21,3 +21,16 @@ describe('a length with a unit CSS does not have', () => {
     expect(isDeclarationHonored('stroke-width', '20xp')).toBe(false);
   });
 });
+
+describe('a dash list with an empty entry', () => {
+  it.each(['8,,3', ',8 3', '8 3,', '8, ,3'])('is invalid as %s, so a lower-ranked dash list stands', (v) => {
+    expect(isDeclarationInvalid('stroke-dasharray', v)).toBe(true);
+    expect(isDeclarationHonored('stroke-dasharray', v)).toBe(false);
+    const { nodes } = parse(`<path d="M0 0L9 9" stroke="#000" stroke-dasharray="4 2" style="stroke-dasharray: ${v}"/>`);
+    expect((leafOf(nodes[0]) as SvgPathNode).stroke).toMatchObject({ dash: [4, 2] });
+  });
+
+  it('still reads commas and spaces mixed between entries', () => {
+    expect(readProperty('stroke-dasharray', '8 , 3,2 1')).toEqual([8, 3, 2, 1]);
+  });
+});

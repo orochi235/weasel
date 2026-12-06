@@ -59,7 +59,9 @@ export function readRatio(v: string): number | undefined {
 export function readDashArray(v: string, warn: Warn, prop: string, fontSize: number): number[] | null | undefined {
   if (v.toLowerCase() === 'none' || v === '') return null;
   const nums: number[] = [];
-  for (const t of v.split(/[\s,]+/).filter(Boolean)) {
+  // Commas separate entries, and CSS has no empty one: `8,,3` and a trailing comma are invalid.
+  const entries = v.split(',').map((e) => e.trim());
+  for (const t of entries.some((e) => e === '') ? [''] : entries.flatMap((e) => e.split(/\s+/))) {
     const n = isNegative(t) ? undefined : worldLength(t, warn, prop, fontSize);
     if (n === undefined) {
       warn(`unrecognized stroke-dasharray: ${v}`);
