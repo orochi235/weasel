@@ -2,7 +2,7 @@ import { createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
-import { autoRecord, isAutoRecord, recordValue } from './stamp';
+import { autoRecord, isAutoRecord, isEmptyRecord, recordValue } from './stamp';
 import { prefCanAuto, prefStartsAuto } from './autoReset';
 import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup } from '@weasel-js/prefs-schema';
 import { assignPrefValueAt, setOwnPrefValue, selectionWeights } from '@weasel-js/prefs-schema/internal';
@@ -36,7 +36,8 @@ export interface PrefsStore<S extends PrefGroup> {
   /** On a scoped pref, writes the value the selectors' own values name, or
    *  with `at` the one named with each selector there set to the option given,
    *  making what is stored the shape its `scopes` declare on the way. A
-   *  {@link PrefScope} given as the value replaces the whole of what is held. */
+   *  {@link PrefScope} given as the value replaces the whole of what is held. `undefined` on a clearable leaf
+   *  that is not split pins it empty; only `reset` stores nothing for it. */
   set<P extends PrefPath<S>>(path: P, value: PrefValueAt<S, P> | PrefScope, write?: { at?: PrefSelection }): void;
   /** What the leaf holds where its value is split, each member repaired. */
   scope(path: PrefPath<S>): PrefScope | undefined;
@@ -49,15 +50,17 @@ export interface PrefsStore<S extends PrefGroup> {
    *  auto or pinned as its schema starts it, and pinned at exactly what holding nothing reads, every scope member
    *  included. With no path, all. */
   isAtReset(path?: string): boolean;
-  /** Whether anything is stored for the leaf: a value it is pinned at, or a mark that it is auto where its
-   *  schema starts it pinned. A mark for a leaf that does not opt into auto is read as nothing stored. */
+  /** Whether anything is stored for the leaf: a value it is pinned at, a mark that a clearable leaf is pinned
+   *  empty, or a mark that it is auto where its schema starts it pinned. A mark for a leaf that does not opt into
+   *  auto, or an empty one for a leaf that is not clearable, is read as nothing stored. */
   isSet(path: PrefPath<S>): boolean;
   /** The leaves now auto: unpinned, each reading its `auto.value` (`prefAutoValue`; a store computes nothing
    *  else), never its default. The same set until something changes. */
   auto(): ReadonlySet<string>;
   /** Whether the leaf is auto now. */
   isAuto(path: PrefPath<S>): boolean;
-  /** Unpin the leaf, given true; given false, pin it at the value it reads now. A leaf whose schema does not
+  /** Unpin the leaf, given true; given false, pin it at the value it reads now, a clearable leaf reading
+   *  nothing pinned empty. A leaf whose schema does not
    *  declare `auto` is always pinned, and turning it auto warns and does nothing. */
   setAuto(path: PrefPath<S>, next: boolean): void;
   /** Every leaf's value as a nested tree. The same object until something
@@ -68,7 +71,8 @@ export interface PrefsStore<S extends PrefGroup> {
   unset(): ReadonlySet<string>;
   /** Every stored record as a nested tree, unrepaired, including records no
    *  leaf describes. A mark that a leaf is auto holds no value and is left
-   *  out; `auto` names those leaves. The same object until something changes. */
+   *  out, as is one that a clearable leaf is pinned empty; `auto` names the first. The same object until
+   *  something changes. */
   stored(): Record<string, unknown>;
   /** `changes` is empty when only records no leaf describes changed. A
    *  selector changing is a change to every leaf split by it. */
@@ -99,7 +103,7 @@ function storedRecords(cache: OwnedRecordCache): Record<string, unknown> {
   const tree: Record<string, unknown> = {};
   const branches = new WeakSet<object>([tree]);
   for (const [name, record] of cache.entries()) {
-    if (name === VERSION_RECORD || isAutoRecord(record)) continue;
+    if (name === VERSION_RECORD || isAutoRecord(record) || isEmptyRecord(record)) continue;
     const value = recordValue(record);
     const parts = name.split('.');
     let cursor = tree;

@@ -7,7 +7,7 @@ import type { OwnedRecordCache } from '@weasel-js/storage';
 import { blendPref, type PrefBlend } from './blend';
 import { assignPrefValueAt, setOwnPrefValue, prefOverridesLookup, prefStoredSelectors, repairScope, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
 import { prefScopedDefault, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
-import { isAutoRecord, recordValue } from './stamp';
+import { isAutoRecord, isClearable, isEmptyRecord, recordValue } from './stamp';
 import { prefCanAuto, prefStartsAuto } from './autoReset';
 import { repairedOverridesOf } from './repairedOverrides';
 
@@ -123,20 +123,21 @@ export function createSnapshots(source: SnapshotSource): { current: () => Snapsh
     const unset = new Set<string>();
     const auto = new Set<string>();
     for (const [path, leaf] of leaves) {
-      const mark = cache.has(path) && isAutoRecord(cache.get(path));
-      // A mark for a leaf that does not opt into auto is repaired to nothing stored.
-      const has = cache.has(path) && (!mark || prefCanAuto(leaf));
+      const record = cache.get(path);
+      const mark = cache.has(path) && isAutoRecord(record);
+      const empty = cache.has(path) && isEmptyRecord(record);
+      // A mark for a leaf that does not opt into auto, or an empty pin for one that is not clearable, is repaired to nothing stored.
+      const has = cache.has(path) && (mark ? prefCanAuto(leaf) : !empty || isClearable(leaf));
       if (!has) unset.add(path);
       if (has ? mark : prefStartsAuto(leaf)) {
         held.set(path, autoHeld(path, leaf));
         auto.add(path);
         continue;
       }
-      if (!has) {
-        held.set(path, unsetHeld(path, leaf));
+      if (!has || empty) {
+        held.set(path, has ? undefined : unsetHeld(path, leaf));
         continue;
       }
-      const record = cache.get(path);
       raw.set(path, record);
       const same = previous?.raw.has(path) && previous.raw.get(path) === record;
       held.set(path, same ? previous!.held.get(path) : readStored(source, leaf, recordValue(record), () => unsetHeld(path, leaf)));

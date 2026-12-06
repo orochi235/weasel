@@ -393,7 +393,7 @@ describe('createPrefsStore', () => {
     expect(store.get('rows')).toEqual([{ cap: Infinity }]);
   });
 
-  it('unsets a leaf set to undefined, and stores nothing for it', async () => {
+  it('pins a clearable leaf set to undefined empty, and stores nothing for it once reset', async () => {
     const schema = {
       name: 'T',
       children: {
@@ -412,6 +412,9 @@ describe('createPrefsStore', () => {
     const store = createPrefsStore(schema, cache);
     store.set('script', 'latin');
     store.set('script', undefined);
+    expect(store.get('script')).toBeUndefined();
+    expect(store.isSet('script')).toBe(true);
+    store.reset('script');
     expect(store.isSet('script')).toBe(false);
     expect(store.unset().has('script')).toBe(true);
     await cache.flush();

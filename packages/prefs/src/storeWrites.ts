@@ -6,7 +6,7 @@ import type { OwnedRecordCache } from '@weasel-js/storage';
 import { prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefSelection, type PrefMap, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
 import { dropUnlisted, mapScopeValues, repairScope, writeDeclared, prefOverridesLookup, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
 import { knownSelectorsOf, optionsOf, selectionAt } from './snapshot';
-import { isAutoRecord, recordValue, stampRecord } from './stamp';
+import { emptyRecord, isAutoRecord, isClearable, recordValue, stampRecord } from './stamp';
 
 /** JSON storage cannot keep an infinity; `repairPrefValue` reads these back. */
 const encodeInfinity = (leaf: PrefLeaf, value: unknown): unknown => {
@@ -102,7 +102,9 @@ export function prefWrites({ leaves, cache, selectors, readSelectors, admitted, 
     }
     const stored = encodeInfinity(leaf, value);
     if (!split) {
-      store(path, stored);
+      // Clearing a clearable leaf pins it empty; holding nothing would read as its default or Auto.
+      if (stored === undefined && isClearable(leaf)) cache.set(path, emptyRecord(version));
+      else store(path, stored);
       return;
     }
     const auto = autoHeld(path);
