@@ -128,3 +128,23 @@ function declaredSpan(timeline: NestedTimeline): number | undefined {
 export function timelineSpan(timeline: NestedTimeline): number {
   return timelineEnd(timeline, rulerLength);
 }
+
+/** The least a ruler spans for an animation with no end, in ms. */
+const UNBOUNDED_FLOOR_MS = 1000;
+
+/** How far the ruler reaches for an animation `duration` long: its duration, or for one with no finite end, its last key
+ *  or event time on the ruler, nested offsets applied, and no less than a second. */
+export function rulerExtent(tracks: readonly Track[], duration: number): number {
+  if (Number.isFinite(duration)) return duration;
+  const last = (list: readonly Track[], offset: number): number => {
+    let most = 0;
+    for (const track of list) {
+      if (track.kind === 'timeline') most = Math.max(most, last(track.timeline.tracks, offset + track.at));
+      else {
+        for (const { t } of track.kind === 'sampled' ? track.keys : track.events) if (Number.isFinite(offset + t)) most = Math.max(most, offset + t);
+      }
+    }
+    return most;
+  };
+  return Math.max(UNBOUNDED_FLOOR_MS, last(tracks, 0));
+}

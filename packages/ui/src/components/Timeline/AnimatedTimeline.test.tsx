@@ -185,3 +185,16 @@ describe('AnimatedTimeline', () => {
     });
   });
 });
+
+describe('AnimatedTimeline over an unbounded animation', () => {
+  it('lays its keys out apart, across a window that ends past them', () => {
+    const h = fakeHandle({ duration: () => Infinity });
+    h.live.splice(0, 1, { kind: 'sampled', label: 'x', keys: [{ t: 100, value: 0 }, { t: 200, value: 1 }], onTick: () => {} } as never);
+    const onSeek = vi.fn();
+    renderWithIcons(<AnimatedTimeline handle={{ ...h, seek: onSeek }} />);
+    const lefts = screen.getAllByTestId('timeline-key').map((k) => k.style.left);
+    expect(lefts).toEqual(['10%', '20%']);
+    fireEvent.pointerDown(screen.getByTestId('timeline-ruler'), { clientX: 250, clientY: 5, button: 0 });
+    expect(onSeek).toHaveBeenLastCalledWith(500);
+  });
+});

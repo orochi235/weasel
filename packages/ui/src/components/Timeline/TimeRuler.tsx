@@ -55,8 +55,9 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
   };
 
   // Read as the pointer moves: the window may change under a scrub.
-  const scrubTo = useLatest((clientX: number): void => onSeek?.(msAt(clientX)));
-  const seekTo = useLatest((t: number): void => onSeek?.(t));
+  // A time with no place on the ruler is never sought.
+  const seekTo = useLatest((t: number): void => { if (Number.isFinite(t)) onSeek?.(t); });
+  const scrubTo = useLatest((clientX: number): void => seekTo.current(msAt(clientX)));
 
   // `capture: false`: the session tracks the pointer off the ruler on its own,
   // and capture would retarget pointerup and kill the click on non-native
@@ -64,7 +65,7 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (!onSeek || !isPrimaryPress(e) || sessionRef.current?.active) return;
     const before = playhead;
-    onSeek(msAt(e.clientX));
+    seekTo.current(msAt(e.clientX));
 
     const end = (): void => { sessionRef.current = null; };
     sessionRef.current = openPointerSession(e.currentTarget, e, {

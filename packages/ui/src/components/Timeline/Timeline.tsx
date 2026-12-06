@@ -9,7 +9,7 @@ import s from './Timeline.module.css';
 import { Lane, type LaneHold } from './Lane';
 import { TimeRuler } from './TimeRuler';
 import { PlayheadReadout, Transport, type TransportProps } from '../Transport/Transport';
-import { buildLanes, foldsOf, rowTimes, type LaneRow } from './lanes';
+import { buildLanes, foldsOf, rowTimes, rulerExtent, type LaneRow } from './lanes';
 import { deleteKey, samePath, type KeyEdit, type KeySeed, type KeySelection } from './keys';
 import { bindLaneEdits } from './laneEdits';
 import type { TimeWindow } from './timeScale';
@@ -41,6 +41,7 @@ export interface KeyEditorCtx<T = unknown> {
  *  disabled, nothing responds but focus, and with no reason anywhere the marks leave the tab order. */
 export interface TimelineProps extends HoldProps {
   tracks: readonly Track[];
+  /** `Infinity` for an animation with no end: the ruler then reaches to the last key or event, and at least a second. */
   duration: number;
   playhead: number;
 
@@ -81,7 +82,8 @@ export function Timeline(props: TimelineProps): ReactElement {
   const { tracks, duration, playhead, onSeek, renderKeyEditor, label, className } = props;
 
   const hold = useControlHold(props, { readonlyRole: false });
-  const { win, bounds, setWindow } = useTimeWindow(props.window, duration, props.onWindowChange);
+  const extent = useMemo(() => rulerExtent(tracks, duration), [tracks, duration]);
+  const { win, bounds, setWindow } = useTimeWindow(props.window, extent, props.onWindowChange);
   const { selection, inspected, segmentSelection, selectKey, selectSegment, dropSegment, send, preview } = useKeyAndSegment(props.selection, tracks, props.onSelectionChange);
   const { expanded, toggle, foldedAway } = useFolds({ selection, segmentSelection, selectKey, dropSegment });
   const [mode, setMode] = useHeld<'dope' | 'graph'>(props.mode, 'dope', props.onModeChange);
@@ -237,9 +239,9 @@ function TransportRow({ transport, playhead, duration, hold, graph, onGraphChang
   );
 }
 
-/** Every key and event time on every row drawn — what a dragged key snaps to — and either end. */
+/** Every key and event time on every row drawn — what a dragged key snaps to — and either end, where it has one. */
 function snapTimesOf(rows: readonly LaneRow[], duration: number): number[] {
-  const out = new Set<number>([0, duration]);
+  const out = new Set<number>(Number.isFinite(duration) ? [0, duration] : [0]);
   for (const row of rows) {
     for (const t of rowTimes(row)) out.add(t + row.offset);
   }
