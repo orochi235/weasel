@@ -4,7 +4,8 @@ import type { InputEvent } from '../matcher';
 import { underPointer } from '../underPointer';
 
 /**
- * `takeNativeHold` answers whether a touch or pen hold is in progress, firing
+ * `takeNativeHold` answers whether the event stands for a touch or pen hold in
+ * progress, the pointer it names or, unnamed, one held where it opened, firing
  * its long-press if that is still pending. A browser that sends `contextmenu`
  * for a hold (Android Chrome) is reporting the same hold the dispatcher times,
  * so the event stands for the long-press and never dispatches a second menu.
@@ -12,7 +13,7 @@ import { underPointer } from '../underPointer';
  * took for a drag, which opens its own menu when it is released in place.
  */
 export function contextMenuInput(
-  core: DispatchCore, takeNativeHold: () => boolean, takeNativeMenu: (e: MouseEvent) => boolean,
+  core: DispatchCore, takeNativeHold: (e: MouseEvent) => boolean, takeNativeMenu: (e: MouseEvent) => boolean,
 ): (e: MouseEvent) => void {
   const { routeAt, toWorld, target, dispatch } = core;
 
@@ -20,7 +21,7 @@ export function contextMenuInput(
     // Suppress native menu so tools/actions own the right-click UX.
     e.preventDefault();
     if (eventTaken(e)) return;
-    if (takeNativeHold() || takeNativeMenu(e)) {
+    if (takeNativeHold(e) || takeNativeMenu(e)) {
       takeEvent(e);
       return;
     }

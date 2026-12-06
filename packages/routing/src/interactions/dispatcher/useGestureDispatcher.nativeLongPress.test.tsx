@@ -55,7 +55,15 @@ function mount(kinds: Kind[]) {
     act(() => { canvas.dispatchEvent(e); });
     return e;
   };
-  return { fired, pointer, nativeMenu };
+  /** A `contextmenu` that names where it came from, as Chromium sends one. */
+  const namedMenu = (pointerId: number, pointerType: string): void => {
+    act(() => {
+      canvas.dispatchEvent(new PointerEvent('contextmenu', {
+        bubbles: true, cancelable: true, pointerId, pointerType, button: pointerType === 'mouse' ? 2 : 0, clientX: 80, clientY: 80,
+      }));
+    });
+  };
+  return { fired, pointer, nativeMenu, namedMenu };
 }
 
 const wait = (ms: number): void => { act(() => { vi.advanceTimersByTime(ms); }); };
@@ -110,5 +118,36 @@ describe('a native contextmenu with no touch held', () => {
     pointer('pointerup');
     nativeMenu();
     expect(fired).toEqual(['contextMenu']);
+  });
+});
+
+describe('a native contextmenu from another source during a touch or pen hold', () => {
+  it('runs its own menu for a mouse right-click and leaves the pen hold to its timer', () => {
+    const { fired, pointer, namedMenu } = mount(['longPress', 'contextMenu']);
+    pointer('pointerdown', 'pen');
+    wait(100);
+    namedMenu(2, 'mouse');
+    expect(fired).toEqual(['contextMenu']);
+    wait(500);
+    expect(fired).toEqual(['contextMenu', 'longPress']);
+  });
+
+  it('runs its own menu for the keyboard menu key and leaves the touch hold to its timer', () => {
+    const { fired, pointer, namedMenu } = mount(['longPress', 'contextMenu']);
+    pointer('pointerdown');
+    wait(100);
+    namedMenu(-1, '');
+    expect(fired).toEqual(['contextMenu']);
+    wait(500);
+    expect(fired).toEqual(['contextMenu', 'longPress']);
+  });
+
+  it('stands for the hold when it names the held pointer', () => {
+    const { fired, pointer, namedMenu } = mount(['longPress', 'contextMenu']);
+    pointer('pointerdown');
+    wait(100);
+    namedMenu(1, 'touch');
+    wait(500);
+    expect(fired).toEqual(['longPress']);
   });
 });

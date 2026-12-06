@@ -62,7 +62,13 @@ function mount({ drags }: { drags: boolean }) {
     act(() => { canvas.dispatchEvent(e); });
     return e;
   };
-  return { fired, pointer, nativeMenu };
+  /** The keyboard's menu key, as Chromium sends it: a `contextmenu` naming no pointer. */
+  const menuKey = (): void => {
+    act(() => {
+      canvas.dispatchEvent(new PointerEvent('contextmenu', { bubbles: true, cancelable: true, pointerId: -1, pointerType: '', clientX: 5, clientY: 5 }));
+    });
+  };
+  return { fired, pointer, nativeMenu, menuKey };
 }
 
 describe('a secondary press on a canvas that binds a secondary drag', () => {
@@ -99,6 +105,13 @@ describe('a secondary press on a canvas that binds a secondary drag', () => {
     pointer('pointerdown');
     pointer('pointerup');
     nativeMenu();
+    expect(fired).toEqual(['menu']);
+  });
+
+  it('leaves the keyboard menu key, pressed while it is held, to open its menu', () => {
+    const { fired, pointer, menuKey } = mount({ drags: true });
+    pointer('pointerdown');
+    menuKey();
     expect(fired).toEqual(['menu']);
   });
 

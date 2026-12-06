@@ -3,7 +3,7 @@
  * and does for it what needs a DOM — sessions, timers, haptics.
  */
 import {
-  createPointerRecognizer, isInControlWithin, longPressEvents, pastDragThreshold, pointerDownEvent, pressButtonOf, pressedElementOf, stylusOf,
+  createPointerRecognizer, isInControlWithin, TAP_THRESHOLD_PX, longPressEvents, pastDragThreshold, pointerDownEvent, pressButtonOf, pressedElementOf, stylusOf,
   type ClickMemory, type HeldPress, type PointerButton, type PointerSample, type PressSample, type RecognizerClock,
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
@@ -13,6 +13,7 @@ import { landedNestedIn, pressedNestedIn, type PointerDispatchCore } from '../di
 import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../longPressState';
 import { underPointer } from '../underPointer';
 import type { HoverCursorInput } from './hoverCursor';
+import { menuHeldPointer, nativeMenus } from './nativeMenus';
 import { touchView } from './touchView';
 
 type WorldObserver = ((world: { x: number; y: number }) => void) | undefined;
@@ -43,8 +44,8 @@ export interface PointerInput {
   /** A release on the canvas, heard for a pointer whose press an item's own session took mid-press. */
   onHoverUp(e: PointerEvent): void;
   onNativeDoubleClick(e: MouseEvent): void;
-  /** Whether a touch or pen hold is in progress, firing its long-press if still pending. */
-  takeNativeHold(): boolean;
+  /** Whether the native `contextmenu` `e` stands for a touch or pen hold in progress, firing its long-press if still pending. */
+  takeNativeHold(e: MouseEvent): boolean;
   /** Whether a native `contextmenu` belongs to a secondary press this channel
    *  took, which opens the menu itself if it never becomes a drag. */
   takeNativeMenu(e: MouseEvent): boolean;
@@ -206,31 +207,6 @@ function pressClaims(canvas: Element | null, dragPx: () => number | undefined) {
   };
 }
 
-/** How long after a secondary release its native menu can still arrive. */
-const MENU_AFTER_RELEASE_MS = 500;
-
-/**
- * The native `contextmenu` each secondary press this channel took also raises:
- * while it is held on macOS and Linux, just after its release on Windows. Either
- * is that press's, which has already opened its menu or dragged instead.
- */
-function nativeMenus() {
-  const held = new Set<number>();
-  let released: { x: number; y: number; at: number } | null = null;
-  return {
-    pressed(pointerId: number): void { held.add(pointerId); released = null; },
-    ended(pointerId: number, up?: PointerEvent): void {
-      if (held.delete(pointerId) && up) released = { x: up.clientX, y: up.clientY, at: up.timeStamp };
-    },
-    take(e: MouseEvent): boolean {
-      if (held.size > 0) return true;
-      const r = released;
-      released = null;
-      return r !== null && r.x === e.clientX && r.y === e.clientY && e.timeStamp - r.at < MENU_AFTER_RELEASE_MS;
-    },
-  };
-}
-
 /** The button a press on `canvas` is taken with, and whether it landed on a
  *  control, or null when the press is not this surface's to take. */
 function takesPress(
@@ -351,9 +327,11 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       e.preventDefault();
     },
     takeNativeMenu: (e) => menus.take(e),
-    takeNativeHold: () => {
+    takeNativeHold: (e) => {
+      const id = menuHeldPointer(e, lastSample, opts.kitSettings().get('gestures.tapPx') ?? TAP_THRESHOLD_PX);
+      if (id === null) return false;
       hold.routeToPress();
-      return recognizer.takeHold();
+      return recognizer.takeHold(id);
     },
     cancelHeld() {
       for (const session of [...sessions.values()]) session.cancel();
