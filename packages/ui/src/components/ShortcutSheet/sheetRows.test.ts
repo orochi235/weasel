@@ -23,6 +23,12 @@ describe('rowMatches', () => {
     expect(rowMatches(UNDO, '+', 'linux')).toBe(false);
   });
 
+  it('reads a `+` after a modifier glyph as the plus key, as a Mac chord is written', () => {
+    expect(rowMatches(ZOOM_IN, '⌘+', 'macos')).toBe(true);
+    expect(rowMatches(UNDO, '⌘+', 'macos')).toBe(false);
+    expect(rowMatches(UNDO, '⌘ +', 'macos')).toBe(false);
+  });
+
   it('finds a row by its leader keys together with its own', () => {
     expect(rowMatches(LOUPE_2, 'Alt+L Ctrl+2', 'linux')).toBe(true);
     expect(rowMatches(LOUPE_2, '⌥L ⌘2', 'macos')).toBe(true);

@@ -1,5 +1,5 @@
 import type { ShortcutGroup, ShortcutRow, ShortcutsDescription } from '@weasel-js/routing';
-import { detectPlatform, keyLegendsFromShortcut, type Platform, type ShortcutInput } from '@weasel-js/gestures';
+import { detectPlatform, keyLegendsFromShortcut, MODIFIER_LABELS, type Platform, type ShortcutInput } from '@weasel-js/gestures';
 import { foldText } from '@weasel-js/registry';
 import { keyLegendsFromFormatted } from '../Keycaps/keyLegendsFromFormatted';
 
@@ -25,14 +25,22 @@ function keyStrokes(row: ShortcutRow, platform: Platform): Set<string>[][] {
     [...leader.map((l) => l.shortcut), own].map((stroke) => new Set(strokeNames(stroke, platform))));
 }
 
+/** Whether `part` ends in a `+` that only joins it to a key not typed yet. */
+function joinerEnds(part: string): boolean {
+  if (!part.endsWith('+')) return false;
+  const before = [...part].at(-2);
+  return before !== undefined && before !== '+' && !MODIFIER_LABELS.has(before);
+}
+
 /** A query as the chords it names, each the keys pressed together: split at spaces, each part's keys joined by `+`
- *  or a run of modifier glyphs (`⇧⌘Z`). A `+` joins keys, spaced or not, and ending the query it is ignored, as it is
- *  mid-typing (`Ctrl+`); it is the plus key only alone in the query or after another `+` (`Ctrl++`, `Ctrl + +`). */
+ *  or a run of modifier glyphs (`⇧⌘Z`). A `+` joins keys, spaced or not, and ending a part it is ignored, as it is
+ *  mid-typing (`Ctrl+`); it is the plus key alone in the query, after another `+` (`Ctrl++`, `Ctrl + +`), or after a
+ *  modifier glyph, which a Mac writes with no `+` between (`⌘+`). */
 function queryChords(query: string): string[][] {
   const q = query.trim();
   if (q === '+') return [[foldText(q)]];
   return q.replace(/\s*\+\s*/g, '+').split(/\s+/)
-    .map((part) => (part.endsWith('+') && !part.endsWith('++') ? part.slice(0, -1) : part))
+    .map((part) => (joinerEnds(part) ? part.slice(0, -1) : part))
     .map((part) => keyLegendsFromFormatted(part).map((k) => foldText(k.label)).filter((k) => k !== ''))
     .filter((chord) => chord.length > 0);
 }
