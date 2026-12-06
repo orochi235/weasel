@@ -14,11 +14,11 @@ type SetAuto = (fn: (prev: ReadonlySet<string>) => ReadonlySet<string>) => void;
 const startSet = (resolved: ResolvedConfig): ReadonlySet<string> =>
   new Set(startAutoPathsOf(resolved));
 
-/** What a panel's own auto set is kept for: the schema's leaf paths, and which of them start auto. */
-const schemaShape = (resolved: ResolvedConfig): string =>
-  `${Array.from(configLeaves(resolved.group))
-    .map(([path]) => path)
-    .join('\n')}\n*${startAutoPathsOf(resolved).join('\n')}`;
+/** What a panel's own auto set is kept for: the schema's leaf paths, and which of them start auto, as sets. */
+const schemaShape = (resolved: ResolvedConfig): string => {
+  const leaves = Array.from(configLeaves(resolved.group), ([path]) => path);
+  return `${leaves.sort().join('\n')}\n*${startAutoPathsOf(resolved).sort().join('\n')}`;
+};
 
 /** What the auto row at `path` draws. */
 function drawnAuto(resolved: ResolvedConfig, shown: unknown, path: string): unknown {
