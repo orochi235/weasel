@@ -68,11 +68,14 @@ interface SourceWatch {
   logError: (err: unknown) => void;
 }
 
+/** Whether `path` is outside `root`, where vite's own watcher does not reach. */
+const isOutside = (root: string, path: string): boolean => /^\.\.(\/|$)/.test(posixRelative(root, path));
+
 /** Watches the story files and everything they import, reindexing a changed story and pushing new deps. */
 function watchSources(server: ViteDevServer, { files, stories, componentGraph, reindex, redeps, logError }: SourceWatch): void {
   // vite watches only its root, and a story added under a glob's directory outside it must still be reported.
   const { root } = server.config;
-  const outside = stories.map((pattern) => resolve(root, globBase(pattern))).filter((dir) => /^\.\.(\/|$)/.test(posixRelative(root, dir)));
+  const outside = stories.map((pattern) => resolve(root, globBase(pattern))).filter((dir) => isOutside(root, dir));
   server.watcher.add([...files, ...outside]);
   if (!server.config.plugins.some((p) => p.name === WATCH_PROBE)) void warnWhenWatchIsSilent(server);
   for (const event of ['add', 'change', 'unlink'] as const) {
@@ -131,7 +134,13 @@ export function forge(options: ForgeOptions): Plugin[] {
   let base = '/';
   let logger: Logger | undefined;
   const logError = (err: unknown) => logger?.error(`[forge] ${messageOf(err)}`);
-  const stories = createStoryIndex({ stories: options.stories, root: () => root, logger: () => logger, logError });
+  /** The open server's watcher, which a file the index reads outside the root is added to. */
+  let watcher: ViteDevServer['watcher'] | undefined;
+  const onRead = (reads: ReadonlySet<string>) => {
+    const outside = [...reads].filter((file) => !file.split('/').includes('node_modules') && isOutside(root, file));
+    if (outside.length > 0) watcher?.add(outside);
+  };
+  const stories = createStoryIndex({ stories: options.stories, root: () => root, logger: () => logger, logError, onRead });
   const { files, index } = stories;
   const deps = createDepsFeed({ root: () => root, index, logError });
 
@@ -150,7 +159,8 @@ export function forge(options: ForgeOptions): Plugin[] {
     server.ws.send({ type: 'custom', event: 'forge:index', data: update.index });
     // Nothing imports a file that was just added, so vite has no update of its own to hand the open page the importer.
     const importers = server.environments.client.moduleGraph.getModuleById(`\0${PREFIX}importers.js`);
-    if (importers && update.importablesChanged) await server.environments.client.reloadModule(importers);
+    // Logged here, so a failed reload still lets the caller push the deps the new index needs.
+    if (importers && update.importablesChanged) await server.environments.client.reloadModule(importers).catch(logError);
     return true;
   }
 
@@ -200,6 +210,7 @@ export function forge(options: ForgeOptions): Plugin[] {
         for (const file of storiesReaching(modules, files())) server.ws.send({ type: 'custom', event: 'forge:story', data: { file } });
       },
       configureServer(server) {
+        watcher = server.watcher;
         watchSources(server, { files: [...files().keys()], stories: options.stories, componentGraph: deps.componentGraph, reindex, redeps: deps.redeps, logError });
         captures.push(servePages(server, base, () => shellUnder(root)));
         serveIssues(server, base, () => root);

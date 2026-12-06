@@ -21,7 +21,8 @@ export type ArgCondition = ({ arg: string } | { global: string }) & {
 export type ArgShape =
   | { name: 'boolean' | 'string' | 'number' }
   | { name: 'enum'; value: readonly string[] }
-  | { name: 'array'; value: ArgShape }
+  /** `length`, where given, is the one number of items the array holds, as a tuple's type fixes it. */
+  | { name: 'array'; value: ArgShape; length?: number }
   | { name: 'object'; value: Readonly<Record<string, ArgShape>> }
   | { name: 'union'; value: readonly ArgShape[] };
 
@@ -175,7 +176,9 @@ function shaped(shape: ArgShape, value: unknown): Leaf | null {
       return shape.value.length > 0 ? f.enum(value as string, shape.value) : null;
     case 'array': {
       const item = shaped(shape.value, undefined);
-      return item ? (f.list(Array.isArray(value) ? value : [], item) as unknown as Leaf) : null;
+      if (!item) return null;
+      const list = f.list(Array.isArray(value) ? value : [], item);
+      return (shape.length === undefined ? list : list.count(shape.length, shape.length)) as unknown as Leaf;
     }
     case 'object': {
       const fields = fieldsOf(shape, value);

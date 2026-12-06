@@ -2,7 +2,7 @@ import { mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Logger } from 'vite';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createStoryIndex } from './storyIndex.ts';
 
 const story = (title: string, name: string) => `export default { title: '${title}' };\nexport const ${name} = {};\n`;
@@ -110,5 +110,42 @@ describe('createStoryIndex settle', () => {
     await settling;
     expect([...index.files().keys()]).toEqual([]);
     expect(errors).toEqual([]);
+  });
+
+  it('keeps the newer answer when an older re-decision of the same story finishes after it', async () => {
+    dir = realpathSync(mkdtempSync(join(tmpdir(), 'forge-story-index-')));
+    writeFileSync(join(dir, 'forge.ts'), 'export function meta(m) { return m; }\nexport function story(s) { return s; }\n');
+    const helper = join(dir, 'helper.ts');
+    writeFileSync(helper, "export { meta, story } from '@weasel-js/forge';\n");
+    writeFileSync(join(dir, 'a.stories.tsx'), "import { meta, story } from './helper';\nexport default meta({ title: 'ui/A' });\nexport const First = story({});\n");
+    const index = createStoryIndex({ stories: ['*.stories.tsx'], root: () => dir, logger: () => undefined, logError: () => {} });
+    let reached = false;
+    const resolving = (gateAt: number, gate: Promise<void>) => {
+      let calls = 0;
+      return async (spec: string) => {
+        if (++calls === gateAt) {
+          reached = true;
+          await gate;
+        }
+        if (spec === '@weasel-js/forge') return join(dir, 'forge.ts');
+        return spec === './helper' ? helper : null;
+      };
+    };
+    await index.settleAll(resolving(0, Promise.resolve()));
+    const titled = index.index().map((e) => e.title);
+    expect(titled).toEqual(['ui/A']);
+
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    // Gated on its third resolution, after the helper's first contents are read.
+    const older = index.update(helper, 'change', resolving(3, gate));
+    await vi.waitFor(() => expect(reached).toBe(true));
+    writeFileSync(helper, 'export function meta(m) { return m; }\nexport function story(s) { return s; }\n');
+    await index.update(helper, 'change', resolveImport);
+    const newer = index.index().map((e) => e.title);
+    expect(newer).not.toEqual(titled);
+    release();
+    await older;
+    expect(index.index().map((e) => e.title)).toEqual(newer);
   });
 });

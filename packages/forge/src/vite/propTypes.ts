@@ -1,11 +1,11 @@
 import { createRequire } from 'node:module';
-import { dirname } from 'node:path';
 import type ts from 'typescript';
 import { setOwn } from './ownKeys.ts';
 import type { ArgShape, ArgType } from '../csf/argsToSchema.ts';
 import { apiTable, type ReadApi } from './apiTable.ts';
 import { componentOf, metaComponentOf } from './componentOf.ts';
 import { propsOf } from './componentProps.ts';
+import { createProjectConfigs, type ProjectConfig } from './tsProjects.ts';
 
 /** What a story file's component takes, as argTypes, and the files its props are declared in. */
 export interface PropTable {
@@ -39,8 +39,9 @@ export interface PropControlsOptions {
 const requireTypeScript = () => createRequire(import.meta.url)('typescript') as typeof ts;
 
 /**
- * Reads component props through the project's own TypeScript, so a prop's type is what the compiler resolves it to.
- * `stories` are the program's roots, named up front so the program is built once. Null without `typescript`, or
+ * Reads component props through the project's own TypeScript, so a prop's type is what the compiler resolves it to,
+ * under the tsconfig tsserver would open the story in. `stories` are the programs' roots, beside the declaration files
+ * each config includes, named up front so each program is built once. Null without `typescript`, or
  * with TypeScript 7, which has no compiler API.
  */
 export async function createPropReader(
@@ -59,47 +60,53 @@ export async function createPropReader(
   }
   if (typeof tsm.createLanguageService !== 'function') return null;
   const { sys } = tsm;
-  const configFile = tsm.findConfigFile(root, sys.fileExists);
-  const read = configFile ? tsm.readConfigFile(configFile, sys.readFile) : undefined;
-  const parsed = read?.config
-    ? tsm.parseJsonConfigFileContent(read.config, { ...sys, readDirectory: () => [] }, dirname(configFile!))
-    : undefined;
-  const options: ts.CompilerOptions = {
+  const configs = createProjectConfigs(tsm, root, (configured) => ({
     jsx: tsm.JsxEmit.ReactJSX,
     moduleResolution: tsm.ModuleResolutionKind.Bundler,
     module: tsm.ModuleKind.ESNext,
     target: tsm.ScriptTarget.ESNext,
     strict: true,
-    ...parsed?.options,
+    ...configured,
     allowJs: true,
     noEmit: true,
     skipLibCheck: true,
+  }));
+  const registry = tsm.createDocumentRegistry();
+  /** One language service per config, as tsserver keeps one per project; dropped when a config changes. */
+  const services = new Map<ProjectConfig, ts.LanguageService>();
+  const serviceFor = (config: ProjectConfig): ts.LanguageService => {
+    const held = services.get(config);
+    if (held) return held;
+    const host: ts.LanguageServiceHost = {
+      getScriptFileNames: () => [...stories().filter((story) => configs.configFor(story) === config), ...config.declarations],
+      getScriptVersion: (file) => String(sys.getModifiedTime?.(file)?.getTime() ?? 0),
+      getScriptSnapshot: (file) => {
+        const text = sys.readFile(file);
+        return text === undefined ? undefined : tsm.ScriptSnapshot.fromString(text);
+      },
+      getCurrentDirectory: () => root,
+      getCompilationSettings: () => config.options,
+      getDefaultLibFileName: tsm.getDefaultLibFilePath,
+      fileExists: sys.fileExists,
+      readFile: sys.readFile,
+      readDirectory: sys.readDirectory,
+      directoryExists: sys.directoryExists,
+      getDirectories: sys.getDirectories,
+    };
+    const service = tsm.createLanguageService(host, registry);
+    services.set(config, service);
+    return service;
   };
-  const host: ts.LanguageServiceHost = {
-    getScriptFileNames: () => [...stories()],
-    getScriptVersion: (file) => String(sys.getModifiedTime?.(file)?.getTime() ?? 0),
-    getScriptSnapshot: (file) => {
-      const text = sys.readFile(file);
-      return text === undefined ? undefined : tsm.ScriptSnapshot.fromString(text);
-    },
-    getCurrentDirectory: () => root,
-    getCompilationSettings: () => options,
-    getDefaultLibFileName: tsm.getDefaultLibFilePath,
-    fileExists: sys.fileExists,
-    readFile: sys.readFile,
-    readDirectory: sys.readDirectory,
-    directoryExists: sys.directoryExists,
-    getDirectories: sys.getDirectories,
-  };
-  const service = tsm.createLanguageService(host, tsm.createDocumentRegistry());
 
   const sourceOf = (file: string) => {
-    const program = service.getProgram();
+    if (configs.refresh()) services.clear();
+    const config = configs.configFor(file);
+    const program = serviceFor(config).getProgram();
     const source = program?.getSourceFile(file);
     if (!program || !source) return null;
     const checker = program.getTypeChecker();
     // The module forge's own `meta` and `story` are read from, so a callee re-exporting them can be matched to them.
-    const forgeFile = tsm.resolveModuleName('@weasel-js/forge', file, options, sys).resolvedModule?.resolvedFileName;
+    const forgeFile = tsm.resolveModuleName('@weasel-js/forge', file, config.options, sys).resolvedModule?.resolvedFileName;
     const forgeSource = forgeFile ? program.getSourceFile(forgeFile) : undefined;
     return { checker, source, forge: forgeSource && checker.getSymbolAtLocation(forgeSource) };
   };
@@ -149,6 +156,11 @@ function propTable(
     const files = declaredIn(prop);
     if (files.length > 0 && files.every(skipped)) continue;
     const typeOf = (symbol: ts.Symbol) => checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(symbol, at));
+    // Recorded whether or not the prop gets a control: an edit to where it or its type is declared could give it one.
+    for (const symbol of symbols) {
+      record(reading, declaredIn(symbol));
+      recordTypeOf(reading, typeOf(symbol));
+    }
     const type = typeOf(prop);
     // Union members that declare the prop with different types get no control, rather than one fit to a single branch.
     const agree = symbols.every((other) => {
@@ -156,13 +168,10 @@ function propTable(
       return checker.isTypeAssignableTo(theirs, type) && checker.isTypeAssignableTo(type, theirs);
     });
     if (!agree) continue;
-    const argType = controlFor(reading, type, () =>
-      writtenOrder(tsm, checker, prop),
-    );
+    const argType = controlFor(reading, type, () => writtenOrder(tsm, checker, prop, (file) => record(reading, [file])));
     if (!argType) continue;
     const description = tsm.displayPartsToString(prop.getDocumentationComment(checker)).replace(/\s+/g, ' ').trim();
     setOwn(argTypes, prop.getName(), description ? { ...argType, description } : argType);
-    record(reading, files);
   }
   return { argTypes, sources: [...reading.sources] };
 }
@@ -176,10 +185,18 @@ function record({ sources }: Reading, files: readonly string[]): void {
   for (const file of files) if (!IN_PACKAGES.test(file)) sources.add(file);
 }
 
+/** Records the files declaring `type`'s alias and each union member's alias or own symbol, such as an imported `Tone`. */
+function recordTypeOf(reading: Reading, type: ts.Type): void {
+  for (const part of type.isUnion() ? [type, ...type.types] : [type]) {
+    for (const symbol of [part.aliasSymbol, part.getSymbol()]) if (symbol) record(reading, declaredIn(symbol));
+  }
+}
+
 function controlFor(reading: Reading, type: ts.Type, written: () => string[] | null): ArgType | null {
   const { TypeFlags } = reading.tsm;
   const parts = type.isUnion() ? type.types : [type];
-  if (parts.every((part) => part.flags & TypeFlags.BooleanLike)) return { control: { type: 'boolean' } };
+  const booleans = booleanParts(reading, parts);
+  if (booleans !== 'none') return booleans === 'both' ? { control: { type: 'boolean' } } : null;
   if (textLike(reading, parts)) return { control: { type: 'text' } };
   if (type.flags & TypeFlags.Number) return { control: { type: 'number' } };
   // No control type: the options alone make it a select, and a story's own argType may still say radio.
@@ -194,6 +211,17 @@ function controlFor(reading: Reading, type: ts.Type, written: () => string[] | n
 }
 
 const SCALARS = { boolean: true, string: true, number: true };
+
+/**
+ * Whether `parts` are all boolean, and if so whether they admit both values: a lone `true` or `false` leaves a toggle
+ * nothing to choose, and its other value is one the type refuses.
+ */
+function booleanParts({ tsm, checker }: Reading, parts: readonly ts.Type[]): 'none' | 'one' | 'both' {
+  if (!parts.every((part) => part.flags & tsm.TypeFlags.BooleanLike)) return 'none';
+  if (parts.some((part) => part.flags & tsm.TypeFlags.Boolean)) return 'both';
+  const values = new Set(parts.map((part) => checker.typeToString(part)));
+  return values.has('true') && values.has('false') ? 'both' : 'one';
+}
 
 /** A string with nothing beside it that text could not stand for: a `ReactNode`, which also takes elements, has no
  *  text control, since a story's text would never be what the prop draws. */
@@ -217,10 +245,12 @@ function shapeOf(reading: Reading, type: ts.Type, depth: number): ArgShape | nul
   const { tsm, checker } = reading;
   const { TypeFlags } = tsm;
   if (depth > MAX_DEPTH) return null;
+  recordTypeOf(reading, type);
   const whole = checker.getNonNullableType(type);
   const parts = whole.isUnion() ? whole.types : [whole];
   if (parts.length === 0) return null;
-  if (parts.every((part) => part.flags & TypeFlags.BooleanLike)) return { name: 'boolean' };
+  const booleans = booleanParts(reading, parts);
+  if (booleans !== 'none') return booleans === 'both' ? { name: 'boolean' } : null;
   if (textLike(reading, parts)) return { name: 'string' };
   if (whole.flags & TypeFlags.Number) return { name: 'number' };
   const literals = literalsOf(reading, parts);
@@ -239,7 +269,7 @@ function shapeOf(reading: Reading, type: ts.Type, depth: number): ArgShape | nul
     const [first] = items;
     // eslint-disable-next-line no-restricted-syntax -- node loads this plugin from source, so it imports no package; one builder made every shape.
     const same = first && items.every((item) => JSON.stringify(item) === JSON.stringify(first));
-    return same ? { name: 'array', value: first } : null;
+    return same ? { name: 'array', value: first, length: items.length } : null;
   }
   if (!(whole.flags & (TypeFlags.Object | TypeFlags.Intersection))) return null;
   if (whole.getCallSignatures().length > 0 || whole.getConstructSignatures().length > 0) return null;
@@ -260,16 +290,24 @@ function shapeOf(reading: Reading, type: ts.Type, depth: number): ArgShape | nul
 
 /**
  * A prop's string literals in the order its type is written in, following a plain alias to where it is spelled out.
- * Null when any part of the type is computed.
+ * Null when any part of the type is computed. `followed` hears the file of each alias read through.
  */
-function writtenOrder(tsm: typeof ts, checker: ts.TypeChecker, prop: ts.Symbol): string[] | null {
+function writtenOrder(tsm: typeof ts, checker: ts.TypeChecker, prop: ts.Symbol, followed: (file: string) => void): string[] | null {
   const [declaration, ...others] = prop.getDeclarations() ?? [];
   if (!declaration || others.length > 0) return null;
   if (!tsm.isPropertySignature(declaration) && !tsm.isPropertyDeclaration(declaration)) return null;
-  const seen = new Set<ts.Node>();
+  /** The nodes on the path being read: a cycle stops there, while an alias two branches name is read by each. */
+  const open = new Set<ts.Node>();
   const literals = (node: ts.TypeNode | undefined): string[] | null => {
-    if (!node || seen.has(node)) return null;
-    seen.add(node);
+    if (!node || open.has(node)) return null;
+    open.add(node);
+    try {
+      return literalsAt(node);
+    } finally {
+      open.delete(node);
+    }
+  };
+  const literalsAt = (node: ts.TypeNode): string[] | null => {
     if (tsm.isParenthesizedTypeNode(node)) return literals(node.type);
     if (tsm.isLiteralTypeNode(node)) {
       if (node.literal.kind === tsm.SyntaxKind.NullKeyword) return [];
@@ -285,6 +323,7 @@ function writtenOrder(tsm: typeof ts, checker: ts.TypeChecker, prop: ts.Symbol):
       const target = named && named.flags & tsm.SymbolFlags.Alias ? checker.getAliasedSymbol(named) : named;
       const [alias, ...rest] = target?.getDeclarations() ?? [];
       if (alias && rest.length === 0 && tsm.isTypeAliasDeclaration(alias) && !alias.typeParameters) {
+        followed(alias.getSourceFile().fileName);
         return literals(alias.type);
       }
       // An interface or class holds no string literal of its own.

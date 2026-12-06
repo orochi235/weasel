@@ -184,7 +184,7 @@ describe('argsToSchema', () => {
       const node = leaf({ tick: { at: 2, extra: 1 } }, { tick: { control: 'object', type: tick } }, 'tick');
       expect(node?.kind).toBe('object');
       expect(node?.default).toEqual({ at: 2, extra: 1 });
-      expect(Object.keys((node?.annotations as { children: object }).children)).toEqual(['at', 'label']);
+      expect(Object.keys((node?.annotations as { children?: object } | undefined)?.children ?? {})).toEqual(['at', 'label']);
     });
 
     it('edits an array entry by entry', () => {
@@ -192,7 +192,13 @@ describe('argsToSchema', () => {
       const node = leaf({ ticks }, { ticks: { type: { name: 'array', value: tick } } }, 'ticks');
       expect(node?.kind).toBe('list');
       expect(node?.default).toEqual(ticks);
-      expect((node?.annotations as { item: { kind: string } }).item.kind).toBe('object');
+      expect((node?.annotations as { item?: { kind: string } } | undefined)?.item?.kind).toBe('object');
+    });
+
+    it('holds a fixed-length array to its length', () => {
+      const node = leaf({ bounds: [1, 2] }, { bounds: { type: { name: 'array', value: at, length: 2 } } }, 'bounds');
+      expect(node?.kind).toBe('list');
+      expect(node?.annotations).toMatchObject({ minItems: 2, maxItems: 2 });
     });
 
     const display = {

@@ -28,6 +28,10 @@ export interface TypedocOptions {
 }
 
 
+/** `value` as a JavaScript expression. Parsed rather than written as an object literal, where a `__proto__` key would
+ *  set the prototype instead of making a prop or a field of that name. */
+const jsonValue = (value: unknown): string => `JSON.parse(${JSON.stringify(JSON.stringify(value))})`;
+
 /**
  * What to append to story module `file`: the argTypes read from its component's props, and its component's API, each
  * as a named export, the API enriched from TypeDoc's output where `typedoc` has some. `sources` are the files those
@@ -46,10 +50,9 @@ export function storyExports(
   if (controls) {
     try {
       const table = reader.read(file);
-      if (table && Object.keys(table.argTypes).length > 0) {
-        code += `\nexport const ${PROP_ARG_TYPES_EXPORT} = ${JSON.stringify(table.argTypes)};\n`;
-        sources.push(...table.sources);
-      }
+      // Watched with no control too, since an edit there could make a prop editable.
+      if (table) sources.push(...table.sources);
+      if (table && Object.keys(table.argTypes).length > 0) code += `\nexport const ${PROP_ARG_TYPES_EXPORT} = ${jsonValue(table.argTypes)};\n`;
     } catch (err) {
       warn(`could not read the props for ${file}: ${messageOf(err)}`);
     }
@@ -66,7 +69,7 @@ export function storyExports(
         ...(read.types ? { types: read.types } : {}),
         ...(read.href ? { href: read.href } : {}),
       };
-      code += `\nexport const ${API_EXPORT} = ${JSON.stringify(table)};\n`;
+      code += `\nexport const ${API_EXPORT} = ${jsonValue(table)};\n`;
       if (read) sources.push(...read.sources);
       // Watched only once it exists: vite resolves a watched file as an import, and a missing one fails the story.
       if (read && typedoc && docs && read.component) sources.push(typedoc.file);
@@ -133,7 +136,9 @@ export function propControls(
       }
     },
     configureServer(server) {
-      if (typedoc) stops.push(reloadOnTypedoc(server, typedoc.file, served));
+      if (!typedoc) return;
+      stops.push(reloadOnTypedoc(server, typedoc.file, served));
+      server.watcher.on('unlink', (path) => served.delete(posixResolve(path)));
     },
     closeServer() {
       stops.shift()?.();
@@ -152,10 +157,10 @@ export function propControls(
       const props = await reader;
       if (!props) return undefined;
       const added = storyExports(props, id, fallbackOf(id), readings, (message) => this.warn(message), typedoc);
-      if (!added.code) return undefined;
-      if (serving && typedoc) served.add(id);
       // A props type imported as a type is not in the module graph, so an edit to it would not reach the story.
       for (const source of new Set(added.sources)) if (!(serving && source === typedoc?.file)) this.addWatchFile(source);
+      if (!added.code) return undefined;
+      if (serving && typedoc) served.add(id);
       return { code: code + added.code, map: null };
     },
   };

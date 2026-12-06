@@ -18,6 +18,8 @@ export interface StoryIndexOptions {
   root(): string;
   logger(): Logger | undefined;
   logError(err: unknown): void;
+  /** Hears every file read to decide a story file's wrappers, which an edit to must re-decide it. */
+  onRead?(files: ReadonlySet<string>): void;
 }
 
 /** What an update did to the index: the new index, and whether the set of files with stories changed. */
@@ -47,10 +49,13 @@ const unreadMessage = (what: UnreadExport, file: string): string =>
 
 /** Reads the story files `options.stories` matches into the index, on first use. */
 export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
-  const { stories, root, logger, logError } = options;
+  const { stories, root, logger, logError, onRead } = options;
   let byFile: Map<string, IndexEntry[]> | null = null;
   /** Per story file, which of its foreign callees are forge's `meta`/`story`, and what was read to decide it. */
   const wrappersOf = new Map<string, WrapperResolution>();
+  /** Per story file, the latest decision of its wrappers started, numbered across files, which alone may commit. */
+  const decisions = new Map<string, number>();
+  let decided = 0;
   let settledAll: Promise<void> | null = null;
 
   const glob = (): string[] => {
@@ -110,6 +115,8 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
     const current = files();
     for (const file of targets) {
       if (!current.has(file)) continue;
+      const decision = ++decided;
+      decisions.set(file, decision);
       let next: WrapperResolution;
       try {
         const code = readFileSync(file, 'utf8');
@@ -118,10 +125,11 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
         // `read` has already logged a file that fails to parse.
         continue;
       }
-      // An unlink, or a reset, while the answer was being decided has the final word.
-      if (byFile !== current || !current.has(file)) continue;
+      // An unlink, a reset, or a later decision, while the answer was being decided has the final word.
+      if (byFile !== current || !current.has(file) || decisions.get(file) !== decision) continue;
       const before = wrappersOf.get(file);
       wrappersOf.set(file, next);
+      onRead?.(next.reads);
       if (sameResolution(before, next)) continue;
       readInto(current, file);
     }
@@ -141,6 +149,7 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
     if (own && event === 'unlink') {
       current.delete(file);
       wrappersOf.delete(file);
+      decisions.delete(file);
       warnedAt.delete(file);
     } else if (own) {
       readInto(current, file);
@@ -159,6 +168,7 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
     reset() {
       byFile = null;
       wrappersOf.clear();
+      decisions.clear();
       warnedAt.clear();
       settledAll = null;
     },
