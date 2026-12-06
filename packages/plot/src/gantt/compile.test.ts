@@ -46,4 +46,12 @@ describe('the today marker', () => {
     expect(today('opacity:lots')!.paint.opacity).toBeUndefined();
     expect(today('stroke:#0f0')!.paint.opacity).toBeUndefined();
   });
+
+  it('takes stroke-dasharray, a list of lengths an odd count of which repeats', () => {
+    expect(today('stroke:#0f0;stroke-dasharray:4 2;opacity:0.5')).toMatchObject({ paint: { color: '#0f0', opacity: 0.5 }, dash: [4, 2] });
+    expect(today('stroke-dasharray:4px 2px 1px')!.dash).toEqual([4, 2, 1, 4, 2, 1]);
+    // A comma parts declarations, so this dashes 4 on and 4 off.
+    expect(today('stroke-dasharray:4,2')!.dash).toEqual([4, 4]);
+    for (const solid of ['none', '0 0', '4 -2', '4 x', '']) expect(today(`stroke-dasharray:${solid}`)!.dash).toBeUndefined();
+  });
 });
