@@ -15,6 +15,9 @@ export interface LiveAudioRunner {
   setPipeline(pipeline: EffectPipeline): void;
   /** A new buffer replaces each file node. */
   setSources(sources: AudioSources): void;
+  /** Takes whichever of a new pipeline and new sources are given, and brings the graph to both in one edit, so
+   *  a stage added with a new buffer is built once, with that buffer. */
+  update(next: { pipeline?: EffectPipeline; sources?: AudioSources }): void;
   /** Unlocks the engine, then starts the graph, unless a `pause`, `reset` or later `play` came first. */
   play(): Promise<void>;
   pause(): void;
@@ -39,16 +42,14 @@ export function createLiveAudioRunner(opts: LiveAudioRunnerOptions): LiveAudioRu
   const core = createLiveCore(opts);
   const { previews, book } = core;
 
-  return {
+  const runner: LiveAudioRunner = {
     get state() { return core.state; },
-    setPipeline(next) {
+    setPipeline: (pipeline) => runner.update({ pipeline }),
+    setSources: (sources) => runner.update({ sources }),
+    update({ pipeline, sources }) {
       if (core.disposed) return;
-      core.pipeline = next;
-      core.sync(core.plan);
-    },
-    setSources(next) {
-      if (core.disposed) return;
-      core.sources = next;
+      if (pipeline !== undefined) core.pipeline = pipeline;
+      if (sources !== undefined) core.sources = sources;
       core.sync(core.plan);
     },
     play: () => play(core),
@@ -77,4 +78,5 @@ export function createLiveAudioRunner(opts: LiveAudioRunnerOptions): LiveAudioRu
       book.graph.dispose();
     },
   };
+  return runner;
 }

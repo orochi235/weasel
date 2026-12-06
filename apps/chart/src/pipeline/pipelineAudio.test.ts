@@ -94,7 +94,7 @@ describe('usePipelineAudio', () => {
     const decodeAudioData = () => new Promise<AudioBuffer>((_, reject) => { fail = reject; });
     vi.mocked(createAudioEngine).mockReturnValue({ context: { decodeAudioData }, dispose: vi.fn() } as never);
     vi.mocked(createLiveAudioRunner).mockReturnValue({
-      setSources: vi.fn(), setPipeline: vi.fn(), setPreviews: vi.fn(), setPreviewSize: vi.fn(), drawn: vi.fn(), dispose: vi.fn(),
+      update: vi.fn(), setPreviews: vi.fn(), setPreviewSize: vi.fn(), drawn: vi.fn(), dispose: vi.fn(),
       subscribe: () => () => {}, state: { run: undefined, playing: false },
     } as never);
     vi.mocked(pickFile).mockResolvedValue(new File([new Uint8Array(4)], 'a.wav'));
@@ -120,9 +120,9 @@ describe('usePipelineAudio', () => {
     const decodes: { resolve: (b: AudioBuffer) => void }[] = [];
     const decodeAudioData = () => new Promise<AudioBuffer>((resolve) => { decodes.push({ resolve }); });
     vi.mocked(createAudioEngine).mockReturnValue({ context: { decodeAudioData }, dispose: vi.fn() } as never);
-    const setSources = vi.fn();
+    const update = vi.fn();
     vi.mocked(createLiveAudioRunner).mockReturnValue({
-      setSources, setPipeline: vi.fn(), setPreviews: vi.fn(), setPreviewSize: vi.fn(), drawn: vi.fn(), dispose: vi.fn(),
+      update, setPreviews: vi.fn(), setPreviewSize: vi.fn(), drawn: vi.fn(), dispose: vi.fn(),
       subscribe: () => () => {}, state: { run: undefined, playing: false },
     } as never);
     vi.mocked(pickFile).mockResolvedValue(new File([new Uint8Array(4)], 'a.wav'));
@@ -141,6 +141,6 @@ describe('usePipelineAudio', () => {
       decodes[0]?.resolve(late);
       await slow;
     });
-    expect(setSources).toHaveBeenLastCalledWith({ audio: next });
+    expect(update.mock.calls.at(-1)?.[0].sources).toEqual({ audio: next });
   });
 });
