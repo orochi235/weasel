@@ -83,6 +83,13 @@ describe('PaintField', () => {
     expect(swatch.style.getPropertyValue('--paint-swatch')).toContain('linear-gradient(color-mix(in srgb, #ff0000 50%, transparent)');
   });
 
+  it('previews a built-in tile as its tile, not as the empty checker', () => {
+    const { container } = renderWithIcons(<PaintField value={{ kind: 'hatch', color: '#0000ff' }} onChange={() => {}} aria-label="Fill" />);
+    const swatch = container.querySelector<HTMLElement>('[aria-hidden="true"]')!;
+    expect(swatch.hasAttribute('data-empty')).toBe(false);
+    expect(swatch.style.getPropertyValue('--paint-swatch')).toContain('data:image/svg+xml');
+  });
+
   it('says so when there is no paint at all', () => {
     renderWithIcons(<PaintField value={null} onChange={() => {}} aria-label="Fill" />);
     expect(screen.getByRole('button', { name: /Fill/ })).toHaveTextContent('None');

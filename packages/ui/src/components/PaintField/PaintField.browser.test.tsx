@@ -21,3 +21,15 @@ test("an inheriting paint input shows the checker through the container's transl
   const layers = getComputedStyle(getByRole('img', { name: /Inherits/ })).backgroundImage;
   expect(layers).toMatch(/^linear-gradient\(.*\), repeating-conic-gradient\(/);
 });
+
+test('a built-in tile previews as its tile, closed and inherited', () => {
+  const hatch = { kind: 'hatch', color: '#0000ff' } as const;
+  const { container, getByRole } = render(
+    <>
+      <PaintField value={hatch} onChange={() => {}} aria-label="Fill" />
+      <PaintInput value="inherit" inherit={{ paint: hatch, onInherit: () => {} }} onChange={() => {}} />
+    </>,
+  );
+  expect(getComputedStyle(swatchOf(container)).backgroundImage).toMatch(/^url\("data:image\/svg\+xml.*repeating-conic-gradient\(/);
+  expect(getComputedStyle(getByRole('img', { name: /Inherits/ })).backgroundImage).toMatch(/^url\("data:image\/svg\+xml/);
+});
