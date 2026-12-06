@@ -1,6 +1,7 @@
 /** Repeated arc-length queries on one curved segment, answered from a table built once per segment. */
 import {
-  dipNear, dipsFor, finite, G4_W, G4_X, GL_W, GL_X, hullLength, lengthOver, PANEL_AGREE, speedDips, type Dip,
+  dipNear, dipsFor, finite, G4_W, G4_X, GL_W, GL_X, hullLength, lengthOver, PANEL_AGREE, scaledBy, speedDips, unitFor,
+  type Dip,
 } from '../paths/segmentLength';
 
 const STEPS = 16;
@@ -17,6 +18,11 @@ const SURE = 1e-2;
 
 /** A curved segment's exact arc length at evenly spaced parameters: what repeated length queries on one segment start from. */
 export interface ArcLookup {
+  /** What the segment's coordinates are multiplied by before measuring, a power of two: 1 unless they are large
+   *  enough for a derivative to overflow. `s`, `v`, `der` and `size` are in those scaled units. */
+  readonly unit: number;
+  /** The scaled coordinates measured in place of the caller's, when `unit` is not 1. */
+  readonly scaled: readonly number[] | null;
   /** The length from the start to parameter `k / 16`, `k` = 0..16. */
   readonly s: Float64Array;
   /** The speed at parameter `k / 16`. */
@@ -86,7 +92,10 @@ function gauss(der: Float64Array, dim: number, a: number, b: number, xs: readonl
 }
 
 /** @internal The {@link ArcLookup} of curved segment `coords`, each step measured as one panel of `segmentLength`'s rule. */
-export function arcLookup(coords: ArrayLike<number>, dim: 2 | 3): ArcLookup {
+export function arcLookup(raw: ArrayLike<number>, dim: 2 | 3): ArcLookup {
+  const unit = finite(raw) ? unitFor(raw) : 1;
+  const scaled = unit === 1 ? null : scaledBy(raw, unit);
+  const coords = scaled ?? raw;
   const size = hullLength(coords, dim);
   const ok = finite(coords);
   const dips = ok ? speedDips(coords, dim) : [];
@@ -107,7 +116,7 @@ export function arcLookup(coords: ArrayLike<number>, dim: 2 | 3): ArcLookup {
     }
   }
   for (let k = 0; k <= STEPS; k++) v[k] = speedAt(der, dim, k / STEPS);
-  return { s, v, rule, der, size, dips };
+  return { unit, scaled, s, v, rule, der, size, dips };
 }
 
 /** The length from step `k`'s start to parameter `t` inside it. */
@@ -120,10 +129,11 @@ function within(coords: ArrayLike<number>, dim: 2 | 3, lk: ArcLookup, k: number,
 }
 
 /** @internal The length from the start of `coords` to parameter `t`, read from its lookup `lk`. */
-export function lookupLength(coords: ArrayLike<number>, dim: 2 | 3, lk: ArcLookup, t: number): number {
+export function lookupLength(raw: ArrayLike<number>, dim: 2 | 3, lk: ArcLookup, t: number): number {
+  const coords = lk.scaled ?? raw;
   const f = Math.min(Math.max(t, 0), 1);
   const k = Math.min(Math.floor(f * STEPS), STEPS - 1);
-  return lk.s[k] + within(coords, dim, lk, k, f);
+  return (lk.s[k] + within(coords, dim, lk, k, f)) / lk.unit;
 }
 
 /**
@@ -148,8 +158,9 @@ function hermiteShare(rise: number, m0: number, m1: number, length: number): num
  * whose remaining error the curve's bend bounds below the tolerance is taken
  * without measuring again.
  */
-export function lookupT(coords: ArrayLike<number>, dim: 2 | 3, lk: ArcLookup, length: number): number {
+export function lookupT(raw: ArrayLike<number>, dim: 2 | 3, lk: ArcLookup, rawLength: number): number {
   const { s, v, der } = lk;
+  const coords = lk.scaled ?? raw, length = rawLength * lk.unit;
   const total = s[STEPS];
   if (length <= 0 || !(total > 0) || !Number.isFinite(total)) return 0;
   if (length >= total) return 1;

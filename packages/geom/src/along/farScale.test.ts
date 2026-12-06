@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { segmentLength } from '../paths/segmentLength';
-import { arcLookup } from './arcLookup';
+import { arcLookup, lookupLength, lookupT } from './arcLookup';
 import { lengthTable } from './lengthTable';
 import { bezierDirection } from './bezier';
 
 const K = 0.5522847498;
 const quarter = [100, 0, 100, 100 * K, 100 * K, 100, 0, 100];
+
+describe('a curve whose derivative overflows', () => {
+  const c = [0, 0, 1e308, 0, 1e308, 0, 1e308, 0];
+
+  it('measures and inverts its arc as segmentLength does', () => {
+    const lk = arcLookup(c, 2);
+    expect(lookupLength(c, 2, lk, 1) / 1e308).toBeCloseTo(1, 9);
+    expect(lookupLength(c, 2, lk, 1) / segmentLength(c, 2)).toBeCloseTo(1, 9);
+    const t = lookupT(c, 2, lk, 0.5e308);
+    expect(lookupLength(c, 2, lk, t) / 0.5e308).toBeCloseTo(1, 9);
+  });
+});
 
 describe('a curve at either end of the double range', () => {
   for (const scale of [1e-160, 1e160]) {
