@@ -214,6 +214,12 @@ describe('an <image> element\'s own transform', () => {
     expectLinear(node.transform, [1, 0, 1, 1]);
     expect(drawnCorners(node)).toEqual([[0, 0], [20, 0], [30, 10], [10, 10]]);
   });
+
+  it('keeps a skew too small for the matrix but not for a wide box, rather than flattening the box', () => {
+    const { node } = only<SvgImageNode>('<image transform="matrix(10 -0.001 0 1 0 0)" width="1000" height="1" href="a.png"/>');
+    const want = [[0, 0], [10000, -1], [10000, 0], [0, 1]];
+    drawnCorners(node).forEach((p, i) => p.forEach((v, j) => expect(v).toBeCloseTo(want[i][j], 6)));
+  });
 });
 
 describe('export then import', () => {

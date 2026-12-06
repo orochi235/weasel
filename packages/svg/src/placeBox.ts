@@ -36,14 +36,18 @@ export function placeBox(box: Rect, m: Matrix, stretch: boolean): BoxPlacement {
   const scale = Math.sqrt(Math.abs(a * d - b * c));
   const eps = 1e-4 * Math.hypot(a, b, c, d);
   const uniform = Math.abs(a - d) <= eps;
-  if (Math.abs(b) <= eps && Math.abs(c) <= eps && (stretch || (uniform && a > 0))) {
-    const p0 = applyMatrix(m, box.x, box.y);
-    const p1 = applyMatrix(m, box.x + box.width, box.y + box.height);
+  // The skew the shortcut drops, measured as how far it moves the box's corners: a coefficient small against
+  // the matrix's can still move the far side of a wide box.
+  const span = 1e-6 * Math.max(1, Math.abs(a) * box.width, Math.abs(d) * box.height);
+  if (Math.abs(b) * box.width <= span && Math.abs(c) * box.height <= span && (stretch || (uniform && a > 0))) {
+    const center = applyMatrix(m, box.x + box.width / 2, box.y + box.height / 2);
+    const width = Math.abs(a) * box.width;
+    const height = Math.abs(d) * box.height;
     return {
-      x: Math.min(p0.x, p1.x),
-      y: Math.min(p0.y, p1.y),
-      width: Math.abs(p1.x - p0.x),
-      height: Math.abs(p1.y - p0.y),
+      x: center.x - width / 2,
+      y: center.y - height / 2,
+      width,
+      height,
       rotation: 0,
       scale,
       flipX: a < 0,
