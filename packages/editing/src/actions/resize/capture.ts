@@ -1,5 +1,4 @@
-import { poseLinearOf } from '@weasel-js/geom';
-import { operandMethods, unionAabb, fixedCornerOf, visualBoundsViaDescriptor, type PoseDescriptor } from '@weasel-js/core/engine';
+import { operandMethods, unionAabb, fixedCornerOf, framedBounds, visualBoundsViaDescriptor, type PoseDescriptor } from '@weasel-js/core/engine';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { localToWorld, pointerStateOf, sceneGestureFrames, carryPose, invertPlane, planeOf, shapeSources } from '@weasel-js/core';
 import { moveGestureAdapter } from '../move/gestureAdapter';
@@ -123,8 +122,7 @@ export function captureBox(
   geometryOf: (id: NodeId) => PoseDescriptor<unknown>,
 ): { box: ResizeBox; ruleOrigin: Bounds } {
   const { leafBounds, drawnBounds } = starts;
-  // Rotation captured only for the single-write-id path; group-resize
-  // takes the AABB-frame (unrotated) path even if leaves have rotation.
+  // A shared box is resized axis-aligned, whatever its members' frames.
   const lone = !isGroupPath && writeIds.length === 1;
   // A shared box's handles sit on the union of what is drawn — a multi-selection's, and a group's,
   // whose pose is `unionOfChildren` — so that is the box its drag resizes.
@@ -132,8 +130,10 @@ export function captureBox(
   const originPose = lone ? starts.startWorlds.get(writeIds[0]) : (bounds as unknown);
   // A lone target is read as its own shape; a shared box is a plain rect.
   const originGeometry = lone ? geometryOf(writeIds[0]) : geometry;
-  const rotation = !isGroupPath ? (originGeometry.getRotation?.(originPose) ?? 0) : 0;
-  const transform = (lone && poseLinearOf(originPose)) || undefined;
+  // A lone target's frame is the one its chrome is drawn in.
+  const framed = lone ? framedBounds(originPose, originGeometry) : null;
+  const rotation = framed?.rotation ?? 0;
+  const transform = framed?.transform;
 
   const fixedLocal = fixedCornerOf(bounds, anchor);
   const fixedWorld = localToWorld(boxFrame({ rotation, transform }, bounds), fixedLocal.x, fixedLocal.y);
