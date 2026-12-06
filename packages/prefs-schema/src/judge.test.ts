@@ -194,3 +194,17 @@ describe('a scoped field of an object or an entry', () => {
     expect(prefJudge(root, read, { item: gap, value: undefined })({ from: 'item', path: '', is: 4 }, 'showIf')).toBe(true);
   });
 });
+
+describe('a union holding a tag no variant has', () => {
+  it('reads as the union’s default, its tag and its fields', () => {
+    const fill = {
+      kind: 'union', name: 'Fill', description: '', tag: 'type', default: { type: 'solid', width: 2 },
+      variants: { solid: { kind: 'object', name: 'Solid', description: '', default: { width: 2 }, children: { width: num('Width') } } },
+    } as unknown as PrefLeaf;
+    const box = { kind: 'object', name: 'Box', description: '', default: {}, children: { fill } } as PrefObject;
+    const read = prefReader({ name: '', children: { fill, box } }, { fill: { type: 'legacy' }, box: { fill: { type: 'legacy' } } });
+    expect(read('fill.type')).toBe('solid');
+    expect(read('fill.width')).toBe(2);
+    expect(read('box.fill.width')).toBe(2);
+  });
+});

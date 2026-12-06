@@ -153,9 +153,17 @@ function entryAt({ item }: Partial<PrefList | PrefMap>, value: unknown, rest: st
   return entryValue({ item, value: (value as Record<string, unknown>)[key] }, dot < 0 ? '' : rest.slice(dot + 1), read);
 }
 
-/** What `leaf`, holding `held`, reads as: with nothing held, what it holds unset; a split value, the option `read` selects. */
+/**
+ * What `leaf`, holding `held`, reads as: with nothing held, what it holds unset; a split value, the option `read`
+ * selects; a union's value whose tag names no variant, the union's default.
+ */
 function shownValue(leaf: PrefLeaf, held: unknown, read: Read): unknown {
-  const value = prefValueAbsent(leaf, held) ? unsetValue(leaf) : held;
+  const value = scopedValue(leaf, prefValueAbsent(leaf, held) ? unsetValue(leaf) : held, read);
+  const stale = leaf.kind === 'union' && value !== undefined && prefVariantOf(leaf as PrefUnion, value) === undefined;
+  return stale ? leaf.default : value;
+}
+
+function scopedValue(leaf: PrefLeaf, value: unknown, read: Read): unknown {
   if (!isPrefScope(value)) return value;
   const selection: Record<string, string> = {};
   for (const { selector } of prefScopesOf(leaf)) {
