@@ -1,4 +1,5 @@
 import { useLatest, useWindowEvent } from '@weasel-js/react';
+import { createEmitter } from '@weasel-js/registry';
 import { useEffect, useState } from 'react';
 import { formatRoute, parseRoute } from '../route/url';
 
@@ -51,22 +52,18 @@ export function crossesInPlace(from: RouteEntry | null, to: RouteEntry | null): 
   return to.step < from.step ? from.inPlace : to.inPlace;
 }
 
-const rewrites = new Set<() => void>();
+const rewrites = createEmitter();
 
 /** Calls `handler` each time `setRoute` names the story the URL already names, which fires no `hashchange`. */
 export function useRouteRewrite(handler: () => void): void {
   const latest = useLatest(handler);
   useEffect(() => {
-    const run = (): void => latest.current();
-    rewrites.add(run);
-    return () => {
-      rewrites.delete(run);
-    };
+    return rewrites.subscribe(() => latest.current());
   }, [latest]);
 }
 
 function announceRewrite(): void {
-  for (const rewrite of [...rewrites]) rewrite();
+  rewrites.emit();
 }
 
 function stamp(entry: RouteEntry, hash: string): void {
