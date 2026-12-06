@@ -50,4 +50,10 @@ describe('createWeightAxes', () => {
     expect(axes.to(weights)).toEqual([0.5]);
     expect(createWeightAxes({ a: ['constructor'] }).to({ a: {} })).toEqual([0]);
   });
+
+  it('gives each axis its selector and option as its path, so a dot in either does not join them to another', () => {
+    const dotted = createWeightAxes({ mode: ['grid.compact'], 'mode.grid': ['roomy'] });
+    expect(dotted.names).toEqual(['mode.grid.compact', 'mode.grid.roomy']);
+    expect(dotted.paths).toEqual([['mode', 'grid.compact'], ['mode.grid', 'roomy']]);
+  });
 });
