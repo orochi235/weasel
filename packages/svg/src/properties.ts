@@ -101,7 +101,7 @@ export const PROPERTIES = {
   'letter-spacing': inherited(readLetterSpacing, 'plain'),
   'text-decoration': inherited(readDecoration, badDecorationLine),
   'direction': inherited(keyword('ltr', 'rtl'), 'unread'),
-  'text-transform': inherited(readTextTransform),
+  'text-transform': inherited(readTextTransform, 'unread'),
   'font-variant': inherited(readFontVariant),
   'opacity': own(readRatio, 'plain'),
   'stop-color': own(readSolidColor, unreadColor((v) => readSolidColor(v, () => {}, ''))),

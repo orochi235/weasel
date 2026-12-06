@@ -83,3 +83,22 @@ describe('font-style', () => {
     expect(warnings).toHaveLength(1);
   });
 });
+
+describe('text-transform', () => {
+  it('drops a misspelled transform, so a lower-ranked uppercase stands', () => {
+    expect(isDeclarationInvalid('text-transform', 'upper-case')).toBe(true);
+    const { nodes } = parse('<text text-transform="uppercase" style="text-transform: upper-case">a</text>');
+    expect((leafOf(nodes[0]) as SvgNode & { style?: Record<string, unknown> }).style).toMatchObject({ textTransform: 'uppercase' });
+  });
+
+  it.each(['uppercase lowercase', 'none uppercase', 'full-width full-width', 'math-auto uppercase'])('is invalid as %s', (v) => {
+    expect(isDeclarationInvalid('text-transform', v)).toBe(true);
+  });
+
+  it('reads the case out of a combination CSS allows, warning of the rest', () => {
+    const warnings: string[] = [];
+    expect(readProperty('text-transform', 'full-width Uppercase', (w) => warnings.push(w))).toBe('uppercase');
+    expect(warnings).toHaveLength(1);
+    expect(isDeclarationInvalid('text-transform', 'full-width uppercase')).toBe(false);
+  });
+});

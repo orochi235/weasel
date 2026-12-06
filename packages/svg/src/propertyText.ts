@@ -80,7 +80,21 @@ export function readFontVariant(v: string, warn: Warn): FontVariantCaps | undefi
   return out;
 }
 
-export function readTextTransform(v: string): TextTransform | undefined {
-  const t = v.toLowerCase();
-  return TEXT_TRANSFORMS.has(t) ? (t as TextTransform) : undefined;
+const CASE_TRANSFORMS = new Set(['uppercase', 'lowercase', 'capitalize']);
+const WIDTH_TRANSFORMS = new Set(['full-width', 'full-size-kana']);
+
+/** A `text-transform`'s case, `none` where it sets none; the width transforms and `math-auto`, which the runs
+ *  model does not carry, are warned of and dropped. */
+export function readTextTransform(v: string, warn: Warn): TextTransform | undefined {
+  const words = v.toLowerCase().split(/\s+/);
+  if (words.length === 1 && TEXT_TRANSFORMS.has(words[0])) return words[0] as TextTransform;
+  if (words.length === 1 && words[0] === 'math-auto') {
+    warn('text-transform "math-auto" is not modeled; read as none');
+    return 'none';
+  }
+  const cases = words.filter((w) => CASE_TRANSFORMS.has(w));
+  const widths = words.filter((w) => WIDTH_TRANSFORMS.has(w));
+  if (cases.length > 1 || new Set(widths).size < widths.length || cases.length + widths.length < words.length) return undefined;
+  warn(`text-transform "${v}": ${widths.join(' and ')} is not modeled; dropped`);
+  return (cases[0] ?? 'none') as TextTransform;
 }
