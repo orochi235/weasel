@@ -165,9 +165,9 @@ export function usePenTool(
       },
 
       bindings: [
-        // Plain click places an anchor; ⌘/Ctrl-click open-finishes. Strict
-        // modifier matching keeps the two apart.
-        { spec: { kind: 'click' as const, mods: { shift: 'optional' as const, alt: 'optional' as const } }, actionId: 'pen.placeAnchor', opts: { id: 'pen.click' } },
+        // Plain click places an anchor; ⌘/Ctrl-click open-finishes, the more specific binding, and
+        // when it declines (fewer than two anchors) the click places one.
+        { spec: { kind: 'click' as const, mods: { mod: 'optional' as const, shift: 'optional' as const, alt: 'optional' as const } }, actionId: 'pen.placeAnchor', opts: { id: 'pen.click' } },
         { spec: { kind: 'click' as const, mods: { mod: true, shift: 'optional' as const, alt: 'optional' as const } }, actionId: 'pen.finishOpen', opts: { id: 'pen.modClick' } },
         // Double-click on the last anchor also open-finishes.
         {

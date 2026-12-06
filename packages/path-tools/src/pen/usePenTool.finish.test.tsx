@@ -127,9 +127,11 @@ describe('usePenTool', () => {
     });
 
     it('⌘-click with <2 anchors declines, so the click falls through to anchor placement', () => {
-      // Strict modifier matching means the two click bindings are distinct
-      // routes; declining is what lets the dispatcher try the plain one.
+      // The plain-click binding also takes the platform modifier, ranked below the ⌘-click
+      // one; declining is what lets the dispatcher try it.
       const p = setup();
+      const click = (p.tool.bindings ?? []).find((b) => b.actionId === 'pen.placeAnchor');
+      expect(click?.spec.mods).toMatchObject({ mod: 'optional' });
       p.click(0, 0);
       expect(p.modClick(50, 50)).toBe(false);
       expect(p.adapter.addNode).not.toHaveBeenCalled();
