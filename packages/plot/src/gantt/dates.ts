@@ -1,11 +1,21 @@
 /** Dates as a gantt writes them: Day.js formats read and written, strftime for the axis. Every instant is UTC. */
 import { plainDecimal, shiftedDecimal } from './decimal';
 
-const TOKENS = ['YYYY', 'SSS', 'YY', 'MM', 'DD', 'HH', 'mm', 'ss', 'M', 'D', 'H', 'm', 's', 'X', 'x'] as const;
+const TOKENS = ['YYYY', 'MMMM', 'MMM', 'SSS', 'YY', 'MM', 'DD', 'HH', 'mm', 'ss', 'M', 'D', 'H', 'm', 's', 'X', 'x'] as const;
 type Token = (typeof TOKENS)[number];
 type Part = { token: Token } | { literal: string };
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const SHORT_MONTHS = MONTHS.map((name) => name.slice(0, 3));
+
+/** A pattern matching any of `words`, each letter in either case. */
+const anyCase = (words: readonly string[]) => words.map((w) => w.replace(/[a-z]/gi, (c) => `[${c.toUpperCase()}${c.toLowerCase()}]`)).join('|');
+
+/** The month `name` stands for, 1 to 12, among `names` whatever its case; 0 for none. */
+const monthNamed = (names: readonly string[], name: string) => names.findIndex((n) => n.toLowerCase() === name.toLowerCase()) + 1;
+
 const PATTERN: Readonly<Record<Token, string>> = {
+  MMMM: anyCase(MONTHS), MMM: anyCase(SHORT_MONTHS),
   YYYY: '\\d{4}', YY: '\\d{2}', MM: '\\d{2}', M: '\\d{1,2}', DD: '\\d{2}', D: '\\d{1,2}', HH: '\\d{2}', H: '\\d{1,2}',
   mm: '\\d{2}', m: '\\d{1,2}', ss: '\\d{2}', s: '\\d{1,2}', SSS: '\\d{3}', X: '[+-]?\\d+(?:\\.\\d+)?', x: '[+-]?\\d+',
 };
@@ -69,6 +79,8 @@ export function parseGanttDate(text: string, format: string): number | null {
       case 'x': return Number.isFinite(n) ? n : null;
       case 'YYYY': f.year = n; break;
       case 'YY': f.year = n + (n > 68 ? 1900 : 2000); break;
+      case 'MMMM': f.month = monthNamed(MONTHS, text); break;
+      case 'MMM': f.month = monthNamed(SHORT_MONTHS, text); break;
       case 'MM': case 'M': f.month = n; break;
       case 'DD': case 'D': f.day = n; break;
       case 'HH': case 'H': f.hour = n; break;
@@ -101,7 +113,8 @@ export function formatGanttDate(t: number, format: string): string {
   const d = new Date(t);
   const field: Readonly<Record<Token, () => string>> = {
     YYYY: () => pad(d.getUTCFullYear(), 4), YY: () => pad(d.getUTCFullYear() % 100), MM: () => pad(d.getUTCMonth() + 1),
-    M: () => String(d.getUTCMonth() + 1), DD: () => pad(d.getUTCDate()), D: () => String(d.getUTCDate()),
+    M: () => String(d.getUTCMonth() + 1), MMMM: () => MONTHS[d.getUTCMonth()]!, MMM: () => SHORT_MONTHS[d.getUTCMonth()]!,
+    DD: () => pad(d.getUTCDate()), D: () => String(d.getUTCDate()),
     HH: () => pad(d.getUTCHours()), H: () => String(d.getUTCHours()), mm: () => pad(d.getUTCMinutes()), m: () => String(d.getUTCMinutes()),
     ss: () => pad(d.getUTCSeconds()), s: () => String(d.getUTCSeconds()), SSS: () => pad(d.getUTCMilliseconds(), 3),
     X: () => shiftedDecimal(plainDecimal(t), -3), x: () => plainDecimal(Math.floor(t)),
@@ -109,7 +122,6 @@ export function formatGanttDate(t: number, format: string): string {
   return parts.map((p) => ('token' in p ? field[p.token]() : p.literal)).join('');
 }
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** `t` written in strftime `format`: `%Y %y %m %d %e %b %B %a %A %H %I %M %S %p %j %%`; any other `%` sequence as is. */
@@ -119,7 +131,7 @@ export function strftime(t: number, format: string): string {
   const yearDay = Math.floor((t - utc(d.getUTCFullYear(), 0, 1)) / 86_400_000) + 1;
   const field: Readonly<Record<string, () => string>> = {
     Y: () => String(d.getUTCFullYear()), y: () => pad(d.getUTCFullYear() % 100), m: () => pad(d.getUTCMonth() + 1),
-    d: () => pad(d.getUTCDate()), e: () => String(d.getUTCDate()).padStart(2, ' '), b: () => MONTHS[d.getUTCMonth()]!.slice(0, 3),
+    d: () => pad(d.getUTCDate()), e: () => String(d.getUTCDate()).padStart(2, ' '), b: () => SHORT_MONTHS[d.getUTCMonth()]!,
     B: () => MONTHS[d.getUTCMonth()]!, a: () => DAYS[d.getUTCDay()]!.slice(0, 3), A: () => DAYS[d.getUTCDay()]!,
     H: () => pad(hour), I: () => pad(hour % 12 === 0 ? 12 : hour % 12), M: () => pad(d.getUTCMinutes()),
     S: () => pad(d.getUTCSeconds()), p: () => (hour < 12 ? 'AM' : 'PM'), j: () => pad(yearDay, 3), '%': () => '%',
