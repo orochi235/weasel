@@ -169,4 +169,9 @@ describe('htmlToRuns, an element by its own styles', () => {
     expect(htmlToRuns('<details open><summary>Heading</summary><p>Body</p></details>'))
       .toEqual([{ text: 'Heading\nBody' }]);
   });
+
+  it('opens a row at its first displayed cell, with no tab for a hidden one before it', () => {
+    expect(htmlToRuns('<table><tr><td style="display:none">x</td><td>a</td><td>b</td></tr></table>'))
+      .toEqual([{ text: 'a\tb' }]);
+  });
 });

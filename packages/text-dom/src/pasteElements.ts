@@ -75,3 +75,11 @@ export function shownChildren(el: HTMLElement): Iterable<ChildNode> {
   const summary = Array.from(el.children).find((child) => child.tagName === 'SUMMARY');
   return summary ? [summary] : [];
 }
+
+/** Whether `cell` is the first of its row's cells that is laid out. */
+export function isFirstCell(cell: HTMLElement): boolean {
+  for (let el = cell.previousElementSibling; el !== null; el = el.previousElementSibling) {
+    if (el instanceof HTMLElement && CELLS.has(el.tagName) && !isUndisplayed(el)) return false;
+  }
+  return true;
+}

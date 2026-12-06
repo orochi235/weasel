@@ -4,7 +4,7 @@
  */
 
 import { isBoldWeight, type StyledRun } from '@weasel-js/text';
-import type { SpaceMode } from './pasteElements';
+import { isFirstCell, type SpaceMode } from './pasteElements';
 import { toRun, type StyleState } from './runStyle';
 
 /** The run fields a paste keeps. Bold is read off the weight that renders: a run's own weight wins over its flag. */
@@ -116,7 +116,7 @@ export function createPasteWriter(): PasteWriter {
     /** A row's first cell starts its line; a later one follows the cells before it, after a tab, even where a
      *  block of theirs closed. */
     openCell(cell) {
-      if (cell.previousElementSibling === null) { rowWritten = false; return; }
+      if (isFirstCell(cell)) { rowWritten = false; return; }
       trimSpace();
       endHeld();
       if (rowWritten) { gap.line = false; onLine = true; }
