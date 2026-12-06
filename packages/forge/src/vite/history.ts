@@ -58,7 +58,8 @@ interface FileDates {
 }
 
 /**
- * When each of `paths` was added and last changed, from one `git log --name-status -M` read newest first. A file is
+ * When each of `paths` was added and last changed, from one `git log --name-status -M` read newest first, a merge's
+ * combined status among them. A file is
  * followed back through its renames, so one that moved keeps the date it was first written.
  */
 export function fileDates(log: string, paths: readonly string[]): Map<string, FileDates> {
@@ -82,10 +83,12 @@ export function fileDates(log: string, paths: readonly string[]): Map<string, Fi
       [commit = '', date = ''] = line.slice(1).split('\t');
       continue;
     }
-    const [status, ...files] = line.split('\t').map((field, i) => (i === 0 ? field : unquoted(field)));
+    const [statuses, ...files] = line.split('\t').map((field, i) => (i === 0 ? field : unquoted(field)));
+    // A merge's combined status has a letter per parent (`MM`, `AA`); the first reads as a plain one, `R100` as `R`.
+    const status = statuses?.[0];
     const name = files.at(-1);
     const path = name === undefined ? undefined : names.get(name);
-    const renamed = status?.startsWith('R') ? files[0] : undefined;
+    const renamed = status === 'R' ? files[0] : undefined;
     // Deleted or renamed away since: the file at that name now is uncommitted, not one this history wrote.
     if (status === 'D' && name !== undefined) gone.push(name);
     if (renamed !== undefined) gone.push(renamed);
@@ -128,7 +131,8 @@ export function createHistoryReader(root: string, git: Git = runGit): HistoryRea
   async function load(sources: readonly string[]): Promise<Record<string, ComponentHistory>> {
     const [top = '', prefix = ''] = (await git(['rev-parse', '--show-toplevel', '--show-prefix'], root)).split('\n');
     const inRepo = new Map(sources.map((source) => [posix.normalize(posix.join(prefix, source)), source]));
-    const log = await git(['log', '--name-status', '-M', LOG_FORMAT], top);
+    // dense-combined lists, for a merge, the files it changed from every parent: a conflict's resolution among them.
+    const log = await git(['log', '--name-status', '-M', '--diff-merges=dense-combined', LOG_FORMAT], top);
     const dates = fileDates(log, [...inRepo.keys()]);
 
     /** Per package, the files it holds: a release is looked for among that package's tags and the unscoped ones. */

@@ -208,6 +208,41 @@ describe('createHistoryReader', () => {
   );
 });
 
+describe('createHistoryReader on a merge', () => {
+  it.skipIf(process.platform === 'win32')('dates a change to the merge that resolved its conflict, and not to a clean merge', () =>
+    withRepo(async (top, sh) => {
+      const commitAt = (day: string, message: string) => sh('commit', '-qam', message, `--date=2026-01-${day}T00:00:00Z`);
+      writeFileSync(join(top, 'A.tsx'), 'a\n');
+      writeFileSync(join(top, 'B.tsx'), 'a\n');
+      sh('add', '.');
+      commitAt('01', 'a');
+      sh('checkout', '-qb', 'side');
+      writeFileSync(join(top, 'A.tsx'), 'b\n');
+      writeFileSync(join(top, 'B.tsx'), 'b\n');
+      commitAt('02', 'b');
+      sh('checkout', '-q', 'main');
+      writeFileSync(join(top, 'A.tsx'), 'c\n');
+      commitAt('03', 'c');
+      try {
+        sh('merge', '-q', 'side');
+      } catch {
+        // The conflict in A.tsx, resolved below to content neither side wrote.
+      }
+      writeFileSync(join(top, 'A.tsx'), 'd\n');
+      sh('add', 'A.tsx');
+      commitAt('04', 'merge');
+      const history = await createHistoryReader(top, runGit).read(['A.tsx', 'B.tsx']);
+      expect(history['A.tsx']?.modified).toBe('2026-01-04T00:00:00Z');
+      expect(history['B.tsx']?.modified).toBe('2026-01-02T00:00:00Z');
+    }),
+  );
+
+  it('reads a combined status by its first letter, so a file a merge adds is created there', () => {
+    const log = [commit('m', '2026-02-01T00:00:00Z', 'AA\ta.ts'), commit('c0', '2026-01-01T00:00:00Z', 'A\ta.ts')].join('\n');
+    expect(fileDates(log, ['a.ts']).get('a.ts')?.createdBy).toBe('m');
+  });
+});
+
 async function withRepo(body: (top: string, sh: (...args: string[]) => void) => Promise<void>): Promise<void> {
   const top = mkdtempSync(join(tmpdir(), 'forge-history-'));
   const sh = (...args: string[]) => {
