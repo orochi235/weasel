@@ -112,12 +112,29 @@ describe('svgNodesFromKit over a painter of the app own', () => {
 
   it('writes a group command with its transform, alpha and clip', () => {
     paintBlobs((p) => [{
-      kind: 'group', transform: mat3.fromAffine([2, 0, 0, 2, 5, 6]), alpha: 0.5, clip: boxPath(p),
+      kind: 'group', transform: mat3.fromAffine([2, 0, 0, 2, 5, 6]), alpha: 0.5, isolate: true, clip: boxPath(p),
       children: [{ kind: 'path', path: boxPath(p), fill: { paint: solid('#123456') } }],
     }]);
     const [out] = svgNodesFromKit(treeOf({ a: blob() })) as SvgGroupNode[];
     expect(out).toMatchObject({ kind: 'group', transform: [2, 0, 0, 2, 5, 6], opacity: 0.5, clip: boxPath(BOX) });
     expect(out!.children).toHaveLength(1);
+  });
+
+  it('fades each path of a group that does not isolate, as the canvas fades each draw', () => {
+    paintBlobs((p) => [{
+      kind: 'group', alpha: 0.5,
+      children: [
+        { kind: 'path', path: boxPath(p), fill: { paint: solid('#ff0000') }, stroke: { paint: solid('#0000ff'), width: 2 } },
+        { kind: 'group', alpha: 0.5, isolate: true, children: [{ kind: 'path', path: boxPath(p), fill: { paint: solid('#00ff00') } }] },
+      ],
+    }]);
+    const [out] = svgNodesFromKit(treeOf({ a: blob() })) as SvgGroupNode[];
+    expect(out!.opacity).toBeUndefined();
+    const [faded, isolated] = out!.children as [SvgPathNode, SvgGroupNode];
+    expect(faded.fill).toMatchObject({ opacity: 0.5 });
+    expect(faded.stroke?.paint).toMatchObject({ opacity: 0.5 });
+    expect(isolated.opacity).toBe(0.25);
+    expect((isolated.children[0] as SvgPathNode).fill).not.toHaveProperty('opacity');
   });
 
   it('leaves out a text command, saying so once per kind', () => {

@@ -20,6 +20,7 @@ import { identity, invert, mat3, multiply, type Affine } from '@weasel-js/geom';
 import type { SvgKitInherited } from './kitInherits';
 import { svgPaintFromKit, svgStrokeFromKit, type SvgKitPose } from './kitPaint';
 import { documentPaintThrough, inDocumentSpace } from './paintThroughMatrix';
+import { fadeFill, fadeStroke } from './fadePaint';
 import type { SvgGroupNode, SvgNode, SvgPaint, SvgPathNode } from './types';
 
 /** Says `message` once for `key`. */
@@ -47,22 +48,26 @@ export function svgFromPainter(
 ): SvgNode | null {
   const cmds = painter.paint(node as never, pose, { inherited: inherited as InheritedPaint });
   const frame = poseFrameOf(pose);
-  const children = lowerCommands(cmds, frame ?? identity(), pose, painter.id, warn);
+  const children = lowerCommands(cmds, { toDoc: frame ?? identity(), alpha: 1 }, pose, painter.id, warn);
   if (children.length === 0) return null;
   if (frame) return { kind: 'group', transform: frame, children };
   return children.length === 1 ? children[0]! : { kind: 'group', children };
 }
 
-/** `cmds` as `SvgNode`s in the frame they were emitted in. `toDoc` takes that
- *  frame to the document's, where a `'world'` paint already is. */
+/** Where a command list is drawn: `toDoc` takes its frame to the document's,
+ *  where a `'world'` paint already is, and `alpha` is what the groups around
+ *  it that do not isolate fade each of its draws by. */
+interface Frame { toDoc: Affine; alpha: number }
+
+/** `cmds` as `SvgNode`s in the frame they were emitted in. */
 function lowerCommands(
-  cmds: readonly DrawCommand[], toDoc: Affine, pose: SvgKitPose, painter: string, warn: PainterWarn,
+  cmds: readonly DrawCommand[], frame: Frame, pose: SvgKitPose, painter: string, warn: PainterWarn,
 ): SvgNode[] {
   const out: SvgNode[] = [];
   for (const cmd of cmds) {
-    if (cmd.kind === 'path') out.push(lowerPath(cmd, toDoc, pose, painter, warn));
+    if (cmd.kind === 'path') out.push(lowerPath(cmd, frame, pose, painter, warn));
     else if (cmd.kind === 'group') {
-      const g = lowerGroup(cmd, toDoc, pose, painter, warn);
+      const g = lowerGroup(cmd, frame, pose, painter, warn);
       if (g) out.push(g);
     } else {
       warn(`command:${cmd.kind}`, `a ${cmd.kind} draw command from painter ${painter} has no SVG lowering and is left out`);
@@ -71,30 +76,40 @@ function lowerCommands(
   return out;
 }
 
-function lowerPath(cmd: PathDrawCommand, toDoc: Affine, pose: SvgKitPose, painter: string, warn: PainterWarn): SvgPathNode {
+function lowerPath(cmd: PathDrawCommand, { toDoc, alpha }: Frame, pose: SvgKitPose, painter: string, warn: PainterWarn): SvgPathNode {
   if (cmd.vertexColors || cmd.stroke?.vertexColors) {
     warn('vertexColors', `per-anchor vertex colors from painter ${painter} are not written; the path takes its fill and stroke paint`);
   }
-  const node: SvgPathNode = { kind: 'path', path: cmd.path, fill: paintIn(cmd.fill?.paint as Paint | undefined, toDoc, pose, warn) };
-  const stroke = svgStrokeFromKit(cmd.stroke as Stroke | undefined, pose);
-  if (stroke) node.stroke = { ...stroke, paint: paintIn(cmd.stroke!.paint as Paint | undefined, toDoc, pose, warn) };
+  const fill = cmd.fill?.paint && fadeFill(cmd.fill.paint as Paint, alpha);
+  const node: SvgPathNode = { kind: 'path', path: cmd.path, fill: paintIn(fill, toDoc, pose, warn) };
+  const raw = cmd.stroke && fadeStroke(cmd.stroke as Stroke, alpha);
+  const stroke = svgStrokeFromKit(raw, pose);
+  if (stroke) node.stroke = { ...stroke, paint: paintIn(raw!.paint as Paint | undefined, toDoc, pose, warn) };
   return node;
 }
 
-function lowerGroup(cmd: GroupDrawCommand, toDoc: Affine, pose: SvgKitPose, painter: string, warn: PainterWarn): SvgGroupNode | null {
+/** Whether the renderer draws `cmd`'s children into a buffer of their own and
+ *  applies its `alpha` once to the result, as SVG's group `opacity` does. */
+const isolates = (cmd: GroupDrawCommand): boolean =>
+  cmd.isolate === true || (cmd.effects?.length ?? 0) > 0 || (cmd.composite !== undefined && cmd.composite !== 'source-over');
+
+function lowerGroup(cmd: GroupDrawCommand, frame: Frame, pose: SvgKitPose, painter: string, warn: PainterWarn): SvgGroupNode | null {
   if (cmd.effects?.length) warn('effects', `group effects from painter ${painter} are not written; its children are, unfiltered`);
   if (cmd.colorMatrix) warn('colorMatrix', `a group color matrix from painter ${painter} is not written`);
   if (cmd.composite && cmd.composite !== 'source-over') {
     warn('composite', `a group composite operator from painter ${painter} is not written; its children draw source-over`);
   }
   const transform = cmd.transform ? mat3.toAffine(cmd.transform) : null;
-  const children = lowerCommands(cmd.children, transform ? multiply(toDoc, transform) : toDoc, pose, painter, warn);
+  const toDoc = transform ? multiply(frame.toDoc, transform) : frame.toDoc;
+  const alpha = frame.alpha * (cmd.alpha ?? 1);
+  const isolated = isolates(cmd);
+  const children = lowerCommands(cmd.children, { toDoc, alpha: isolated ? 1 : alpha }, pose, painter, warn);
   if (children.length === 0) return null;
   return {
     kind: 'group',
     children,
     ...(transform ? { transform } : {}),
-    ...(cmd.alpha !== undefined && cmd.alpha !== 1 ? { opacity: cmd.alpha } : {}),
+    ...(isolated && alpha !== 1 ? { opacity: alpha } : {}),
     ...(cmd.clip ? { clip: cmd.clip } : {}),
   };
 }
