@@ -32,6 +32,7 @@ describe('dropAt', () => {
 
   it('drops across the columns of a right-to-left left dock, which run from the right', () => {
     const root = document.createElement('div');
+    root.setAttribute('data-toolbar-dock', '');
     root.innerHTML = '<div data-dock="left" style="direction: rtl"><div data-dock-row="0"><div data-dock-bar="l1">x</div></div><div data-dock-row="1"><div data-dock-bar="l2">x</div></div></div>';
     const rect = (left: number, right: number) => ({ left, right, top: 0, bottom: 800, x: left, y: 0, width: right - left, height: 800, toJSON: () => {} }) as DOMRect;
     const [col0, col1] = root.querySelectorAll<HTMLElement>('[data-dock-row]');
