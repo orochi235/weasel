@@ -24,6 +24,9 @@ export const LINE_HEIGHT_ATTR = 'data-weasel-line-height';
 /** Whether weasel wrote `text`: it states the box, which no other writer does. */
 export const writtenByWeasel = (text: Element): boolean => text.hasAttribute('data-weasel-width');
 
+/** The most lines one tspan may state it steps down, each of which the reader holds. */
+export const MAX_STATED_LINES = 10_000;
+
 /** Whether `tspan` says how many lines it steps down. */
 export const statesLines = (tspan: Element): boolean => tspan.hasAttribute(LINES_ATTR);
 
@@ -81,8 +84,9 @@ export class LineTracker {
   /** Whether the text opens with blank lines it states, below the text's `y`. */
   private keepsTop = false;
 
-  constructor(text: Element, private readonly onWarn: (message: string) => void) {
-    this.at = this.lineY = readFirstLength(text, 'y', 0, onWarn);
+  /** `fontSize` is the text's, which an `em` in its `y` is of. */
+  constructor(text: Element, private readonly onWarn: (message: string) => void, fontSize?: number) {
+    this.at = this.lineY = readFirstLength(text, 'y', 0, onWarn, fontSize);
   }
 
   /** The current line's baseline, in user units. */
@@ -125,7 +129,9 @@ export class LineTracker {
     this.lineY = this.at;
     // `0` is a line a layout wrapped onto: it moves down and breaks nothing.
     const stated = Number(tspan.getAttribute(LINES_ATTR) ?? NaN);
-    const lines = Number.isInteger(stated) && stated >= 0 ? stated : 1;
+    const fits = !(stated > MAX_STATED_LINES);
+    if (!fits) this.onWarn(`<tspan ${LINES_ATTR}="${tspan.getAttribute(LINES_ATTR)}"> states more than ${MAX_STATED_LINES} lines; read as one`);
+    const lines = Number.isInteger(stated) && stated >= 0 && fits ? stated : 1;
     if (afterText && lines > 0 && this.at > from) this.pitches.push((this.at - from) / lines);
     return lines;
   }

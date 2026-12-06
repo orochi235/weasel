@@ -3,7 +3,7 @@
 import type { SvgPaint, SvgStroke } from './types';
 import type { Fill, Paint, Stroke } from '@weasel-js/core';
 import type { GradientTable } from './readGradients';
-import { ownValue, resolveCurrentColor, setsOwn, styleValue, type StyleContext } from './cascade';
+import { namesCurrentColor, ownProp, resolveCurrentColor, setsOwn, styleValue, type StyleContext } from './cascade';
 import { readProperty, type InheritedPropertyName } from './properties';
 
 /** SVG's initial fill: black, which a kit node has to state. */
@@ -121,20 +121,33 @@ const STROKE_KEYS: readonly InheritedPropertyName[] = [
  *  few presentation attributes SVG does not inherit, so a `<g>` carrying it
  *  must not hand it to its children. */
 export function isNonScalingStroke(el: Element): boolean {
-  return ownValue(el, 'vector-effect') === 'non-scaling-stroke';
+  // An explicit `inherit` still asks for the parent's value.
+  for (let e: Element | null = el; e; e = e.parentElement) {
+    const own = ownProp(e, 'vector-effect');
+    if (own?.trim().toLowerCase() !== 'inherit') return readProperty('vector-effect', own) === 'non-scaling-stroke';
+  }
+  return false;
+}
+
+/** `currentColor` inherits as the keyword, so an element setting its own `color` under it sets its own paint. */
+const recolors = (el: Element, paint: string | undefined): boolean => namesCurrentColor(paint) && setsOwn(el, 'color');
+
+/** Whether `el` gives its fill a value of its own rather than taking its parent's. `style` is `el`'s own cascade. */
+export function setsOwnFill(el: Element, style: StyleContext): boolean {
+  return setsOwn(el, 'fill') || setsOwn(el, 'fill-opacity') || recolors(el, style['fill']);
 }
 
 /**
  * Whether `el` gives any stroke property a value of its own, rather than
- * taking its parent's.
+ * taking its parent's. `style` is `el`'s own cascade.
  *
  * A `<tspan>` inherits its parent `<text>`'s stroke per the SVG cascade, but
  * the runs model resolves a run's stroke against the node's already — so a
  * run takes a stroke only where it overrides one, and then the whole of it,
  * since a run's stroke replaces the node's.
  */
-export function setsOwnStroke(el: Element): boolean {
-  return STROKE_KEYS.some((k) => setsOwn(el, k));
+export function setsOwnStroke(el: Element, style: StyleContext): boolean {
+  return STROKE_KEYS.some((k) => setsOwn(el, k)) || recolors(el, style['stroke']);
 }
 
 /**

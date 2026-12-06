@@ -38,6 +38,14 @@ describe('lengths under a baked transform', () => {
     expect(leaf.stroke?.dash).toEqual([1, 2]);
   });
 
+  it('takes a non-scaling stroke from its parent through vector-effect="inherit"', () => {
+    const { leaf } = firstLeaf<SvgPathNode>(
+      '<g transform="scale(3)" vector-effect="non-scaling-stroke">'
+      + '<path vector-effect="inherit" d="M0 0h10" stroke="#000" stroke-width="2"/></g>',
+    );
+    expect(leaf.stroke?.width).toEqual({ px: 2 });
+  });
+
   it('scales a stroke by the element\'s own baked transform', () => {
     const { leaf } = firstLeaf<SvgPathNode>(
       '<path transform="scale(3)" d="M0 0h10" stroke="#000" stroke-width="2"/>',

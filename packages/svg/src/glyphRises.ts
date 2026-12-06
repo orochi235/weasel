@@ -17,9 +17,9 @@ export const NO_MOVES: Moves = { y: [], dy: [] };
 
 /** `el`'s own `y` and `dy` lists, cut to their first values where collapsing
  *  white space would move the glyphs the rest name. */
-export function movesOf(el: Element, onWarn: (m: string) => void): Moves {
-  const y = readList(el, 'y', onWarn);
-  const dy = readList(el, 'dy', onWarn);
+export function movesOf(el: Element, onWarn: (m: string) => void, fontSize?: number): Moves {
+  const y = readList(el, 'y', onWarn, fontSize);
+  const dy = readList(el, 'dy', onWarn, fontSize);
   const perGlyph = y.length > 1 || dy.slice(1).some((v) => v !== 0);
   if (perGlyph && collapses(el)) {
     const named = (['y', 'dy'] as const).filter((n) => el.hasAttribute(n)).map((n) => `${n}="${el.getAttribute(n)}"`);
@@ -40,8 +40,9 @@ export class TextMoves {
   private readonly moves: Moves;
   private at = 0;
 
-  constructor(text: Element, onWarn: (m: string) => void) {
-    const { y, dy } = movesOf(text, onWarn);
+  /** `fontSize` is the text's, which its `em` values are of. */
+  constructor(text: Element, onWarn: (m: string) => void, fontSize?: number) {
+    const { y, dy } = movesOf(text, onWarn, fontSize);
     this.moves = { y: [undefined, ...y.slice(1)], dy: [writtenByWeasel(text) ? 0 : dy[0] ?? 0, ...dy.slice(1)] };
   }
 

@@ -113,3 +113,25 @@ describe('lines of text written as positioned tspans', () => {
     expect(warnings).toEqual([expect.stringMatching(/<tspan x="10 20 30">/)]);
   });
 });
+
+describe('a stated line count past what a text can hold', () => {
+  it('is read as one line, with a warning', () => {
+    const { node, warnings } = text('<text>A<tspan x="0" dy="20" data-weasel-lines="1000000000">B</tspan></text>');
+    expect(node.text).toBe('A\nB');
+    expect(warnings.some((w) => w.includes('data-weasel-lines'))).toBe(true);
+  });
+});
+
+describe('white space under a tspan\'s own xml:space', () => {
+  it('keeps a preserving tspan\'s spaces in collapsing text', () => {
+    expect(text('<text>a  <tspan xml:space="preserve">b   c</tspan>  d</text>').node.text).toBe('a b   c d');
+  });
+
+  it('collapses a default tspan\'s spaces in preserving text', () => {
+    expect(text('<text xml:space="preserve">a  <tspan xml:space="default">b   c</tspan>  d</text>').node.text).toBe('a  b c  d');
+  });
+
+  it('keeps a preserving tspan\'s trailing space at the end of the text', () => {
+    expect(text('<text>a <tspan xml:space="preserve">b </tspan></text>').node.text).toBe('a b ');
+  });
+});

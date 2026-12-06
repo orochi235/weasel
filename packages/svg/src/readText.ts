@@ -133,7 +133,7 @@ export function parseTextElement(
   const textShift = ownValue(el, 'baseline-shift', onWarn, fontSize);
   const inheritedShift = textShift ? shiftInEms(textShift, fontSize) : {};
 
-  const tracker = new LineTracker(el, onWarn);
+  const tracker = new LineTracker(el, onWarn, fontSizeOf(leafStyle));
   const { runs, lead } = readRuns(el, tracker, inheritedShift, textStyle, gradients, leafStyle, onWarn);
   const plain = runs.map((r) => r.text).join('');
   // If serialized by us, `y` is already the top edge. Otherwise SVG's

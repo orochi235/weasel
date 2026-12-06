@@ -48,21 +48,35 @@ export class KeptChars {
   }
 }
 
+const PRESERVED = Symbol('preserved');
+type Marked = StyledRun & { [PRESERVED]?: true };
+
+/** `run` marked as read under `xml:space="preserve"`, which {@link collapseRunWhitespace} leaves as it is. */
+export const preservedRun = (run: StyledRun): StyledRun => ({ ...run, [PRESERVED]: true }) as Marked;
+
 /**
  * Apply SVG's default whitespace handling to a `<text>` element's runs, in
  * place, as browsers draw it: newlines and tabs folded to spaces, runs of
  * spaces collapsed to one, and leading / trailing space stripped across the
  * element as a whole. SVG 1.1 drops a newline instead; Chrome, Firefox and
  * Safari read it as a space, and the drawn document is what an import reproduces.
+ * A run marked by {@link preservedRun} keeps every character, and its mark is removed.
  *
  * Without this, importing any pretty-printed SVG drags the source file's
  * indentation into the document text — and, because the height estimate
  * counts newlines, reports a one-line label as four lines tall.
  */
 export function collapseRunWhitespace(runs: StyledRun[]): void {
+  const kept = runs.map((run) => (run as Marked)[PRESERVED] === true);
+  for (const run of runs) delete (run as Marked)[PRESERVED];
   let atStart = true;
   let lastWasSpace = false;
-  for (const run of runs) {
+  runs.forEach((run, i) => {
+    if (kept[i]) {
+      // A space after preserved text is not collapsible into it.
+      if (run.text !== '') atStart = lastWasSpace = false;
+      return;
+    }
     let out = '';
     for (const ch of run.text.replace(/[\n\t\r]/g, ' ')) {
       if (ch === ' ') {
@@ -76,13 +90,13 @@ export function collapseRunWhitespace(runs: StyledRun[]): void {
       atStart = false;
     }
     run.text = out;
-  }
+  });
   for (let i = runs.length - 1; i >= 0; i--) {
     if (runs[i].text === '') continue;
-    if (runs[i].text.endsWith(' ')) runs[i].text = runs[i].text.slice(0, -1);
+    if (!kept[i] && runs[i].text.endsWith(' ')) runs[i].text = runs[i].text.slice(0, -1);
     break;
   }
   for (let i = runs.length - 1; i >= 0; i--) {
-    if (runs[i].text === '') runs.splice(i, 1);
+    if (runs[i].text === '' && !kept[i]) runs.splice(i, 1);
   }
 }
