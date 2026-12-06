@@ -75,11 +75,19 @@ describe('InlineRange', () => {
 // A held range hands back none of its handlers, so these test the handlers, never jsdom's own input on a disabled element.
 describe('InlineRange held', () => {
   const renderHeld = (wrap: (n: ReactNode) => ReactNode) => {
-    const handlers = { onChange: vi.fn(), onInput: vi.fn(), onKeyDown: vi.fn(), onPointerDown: vi.fn() };
+    const handlers = {
+      onChange: vi.fn(), onInput: vi.fn(), onKeyDown: vi.fn(), onKeyUp: vi.fn(), onPointerDown: vi.fn(), onPointerUp: vi.fn(),
+      onPointerCancel: vi.fn(), onMouseUp: vi.fn(), onClick: vi.fn(),
+    };
     render(<>{wrap(<InlineRange aria-label="Width" min={0} max={20} value={5} {...handlers} />)}</>);
     const input = screen.getByLabelText('Width');
     fireEvent.pointerDown(input);
+    fireEvent.pointerUp(input);
+    fireEvent.pointerCancel(input);
+    fireEvent.mouseUp(input);
+    fireEvent.click(input);
     fireEvent.keyDown(input, { key: 'ArrowRight' });
+    fireEvent.keyUp(input, { key: 'ArrowRight' });
     fireEvent.change(input, { target: { value: '9' } });
     for (const fn of Object.values(handlers)) expect(fn).not.toHaveBeenCalled();
     return input;

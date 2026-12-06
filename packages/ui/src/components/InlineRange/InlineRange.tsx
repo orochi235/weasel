@@ -43,16 +43,24 @@ const VALUE_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '
 
 const NOOP = () => {};
 
-/** A held range's handlers: none of the caller's, and the native thumb kept from moving under a key or a press. */
+/** A held range's handlers: none of the caller's press, key or click handlers, from press through release, and the
+ *  native thumb kept from moving under a key or a press. */
 const REFUSED = {
   onInput: undefined,
   // A handler still, or React warns of a controlled value with none; `useRangeEdit` refuses the edit itself.
   onChange: NOOP,
   onPointerDown: undefined,
+  onPointerUp: undefined,
+  onPointerCancel: undefined,
   onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
     if (VALUE_KEYS.has(e.key)) e.preventDefault();
   },
+  onKeyUp: undefined,
   onMouseDown: (e: MouseEvent<HTMLInputElement>) => e.preventDefault(),
+  onMouseUp: undefined,
+  onClick: undefined,
+  onDoubleClick: undefined,
+  onAuxClick: undefined,
 };
 
 /**
