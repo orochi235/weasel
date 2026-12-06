@@ -19,6 +19,14 @@ describe('a span', () => {
     expect(a).toBeCloseTo(3, 0);
     expect(b).toBeCloseTo(0, 0);
   });
+
+  it('is inked black or white where played, even on a gray right at the switch', () => {
+    const spans = [{ id: 'g', label: 'gray', ms: 10, state: 'done' as const, color: 'oklch(56.35% 0 0)' }];
+    render(<SpanStrip aria-label="g" window={{ from: 0, to: 10 }} at={10} spans={spans} />);
+    const filled = strip('g').querySelector('[aria-hidden] > [data-state]')!;
+    const color = getComputedStyle(filled).color;
+    expect(color, color).toMatch(/^(rgb\((0, 0, 0|255, 255, 255)\)|oklch\((0|1) 0 0\))$/);
+  });
 });
 
 describe('in a right-to-left page', () => {
