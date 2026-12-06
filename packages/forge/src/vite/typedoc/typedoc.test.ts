@@ -443,6 +443,11 @@ describe('typeText', () => {
     expect(typeText(t)).toBe('`a\\`b${string}\\\\\\${c`');
   });
 
+  it("escapes a carriage return in a template literal type's text, which a source file would read as a newline", () => {
+    const t: TdType = { type: 'templateLiteral', head: 'line', tail: [[{ type: 'intrinsic', name: 'string' }, '\r']] };
+    expect(typeText(t)).toBe('`line${string}\\r`');
+  });
+
   it("prints a signature's type parameters with their constraints and defaults", () => {
     const t: TdType = { type: 'reference', name: 'T' };
     const str: TdType = { type: 'intrinsic', name: 'string' };

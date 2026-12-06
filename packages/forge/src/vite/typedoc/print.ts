@@ -52,9 +52,12 @@ export function typeText(type: TdType | undefined): string {
   }
 }
 
-/** A template literal type's text part as source writes it: a backslash, a backtick or `${` escaped. */
+/**
+ * A template literal type's text part as source writes it: a backslash, a backtick, `${`, or a carriage return, which
+ * a template reads back as a newline, escaped.
+ */
 function templateText(text: string): string {
-  return text.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
+  return text.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${').replace(/\r/g, '\\r');
 }
 
 function literalText(value: unknown): string {
