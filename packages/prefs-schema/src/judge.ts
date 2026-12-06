@@ -11,7 +11,7 @@ import type { PrefMap } from './map';
 import { isBuiltinPref, type PrefLeaf, type PrefObject } from './schema';
 import { isPrefScope, prefScopeOptionValue } from './scope';
 import { prefOverridesLookup, prefScopedDefault, prefScopesOf } from './scopeSpec';
-import { prefShownReader } from './shown';
+import { shownReaderOver } from './shown';
 import { prefVariantOf, type PrefUnion } from './union';
 
 /** Every field a schema node holds a {@link PrefCondition} in. `activeIf` is an action leaf's alone. */
@@ -56,7 +56,7 @@ export function prefJudge(
   schema: PrefGroup | PrefSection, read: (path: string) => unknown, entry?: PrefEntry, over?: PrefGroup | PrefSection,
 ): PrefConditionJudge {
   const stored: PrefConditionReader = (path, from) => (from === 'item' ? entry && entryValue(entry, path, read) : read(path));
-  const shown = prefShownReader(schema, stored, entry?.item, over);
+  const shown = shownReaderOver(schema, stored, entry?.item, over, BENEATH.get(read));
   return (condition) => prefConditionHolds(condition, shown);
 }
 
@@ -100,8 +100,12 @@ export function prefReader(schema: PrefGroup | PrefSection, values: unknown, ove
     if (key === path) return value;
     return fieldValue(leaf, value, path.slice(key.length + 1), read);
   };
+  if (over) BENEATH.set(read, (path) => readIn(over, path));
   return read;
 }
+
+/** For each reader {@link prefReader} made over a second schema, how that schema alone reads a path. */
+const BENEATH = new WeakMap<Read, Read>();
 
 /** The leaf of `schema` at `path`, or the one whose value `path` names a part of, with that leaf's own path. */
 function leafHolding(schema: PrefGroup | PrefSection, path: string): [key: string, leaf: PrefLeaf] | undefined {

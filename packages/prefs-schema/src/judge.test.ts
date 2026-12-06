@@ -239,3 +239,30 @@ describe('a split value the schema beneath holds', () => {
     expect(read('gap')).toBe(4);
   });
 });
+
+describe('a field the schema beneath holds, under a leaf the panel redeclares', () => {
+  const judge = (own: PrefGroup, over: PrefGroup) => prefJudge(own, prefReader(own, {}, over), undefined, over);
+
+  it('is decoded under the variant of the value it came from', () => {
+    const on = { kind: 'boolean', name: 'On', description: '', default: false, encoding: { read: (s: unknown) => s === 'on', write: (v: boolean) => (v ? 'on' : 'off') } } as unknown as PrefLeaf;
+    const fill = {
+      kind: 'union', name: 'Fill', description: '', tag: 'type', default: { type: 'linear', switch: 'on' },
+      variants: {
+        linear: { kind: 'object', name: 'Linear', description: '', default: {}, children: { switch: on } },
+        radial: { kind: 'object', name: 'Radial', description: '', default: {}, children: {} },
+      },
+    } as unknown as PrefLeaf;
+    const front = { kind: 'object', name: 'Fill', description: '', default: { type: 'radial' }, children: {} } as PrefObject;
+    expect(judge({ name: '', children: { fill: front } }, { name: '', children: { fill } })({ path: 'fill.switch', is: true }, 'showIf')).toBe(true);
+  });
+
+  it('is decoded against its siblings in the value it came from', () => {
+    const dash = {
+      kind: 'boolean', name: 'Dash', description: '', default: false,
+      encoding: { read: (s: unknown, sib?: Record<string, unknown>) => Array.isArray(s) && s[0] === sib?.width, write: () => [] },
+    } as unknown as PrefLeaf;
+    const base = { kind: 'object', name: 'Stroke', description: '', default: { width: 2, dash: [2] }, children: { width: num('Width'), dash } } as PrefObject;
+    const front = { kind: 'object', name: 'Stroke', description: '', default: { width: 4 }, children: { width: num('Width') } } as PrefObject;
+    expect(judge({ name: '', children: { stroke: front } }, { name: '', children: { stroke: base } })({ path: 'stroke.dash', is: true }, 'showIf')).toBe(true);
+  });
+});

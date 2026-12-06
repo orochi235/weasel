@@ -33,13 +33,27 @@ export function prefDecodedValue(leaf: PrefLeaf, stored: unknown, siblings?: Rec
 export function prefShownReader(
   schema: PrefGroup | PrefSection, read: PrefConditionReader, item?: PrefLeaf, over?: PrefGroup | PrefSection,
 ): PrefConditionReader {
+  return shownReaderOver(schema, read, item, over);
+}
+
+/**
+ * {@link prefShownReader}, where `readOver` reads a path as `over` alone holds it. A field `over` holds takes its
+ * variant tags and siblings from there, so it is decoded against the value it came from, not one `schema` declares at
+ * the same path.
+ */
+export function shownReaderOver(
+  schema: PrefGroup | PrefSection, read: PrefConditionReader, item?: PrefLeaf, over?: PrefGroup | PrefSection,
+  readOver?: (path: string) => unknown,
+): PrefConditionReader {
   return (path, from) => {
     const stored = read(path, from);
-    const found = from === 'item' ? item && prefLeavesHoldingIn(item, path) : prefLeavesHolding(prefSchemaHolding(schema, path, over), path);
+    const holder = prefSchemaHolding(schema, path, over);
+    const context: PrefConditionReader = from !== 'item' && holder === over && readOver ? (at) => readOver(at) : read;
+    const found = from === 'item' ? item && prefLeavesHoldingIn(item, path) : prefLeavesHolding(holder, path);
     if (found === undefined || found === UNSEEN) return stored;
-    const held = found.find((each) => (each.variants ?? []).every((v) => prefVariantField(read(v.at, from), v.tag) === v.key));
+    const held = found.find((each) => (each.variants ?? []).every((v) => prefVariantField(context(v.at, from), v.tag) === v.key));
     if (held === undefined) return stored;
-    const object = held.within === undefined ? undefined : read(held.within, from);
+    const object = held.within === undefined ? undefined : context(held.within, from);
     return prefDecodedValue(held.leaf, stored, typeof object === 'object' && object !== null ? (object as Siblings) : undefined);
   };
 }
