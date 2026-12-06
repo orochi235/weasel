@@ -22,7 +22,7 @@ export function parseImageElement(
     return null;
   }
   const node = imageNodeAt(el, el, href, ctm, onWarn, fontSize);
-  if (el.hasAttribute('preserveAspectRatio')
+  if (node && el.hasAttribute('preserveAspectRatio')
     && el.getAttribute('preserveAspectRatio') !== 'none') {
     onWarn('<image> preserveAspectRatio is not modeled; the box is taken literally');
   }
@@ -48,11 +48,16 @@ function imageNodeAt(
   ctm: Matrix,
   onWarn: (m: string) => void,
   fontSize?: number,
-): SvgImageNode {
+): SvgImageNode | null {
   const rawX = readLength(boxEl, 'x', 'x', 0, onWarn, fontSize);
   const rawY = readLength(boxEl, 'y', 'y', 0, onWarn, fontSize);
   const rawW = readLength(boxEl, 'width', 'x', 0, onWarn, fontSize);
   const rawH = readLength(boxEl, 'height', 'y', 0, onWarn, fontSize);
+  // SVG renders nothing for a negative size, and a transform must not turn one into a drawable box.
+  if (rawW < 0 || rawH < 0) {
+    onWarn(`<image href="${href}"> has a negative ${rawW < 0 ? 'width' : 'height'}, which SVG does not render; dropped`);
+    return null;
+  }
   const auto = (['width', 'height'] as const).filter((n) => (boxEl.getAttribute(n)?.trim().toLowerCase() ?? 'auto') === 'auto');
   if (auto.length > 0) {
     onWarn(`<image href="${href}"> has an auto ${auto.join(' and ')}, which takes the bitmap's own size; this reader does not decode the bitmap, so it reads as 0`);
@@ -82,6 +87,7 @@ export function parseCroppedImage(
   const source = viewport && parseViewBoxAttr(viewport.getAttribute('viewBox'));
   if (!img || !href || !source) return null;
   const node = imageNodeAt(viewport, g, href, ctm, onWarn);
+  if (!node) return null;
   if (source.x !== 0 || source.y !== 0 || source.width !== 1 || source.height !== 1) {
     node.source = source;
   }
