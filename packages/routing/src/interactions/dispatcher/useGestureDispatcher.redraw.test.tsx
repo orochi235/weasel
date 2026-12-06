@@ -126,6 +126,31 @@ describe('requestRedraw', () => {
     expect(redraw).toHaveBeenCalled();
   });
 
+  it("is asked for by a UI-driven step on the dispatcher of a views object swapped in, whose targets already held it", () => {
+    const redraw = vi.fn();
+    const slide: Action = { id: 'slide', label: 'slide', invoker: { timing: 'ongoing', start: () => ({ onMove: () => {}, onEnd: () => {} }) } };
+    const viewsOf = (targets: DispatcherViewTarget[]) => ({
+      targets: () => targets,
+      resolver: { begin: () => ({ id: null }), at: () => ({ id: null }), end: () => {} },
+      subscribe: () => () => {},
+    });
+    function Mount({ views }: { views: ReturnType<typeof viewsOf> }): ReactNode {
+      const canvasRef = useRef<HTMLCanvasElement | null>(null);
+      const registry = useActionsRegistry();
+      useGestureDispatcher({ canvasRef, actions: registry!, entriesById: ENTRIES, requestRedraw: redraw, views });
+      return <canvas ref={canvasRef} />;
+    }
+    const tree = (views: ReturnType<typeof viewsOf>): ReactNode => (
+      <DepRegistryProvider><ActiveToolContextProvider><ActionsProvider><Mount views={views} /></ActionsProvider></ActiveToolContextProvider></DepRegistryProvider>
+    );
+    const { rerender } = render(tree(viewsOf([])));
+    const viewDispatcher = createDispatcher({ getAction: (id) => (id === slide.id ? slide : undefined) });
+    rerender(tree(viewsOf([{ id: 'side', dispatcher: viewDispatcher } as DispatcherViewTarget])));
+    redraw.mockClear();
+    act(() => { viewDispatcher.beginUiOngoing('slide', {})?.update({}); });
+    expect(redraw).toHaveBeenCalled();
+  });
+
   it('is not asked for by the cancel that unmounting makes', () => {
     const { redraw, canvas, fire, unmount } = mount();
     fire(canvas, 'pointerdown', 0);

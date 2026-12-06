@@ -228,8 +228,11 @@ function useDispatchersChanged(
   viewsChanged: ((listener: () => void) => () => void) | undefined,
 ): (listener: () => void) => () => void {
   const [changed] = useState(() => createEmitter());
-  useEffect(() => { changed.emit(); }, [changed, dispatcher]);
-  useEffect(() => viewsChanged?.(() => { changed.emit(); }), [changed, viewsChanged]);
+  // A new subscription comes with a view set of its own, which it reports only once it changes.
+  useEffect(() => {
+    changed.emit();
+    return viewsChanged?.(() => { changed.emit(); });
+  }, [changed, dispatcher, viewsChanged]);
   return changed.subscribe;
 }
 
