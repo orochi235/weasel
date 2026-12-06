@@ -25,7 +25,8 @@ export interface KeyEditorCtx<T = unknown> {
   track: SampledTrack<T>;
   selection: KeySelection;
   /** Replace the selected key's value — `next`'s time and easing are ignored.
-   *  Routed through this component's `onChange`. */
+   *  Routed through this component's `onChange`. Like `setEasing`, it changes nothing while a press on the lanes is
+   *  held, since that drag's release would undo it. */
   commit: (next: Keyframe<T>) => void;
   /** Set the easing shaping the approach into this key. */
   setEasing: (easing: EasingSpec | undefined) => void;
@@ -192,6 +193,7 @@ export function Timeline(props: TimelineProps): ReactElement {
         segmentSelection={drawn(segmentSelection, rows)}
         renderKeyEditor={renderKeyEditor}
         held={hold.held}
+        pressHeld={pressHold.pressHeld}
         onChange={onChange}
       />
     </div>,

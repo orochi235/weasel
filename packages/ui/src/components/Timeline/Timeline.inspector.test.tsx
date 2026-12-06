@@ -86,3 +86,18 @@ describe('Timeline key editor edits that arrive late', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('Timeline key editor edits during a press on the lanes', () => {
+  it('refuses an editor commit while a key drag is held, leaving the drag\'s commit alone', () => {
+    const onChange = vi.fn();
+    const { ctx, render } = capture();
+    renderWithIcons(<Timeline {...base} tracks={tracks()} selection={sel} onChange={onChange} renderKeyEditor={render} />);
+    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[1]!, { clientX: 250, clientY: 10, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 300, clientY: 10 });
+    act(() => ctx.current!.commit({ ...ctx.current!.key, value: 99 }));
+    act(() => ctx.current!.setEasing('easeIn'));
+    fireEvent.pointerUp(document, { clientX: 300, clientY: 10 });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(keyOf(onChange.mock.calls[0]![0] as Track[])).toEqual({ t: 600, value: 10 });
+  });
+});

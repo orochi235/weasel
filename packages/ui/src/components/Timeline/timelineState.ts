@@ -143,7 +143,8 @@ function trackReading(tracks: readonly Track[], path: readonly number[]): string
 
 /**
  * Refuses key edits from the keyboard while a press on the lanes is held: the drag's release commits its track as it
- * began from, and would undo them. `onPointerDownCapture` goes on the lanes, `onKeyDownCapture` on the root. A press
+ * began from, and would undo them. `onPointerDownCapture` goes on the lanes, `onKeyDownCapture` on the root, and
+ * `pressHeld` says whether one is held, for the edits that come from elsewhere. A press
  * counts as held by the same rules as the drag it starts (a pen's eraser, a blur, a missed release), and is let go
  * once the timeline unmounts.
  */
@@ -169,7 +170,8 @@ export function useKeyEditsHeldByPress() {
     if (e.target !== e.currentTarget && !ownLaneOf(e.target as Element, e.currentTarget)) return;
     if (arrowMove(e.key, e.shiftKey) || e.key === 'Delete' || e.key === 'Backspace') e.stopPropagation();
   };
-  return { onPointerDownCapture, onKeyDownCapture };
+  const pressHeld = (): boolean => pressed.current.size > 0;
+  return { onPointerDownCapture, onKeyDownCapture, pressHeld };
 }
 
 /** Marks a timeline's root, so a timeline nested inside another (in its key editor) keeps its lanes to itself. */

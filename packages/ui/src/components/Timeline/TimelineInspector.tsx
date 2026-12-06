@@ -21,14 +21,16 @@ type Key = Keyframe<unknown>;
 /**
  * The panel under the lanes: an easing picker for a selected segment, or else the consumer's editor for a selected
  * key. An edit lands on the tracks as they are when it is made, not as they were drawn, and only while the key it was
- * drawn for is still at its place; it is refused while `held`.
+ * drawn for is still at its place; it is refused while `held`, or while a press on the lanes is, whose drag's release
+ * would undo it.
  */
-export function TimelineInspector({ tracks, selection, segmentSelection, renderKeyEditor, held, onChange }: {
+export function TimelineInspector({ tracks, selection, segmentSelection, renderKeyEditor, held, pressHeld, onChange }: {
   tracks: readonly Track[];
   selection: KeySelection | null;
   segmentSelection: KeySelection | null;
   renderKeyEditor?: (ctx: KeyEditorCtx) => ReactNode;
   held: KeyEditorCtx['held'];
+  pressHeld: () => boolean;
   onChange: (next: Track[]) => void;
 }): ReactElement | null {
   const now = useLatest({ tracks, held });
@@ -41,7 +43,7 @@ export function TimelineInspector({ tracks, selection, segmentSelection, renderK
   useLayoutEffect(() => { sent.current = null; });
   /** Applies `write` to the key `sel` names, when that is still `drawn` and `write` changes it. */
   const edit = (sel: KeySelection, drawn: Key, write: (tracks: readonly Track[], key: Key) => Track[] | undefined): void => {
-    if (now.current.held !== undefined) return;
+    if (now.current.held !== undefined || pressHeld()) return;
     const given = now.current.tracks;
     const base = sent.current?.from === given ? sent.current.next : given;
     const at = sampledKeyAt(base, sel);
