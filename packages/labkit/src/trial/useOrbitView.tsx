@@ -4,8 +4,8 @@ import type { Instrument } from '../instrument/types';
 import { type TrialOrbit, TrialOrbitContext } from './useTrialOrbit';
 import { install3dWatch, watch3d } from './watch3d';
 
-/** Tells the trial around it that a 3D view is drawn there, and how. */
-export const OrbitViewContext = createContext<((how: string) => void) | null>(null);
+/** Tells the trial around it that a `useOrbitView` draws a 3D view there; returns the call that withdraws it. */
+export const OrbitViewContext = createContext<(() => () => void) | null>(null);
 
 /** How a trial with no camera draws 3D, or `null` while it draws none — what
  *  the title bar's dev-time mark reads. */
@@ -26,8 +26,8 @@ const INERT: TrialOrbit = {
  * camera is `null` and nothing moves it, and in development the trial warns.
  */
 export function useOrbitView(): TrialOrbit {
-  const declare = useContext(OrbitViewContext);
-  useEffect(() => declare?.('useOrbitView'), [declare]);
+  const hold = useContext(OrbitViewContext);
+  useEffect(() => hold?.(), [hold]);
   return useContext(TrialOrbitContext) ?? INERT;
 }
 
@@ -62,22 +62,32 @@ export function TrialOrbitProvider({
   const undeclared = instrument.orbit === undefined && isDev();
   // Ahead of the instrument's effects, which is where a renderer is built.
   if (undeclared) install3dWatch();
-  const [missing, setMissing] = useState<string | null>(null);
+  // A view the watch finds has no signal for when it stops drawing, so it stays found; a `useOrbitView` holds
+  // the mark only while it is mounted.
+  const [found, setFound] = useState<string | null>(null);
+  const [holders, setHolders] = useState(0);
   const declare = useCallback(
     (how: string) => {
       if (!undeclared) return;
       warnOfNoCamera(instrument, how);
-      setMissing((was) => was ?? how);
+      setFound((was) => was ?? how);
     },
     [undeclared, instrument],
   );
+  const hold = useCallback(() => {
+    if (!undeclared) return () => {};
+    warnOfNoCamera(instrument, 'useOrbitView');
+    setHolders((n) => n + 1);
+    return () => setHolders((n) => n - 1);
+  }, [undeclared, instrument]);
   useEffect(
     () => (undeclared ? watch3d(trialId, declare) : undefined),
     [undeclared, trialId, declare],
   );
+  const missing = holders > 0 ? 'useOrbitView' : found;
   return (
     <TrialOrbitContext.Provider value={orbit}>
-      <OrbitViewContext.Provider value={declare}>
+      <OrbitViewContext.Provider value={hold}>
         <CameraMissingContext.Provider value={undeclared ? missing : null}>
           {children}
         </CameraMissingContext.Provider>

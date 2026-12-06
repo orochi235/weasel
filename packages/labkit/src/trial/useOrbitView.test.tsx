@@ -8,7 +8,7 @@ import { act, waitFor } from '@testing-library/react';
 import { createCamera } from '@weasel-js/kernel3d';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
-import { useContext, useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import {
   afterEach,
   beforeAll,
@@ -204,6 +204,22 @@ describe('useOrbitView', () => {
     );
     expect(seen.view?.camera).toBeNull();
     expect(badge()).not.toBeNull();
+  });
+
+  it('takes the title bar mark down once the only 3D view unmounts', async () => {
+    let show3d = (_on: boolean): void => {};
+    function Switching() {
+      const [on, setOn] = useState(true);
+      show3d = setOn;
+      return on ? <Scene3d /> : null;
+    }
+    await mount(solid('Switching', undefined, <Switching />));
+    expect(badge()).not.toBeNull();
+    await act(async () => show3d(false));
+    expect(badge()).toBeNull();
+    await act(async () => show3d(true));
+    expect(badge()).not.toBeNull();
+    expect(cameraWarnings()).toHaveLength(1);
   });
 
   it('is inert outside a trial', async () => {
