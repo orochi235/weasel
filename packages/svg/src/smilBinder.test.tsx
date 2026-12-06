@@ -103,6 +103,18 @@ describe('svgClipBinder', () => {
     expect(boundsOfPath(scene.overrides.read(idOf('r'))!.path!).width).toBeCloseTo(15, 3);
   });
 
+  it("relowers the shape a <use> copies in the shape's own frame, not the copy's", () => {
+    const { at, scene, idOf } = play(doc(`
+      <rect id="r" width="10" height="10">
+        <animate attributeName="width" from="10" to="20" dur="1s"/>
+      </rect>
+      <use href="#r" x="100"/>`));
+    at(500);
+    const drawn = boundsOfPath(scene.overrides.read(idOf('r'))!.path!);
+    expect(drawn.x).toBeCloseTo(0, 3);
+    expect(drawn.width).toBeCloseTo(15, 3);
+  });
+
   it('interpolates a d whose values share their commands', () => {
     const { at, scene, idOf } = play(doc(`
       <path id="p" d="M0 0 L10 0 L10 10 Z" fill="#000">
