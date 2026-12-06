@@ -31,28 +31,16 @@ export interface WeaselPrefsCssOptions {
  */
 export function weaselPrefsCss(options: WeaselPrefsCssOptions): Plugin {
   let config: ResolvedConfig;
-  let sheet: Promise<{ css: string; files: Set<string> }> | null = null;
+  let sheet: Sheet | null = null;
   let files = new Set<string>();
 
-  const build = async (): Promise<{ css: string; files: Set<string> }> => {
-    const parts: string[] = [];
+  const start = (): Sheet => {
     const read = new Set<string>();
-    for (const [id, name] of Object.entries(options.schemas)) {
-      const file = resolve(config.root, id);
-      const { module, dependencies } = await runnerImport<Record<string, unknown>>(file, {
-        root: config.root,
-        logLevel: 'error',
-        resolve: { alias: config.resolve.alias },
-      });
-      read.add(file);
-      for (const dependency of dependencies) read.add(dependency);
-      const schema = getOwn(module, name) as PrefGroup | undefined;
-      if (!schema || typeof schema !== 'object' || !('children' in schema)) {
-        throw new Error(`[weasel-prefs] ${id} exports no PrefGroup named "${name}"`);
-      }
-      parts.push(prefsCss(createDefaultsSource(schema), options.css));
-    }
-    return { css: parts.join('\n\n'), files: read };
+    return { read, css: buildSheet(config, options, read) };
+  };
+  const watch = (watcher: { addWatchFile(file: string): void }, read: Set<string>): void => {
+    files = read;
+    for (const file of files) watcher.addWatchFile(file);
   };
 
   return {
@@ -68,14 +56,15 @@ export function weaselPrefsCss(options: WeaselPrefsCssOptions): Plugin {
     },
     async load(id) {
       if (id !== RESOLVED) return undefined;
-      const pending = (sheet ??= build());
+      const pending = (sheet ??= start());
       try {
-        const built = await pending;
-        files = built.files;
-        for (const file of files) this.addWatchFile(file);
-        return built.css;
+        const css = await pending.css;
+        watch(this, pending.read);
+        return css;
       } catch (error) {
         if (sheet === pending) sheet = null;
+        // Watch what it read before it failed, so fixing it rebuilds the sheet.
+        watch(this, pending.read);
         throw error;
       }
     },
@@ -83,4 +72,31 @@ export function weaselPrefsCss(options: WeaselPrefsCssOptions): Plugin {
       if (files.has(id)) sheet = null;
     },
   };
+}
+
+/** A sheet being built: the files read so far, and its CSS once built. */
+interface Sheet {
+  read: Set<string>;
+  css: Promise<string>;
+}
+
+/** Every schema's `prefsCss`, adding each file it reads to `read` as it goes, the schema modules first. */
+async function buildSheet(config: ResolvedConfig, options: WeaselPrefsCssOptions, read: Set<string>): Promise<string> {
+  const parts: string[] = [];
+  const files = Object.entries(options.schemas).map(([id, name]) => [id, name, resolve(config.root, id)] as const);
+  for (const [, , file] of files) read.add(file);
+  for (const [id, name, file] of files) {
+    const { module, dependencies } = await runnerImport<Record<string, unknown>>(file, {
+      root: config.root,
+      logLevel: 'error',
+      resolve: { alias: config.resolve.alias },
+    });
+    for (const dependency of dependencies) read.add(dependency);
+    const schema = getOwn(module, name) as PrefGroup | undefined;
+    if (!schema || typeof schema !== 'object' || !('children' in schema)) {
+      throw new Error(`[weasel-prefs] ${id} exports no PrefGroup named "${name}"`);
+    }
+    parts.push(prefsCss(createDefaultsSource(schema), options.css));
+  }
+  return parts.join('\n\n');
 }

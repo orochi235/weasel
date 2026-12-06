@@ -51,4 +51,16 @@ describe('weaselPrefsCss across loads', () => {
     plugin.configure('/b');
     expect(await plugin.load()).toContain('--gap: 9;');
   });
+
+  it('watches a schema whose load fails, so saving a fix rebuilds the sheet', async () => {
+    const file = join('/a', 'prefs.ts');
+    modules.set(file, { module: {}, dependencies: [join('/a', 'look.ts')] });
+    const plugin = loader(weaselPrefsCss({ schemas: { './prefs.ts': 'SCHEMA' } }));
+    plugin.configure('/a');
+    await expect(plugin.load()).rejects.toThrow(/exports no PrefGroup named "SCHEMA"/);
+    expect(plugin.watched).toEqual(expect.arrayContaining([file, join('/a', 'look.ts')]));
+    modules.set(file, { module: schemaWith(6), dependencies: [] });
+    plugin.change(file);
+    expect(await plugin.load()).toContain('--gap: 6;');
+  });
 });
