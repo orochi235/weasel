@@ -2,6 +2,6 @@
 '@weasel-js/geom': patch
 ---
 
-`joinSubpathEnds` bridges ends apart with a straight segment, as documented, even where an open end still carries a handle pointing past it; with a `tension`, the curve leaves along each path's heading alone.
+`joinSubpathEnds` bridges ends with a straight segment even where an open end still carries a handle pointing past it.
 
 <!-- entry: fix -->
