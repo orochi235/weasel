@@ -130,6 +130,12 @@ Owner tags, after the priority (2026-10-26):
 
 ## Paths & booleans
 
+- **(P3) [agent] SVG import reads `opacity="inherit"` (and other CSS-wide keywords) as the initial value** (2026-12-06).
+  `ownValue` via `readProperty` drops CSS-wide keywords in `packages/svg`'s `parse.ts`, `readText.ts`, `readRuns.ts`,
+  `readImage.ts`, `patterns.ts`, and `rootElement.ts`, so `opacity="inherit"` reads as 1. Scour fix 263 (svg.smil
+  D38) fixed the same mistake in the animation base; the static cascade needs it too, which changes how every element
+  reads a non-inherited property. Closes when `inherit` on a non-inherited property takes the parent's value, with a test.
+
 - **(P3) [agent] Path opening with a curve: give its implicit start point an anchor id of its own** (2026-12-06).
   Scour geom.tessellate D3, ruled filed: when a path opens with a curve and no `M`, `extractPolygon`
   (`packages/geom/src/tessellate/polyline.ts`) gives the implicit pen start `startAnchor = 0` before `anchorCounter`
