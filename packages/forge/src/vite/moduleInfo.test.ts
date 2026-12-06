@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { moduleInfo } from './moduleInfo';
+import { DEFAULT_LOCAL } from './topLevel';
 
 const refsOf = (code: string, name: string) => [...(moduleInfo(code, '/r/a.tsx').refs.get(name) ?? [])].sort();
 
@@ -42,10 +43,31 @@ describe('moduleInfo exports and imports', () => {
     expect(info.imports.get('half')).toEqual({ spec: './x', imported: '1.5' });
   });
 
+  it('records a computed literal key destructured off a namespace import, and no computed name', () => {
+    const info = moduleInfo("import * as ns from './x';\nconst key = 'b';\nconst { ['a']: a, [`c`]: c, [key]: b } = ns;\n", '/r/a.ts');
+    expect(info.imports.get('a')).toEqual({ spec: './x', imported: 'a' });
+    expect(info.imports.get('c')).toEqual({ spec: './x', imported: 'c' });
+    expect(info.imports.has('b')).toBe(false);
+  });
+
   it('records no default export for an interface or a bodiless overload, and keeps the implementation', () => {
     expect(moduleInfo('export default interface Props { a: number }\n', '/r/a.ts').exports.has('default')).toBe(false);
     expect(moduleInfo('export default function f(a: string): void;\n', '/r/a.d.ts').exports.has('default')).toBe(false);
     const info = moduleInfo('export default function f(a: string): void;\nexport default function f(a: unknown) {}\n', '/r/a.ts');
     expect(info.exports.get('default')).toEqual({ kind: 'local', local: 'f' });
+  });
+});
+
+describe('moduleInfo members', () => {
+  it('records the members Object.assign and member assignments give a binding, by the local each names', () => {
+    const info = moduleInfo(
+      'function Root() {}\nfunction Body() {}\nfunction Head() {}\nexport const Tabs = Object.assign(Root, { Panel: Body, Head }, { Tail: Body as never });\nRoot.Extra = Head;\nexport default Object.assign(Head, { Inner: Body });\n',
+      '/r/a.ts',
+    );
+    const members = (owner: string) => Object.fromEntries(info.members.get(owner) ?? []);
+    expect(members('Tabs')).toEqual({ Panel: 'Body', Head: 'Head', Tail: 'Body' });
+    expect(members('Root')).toEqual({ Panel: 'Body', Head: 'Head', Tail: 'Body', Extra: 'Head' });
+    expect(members('Head')).toEqual({ Inner: 'Body' });
+    expect(members(DEFAULT_LOCAL)).toEqual({ Inner: 'Body' });
   });
 });

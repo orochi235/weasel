@@ -50,6 +50,12 @@ export function componentOf(
       return file === source || file.fileName.split(/[\\/]/).includes('node_modules');
     });
   let symbol = assigned(tsm, checker, source, forge);
+  // `const Demo = Button` in the story file names the component it aliases, as the graph reads it.
+  for (let depth = 0; symbol && depth < 16 && symbol.getDeclarations()?.some((d) => d.getSourceFile() === source); depth++) {
+    const aliased = constAliasOf(tsm, checker, symbol);
+    if (!aliased) break;
+    symbol = resolved(tsm, checker, aliased);
+  }
   if (outside(symbol)) symbol = fallback ? importNamed(tsm, checker, source, fallback) : undefined;
   return symbol && !outside(symbol) ? found(checker, source, symbol) : null;
 }
