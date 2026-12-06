@@ -204,11 +204,18 @@
    ],
    "commits": 18,
    "branch": "scour233-stroke_4-b1",
-   "verify": null,
+   "verify": {
+    "ok": false,
+    "why": "no verdict came home",
+    "files": 0,
+    "tip": "3594c5cc560d99f63a6b664c8243627c4f77e867"
+   },
    "repairs": 0,
    "costUsd": 0,
-   "minutes": 25.490933333333334,
+   "minutes": 84.12601666666667,
    "guided": true
   }
- ]
+ ],
+ "stopped": true,
+ "relanded": "2026-12-06T04:55:18.990Z"
 }
