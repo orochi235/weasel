@@ -1,17 +1,22 @@
 /** What the outermost `<svg>` says about the document and does to the content it holds. */
 
-import type { ParseResult, SvgNode } from './types';
+import type { Matrix, ParseResult, SvgNode } from './types';
 import { ownValue } from './cascade';
 import { resolveLength } from './lengths';
 import { parseViewBoxAttr } from './viewBox';
+import { clipFor, type ClipTable } from './readClips';
 
 /** The root's own effects on its parsed `nodes`: `hidden` marks each one, and its opacity
- *  applies to them as one, as a nested `<svg>`'s does. */
-export function wrapRoot(root: Element, nodes: SvgNode[], hidden: boolean): SvgNode[] {
+ *  and its clip, in its user space `ctm`, apply to them as one, as a `<g>`'s do. */
+export function wrapRoot(
+  root: Element, nodes: SvgNode[], hidden: boolean, ctm: Matrix, clips: ClipTable, onWarn: (m: string) => void,
+): SvgNode[] {
   if (nodes.length === 0) return nodes;
   if (hidden) for (const n of nodes) n.hidden = true;
   const opacity = ownValue(root, 'opacity');
-  return opacity == null ? nodes : [{ kind: 'group', children: nodes, opacity }];
+  const clip = clipFor(root, ctm, clips, onWarn);
+  if (opacity == null && !clip) return nodes;
+  return [{ kind: 'group', children: nodes, ...(clip ? { clip } : {}), ...(opacity != null ? { opacity } : {}) }];
 }
 
 /** The root's `viewBox`, size, and first child `<title>`. */

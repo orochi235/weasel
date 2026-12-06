@@ -118,7 +118,7 @@ function readDocument(
     throw e;
   }
 
-  const result: ParseResult = { nodes: wrapRoot(root, nodes, hidden), warnings };
+  const result: ParseResult = { nodes: wrapRoot(root, nodes, hidden, rootCtm, clips, onWarn), warnings };
   if (markers.length > 0) result.markers = markers;
   if (clip) result.clip = clip;
   const { shapes, transforms } = takeShapes(doc);
