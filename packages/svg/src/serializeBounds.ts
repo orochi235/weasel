@@ -23,13 +23,13 @@ export function svgBoundsOf(nodes: SvgNode[], layoutOf?: TextLayoutOf): Rect {
     if (n.kind === 'group') {
       const childCtm = n.transform ? multiply(ctm, n.transform) : ctm;
       const inner = n.clip ? intersect(clip, mapped(pathBounds(n.clip), childCtm)) : clip;
-      if (inner !== null) n.children.forEach((c) => visit(c, childCtm, inner));
+      if (inner !== null) for (const c of n.children) visit(c, childCtm, inner);
       return;
     }
     const ink = intersect(clip, leafBox(n, ctm, layoutOf));
     if (ink) all = all ? union(all, ink) : ink;
   };
-  nodes.forEach((n) => visit(n, IDENTITY_MATRIX, undefined));
+  for (const n of nodes) visit(n, IDENTITY_MATRIX, undefined);
   const b = all as Box | null;
   if (!b) return { x: 0, y: 0, width: 0, height: 0 };
   return { x: b.minX, y: b.minY, width: b.maxX - b.minX, height: b.maxY - b.minY };
