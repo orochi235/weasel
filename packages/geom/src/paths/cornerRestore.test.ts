@@ -121,3 +121,12 @@ describe('restoreCorners matches a cut along its length', () => {
     expect(anchorCount(back)).toBe(4);
   });
 });
+
+describe('restoreCorners and specs the result holds', () => {
+  it('keeps a spec on an anchor a trace would fold away', () => {
+    const source = withCorners('M0 0 L100 0 L100 100', { 1: { shape: 'bevel', radius: 10 } });
+    const drawn = withCorners('M0 0 L90 0 L100 10 L100 100', { 1: { shape: 'round', radius: 2 } });
+    const back = restoreCorners(drawn, cornerTraces(source));
+    expect(cornersByPoint(back)).toEqual({ '90,0': { shape: 'round', radius: 2 } });
+  });
+});

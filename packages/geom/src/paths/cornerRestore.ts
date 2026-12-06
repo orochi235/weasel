@@ -247,6 +247,8 @@ export function restoreCorners(result: PolygonPath, traces: readonly CornerTrace
   for (let attempt = 0; attempt <= traces.length; attempt++) {
     const rebuilt: Rebuilt[] = [];
     for (const c of contours) {
+      const specOf = (flat: number | undefined) => (flat === undefined ? null : cornerSpecAt(result, flat));
+      const specs = c.anchors.map((_a, k) => specOf(c.first + k) ?? (k === 0 ? specOf(c.twin) : null));
       const runs: Run[] = [];
       const used = new Set<number>();
       for (const t of traces) {
@@ -254,12 +256,11 @@ export function restoreCorners(result: PolygonPath, traces: readonly CornerTrace
         const run = findRun(c, t, tolerance);
         if (!run) continue;
         const span = covered(run, c.anchors.length);
-        if (span.some((k) => used.has(k))) continue;
+        // An anchor holding a spec draws its own cut, not the bare point the run matched, and keeps it.
+        if (span.some((k) => used.has(k) || specs[k])) continue;
         span.forEach((k) => used.add(k));
         runs.push(run);
       }
-      const specOf = (flat: number | undefined) => (flat === undefined ? null : cornerSpecAt(result, flat));
-      const specs = c.anchors.map((_a, k) => specOf(c.first + k) ?? (k === 0 ? specOf(c.twin) : null));
       const folded = runs.length > 0 ? foldContour(c, runs, specs, tolerance) : null;
       if (runs.length > 0 && !folded) {
         runs.forEach((r) => rejected.add(r.trace));
