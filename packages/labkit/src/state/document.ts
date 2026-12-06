@@ -2,6 +2,7 @@ import { isPlainObject } from '@weasel-js/registry';
 import { cloneEqual, type StorageAdapter } from '@weasel-js/storage';
 import { isColorModePreference } from '@weasel-js/theme';
 import { labStorageKey } from './helpers';
+import { storedEntries } from './hydrate';
 import type { LabDocument, LabMode, Migration, SavedSnapshot, SerializedTrial } from './types';
 import { undockedPanelsOf } from './undock';
 
@@ -178,8 +179,8 @@ export function normalizeDocument(
   const mode = isColorModePreference(doc.mode) ? doc.mode : fallbackMode;
   return {
     version: CURRENT_DOCUMENT_VERSION,
-    trials: Array.isArray(doc.trials) ? (doc.trials as SerializedTrial[]) : [],
-    saves: Array.isArray(doc.saves) ? (doc.saves as SavedSnapshot[]) : [],
+    trials: Array.isArray(doc.trials) ? storedEntries<SerializedTrial>('trial', doc.trials) : [],
+    saves: Array.isArray(doc.saves) ? storedEntries<SavedSnapshot>('snapshot', doc.saves) : [],
     layout: isPlainObject(doc.layout) ? doc.layout : {},
     undockedPanels: undockedPanelsOf(doc.undockedPanels),
     mode,

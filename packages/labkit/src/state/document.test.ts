@@ -278,6 +278,32 @@ describe('quarantineDocument', () => {
 });
 
 describe('normalizeDocument', () => {
+  it('drops trial and snapshot entries that are not records with an id', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const w1 = { id: 'w1', instrumentName: 'T', config: {}, state: {}, view: null };
+    const s1 = {
+      id: 's1',
+      name: 'n',
+      trialId: 'w1',
+      instrumentName: 'T',
+      config: {},
+      state: {},
+      savedAt: 1,
+    };
+    const doc = normalizeDocument(
+      {
+        version: CURRENT_DOCUMENT_VERSION,
+        trials: [null, w1, { title: 'no id' }],
+        saves: [s1, null, 7],
+      },
+      'auto',
+    );
+    expect(doc.trials).toEqual([w1]);
+    expect(doc.saves).toEqual([s1]);
+    expect(warn).toHaveBeenCalledTimes(4);
+    warn.mockRestore();
+  });
+
   it('drops undocked panel entries that are not panels', () => {
     const tile = { trialId: 'w1', sectionId: 's', as: 'tile' };
     const doc = normalizeDocument(

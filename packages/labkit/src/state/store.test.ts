@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AUTO } from '../config/auto';
 import type { Instrument } from '../instrument/types';
+import { emptyDocument } from './document';
 import { createLabStore } from './store';
-import type { CreateLabStoreOptions } from './types';
+import type { CreateLabStoreOptions, LabDocument } from './types';
 
 function makeStore(overrides?: CreateLabStoreOptions) {
   return createLabStore({ ...overrides });
@@ -359,6 +360,32 @@ describe('setTrialSectionCollapsed', () => {
   });
 });
 
+describe('createLabStore — a document with null entries', () => {
+  it('opens the readable trials and snapshots beside them', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const w1 = { id: 'w1', instrumentName: 'T', config: {}, state: {}, view: null };
+    const s1 = {
+      id: 's1',
+      name: 'n',
+      trialId: 'w1',
+      instrumentName: 'T',
+      config: {},
+      state: {},
+      savedAt: 1,
+    };
+    const store = createLabStore({
+      initial: {
+        ...emptyDocument('auto'),
+        trials: [null, w1] as unknown as LabDocument['trials'],
+        saves: [null, s1] as unknown as LabDocument['saves'],
+      },
+    });
+    expect(store.getState().trials.map((t) => t.id)).toEqual(['w1']);
+    expect(store.getState().savedSnapshots.map((s) => s.id)).toEqual(['s1']);
+    warn.mockRestore();
+  });
+});
+
 describe('setInstruments', () => {
   const small: Instrument = {
     name: 'Grid',
@@ -428,8 +455,8 @@ describe('setInstruments', () => {
       migrateConfig: () => ({ sizes: new Map([['a', 2]]) }),
     };
     store.getState().setInstruments([migrated]);
-    const sizes = (store.getState().trials[0]?.config as { sizes: Map<string, number> }).sizes;
-    expect(sizes.get('a')).toBe(2);
+    const config = store.getState().trials[0]?.config as { sizes: Map<string, number> } | undefined;
+    expect(config?.sizes.get('a')).toBe(2);
   });
 
   it('is a no-op for the list it already holds', () => {

@@ -1,3 +1,4 @@
+import { isPlainObject } from '@weasel-js/registry';
 import { cloneEqualNow } from '@weasel-js/storage';
 import { repairedConfig } from '../config/leaves';
 import { fillConfigDefaults, ownAt } from '../config/path';
@@ -46,6 +47,16 @@ function filledConfig(hydration: ConfigHydration, instrumentName: string, moved:
   return schema ? repairedConfig(schema.group, filled) : filled;
 }
 
+/** `entries` without those that are not records with an id, which cannot be named or reported,
+ *  warning of each. */
+export function storedEntries<T>(what: string, entries: readonly T[]): T[] {
+  return entries.filter((e) => {
+    if (isPlainObject(e) && typeof e.id === 'string') return true;
+    console.warn(`[labkit] a stored ${what} is not a record with an id; leaving it out`, e);
+    return false;
+  });
+}
+
 /** Rebuild stored trials: migrate each config, fill its gaps from its
  *  instrument's defaults and repair its values against its schema, then run the deserializer against the result. A
  *  trial either step throws on is left out, with a warning, and reported to
@@ -56,7 +67,7 @@ export function hydrateTrials(
   hydration: ConfigHydration = {},
   onUnreadable?: OnUnreadable,
 ): TrialRecord[] {
-  return trials.flatMap((t) =>
+  return storedEntries('trial', trials).flatMap((t) =>
     hydrated(
       'trial',
       t,
@@ -76,7 +87,7 @@ export function hydrateSnapshots(
   hydration: ConfigHydration = {},
   onUnreadable?: OnUnreadable,
 ): SavedSnapshot[] {
-  return saves.flatMap((sn) =>
+  return storedEntries('snapshot', saves).flatMap((sn) =>
     hydrated(
       'snapshot',
       sn,
