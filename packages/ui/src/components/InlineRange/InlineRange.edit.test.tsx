@@ -235,6 +235,26 @@ describe('InlineRange edit protocol', () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
+  it('a drag in an iframe hears its release and Escape in the iframe', () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const doc = frame.contentDocument!;
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const { unmount } = render(<Previewing onChange={onChange} onCancel={onCancel} />, { container: doc.body.appendChild(doc.createElement('div')) });
+    const input = doc.querySelector('input')!;
+    fireEvent.pointerDown(input, { pointerId: 1, button: 0 });
+    fireEvent.input(input, { target: { value: '9' } });
+    fireEvent.keyDown(doc.body, { key: 'Escape' });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    fireEvent.pointerUp(doc.body, { pointerId: 1 });
+    fireEvent.pointerDown(input, { pointerId: 1, button: 0 });
+    fireEvent.input(input, { target: { value: '12' } });
+    fireEvent.pointerUp(doc.body, { pointerId: 1 });
+    expect(onChange.mock.calls).toEqual([[12]]);
+    unmount();
+    frame.remove();
+  });
+
   it('unmounting mid-drag cancels the edit', () => {
     const onCancel = vi.fn();
     const onChange = vi.fn();

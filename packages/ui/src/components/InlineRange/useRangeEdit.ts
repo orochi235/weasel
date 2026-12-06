@@ -83,9 +83,10 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
     // Whether a browser fires `change` before the release or after it, or not at all for a drag back to where it began.
     const unlisten = () => {
       pointer = null;
-      document.removeEventListener('pointerup', onRelease);
-      document.removeEventListener('pointercancel', onLost);
-      window.removeEventListener('keydown', onKey, true);
+      const doc = el.ownerDocument;
+      doc.removeEventListener('pointerup', onRelease);
+      doc.removeEventListener('pointercancel', onLost);
+      doc.defaultView?.removeEventListener('keydown', onKey, true);
     };
     // A canceled drag the native range moved on after leaves its value as the echo, so a trailing `change` commits nothing.
     const onRelease = (ev?: Event) => {
@@ -108,9 +109,11 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
     // A second pointer pressing mid-drag leaves the first in charge; one left over from a press that never ended does not.
     const onPress = (ev: Event) => {
       if (pointer === null || edit === null) pointer = (ev as PointerEvent).pointerId;
-      document.addEventListener('pointerup', onRelease);
-      document.addEventListener('pointercancel', onLost);
-      window.addEventListener('keydown', onKey, true);
+      // The input's own document and window, which differ from the script's for a range portaled into an iframe.
+      const doc = el.ownerDocument;
+      doc.addEventListener('pointerup', onRelease);
+      doc.addEventListener('pointercancel', onLost);
+      doc.defaultView?.addEventListener('keydown', onKey, true);
     };
     // Heard on the window's capture through a press, so the Escape that ends a drag does not also close the dialog it is in.
     const onKey = (ev: KeyboardEvent) => {
