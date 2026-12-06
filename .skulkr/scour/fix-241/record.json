@@ -1,0 +1,237 @@
+{
+ "run": 241,
+ "area": "ui.testing",
+ "commit": "e68e1f58b0e587918523f6a974ccaf9798599b30",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 15,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T05:52:17.380Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e68e1f58b0e587918523f6a974ccaf9798599b30",
+   "defects": [
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/composeStory.tsx"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/composeStory.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/composeStory.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/composeStory.tsx"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/composeStory.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/composeStory.tsx"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/composeStory.tsx"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/composeStory.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/composeStory.tsx"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/composeStory.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/fontCascade.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/fontCascade.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/fontCascade.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/fontCascade.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/testing/fontCascade.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 1d0d663f6d (guided)",
+     "sha": "1d0d663f6d"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 1d0d663f6d (guided)",
+     "sha": "1d0d663f6d"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed e342017fd1 (guided)",
+     "sha": "e342017fd1"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed f6da3efdba (guided)",
+     "sha": "f6da3efdba"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 419da7e849 (guided)",
+     "sha": "419da7e849"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed fb80438547 (guided)",
+     "sha": "fb80438547"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 71366c29c3 (guided)",
+     "sha": "71366c29c3"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 5b100fc06a (guided)",
+     "sha": "5b100fc06a"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 7f993ad8e1 (guided)",
+     "sha": "7f993ad8e1"
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] (scour): fixed 8b2517306b (guided)",
+     "sha": "8b2517306b"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 28d2239c56 (guided)",
+     "sha": "28d2239c56"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 2685376d0c (guided)",
+     "sha": "2685376d0c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 7f11d4c5f1 (guided)",
+     "sha": "7f11d4c5f1"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 3928d777a6 (guided)",
+     "sha": "3928d777a6"
+    },
+    {
+     "id": "D22",
+     "verdict": "not fixed",
+     "line": "[D22] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 16,
+   "branch": "scour241-ui.testing-b1",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 13,
+     "total": 13
+    },
+    "gui": true,
+    "tip": "fa1754095e9c1518bbda20e7ac0fad03fe1eba21"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 37.08336666666667,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-06T06:23:05.421Z",
+ "relanded": "2026-12-06T06:29:31.390Z"
+}
