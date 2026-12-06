@@ -25,12 +25,17 @@ export function framedRootAt(el: Element, client: LoupePoint): FramedRoot | null
 
 /** Takes out of a copy what would load or play a second time: a frame's, object's or embed's page, and autoplay. */
 export function stillLoads(copy: Element): void {
-  for (const frame of copy.querySelectorAll('iframe, frame, embed')) {
+  // The copy itself included: a root selector can match a frame.
+  const all = (selector: string) => [
+    ...(copy.matches(selector) ? [copy] : []),
+    ...copy.querySelectorAll(selector),
+  ];
+  for (const frame of all('iframe, frame, embed')) {
     frame.removeAttribute('src');
     frame.removeAttribute('srcdoc');
   }
-  for (const object of copy.querySelectorAll('object')) object.removeAttribute('data');
-  for (const media of copy.querySelectorAll('[autoplay]')) media.removeAttribute('autoplay');
+  for (const object of all('object')) object.removeAttribute('data');
+  for (const media of all('[autoplay]')) media.removeAttribute('autoplay');
 }
 
 /** The class of the frame a lens shows a copy of a frame's document in. */

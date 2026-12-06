@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { framedRootAt } from './frameCopy';
+import { framedRootAt, stillLoads } from './frameCopy';
 
 /** An iframe under `parent` drawn at its own size from (0, 0), whose document's hit test answers `inner`. */
 function frameIn(parent: ParentNode) {
@@ -35,5 +35,27 @@ describe('framedRootAt', () => {
   it('answers null for an element that leads into no frame', () => {
     const el = document.body.appendChild(document.createElement('div'));
     expect(framedRootAt(el, { x: 30, y: 20 })).toBeNull();
+  });
+});
+
+describe('stillLoads', () => {
+  it('takes the page out of a copy that is itself a frame, an embed or an object, and its autoplay', () => {
+    const frame = document.createElement('iframe');
+    frame.setAttribute('src', 'https://example.com/story');
+    frame.setAttribute('srcdoc', '<p>x</p>');
+    stillLoads(frame);
+    expect(frame.hasAttribute('src') || frame.hasAttribute('srcdoc')).toBe(false);
+    const embed = document.createElement('embed');
+    embed.setAttribute('src', 'a.svg');
+    stillLoads(embed);
+    expect(embed.hasAttribute('src')).toBe(false);
+    const object = document.createElement('object');
+    object.setAttribute('data', 'a.svg');
+    stillLoads(object);
+    expect(object.hasAttribute('data')).toBe(false);
+    const video = document.createElement('video');
+    video.setAttribute('autoplay', '');
+    stillLoads(video);
+    expect(video.hasAttribute('autoplay')).toBe(false);
   });
 });
