@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { IDENTITY_POSE_COMPOSITION, asNodeId, createScene, type NodePropertiesEntry, type NodeRoutingEntry } from '@weasel-js/core';
 import type { PrefLeaf } from '@weasel-js/prefs';
 import { SelectionPanel } from './SelectionPanel';
@@ -55,5 +55,21 @@ describe("SelectionPanel marks on a union's fields", () => {
     expect(selectedFor([{ type: 'linear', angle: 10 }, { type: 'linear', angle: 20 }])).toEqual(['data.gradient.angle']);
     cleanup();
     expect(selectedFor([{ type: 'linear', angle: 10 }, { type: 'radial', radius: 2 }])).toEqual(['data.gradient']);
+  });
+});
+
+describe("SelectionPanel marks on an alias of an object leaf", () => {
+  const style = { kind: 'object', name: 'Style', description: '', default: {}, children: { size: num('Size'), width: num('Width') } } as PrefLeaf;
+  const look = { kind: 'alias', name: 'Look', description: '', default: undefined, of: 'data.style' } as PrefLeaf;
+  const properties: NodePropertiesEntry[] = [{ name: 'thing', schema: { name: 'K', members: {
+    one: { name: 'One', as: 'tab', members: { 'data.style': style } },
+    two: { name: 'Two', as: 'tab', members: { look } },
+  } } }];
+
+  it("opens the tab holding the alias for a mark on the alias's field", () => {
+    const scene = createScene<unknown, 'default', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
+    scene.add({ id: asNodeId('n'), kind: 'mark', layer: 'default', pose: {}, data: { style: { size: 1, width: 2 } } });
+    render(<SelectionPanel scene={scene} selection={{ current: [asNodeId('n')] }} properties={properties} routing={routing} marked={['look.size']} />);
+    expect(screen.getByRole('tab', { name: 'Two' })).toHaveAttribute('aria-selected', 'true');
   });
 });

@@ -153,7 +153,8 @@ export function SelectionPanel<TData, TLayer extends string, TPose>(
   const leaves = new Map(panelLeaves.map(({ path, leaf }) => [path, leaf] as const));
   const fields = prefFieldChoices({ name: '', members: Object.fromEntries(leaves) });
   const shown = panelMarkedPaths(sections, props.marked ?? NO_MARKS, renderers, (path, union) => variantFor(records, path, union));
-  const marks: PanelMarks = { selected: shown, lead: shown.at(-1) ?? null, ...(props.markHidden ? { hidden: scope.hidden } : {}) };
+  const asked = (props.marked ?? NO_MARKS).at(-1) ?? null;
+  const marks: PanelMarks = { selected: shown, lead: shown.at(-1) ?? null, asked, ...(props.markHidden ? { hidden: scope.hidden } : {}) };
   const rowSelection = useSelectedRow(props.marked ?? NO_MARKS, marks.lead ?? null, props.onMark);
   const { settles, textWaitMs } = useParamsPolicy('panel');
 

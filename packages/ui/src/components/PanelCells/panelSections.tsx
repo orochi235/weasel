@@ -228,15 +228,18 @@ const drawsSomething = (item: DrawnSection | DrawnRow | undefined): item is Draw
  * `tab` sections as one strip, a `panel` in a box, the rest under their headings. What draws nothing is left out.
  */
 function placed(items: ReadonlyArray<DrawnSection | DrawnRow | undefined>, marks: PanelMarks, depth: number): ReactNode[] {
-  const { lead } = marks;
+  const { lead, asked } = marks;
   const out: ReactNode[] = [];
   for (const step of prefTabRuns(items, (drawn) => drawn.section?.as === 'tab', drawsSomething)) {
     if (step.tabs) {
+      // Two tabs can hold one resolved mark (an alias's field and its target's); the one holding it as asked opens.
+      const sections = step.tabs.map((drawn) => (drawn as DrawnSection).section);
+      const by = sections.some((at) => sectionHolds(at, asked)) ? asked : lead;
       const run = step.tabs.map((drawn) => {
         const { section: at, content, off } = drawn as DrawnSection;
         // An open tab says so with `data-selected` of its own, so a tab is pressed as a rail entry is and the mark is its panel's.
         const [attrs, panelAttrs] = [{ [RAIL_ATTR]: at.key }, selectionAttrs(at.key, selectedOnly(marks))];
-        return { id: at.key, name: at.name, content, holds: sectionHolds(at, lead), attrs, panelAttrs, disabled: off };
+        return { id: at.key, name: at.name, content, holds: sectionHolds(at, by), attrs, panelAttrs, disabled: off };
       });
       out.push(<PanelTabs key={`tabs:${run[0]!.id}`} className={depth === 0 ? s.section : undefined} tabs={run} lead={lead} />);
       continue;

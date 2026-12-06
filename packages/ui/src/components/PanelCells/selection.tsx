@@ -10,6 +10,8 @@ import type { LeafRenderer } from './renderContext';
 /** What a panel marks while it draws, and the one of those it brings into view. */
 export interface PanelMarks extends PrefMarks {
   lead?: string | null;
+  /** The mark `lead` was resolved from, as asked: a tab holding it opens before one holding only `lead`. */
+  asked?: string | null;
 }
 
 /** The marks of the panel a leaf is drawn in, for a leaf that draws rows of its own. */
