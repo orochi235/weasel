@@ -6,11 +6,12 @@ import type { Keyframe, SampledTrack, Track } from '@weasel-js/animator';
 import type { HoldProps } from '../Disabled';
 import { useControlHold, type ControlHold } from '../Disabled/controlHold';
 import s from './Timeline.module.css';
-import { Lane, type LaneHold, type LaneProps } from './Lane';
+import { Lane, type LaneHold } from './Lane';
 import { TimeRuler } from './TimeRuler';
 import { PlayheadReadout, Transport, type TransportProps } from '../Transport/Transport';
 import { buildLanes, rowTimes, type LaneRow } from './lanes';
-import { deleteKey, graftTrack, insertKey, keyTime, moveKey, samePath, setKeys, type KeyEdit, type KeySeed, type KeySelection } from './keys';
+import { deleteKey, samePath, type KeyEdit, type KeySeed, type KeySelection } from './keys';
+import { bindLaneEdits } from './laneEdits';
 import type { TimeWindow } from './timeScale';
 import { ownLaneOf, TIMELINE_ROOT, useFolds, useHeld, useKeyAndSegment, useKeyEditsHeldByPress, useTimeWindow } from './timelineState';
 import { TimelineInspector } from './TimelineInspector';
@@ -197,61 +198,6 @@ export function Timeline(props: TimelineProps): ReactElement {
 /** A press on the root or its own lanes, not on the transport, the Graph switch, or the inspector beside them. */
 const onTimeline = (e: ReactKeyboardEvent): boolean =>
   e.target === e.currentTarget || ownLaneOf(e.target as Element, e.currentTarget as Element) !== null;
-
-/**
- * A lane's edits as edits to the whole track list: live ones through `onInput`, and finished ones through `onChange`,
- * or `commit` where the edit also moves the selection. A key drag reads its track as it was at press, from `tracks`,
- * and lands on the list as it is `now`, so an edit to another track during the drag survives it.
- */
-function bindLaneEdits(tracks: readonly Track[], now: () => readonly Track[], trackPath: readonly number[], report: {
-  onInput?: (next: Track[]) => void;
-  onChange: (next: Track[]) => void;
-  commit: (r: KeyEdit) => void;
-  /** A key drag's preview, or `null` once it is put back. */
-  preview: (r: KeyEdit | null) => void;
-}, seed?: KeySeed): Pick<LaneProps, 'onKeyInput' | 'onKeyRevert' | 'onKeyChange' | 'onKeysInput' | 'onKeysChange' | 'onInsert'> {
-  const { onInput } = report;
-  // A key on the time it began from stays where it was among keys sharing that time, which `moveKey` would re-sort.
-  const unmoved = (keyIndex: number, toMs: number): boolean => keyTime(tracks, { trackPath, keyIndex }) === Math.max(0, toMs);
-  const moved = (keyIndex: number, toMs: number): KeyEdit => {
-    if (unmoved(keyIndex, toMs)) return { tracks: graftTrack(now(), tracks, trackPath), selection: { trackPath, keyIndex } };
-    const r = moveKey(tracks, { trackPath, keyIndex }, toMs);
-    return { ...r, tracks: graftTrack(now(), r.tracks, trackPath) };
-  };
-  return {
-    // Unset when nothing takes input, so a drag records no preview to cancel.
-    onKeyInput: onInput && ((keyIndex, toMs) => {
-      const r = moved(keyIndex, toMs);
-      report.preview(r);
-      onInput(r.tracks);
-    }),
-    onKeyRevert: () => {
-      report.preview(null);
-      report.onInput?.(graftTrack(now(), tracks, trackPath));
-    },
-    onKeyChange: (keyIndex, toMs) => {
-      report.preview(null);
-      if (unmoved(keyIndex, toMs)) return;
-      report.commit(moved(keyIndex, toMs));
-    },
-    onKeysInput: onInput && ((keys, keyIndex) => {
-      const next = setKeys(tracks, trackPath, keys);
-      report.preview(keyIndex === undefined ? null : { tracks: next, selection: { trackPath, keyIndex } });
-      onInput(next);
-    }),
-    onKeysChange: (keys, keyIndex) => {
-      const next = setKeys(tracks, trackPath, keys);
-      if (keyIndex === null) {
-        report.preview(null);
-        report.onChange(next);
-      } else report.commit({ tracks: next, selection: { trackPath, keyIndex } });
-    },
-    onInsert: (atMs) => {
-      const r = insertKey(tracks, trackPath, atMs, seed);
-      if (r.selection) report.commit(r);
-    },
-  };
-}
 
 /** The transport, or the time readout alone, and the Graph switch beside it. */
 function TransportRow({ transport, playhead, duration, hold, graph, onGraphChange }: {

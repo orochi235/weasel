@@ -50,10 +50,21 @@ function replaceAtPath(tracks: readonly Track[], path: readonly number[], next: 
   return out;
 }
 
-/** `onto` with its track at `path` taken from `from`: an edit to one track carried onto a list changed elsewhere since. */
-export function graftTrack(onto: readonly Track[], from: readonly Track[], path: readonly number[]): Track[] {
-  const next = trackAtPath(from, path);
-  return next && trackAtPath(onto, path) ? replaceAtPath(onto, path, next) : onto.slice();
+/** `onto` with its track at `path` replaced by `next`: an edit to one track carried onto a list changed elsewhere since. */
+export function graftTrack(onto: readonly Track[], next: Track, path: readonly number[]): Track[] {
+  return replaceAtPath(onto, path, next);
+}
+
+/** The index path at which `tracks` holds `track` itself, trying `near` first; `undefined` when it holds it nowhere. */
+export function pathOfTrack(tracks: readonly Track[], track: Track, near?: readonly number[]): number[] | undefined {
+  if (near && trackAtPath(tracks, near) === track) return near.slice();
+  for (let i = 0; i < tracks.length; i++) {
+    const t = tracks[i]!;
+    if (t === track) return [i];
+    const inner = t.kind === 'timeline' ? pathOfTrack(t.timeline.tracks, track) : undefined;
+    if (inner) return [i, ...inner];
+  }
+  return undefined;
 }
 
 /** The time of the key or event crossing `sel` addresses, in its track's own time. */
