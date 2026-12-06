@@ -84,5 +84,5 @@ export type { CloneBehavior, CloneBehaviorResult, CloneEnd } from '../interactio
 export * from '../animation';
 
 // ─── The `drawnBoxes` dep: the box move, resize, rotate, flip, align and distribute measure ─
-export { drawnBoxes, poseBoxes } from '../interactions/actions/drawnBoxes';
+export { drawnBoxes, drawnBoxesIn, poseBoxes } from '../interactions/actions/drawnBoxes';
 export type { DrawnBoxes, DrawnBoxesDeps, DrawnBoxesSource } from '../interactions/actions/drawnBoxes';

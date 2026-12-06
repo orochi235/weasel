@@ -1,5 +1,5 @@
 import type { PoseLinear } from '@weasel-js/geom';
-import { operandMethods, nodeDescriptors, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxes, createBareSnapSession } from '@weasel-js/core/engine';
+import { operandMethods, nodeDescriptors, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxesIn, createBareSnapSession } from '@weasel-js/core/engine';
 import type { CommitSelectionMethods, GeometryProjection, PoseDescriptor, InkExtents, SnapBegin, SnapSession } from '@weasel-js/core/engine';
 import type { ActionDeps, InvocationCtx } from '@weasel-js/routing';
 import { transformFinisher, type TransformFinisher, gestureReaders, type GestureReaders, readRunLifecycle, type RunLifecycle, localToWorld, outsetBox } from '@weasel-js/core';
@@ -113,7 +113,7 @@ export function captureResize(
   // to its node's plane and stored in the node's own parent frame.
   const poseFrame = scenePoseFrame(scene);
   const view = deps.view;
-  const boxes = drawnBoxes({ ...deps, scene }, poseFrame);
+  const boxes = drawnBoxesIn(scene, deps, poseFrame);
   const starts = captureStarts(scene, targets.writeIds, geometryOf, poseFrame, view, boxes);
   if (starts.startPoses.size === 0) return null;
 

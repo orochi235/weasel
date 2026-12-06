@@ -45,3 +45,21 @@ export function drawnBoxes(
 ): DrawnBoxes {
   return (deps.drawnBoxes ?? poseBoxes)(deps, frame);
 }
+
+/** {@link drawnBoxes} over `scene`, with the rest read off `deps`, inherited
+ *  members too: a plane's bag holds the dispatcher's on its prototype, which a
+ *  spread drops. Only members `deps` has are read, so a dev bag's guard sees
+ *  no undeclared read. */
+export function drawnBoxesIn(
+  scene: NonNullable<DrawnBoxesDeps['scene']>,
+  deps: Partial<DrawnBoxesDeps & Pick<ActionDeps, 'drawnBoxes'>>,
+  frame?: PoseFrame<unknown>,
+): DrawnBoxes {
+  return drawnBoxes({
+    scene,
+    ...('view' in deps ? { view: deps.view } : {}),
+    ...('poseDescriptor' in deps ? { poseDescriptor: deps.poseDescriptor } : {}),
+    ...('boundsIncludeStroke' in deps ? { boundsIncludeStroke: deps.boundsIncludeStroke } : {}),
+    ...('drawnBoxes' in deps ? { drawnBoxes: deps.drawnBoxes } : {}),
+  }, frame);
+}
