@@ -84,14 +84,36 @@ function withEditStates(
 ): SerializedHistory {
   const side = <T extends TrialEditArgs['before'] | undefined>(value: T): T =>
     value && 'state' in value ? { ...value, state: map(value.state, value.config) } : value;
+  return withTrialEdits(saved, (args) => (args.fields === 'edit' ? withSides(args, side) : args));
+}
+
+/** `saved`, with `map` run over the config each trial edit holds, a settings step's or a state edit's. */
+export function withEditConfigs(
+  saved: SerializedHistory,
+  map: (config: unknown) => unknown,
+): SerializedHistory {
+  const side = <T extends TrialEditArgs['before'] | undefined>(value: T): T =>
+    value && 'config' in value ? { ...value, config: map(value.config) } : value;
+  return withTrialEdits(saved, (args) => withSides(args, side));
+}
+
+function withSides(
+  args: TrialEditArgs,
+  side: <T extends TrialEditArgs['before'] | undefined>(value: T) => T,
+): TrialEditArgs {
+  const after = side(args.after);
+  return { ...args, before: side(args.before), ...(after ? { after } : {}) };
+}
+
+/** `saved`, with `map` run over the args of each trial edit in it. */
+function withTrialEdits(
+  saved: SerializedHistory,
+  map: (args: TrialEditArgs) => TrialEditArgs,
+): SerializedHistory {
   const op = (o: SerializedOp): SerializedOp => {
-    const args = o.args as TrialEditArgs;
-    if (o.name !== TRIAL_EDIT_OP || args.fields !== 'edit') return o;
-    const after = side(args.after);
-    return {
-      name: o.name,
-      args: { ...args, before: side(args.before), ...(after ? { after } : {}) },
-    };
+    if (o.name !== TRIAL_EDIT_OP) return o;
+    const args = map(o.args as TrialEditArgs);
+    return args === o.args ? o : { name: o.name, args };
   };
   const entry = (e: SerializedHistoryEntry): SerializedHistoryEntry => ({
     ...e,
