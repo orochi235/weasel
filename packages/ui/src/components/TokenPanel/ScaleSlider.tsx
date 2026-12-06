@@ -4,7 +4,15 @@ import { decimalPlaces } from '@weasel-js/quantity';
 import { maxOf, minOf } from '@weasel-js/geom';
 import { Slider, type Thumb } from '../Slider';
 import own from './Scale.module.css';
-import { type OnTokenChange, roundFit, splitUnit, type TokenEntry, type TokenScale } from './tokenTypes';
+import {
+  generatedAmounts,
+  type OnTokenChange,
+  roundFit,
+  shownAlike,
+  splitUnit,
+  type TokenEntry,
+  type TokenScale,
+} from './tokenTypes';
 
 /** Room past the outermost steps, as a factor, so an end thumb can still be dragged outward. */
 const MARGIN = 1.5;
@@ -20,6 +28,8 @@ interface StepThumb extends Thumb {
 interface Gesture {
   steps: Map<string, { entry: TokenEntry; thumb: number; amount: number }>;
   generator?: TokenScale;
+  /** Whether every shown step stood where the generator puts it. */
+  generated: boolean;
   /** The steps it has moved, and of those the ones it wrote as token edits. */
   moved: Set<string>;
   touched: Set<string>;
@@ -95,13 +105,20 @@ export function ScaleSlider({
   const begin = (): Gesture => ({
     steps: new Map(tokens.map((t, i) => [t.name, { entry: t, thumb: thumbs[i]!.value, amount: amounts[i]! }])),
     generator,
+    // A factor drag regenerates every step, so it is the way only while each shown step is the one its rule gives.
+    generated:
+      generator !== undefined &&
+      generatedAmounts(generator).every((made, i) => {
+        const at = tokens.findIndex((t) => t.name === generator.tokens[i]);
+        return at < 0 || (made !== undefined && shownAlike(amounts[at]!, made));
+      }),
     moved: new Set(),
     touched: new Set(),
     refit: false,
   });
   const commit = (next: StepThumb[]) => {
     const was = (pressed.current ??= begin());
-    let fitted = factors;
+    let fitted = was.generated ? factors : null;
     for (const thumb of next) {
       // A thumb the gesture has not moved comes back as it was at the press, though the host may have moved or
       // reordered its step since; and its amount may not survive `round`.

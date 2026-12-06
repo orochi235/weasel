@@ -130,6 +130,16 @@ describe('Scale slider', () => {
 describe('Scale slider on a generated scale', () => {
   const stock: TokenScale = { tokens: ['--f-0', '--f-1', '--f-2'], base: 10, rule: { kind: 'factors', factors: [1, 1.2, 1.8] } };
 
+  it('edits a dragged step alone while another holds a value of its own', () => {
+    const onChange = vi.fn();
+    const onScaleChange = vi.fn();
+    const tokens = px('f', [10, 13, 18]).map((t, i) => (i === 1 ? { ...t, overridden: true } : t));
+    renderWithIcons(<TokenPanel tokens={tokens} onChange={onChange} scales={{ f: stock }} onScaleChange={onScaleChange} />);
+    fireEvent.keyDown(slider('f', '--f-2'), { key: 'ArrowRight' });
+    expect(onScaleChange).not.toHaveBeenCalled();
+    expect(onChange.mock.calls).toEqual([['--f-2', '19px']]);
+  });
+
   it('refits its rule from what a step left out of the list would be, not the base', () => {
     const onScaleChange = vi.fn();
     renderWithIcons(<TokenPanel tokens={px('f', [12]).map((t) => ({ ...t, name: '--f-1' }))} onChange={() => {}} scales={{ f: stock }} onScaleChange={onScaleChange} />);
