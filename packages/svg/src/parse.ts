@@ -16,7 +16,7 @@ import {
   multiply, parseTransform, decomposeRotation, rebaseTransform, rotationComponent, isIdentity,
 } from './transform';
 import { boundsOfPath, transformPath } from '@weasel-js/core';
-import { readLength, resolveLength } from './lengths';
+import { readLength } from './lengths';
 import { fontSizeOf } from './fontSize';
 import { isNonUniform, paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
 import { collectGradients, type GradientTable } from './readGradients';
@@ -27,7 +27,6 @@ import {
 import { mediaEnvironmentFor } from './media';
 import { readProperty } from './properties';
 import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf, shapeGeometry, storable } from './lowerLeaf';
-import { parseViewBoxAttr } from './viewBox';
 import { type ClipTable, collectClipPaths, clipFor } from './readClips';
 import { readPaint, readStroke, isNonScalingStroke } from './readPaint';
 import { isStrokeOutline, unwrapStrokeGroup, withOutlinedStroke } from './strokeOutlineSvg';
@@ -45,6 +44,7 @@ import { readAnimations } from './animations';
 import { animatedFromOf, isTransformAnimated, noteShape, noteTransform, takeShapes, watchShapes } from './smilShapes';
 import { collectDocumentMeta, collectElementMeta } from './readMeta';
 import { SCENE_META_NAMESPACES } from './sceneMeta';
+import { rootFactsOf, wrapRoot } from './rootElement';
 
 const quiet = (): void => {};
 
@@ -80,6 +80,7 @@ function readDocument(
   doc: Document, opts: ParseOptions, warnings: string[], unreadable: (error: string) => ParseResult,
 ): ParseResult {
   const onWarn = (m: string): void => { warnings.push(m); };
+  const keepHidden = opts.keepHidden === true;
   const errEl = doc.getElementsByTagName('parsererror')[0];
   if (errEl) return unreadable(`SVG parse error: ${errEl.textContent ?? 'unknown'}`);
   const root = doc.documentElement;
@@ -105,8 +106,10 @@ function readDocument(
   watchShapes(doc, animated);
   let nodes: SvgNode[];
   let markers: ReturnType<typeof ingestMarkers>;
+  // The root is no child of anything, so readChild's display check is made here.
+  const hidden = isHiddenElement(root, EMPTY_STYLE);
   try {
-    nodes = parseChildren(root.children, IDENTITY_MATRIX, rootStyle, NO_GROUP_PAINT, gradients, clips, onWarn, uriToPrefix, opts.keepHidden === true);
+    nodes = hidden && !keepHidden ? [] : parseChildren(root.children, IDENTITY_MATRIX, rootStyle, NO_GROUP_PAINT, gradients, clips, onWarn, uriToPrefix, keepHidden);
     markers = ingestMarkers(root, nodes, gradients, onWarn);
   } catch (e) {
     // Past the nesting limit nothing recurses, so this is a stack some other walk ran out of.
@@ -114,38 +117,14 @@ function readDocument(
     throw e;
   }
 
-  // The root's opacity applies to its content as one, as a nested <svg>'s does.
-  const rootOpacity = ownValue(root, 'opacity');
-  if (rootOpacity != null && nodes.length > 0) nodes = [{ kind: 'group', children: nodes, opacity: rootOpacity }];
-  const result: ParseResult = { nodes, warnings };
+  const result: ParseResult = { nodes: wrapRoot(root, nodes, hidden), warnings };
   if (markers.length > 0) result.markers = markers;
   if (clip) result.clip = clip;
   const { shapes, transforms } = takeShapes(doc);
   if (shapes) result.animatedShapes = shapes;
   if (transforms) result.animatedTransforms = transforms;
   if (documentMeta) result.documentMeta = documentMeta;
-  const viewBox = parseViewBoxAttr(root.getAttribute('viewBox'));
-  if (viewBox) result.viewBox = viewBox;
-  const width = rootLength(root, 'width', onWarn);
-  if (width != null) result.width = width;
-  const height = rootLength(root, 'height', onWarn);
-  if (height != null) result.height = height;
-  // First direct-child <title> wins. Per SVG spec only one is meaningful.
-  for (let i = 0; i < root.children.length; i++) {
-    const c = root.children[i];
-    if (c.tagName.toLowerCase() === 'title') {
-      result.title = c.textContent ?? '';
-      break;
-    }
-  }
-  return result;
-}
-
-/** Root `width` / `height` in user units, read as every other length is. A
- *  percentage has no viewport to resolve against, so its number is taken. */
-function rootLength(root: Element, name: string, onWarn: (m: string) => void): number | undefined {
-  const n = resolveLength(root.getAttribute(name), root, name, name === 'width' ? 'x' : 'y', NaN, onWarn);
-  return Number.isFinite(n) ? n : undefined;
+  return Object.assign(result, rootFactsOf(root, onWarn));
 }
 
 function parseChildren(
