@@ -131,7 +131,7 @@ export function useListCuts(o: ListCutsInput): ListCuts {
         />
       ) : null,
       renderGroup ? (
-        <div key={`head:${group.index}`} className={s.head} role="presentation" {...{ [REORDER_SKIP]: '' }}>
+        <div key={`head:${place?.slot ?? 'first'}`} className={s.head} role="presentation" {...{ [REORDER_SKIP]: '' }}>
           {renderGroup(group)}
         </div>
       ) : null,

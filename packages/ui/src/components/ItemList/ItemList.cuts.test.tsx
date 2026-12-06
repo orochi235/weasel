@@ -165,4 +165,16 @@ describe('ItemList cuts', () => {
     expect(document.activeElement).toBe(a);
   });
 
+  it('keeps a group head with its group when a cut is added above it', () => {
+    function Head({ first }: { first: string }) {
+      const [open, setOpen] = useState(false);
+      return <button type="button" onClick={() => setOpen(true)}>{`${first}${open ? ' open' : ''}`}</button>;
+    }
+    const props = { rows: ROWS, renderGroup: (g: { ids: readonly string[] }) => <Head first={g.ids[0]!} /> };
+    const { rerender } = render(<ItemList {...props} cuts={['e']} />);
+    fireEvent.click(screen.getByRole('button', { name: 'e' }));
+    rerender(<ItemList {...props} cuts={['e', 'c']} />);
+    expect(screen.getByRole('button', { name: 'e open' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'c' })).toBeInTheDocument();
+  });
 });
