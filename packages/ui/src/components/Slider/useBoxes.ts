@@ -46,8 +46,8 @@ export function useBoxes(
       setBoxes((prev) => (same(prev, next) ? prev : next));
     };
     measure();
-    // eslint-disable-next-line weasel/effect-cleanup -- reconciled each commit; the effect below stops it on unmount
     // The border box, which both readings measure: a border alone changing leaves the content box as it was.
+    // eslint-disable-next-line weasel/effect-cleanup -- reconciled each commit; the effect below stops it on unmount
     watched.current = { els, untransformed, stop: watchResize(els, measure, { box: 'border-box' }) };
   });
   useLayoutEffect(() => () => {
