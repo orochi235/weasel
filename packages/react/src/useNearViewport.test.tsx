@@ -1,5 +1,7 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { useRef } from 'react';
+import { hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, expect, test, vi } from 'vitest';
 import { useNearViewport } from './useNearViewport';
 
@@ -129,4 +131,23 @@ test('observes an element that mounts after the hook, and the one that replaces 
   view.rerender(<Late show="b" />);
   expect(observed.at(-1)).not.toBe(a);
   expect(observed.at(-1)).toBe(document.querySelector('[data-near]'));
+});
+
+function Tile() {
+  const ref = useRef<HTMLDivElement>(null);
+  const near = useNearViewport(ref, '0px', false);
+  return <div ref={ref}>{near ? <span>costly</span> : null}</div>;
+}
+
+test('hydrates the markup a server rendered with `initial` false, with no mismatch to recover from', async () => {
+  vi.stubGlobal('IntersectionObserver', undefined);
+  const container = document.body.appendChild(document.createElement('div'));
+  container.innerHTML = renderToString(<Tile />);
+  stubObserver();
+  const recovered: unknown[] = [];
+  let root: Root | null = null;
+  await act(async () => { root = hydrateRoot(container, <Tile />, { onRecoverableError: (e) => recovered.push(e) }); });
+  expect(recovered).toEqual([]);
+  act(() => root!.unmount());
+  container.remove();
 });

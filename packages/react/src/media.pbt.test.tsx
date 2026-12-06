@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import fc from 'fast-check';
 import { DEFAULT_COLOR_SCHEME, systemColorScheme, useSystemColorScheme, type ColorScheme } from './colorScheme';
 import { prefersReducedMotion, usePrefersReducedMotion } from './reducedMotion';
-import { stubColorScheme, stubReducedMotion } from './testing/stubMatchMedia';
+import { type MediaSetter, stubColorScheme, stubReducedMotion } from './testing/stubMatchMedia';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -30,7 +30,7 @@ interface Reader { shown: () => unknown; unmount: () => void; follow: boolean; s
 function check<T>(
   steps: Op[],
   initial: boolean,
-  stub: (pref: boolean) => ((next: boolean) => void) & { listeners: Set<() => void> },
+  stub: (pref: boolean) => MediaSetter<boolean>,
   useValue: (follow: boolean) => T,
   read: () => T,
   value: (pref: boolean) => T,

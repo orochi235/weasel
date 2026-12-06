@@ -12,9 +12,26 @@ function movedTo(box: DOMRectReadOnly, now: DOMRectReadOnly): boolean {
 
 const clips = (overflow: string): boolean => overflow !== '' && overflow !== 'visible';
 
+/** Whether a box with `style` is the containing block of a fixed descendant (and so of an absolute one too). */
+function holdsFixed(style: CSSStyleDeclaration): boolean {
+  const set = (value: string | undefined): boolean => Boolean(value) && value !== 'none';
+  return set(style.transform) || set(style.perspective) || set(style.filter) || set(style.backdropFilter)
+    || /paint|layout|strict|content/.test(style.contain ?? '')
+    || /transform|perspective|filter/.test(style.willChange ?? '')
+    || (Boolean(style.containerType) && style.containerType !== 'normal');
+}
+
+/** Whether an ancestor with `style` is the containing block of a box positioned `position` inside it. */
+function contains(position: string, style: CSSStyleDeclaration): boolean {
+  if (position === 'fixed') return holdsFixed(style);
+  if (position === 'absolute') return style.position !== 'static' || holdsFixed(style);
+  return true;
+}
+
 /**
  * The nearest ancestor that clips `element`'s overflow on its containing-block chain, short of the document: the
- * root its moves are framed in. Null for a fixed box, whose containing block is the viewport.
+ * root its moves are framed in. Null for a fixed box with no transformed (or otherwise containing) ancestor, whose
+ * containing block is the viewport.
  */
 function clipRootOf(element: Element): Element | null {
   const view = element.ownerDocument.defaultView;
@@ -22,9 +39,8 @@ function clipRootOf(element: Element): Element | null {
   const top = element.ownerDocument.documentElement;
   let position = view.getComputedStyle(element).position;
   for (let a = element.parentElement; a && a !== top; a = a.parentElement) {
-    if (position === 'fixed') return null;
     const style = view.getComputedStyle(a);
-    if (position === 'absolute' && style.position === 'static') continue;
+    if (!contains(position, style)) continue;
     if (clips(style.overflowX) || clips(style.overflowY)) return a;
     position = style.position;
   }
@@ -44,6 +60,31 @@ function marginAround(box: DOMRectReadOnly, root: Element | null, doc: HTMLEleme
   return [box.top - top, right - box.right, bottom - box.bottom, box.left - left]
     .map((inset) => `${-Math.floor(inset)}px`)
     .join(' ');
+}
+
+/**
+ * Calls `onArea` once `element`'s box has an area, which a box with none needs before it can be framed. A transform
+ * (an opening `scale(0)`) gives it one without resizing its layout box, so a transition or animation ending, and a
+ * look every second, check as well as a resize. Returns the function that stops waiting.
+ */
+function awaitArea(element: Element, onArea: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const check = (): void => {
+    clearTimeout(timer);
+    const box = element.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) timer = setTimeout(check, 1000);
+    else onArea();
+  };
+  const unwatchResize = watchResize(element, check);
+  element.addEventListener('transitionend', check);
+  element.addEventListener('animationend', check);
+  timer = setTimeout(check, 1000);
+  return () => {
+    clearTimeout(timer);
+    unwatchResize();
+    element.removeEventListener('transitionend', check);
+    element.removeEventListener('animationend', check);
+  };
 }
 
 /**
@@ -73,7 +114,8 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
   let shown: IntersectionObserver | null = null;
   let unwatchSize: (() => void) | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
-  // An observer still delivers entries queued before it disconnected, and `onMove` may stop the watch itself.
+  // An observer still delivers entries queued before it disconnected, so each answers only while it is the one
+  // installed; and `onMove` may stop the watch itself.
   let stopped = false;
   const report = (): boolean => {
     if (stopped) return false;
@@ -91,13 +133,8 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
     unwatchSize = undefined;
   };
 
-  /** A box with no area cannot be framed, so wait for it to have one. */
   const awaitSize = (): void => {
-    unwatchSize = watchResize(element, () => {
-      const box = element.getBoundingClientRect();
-      if (box.width === 0 || box.height === 0) return;
-      if (report()) frame(1);
-    });
+    unwatchSize = awaitArea(element, () => { if (report()) frame(1); });
   };
 
   /**
@@ -110,9 +147,9 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
     if (stopped) return;
     const slack = 0.5 / Math.max(box.width, box.height);
     let first = true;
-    shown = new IntersectionObserver(
+    const io: IntersectionObserver = new IntersectionObserver(
       (entries) => {
-        if (stopped) return;
+        if (stopped || shown !== io) return;
         const entry = entries[0];
         if (!first || entries.length > 1 || movedTo(box, entry.boundingClientRect)) {
           if (report()) frame(1);
@@ -128,7 +165,8 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
         threshold: [Math.max(0, ratio - slack), Math.min(1, ratio + slack)],
       },
     );
-    shown.observe(element);
+    shown = io;
+    io.observe(element);
   };
 
   // Around `at`, a box a report already checked, so a move made since it was measured shows in the next first report.
@@ -141,9 +179,9 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
       return;
     }
     let first = true;
-    observer = new IntersectionObserver(
+    const io: IntersectionObserver = new IntersectionObserver(
       (entries) => {
-        if (stopped) return;
+        if (stopped || observer !== io) return;
         const ratio = entries[0].intersectionRatio;
         const moved = first
           ? entries.length > 1 || movedTo(box, entries[0].boundingClientRect)
@@ -174,7 +212,8 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
         threshold: Math.max(0, Math.min(1, threshold)) || 1,
       },
     );
-    observer.observe(element);
+    observer = io;
+    io.observe(element);
   };
 
   const unwatchClip = clipRoot ? watchElementMove(clipRoot, () => void report()) : undefined;

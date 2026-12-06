@@ -8,7 +8,7 @@ import { useInsertionEffect, useRef } from 'react';
  */
 export function useStableByContent<T>(value: T, same: (a: T, b: T) => boolean): T {
   const held = useRef(value);
-  const out = held.current === value || same(held.current, value) ? held.current : value;
+  const out = Object.is(held.current, value) || same(held.current, value) ? held.current : value;
   useInsertionEffect(() => {
     held.current = out;
   });

@@ -345,6 +345,36 @@ describe('useVisibleRaf', () => {
     expect(frame).toHaveBeenCalledTimes(1);
   });
 
+  it('runs no frame for a new target below the viewport before its first intersection report', () => {
+    const clock = makeClock();
+    const a = document.body.appendChild(document.createElement('div'));
+    a.getBoundingClientRect = () => new DOMRect(0, window.innerHeight + 2000, 100, 100);
+    const frame = vi.fn();
+    const { loop } = mount(frame, { ...clock, target: () => a });
+    act(() => { loop().request(); });
+    act(() => { clock.flush(); });
+    expect(frame).not.toHaveBeenCalled();
+    act(() => { setIntersecting(true); });
+    act(() => { clock.flush(); });
+    expect(frame).toHaveBeenCalledTimes(1);
+    a.remove();
+  });
+
+  it('resumes a held request when its element leaves a shadow root whose host stays', async () => {
+    const clock = makeClock();
+    const host = document.body.appendChild(document.createElement('div'));
+    const a = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+    const frame = vi.fn();
+    const { loop } = mount(frame, { ...clock, target: () => a });
+    act(() => { setIntersecting(false); });
+    act(() => { loop().request(); });
+    expect(clock.pending()).toBe(0);
+    await act(async () => { a.remove(); });
+    act(() => { clock.flush(); });
+    expect(frame).toHaveBeenCalledTimes(1);
+    host.remove();
+  });
+
   it('resumes a suspended loop on the commit that points its target at a visible element', () => {
     const clock = makeClock();
     const frame = vi.fn((_t: number, self: VisibleRaf) => self.request());

@@ -89,6 +89,62 @@ describe('watchElementMove roots', () => {
   });
 });
 
+describe('watchElementMove clip roots', () => {
+  const rootsFor = (build: (container: HTMLElement) => HTMLElement): unknown[] => {
+    const roots: unknown[] = [];
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(_cb: IntersectionObserverCallback, opts?: IntersectionObserverInit) { roots.push(opts?.root); }
+      observe() {}
+      disconnect() {}
+    });
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+    const container = document.body.appendChild(document.createElement('div'));
+    const element = build(container);
+    element.getBoundingClientRect = () => ({ left: 10, top: 10, width: 20, height: 20, right: 30, bottom: 30, x: 10, y: 10 }) as DOMRect;
+    const stop = watchElementMove(element, () => {});
+    stop();
+    container.remove();
+    return roots;
+  };
+
+  it('frames a fixed box in a transformed ancestor that clips it, its containing block', () => {
+    let clip: HTMLElement | null = null;
+    const roots = rootsFor((container) => {
+      clip = container.appendChild(document.createElement('div'));
+      clip.style.overflow = 'hidden';
+      clip.style.transform = 'translateZ(0)';
+      const child = clip.appendChild(document.createElement('div'));
+      child.style.position = 'fixed';
+      return child;
+    });
+    expect(roots).toContain(clip);
+  });
+
+  it('frames an absolute box in a transformed static ancestor that clips it', () => {
+    let clip: HTMLElement | null = null;
+    const roots = rootsFor((container) => {
+      clip = container.appendChild(document.createElement('div'));
+      clip.style.overflow = 'hidden';
+      clip.style.transform = 'translateZ(0)';
+      const child = clip.appendChild(document.createElement('div'));
+      child.style.position = 'absolute';
+      return child;
+    });
+    expect(roots).toContain(clip);
+  });
+
+  it('still frames a fixed box with no such ancestor against the document', () => {
+    const roots = rootsFor((container) => {
+      const clip = container.appendChild(document.createElement('div'));
+      clip.style.overflow = 'hidden';
+      const child = clip.appendChild(document.createElement('div'));
+      child.style.position = 'fixed';
+      return child;
+    });
+    expect(roots).toEqual([document]);
+  });
+});
+
 describe('watchElementMove and a move landing while a frame is rebuilt', () => {
   it('reports a move made after a partly shown first report was measured, before it arrived', () => {
     const { element, move, deliver, callbacks, built, live } = observers();
@@ -104,5 +160,65 @@ describe('watchElementMove and a move landing while a frame is rebuilt', () => {
     }
     expect(onMove).toHaveBeenCalled();
     stop();
+  });
+});
+
+describe('watchElementMove and a retired observer', () => {
+  it('ignores a report queued on an observer a reframe has retired', () => {
+    const { element, move, deliver, deliverInPlace, built, live } = observers();
+    const onMove = vi.fn();
+    const stop = watchElementMove(element, onMove);
+    // Partly shown: the frame is rebuilt at that ratio (observer 1) beside the shown-ratio watch (observer 2).
+    deliverInPlace(0.5);
+    expect(built).toHaveLength(3);
+    move(3);
+    deliver(1, 0.4);
+    expect(onMove).toHaveBeenCalledTimes(1);
+    const rearmed = built.length;
+    // Queued on the shown-ratio watch before the reframe disconnected it.
+    deliver(2, 0.4);
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(built).toHaveLength(rearmed);
+    expect(live.has(built[rearmed - 1]!)).toBe(true);
+    stop();
+  });
+});
+
+describe('watchElementMove on a box with no area', () => {
+  /** An element measured as `size` square, with observers that never report: a transform resizes no layout box. */
+  function scaled() {
+    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+    const element = document.createElement('div');
+    let size = 0;
+    element.getBoundingClientRect = () => ({ left: 10, top: 10, width: size, height: size, right: 10 + size, bottom: 10 + size, x: 10, y: 10 }) as DOMRect;
+    return { element, grow: () => { size = 20; } };
+  }
+
+  it('arms once a transform gives it an area, when its transition ends', () => {
+    const { element, grow } = scaled();
+    const onMove = vi.fn();
+    const stop = watchElementMove(element, onMove);
+    grow();
+    element.dispatchEvent(new Event('transitionend'));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it('arms once a transform gives it an area with no event to say so, on its next look', () => {
+    vi.useFakeTimers();
+    try {
+      const { element, grow } = scaled();
+      const onMove = vi.fn();
+      const stop = watchElementMove(element, onMove);
+      vi.advanceTimersByTime(1000);
+      expect(onMove).not.toHaveBeenCalled();
+      grow();
+      vi.advanceTimersByTime(1000);
+      expect(onMove).toHaveBeenCalledTimes(1);
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

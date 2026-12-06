@@ -60,11 +60,15 @@ function holdFrames(): () => void {
   scope.requestAnimationFrame = holdingRequest;
   scope.cancelAnimationFrame = holdingCancel;
   return () => {
-    // A stub the held function installed in the meantime is left in place.
-    if (scope.requestAnimationFrame === holdingRequest) scope.requestAnimationFrame = request;
-    if (scope.cancelAnimationFrame === holdingCancel) scope.cancelAnimationFrame = cancel;
-    holding = held = false;
-    const runs = due.filter((frame) => !canceled.has(frame.id));
-    if (runs.length > 0) act(() => runs.forEach((frame) => frame.run()));
+    held = false;
+    try {
+      // Checked as each runs, since an earlier frame in the batch can cancel a later one.
+      if (due.length > 0) act(() => due.forEach((frame) => { if (!canceled.has(frame.id)) frame.run(); }));
+    } finally {
+      // A stub the held function installed in the meantime is left in place.
+      if (scope.requestAnimationFrame === holdingRequest) scope.requestAnimationFrame = request;
+      if (scope.cancelAnimationFrame === holdingCancel) scope.cancelAnimationFrame = cancel;
+      holding = false;
+    }
   };
 }

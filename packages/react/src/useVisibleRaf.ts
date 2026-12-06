@@ -11,6 +11,7 @@
 import { type RefObject, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useLatest } from './useLatest';
 import { useScheduledFrame } from './scheduledFrame';
+import { useRafTarget } from './visibleRafTarget';
 
 /** What a loop names as its element, resolved every time the gate is consulted
  *  so a ref filled in after mount still starts the observer. */
@@ -67,26 +68,6 @@ const documentHidden = (): boolean => typeof document !== 'undefined' && documen
 const gateOpen = (opts: VisibleRafOptions, intersecting: boolean): boolean =>
   opts.dangerouslyRunWhenHidden === true || (!documentHidden() && intersecting);
 
-/** The newest of `entries` about `el`: they arrive oldest first, and one already queued for an
- *  element since unobserved still arrives. */
-const latestFor = (entries: readonly IntersectionObserverEntry[], el: Element | null): IntersectionObserverEntry | undefined =>
-  entries.filter((e) => e.target === el).at(-1);
-
-/** The element `target` names, or null once that element has left its document. */
-const resolveTarget = (target: VisibleRafTarget | undefined): Element | null => {
-  const el = typeof target === 'function' ? target() : (target?.current ?? null);
-  return el?.isConnected ? el : null;
-};
-
-/** Calls `onGone` once `el` has left its document: an element already out of view gets no intersection report
- *  for that. Returns the function that stops watching. */
-function watchRemoval(el: Element, onGone: () => void): () => void {
-  if (typeof MutationObserver === 'undefined') return () => {};
-  const mo = new MutationObserver(() => { if (!el.isConnected) onGone(); });
-  mo.observe(el.ownerDocument, { childList: true, subtree: true });
-  return () => mo.disconnect();
-}
-
 /**
  * A `requestAnimationFrame` loop that runs only while someone can see it: never while the document is hidden,
  * and, given a `target`, never while that element is outside the viewport. Nothing runs until `request()`.
@@ -105,40 +86,15 @@ export function useVisibleRaf(
   const pendingRef = useRef(false);
   const suspendedRef = useRef(false);
   const aliveRef = useRef(true);
-  const intersectingRef = useRef(true);
-  const observerRef = useRef<IntersectionObserver | null>(null);
-  const observedRef = useRef<Element | null>(null);
   const handleRef = useRef<VisibleRaf | null>(null);
   const syncGateRef = useRef<() => void>(() => {});
-  const removalRef = useRef<{ el: Element; stop: () => void } | null>(null);
+  const { intersectingRef, syncObserver, syncRemoval, attach } = useRafTarget(optsRef, syncGateRef);
 
-  const isVisible = useCallback(() => gateOpen(optsRef.current, intersectingRef.current), [optsRef]);
+  const isVisible = useCallback(() => gateOpen(optsRef.current, intersectingRef.current), [intersectingRef, optsRef]);
 
   const { scheduleRaf, cancelRaf } = useScheduledFrame({
     frameRef, optsRef, handleRef, aliveRef, pendingRef, isVisible, suspendRef: syncGateRef,
   });
-
-  /** Attaches the observer once the named element exists. Ref callbacks and
-   *  lazily-mounted hosts fill their refs after this hook's effect has run. */
-  const syncObserver = useCallback(() => {
-    const io = observerRef.current;
-    if (!io) return;
-    const el = resolveTarget(optsRef.current.target);
-    if (el === observedRef.current) return;
-    if (observedRef.current) io.unobserve(observedRef.current);
-    observedRef.current = el;
-    // An element that has gone away stops gating rather than stopping the loop.
-    intersectingRef.current = true;
-    if (el) io.observe(el);
-  }, [optsRef]);
-
-  /** Watches for the observed element leaving the document only while it is what holds the loop suspended. */
-  const syncRemoval = useCallback(() => {
-    const el = aliveRef.current && suspendedRef.current && !intersectingRef.current ? observedRef.current : null;
-    if (el === (removalRef.current?.el ?? null)) return;
-    removalRef.current?.stop();
-    removalRef.current = el ? { el, stop: watchRemoval(el, () => syncGateRef.current()) } : null;
-  }, []);
 
   /** Re-reads the gate after something that could have changed it. Suspending
    *  drops the outstanding frame but keeps the request; resuming hands the
@@ -158,7 +114,7 @@ export function useVisibleRaf(
         if (pendingRef.current) scheduleRaf();
       }
     }
-    syncRemoval();
+    syncRemoval(aliveRef.current && suspendedRef.current);
   }, [cancelRaf, isVisible, optsRef, scheduleRaf, syncObserver, syncRemoval]);
 
   const request = useCallback(() => {
@@ -179,39 +135,35 @@ export function useVisibleRaf(
     aliveRef.current = true;
     syncGateRef.current = syncGate;
     document.addEventListener('visibilitychange', syncGate);
-    if (typeof IntersectionObserver !== 'undefined') {
-      const io = new IntersectionObserver((entries) => {
-        // Reports queued before `disconnect()` still arrive, after an unmount or StrictMode's remount.
-        if (observerRef.current !== io) return;
-        // A report on an element that has since left or been swapped out is about the old one.
-        syncObserver();
-        const last = latestFor(entries, observedRef.current);
-        if (last) intersectingRef.current = last.isIntersecting;
-        syncGate();
-      });
-      observerRef.current = io;
-      syncObserver();
-    }
+    const detach = attach(syncGate);
     return () => {
       aliveRef.current = false;
       document.removeEventListener('visibilitychange', syncGate);
-      observerRef.current?.disconnect();
-      observerRef.current = null;
-      observedRef.current = null;
-      intersectingRef.current = true;
+      detach();
       cancelRaf();
       pendingRef.current = false;
       suspendedRef.current = false;
-      syncRemoval();
+      syncRemoval(false);
     };
-  }, [cancelRaf, syncGate, syncObserver, syncRemoval]);
+  }, [attach, cancelRaf, syncGate, syncRemoval]);
+
+  // A frame outstanding on a replaced clock moves to the new one, which may never run the old clock's.
+  const clockRef = useRef(options.requestFrame);
+  const syncClock = useCallback(() => {
+    if (optsRef.current.requestFrame === clockRef.current) return;
+    clockRef.current = optsRef.current.requestFrame;
+    cancelRaf();
+    if (pendingRef.current && !suspendedRef.current) scheduleRaf();
+  }, [cancelRaf, optsRef, scheduleRaf]);
 
   // The escape hatch and a re-pointed target change the gate with no event to say so.
-  useLayoutEffect(() => { syncGate(); });
+  useLayoutEffect(() => { syncClock(); syncGate(); });
 
   // Stable identity: `requestRedraw` and friends outlive the render that made
   // them, and consumers capture the handle.
   const handle = useMemo(() => ({ request, cancel, isVisible }), [request, cancel, isVisible]);
+  // A child's layout effect runs before this hook's and may request a frame its clock runs at once.
+  if (handleRef.current === null) handleRef.current = handle;
   useLayoutEffect(() => { handleRef.current = handle; }, [handle]);
   return handle;
 }
