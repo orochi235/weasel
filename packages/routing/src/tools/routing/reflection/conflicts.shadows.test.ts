@@ -59,3 +59,25 @@ describe('findScopedConflicts — an entry in both registry and ambient', () => 
     expect(shadowsOf(findScopedConflicts({ registry: [both], ambient: [both], actions: [hotkey('h', enter)], overrides }))).toEqual(['h,t']);
   });
 });
+
+describe('findScopedConflicts — every shadow between two owners', () => {
+  const run = { timing: 'immediate', run: () => {} };
+  const bindings = (...specs: unknown[]) => specs.map((spec) => ({ spec }));
+  const enter = { kind: 'key', key: 'Enter' };
+  const escape = { kind: 'key', key: 'Escape' };
+
+  it('reports each of the action\'s bindings that shadows one of the tool\'s', () => {
+    const t = { id: 't', eligibility: { focus: true }, bindings: [{ spec: enter, actionId: 't.go' }, { spec: escape, actionId: 't.stop' }] } as never;
+    const h = { id: 'h', label: 'h', scope: 'hotkey', defaultBinding: bindings(enter, escape), invoker: run } as never;
+    const c = findScopedConflicts({ registry: [t], actions: [h] });
+    expect(c.filter((x) => x.shadows).map((x) => x.arg)).toEqual(['Enter', 'Escape']);
+  });
+
+  it('reports a shadow beside a tie already reported between the same two owners', () => {
+    const up = { kind: 'wheel', direction: 'up' };
+    const t = { id: 't', eligibility: { focus: true, offhand: 'h' }, bindings: [{ spec: enter, actionId: 't.go' }, { spec: up, actionId: 't.zoom' }] } as never;
+    const h = { id: 'h', label: 'h', scope: 'hotkey', defaultBinding: bindings(enter, { kind: 'wheel' }), invoker: run } as never;
+    const c = findScopedConflicts({ registry: [t], actions: [h] });
+    expect(c.map((x) => [x.ownerIds.join(','), x.gesture, x.shadows ?? false])).toEqual([['t,h', 'keyDown', false], ['h,t', 'wheel', true]]);
+  });
+});

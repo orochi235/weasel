@@ -45,7 +45,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
       rowOwners.set(row, owner);
       if (held) rowHeld.set(row, held);
       rowRules.set(row, rules?.get(owner) ?? ALWAYS);
-      rowIds.set(row, `${identityKeyOf(owner)}.${i}`);
+      rowIds.set(row, bindingKeyOf(owner, i));
     });
   }
   const groups = new Map<string, { platform: Platform; arg: string; members: RegistryEntry[] }>();
@@ -100,6 +100,11 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
     // action binds a key that `mod` covers there and not on the other.
     .filter(([, c]) => c.platforms.size === PLATFORMS.length || !sameOutcome(c.bucket))
     .map(([, { ids, conflict }]) => ({ ids, conflict }));
+}
+
+/** The id a conflict keys `owner`'s `i`th route-registry row by, the same in every pass. */
+export function bindingKeyOf(owner: Contribution<unknown>, i: number): string {
+  return `${identityKeyOf(owner)}.${i}`;
 }
 
 /** A modifier key an entry can be held on. */

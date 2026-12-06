@@ -6,8 +6,8 @@ import { formatRoute } from '../routeGrammar';
 import { activeModeOf, DEFAULT_MODES, type ActiveMode } from '@weasel-js/modes';
 import { ALWAYS, type Rule } from '../../../eligibility';
 import { rulesCanHoldTogether } from './conflictKeys';
-import { findConflictsKeyed, type Conflict, type Keyed } from './conflictTies';
-import { shadowOf } from './shadows';
+import { bindingKeyOf, findConflictsKeyed, type Conflict, type Keyed } from './conflictTies';
+import { shadowsOf } from './shadows';
 import { heldModifierOf } from '../../../contributions/heldModifier';
 import type { HotkeyTrigger } from '../../../contributions/types';
 import { ownsAffordance } from '../../../contributions/eligibility';
@@ -195,17 +195,16 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
     return key ? [[t, key] as const] : [];
   }));
   if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, modes, reorderable: new Set(held), heldOn }));
-  // A hotkey-tier action outranks whichever tool holds the active slot and every ambient entry. A
-  // pair already reported as a tie, a held tool's, is not reported again.
-  const tied = (a: string, b: string): boolean => reported.some(({ conflict: c }) => c.ownerIds.includes(a) && c.ownerIds.includes(b));
+  // A hotkey-tier action outranks whichever tool holds the active slot and every ambient entry. A pair of bindings
+  // already reported as a tie, a held tool's, is not reported again.
+  const tied = (a: string, b: string): boolean => reported.some(({ ids }) => ids.has(a) && ids.has(b));
   const ruleOf = (e: Contribution<unknown>): Rule => rules.get(e) ?? ALWAYS;
   const shadows: Conflict[] = [];
   for (const action of [...hotkeyActions, ...gatedHotkey]) {
     // An entry in registry and ambient both takes one tier per input, so it is shadowed once.
     for (const lower of new Set([...registry, ...ambient, ...gatedActions])) {
-      if (tied(action.id, lower.id) || !rulesCanHoldTogether(ruleOf(action), ruleOf(lower), modes)) continue;
-      const shadow = shadowOf(action, lower);
-      if (shadow) shadows.push(shadow);
+      if (!rulesCanHoldTogether(ruleOf(action), ruleOf(lower), modes)) continue;
+      shadows.push(...shadowsOf(action, lower, (i, j) => tied(bindingKeyOf(action, i), bindingKeyOf(lower, j))));
     }
   }
 

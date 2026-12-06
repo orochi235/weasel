@@ -4,21 +4,26 @@ import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, targetKe
 import { buildRouteRegistry, type RegistryEntry } from './registry';
 
 /**
- * How `action`, a hotkey-tier entry, shadows `lower`, an entry of a lower tier: the first of the
- * action's bindings that takes a press one of `lower`'s also matches, which then fires only when the
- * action declines. Tier ranks before specificity, so any press both match counts, whatever either
- * binding's target, modifiers or rank. `undefined` when no press meets both.
+ * How `action`, a hotkey-tier entry, shadows `lower`, an entry of a lower tier: one conflict for each of the action's
+ * bindings that takes a press one of `lower`'s also matches, which then fires only when the action declines. Tier
+ * ranks before specificity, so any press both match counts, whatever either binding's target, modifiers or rank.
+ * `skip(i, j)` leaves out the action's `i`th route-registry row against `lower`'s `j`th, a pair already reported.
  */
-export function shadowOf(action: Contribution<unknown>, lower: Contribution<unknown>): Conflict | undefined {
-  const below = buildRouteRegistry([lower]).filter((r) => r.gesture !== 'hover');
-  for (const a of buildRouteRegistry([action])) {
+export function shadowsOf(
+  action: Contribution<unknown>,
+  lower: Contribution<unknown>,
+  skip: (i: number, j: number) => boolean = () => false,
+): Conflict[] {
+  const below = buildRouteRegistry([lower]);
+  const out: Conflict[] = [];
+  buildRouteRegistry([action]).forEach((a, i) => {
     // A binding that yields is ordered ahead of the one it yields to on purpose.
-    if (a.gesture === 'hover' || a.yields) continue;
-    if (!below.some((b) => bothMatch(a, b))) continue;
+    if (a.gesture === 'hover' || a.yields) return;
+    if (!below.some((b, j) => b.gesture !== 'hover' && !skip(i, j) && bothMatch(a, b))) return;
     const { phase, gesture, arg, target, modifiers } = a;
-    return { phase, gesture, arg, target, modifiers, ownerIds: [action.id, lower.id], shadows: true };
-  }
-  return undefined;
+    out.push({ phase, gesture, arg, target, modifiers, ownerIds: [action.id, lower.id], shadows: true });
+  });
+  return out;
 }
 
 function bothMatch(a: RegistryEntry, b: RegistryEntry): boolean {
