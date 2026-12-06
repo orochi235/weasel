@@ -119,6 +119,20 @@ describe('TokenField', () => {
     expect(document.activeElement).toBe(field());
   });
 
+  it('leaves a Meta- or Control-modified arrow to the browser, on a chip and in the field', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<Controlled initial={['a', 'b']} onChange={onChange} reorder />);
+    act(() => chip('a').focus());
+    for (const mod of [{ metaKey: true }, { ctrlKey: true }, { ctrlKey: true, altKey: true }]) {
+      expect(fireEvent.keyDown(chip('a'), { key: 'ArrowRight', ...mod })).toBe(true);
+      expect(document.activeElement).toBe(chip('a'));
+    }
+    act(() => field().focus());
+    expect(fireEvent.keyDown(field(), { key: 'ArrowLeft', metaKey: true })).toBe(true);
+    expect(document.activeElement).toBe(field());
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('mirrors the arrow keys in a right-to-left field', () => {
     const onChange = vi.fn();
     const { container } = renderWithIcons(<Controlled initial={['a', 'b', 'c']} onChange={onChange} reorder />);

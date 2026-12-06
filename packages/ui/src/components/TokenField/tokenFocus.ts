@@ -18,9 +18,11 @@ export function labelOf(chip: HTMLElement | null | undefined): HTMLElement | nul
 export type ChipKey = { kind: 'focus' | 'move'; by: -1 | 1 } | { kind: 'remove' };
 
 /** The {@link ChipKey} a key press means: Left and Right move focus, with Alt the chip, mirrored under `'rtl'`;
- *  Backspace and Delete remove. */
-export function chipKey(e: { key: string; altKey: boolean }, dir: 'ltr' | 'rtl' = 'ltr'): ChipKey | null {
-  const by = arrowDir(e.key, { orientation: 'horizontal', dir });
+ *  Backspace and Delete remove. An arrow with Meta or Control is left to the browser and the app. */
+export function chipKey(
+  e: { key: string; altKey: boolean; metaKey?: boolean; ctrlKey?: boolean }, dir: 'ltr' | 'rtl' = 'ltr',
+): ChipKey | null {
+  const by = e.metaKey === true || e.ctrlKey === true ? 0 : arrowDir(e.key, { orientation: 'horizontal', dir });
   if (by !== 0) return { kind: e.altKey ? 'move' : 'focus', by };
   return e.key === 'Backspace' || e.key === 'Delete' ? { kind: 'remove' } : null;
 }
