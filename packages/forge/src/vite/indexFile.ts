@@ -18,6 +18,7 @@ import {
   stringOf,
   stringsOf,
   valueOf,
+  uncast,
   type Wrappers,
 } from './ast.ts';
 import { bindingsOf } from './topLevel.ts';
@@ -152,7 +153,7 @@ export function indexProgram(program: t.Program, file: string, autoTitle: string
   const metaId = stringOf(prop(meta, 'id', bindings, wrappers), bindings) || undefined;
   const include = storyFilter(meta, 'includeStories', bindings, wrappers);
   const exclude = storyFilter(meta, 'excludeStories', bindings, wrappers);
-  const componentNode = prop(meta, 'component', bindings, wrappers);
+  const componentNode = uncast(prop(meta, 'component', bindings, wrappers));
   const componentName = componentNode && dottedName(componentNode);
   const metaIsolate = isolateOf(meta, bindings, wrappers, 'default');
   const metaTags = tagsOf(meta, bindings, wrappers);

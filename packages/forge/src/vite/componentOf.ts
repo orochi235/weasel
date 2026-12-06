@@ -1,5 +1,5 @@
 import type ts from 'typescript';
-import { defaultExportOf, dottedName, objectOf, parseFile, prop } from './ast.ts';
+import { defaultExportOf, dottedName, objectOf, parseFile, prop, uncast } from './ast.ts';
 import { foreignCalleesOf, scan } from './indexFile.ts';
 
 /** The local name standing in for a component a meta does not name: its title's last segment, spaces dropped. */
@@ -94,7 +94,7 @@ function assigned(tsm: typeof ts, checker: ts.TypeChecker, source: ts.SourceFile
     if (kind) extra.set(callee.local, kind);
   }
   const { bindings, wrappers } = scan(program, extra);
-  const node = prop(objectOf(defaultExportOf(program, bindings), bindings, wrappers), 'component', bindings, wrappers);
+  const node = uncast(prop(objectOf(defaultExportOf(program, bindings), bindings, wrappers), 'component', bindings, wrappers));
   if (!node || dottedName(node) === undefined || node.start == null || node.end == null) return undefined;
   const at = nodeAt(tsm, source, node.start, node.end);
   const symbol = !at

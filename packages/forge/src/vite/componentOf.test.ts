@@ -17,6 +17,8 @@ export const Button = (_props: ButtonProps) => null;
     'define.ts': `import { meta } from '@weasel-js/forge';\nexport const define = meta;\nexport const defineCast = meta as typeof meta;\n`,
     'alias.stories.ts': `import { define } from './define';\nimport { Button } from './Button';\nconst spec = { title: 'ui/Overview', component: Button };\nexport default define(spec);\n`,
     'aliasCast.stories.ts': `import { defineCast } from './define';\nimport { Button } from './Button';\nexport default defineCast({ title: 'ui/Overview', component: Button });\n`,
+    'cast.stories.ts': `import type { ComponentType } from './types';\nimport { Button } from './Button';\nexport default { title: 'Inputs/Text Field', component: Button as ComponentType };\n`,
+    'types.ts': `export type ComponentType = (props: never) => null;\n`,
   };
   const stories = Object.keys(files).filter((name) => name.endsWith('.stories.ts'));
   const api = (name: string, fallback?: string): ReadApi | null => reader.api(at(`${name}.stories.ts`), fallback);
@@ -38,5 +40,10 @@ export const Button = (_props: ButtonProps) => null;
   it("reads forge's meta through a const alias of it in a project helper", () => {
     expect(api('alias', 'Overview')?.component?.name).toBe('Button');
     expect(api('aliasCast', 'Overview')?.component?.name).toBe('Button');
+  });
+
+  it("reads a meta's component written through a cast", () => {
+    expect(api('cast', 'TextField')?.component?.name).toBe('Button');
+    expect(names(api('cast', 'TextField'))).toEqual(['label', 'tone']);
   });
 });

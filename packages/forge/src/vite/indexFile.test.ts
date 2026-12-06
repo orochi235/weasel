@@ -47,6 +47,11 @@ export const S = {};
     expect(indexFile(code, FILE, 'ui/Auto').map((e) => e.componentName)).toEqual(['Tabs.Panel']);
   });
 
+  it('names a component written through a cast', () => {
+    const code = `import { TextInput } from './TextInput';\nexport default { title: 'Inputs/Text Field', component: (TextInput as Props)! };\nexport const A = {};\n`;
+    expect(indexFile(code, FILE, 'ui/Auto').map((e) => e.componentName)).toEqual(['TextInput']);
+  });
+
   it('reads a file importing forge as a namespace as native', () => {
     const code = `
 import * as forge from '@weasel-js/forge';
