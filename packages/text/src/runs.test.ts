@@ -281,3 +281,11 @@ describe('markdownToRuns with an unmatched marker before balanced ones', () => {
     expect(runs[1]).toEqual({ text: 'word ', bold: true, italic: true });
   });
 });
+
+describe('runsToMarkdown over a surrogate pair runs split', () => {
+  it('writes the pair whole, styled by the run holding its high surrogate', () => {
+    expect(runsToMarkdown([{ text: '\uD83D', bold: true }, { text: '\uDE00' }])).toBe('**\u{1F600}**');
+    expect(runsToMarkdown([{ text: 'a\uD83D' }, { text: '', italic: true }, { text: '\uDE00b', bold: true }]))
+      .toBe('a\u{1F600}**b**');
+  });
+});

@@ -16,6 +16,7 @@ import {
   difference, fittedMarkdown, flagsKey, markersByDelimiter, readDelimiters,
 } from './runs/delimiterRuns';
 import { markdownPieces, piecesToRuns, unclosedMarkers } from './runs/markdownReader';
+import { rejoinSplitPairs } from './runs/codePointCuts';
 
 /** A span of text with its own styling, as authored. Fields left absent
  *  inherit from the node's text style — this is the difference between a run
@@ -239,8 +240,9 @@ export function runsToMarkdown(
     open = close && reopen ? [...kept, ...opening] : [...want];
     return true;
   };
-  // An empty run would write its markers back to back, which read as a toggle.
-  const shown = runs.filter((r) => r.text.length > 0);
+  // An empty run would write its markers back to back, which read as a toggle; markers between a surrogate pair's
+  // halves would leave each a lone surrogate.
+  const shown = rejoinSplitPairs(runs).filter((r) => r.text.length > 0);
   const wants = shown.map((r) => flagsOf(r, grammar));
   for (let i = 0; i < shown.length; i++) {
     // Markers on one delimiter written in a row fuse, and the run they make can read as another marker.
