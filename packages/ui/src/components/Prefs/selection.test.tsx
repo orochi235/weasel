@@ -1,6 +1,6 @@
-import { act, cleanup, render, renderHook } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { PrefGroup } from '@weasel-js/prefs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PrefsForm } from './PrefsForm';
 import { MARKED, useHeldTab } from './selection';
 
@@ -42,5 +42,32 @@ describe('useHeldTab', () => {
     act(() => result.current[1]('a'));
     rerender({ ids: ['a', 'b'], holder: 'b', lead: 'b.x' });
     expect(result.current[0]).toBe('a');
+  });
+});
+
+/** Records the path of each element `scrollIntoView` is called on while `body` runs. */
+function scrolls(body: (scrolled: Array<string | null>) => void): void {
+  const scrolled: Array<string | null> = [];
+  const original = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function scrollIntoView(this: Element) { scrolled.push(this.getAttribute('data-pref-path')); };
+  try {
+    body(scrolled);
+  } finally {
+    Element.prototype.scrollIntoView = original;
+  }
+}
+
+const FLAT: PrefGroup = { name: 'Preferences', children: { a: flag('A'), b: flag('B'), c: flag('C') } };
+
+describe('scrolling to the selection', () => {
+  it('scrolls to a row selected from outside after the owner ignored a pick made here', () => {
+    scrolls((scrolled) => {
+      const view = (selected: string[]) => <PrefsForm schema={FLAT} onChange={() => {}} selected={selected} onSelect={vi.fn()} />;
+      const { rerender } = render(view(['a']));
+      scrolled.length = 0;
+      fireEvent.pointerDown(screen.getByText('B'));
+      rerender(view(['c']));
+      expect(scrolled).toEqual(['c']);
+    });
   });
 });

@@ -114,6 +114,12 @@ function drawnRange(root: Element | null, anchor: string | undefined, path: stri
   return [...new Set([anchor, ...between, path])];
 }
 
+/** Whether going from `before` to `after` is what reporting `path` asks for: `path` became the last selected, or joined
+ *  or left the selection. A report the owner ignored answers no later change. */
+function answersReport(path: string | null, before: readonly string[], after: readonly string[]): boolean {
+  return path !== null && (after.at(-1) === path || before.includes(path) !== after.includes(path));
+}
+
 /** The ref and handlers `useSelectedRow` gives a form's root element. */
 export interface SelectionRoot {
   ref: RefObject<HTMLDivElement | null>;
@@ -139,12 +145,16 @@ export function useSelectedRow(
   const selectedKey = selected.join('\n');
   // `null` until the first selection is seen, so one given at mount scrolls into view.
   const shownLead = useRef<string | undefined | null>(null);
+  const before = useRef<readonly string[]>([]);
   useEffect(() => {
     // A selection the reader made here, a toggle that leaves an earlier row last included, is under their pointer;
     // scrolling would move it mid-click.
-    if (lead !== shownLead.current) pending.current = lead !== undefined && reported.current === null;
+    const ours = answersReport(reported.current, before.current, selected);
+    if (lead !== shownLead.current) pending.current = lead !== undefined && !ours;
     shownLead.current = lead;
+    before.current = selected;
     reported.current = null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `selectedKey` stands for `selected`
   }, [selectedKey, lead]);
   // A press on one of several selected rows waits for the click: it may be the start of a drag of them all.
   const held = useRef<string | null>(null);
