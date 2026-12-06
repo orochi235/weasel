@@ -1145,11 +1145,6 @@ these entries are what is left of them.
 - **(P2) [agent] A graph page can't hold a plot or sequence nested in a group or container** (ruled 2026-11-28 a
   format change of its own). Export leaves one out and says so through `documentFromScene`'s `warn`. Closes when a
   Diagram JSON graph page round-trips a nested plot and a nested sequence, in a test beside `toScene.ts`.
-- **(P2) [agent] A cross-page connector's bends and label land away from its ends after import** (ruled 2026-11-28:
-  store them relative to the page the connector leaves from, as its ends are). `documentFromScene` writes
-  `crossPageEdges` waypoints and label point in the scene's world while the ends are page-relative, and
-  `documentSpecs` (`toScene.ts`) places pages by the default layout and adds the edge unshifted. Closes when a
-  connector between vertically stacked pages round-trips with its bends and label still on its path.
 - **(P3) [maintainer] Check `@weasel-js/rig`'s and `@weasel-js/diagram-formats`' trusted-publisher
   registration.** Both are on the registry at 1.11.1 under `latest` and `pre` (`npm view`,
   2026-10-21); whether each is registered as a trusted publisher (`docs/releasing.md`, "Setting up a

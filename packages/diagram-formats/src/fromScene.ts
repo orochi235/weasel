@@ -57,7 +57,7 @@ function contentPage(scene: AnyScene): PlacedPage {
  * overlaps most, or the nearest one when it overlaps none. A connector whose
  * ends are on different pages goes in `crossPageEdges`, without waypoints; one
  * whose ends export to different pages with an end on the pasteboard goes
- * there too, with them in world coordinates. Colors are kept
+ * there too, with them and its label point from the corner of the page its `from` end exports to. Colors are kept
  * where the scene's theme would not give them: the author's own, and any a
  * theme never set. A page holding a sequence's root is a sequence page holding
  * its data; the parts drawn from it, and anything else on that page, are not read.
@@ -146,7 +146,7 @@ export function documentFromScene<TData, TLayer extends string>(
     const read = (page: PlacedPage | { x: number; y: number } | null) =>
       readEdge(node, { label: labels.get(node.id), ends: endLabels.get(node.id) }, page, theme);
     if (fromPage === toPage && !split) buckets.get(fromPage.id)!.edges.push(read(fromPage));
-    else crossPageEdges.push(read(split ? null : { x: 0, y: 0 }));
+    else crossPageEdges.push(read(split ? null : fromPage));
   }
 
   const recorded = recordedTheme(themeValue, opts.theme);

@@ -8,7 +8,9 @@ function shiftPlacement(label: DiagramLabel, by: Vec2): DiagramLabel {
   return typeof label.at === 'object' ? { ...label, at: { near: shift(label.at.near, by) } } : label;
 }
 
-function shiftEdge(e: DataEdge, by: Vec2): DataEdge {
+/** `e` with its waypoints, laid-out route, and label point moved by `by`. */
+export function shiftEdge(e: DataEdge, by: Vec2): DataEdge {
+  if (by.x === 0 && by.y === 0) return e;
   return {
     ...e,
     ...(e.waypoints !== undefined ? { waypoints: e.waypoints.map((p) => shift(p, by)) } : {}),
@@ -29,4 +31,13 @@ export function shiftData(data: DiagramData, by: Vec2): DiagramData {
     edges: data.edges.map((e) => shiftEdge(e, by)),
     ...(data.containers !== undefined ? { containers: data.containers.map((c) => shiftContainer(c, by)) } : {}),
   };
+}
+
+/** The ids an edge can end at on a page of `data`: its nodes, clusters, containers, and lanes. */
+export function itemIdsOf(data: DiagramData): string[] {
+  const containers = data.containers ?? [];
+  return [
+    ...data.nodes.map((n) => n.id), ...(data.clusters ?? []).map((c) => c.id), ...containers.map((c) => c.id),
+    ...containers.flatMap((c) => (c.lanes ?? []).map((l) => l.id)),
+  ];
 }

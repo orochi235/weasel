@@ -32,7 +32,9 @@ another kind with a warning, a one-page writer throws on one, and `formatFits` s
 top-level nodes alone (`{ page }` asks about the one page a one-page writer writes), and `formatFitsKinds(format, kinds)` whether a format holds
 them: what a menu asks on every render. Edges whose ends are on different pages sit in
 `crossPageEdges`, with no waypoints, since they draw as two stubs and their
-off-page tags.
+off-page tags. One the scene keeps whole, an end on the pasteboard, keeps its waypoints and label point, measured
+from the corner of the page its `from` end is on, as that end's place is. Diagram JSON before version 3 wrote them
+in world coordinates; its reader moves them onto that page as the pages' default placement put them.
 
 ```ts
 import { addDocumentScene, documentFromScene, documentSpecs } from '@weasel-js/diagram-formats';

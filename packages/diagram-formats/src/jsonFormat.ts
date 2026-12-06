@@ -1,11 +1,14 @@
 /** The native format: a {@link DiagramDocument} written out as JSON, which carries everything the model holds. */
+import { layoutPages } from '@weasel-js/core';
 import { diagramThemeErrors, type DataEdge } from '@weasel-js/diagram';
 import { plotDataProblem, sequenceDataProblem } from './jsonPageData';
+import { itemIdsOf, shiftEdge } from './shiftData';
 import type { DiagramDocument, DiagramFormat, DocumentPage, ExportResult, ImportResult, PageKind } from './document';
 
 const FORMAT = 'weasel-diagram';
-/** 2 renamed a graph page's `groups` to `clusters` and its grid's `groupColumns` to `clusterColumns`. */
-const VERSION = 2;
+/** 2 renamed a graph page's `groups` to `clusters` and its grid's `groupColumns` to `clusterColumns`. 3 measures a
+ *  cross-page edge's waypoints, route, and label point from the page holding its `from` end, not from the world. */
+const VERSION = 3;
 const KINDS: readonly PageKind[] = ['graph', 'sequence', 'plot'];
 
 interface DiagramJson extends DiagramDocument {
@@ -109,9 +112,10 @@ function read(text: string): ImportResult {
     const page = { ...p, kind: p.kind ?? 'graph' } as DocumentPage;
     return version < 2 && page.kind === 'graph' ? upgradeV1Page(page) : page;
   });
+  const crossPageEdges = cross === undefined ? undefined : version < 3 ? upgradeV2CrossPageEdges(pages, cross as DataEdge[]) : cross as DataEdge[];
   const document: DiagramDocument = {
     pages,
-    ...(cross !== undefined ? { crossPageEdges: cross as DataEdge[] } : {}),
+    ...(crossPageEdges !== undefined ? { crossPageEdges } : {}),
     ...(theme !== undefined ? { theme: theme as DiagramDocument['theme'] } : {}),
   };
   return { document, warnings: [] };
@@ -167,6 +171,17 @@ function upgradeV1Page(page: DocumentPage): DocumentPage {
     out = { ...out, layout: { ...layout, options: { ...layout.options, grid } } };
   }
   return out as unknown as DocumentPage;
+}
+
+/** Version 2's cross-page edges, whose points are in the world, measured from their `from` end's page as version 3's
+ *  are. The world is the one a version 2 reader drew them in: the pages placed by `layoutPages`. */
+function upgradeV2CrossPageEdges(pages: readonly DocumentPage[], edges: readonly DataEdge[]): DataEdge[] {
+  const placed = layoutPages(pages.map(({ id, width, height }) => ({ id, width, height })));
+  const placeOf = new Map(pages.flatMap((p, i) => (p.kind === 'graph' ? itemIdsOf(p.data).map((id) => [id, placed[i]!] as const) : [])));
+  return edges.map((e) => {
+    const at = placeOf.get(e.from);
+    return at === undefined ? e : shiftEdge(e, { x: -at.x, y: -at.y });
+  });
 }
 
 function write(doc: DiagramDocument): ExportResult {

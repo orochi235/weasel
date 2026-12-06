@@ -13,7 +13,7 @@ import { graphPageMeta } from './graphPageMeta';
 import { laidOutPage, needsLayout } from './pageLayout';
 import { plotPageSpecs } from './plotPages';
 import { sequencePageSize, sequencePageSpecs } from './sequencePage';
-import { shiftData } from './shiftData';
+import { itemIdsOf, shiftData, shiftEdge } from './shiftData';
 
 /** Options for {@link documentSpecs}. */
 export interface DocumentSpecsOptions<TLayer extends string = 'main'> {
@@ -43,8 +43,8 @@ function prepared(page: DocumentPage, draw: Draw): DocumentPage {
 }
 
 /**
- * Every graph page, moved to its place, and the edges between pages, drawn by one `diagramScene` call with no layout,
- * so the scene holds places and routes and no layout runs again.
+ * Every graph page, moved to its place, and the edges between pages, each moved with the page its `from` end is on,
+ * drawn by one `diagramScene` call with no layout, so the scene holds places and routes and no layout runs again.
  */
 function graphSpecs(pages: readonly { page: GraphPage; at: PlacedPage }[], crossPageEdges: readonly DataEdge[], draw: Draw): DiagramSpec[] {
   const data: DiagramData = { nodes: [], edges: [], clusters: [], containers: [] };
@@ -55,7 +55,8 @@ function graphSpecs(pages: readonly { page: GraphPage; at: PlacedPage }[], cross
     data.clusters = [...data.clusters!, ...(shifted.clusters ?? [])];
     data.containers = [...data.containers!, ...(shifted.containers ?? [])];
   }
-  data.edges = [...data.edges, ...crossPageEdges];
+  const placeOf = new Map(pages.flatMap(({ page, at }) => itemIdsOf(page.data).map((id) => [id, at] as const)));
+  data.edges = [...data.edges, ...crossPageEdges.map((e) => shiftEdge(e, placeOf.get(e.from) ?? { x: 0, y: 0 }))];
   return diagramScene(data, { layout: 'none', ...draw });
 }
 

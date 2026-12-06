@@ -13,7 +13,7 @@ describe('DIAGRAM_JSON', () => {
     expect(DIAGRAM_JSON.read!(text)).toMatchObject({ document: { pages: [{ id: 'p', kind: 'graph' }] } });
   });
 
-  it('reads a version 1 graph page, written with groups, to the document version 2 writes', () => {
+  it('reads a version 1 graph page, written with groups, to the document the current version writes', () => {
     const page = (data: object, grid: object) => ({ kind: 'graph', id: 'p', width: 400, height: 300, layout: { name: 'grid', options: { grid } }, data });
     const nodes = [{ id: 'a', lines: ['A'] }, { id: 'b', lines: ['B'] }];
     const v1 = JSON.stringify({
@@ -24,7 +24,7 @@ describe('DIAGRAM_JSON', () => {
       pages: [page({ nodes, edges: [], clusters: [{ id: 'G', members: ['a', 'b'], label: 'G' }] }, { columns: 1, clusterColumns: { G: 2 } }) as DocumentPage],
     };
     const written = DIAGRAM_JSON.write!(doc).text;
-    expect(JSON.parse(written)).toMatchObject({ version: 2 });
+    expect(JSON.parse(written)).toMatchObject({ version: 3 });
     expect(DIAGRAM_JSON.read!(v1)).toEqual(DIAGRAM_JSON.read!(written));
     const specs = documentSpecs((DIAGRAM_JSON.read!(v1) as ImportResult).document);
     expect(specs.specs.some((s) => s.id === 'G')).toBe(true);
@@ -121,6 +121,18 @@ describe('DIAGRAM_JSON', () => {
       expect(() => DIAGRAM_JSON.read!(file(bad))).toThrow(/crossPageEdges is not a list of edges/);
     }
   });
+
+  it('reads a version 2 cross-page edge\'s world points from the page its from end is on', () => {
+    const page = (id: string, node: string) =>
+      ({ kind: 'graph', id, width: 400, height: 300, data: { nodes: [{ id: node, lines: [node], at: { x: 50, y: 60 } }], edges: [] } });
+    const v2 = JSON.stringify({
+      format: 'weasel-diagram', version: 2, pages: [page('one', 'a'), page('two', 'c')],
+      crossPageEdges: [{ id: 'ca', from: 'c', to: 'a', waypoints: [{ x: 500, y: 100 }], labelPlacement: { at: { near: { x: 480, y: 90 } } } }],
+    });
+    const [edge] = (DIAGRAM_JSON.read!(v2) as ImportResult).document.crossPageEdges!;
+    // Page two starts at x 440 under layoutPages, past page one and the 40 gap.
+    expect(edge).toMatchObject({ waypoints: [{ x: 60, y: 100 }], labelPlacement: { at: { near: { x: 40, y: 90 } } } });
+  });
 });
 
 describe('DIAGRAM_JSON top-level keys', () => {
@@ -163,7 +175,7 @@ describe('DIAGRAM_JSON version', () => {
       const text = JSON.stringify({ format: 'weasel-diagram', version, pages: [] });
       expect(() => DIAGRAM_JSON.read!(text)).toThrow(/no numeric version/);
     }
-    expect(() => DIAGRAM_JSON.read!(JSON.stringify({ format: 'weasel-diagram', version: 3, pages: [] }))).toThrow(/newer/);
+    expect(() => DIAGRAM_JSON.read!(JSON.stringify({ format: 'weasel-diagram', version: 4, pages: [] }))).toThrow(/newer/);
   });
 
   it('refuses a version below 1 or not a whole number, rather than reading it as version 1', () => {
