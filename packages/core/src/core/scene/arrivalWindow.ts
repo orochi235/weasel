@@ -23,6 +23,8 @@ export interface ArrivalWindowEnv<TData, TLayer extends string, TPose> {
   /** Whether a bare scene call would record an edit of its own right now:
    *  no batch is open and no history engine is driving. */
   recordsBareEdits(): boolean;
+  /** Write one pose a settle decided, as a layout write. */
+  writePose(id: string, pose: unknown): void;
 }
 
 export interface ArrivalWindow<TPose> {
@@ -47,16 +49,33 @@ export interface ArrivalWindow<TPose> {
   /** Close the window and ask the handler what the arrivals get. Throws
    *  `SceneArrivalRefused` when it refuses, which reverts the edit. */
   settle(): ArrangedPose[];
-  /** Report what the settled edit wrote, now that it has landed. */
-  emitReflow(): void;
+  /** Report the poses a settle wrote, now that its edit has landed. Each
+   *  owner hands over its own settle's, so an edit nested in another's
+   *  notification never takes the outer one's report. */
+  emitReflow(moves: readonly ArrangedPose[]): void;
   /** Close the window with nothing settled or reported: its owner's edit is
    *  over, however it ended. */
   abandon(): void;
+  /** What the open window has collected so far, for `restore` to put back
+   *  when part of the edit is reverted; `null` while it is closed. */
+  mark(): ArrivalMark | null;
+  /** Put back what `mark` took, while the window it was taken in is open. */
+  restore(mark: ArrivalMark | null): void;
   /** Run an op-driven edit that may carry arrivals: a refusal reverts it and
    *  is swallowed, the way a drop onto a full container is — nothing lands.
    *  Returns whether the edit landed. */
   runEdit(ops: Op[], run: (ops: Op[]) => void): boolean;
 }
+
+/** A copy of what an open window has collected. */
+export interface ArrivalMark {
+  readonly arrivals: Map<NodeId, NodeId[]>;
+  readonly departures: Map<NodeId, NodeId[]>;
+  readonly changed: Set<NodeId>;
+}
+
+const copyLists = (map: ReadonlyMap<NodeId, NodeId[]>): Map<NodeId, NodeId[]> =>
+  new Map([...map].map(([key, ids]) => [key, [...ids]]));
 
 /** Of the ids noted per container, those the landed edit bears out: still
  *  under it when `joined`, gone from it otherwise. A container that is itself
@@ -74,6 +93,19 @@ function heldMoves(
   return out;
 }
 
+/** `op` writing through `own` whatever adapter it is applied with, its inverse too. */
+function writingThrough(op: Op, own: unknown): Op {
+  return {
+    get name() { return op.name; },
+    get args() { return op.args; },
+    label: op.label,
+    get coalesceKey() { return op.coalesceKey; },
+    elideNoop: op.elideNoop,
+    apply: () => op.apply(own),
+    invert: () => writingThrough(op.invert(), own),
+  };
+}
+
 /** Add `id` to `key`'s list in `map`, once. */
 function noteIn(map: Map<NodeId, NodeId[]>, key: NodeId, id: NodeId): void {
   const list = map.get(key);
@@ -89,35 +121,63 @@ function takeOut(map: Map<NodeId, NodeId[]>, key: NodeId, id: NodeId): boolean {
   return at >= 0;
 }
 
+/** `ArrivalWindow.runEdit` over `arrivals`: `ops` plus the op that settles
+ *  their arrivals, when this call owns the window, written through `own`.
+ *  Opened even on a scene with no layout yet: an edit's op list is fixed
+ *  before it runs, and any op in it may give the scene its first. The arrange
+ *  op that settles nothing elides itself. */
+function runArrivalEdit(
+  arrivals: Pick<ArrivalWindow<unknown>, 'open' | 'settle' | 'emitReflow' | 'abandon'>,
+  own: unknown,
+  ops: Op[],
+  run: (ops: Op[]) => void,
+): boolean {
+  // An edit inside another's window leaves a refusal to the one that owns
+  // it, which reverts the whole edit and answers for it.
+  if (!arrivals.open(true)) return run(ops), true;
+  const settled: ArrangedPose[] = [];
+  const arrange = createArrangeOp({}, () => {
+    const out = arrivals.settle();
+    settled.push(...out);
+    return out;
+  });
+  try {
+    run([...ops, writingThrough(arrange, own)]);
+    arrivals.emitReflow(settled);
+    return true;
+  } catch (err) {
+    if (!(err instanceof SceneArrivalRefused)) throw err;
+    return false;
+  } finally {
+    arrivals.abandon();
+  }
+}
+
 export function createArrivalWindow<TData, TLayer extends string, TPose>(
   env: ArrivalWindowEnv<TData, TLayer, TPose>,
 ): ArrivalWindow<TPose> {
   const { nodes } = env;
-  let installed: SceneArrivalHandler<TPose> | null = null;
+  let installed: { handler: SceneArrivalHandler<TPose> } | null = null;
   let hasLayouts = false;
   let arrivals: Map<NodeId, NodeId[]> | null = null;
   let departures = new Map<NodeId, NodeId[]>();
   let changed = new Set<NodeId>();
-  /** What the last settle wrote, reported to `onReflow` once its edit lands. */
-  let reflowDue: LayoutMove<TPose>[] | null = null;
   const reflowListeners = createEmitter<[moves: readonly LayoutMove<TPose>[]]>();
+  // The arrangement is the scene's own write, so it never leans on what the edit's adapter offers.
+  const ownWrites = { setPose: env.writePose, setLayoutPose: env.writePose };
 
-  const activeHandler = (): SceneArrivalHandler<TPose> | null => installed ?? (hasLayouts ? env.layoutPass : null);
+  const activeHandler = (): SceneArrivalHandler<TPose> | null => installed?.handler ?? (hasLayouts ? env.layoutPass : null);
 
   function open(always = false): boolean {
     if (arrivals !== null || (!always && activeHandler() === null)) return false;
     arrivals = new Map();
     departures = new Map();
     changed = new Set();
-    reflowDue = null;
     return true;
   }
 
-  function emitReflow(): void {
-    const moves = reflowDue;
-    reflowDue = null;
-    if (moves === null || moves.length === 0) return;
-    reflowListeners.emit(moves);
+  function emitReflow(moves: readonly ArrangedPose[]): void {
+    if (moves.length > 0) reflowListeners.emit(moves as readonly LayoutMove<TPose>[]);
   }
 
   function settle(): ArrangedPose[] {
@@ -130,40 +190,34 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     // Only what is gone from the container once the edit has landed: a child
     // that left and came back did not depart.
     const left = heldMoves(nodes, departures, false);
-    departures = new Map();
     const touched = new Set([...changed].filter((id) => nodes.has(id)));
+    departures = new Map();
+    changed = new Set();
     if (landed.size === 0 && touched.size === 0) return [];
     const poses = handler(landed, touched, left);
-    if (poses === null) throw new SceneArrivalRefused(landed);
+    if (poses === null) throw new SceneArrivalRefused(landed, touched);
     const out: ArrangedPose[] = [];
     for (const [id, to] of poses) {
       const node = nodes.get(id);
       if (node) out.push({ id, from: node.pose, to });
     }
-    reflowDue = out as LayoutMove<TPose>[];
     return out;
   }
 
   function abandon(): void {
     arrivals = null;
-    reflowDue = null;
+    departures = new Map();
+    changed = new Set();
   }
 
-  /** `ops` plus the op that settles their arrivals, when this call owns the
-   *  window; `ops` unchanged otherwise. Opened even on a scene with no layout
-   *  yet: an edit's op list is fixed before it runs, and any op in it may give
-   *  the scene its first. The arrange op that settles nothing elides itself. */
-  function withArrivalOps(ops: Op[]): { ops: Op[]; owned: boolean } {
-    if (!open(true)) return { ops, owned: false };
-    return { ops: [...ops, createArrangeOp({}, settle)], owned: true };
-  }
-
-  return {
+  const self: ArrivalWindow<TPose> = {
     layoutDeclared: () => { hasLayouts = true; },
     setHandler(handler) {
-      installed = handler;
+      // Each installation is its own record, so a stale remover finds a newer one of the same function.
+      const own = { handler };
+      installed = own;
       return () => {
-        if (installed === handler) installed = null;
+        if (installed === own) installed = null;
       };
     },
     onReflow: reflowListeners.subscribe,
@@ -176,9 +230,9 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     noteDeparture(id, from, to) {
       if (arrivals === null || from === null || from === to) return;
       changed.add(from);
-      // One that joined earlier in this edit was never there to leave.
-      if (arrivals.get(from)?.includes(id)) return;
-      noteIn(departures, from, id);
+      // One that joined earlier in this edit was never there to leave, and
+      // joins again at the end of the list if it comes back.
+      if (!takeOut(arrivals, from, id)) noteIn(departures, from, id);
     },
     noteChange(id) {
       if (arrivals !== null && id !== null) changed.add(id);
@@ -188,21 +242,14 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     settle,
     emitReflow,
     abandon,
-    runEdit(ops, run) {
-      const { ops: all, owned } = withArrivalOps(ops);
-      // An edit inside another's window leaves a refusal to the one that owns
-      // it, which reverts the whole edit and answers for it.
-      if (!owned) return run(all), true;
-      try {
-        run(all);
-        emitReflow();
-        return true;
-      } catch (err) {
-        if (!(err instanceof SceneArrivalRefused)) throw err;
-        return false;
-      } finally {
-        abandon();
-      }
+    mark: () => (arrivals === null ? null : { arrivals: copyLists(arrivals), departures: copyLists(departures), changed: new Set(changed) }),
+    restore(mark) {
+      if (mark === null || arrivals === null) return;
+      arrivals = copyLists(mark.arrivals);
+      departures = copyLists(mark.departures);
+      changed = new Set(mark.changed);
     },
+    runEdit: (ops, run) => runArrivalEdit(self, ownWrites, ops, run),
   };
+  return self;
 }

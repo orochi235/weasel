@@ -1,0 +1,125 @@
+/**
+ * The arrival window's bookkeeping: which handler runs, the order arrivals
+ * reach it in, and what it reports once an edit lands.
+ */
+import { describe, expect, it, vi } from 'vitest';
+import { SceneArrivalRefused } from './arrivals';
+import { createScene } from './scene';
+import { createReparentOp } from 'core/ops/reparent';
+import type { Op } from 'core/ops/types';
+import { asNodeId, type NodeId, type SceneArrivalHandler } from './types';
+
+type Pose = { x: number; y: number; width: number; height: number };
+const POSE: Pose = { x: 0, y: 0, width: 10, height: 10 };
+const PLACED: Pose = { x: 100, y: 100, width: 10, height: 10 };
+
+const leaf = (id: string, parent: string | null) => ({
+  kind: 'mark' as const, id: asNodeId(id), layer: 'base' as const, pose: POSE, data: null, parent: parent === null ? null : asNodeId(parent),
+});
+
+const placeAll: SceneArrivalHandler<Pose> = (arrivals) => {
+  const out = new Map<NodeId, Pose>();
+  for (const ids of arrivals.values()) for (const id of ids) out.set(id, PLACED);
+  return out;
+};
+
+function setup() {
+  const scene = createScene<unknown, 'base', Pose>({ systemLayers: [{ id: 'base' }] });
+  scene.add({ kind: 'group', id: asNodeId('box'), layer: 'base', pose: POSE, data: null });
+  scene.add(leaf('a', null));
+  scene.add(leaf('b', null));
+  return scene;
+}
+
+describe('arrival window', () => {
+  it('a remover takes out only the installation it was returned for', () => {
+    const scene = setup();
+    const handler = vi.fn(placeAll);
+    const removeFirst = scene.setArrivalHandler(handler);
+    scene.setArrivalHandler(handler);
+    removeFirst();
+    scene.move(asNodeId('a'), asNodeId('box'));
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('hands arrivals in the order that survived the edit', () => {
+    const scene = setup();
+    const handler = vi.fn(placeAll);
+    scene.setArrivalHandler(handler);
+    const [a, b, box] = [asNodeId('a'), asNodeId('b'), asNodeId('box')];
+    scene.batch('Shuffle', () => {
+      scene.move(a, box);
+      scene.move(b, box);
+      scene.move(a, null);
+      scene.move(a, box);
+    });
+    expect(handler.mock.calls[0]![0].get(box)).toEqual([b, a]);
+  });
+
+  it('a refusal of an edit with no arrivals names the containers it changed', () => {
+    const scene = setup();
+    scene.move(asNodeId('a'), asNodeId('box'));
+    scene.setArrivalHandler(() => null);
+    let thrown: unknown;
+    try {
+      scene.remove(asNodeId('a'));
+    } catch (err) {
+      thrown = err;
+    }
+    expect(thrown).toBeInstanceOf(SceneArrivalRefused);
+    const refused = thrown as SceneArrivalRefused;
+    expect(refused.containers).toEqual([asNodeId('box')]);
+    expect(refused.message).toBe('Scene: "box" refused the edit\'s changes to it');
+  });
+
+  it('writes the poses it settles through the scene, not the adapter an op batch brought', () => {
+    const scene = setup();
+    scene.setArrivalHandler(placeAll);
+    const adapter = {
+      setParent: (id: string, parent: string | null) => scene.move(asNodeId(id), parent === null ? null : asNodeId(parent)),
+      getParent: (id: string) => scene.get(asNodeId(id))?.parent ?? null,
+      getChildren: (parent: string | null) => [...(parent === null ? scene.roots : scene.childrenOf(asNodeId(parent)))],
+    };
+    expect(scene.applyBatch([createReparentOp({ id: 'a', fromParentId: null, toParentId: 'box' })], 'Move', adapter)).toBe(true);
+    expect(scene.get(asNodeId('a'))?.pose).toEqual(PLACED);
+    scene.undo();
+    expect(scene.get(asNodeId('a'))).toMatchObject({ parent: null, pose: POSE });
+  });
+
+  it('reports each edit\'s moves when a subscriber nests an edit inside another', () => {
+    const scene = setup();
+    scene.setArrivalHandler(placeAll);
+    const adapter = {
+      setParent: (id: string, parent: string | null) => scene.move(asNodeId(id), parent === null ? null : asNodeId(parent)),
+      getParent: (id: string) => scene.get(asNodeId(id))?.parent ?? null,
+      getChildren: (parent: string | null) => [...(parent === null ? scene.roots : scene.childrenOf(asNodeId(parent)))],
+    };
+    const reflowed: string[][] = [];
+    scene.onReflow((moves) => reflowed.push(moves.map((m) => m.id)));
+    let nested = false;
+    scene.subscribe(() => {
+      if (nested) return;
+      nested = true;
+      scene.applyBatch([createReparentOp({ id: 'b', fromParentId: null, toParentId: 'box' })], 'Move b', adapter);
+    });
+    scene.applyBatch([createReparentOp({ id: 'a', fromParentId: null, toParentId: 'box' })], 'Move a', adapter);
+    expect(reflowed).toEqual([['b'], ['a']]);
+  });
+
+  it('forgets a container a caught inner op batch touched before it threw', () => {
+    const scene = setup();
+    const handler = vi.fn(placeAll);
+    scene.setArrivalHandler(handler);
+    const adapter = {
+      setParent: (id: string, parent: string | null) => scene.move(asNodeId(id), parent === null ? null : asNodeId(parent)),
+      getParent: (id: string) => scene.get(asNodeId(id))?.parent ?? null,
+      getChildren: (parent: string | null) => [...(parent === null ? scene.roots : scene.childrenOf(asNodeId(parent)))],
+    };
+    const boom: Op = { name: 'boom', args: {}, apply: () => { throw new Error('boom'); }, invert: () => boom };
+    scene.batch('Outer', () => {
+      expect(() => scene.applyBatch([createReparentOp({ id: 'a', fromParentId: null, toParentId: 'box' }), boom], 'Inner', adapter)).toThrow('boom');
+    });
+    expect(scene.get(asNodeId('a'))?.parent).toBeNull();
+    expect(handler).not.toHaveBeenCalled();
+  });
+});

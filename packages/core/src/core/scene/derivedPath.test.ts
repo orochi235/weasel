@@ -170,3 +170,20 @@ describe('resolveDerivedPath — value comparison of the resolved poses', () => 
     expect(routes.count).toBe(2);
   });
 });
+
+describe('resolveDerivedPath — reading another scene', () => {
+  it('resolves a node of the same id in another scope rather than taking it for a cycle', () => {
+    const a = { id: 'a' as NodeId, pose: box(5, 5), data: {} } as unknown as Node<unknown, string, RectPose>;
+    const depOf = (): DerivedDep<RectPose> => ({ node: a, pose: a.pose, path: null });
+    const inner = {
+      id: 'd' as NodeId, pose: box(0, 0), data: {}, dependsOn: ['a'] as NodeId[],
+      derivePath: (_n: never, [dep]: readonly (DerivedDep<RectPose> | undefined)[]) => segment(box(0, 0), dep!.pose),
+    };
+    const [otherScene, ownScene] = [{}, {}];
+    const outer = {
+      id: 'd' as NodeId, pose: box(0, 0), data: {}, dependsOn: ['a'] as NodeId[],
+      derivePath: () => resolveDerivedPath(inner, depOf, noChildren, 'test:other', otherScene),
+    };
+    expect(coordsOf(resolveDerivedPath(outer, depOf, noChildren, 'test:own', ownScene))).toEqual([0, 0, 5, 5]);
+  });
+});

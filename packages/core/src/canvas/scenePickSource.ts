@@ -109,7 +109,7 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
       pose: paintedOf(dep as never),
       scene,
       get path(): Path | null {
-        return resolveDerivedPath(dep as never, depOf, childrenOf);
+        return resolveDerivedPath(dep as never, depOf, childrenOf, undefined, scene);
       },
     };
   };
@@ -118,7 +118,7 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
   const derivedPathOf = shownPathOf === null
     ? (node: PickCandidate<TPose>): Path | null => {
       const n = node as unknown as Node<TData, TLayer, TPose>;
-      return n.dependsOn === undefined ? null : resolveDerivedPath(n, depOf, childrenOf);
+      return n.dependsOn === undefined ? null : resolveDerivedPath(n, depOf, childrenOf, undefined, scene);
     }
     // With no override carrying a path, only a node that derives one shows a computed path.
     : unoverridden

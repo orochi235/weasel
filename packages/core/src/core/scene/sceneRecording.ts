@@ -63,7 +63,10 @@ export interface SceneRecording {
 export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   const { notifier, mode, stale, lifted, selection, arrivals, config, poseWrites } = env;
   const { notify } = notifier;
-  const passes = createEditPasses({ adapter: env.passAdapter, untracked: mode.untracked });
+  const passes = createEditPasses({
+    adapter: env.passAdapter, untracked: mode.untracked,
+    apply: (passOps, adapter) => recorder.applyPassOps(passOps, adapter),
+  });
 
   /** Run an op-driven edit with its arrivals settled and its passes run at
    *  its end, in the same entry, when this call owns them. */

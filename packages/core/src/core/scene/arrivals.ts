@@ -9,13 +9,19 @@ import type { NodeId } from './types';
  * container that takes none.
  */
 export class SceneArrivalRefused extends Error {
-  /** The nodes refused, by the container they were joining. */
+  /** The nodes refused, by the container they were joining. Empty when the
+   *  edit brought no node in, and only removed, reordered, or resized. */
   readonly arrivals: ReadonlyMap<NodeId, readonly NodeId[]>;
+  /** Every container the refused edit changed: those in `arrivals`, and those
+   *  a child left, reordered within, or that changed size. */
+  readonly containers: readonly NodeId[];
 
-  constructor(arrivals: ReadonlyMap<NodeId, readonly NodeId[]>) {
-    const where = [...arrivals.keys()].map((id) => `"${id}"`).join(', ');
-    super(`Scene: ${where} refused the nodes joining it`);
+  constructor(arrivals: ReadonlyMap<NodeId, readonly NodeId[]>, containers: Iterable<NodeId> = arrivals.keys()) {
+    const all = [...new Set([...arrivals.keys(), ...containers])];
+    const where = all.map((id) => `"${id}"`).join(', ');
+    super(arrivals.size > 0 ? `Scene: ${where} refused the nodes joining it` : `Scene: ${where} refused the edit's changes to it`);
     this.name = 'SceneArrivalRefused';
     this.arrivals = arrivals;
+    this.containers = all;
   }
 }

@@ -1,6 +1,7 @@
 /** A boolean group's path, from its children: see `booleanGroup.ts`. */
 import type { Path } from '@weasel-js/geom';
 import { booleanOfPaths, type BooleanShapeOp } from '../geometry/booleanOfPaths';
+import { derivedPartsOf } from './derivedParts';
 import type { DerivedDep } from './nodeFnTypes';
 
 /** Registry key for {@link booleanOfChildren}. */
@@ -56,6 +57,10 @@ export function booleanOfChildren(
   const paths = outlinesOf(deps);
   if (paths.length === 0) return null;
   const op = booleanOpOf(node.data);
-  if (paths.length === 1 && op !== 'subtract') return paths[0]!;
+  if (paths.length === 1) {
+    // A copy carries no parts, so the group paints in its own colors, not its operand's.
+    const only = paths[0]!;
+    return derivedPartsOf(only) === undefined ? only : { ...only };
+  }
   return booleanOfPaths(op, paths);
 }

@@ -154,6 +154,7 @@ function buildScene<TData, TLayer extends string, TPose>(
     layoutPass: (arrived, touched, departed) =>
       runLayoutPass(sceneLayoutSource(scene), reads.layoutOf, arrived, touched, layoutFrame, departed),
     recordsBareEdits: () => !mode.open(),
+    writePose,
   });
 
   // `recording` is assigned below, before anything mints an id.

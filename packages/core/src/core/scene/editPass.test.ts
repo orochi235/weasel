@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createSetDataOp } from 'core/ops/setData';
 import { createSetPoseOp } from 'core/ops/setPose';
+import type { Op } from 'core/ops/types';
 import { createScene } from './scene';
 import { asNodeId, type NodeId } from './types';
 import type { SceneEditPass, SceneEditSummary } from './editPass';
@@ -171,5 +172,59 @@ describe('a pass whose ops change nothing', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('a pass after a caught inner op batch', () => {
+  it('hears none of the writes the inner batch rolled back', () => {
+    const { scene, adapter } = setup();
+    const heard: SceneEditSummary[] = [];
+    scene.addEditPass((summary) => (heard.push(summary), null));
+    const boom = { name: 'boom', args: {}, apply: () => { throw new Error('boom'); }, invert: () => boom };
+    scene.batch('Outer', () => {
+      scene.update(B, { data: { count: 1 } });
+      expect(() => scene.applyBatch([createSetPoseOp({ id: A, from: POSE, to: moved(5) }), boom], 'Inner', adapter)).toThrow('boom');
+    });
+    expect(scene.get(A)!.pose).toEqual(POSE);
+    expect([...heard[0]!.posed]).toEqual([]);
+    expect([...heard[0]!.dataChanged]).toEqual([B]);
+  });
+});
+
+describe('a pass op that writes outside the scene', () => {
+  /** A pass that bumps an app-owned counter on every edit that poses A. */
+  function counting(scene: ReturnType<typeof setup>['scene']) {
+    const store = { count: 0 };
+    const bump = (by: number): Op => ({ name: 'bump', args: { by }, apply: () => { store.count += by; }, invert: () => bump(-by) });
+    scene.addEditPass((summary) => (summary.posed.has(A) ? [bump(1)] : null));
+    return store;
+  }
+
+  it('is taken back by undo of the scene batch it joined', () => {
+    const { scene } = setup();
+    const store = counting(scene);
+    scene.batch('Move', () => scene.setPose(A, moved(5)));
+    expect(store.count).toBe(1);
+    scene.undo();
+    expect(store.count).toBe(0);
+  });
+
+  it('is taken back by undo of the op batch it joined', () => {
+    const { scene, adapter } = setup();
+    const store = counting(scene);
+    scene.applyBatch([createSetPoseOp({ id: A, from: POSE, to: moved(5) })], 'Move', adapter);
+    expect(store.count).toBe(1);
+    scene.undo();
+    expect(store.count).toBe(0);
+  });
+
+  it('is taken back when a later pass refuses the edit', () => {
+    const { scene, adapter } = setup();
+    const store = counting(scene);
+    scene.addEditPass(() => { throw new Error('refused'); }, { order: 1 });
+    expect(() => scene.batch('Move', () => scene.setPose(A, moved(5)))).toThrow('refused');
+    expect(store.count).toBe(0);
+    expect(() => scene.applyBatch([createSetPoseOp({ id: A, from: POSE, to: moved(5) })], 'Move', adapter)).toThrow('refused');
+    expect(store.count).toBe(0);
   });
 });
