@@ -1,0 +1,483 @@
+{
+ "area": "ui.components.MotifFrame_1",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui/src/components/MotifFrame/MotifFrame.module.css",
+  "packages/ui/src/components/MotifFrame/MotifFrame.stories.module.css",
+  "packages/ui/src/components/MotifFrame/MotifFrame.stories.tsx",
+  "packages/ui/src/components/MotifFrame/MotifFrame.tsx",
+  "packages/ui/src/components/MotifFrame/index.ts",
+  "packages/ui/src/components/MotifFrame/motifs/divider.module.css",
+  "packages/ui/src/components/MotifFrame/motifs/divider.tsx",
+  "packages/ui/src/components/MotifFrame/motifs/index.ts",
+  "packages/ui/src/components/MotifFrame/motifs/notch.module.css",
+  "packages/ui/src/components/MotifFrame/motifs/notch.tsx",
+  "packages/ui/src/components/MotifFrame/motifs/plaque.module.css",
+  "packages/ui/src/components/MotifFrame/motifs/plaque.tsx",
+  "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0082388,
+   "minutes": 0.11858333333333333,
+   "at": "2026-12-06T04:53:14.948Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.22325359999999997,
+   "minutes": 2.0513333333333335,
+   "at": "2026-12-06T04:55:19.753Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1765904,
+   "minutes": 1.5609,
+   "at": "2026-12-06T04:56:54.681Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2112504,
+   "minutes": 1.62635,
+   "at": "2026-12-06T04:58:33.164Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.1791908,
+   "minutes": 1.6358166666666667,
+   "at": "2026-12-06T05:00:11.963Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Toggling `named` between omitted and supplied adds/removes an outer provider, remounting the frame's whole subtree",
+   "where": "packages/ui/src/components/MotifFrame/MotifFrame.tsx:46 (DefaultMotif)",
+   "severity": "medium",
+   "scenario": "Adding an unused named motif map to a frame resets a form's local state or drops focus in its contents",
+   "size": "line",
+   "cause": "conditional provider wrapper",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "ui.components.MotifFrame",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D2",
+   "claim": "A disabled frame leaves its body interactive; only the root is marked and the title dimmed",
+   "where": "packages/ui/src/components/MotifFrame/MotifFrame.tsx:101",
+   "severity": "medium",
+   "scenario": "A button in the body of a `disabled` frame still accepts clicks and keyboard activation unless its consumer separately disables it",
+   "size": "function",
+   "cause": "body not made inert",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "ui.components.MotifFrame",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D3",
+   "claim": "Edge ink can resolve to nearly the same gray as the fill",
+   "where": "packages/ui/src/components/MotifFrame/MotifFrame.module.css:17 (:where(.frame))",
+   "severity": "medium",
+   "scenario": "Render a 100% plaque with a tint of oklch(56.35% 0 0) → the title gets oklch(50% 0 0) and contrast is about 1.31:1. The declaration promises a black-or-white choice with 4.5:1 contrast. Even outside the gray transition, a saturated tint such as #008f00 selects white at about 4.3:1 although black clears 4.5:1.",
+   "size": "design",
+   "cause": "continuous OKLCH lightness ramp substitutes for a relative-luminance contrast decision",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Translucent fills also make the plaque's text translucent",
+   "where": "packages/ui/src/components/MotifFrame/MotifFrame.module.css:17 (:where(.frame))",
+   "severity": "medium",
+   "scenario": "Render a plaque with its default mix and a transparent CSS tint → the fill is transparent and the title vanishes because the relative oklch() inherits the source alpha when none is specified. The foreground should remain visible over the surface showing through the fill.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/plaque.module.css"
+   ],
+   "size": "design",
+   "cause": "relative foreground color inherits fill alpha and ignores the backdrop",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An empty list of title fragments creates an unnamed group",
+   "where": "packages/ui/src/components/MotifFrame/MotifFrame.tsx:100 (MotifFrame)",
+   "severity": "low",
+   "scenario": "Pass title={labels.map(...)} after filtering the labels down to an empty array → the default rule draws an empty heading and the frame acquires a group role pointing at an empty title span. An untitled frame should omit both the heading and its group labelling.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/root.ts"
+   ],
+   "size": "function",
+   "cause": "drawable-content check treats empty arrays as visible title content",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The divider ignores tint on both its title and rule",
+   "where": "packages/ui/src/components/MotifFrame/motifs/divider.module.css:8 (.title)",
+   "severity": "medium",
+   "scenario": "Give two default Subpanels distinct explicit tints → the headings and rules remain the same color even though Subpanel documents that tint colors both. The title and rule read only --_s-title-color and --_s-border-color, neither of which the tint rule sets.",
+   "size": "line",
+   "cause": "divider paint bypasses the resolved tint",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A long divider title pushes its actions outside a narrow panel",
+   "where": "packages/ui/src/components/MotifFrame/motifs/divider.module.css:19 (.heading)",
+   "severity": "medium",
+   "scenario": "Put a divider titled \"Advanced rendering and performance settings\" with a Reset action in a 240px sidebar → the heading retains its full intrinsic width and the rule shrinks before the action overflows. The title should wrap in the available space and leave the action accessible.",
+   "size": "line",
+   "cause": "divider heading is a non-shrinking flex item",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The divider announces its decorative line between a heading and its actions",
+   "where": "packages/ui/src/components/MotifFrame/motifs/divider.tsx:32 (divider)",
+   "severity": "low",
+   "scenario": "Navigate a divider frame with a title and a Clear action using a screen reader → a separator appears between these parts of the same header. The painted line visually extends the heading and should not announce a separate content boundary.",
+   "size": "line",
+   "cause": "decorative stroke uses a semantic separator",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A custom rule twisty can overlap the rule and leading control",
+   "where": "packages/ui/src/components/MotifFrame/motifs/rule.module.css:78 (.twisty)",
+   "severity": "medium",
+   "scenario": "Pass a 64px-wide disclosure button labelled \"Expand\" as the twisty, with a 24px disclosure target token → the leading rule stops for a 24px control while the absolutely positioned button occupies 64px. The line runs under the button, which can also overlap a leading handle in a tight layout. The header should reserve space for the rendered control.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/rule.tsx"
+   ],
+   "size": "design",
+   "cause": "rule clearance uses a theme token instead of the rendered twisty width",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Plaque drops emphasis inherited from the surrounding frame",
+   "where": "packages/ui/src/components/MotifFrame/motifs/plaque.tsx:34 (plaque)",
+   "severity": "low",
+   "scenario": "Nest a plaque without explicit emphasis inside a frame with emphasis=\"low\" and put a ghost button in the plaque → the button uses the normal foreground because the plaque resets the inherited emphasis token and emphasisStyle can only restore an emphasis set directly on the plaque. The inherited low emphasis should still apply using the plaque's colors.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/plaque.module.css",
+    "packages/ui/src/components/MotifFrame/root.ts",
+    "packages/ui/src/components/appearance.ts",
+    "packages/ui/src/components/MotifFrame/motifs/plaque.tsx"
+   ],
+   "size": "design",
+   "cause": "redraw discards inherited emphasis without carrying forward its level",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Plaque ignores the title weight supplied by the frame kind and stance",
+   "where": "packages/ui/src/components/MotifFrame/motifs/plaque.module.css:41 (.head)",
+   "severity": "low",
+   "scenario": "Set --wzl-panel-title-weight to 400 and switch a PropertyPanel from sheet() to plaque() → the intended weight is replaced by the bold token while the panel's font family and size are retained. DefaultMotif documents that the panel keeps its title type in any motif.",
+   "size": "line",
+   "cause": "plaque hardcodes weight instead of reading the title slot",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Plaque's subtle text falls below normal-text contrast on midtone fills",
+   "where": "packages/ui/src/components/MotifFrame/motifs/plaque.module.css:21 (.content)",
+   "severity": "medium",
+   "scenario": "Put a PropertyGroup description on a plaque tinted oklch(57% 0 0) → the title's solid black clears 4.5:1, but the note uses --wzl-fg-subtle, which mixes 40% of the fill back in and yields about 3.8:1. The text needs a contrasting foreground even when the base ink choice is correct.",
+   "size": "design",
+   "cause": "fixed tint blend erodes contrast without measuring the result",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The edge ink can choose black when only white meets 4.5:1 contrast.",
+   "where": "packages/ui/src/components/MotifFrame/MotifFrame.module.css:17 (:where(.frame))",
+   "severity": "medium",
+   "scenario": "Render a default-mix plaque with tint set to opaque #e00000. Its OKLCH lightness is about 0.569, so the ink rule selects black. The fill's relative luminance is about 0.158, giving black about 4.17:1 and white about 5.04:1. The title should use white to meet the stated 4.5:1 threshold.",
+   "size": "design",
+   "cause": "OKLCH lightness threshold substitutes for relative luminance",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An untitled rule frame does not reserve height for its twisty",
+   "where": "packages/ui/src/components/MotifFrame/motifs/rule.module.css:78 (.twisty)",
+   "severity": "medium",
+   "scenario": "Render a rule frame with a 24 px twisty, no title or inline content, and a body with an interactive first row. Only the 1 px rules set the heading’s height. The twisty is centered on that line and extends into the body despite the 4 px default heading margin, where it can cover the first row’s input.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/rule.tsx"
+   ],
+   "size": "function",
+   "cause": "the only heading control is removed from flow",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Edge ink ignores the backdrop when resolving contrast for translucent tints.",
+   "where": "packages/ui/src/components/MotifFrame/MotifFrame.module.css:17 (frame edge ink)",
+   "severity": "medium",
+   "scenario": "Render a 100% plaque with a CSS tint of `rgb(0 0 0 / 0.1)` on white → the relative color expression takes the tint's uncomposited lightness of zero and inherits its alpha. The resulting translucent white title is barely distinguishable from the light gray painted fill. The contrast decision needs to account for the backdrop and produce opaque ink.",
+   "size": "design",
+   "cause": "relative color compares source lightness and carries source alpha",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A dark plaque nested in a light rule frame renders light text on light input backgrounds.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/plaque.module.css:14 (plaque content)",
+   "severity": "medium",
+   "scenario": "In light mode, place a black plaque with an ordinary text field inside a rule frame → the field takes white foreground from the plaque but still paints its background from the light `--wzl-input-surface` assigned by the outer rule. That inherited variable takes precedence over the dark sunken surface the plaque computes for its controls, making the field text almost invisible.",
+   "size": "line",
+   "cause": "inherited input surface bypasses the plaque's recolored surface",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.MotifFrame",
+ "carried": {
+  "area": "ui.components.MotifFrame",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2196516,
+    "minutes": 0.3657166666666667,
+    "at": "2026-11-27T00:29:03.982Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 914
+}

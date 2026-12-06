@@ -1,0 +1,225 @@
+{
+ "run": 272,
+ "area": "ui.components.MotifFrame_1",
+ "commit": "79f2ec2563207791f1666060867807d16a1aa89c",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T15:07:03.400Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "79f2ec2563207791f1666060867807d16a1aa89c",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/plaque.module.css"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/root.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/plaque.module.css"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/plaque.module.css"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/plaque.module.css",
+      "packages/ui/src/components/MotifFrame/root.ts",
+      "packages/ui/src/components/appearance.ts",
+      "packages/ui/src/components/MotifFrame/motifs/plaque.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/MotifFrame.module.css"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/MotifFrame.module.css"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/MotifFrame.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/MotifFrame/MotifFrame.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/divider.module.css"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/divider.module.css"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/rule.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/rule.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/divider.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 3a6cd14999 (guided)",
+     "sha": "3a6cd14999"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 3a6cd14999 (guided)",
+     "sha": "3a6cd14999"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 3a6cd14999 (guided)",
+     "sha": "3a6cd14999"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 3a6cd14999 (guided)",
+     "sha": "3a6cd14999"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 3a6cd14999 (guided)",
+     "sha": "3a6cd14999"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 3a6cd14999 (guided)",
+     "sha": "3a6cd14999"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 3a6cd14999 (guided)",
+     "sha": "3a6cd14999"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 3a6cd14999 (guided)",
+     "sha": "3a6cd14999"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 3a6cd14999 (guided)",
+     "sha": "3a6cd14999"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 3a6cd14999 (guided)",
+     "sha": "3a6cd14999"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 3a6cd14999 (guided)",
+     "sha": "3a6cd14999"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 3a6cd14999 (guided)",
+     "sha": "3a6cd14999"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 3a6cd14999 (guided)",
+     "sha": "3a6cd14999"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour272-ui.components.MotifFrame_1-b1",
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1148,
+     "total": 1148
+    },
+    "gui": true,
+    "tip": "3a6cd149994a99dd92a73b13d08f5fddd5833bcb"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 124.9325,
+   "guided": true
+  }
+ ]
+}
