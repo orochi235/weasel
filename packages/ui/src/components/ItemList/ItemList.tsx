@@ -21,7 +21,7 @@ import { useRowInput } from './useRowInput';
 import { useListCuts, type ItemListCutProps } from './listCuts';
 import s from './ItemList.module.css';
 
-/** One row. `id` is the React key. */
+/** One row. `id` keys it, for React and for cuts. */
 export interface ItemListRow {
   id: string;
   label: ReactNode;
@@ -204,7 +204,7 @@ export const ItemList = forwardRef(function ItemList(
         const tabIndex = interactive ? (row.id === input.tabStop && hold.access.reachable ? 0 : -1) : undefined;
         return [...listCuts.before(i), (
           <div
-            key={row.id}
+            key={`row:${row.id}`}
             className={[
               s.row,
               row.selected && s.selected,

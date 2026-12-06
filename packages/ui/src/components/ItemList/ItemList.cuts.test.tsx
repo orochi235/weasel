@@ -199,4 +199,12 @@ describe('ItemList cuts', () => {
     rerender(<Cut />);
     expect(screen.getAllByRole('separator')[0]).not.toHaveAttribute('aria-disabled');
   });
+
+  it('keys rows apart from cuts and heads, whatever their ids', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const rows = ['a', 'cut:0', 'head:0', 'd'].map((id) => ({ id, label: id }));
+    render(<ItemList rows={rows} cuts={['head:0']} renderGroup={(g) => g.ids[0]} />);
+    expect(error.mock.calls.filter(([m]) => String(m).includes('same key'))).toEqual([]);
+    error.mockRestore();
+  });
 });
