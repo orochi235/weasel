@@ -107,8 +107,9 @@ export function bundleProblems(root: SchemaRoot): Map<string, BundleProblem> {
   }
   for (const leaf of leaves) {
     if (leaf.bundle === undefined) continue;
-    // An atom shows what it names on its own row.
-    const named = leaf.member.kind === 'atom' ? (holders.get(leaf.member.id)?.names ?? []).map((name) => [name, leaf.member.id] as const) : [];
+    // An atom shows on its own row what it and the presets it includes name.
+    const nested = leaf.member.kind === 'atom' ? reached.get(leaf.member.id) ?? [] : [];
+    const named = nested.flatMap((h) => holders.get(h)!.names.map((name) => [name, h] as const));
     const why = [[memberKey(leaf.member), leaf.bundle] as const, ...named].map(([name, by]) => said.get(name)?.get(by)).find((w) => w !== undefined);
     if (why !== undefined) mark(leaf.path, { twice: why });
   }

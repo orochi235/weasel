@@ -56,6 +56,13 @@ describe('bundleProblems', () => {
     expect(problems.get('pkg/w/x')).toBeUndefined();
   });
 
+  it('marks an atom whose nested atom names what the bundle holding it names', () => {
+    const tree = bundleTree([d('c', { atom: true, actions: ['x'] }), d('b', { atom: true, includes: ['c'] }), d('a', { actions: ['x'], includes: ['b'] })]);
+    const problems = bundleProblems(tree);
+    expect(problems.get('pkg/a/x')?.twice).toBeDefined();
+    expect(problems.get('pkg/a/b')?.twice).toMatch(/a and c both name it/);
+  });
+
   it("marks an atom whose own action a bundle loaded with it names", () => {
     const tree = bundleTree([d('resize', { atom: true, actions: ['resize'] }), d('top', { actions: ['resize'], includes: ['resize'] })]);
     const problems = bundleProblems(tree);
