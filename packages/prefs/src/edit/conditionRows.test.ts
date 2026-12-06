@@ -125,6 +125,11 @@ describe('a number\'s range', () => {
     expect(clauseChoices(count, both, 1)).toEqual(['atLeast', 'below', 'atMost', 'isNot']);
   });
 
+  it('adds a bound on the side a strict bound leaves open', () => {
+    expect(withBound(row({ path: 'count', above: 10 }), 'atMost').test).toEqual({ path: 'count', above: 10, atMost: 11 });
+    expect(withBound(row({ path: 'count', below: 10 }), 'atLeast').test).toEqual({ path: 'count', below: 10, atLeast: 9 });
+  });
+
   it('says a test with no leaf to draw it by in words', () => {
     expect(printOperators(range)).toBe('is at least 1 and is below 10');
     expect(printOperators({ path: 'mode', in: ['a', 'b'] })).toBe("is one of 'a', 'b'");

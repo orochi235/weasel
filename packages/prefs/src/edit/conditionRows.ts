@@ -131,10 +131,13 @@ export function openBound(leaf: PrefLeaf, clauses: readonly Comparison[]): 'atLe
   return lower ? 'atMost' : 'atLeast';
 }
 
-/** `row` with the bound `bound` added, starting at the number its other bound holds. */
+/** `row` with the bound `bound` added, starting at the number its other bound holds, or one past it where that bound
+ *  leaves the number out. */
 export function withBound(row: TestRow, bound: 'atLeast' | 'atMost'): TestRow {
-  const other = [...LOWER, ...UPPER].map((c) => row.test[c as Operator]).find((v) => typeof v === 'number');
-  return { ...row, test: { ...row.test, [bound]: other ?? 0 } };
+  const other = [...LOWER, ...UPPER].find((c) => typeof row.test[c as Operator] === 'number') as Operator | undefined;
+  const at = other === undefined ? 0 : (row.test[other] as number);
+  const past = other === 'above' ? 1 : other === 'below' ? -1 : 0;
+  return { ...row, test: { ...row.test, [bound]: at + past } };
 }
 
 /** `row` less its clause `comparison`. */
