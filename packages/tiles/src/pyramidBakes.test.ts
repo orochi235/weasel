@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { createPlaneScheme, type PlaneTileKey, type PlaneTileView } from './scheme';
+import { TilePyramid, type TileBudget } from './pyramid';
+
+const scheme = createPlaneScheme(256);
+const many: TileBudget = { ms: Infinity, tiles: 1000, clock: () => 0 };
+const A = scheme.idOf({ z: 1, x: 0, y: 0 });
+
+function view(x: number, y: number): PlaneTileView {
+  return { box: [x, y, x + 100, y + 100], pxPerUnit: 2 };
+}
+
+function setup() {
+  return new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+    scheme, bytesOf: () => 1, release: () => {}, floor: () => [], fadeMs: 0, minCount: 1,
+  });
+}
+
+/** Pan across views whose bakes all answer null, until the pyramid forgets the bakes asked before. */
+function panAway(pyramid: TilePyramid<PlaneTileKey, PlaneTileView, number>, from: number): void {
+  for (let i = 1; i <= 8; i++) pyramid.run(view(i * 100_000, 0), from + i, () => null, many);
+}
+
+describe('TilePyramid bakes out', () => {
+  it('holds a bake stale when its own bake call edits the content before answering null', () => {
+    const pyramid = setup();
+    let edit = true;
+    pyramid.run(view(10, 10), 0, (k) => {
+      if (edit && scheme.idOf(k) === A) {
+        edit = false;
+        pyramid.dirtyAll();
+      }
+      return null;
+    }, many);
+    pyramid.run(view(10, 10), 1, () => 1, many);
+    expect(pyramid.cache.get(A)?.stale).toBe(true);
+  });
+
+  it('holds a bake stale when an edit met it before a later poll, and it was forgotten after', () => {
+    const pyramid = setup();
+    pyramid.run(view(10, 10), 0, () => null, many);
+    pyramid.dirty([20, 20, 30, 30]);
+    pyramid.run(view(10, 10), 1, () => null, many);
+    panAway(pyramid, 1);
+    pyramid.run(view(10, 10), 20, () => 1, many);
+    expect(pyramid.cache.get(A)?.stale).toBe(true);
+  });
+
+  it('takes a tile never asked for before as fresh after a forgotten bake and an edit', () => {
+    const pyramid = setup();
+    pyramid.run(view(10, 10), 0, () => null, many);
+    panAway(pyramid, 0);
+    pyramid.dirty([20, 20, 30, 30]);
+    const frame = pyramid.run(view(-50_000, 0), 20, () => 1, many);
+    expect(frame.stale).toHaveLength(0);
+    expect(frame.pending).toBe(0);
+  });
+
+  it('holds a retried bake stale when an edit met it and it was forgotten, after an earlier stale arrival', () => {
+    const pyramid = setup();
+    pyramid.run(view(10, 10), 0, () => null, many);
+    panAway(pyramid, 0);
+    pyramid.dirty([20, 20, 30, 30]);
+    pyramid.run(view(10, 10), 20, () => 1, many);
+    expect(pyramid.cache.get(A)?.stale).toBe(true);
+    pyramid.run(view(10, 10), 21, () => null, many);
+    pyramid.run(view(10, 10), 22, () => null, many);
+    pyramid.dirty([20, 20, 30, 30]);
+    panAway(pyramid, 22);
+    pyramid.run(view(10, 10), 40, () => 1, many);
+    expect(pyramid.cache.get(A)?.stale).toBe(true);
+  });
+});

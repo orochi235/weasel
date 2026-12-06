@@ -35,3 +35,51 @@ describe('TileCache', () => {
     expect(tileMeets(scheme, key, [left - 1, 0, left, 1e-13], 0)).toBe(false);
   });
 });
+
+describe('TileCache throwing callbacks', () => {
+  const key = { z: 0, x: 0, y: 0 };
+
+  it('keeps the tile it holds when sizing its replacement throws', () => {
+    const cache = new TileCache<typeof key, { name: string }>(createPlaneScheme(256), {
+      bytesOf: (p) => { if (p.name === 'bad') throw new Error('size'); return 1; },
+      release: () => {},
+    });
+    cache.put(key, { name: 'a' }, 1, 0);
+    expect(() => cache.put(key, { name: 'bad' }, 2, 0)).toThrow('size');
+    expect(cache.get('0/0/0')?.payload.name).toBe('a');
+    expect(cache.bytes).toBe(1);
+  });
+
+  it('frees every tile and the floor when one release throws on clear', () => {
+    const freed: string[] = [];
+    const cache = new TileCache<typeof key, { name: string }>(createPlaneScheme(256), {
+      bytesOf: () => 1,
+      release: (p) => { freed.push(p.name); if (p.name === 'a') throw new Error('release'); },
+    });
+    cache.put(key, { name: 'a' }, 1, 0);
+    cache.put({ z: 0, x: 1, y: 0 }, { name: 'b' }, 1, 0);
+    cache.pinFloor(['0/0/0']);
+    expect(() => cache.clear()).toThrow('release');
+    expect(freed).toEqual(['a', 'b']);
+    expect(cache.count).toBe(0);
+    expect(cache.bytes).toBe(0);
+    expect(cache.isFloor('0/0/0')).toBe(false);
+  });
+});
+
+describe('TileCache trim', () => {
+  const scheme = createPlaneScheme(256);
+  const a = { z: 0, x: 0, y: 0 }, b = { z: 0, x: 1, y: 0 };
+  const setup = () => new TileCache<typeof a, string>(scheme, { bytesOf: () => 1, release: () => {}, maxBytes: 1, minCount: 1 });
+
+  it('evicts a tile that arrived this frame but was not drawn, keeping one drawn', () => {
+    const cache = setup();
+    cache.put(a, 'a', 1, 0).drawnAt = 1;
+    cache.put(b, 'b', 2, 0);
+    cache.get('0/0/0')!.drawnAt = 2;
+    cache.trim(2, 0);
+    expect(cache.get('0/0/0')).toBeDefined();
+    expect(cache.get('0/1/0')).toBeUndefined();
+  });
+
+});

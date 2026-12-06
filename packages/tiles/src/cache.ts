@@ -12,7 +12,8 @@ export interface HeldTile<K, P> {
   payload: P;
   bytes: number;
   stale: boolean;
-  /** The frame it was last drawn in. */
+  /** The frame it was last drawn in. One not drawn since it arrived counts as drawn the frame before its
+   *  arrival: it ranks with the tiles just drawn, but trim keeps it only once it is drawn. */
   drawnAt: number;
   /** When it arrived, on the frame clock, for its fade; a rebake keeps the arrival of the tile it replaced. */
   bornAt: number;
@@ -86,9 +87,10 @@ export class TileCache<K, P> {
   put(key: K, payload: P, frame: number, now: number): HeldTile<K, P> {
     const id = this.scheme.idOf(key);
     const was = this.held.get(id);
+    const bytes = this.opts.bytesOf(payload);
     if (was) this.drop(was, was.payload !== payload);
     const tile: HeldTile<K, P> = {
-      key, id, payload, bytes: this.opts.bytesOf(payload), stale: false, drawnAt: frame, bornAt: was ? was.bornAt : now, dirtiedAt: -1,
+      key, id, payload, bytes, stale: false, drawnAt: frame - 1, bornAt: was ? was.bornAt : now, dirtiedAt: -1,
     };
     this.held.set(id, tile);
     this.total += tile.bytes;
@@ -144,10 +146,15 @@ export class TileCache<K, P> {
     }
   }
 
-  /** Free every tile. */
+  /** Free every tile, every one even when a release throws; the first error is rethrown once all are freed. */
   clear(): void {
-    for (const tile of [...this.held.values()]) this.drop(tile);
     this.floor.clear();
+    let failed: { error: unknown } | undefined;
+    for (const tile of [...this.held.values()]) {
+      try { this.drop(tile); }
+      catch (error) { failed ??= { error }; }
+    }
+    if (failed) throw failed.error;
   }
 
   private drop(tile: HeldTile<K, P>, release = true): void {

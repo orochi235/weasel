@@ -125,10 +125,7 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       const hit = depsMoved || sourceMoved ? 'all' : damage;
       if (hit === 'all') pyramid.dirtyAll();
       else if (hit) for (const box of hit) pyramid.dirty(box, GUTTER);
-      if (hit && hit.length > 0) {
-        const restarted = l.bakes.damaged(hit);
-        if (restarted) pyramid.restartBake(restarted);
-      }
+      if (hit && hit.length > 0) l.bakes.damaged(hit);
 
       const scheme = pyramid.cache.scheme;
       const box = worldBox(view, dims);
@@ -212,7 +209,7 @@ function createLayerTiles(baker: TileBaker, maxBytes: () => number, tilePx: numb
       return b ? planeFloor(scheme, tilePx, b, live.opts.floorTiles ?? 2) : [];
     },
   });
-  return { pyramid, bakes: createTileBakes(baker, scheme, tilePx, clock), tilePx, live, seen: true, last: null, deps: undefined };
+  return { pyramid, bakes: createTileBakes(baker, scheme, tilePx, clock, (k) => pyramid.restartBake(k)), tilePx, live, seen: true, last: null, deps: undefined };
 }
 
 /** Free what a layer's tiles hold. */

@@ -35,6 +35,9 @@ export interface TileScheme<K, V> {
   levelFor(view: V, prev: number | undefined): number;
   /** The tiles `view` wants at `level`: those on screen first, nearest its center, then a ring past it. */
   wanted(view: V, level: number): readonly WantedTile<K>[];
+  /** How many of `wanted(view, level)` are on screen, without listing them: a pyramid under a byte bound
+   *  asks it to pick a level before listing one. Optional; without it the pyramid lists each level it tries. */
+  shownCount?(view: V, level: number): number;
 }
 
 /** A plane tile: `z/x/y`. At level `z` a tile covers `tilePx / 2^z` world units a side. */
@@ -63,13 +66,18 @@ export const LEVEL_SLACK = 1 / 16;
 export function createPlaneScheme(tilePx = 512): TileScheme<PlaneTileKey, PlaneTileView> {
   const side = (z: number): number => tilePx / 2 ** z;
   const key = (z: number, x: number, y: number): PlaneTileKey => ({ z, x, y });
-  const keysMeeting = (box: TileBox, z: number): PlaneTileKey[] => {
+  /** The first and last tile index on each axis meeting `box` at level `z`. */
+  const span = (box: TileBox, z: number): [number, number, number, number] => {
     const s = side(z);
     const x0 = Math.floor(box[0]! / s), y0 = Math.floor(box[1]! / s);
     const x1 = Math.ceil(box[2]! / s) - 1, y1 = Math.ceil(box[3]! / s) - 1;
     for (const i of [x0, y0, x1 + 1, y1 + 1]) {
       if (Math.abs(i) > Number.MAX_SAFE_INTEGER) throw new RangeError(`keysMeeting: tile index ${i} at level ${z} is not an exact integer`);
     }
+    return [x0, y0, x1, y1];
+  };
+  const keysMeeting = (box: TileBox, z: number): PlaneTileKey[] => {
+    const [x0, y0, x1, y1] = span(box, z);
     const out: PlaneTileKey[] = [];
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) out.push(key(z, x, y));
     return out;
@@ -87,6 +95,10 @@ export function createPlaneScheme(tilePx = 512): TileScheme<PlaneTileKey, PlaneT
     },
     texelsPerUnit: (k) => 2 ** k.z,
     keysMeeting,
+    shownCount: (view, z) => {
+      const [x0, y0, x1, y1] = span(view.box, z);
+      return Math.max(0, x1 - x0 + 1) * Math.max(0, y1 - y0 + 1);
+    },
     levelFor: (view, prev) => {
       const l = Math.log2(Math.max(view.pxPerUnit, Number.MIN_VALUE));
       const z = prev !== undefined && l > prev - 1 - LEVEL_SLACK && l <= prev + LEVEL_SLACK ? prev : Math.ceil(l);
