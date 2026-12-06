@@ -2,9 +2,8 @@ import { useLayoutEffect, useState, type RefObject } from 'react';
 import { maxOf, minOf } from '@weasel-js/geom';
 import type { PrefDrop, PrefDropMark } from './drop';
 import { slidesIn } from './dropMotion';
-import { PATH_ATTR, RAIL_ATTR } from './selection';
+import { FORM_ATTR, PATH_ATTR, RAIL_ATTR } from './selection';
 
-const FORM_ATTR = 'data-pref-form';
 const DROPPING_ATTR = 'data-dropping';
 /** Set while a drag is over the form, whether or not it has somewhere to land: `fragment.module.css` opens an empty
  *  fragment to it. */

@@ -13,6 +13,27 @@ export const PATH_ATTR = 'data-pref-path';
 /** On a rail entry, the dotted path of the group it opens; empty on the entry for the root's own leaves. */
 export const RAIL_ATTR = 'data-pref-rail';
 
+/** On a form's root element. */
+export const FORM_ATTR = 'data-pref-form';
+
+/** What a form reports a press or focus in: a row or group, or a rail entry, which stands for its group. */
+const PICKABLE = `[${PATH_ATTR}], [${RAIL_ATTR}]`;
+
+/** The elements under `root` matching `selector` that `root`'s own form draws, not a form nested in one of its rows. */
+function ownMatches(root: Element, selector: string): Element[] {
+  return [...root.querySelectorAll(selector)].filter((el) => el.closest(`[${FORM_ATTR}]`) === root);
+}
+
+/** The row, group, or rail entry of `form` that `target` lies in. A form nested in one of `form`'s rows draws rows of its
+ *  own, whose paths are its schema's: a press there is a press on the row of `form` holding it. */
+function ownPickableAt(form: Element | null, target: Element): Element | null {
+  let el = target.closest?.(PICKABLE) ?? null;
+  for (let at = el?.closest(`[${FORM_ATTR}]`); el && at && at !== form; at = el?.closest(`[${FORM_ATTR}]`)) {
+    el = at.parentElement?.closest(PICKABLE) ?? null;
+  }
+  return el;
+}
+
 /** On a fragment whose rows carry the mark: it is selected, or lies directly in one that is. */
 const FRAGMENT_MARK_ATTR = 'data-pref-marks';
 
@@ -103,7 +124,7 @@ export function useHeldTab(
  *  where it draws either one nowhere. */
 function drawnRange(root: Element | null, anchor: string | undefined, path: string): string[] | null {
   if (root === null || anchor === undefined) return null;
-  const els = [...root.querySelectorAll(`[${PATH_ATTR}]`)];
+  const els = ownMatches(root, `[${PATH_ATTR}]`);
   const from = els.findIndex((el) => el.getAttribute(PATH_ATTR) === anchor);
   const to = els.findIndex((el) => el.getAttribute(PATH_ATTR) === path);
   if (from < 0 || to < 0) return null;
@@ -171,7 +192,7 @@ export function useSelectedRow(
   // Every render, because the element may arrive a render late: a rail opens the group that holds it first.
   useEffect(() => {
     if (!pending.current || shown === null || ref.current === null) return;
-    const found = [...ref.current.querySelectorAll(`[${PATH_ATTR}]`)].find((x) => x.getAttribute(PATH_ATTR) === shown);
+    const found = ownMatches(ref.current, `[${PATH_ATTR}]`).find((x) => x.getAttribute(PATH_ATTR) === shown);
     if (found === undefined) return;
     const el = boxedFirst(found);
     pending.current = false;
@@ -181,7 +202,7 @@ export function useSelectedRow(
   if (onSelect === undefined) return { ref };
   const pathAt = (e: { target: EventTarget }): string | null => {
     // A rail entry stands for its group as much as the group's heading in the pane does.
-    const el = (e.target as Element).closest?.(`[${PATH_ATTR}], [${RAIL_ATTR}]`);
+    const el = ownPickableAt(ref.current, e.target as Element);
     return el?.getAttribute(PATH_ATTR) ?? el?.getAttribute(RAIL_ATTR) ?? null;
   };
   const report = (path: string, toggle: boolean, range?: readonly string[] | null): void => {

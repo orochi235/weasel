@@ -92,3 +92,19 @@ describe('scrolling to the selection', () => {
     });
   });
 });
+
+describe('a form nested in a row', () => {
+  it('reports its own rows to its own onSelect, and the outer form the row holding it', () => {
+    const inner = vi.fn();
+    const outer = vi.fn();
+    const nested: PrefGroup = { name: 'Nested', children: { a: flag('Inner A') } };
+    const schema: PrefGroup = { name: 'Preferences', children: { a: flag('A'), host: flag('Host') } };
+    render(
+      <PrefsForm schema={schema} onChange={() => {}} onSelect={outer}
+        renderers={{ host: () => <PrefsForm schema={nested} onChange={() => {}} onSelect={inner} /> }} />,
+    );
+    fireEvent.pointerDown(screen.getByText('Inner A'));
+    expect(inner).toHaveBeenLastCalledWith('a', { toggle: false });
+    expect(outer.mock.calls).toEqual([['host', { toggle: false }]]);
+  });
+});
