@@ -6,7 +6,7 @@ import { resolveCorners } from './corners';
 /**
  * AABB of a `Path`, returned as a `RectPath` for direct reuse with rect-fast-path machinery.
  * Control points are NOT included directly; they're used only to compute extrema that actually
- * lie on the curve. Corner shapes are bounded as they are drawn, expanded. Empty paths (no commands) return a zero-size rect anchored at the origin.
+ * lie on the curve. Corner shapes are bounded as they are drawn, expanded. A path that draws nothing (no commands, or moves alone) returns a zero-size rect anchored at the origin.
  */
 export function boundsOfPath(path: Path): RectPath {
   return drawnBoundsOf(path) ?? { kind: 'rect', x: 0, y: 0, width: 0, height: 0 };
@@ -37,10 +37,12 @@ export function drawnBoundsOf(path: Path): RectPath | null {
     seen = true;
   };
 
-  forEachSegment(commands, coords, (cmd, ci, px, py, _i, opens) => {
-    if (opens) include(px, py);
+  // A move draws nothing: each drawing segment includes the pen it starts from.
+  forEachSegment(commands, coords, (cmd, ci, px, py) => {
+    if (cmd !== PATH_M && cmd !== PATH_Z) include(px, py);
     switch (cmd) {
       case PATH_M:
+        break;
       case PATH_L: {
         include(coords[ci], coords[ci + 1]);
         break;

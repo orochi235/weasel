@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boundsOfPath } from './bounds';
+import { boundsOfPath, drawnBoundsOf } from './bounds';
 import { PathBuilder, polygonFromPoints, rectPath } from './builder';
 import { PATH_C, PATH_M, PATH_L, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
@@ -80,5 +80,16 @@ describe('boundsOfPath', () => {
 describe('boundsOfPath on a signed-size rect', () => {
   it('normalizes negative width and height to the drawn extents', () => {
     expect(boundsOfPath(rectPath(10, 20, -4, -5))).toEqual({ kind: 'rect', x: 6, y: 15, width: 4, height: 5 });
+  });
+});
+
+describe('boundsOfPath and moves', () => {
+  it('leaves an isolated move out of the drawn bounds', () => {
+    const p = new PathBuilder().moveTo(0, 0).lineTo(10, 0).moveTo(1000, 1000).build();
+    expect(boundsOfPath(p)).toEqual({ kind: 'rect', x: 0, y: 0, width: 10, height: 0 });
+  });
+
+  it('gives a move-only path no drawn bounds', () => {
+    expect(drawnBoundsOf(new PathBuilder().moveTo(5, 5).build())).toBeNull();
   });
 });
