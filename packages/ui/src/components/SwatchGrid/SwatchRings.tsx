@@ -1,5 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
-import { trackRun, type RunAlign, type TrackShape } from '@weasel-js/geom';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { runLength, trackRun, type RunAlign, type TrackShape } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
 import { wholeColumns } from '@weasel-js/ui-input';
 import { RunScope } from '../Run';
@@ -13,9 +13,10 @@ import {
   type SwatchValue,
 } from './SwatchButton';
 import type { SwatchGridOption } from './SwatchGrid';
-import { fittedRingPlan, inwardSign, ringDepths, ringsOf, ringThicknesses, type SwatchRing } from './ringPlan';
+import { useSwatchMetrics } from './swatchMetrics';
+import { useSwatchReadout } from './swatchReadout';
+import { fittedRingPlan, inwardSign, ringDepths, ringsOf, ringThicknesses, shareFoldedRings, type SwatchRing } from './ringPlan';
 import s from './SwatchGrid.module.css';
-import { cssPx } from '../../cssPx';
 
 /** One palette laid on rings: its swatches, a row of `columns` to a ring, after what leads its first ring. */
 export interface SwatchRingGroup {
@@ -43,40 +44,11 @@ export interface SwatchRingsProps extends HoldProps {
   className?: string;
 }
 
-/** What the rings are spaced by: a swatch's size across and the gap between two along a ring, read off the first
- *  swatch drawn, and how thick each palette's lead is. */
-interface SwatchMetrics {
-  size: number;
-  gap: number;
-  leads: readonly number[];
-}
-
-const sameMetrics = (a: SwatchMetrics, b: SwatchMetrics): boolean =>
-  a.size === b.size && a.gap === b.gap && a.leads.join() === b.leads.join();
-
-function useSwatchMetrics(root: RefObject<HTMLElement | null>): SwatchMetrics {
-  const [metrics, setMetrics] = useState<SwatchMetrics>({ size: 0, gap: 0, leads: [] });
-  // A lead like the palette picker changes thickness with no prop saying so, so every commit looks again.
-  useLayoutEffect(() => {
-    const measure = (): void => {
-      const swatch = root.current?.querySelector<HTMLElement>('[data-swatch]');
-      const ring = swatch?.parentElement;
-      const leads = [...(root.current?.querySelectorAll(':scope > [role="group"]') ?? [])].map(
-        (group) => group.querySelector<HTMLElement>('[data-ring-item="lead"]')?.offsetHeight ?? 0,
-      );
-      const next = { size: swatch?.offsetHeight ?? 0, gap: ring ? cssPx(getComputedStyle(ring).columnGap) : 0, leads };
-      setMetrics((prev) => (sameMetrics(prev, next) ? prev : next));
-    };
-    measure();
-  });
-  return metrics;
-}
-
 /**
  * Palettes laid along a curved shape, each row of each on a ring of its own: the first on the shape, every next one a
  * row further in toward its center of curvature, palette after palette. Rings stop where the curve bends too tight to
  * keep two swatches apart; a palette's rows past there share its last ring, which scrolls along itself as any ring
- * too long for its run does.
+ * too long for its run does, and palettes past there share the last ring, laid end to end along it.
  */
 export function SwatchRings({ shape, align, groups, onSelect, onAltSelect, onHoverChange, className, ...own }: SwatchRingsProps): ReactElement {
   const root = useRef<HTMLDivElement>(null);
@@ -89,6 +61,15 @@ export function SwatchRings({ shape, align, groups, onSelect, onAltSelect, onHov
     const kept = fittedRingPlan(shape, inwardSign(shape, trackRun(shape)), rows, leads, size, gap);
     return { plan: kept, rings: ringsOf(shape, ringDepths(ringThicknesses(kept, leads, size), gap), direction) };
   }, [shape, rows, leads, size, gap, direction]);
+  // How long each ring's row is, so palettes folded onto one ring are laid end to end on it, a swatch's room apart.
+  const [spans, setSpans] = useState<readonly number[]>([]);
+  const spanAt = useCallback((k: number, length: number) => setSpans((prev) => {
+    if (prev[k] === length) return prev;
+    const next = [...prev];
+    next[k] = length;
+    return next;
+  }), []);
+  const laid = useMemo(() => shareFoldedRings(rings, spans, align, size + 2 * gap), [rings, spans, align, size, gap]);
   const hold = useControlHold(own, { readonlyRole: false });
   const apply = heldApply(useSwatchApply(onSelect, onAltSelect), hold);
   const firsts = plan.map((_, i) => plan.slice(0, i).reduce((a, b) => a + b, 0));
@@ -97,7 +78,8 @@ export function SwatchRings({ shape, align, groups, onSelect, onAltSelect, onHov
       <RunScope fresh>
         {groups.map((g, i) => (
           <RingGroup
-            key={g.key} group={g} rings={rings.slice(firsts[i], firsts[i]! + plan[i]!)} align={align} apply={apply} hold={hold} hover={onHoverChange}
+            key={g.key} group={g} rings={laid.slice(firsts[i], firsts[i]! + plan[i]!)} align={align} apply={apply} hold={hold} hover={onHoverChange}
+            onSpan={(k, length) => spanAt(firsts[i]! + k, length)}
           />
         ))}
       </RunScope>
@@ -118,16 +100,19 @@ interface RingGroupProps {
   apply: SwatchApply;
   hold: ControlHold;
   hover: SwatchRingsProps['onHoverChange'];
+  /** How long the row on the group's ring `k` is. */
+  onSpan: (k: number, length: number) => void;
 }
 
-function RingGroup({ group, rings, align, apply, hold, hover }: RingGroupProps): ReactElement {
+function RingGroup({ group, rings, align, apply, hold, hover, onSpan }: RingGroupProps): ReactElement {
   const root = useRef<HTMLDivElement>(null);
   const { options, value, lead, empty } = group;
   const columns = wholeColumns(group.columns);
   const marks = swatchMarks(options, value);
-  const tab = useSwatchStop(marks.first, options.length);
-  const swatches = () => swatchesIn(root.current);
   const keys = swatchKeys(options);
+  const tab = useSwatchStop(marks.first, keys);
+  const readout = useSwatchReadout(hover);
+  const swatches = () => swatchesIn(root.current);
 
   const swatch = (i: number): RingEntry => ({
     key: String(i),
@@ -143,9 +128,10 @@ function RingGroup({ group, rings, align, apply, hold, hover }: RingGroupProps):
         onKeyDown={ringKeyDown(i, columns, rings.length, swatches, swatchKeyDown(i, options, columns, apply, swatches))}
         onFocus={() => {
           tab.focused(i);
-          hover?.(options[i]!);
+          readout.focus(options[i]!);
         }}
-        onPointerEnter={hover && (() => hover(options[i]!))}
+        onPointerEnter={hover && (() => readout.enter(options[i]!))}
+        onPointerLeave={hover && (() => readout.leave(options[i]!))}
         className={place.className}
         style={place.style}
         data-ring-item={String(i)}
@@ -166,9 +152,9 @@ function RingGroup({ group, rings, align, apply, hold, hover }: RingGroupProps):
     <div ref={root} className={group.className ? `${s.ringGroup} ${group.className}` : s.ringGroup} role="group" aria-label={group.label}
       onBlur={(e) => {
         tab.onBlur(e);
-        if (hover && !e.currentTarget.contains(e.relatedTarget as Node | null)) hover(null);
+        readout.blur(e);
       }}
-      onPointerLeave={hover && (() => hover(null))}
+      onPointerLeave={hover && readout.leaveAll}
     >
       {rings.map((ring, k) => {
         const lo = k * columns;
@@ -177,7 +163,7 @@ function RingGroup({ group, rings, align, apply, hold, hover }: RingGroupProps):
         if (k === 0 && lead != null) entries.push(extra('lead', lead));
         if (k === 0 && options.length === 0 && empty != null) entries.push(extra('empty', empty));
         for (let i = lo; i < hi; i++) entries.push(swatch(i));
-        return <Ring key={k} ring={ring} align={align} entries={entries} index={k} />;
+        return <Ring key={k} ring={ring} align={align} entries={entries} index={k} onLength={(length) => onSpan(k, length)} />;
       })}
     </div>
   );
@@ -194,28 +180,62 @@ const ARROWS: Partial<Record<string, { x: number; y: number }>> = {
 /** How nearly a step must point the arrow's way to take it: within about 70 degrees. */
 const MIN_ALIGN = 0.35;
 
-/** Where an arrow moves focus from swatch `i` on rings: whichever of its neighbors along the ring or on the next ring
- *  in or out lies most nearly the arrow's way on screen, so Down goes down on a bottom arc and Left goes in on a right
- *  one. -1 where none lies that way. */
-export function ringStep(arrow: { x: number; y: number }, i: number, columns: number, rings: number, centers: readonly ({ x: number; y: number } | undefined)[]): number {
+/** A swatch's center on screen as {@link ringStep} reads it, with the way along its ring toward the next swatch, a unit
+ *  vector, and whether it is held at its ring's end, wholly past it, and so drawn short of where focusing it scrolls it. */
+export interface RingSpot {
+  x: number;
+  y: number;
+  ahead?: { x: number; y: number };
+  past?: boolean;
+}
+
+/** Where an arrow moves focus from swatch `i` on rings: whichever of its neighbors along the ring, or of the swatch in
+ *  its column on the ring in and the ring out (the nearest there, where the last ring runs past the columns), lies most
+ *  nearly the arrow's way on screen, so Down goes down on a bottom arc and Left goes in on a right one. -1 where none lies that way. A neighbor along the ring held past its end lies the
+ *  ring's own way, not where it is drawn. */
+export function ringStep(arrow: { x: number; y: number }, i: number, columns: number, rings: number, centers: readonly (RingSpot | undefined)[]): number {
   const from = centers[i];
   if (from === undefined) return -1;
   // The last ring holds every swatch past the others, so it can be longer than `columns`.
   const ringOf = (j: number): number => Math.min(Math.floor(j / columns), rings - 1);
   const ring = ringOf(i);
+  const steps: number[] = [i - 1, i + 1].filter((j) => j >= 0 && j < centers.length && ringOf(j) === ring);
+  // Across, the same column on the next ring; from past the columns on the last ring, the nearest swatch there.
+  for (const [r, j] of [[ring - 1, i - columns], [ring + 1, i + columns]] as const) {
+    if (r < 0 || r >= rings) continue;
+    const across = j >= 0 && j < centers.length && ringOf(j) === r ? j : nearestOnRing(from, r * columns, r === rings - 1 ? centers.length : (r + 1) * columns, centers);
+    if (across >= 0) steps.push(across);
+  }
   let best = -1;
   let bestAlign = MIN_ALIGN;
-  for (const [j, apart] of [[i - 1, 0], [i + 1, 0], [i - columns, 1], [i + columns, 1]] as const) {
+  for (const j of steps) {
     const to = centers[j];
-    if (to === undefined || Math.abs(ringOf(j) - ring) !== apart) continue;
-    const dx = to.x - from.x;
-    const dy = to.y - from.y;
+    if (to === undefined) continue;
+    const ahead = (to.past || from.past) && ringOf(j) === ring ? from.ahead : undefined;
+    const dx = ahead ? Math.sign(j - i) * ahead.x : to.x - from.x;
+    const dy = ahead ? Math.sign(j - i) * ahead.y : to.y - from.y;
     const len = Math.hypot(dx, dy);
     if (len === 0) continue;
     const align = (dx * arrow.x + dy * arrow.y) / len;
     if (align > bestAlign) {
       best = j;
       bestAlign = align;
+    }
+  }
+  return best;
+}
+
+/** Which of the swatches `lo` to `hi` (exclusive) lies nearest `from` on screen, or -1 for none. */
+function nearestOnRing(from: RingSpot, lo: number, hi: number, centers: readonly (RingSpot | undefined)[]): number {
+  let best = -1;
+  let bestDistance = Infinity;
+  for (let j = Math.max(0, lo); j < Math.min(hi, centers.length); j++) {
+    const to = centers[j];
+    if (to === undefined) continue;
+    const distance = Math.hypot(to.x - from.x, to.y - from.y);
+    if (distance < bestDistance) {
+      best = j;
+      bestDistance = distance;
     }
   }
   return best;
@@ -228,23 +248,45 @@ function ringKeyDown(i: number, columns: number, rings: number, swatches: () => 
     if (arrow === undefined) return fallback(e);
     e.preventDefault();
     const all = swatches();
-    const centers = all.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    });
+    const centers = all.map(ringSpotOf);
     const next = ringStep(arrow, i, columns, rings, centers);
     if (next >= 0) all[next]?.focus();
   };
 }
 
+/** Where `swatch` is, as {@link ringStep} reads it: its center on screen, the way its ring runs there from the angle
+ *  it is placed at, and whether it is held past the ring's end. */
+function ringSpotOf(swatch: HTMLElement): RingSpot {
+  const r = swatch.getBoundingClientRect();
+  const angle = (parseFloat(swatch.style.getPropertyValue('--at-angle')) * Math.PI) / 180;
+  return {
+    x: r.left + r.width / 2,
+    y: r.top + r.height / 2,
+    ...(Number.isFinite(angle) ? { ahead: { x: Math.cos(angle), y: Math.sin(angle) } } : {}),
+    ...(swatch.getAttribute('data-clipped') === 'past' ? { past: true } : {}),
+  };
+}
+
 const ringKeyOf = (child: Element): string | null => child.getAttribute('data-ring-item');
 
-function Ring({ ring, align, entries, index }: { ring: SwatchRing; align: RunAlign; entries: readonly RingEntry[]; index: number }): ReactElement {
+interface RingProps {
+  ring: SwatchRing;
+  align: RunAlign;
+  entries: readonly RingEntry[];
+  index: number;
+  /** How long its row is, its items and the gaps between them. */
+  onLength: (length: number) => void;
+}
+
+function Ring({ ring, align, entries, index, onLength }: RingProps): ReactElement {
   const root = useRef<HTMLDivElement>(null);
   const keys = entries.map((e) => e.key);
   const lengths = useItemLengths(root, keys, ringKeyOf);
   const gap = useRunGap(root);
-  const row = useRunRow({ root, keyOf: ringKeyOf, run: ring.run, lengths: keys.map((k) => lengths.get(k) ?? 0), gap, align });
+  const itemLengths = keys.map((k) => lengths.get(k) ?? 0);
+  const full = runLength(itemLengths, gap);
+  useLayoutEffect(() => onLength(full), [full, onLength]);
+  const row = useRunRow({ root, keyOf: ringKeyOf, run: ring.run, lengths: itemLengths, gap, align });
   return (
     <div ref={root} {...row.rootProps} className={s.ring} data-ring={index}>
       <RunBand row={row} shape={ring.shape} />
