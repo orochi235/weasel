@@ -130,14 +130,27 @@ function meets<M>(m: Measure, c: SnapCandidate<M>, probe: Vec, delta: Vec, reach
   return spanHolds(c, plus(probe, delta), m.eps) ? px : null;
 }
 
-function liveCandidates<M>(problem: SnapProblem<M>, m: Measure): Live<M>[] {
+/** A candidate's probe and `H ∩ C` in δ-space. */
+type Placed = { probe: Vec; within: Flat } | null;
+
+/** Each candidate's {@link Placed}, or null for one with no probe, a non-finite probe or locus, or
+ *  no meeting with `H`. */
+function placed<M>(problem: SnapProblem<M>, eps: number): Placed[] {
   const probes = new Map(problem.probes.map((p) => [p.id, p.at]));
-  const live: Live<M>[] = [];
-  for (const c of problem.candidates) {
+  return problem.candidates.map((c) => {
     const probe = probes.get(c.probe);
-    if (!probe || !isFiniteVec(probe) || !isFiniteVec(c.locus.at) || !c.locus.dirs.every(isFiniteVec)) continue;
-    const within = intersectFlats(problem.input, { at: minus(c.locus.at, probe), dirs: c.locus.dirs }, m.eps);
-    if (!within) continue;
+    if (!probe || !isFiniteVec(probe) || !isFiniteVec(c.locus.at) || !c.locus.dirs.every(isFiniteVec)) return null;
+    const within = intersectFlats(problem.input, { at: minus(c.locus.at, probe), dirs: c.locus.dirs }, eps);
+    return within ? { probe, within } : null;
+  });
+}
+
+function liveCandidates<M>(problem: SnapProblem<M>, at: readonly Placed[], m: Measure): Live<M>[] {
+  const live: Live<M>[] = [];
+  for (const [i, c] of problem.candidates.entries()) {
+    const p = at[i];
+    if (!p) continue;
+    const { probe, within } = p;
     const px = meets(m, c, probe, nearestOnFlat(within, problem.delta0));
     if (px !== null) live.push({ c, probe, within, px });
   }
@@ -257,10 +270,11 @@ function search<M>(candidates: Live<M>[], root: Combo<M>, delta0: Vec, m: Measur
   return best.required ?? best.any;
 }
 
-function satisfiedBy<M>(problem: SnapProblem<M>, delta: Vec, reachAt: Vec, m: Measure): SnapCandidate<M>[] {
-  const probes = new Map(problem.probes.map((p) => [p.id, p.at]));
-  return problem.candidates.filter((c) => {
-    const probe = probes.get(c.probe);
+function satisfiedBy<M>(
+  problem: SnapProblem<M>, at: readonly Placed[], delta: Vec, reachAt: Vec, m: Measure,
+): SnapCandidate<M>[] {
+  return problem.candidates.filter((c, i) => {
+    const probe = at[i]?.probe;
     if (!probe) return false;
     const world = plus(probe, delta);
     if (!(distance(nearestOnFlat(c.locus, world), world) <= m.eps)) return false;
@@ -279,12 +293,13 @@ export function resolveSnap<M>(problem: SnapProblem<M>): SnapResolution<M> {
   const root: Combo<M> = {
     members: [], flat: input, dim: hDim, targetFlat: input, delta: base, codim: 0, targetCodim: 0, px: 0,
   };
-  const live = pool(liveCandidates(problem, m), problem.poolSize ?? DEFAULT_POOL);
+  const at = placed(problem, m.eps);
+  const live = pool(liveCandidates(problem, at, m), problem.poolSize ?? DEFAULT_POOL);
   const win = search(live, root, delta0, m);
   return {
     delta: win.delta,
     members: win.members.map((l) => l.c),
-    satisfied: satisfiedBy(problem, win.delta, win === root ? win.delta : nearestOnFlat(win.targetFlat, delta0), m),
+    satisfied: satisfiedBy(problem, at, win.delta, win === root ? win.delta : nearestOnFlat(win.targetFlat, delta0), m),
     codim: win.codim,
   };
 }

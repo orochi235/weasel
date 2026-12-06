@@ -78,3 +78,11 @@ describe('a required candidate', () => {
     expect(r.satisfied).toEqual([onInput]);
   });
 });
+
+describe('satisfied', () => {
+  it('leaves out a candidate whose locus the search refused as malformed', () => {
+    const broken = cand({ at: [3, 0], dirs: [[NaN, 1]] });
+    const r = resolveSnap(problem([broken], { delta0: [3, 0] }));
+    expect(r.satisfied).toEqual([]);
+  });
+});
