@@ -220,8 +220,8 @@ export function unpackSteps<R extends SchemaRoot>(stored: StoredSteps, source: R
   try {
     const schemas = stored.schemas.map((packed) => (packed === null ? source : unpackDraft(packed, source, types)));
     const live = (i: unknown): R => {
-      const schema = schemas[i as number];
-      if (schema === undefined) throw new Error('no such schema');
+      const schema = Number.isInteger(i) && (i as number) >= 0 ? schemas[i as number] : undefined;
+      if (!isPlainObject(schema)) throw new Error('no such schema');
       return schema;
     };
     const ops = (list: readonly SerializedOp[]): SerializedOp[] => list.map((op) => {

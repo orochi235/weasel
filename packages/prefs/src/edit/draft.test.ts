@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import type { SerializedHistory } from '@weasel-js/history';
-import { packDraft, packSteps, SWAP, unpackDraft, unpackSteps } from './draft';
+import { packDraft, packSteps, type StoredSteps, SWAP, unpackDraft, unpackSteps } from './draft';
 import { moveNodes, nodeAt, renameKey, setAttribute } from './schemaEdit';
 
 const enc = { read: () => true, write: (on: boolean) => on };
@@ -122,6 +122,17 @@ describe('a schema draft', () => {
     it('reads as nothing when a step names a schema that is not there', () => {
       const stored = packSteps(stacks, b, SOURCE);
       expect(unpackSteps({ ...stored, schemas: stored.schemas.slice(0, 2) }, SOURCE)).toBeNull();
+    });
+
+    it('reads as nothing when a step names something in its list that is no schema', () => {
+      const stored = JSON.parse(JSON.stringify(packSteps(stacks, b, SOURCE))) as StoredSteps;
+      const named = (before: unknown): StoredSteps => {
+        const [first, ...rest] = stored.stacks.undoStack;
+        const op = { ...first!.forwardOps[0]!, args: { ...(first!.forwardOps[0]!.args as object), before } };
+        return { ...stored, stacks: { ...stored.stacks, undoStack: [{ ...first!, forwardOps: [op] }, ...rest] } };
+      };
+      expect(unpackSteps(named('length'), SOURCE)).toBeNull();
+      expect(unpackSteps({ ...named(stored.schemas.length), schemas: [...stored.schemas, 5] }, SOURCE)).toBeNull();
     });
   });
 });
