@@ -12,7 +12,7 @@ import { dispatcherWatch } from './dispatcherWatch';
 import { carryInput } from './channels/carry';
 import { contextMenuInput } from './channels/contextMenu';
 import { hoverCursorInput, type HoverCursorInput } from './channels/hoverCursor';
-import { DROPOVER_CLASS, ingestInput } from './channels/ingest';
+import { ingestInput } from './channels/ingest';
 import { pasteInput } from './channels/paste';
 import { keyboardInput } from './channels/keyboard';
 import { joinSurface } from './channels/keyPeers';
@@ -148,8 +148,7 @@ export function attachInput(
     releaseSurface?.();
     leaveSurfacePeers?.();
     offCarry?.();
-    canvas?.classList.remove(DROPOVER_CLASS);
-    ingest.endPreview();
+    ingest.end();
     hover.clear();
     // `disposed` first: the sessions' cancels must not re-enter dispatch on
     // the way out, and `cancelAll` below is what ends the gestures.

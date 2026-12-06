@@ -306,3 +306,23 @@ describe('useGestureDispatcher — which drags a canvas accepts', () => {
     }
   });
 });
+
+describe('two dispatchers on one canvas', () => {
+  function Pair({ actionDef }: { actionDef: Action }) {
+    const registry = useActionsRegistry();
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    registry?.register(actionDef);
+    useGestureDispatcher({ canvasRef, actions: registry!, entriesById: new Map() });
+    useGestureDispatcher({ canvasRef, actions: registry!, entriesById: new Map() });
+    return <canvas ref={canvasRef} />;
+  }
+
+  it('keeps the dropover class the first one set, when the second hears the drag it took', () => {
+    const { container } = render(<Harness><Pair actionDef={makeProbeAction([{ kind: 'drop' }], vi.fn())} /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    act(() => { canvas.dispatchEvent(makeDropEvent({ dataTransfer: { items: [], files: [] } }, 'dragover')); });
+    expect(canvas.classList.contains('weasel-dropover')).toBe(true);
+    act(() => { canvas.dispatchEvent(makeDropEvent({}, 'dragleave')); });
+    expect(canvas.classList.contains('weasel-dropover')).toBe(false);
+  });
+});
