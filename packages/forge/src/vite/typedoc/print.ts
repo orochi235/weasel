@@ -14,9 +14,9 @@ export function typeText(type: TdType | undefined): string {
     case 'reference':
       return `${type.name ?? ''}${type.typeArguments?.length ? `<${type.typeArguments.map(typeText).join(', ')}>` : ''}`;
     case 'union':
-      return (type.types ?? []).map((t) => grouped(t, ['function', 'conditional'])).join(' | ');
+      return (type.types ?? []).map((t) => grouped(t, ['function', 'conditional', INFER_EXTENDS])).join(' | ');
     case 'intersection':
-      return (type.types ?? []).map((t) => grouped(t, ['union', 'function', 'conditional'])).join(' & ');
+      return (type.types ?? []).map((t) => grouped(t, ['union', 'function', 'conditional', INFER_EXTENDS])).join(' & ');
     case 'array':
       return `${grouped(type.elementType, POSTFIX)}[]`;
     case 'tuple':
@@ -30,7 +30,7 @@ export function typeText(type: TdType | undefined): string {
     case 'query':
       return `typeof ${typeText(type.queryType)}`;
     case 'typeOperator':
-      return `${type.operator} ${grouped(type.target as TdType, ['union', 'intersection', 'function', 'conditional'])}`;
+      return `${type.operator} ${grouped(type.target as TdType, ['union', 'intersection', 'function', 'conditional', INFER_EXTENDS])}`;
     case 'indexedAccess':
       return `${grouped(type.objectType, POSTFIX)}[${typeText(type.indexType)}]`;
     case 'conditional':
@@ -68,15 +68,23 @@ function literalText(value: unknown): string {
   return String(value);
 }
 
+/** The kind `grouped` gives an `infer` with a constraint, whose `extends` would take in what follows it. */
+const INFER_EXTENDS = 'inferExtends';
+
 /** What binds looser than a postfix `[]` or `[K]`. */
-const POSTFIX = ['union', 'intersection', 'conditional', 'function', 'typeOperator'];
+const POSTFIX = ['union', 'intersection', 'conditional', 'function', 'typeOperator', 'inferred', INFER_EXTENDS];
 
 /** `type`, parenthesized when its kind is one of `wrap`; a reflection printed as a signature is kind `function`. */
 function grouped(type: TdType | undefined, wrap: readonly string[]): string {
   const text = typeText(type);
   if (!type) return text;
-  const kind = type.type === 'reflection' && isSignature(type.declaration) ? 'function' : type.type;
-  return wrap.includes(kind) ? `(${text})` : text;
+  return wrap.includes(kindOf(type)) ? `(${text})` : text;
+}
+
+function kindOf(type: TdType): string {
+  if (type.type === 'reflection' && isSignature(type.declaration)) return 'function';
+  if (type.type === 'inferred' && type.constraint) return INFER_EXTENDS;
+  return type.type;
 }
 
 /** Whether `declaration` prints as one arrow signature rather than as an object type. */

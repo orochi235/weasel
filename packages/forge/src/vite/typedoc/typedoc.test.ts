@@ -505,4 +505,16 @@ describe('typeText', () => {
       'T extends Array<infer U extends string> ? U : never',
     );
   });
+
+  it('groups a constrained infer where a postfix or an operator would otherwise take its constraint', () => {
+    const t: TdType = { type: 'reference', name: 'T' };
+    const u: TdType = { type: 'reference', name: 'U' };
+    const never: TdType = { type: 'intrinsic', name: 'never' };
+    const bounded: TdType = { type: 'inferred', name: 'U', constraint: { type: 'intrinsic', name: 'string' } };
+    expect(typeText({ type: 'conditional', checkType: t, extendsType: { type: 'array', elementType: bounded }, trueType: u, falseType: never })).toBe(
+      'T extends (infer U extends string)[] ? U : never',
+    );
+    expect(typeText({ type: 'union', types: [bounded, { type: 'intrinsic', name: 'number' }] })).toBe('(infer U extends string) | number');
+    expect(typeText({ type: 'array', elementType: { type: 'inferred', name: 'U' } })).toBe('(infer U)[]');
+  });
 });
