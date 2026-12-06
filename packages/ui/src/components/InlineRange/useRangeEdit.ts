@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { useEditDraft } from '../../useEditDraft';
 import { useAttachRef } from '../../useAttachRef';
@@ -32,7 +32,11 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
   // A range given none of them is a plain native one, drawing `value` throughout.
   const reports = cb.onValueInput !== undefined || cb.onValueChange !== undefined || cb.onValueCancel !== undefined;
   const live = useLatest({ draft, refuses: refuses || !reports, thumb });
+  // The edit outlives the ref callback, which a new forwarded ref replaces on the same input mid-drag.
+  const session = useRef<{ el: HTMLInputElement; listen: () => () => void; end: () => void } | null>(null);
   const attach = useCallback((el: HTMLInputElement) => {
+    if (session.current?.el === el) return session.current.listen();
+    session.current?.end();
     let edit: OpenEdit | null = null;
     // What a release committed, so the `change` a browser fires after it is not a second edit.
     let released: number | null = null;
@@ -109,12 +113,19 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
     const listeners = {
       input: onInput, change: onChange, pointerdown: onPress, pointerup: onRelease, pointercancel: onLost, keydown: onKey, blur: onBlur,
     } as const;
-    for (const [type, fn] of Object.entries(listeners)) el.addEventListener(type, fn as EventListener);
-    return () => {
-      for (const [type, fn] of Object.entries(listeners)) el.removeEventListener(type, fn as EventListener);
+    const listen = () => {
+      for (const [type, fn] of Object.entries(listeners)) el.addEventListener(type, fn as EventListener);
+      return () => {
+        for (const [type, fn] of Object.entries(listeners)) el.removeEventListener(type, fn as EventListener);
+      };
+    };
+    const end = () => {
       if (edit && !edit.canceled) cancel(edit);
       onRelease();
     };
+    session.current = { el, listen, end };
+    return listen();
   }, [live]);
+  useLayoutEffect(() => () => session.current?.end(), []);
   return { shown: reports ? draft.shown : value, ref: useAttachRef(attach) };
 }

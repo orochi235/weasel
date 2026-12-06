@@ -169,6 +169,31 @@ describe('InlineRange edit protocol', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('keeps a drag open when a new forwarded ref replaces the old on the same input', () => {
+    const onCancel = vi.fn();
+    const onChange = vi.fn();
+    const seen: (HTMLInputElement | null)[] = [];
+    function Parent() {
+      const [v, setV] = useState(5);
+      return (
+        <InlineRange
+          ref={(el) => { seen.push(el); }}
+          aria-label="Width" min={0} max={20} value={v}
+          onValueInput={setV} onValueChange={onChange} onValueCancel={onCancel}
+        />
+      );
+    }
+    render(<Parent />);
+    press();
+    slide(7);
+    slide(9);
+    settle();
+    release();
+    expect(seen.length).toBeGreaterThan(1);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onChange.mock.calls).toEqual([[9]]);
+  });
+
   it('keeps the native handlers beside the value callbacks', () => {
     const native = vi.fn();
     const onChange = vi.fn();
