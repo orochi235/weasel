@@ -23,17 +23,20 @@ function computeProposedBounds(
   return movedEdges(ob, anchor, dx, dy);
 }
 
-/** `proposed` as the constraints rewrite it, each seeing the one before's. */
+/** `proposed` as the constraints rewrite it, each seeing the one before's in
+ *  the frame `box` is drawn in, as `ctx.origin` and `ctx.current` carry it. */
 function constrain(
   constraints: readonly BoundsConstraint<Bounds>[],
   gctx: GestureContext<Bounds>,
-  anchor: ResizeAnchor,
+  box: Pick<ResizeBox, 'anchor' | 'rotation' | 'transform'>,
   proposed: Bounds,
   aspect: boolean,
 ): Bounds {
+  const { anchor, rotation, transform } = box;
+  const framed = (b: Bounds): Bounds => ({ ...b, ...(rotation ? { rotation } : {}), ...(transform ? { transform } : {}) });
   let bounds = proposed;
   for (const b of constraints) {
-    const r = b.onMove?.(gctx, { pose: bounds, anchor, aspect });
+    const r = b.onMove?.(gctx, { pose: framed(bounds), anchor, aspect });
     if (!r) continue;
     if (r.pose !== undefined) {
       bounds = { x: r.pose.x, y: r.pose.y, width: r.pose.width, height: r.pose.height };
@@ -188,7 +191,7 @@ export function nextFrame(session: ResizeSession, readers: GestureReaders, moveC
   const moved = computeProposedBounds(box.bounds, box.anchor, at.x - session.startWorld.x, at.y - session.startWorld.y, frame);
   const drawn = outsetBox(moved, box.extents);
   const shaped = mods.constrain ? edgeAspect(drawn, drawnStart, box.anchor) : drawn;
-  const constrained = insetBox(constrain(session.constraints, gctx, box.anchor, shaped, mods.constrain), box.extents);
+  const constrained = insetBox(constrain(session.constraints, gctx, box, shaped, mods.constrain), box.extents);
 
   const { previews, proposed, lone } = posesInBox(session, constrained, { aspect: mods.constrain });
   const key = gctx.draggedIds[0]!;

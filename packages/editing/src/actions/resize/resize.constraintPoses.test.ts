@@ -54,4 +54,15 @@ describe('a resize constraint', () => {
     expect(origin).toMatchObject({ x: 0, y: 0, width: 100, height: 100 });
     expect(current).toMatchObject({ x: 0, y: 0, width: 120, height: 100 });
   });
+
+  it('is proposed a pose in the frame the box is drawn in, before and after a constraint rewrites it', () => {
+    const scene = createScene<unknown, 'main', Bounds>({ systemLayers: [{ id: 'main' }] });
+    scene.add({ id: A, kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 100, height: 100, rotation: Math.PI / 4 } });
+    const seen: (number | undefined)[] = [];
+    const first: BoundsConstraint<Bounds> = { onMove: (_ctx, { pose }) => { seen.push(pose.rotation); return { pose: { x: pose.x, y: pose.y, width: pose.width, height: pose.height } }; } };
+    const second: BoundsConstraint<Bounds> = { onMove: (_ctx, { pose }) => { seen.push(pose.rotation); return undefined; } };
+    drag(scene as never, [first, second], { x: 50, y: 50 }, { x: 60, y: 60 });
+    expect(seen).toHaveLength(2);
+    for (const r of seen) expect(r).toBeCloseTo(Math.PI / 4);
+  });
 });
