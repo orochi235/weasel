@@ -223,6 +223,19 @@ describe('the dispatcher with a keymap open', () => {
     expect(enter.run).toHaveBeenCalledOnce();
   });
 
+  it('stays open through a long-press it leaves unhandled when it binds the context menu that falls back from it', () => {
+    stack.push('loupe', 'Loupe');
+    const menu = act('menu');
+    const entry: Contribution<never> = { id: 'loupe', eligibility: { keymap: true }, bindings: [{ spec: { kind: 'contextMenu' }, actionId: 'menu' }] };
+    const ctx = makeCtx({ actions: makeRegistry([menu]), entriesById: new Map([['loupe', entry]]), keymaps: stack });
+    const d = createDispatcher();
+    const at = { x: 0, y: 0, clientX: 0, clientY: 0, ...mods };
+    expect(stack.batch(() => d.handleInput({ kind: 'longpress', ...at }, ctx))).toBe('unhandled');
+    stack.batch(() => d.handleInput({ kind: 'contextmenu', ...at }, ctx));
+    expect(menu.run).toHaveBeenCalledOnce();
+    expect(stack.open()).toEqual([]);
+  });
+
   it('closes, and swallows nothing, once its entry is gone', () => {
     stack.push('loupe', 'Loupe');
     const d = createDispatcher();

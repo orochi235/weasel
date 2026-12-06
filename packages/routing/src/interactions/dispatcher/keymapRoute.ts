@@ -140,8 +140,11 @@ export function routeThroughKeymap(
 
   const outcome = passes.run('none', event);
   const stroke = STROKES.has(event.kind) || (event.kind === 'pointerdown' && outcome === 'handled');
-  // A click the keymap passes on may be the first of a double click it binds.
+  // A click the keymap passes on may be the first of a double click it binds, and a long-press nothing took is
+  // followed by the context menu the recognizer falls back to.
   const firstOfDouble = event.kind === 'click' && passes.binds(settled(event, 'doubleclick'));
-  if (stroke && !firstOfDouble) effects.inputSeen();
+  const fallsBack = event.kind === 'longpress' && outcome === 'unhandled'
+    && passes.binds({ ...event, kind: 'contextmenu' });
+  if (stroke && !firstOfDouble && !fallsBack) effects.inputSeen();
   return outcome;
 }
