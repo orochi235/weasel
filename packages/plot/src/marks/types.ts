@@ -19,7 +19,7 @@ export interface SolidFill {
 
 /** A solid stroke, as the kit's painters read one. */
 export interface SolidStroke {
-  paint: { color: string };
+  paint: { color: string; opacity?: number };
   width: number;
   dash?: number[];
   cap?: 'butt' | 'round' | 'square';

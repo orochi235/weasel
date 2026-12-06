@@ -12,6 +12,7 @@ import { formatGanttDate, parseGanttDate } from './dates';
 import { DAY, addGanttDuration, ganttTasks, scheduleGantt } from './schedule';
 import { formatGanttEnd, formatGanttStart, parseGanttEnd, parseGanttStart } from './text';
 import type { GanttData, GanttEnd, GanttStart, GanttUnit } from './types';
+import { NO_EXCLUDES } from './workdays';
 
 const RUNS = 300;
 
@@ -112,7 +113,7 @@ describe('scheduleGantt', () => {
         // A start written as a date, so no dependency cycle runs through it.
         if (task.start.kind === 'date' && task.end.kind === 'duration' && task.end.unit === 'h' && Number.isFinite(task.end.amount) && task.end.amount >= 0) {
           seen.count('hours');
-          expect(span.end).toBe(addGanttDuration(span.start, task.end.amount, 'h', () => false));
+          expect(span.end).toBe(addGanttDuration(span.start, task.end.amount, 'h', NO_EXCLUDES));
         }
       });
       if (flat.length > 0) seen.count('scheduled');

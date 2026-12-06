@@ -39,6 +39,13 @@ describe('reading a Mermaid gantt', () => {
     expect(warnings).toEqual(['The front matter title was dropped; the title statement names the chart.']);
   });
 
+  it('reads an end as a date in the file\'s dateFormat before a duration, wherever the dateFormat line stands', () => {
+    for (const text of ['gantt\ndateFormat YYYY[d]\nA : a, 2026d, 2027d', 'gantt\nA : a, 2026d, 2027d\ndateFormat YYYY[d]']) {
+      expect(ganttOf(text).sections[0]!.tasks[0]!.end).toEqual({ kind: 'date', date: '2027d' });
+    }
+    expect(ganttOf('gantt\nA : a, 2026-01-01, 3d').sections[0]!.tasks[0]!.end).toEqual({ kind: 'duration', amount: 3, unit: 'd' });
+  });
+
   it('warns that an accessible title was dropped where a title statement names the chart', () => {
     const { document, warnings } = readMermaidGantt('gantt\n  title Plan\n  accTitle: Roadmap\n  A :a, 2024-01-01, 1d');
     expect(document.pages[0]!.name).toBe('Plan');

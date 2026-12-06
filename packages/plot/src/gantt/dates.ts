@@ -1,10 +1,21 @@
 /** Dates as a gantt writes them: Day.js formats read and written, strftime for the axis. Every instant is UTC. */
+import { plainDecimal, shiftedDecimal } from './decimal';
 
-const TOKENS = ['YYYY', 'SSS', 'YY', 'MM', 'DD', 'HH', 'mm', 'ss', 'M', 'D', 'H', 'm', 's', 'X', 'x'] as const;
+const TOKENS = ['YYYY', 'MMMM', 'MMM', 'SSS', 'YY', 'MM', 'DD', 'HH', 'mm', 'ss', 'M', 'D', 'H', 'm', 's', 'X', 'x'] as const;
 type Token = (typeof TOKENS)[number];
 type Part = { token: Token } | { literal: string };
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const SHORT_MONTHS = MONTHS.map((name) => name.slice(0, 3));
+
+/** A pattern matching any of `words`, each letter in either case. */
+const anyCase = (words: readonly string[]) => words.map((w) => w.replace(/[a-z]/gi, (c) => `[${c.toUpperCase()}${c.toLowerCase()}]`)).join('|');
+
+/** The month `name` stands for, 1 to 12, among `names` whatever its case; 0 for none. */
+const monthNamed = (names: readonly string[], name: string) => names.findIndex((n) => n.toLowerCase() === name.toLowerCase()) + 1;
+
 const PATTERN: Readonly<Record<Token, string>> = {
+  MMMM: anyCase(MONTHS), MMM: anyCase(SHORT_MONTHS),
   YYYY: '\\d{4}', YY: '\\d{2}', MM: '\\d{2}', M: '\\d{1,2}', DD: '\\d{2}', D: '\\d{1,2}', HH: '\\d{2}', H: '\\d{1,2}',
   mm: '\\d{2}', m: '\\d{1,2}', ss: '\\d{2}', s: '\\d{1,2}', SSS: '\\d{3}', X: '[+-]?\\d+(?:\\.\\d+)?', x: '[+-]?\\d+',
 };
@@ -47,9 +58,25 @@ function utc(year: number, month: number, day: number, hour = 0, minute = 0, sec
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Whether dates in `format` carry a time of day, so an edit snaps to whole hours rather than days. */
-export const formatHasHours = (format: string): boolean =>
-  partsOf(format).some((p) => 'token' in p && ['HH', 'H', 'X', 'x'].includes(p.token));
+const DAY = 86_400_000;
+
+/** Each field's step from one date a format writes to the next, finest first. */
+const STEPS: readonly (readonly [readonly Token[], number | 'month' | 'year'])[] = [
+  [['x', 'SSS'], 1], [['X', 'ss', 's'], 1000], [['mm', 'm'], 60_000], [['HH', 'H'], 3_600_000], [['DD', 'D'], DAY],
+  [['MMMM', 'MMM', 'MM', 'M'], 'month'], [['YYYY', 'YY'], 'year'],
+];
+
+/** The step of the finest field `format` writes; `null` for a format of only literal text. */
+function stepOf(format: string): number | 'month' | 'year' | null {
+  const tokens = new Set(partsOf(format).flatMap((p) => ('token' in p ? [p.token] : [])));
+  return STEPS.find(([fields]) => fields.some((t) => tokens.has(t)))?.[1] ?? null;
+}
+
+/** What a drag snaps to under `format`, in milliseconds: the finest field it writes, a day at most. */
+export function ganttSnapFor(format: string): number {
+  const step = stepOf(format);
+  return typeof step === 'number' ? Math.min(step, DAY) : DAY;
+}
 
 /** `text` read strictly in Day.js `format`, as milliseconds since the epoch; `null` when it does not read, or reads past
  *  what a number holds. Fields the format lacks default to 1970-01-01 00:00. */
@@ -61,12 +88,15 @@ export function parseGanttDate(text: string, format: string): number | null {
   let group = 1;
   for (const p of parts) {
     if (!('token' in p)) continue;
-    const n = Number(m[group++]);
+    const text = m[group++]!;
+    const n = Number(text);
     switch (p.token) {
-      case 'X': return Number.isFinite(n * 1000) ? n * 1000 : null;
+      case 'X': { const ms = Number(shiftedDecimal(text, 3)); return Number.isFinite(ms) ? ms : null; }
       case 'x': return Number.isFinite(n) ? n : null;
       case 'YYYY': f.year = n; break;
       case 'YY': f.year = n + (n > 68 ? 1900 : 2000); break;
+      case 'MMMM': f.month = monthNamed(MONTHS, text); break;
+      case 'MMM': f.month = monthNamed(SHORT_MONTHS, text); break;
       case 'MM': case 'M': f.month = n; break;
       case 'DD': case 'D': f.day = n; break;
       case 'HH': case 'H': f.hour = n; break;
@@ -91,23 +121,49 @@ function yearsOf(parts: readonly Part[]): [number, number] | null {
   return years;
 }
 
+/** `t` held to the years a date in `parts` reads back as. */
+function heldToYears(t: number, parts: readonly Part[]): number {
+  const years = yearsOf(parts);
+  return years === null ? t : Math.min(Math.max(t, utc(years[0], 0, 1)), utc(years[1] + 1, 0, 1) - 1);
+}
+
+/** The first instant after `t`, a date `format` reads back as, with its finest field one more; `Infinity` for a format
+ *  of only literal text. */
+export function nextGanttDate(t: number, format: string): number {
+  const step = stepOf(format);
+  if (step === null) return Infinity;
+  if (typeof step === 'number') return t + step;
+  const d = new Date(t);
+  if (step === 'month') d.setUTCMonth(d.getUTCMonth() + 1);
+  else d.setUTCFullYear(d.getUTCFullYear() + 1);
+  return d.getTime();
+}
+
+/** `t` written in Day.js `format`, held to the years the format reads back; `null` where that text reads back as a
+ *  date other than the one `t` falls in, as when two dates a format writes alike (`YYYYMD`) read as the first. */
+export function exactGanttDate(t: number, format: string): string | null {
+  const text = formatGanttDate(t, format);
+  const held = heldToYears(t, partsOf(format));
+  const back = parseGanttDate(text, format);
+  return back !== null && back <= held && held < nextGanttDate(back, format) ? text : null;
+}
+
 /** `t` written in Day.js `format`, held to the years the format reads back. */
 export function formatGanttDate(t: number, format: string): string {
   const parts = partsOf(format);
-  const years = yearsOf(parts);
-  if (years !== null) t = Math.min(Math.max(t, utc(years[0], 0, 1)), utc(years[1] + 1, 0, 1) - 1);
+  t = heldToYears(t, parts);
   const d = new Date(t);
   const field: Readonly<Record<Token, () => string>> = {
     YYYY: () => pad(d.getUTCFullYear(), 4), YY: () => pad(d.getUTCFullYear() % 100), MM: () => pad(d.getUTCMonth() + 1),
-    M: () => String(d.getUTCMonth() + 1), DD: () => pad(d.getUTCDate()), D: () => String(d.getUTCDate()),
+    M: () => String(d.getUTCMonth() + 1), MMMM: () => MONTHS[d.getUTCMonth()]!, MMM: () => SHORT_MONTHS[d.getUTCMonth()]!,
+    DD: () => pad(d.getUTCDate()), D: () => String(d.getUTCDate()),
     HH: () => pad(d.getUTCHours()), H: () => String(d.getUTCHours()), mm: () => pad(d.getUTCMinutes()), m: () => String(d.getUTCMinutes()),
     ss: () => pad(d.getUTCSeconds()), s: () => String(d.getUTCSeconds()), SSS: () => pad(d.getUTCMilliseconds(), 3),
-    X: () => String(t / 1000), x: () => String(t),
+    X: () => shiftedDecimal(plainDecimal(t), -3), x: () => plainDecimal(Math.floor(t)),
   };
   return parts.map((p) => ('token' in p ? field[p.token]() : p.literal)).join('');
 }
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** `t` written in strftime `format`: `%Y %y %m %d %e %b %B %a %A %H %I %M %S %p %j %%`; any other `%` sequence as is. */
@@ -117,7 +173,7 @@ export function strftime(t: number, format: string): string {
   const yearDay = Math.floor((t - utc(d.getUTCFullYear(), 0, 1)) / 86_400_000) + 1;
   const field: Readonly<Record<string, () => string>> = {
     Y: () => String(d.getUTCFullYear()), y: () => pad(d.getUTCFullYear() % 100), m: () => pad(d.getUTCMonth() + 1),
-    d: () => pad(d.getUTCDate()), e: () => String(d.getUTCDate()).padStart(2, ' '), b: () => MONTHS[d.getUTCMonth()]!.slice(0, 3),
+    d: () => pad(d.getUTCDate()), e: () => String(d.getUTCDate()).padStart(2, ' '), b: () => SHORT_MONTHS[d.getUTCMonth()]!,
     B: () => MONTHS[d.getUTCMonth()]!, a: () => DAYS[d.getUTCDay()]!.slice(0, 3), A: () => DAYS[d.getUTCDay()]!,
     H: () => pad(hour), I: () => pad(hour % 12 === 0 ? 12 : hour % 12), M: () => pad(d.getUTCMinutes()),
     S: () => pad(d.getUTCSeconds()), p: () => (hour < 12 ? 'AM' : 'PM'), j: () => pad(yearDay, 3), '%': () => '%',

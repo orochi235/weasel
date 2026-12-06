@@ -1,16 +1,12 @@
 /** A gantt's tasks resolved to instants: dependencies followed, durations counted past excluded days. */
 import { maxOf, minOf } from '@weasel-js/geom';
-import { GANTT_DATE_FORMAT, parseGanttDate } from './dates';
+import { GANTT_DATE_FORMAT, formatGanttDate, parseGanttDate } from './dates';
 import type { GanttData, GanttTask, GanttUnit } from './types';
+import { DAY, addWorkdays, createGanttExcludes, workdaysBetween, type GanttExcludes } from './workdays';
 
-/** Milliseconds in a day. */
-export const DAY = 86_400_000;
+export { DAY };
 const HOUR = 3_600_000;
 const FIXED: Readonly<Partial<Record<GanttUnit, number>>> = { ms: 1, s: 1000, m: 60_000, h: HOUR };
-/** Past this many days, a duration is not walked day by day for excluded days. */
-const WALK_LIMIT = 100_000;
-/** The furthest instant from the epoch a `Date` holds; past it a day neither has a weekday nor moves a float. */
-const MAX_INSTANT = 8.64e15;
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
 /** Where one task runs, in milliseconds since the epoch. */
@@ -30,8 +26,8 @@ export const dateFormatOf = (data: GanttData): string => data.dateFormat?.trim()
 
 const dayOf = (t: number) => Math.floor(t / DAY);
 
-/** Whether the day `t` falls on is one `excludes` names. With every weekday excluded, none is. */
-export function excludedDays(data: GanttData): (t: number) => boolean {
+/** The days `excludes` names. With every weekday excluded, none is. */
+export function excludedDays(data: GanttData): GanttExcludes {
   const format = dateFormatOf(data);
   const weekdays = new Set<number>();
   const dates = new Set<number>();
@@ -47,8 +43,7 @@ export function excludedDays(data: GanttData): (t: number) => boolean {
       if (t !== null) dates.add(dayOf(t));
     }
   }
-  if (weekdays.size === 7) return () => false;
-  return (t) => weekdays.has(new Date(t).getUTCDay()) || dates.has(dayOf(t));
+  return createGanttExcludes(weekdays, dates);
 }
 
 /** `t` moved by `months` calendar months, a day past the target month's last held to it, as Day.js adds months; past
@@ -67,42 +62,40 @@ function addMonths(t: number, months: number): number {
 
 /** Where a task of `amount` `unit`s from `start` ends, held to what a number holds. Days and weeks count only days not
  *  `excluded`. */
-export function addGanttDuration(start: number, amount: number, unit: GanttUnit, excluded: (t: number) => boolean): number {
+export function addGanttDuration(start: number, amount: number, unit: GanttUnit, excluded: GanttExcludes): number {
   return Math.min(Number.MAX_VALUE, Math.max(-Number.MAX_VALUE, endAfter(start, amount, unit, excluded)));
 }
 
 /** {@link addGanttDuration}'s end before it is held to what a number holds. */
-function endAfter(start: number, amount: number, unit: GanttUnit, excluded: (t: number) => boolean): number {
+function endAfter(start: number, amount: number, unit: GanttUnit, excluded: GanttExcludes): number {
   const n = Number.isFinite(amount) ? amount : 0;
   const fixed = FIXED[unit];
   if (fixed !== undefined) return start + n * fixed;
   if (unit === 'M' || unit === 'y') return addMonths(start, unit === 'y' ? n * 12 : n);
-  const days = unit === 'w' ? n * 7 : n;
-  let end = start + days * DAY;
-  if (days > WALK_LIMIT || !(Math.abs(start) <= MAX_INSTANT)) return end;
-  for (let t = start; t < end; t += DAY) if (excluded(t)) end += DAY;
-  return end;
+  return addWorkdays(start, unit === 'w' ? n * 7 : n, excluded);
 }
 
-/** How many whole `unit`s run from `start` to `end`, counted as {@link addGanttDuration} counts them. */
-export function ganttDurationBetween(start: number, end: number, unit: GanttUnit, excluded: (t: number) => boolean): number {
+/** The whole number of `unit`s from `start` whose end by {@link addGanttDuration} falls nearest `end`. */
+export function ganttDurationBetween(start: number, end: number, unit: GanttUnit, excluded: GanttExcludes): number {
   const fixed = FIXED[unit];
   if (fixed !== undefined) return Math.round((end - start) / fixed);
   if (unit === 'M' || unit === 'y') return monthsBetween(start, end, unit === 'y' ? 12 : 1);
-  const span = Math.round((end - start) / DAY);
-  // endAfter walks only durations up to WALK_LIMIT days, which span at most a week for each.
-  let days = span;
-  if (span > 0 && span <= 7 * (WALK_LIMIT + 1) && Math.abs(start) <= MAX_INSTANT) {
-    let counted = 0;
-    for (let k = 0; k < span; k++) if (!excluded(start + k * DAY)) counted++;
-    if (counted <= WALK_LIMIT) days = counted;
-  }
-  return unit === 'w' ? Math.round(days / 7) : days;
+  const counted = workdaysBetween(start, end, excluded) / (unit === 'w' ? 7 : 1);
+  // An end in an excluded gap lies between the two counts around it, and either end can be the nearer.
+  const near = Math.round(counted);
+  const other = near > counted ? near - 1 : near + 1;
+  const off = (n: number) => Math.abs(addGanttDuration(start, n, unit, excluded) - end);
+  return off(other) < off(near) ? other : near;
 }
 
 /** The whole number of `per`-month steps from `start` whose end by {@link addMonths} falls nearest `end`. */
 function monthsBetween(start: number, end: number, per: number): number {
-  const guess = Math.round((end - start) / (per * 30.44 * DAY));
+  const from = new Date(start);
+  const to = new Date(end);
+  const months = Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())
+    ? (end - start) / (30 * DAY)
+    : (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + to.getUTCMonth() - from.getUTCMonth();
+  const guess = Math.round(months / per);
   let best = guess;
   for (const n of [guess - 1, guess + 1]) {
     if (Math.abs(addMonths(start, n * per) - end) < Math.abs(addMonths(start, best * per) - end)) best = n;
@@ -111,9 +104,10 @@ function monthsBetween(start: number, end: number, per: number): number {
 }
 
 /**
- * Every node's value, each node's dependencies resolved before it, in the order `depsOf` lists them, from node 0 up. A
- * dependency still being resolved, the far end of a cycle, takes `cycle`. Walked with a stack of its own, so a long
- * chain of dependencies does not overflow the call stack.
+ * Every node's value, each node's dependencies resolved before it, in the order `depsOf` lists them, from node 0 up.
+ * Node 2i + 1 depends first on node 2i. A dependency still being resolved, the far end of a cycle, takes `cycle`, and so
+ * does an odd node whose even partner is still being resolved, so a cycle never breaks the edge between the two.
+ * Walked with a stack of its own, so a long chain of dependencies does not overflow the call stack.
  */
 function resolveNodes(
   count: number, depsOf: (n: number) => readonly (number | null)[], combine: (n: number, values: readonly number[]) => number,
@@ -133,7 +127,7 @@ function resolveNodes(
       const f = frames.at(-1)!;
       if (f.got.length < f.deps.length) {
         const d = f.deps[f.got.length]!;
-        if (d === null || busy[d] === 1) f.got.push(cycle);
+        if (d === null || busy[d] === 1 || (d % 2 === 1 && busy[d - 1] === 1)) f.got.push(cycle);
         else if (values[d] !== undefined) f.got.push(values[d]!);
         else enter(d);
         continue;
@@ -154,6 +148,12 @@ function widened(t: number): [number, number] {
   return Number.isFinite(t + by) ? [t, t + by] : [t - by, t];
 }
 
+/** The start of `today`'s day as `format` reads it back: today for a dated format, 1970-01-01 for one with no year. */
+function todayIn(today: number, format: string): number {
+  const back = parseGanttDate(formatGanttDate(dayOf(today) * DAY, format), format);
+  return back === null ? dayOf(today) * DAY : dayOf(back) * DAY;
+}
+
 /** Each task with where it sits, in document order. */
 export function ganttTasks(data: GanttData): { task: GanttTask; section: number; index: number }[] {
   return data.sections.flatMap((s, section) => s.tasks.map((task, index) => ({ task, section, index })));
@@ -162,7 +162,7 @@ export function ganttTasks(data: GanttData): { task: GanttTask; section: number;
 /**
  * Every task's span. A date that does not read in the `dateFormat`, an id no task holds, and the far end of a
  * dependency cycle all resolve to the chart's first date: its earliest written start, else the start of `today`'s
- * day. An end before its start is moved up to the start.
+ * day as the `dateFormat` reads it back. An end before its start is moved up to the start.
  */
 export function scheduleGantt(data: GanttData, today = Date.now()): GanttSchedule {
   const format = dateFormatOf(data);
@@ -174,7 +174,7 @@ export function scheduleGantt(data: GanttData, today = Date.now()): GanttSchedul
   });
   const written = flat.flatMap(({ task }) => (task.start.kind === 'date' ? [parseGanttDate(task.start.date, format)] : []))
     .filter((t): t is number => t !== null);
-  const first = written.length > 0 ? minOf(written) : dayOf(today) * DAY;
+  const first = written.length > 0 ? minOf(written) : todayIn(today, format);
   // Node 2i is task i's start, 2i + 1 its end; `null` stands for `first`.
   const ref = (ids: readonly string[], end: number) => ids.map((id) => (byId.has(id) ? 2 * byId.get(id)! + end : null));
   const depsOf = (n: number): (number | null)[] => {
@@ -202,8 +202,7 @@ export function scheduleGantt(data: GanttData, today = Date.now()): GanttSchedul
   const starts = resolved.filter((_, n) => n % 2 === 0);
   const ends = resolved.filter((_, n) => n % 2 === 1);
   const spans = data.sections.map(() => [] as GanttSpan[]);
-  // A task inside a cycle may cache its end before its own start settles.
-  flat.forEach(({ section }, i) => spans[section]!.push({ start: starts[i]!, end: Math.max(starts[i]!, ends[i]!) }));
+  flat.forEach(({ section }, i) => spans[section]!.push({ start: starts[i]!, end: ends[i]! }));
   const all = spans.flat();
   const lo = all.length > 0 ? minOf(all, (s) => s.start) : first;
   const hi = all.length > 0 ? maxOf(all, (s) => s.end) : first;

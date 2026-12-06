@@ -2,10 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlesOf } from '../editing/editors';
 import { PLOT_THEME, seriesColor } from '../theme';
 import { compileGantt } from './compile';
-import { formatGanttDate, formatHasHours, parseGanttDate, strftime } from './dates';
+import { formatGanttDate, ganttSnapFor, parseGanttDate, strftime } from './dates';
 import { setGanttStartDay, setGanttEndDay, setGanttSectionName, setGanttTaskName } from './edit';
 import { ganttEditor } from './editor';
-import { addGanttDuration, excludedDays, scheduleGantt } from './schedule';
+import { DAY, addGanttDuration, excludedDays, scheduleGantt } from './schedule';
+import { NO_EXCLUDES, isExcludedDay } from './workdays';
 import type { GanttData } from './types';
 
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
@@ -57,8 +58,11 @@ describe('gantt dates', () => {
     expect(parseGanttDate('2026-1-5', 'YYYY-MM-DD')).toBeNull();
     expect(formatGanttDate(Date.UTC(2026, 0, 5, 9, 5, 7, 12), 'YYYY.MM.DD [at] H:mm:ss.SSS')).toBe('2026.01.05 at 9:05:07.012');
     expect(formatGanttDate(at('2026-01-05'), 'x')).toBe(String(at('2026-01-05')));
-    expect(formatHasHours('YYYY-MM-DD')).toBe(false);
-    expect(formatHasHours('YYYY-MM-DD HH:mm')).toBe(true);
+    expect(ganttSnapFor('YYYY-MM-DD')).toBe(86_400_000);
+    expect(ganttSnapFor('YYYY-MM')).toBe(86_400_000);
+    expect(ganttSnapFor('YYYY-MM-DD HH')).toBe(3_600_000);
+    expect(ganttSnapFor('YYYY-MM-DD HH:mm')).toBe(60_000);
+    expect(ganttSnapFor('X')).toBe(1000);
   });
 
   it('writes a date past the years its format reads at the last one it reads, so it reads back', () => {
@@ -116,10 +120,10 @@ describe('scheduleGantt', () => {
 
   it('excludes weekdays and dates, and adds every unit', () => {
     const excluded = excludedDays({ kind: 'gantt', excludes: ['Friday', '2026-01-06'], sections: [] });
-    expect(excluded(at('2026-01-09'))).toBe(true);
-    expect(excluded(at('2026-01-06'))).toBe(true);
-    expect(excluded(at('2026-01-10'))).toBe(false);
-    const none = () => false;
+    expect(isExcludedDay(excluded, at('2026-01-09') / DAY)).toBe(true);
+    expect(isExcludedDay(excluded, at('2026-01-06') / DAY)).toBe(true);
+    expect(isExcludedDay(excluded, at('2026-01-10') / DAY)).toBe(false);
+    const none = NO_EXCLUDES;
     expect(addGanttDuration(at('2026-01-05'), 1.5, 'h', none)).toBe(at('2026-01-05') + 5_400_000);
     expect(addGanttDuration(at('2026-01-31'), 1, 'M', none)).toBe(at('2026-02-28'));
     expect(addGanttDuration(at('2026-01-05'), 1, 'y', none)).toBe(at('2027-01-05'));

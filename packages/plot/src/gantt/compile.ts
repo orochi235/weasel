@@ -7,10 +7,12 @@ import { areaMark, ruleMark } from '../marks/paths';
 import { boldFont, textMark } from '../marks/text';
 import type { PlotMark } from '../marks/types';
 import type { PlotMeasure } from '../measure';
-import { timeScale, type TimeScale } from '@weasel-js/scale';
+import type { TimeScale } from '@weasel-js/scale';
 import { seriesColor, type PlotTheme } from '../theme';
-import { formatHasHours, strftime } from './dates';
-import { DAY, dateFormatOf, scheduleGantt, type GanttSchedule } from './schedule';
+import { fitGanttAxis, ganttTimeScale } from './axis';
+import { ganttSnapFor } from './dates';
+import { dateFormatOf, scheduleGantt, type GanttSchedule } from './schedule';
+import { todayStroke } from './todayMarker';
 import type { GanttData, GanttTag } from './types';
 
 /** Where a gantt's parts landed: the plot area, its time scale, and every task's resolved span. */
@@ -19,7 +21,7 @@ export interface GanttLayout {
   plot: Rect;
   time: TimeScale;
   schedule: GanttSchedule;
-  /** What a drag snaps to, in milliseconds: an hour when the `dateFormat` carries hours, else a day. */
+  /** What a drag snaps to, in milliseconds: the finest field the `dateFormat` writes, a day at most. */
   snap: number;
 }
 
@@ -27,12 +29,6 @@ const ROW_MAX = 32;
 const BAR = 0.7;
 const GAP = 8;
 const LABEL_GAP = 4;
-
-/** A time scale over `domain` whose labels read in strftime `axisFormat`, when one is given. */
-export function ganttTimeScale(domain: readonly [number, number], range: readonly [number, number], axisFormat?: string): TimeScale {
-  const scale = timeScale({ domain, range });
-  return axisFormat ? { ...scale, format: (v: number) => strftime(v, axisFormat) } : scale;
-}
 
 /** The fill a task's tags give it: critical in the fourth series color (faded when also done), done in the axis
  *  color, active in the second series color, else the first. */
@@ -44,18 +40,6 @@ export function ganttTaskFill(tags: readonly GanttTag[] | undefined, theme: Plot
   return { color: seriesColor(theme, 0) };
 }
 
-/** The today line's color and width: the `todayMarker` style's `stroke` and `stroke-width` where it gives them. */
-function todayStroke(style: string | undefined, theme: PlotTheme): { color: string; width: number } {
-  // Declarations part at `;` or `,`, but not at a comma inside `rgb(…)`.
-  const decls = new Map((style ?? '').split(/[;,](?![^(]*\))/).map((d) => {
-    const colon = d.indexOf(':');
-    return [colon < 0 ? '' : d.slice(0, colon).trim().toLowerCase(), d.slice(colon + 1).trim()] as const;
-  }));
-  const color = decls.get('stroke');
-  const width = Number(/^[\d.]+/.exec(decls.get('stroke-width') ?? '')?.[0]);
-  return { color: color || seriesColor(theme, 9), width: Number.isFinite(width) && width > 0 ? width : 2 };
-}
-
 /** Lays out a gantt in a box of `size`: its title, section bands and names, task spans and names, axis, and today. */
 export function compileGantt(
   data: GanttData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure,
@@ -63,11 +47,13 @@ export function compileGantt(
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const schedule = scheduleGantt(data);
   const names = data.sections.map((s) => s.name ?? '');
-  const sectionWidth = names.some((n) => n !== '') ? maxOf(names, (n) => measure(n, boldFont(theme.font)).width) + 2 * GAP : 0;
-  const left = PAD + sectionWidth;
-  const right = Math.max(left + 1, size.width - PAD);
+  // The section names take at most half the width, so the timeline keeps the rest; a wider name runs over its rows.
+  const headings = names.some((n) => n !== '') ? maxOf(names, (n) => measure(n, boldFont(theme.font)).width) + 2 * GAP : 0;
+  const sectionWidth = Math.min(headings, Math.max(0, (size.width - 2 * PAD) / 2));
+  const bounds = { from: PAD + sectionWidth, to: size.width - PAD, min: PAD, max: size.width - PAD };
+  const { left, right, axis: axisScale } = fitGanttAxis(schedule.domain, data.axisFormat, bounds, theme, measure);
   const axis = { theme, measure, side: 'bottom' as const };
-  const room = axisRoom({ ...axis, scale: ganttTimeScale(schedule.domain, [0, 1], data.axisFormat), at: 0 });
+  const room = axisRoom({ ...axis, scale: axisScale, at: 0 });
   const rows = data.sections.reduce((n, s) => n + s.tasks.length, 0);
   const avail = Math.max(1, size.height - PAD - room - top);
   const rowHeight = rows === 0 ? 0 : Math.min(ROW_MAX, avail / rows);
@@ -75,7 +61,7 @@ export function compileGantt(
   const time = ganttTimeScale(schedule.domain, [left, right], data.axisFormat);
   const layout: GanttLayout = {
     plot: { x: left, y: top, width: right - left, height: bottom - top },
-    time, schedule, snap: formatHasHours(dateFormatOf(data)) ? DAY / 24 : DAY,
+    time, schedule, snap: ganttSnapFor(dateFormatOf(data)),
   };
   let row = 0;
   data.sections.forEach((section, s) => {
@@ -91,14 +77,15 @@ export function compileGantt(
       }));
     }
   });
-  marks.push(...axisMarks({ ...axis, key: 'axis:time', scale: time, at: bottom, gridTo: top }));
+  // Appended one at a time: a spread into `push` overflows the stack past some hundred thousand marks.
+  for (const m of axisMarks({ ...axis, key: 'axis:time', scale: axisScale, at: bottom, gridTo: top })) marks.push(m);
   const today = Date.now();
   const [d0, d1] = schedule.domain;
   if (data.todayMarker?.trim() !== 'off' && today >= d0 && today <= d1) {
     const x = time.position(today);
     marks.push(ruleMark({ key: 'today', from: { x, y: top }, to: { x, y: bottom }, ...todayStroke(data.todayMarker, theme) }));
   }
-  marks.push(...taskMarks(data, layout, rowHeight, theme, measure));
+  for (const m of taskMarks(data, layout, rowHeight, theme, measure)) marks.push(m);
   return { marks, layout };
 }
 
@@ -125,14 +112,23 @@ function taskMarks(data: GanttData, layout: GanttLayout, rowHeight: number, them
     } else {
       marks.push(spanMark({ key, x0, x1, y: cy - barHeight / 2, height: barHeight, ...fill, datum }));
     }
-    const width = measure(task.name, theme.font).width;
-    const inside = !task.tags?.includes('milestone') && width + 2 * LABEL_GAP <= x1 - x0;
-    const after = x1 + LABEL_GAP + width <= plot.x + plot.width;
-    const [x, anchor] = inside ? [(x0 + x1) / 2, 'middle' as const] : after ? [x1 + LABEL_GAP, 'start' as const] : [x0 - LABEL_GAP, 'end' as const];
+    const { x, anchor } = labelPlace(measure(task.name, theme.font).width, x0, x1, !task.tags?.includes('milestone'), plot);
     labels.push(textMark({
       key: `${key}:label`, text: task.name, x, y: cy, anchor, font: theme.font, color: theme.text, measure,
       datum: { edit: 'task', section: s, task: t },
     }));
   }));
   return [...marks, ...labels];
+}
+
+/** Where a task's name of `width` stands by its bar from `x0` to `x1`: inside it where it fits, else right of it, else
+ *  left of it, and failing all three as near right of it as keeps it inside the plot, over the bar. */
+function labelPlace(
+  width: number, x0: number, x1: number, bar: boolean, plot: Rect,
+): { x: number; anchor: 'start' | 'middle' | 'end' } {
+  const [from, to] = [plot.x, plot.x + plot.width];
+  if (bar && width + 2 * LABEL_GAP <= x1 - x0) return { x: (x0 + x1) / 2, anchor: 'middle' };
+  if (x1 + LABEL_GAP + width <= to) return { x: x1 + LABEL_GAP, anchor: 'start' };
+  if (x0 - LABEL_GAP - width >= from) return { x: x0 - LABEL_GAP, anchor: 'end' };
+  return { x: Math.max(from, to - width), anchor: 'start' };
 }

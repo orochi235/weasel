@@ -1,0 +1,108 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PLOT_THEME } from '../theme';
+import { compileGantt } from './compile';
+import type { GanttData, GanttTask } from './types';
+
+const measure = (text: string) => ({ width: text.length * 7, height: 14 });
+const at = (date: string) => Date.parse(`${date}T00:00:00Z`);
+const day = (name: string, date: string, days = 1, tags?: GanttTask['tags']): GanttTask => ({
+  name, start: { kind: 'date', date }, end: { kind: 'duration', amount: days, unit: 'd' }, ...(tags ? { tags } : {}),
+});
+const chart = (tasks: GanttTask[], extra: Partial<GanttData> = {}): GanttData => ({
+  kind: 'gantt', dateFormat: 'YYYY-MM-DD', sections: [{ tasks }], ...extra,
+});
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(at('2026-01-07'));
+});
+afterEach(() => vi.useRealTimers());
+
+describe('compileGantt at scale', () => {
+  it('compiles a schedule of 250,000 tasks, past what one call takes as arguments', () => {
+    const tasks: GanttTask[] = Array.from({ length: 250_000 }, (_, i) => ({
+      name: `t${i}`, start: i === 0 ? { kind: 'date', date: '2026-01-05' } : { kind: 'previous' }, end: { kind: 'duration', amount: 1, unit: 'd' },
+    }));
+    const { marks } = compileGantt(chart(tasks), { width: 800, height: 400 }, PLOT_THEME, measure);
+    expect(marks.filter((m) => m.key.startsWith('task:')).length).toBe(500_000);
+  });
+});
+
+describe('the today marker', () => {
+  const today = (todayMarker: string) =>
+    compileGantt(chart([day('A', '2026-01-05', 5)], { todayMarker }), { width: 800, height: 400 }, PLOT_THEME, measure)
+      .marks.find((m) => m.key === 'today')!.data.stroke;
+
+  it('takes a stroke-width of zero as written', () => {
+    expect(today('stroke-width:0')!.width).toBe(0);
+    expect(today('stroke-width:0px')!.width).toBe(0);
+    expect(today('stroke-width:-1')!.width).toBe(2);
+  });
+
+  it('takes opacity and stroke-opacity, as numbers or percentages', () => {
+    expect(today('stroke:#0f0,stroke-width:5px,opacity:0.5')).toMatchObject({ paint: { color: '#0f0', opacity: 0.5 }, width: 5 });
+    expect(today('stroke-opacity:50%;opacity:0.5')!.paint.opacity).toBeCloseTo(0.25);
+    expect(today('opacity:2')!.paint.opacity).toBe(1);
+    expect(today('opacity:lots')!.paint.opacity).toBeUndefined();
+    expect(today('stroke:#0f0')!.paint.opacity).toBeUndefined();
+  });
+
+  it('takes stroke-dasharray, a list of lengths an odd count of which repeats', () => {
+    expect(today('stroke:#0f0;stroke-dasharray:4 2;opacity:0.5')).toMatchObject({ paint: { color: '#0f0', opacity: 0.5 }, dash: [4, 2] });
+    expect(today('stroke-dasharray:4px 2px 1px')!.dash).toEqual([4, 2, 1, 4, 2, 1]);
+    // A comma parts declarations, so this dashes 4 on and 4 off.
+    expect(today('stroke-dasharray:4,2')!.dash).toEqual([4, 4]);
+    for (const solid of ['none', '0 0', '4 -2', '4 x', '']) expect(today(`stroke-dasharray:${solid}`)!.dash).toBeUndefined();
+  });
+});
+
+describe('the gantt layout', () => {
+  const inChart = (data: GanttData, width: number) => {
+    const { marks, layout } = compileGantt(data, { width, height: 300 }, PLOT_THEME, measure);
+    const outside = marks.filter((m) => m.pose.x < -0.5 || m.pose.x + m.pose.width > width + 0.5).map((m) => m.key);
+    return { marks, layout, outside };
+  };
+
+  it('keeps half the width for the timeline however wide a section heading is', () => {
+    const data: GanttData = { kind: 'gantt', dateFormat: 'YYYY-MM-DD', sections: [{ name: 'x'.repeat(50), tasks: [day('A', '2026-01-05', 5)] }] };
+    const { layout, outside } = inChart(data, 300);
+    expect(layout.plot.x).toBeLessThanOrEqual(12 + (300 - 24) / 2);
+    expect(layout.plot.x + layout.plot.width).toBeLessThanOrEqual(300);
+    expect(outside.filter((k) => !k.startsWith('section:') && !k.startsWith('axis:time:label'))).toEqual([]);
+  });
+
+  it('ticks only as often as the axis labels fit, and keeps the labels at either end on the chart', () => {
+    const week = [day('A', '2026-01-05', 3), day('B', '2026-01-08', 4)];
+    const weeks = [day('A', '2026-01-05', 20)];
+    for (const extra of [{ axisFormat: '%A, %B %d' }, {}, { sections: [{ name: 'Plan', tasks: week }] }, { sections: [{ tasks: weeks }] }]) {
+      for (const width of [300, 500, 800]) {
+        const { marks, outside } = inChart(chart(week, extra), width);
+        const labels = marks.filter((m) => m.key.startsWith('axis:time:label:')).sort((a, b) => a.pose.x - b.pose.x);
+        expect(labels.length).toBeGreaterThan(0);
+        expect(outside.filter((k) => k.startsWith('axis:'))).toEqual([]);
+        labels.forEach((l, i) => { if (i > 0) expect(l.pose.x).toBeGreaterThan(labels[i - 1]!.pose.x + labels[i - 1]!.pose.width); });
+      }
+    }
+  });
+});
+
+describe('a task label that fits neither in nor beside its bar', () => {
+  it('stays on the chart for a milestone at the start of the timeline', () => {
+    const data = chart([day('m'.repeat(35), '2026-01-05', 0, ['milestone']), day('Long', '2026-01-05', 20)]);
+    const { marks, layout } = compileGantt(data, { width: 300, height: 300 }, PLOT_THEME, measure);
+    const label = marks.find((m) => m.key === 'task:0:0:label')!;
+    expect(label.pose.x).toBeGreaterThanOrEqual(layout.plot.x);
+    expect(label.pose.x + label.pose.width).toBeLessThanOrEqual(300);
+  });
+
+  it('stays right of the section names', () => {
+    const data: GanttData = {
+      kind: 'gantt', dateFormat: 'YYYY-MM-DD',
+      sections: [{ name: 'Phase', tasks: [day('x'.repeat(53), '2026-01-05', 1)] }, { name: 'Rest', tasks: [day('B', '2026-01-06', 20)] }],
+    };
+    const { marks, layout } = compileGantt(data, { width: 500, height: 300 }, PLOT_THEME, measure);
+    const label = marks.find((m) => m.key === 'task:0:0:label')!;
+    expect(label.pose.x).toBeGreaterThanOrEqual(layout.plot.x);
+    expect(label.pose.x + label.pose.width).toBeLessThanOrEqual(layout.plot.x + layout.plot.width);
+  });
+});

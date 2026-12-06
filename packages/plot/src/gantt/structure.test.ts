@@ -104,4 +104,40 @@ describe('gantt structure', () => {
     for (const text of ['until a', '3d', '1.5h', '2024-01-01']) expect(formatGanttEnd(parseGanttEnd(text))).toBe(text);
     expect(parseGanttEnd('12ms')).toEqual({ kind: 'duration', amount: 12, unit: 'ms' });
   });
+
+  it('stores a task\'s tags each once in one order, even when they match the tags it holds', () => {
+    const messy: GanttData = { kind: 'gantt', sections: [{ tasks: [{ ...CHAIN.sections[0]!.tasks[0]!, tags: ['active', 'done', 'active'] }] }] };
+    expect(setGanttTaskTags(messy, 0, 0, ['done', 'active']).sections[0]!.tasks[0]!.tags).toEqual(['done', 'active']);
+    const empty: GanttData = { kind: 'gantt', sections: [{ tasks: [{ ...CHAIN.sections[0]!.tasks[0]!, tags: [] }] }] };
+    expect(setGanttTaskTags(empty, 0, 0, []).sections[0]!.tasks[0]!.tags).toBeUndefined();
+    const tidy = setGanttTaskTags(CHAIN, 0, 0, ['crit']);
+    expect(setGanttTaskTags(tidy, 0, 0, ['crit', 'crit'])).toBe(tidy);
+  });
+
+  it('sets excludes whose dates hold commas entry by entry', () => {
+    const d: GanttData = { ...CHAIN, dateFormat: 'YYYY[,]MM-DD', excludes: ['2026,01-05'] };
+    expect(setGanttExcludes(d, ['2026', '01-05']).excludes).toEqual(['2026', '01-05']);
+    expect(setGanttExcludes(d, [' 2026,01-05 '])).toBe(d);
+  });
+
+  it('keeps a task\'s start when the Start column is handed a value that is not text', () => {
+    const start = ganttSchema.tables[0]!.children![0]!.columns(CHAIN, [1]).find((c) => c.key === 'start')!;
+    for (const v of [false, 3]) expect(start.set(CHAIN, [1], 0, v)).toBe(CHAIN);
+    expect(start.set(CHAIN, [1], 0, '').sections[1]!.tasks[0]!.start).toEqual({ kind: 'previous' });
+  });
+
+  it('refuses an end whose amount is too large for a number', () => {
+    const huge = `${'9'.repeat(309)}d`;
+    expect(parseGanttEnd(huge).kind).not.toBe('duration');
+    const end = ganttSchema.tables[0]!.children![0]!.columns(CHAIN, [0]).find((c) => c.key === 'end')!;
+    expect(end.set(CHAIN, [0], 0, huge)).toBe(CHAIN);
+  });
+
+  it('reads an end that is a date in the chart\'s format as that date before trying a duration', () => {
+    expect(parseGanttEnd('2027d', 'YYYY[d]')).toEqual({ kind: 'date', date: '2027d' });
+    expect(parseGanttEnd('5d', 'YYYY[d]')).toEqual({ kind: 'duration', amount: 5, unit: 'd' });
+    const d: GanttData = { ...CHAIN, dateFormat: 'YYYY[d]' };
+    const end = ganttSchema.tables[0]!.children![0]!.columns(d, [0]).find((c) => c.key === 'end')!;
+    expect(end.set(d, [0], 0, '2027d').sections[0]!.tasks[0]!.end).toEqual({ kind: 'date', date: '2027d' });
+  });
 });

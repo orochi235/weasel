@@ -6,8 +6,9 @@ import { numberedText } from '../common/text';
 /** Words a task's items open with as its tags, rather than its id. */
 export const TAGS: ReadonlySet<string> = new Set(['done', 'active', 'crit', 'milestone', 'vert']);
 
-/** A task line read: the task, or `'vert'` for a vertical marker, which a chart does not hold. */
-export function parseGanttTask(text: string, line: number): GanttTask | 'vert' {
+/** A task line read, its end read as a date in Day.js `dateFormat` where it reads as one: the task, or `'vert'` for a
+ *  vertical marker, which a chart does not hold. */
+export function parseGanttTask(text: string, line: number, dateFormat?: string): GanttTask | 'vert' {
   const colon = text.indexOf(':');
   if (colon < 0) throw lineError('Mermaid', line, `"${text}" is not a gantt statement`);
   const name = numberedText(text.slice(0, colon));
@@ -23,6 +24,6 @@ export function parseGanttTask(text: string, line: number): GanttTask | 'vert' {
     ...(id !== undefined ? { id } : {}),
     ...(tags.length > 0 ? { tags: [...new Set(tags)] as GanttTag[] } : {}),
     start: start === undefined ? { kind: 'previous' } : parseGanttStart(start),
-    end: parseGanttEnd(end!),
+    end: parseGanttEnd(end!, dateFormat),
   };
 }
