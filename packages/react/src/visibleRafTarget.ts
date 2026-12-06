@@ -1,0 +1,101 @@
+/** The element a {@link useVisibleRaf} loop names: whether it is in view, and noticing when it leaves its document. */
+import { useCallback, useRef } from 'react';
+import type { VisibleRafOptions, VisibleRafTarget } from './useVisibleRaf';
+
+/** The newest of `entries` about `el`: they arrive oldest first, and one already queued for an
+ *  element since unobserved still arrives. */
+const latestFor = (entries: readonly IntersectionObserverEntry[], el: Element | null): IntersectionObserverEntry | undefined =>
+  entries.filter((e) => e.target === el).at(-1);
+
+/** The element `target` names, or null once that element has left its document. */
+const resolveTarget = (target: VisibleRafTarget | undefined): Element | null => {
+  const el = typeof target === 'function' ? target() : (target?.current ?? null);
+  return el?.isConnected ? el : null;
+};
+
+/** `el`'s root and, for one in a shadow tree, every root above it out to its document. */
+const rootsOf = (el: Element): Node[] => {
+  const roots: Node[] = [];
+  for (let root: Node = el.getRootNode(); ; root = (root as ShadowRoot).host.getRootNode()) {
+    roots.push(root);
+    if (!('host' in root) || !(root as ShadowRoot).host) return roots;
+  }
+};
+
+/** Calls `onGone` once `el` has left its document: an element already out of view gets no intersection report
+ *  for that. Each shadow root it sits in is watched too, since the document's observer sees nothing inside one.
+ *  Returns the function that stops watching. */
+function watchRemoval(el: Element, onGone: () => void): () => void {
+  if (typeof MutationObserver === 'undefined') return () => {};
+  const mo = new MutationObserver(() => { if (!el.isConnected) onGone(); });
+  for (const root of rootsOf(el)) mo.observe(root, { childList: true, subtree: true });
+  return () => mo.disconnect();
+}
+
+/** What {@link useRafTarget} hands its loop. */
+export interface RafTarget {
+  /** Whether the target was in view at its last report; true with no target. */
+  readonly intersectingRef: { readonly current: boolean };
+  /** Observes the element the target names now, once it exists. */
+  syncObserver(): void;
+  /** Watches the observed element for removal only while `suspended` and it is out of view. */
+  syncRemoval(suspended: boolean): void;
+  /** Starts the intersection observer, calling `onReport` after each report; returns its teardown. */
+  attach(onReport: () => void): () => void;
+}
+
+/** Tracks the element `optsRef.current.target` names, calling `gateRef.current` when it leaves its document. */
+export function useRafTarget(
+  optsRef: { readonly current: VisibleRafOptions },
+  gateRef: { readonly current: () => void },
+): RafTarget {
+  const intersectingRef = useRef(true);
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const observedRef = useRef<Element | null>(null);
+  const removalRef = useRef<{ el: Element; stop: () => void } | null>(null);
+
+  /** Attaches the observer once the named element exists. Ref callbacks and
+   *  lazily-mounted hosts fill their refs after this hook's effect has run. */
+  const syncObserver = useCallback(() => {
+    const io = observerRef.current;
+    if (!io) return;
+    const el = resolveTarget(optsRef.current.target);
+    if (el === observedRef.current) return;
+    if (observedRef.current) io.unobserve(observedRef.current);
+    observedRef.current = el;
+    // An element that has gone away stops gating rather than stopping the loop.
+    intersectingRef.current = true;
+    if (el) io.observe(el);
+  }, [optsRef]);
+
+  const syncRemoval = useCallback((suspended: boolean) => {
+    const el = suspended && !intersectingRef.current ? observedRef.current : null;
+    if (el === (removalRef.current?.el ?? null)) return;
+    removalRef.current?.stop();
+    removalRef.current = el ? { el, stop: watchRemoval(el, () => gateRef.current()) } : null;
+  }, [gateRef]);
+
+  const attach = useCallback((onReport: () => void) => {
+    if (typeof IntersectionObserver !== 'undefined') {
+      const io = new IntersectionObserver((entries) => {
+        // Reports queued before `disconnect()` still arrive, after an unmount or StrictMode's remount.
+        if (observerRef.current !== io) return;
+        // A report on an element that has since left or been swapped out is about the old one.
+        syncObserver();
+        const last = latestFor(entries, observedRef.current);
+        if (last) intersectingRef.current = last.isIntersecting;
+        onReport();
+      });
+      observerRef.current = io;
+      syncObserver();
+    }
+    return () => {
+      observerRef.current?.disconnect();
+      observerRef.current = null;
+      observedRef.current = null;
+      intersectingRef.current = true;
+    };
+  }, [syncObserver]);
+
+  return { intersectingRef, syncObserver, syncRemoval, attach };
+}
