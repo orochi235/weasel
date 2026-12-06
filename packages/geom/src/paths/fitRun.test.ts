@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import type { PenAnchor } from './anchors';
+import type { Point } from './cubicMath';
+import { fitPointRun } from './fitRun';
+
+const unit = (x: number, y: number): Point => ({ x: x / Math.hypot(x, y), y: y / Math.hypot(x, y) });
+const angle = (p: Point) => Math.atan2(p.y, p.x);
+
+describe('fitPointRun', () => {
+  it('holds a nearly straight run to its end tangents rather than taking the chord', () => {
+    const pts = [{ x: 0, y: 0 }, { x: 10, y: 0.1 }, { x: 20, y: 0 }];
+    const out: PenAnchor[] = [];
+    fitPointRun(pts, unit(10, 0.1), unit(-10, 0.1), 0.2, out, false);
+    expect(out).toHaveLength(2);
+    const leave = out[0]!.outHandle!, arrive = out[1]!.inHandle!;
+    expect(angle({ x: leave.x, y: leave.y })).toBeCloseTo(angle(unit(10, 0.1)), 9);
+    expect(angle({ x: arrive.x - 20, y: arrive.y })).toBeCloseTo(angle(unit(-10, 0.1)), 9);
+  });
+
+  it('holds a two-point run to its end tangents', () => {
+    const out: PenAnchor[] = [];
+    fitPointRun([{ x: 0, y: 0 }, { x: 10, y: 0 }], unit(1, 1), unit(-1, 1), 0.1, out, false);
+    expect(out[0]!.outHandle!.y).toBeGreaterThan(0);
+    expect(out[1]!.inHandle!.y).toBeGreaterThan(0);
+  });
+
+  it('fits a straight run whose tangents run along it as a line', () => {
+    const out: PenAnchor[] = [];
+    fitPointRun([{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 10, y: 0 }], unit(1, 0), unit(-1, 0), 0.1, out, false);
+    expect(out).toEqual([{ x: 0, y: 0 }, { x: 10, y: 0 }]);
+  });
+});

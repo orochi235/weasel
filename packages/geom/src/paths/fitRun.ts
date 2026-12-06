@@ -76,12 +76,35 @@ const tangentAt = (pts: Point[], k: number): Point => unit(sub2(pts[k + 1], pts[
 function fitOne(pts: Point[], tStart: Point, tEnd: Point, tol: number): Seg | null {
   const a = pts[0];
   const e = pts[pts.length - 1];
-  if (pts.length <= 2 || withinLine(pts, a, e, tol)) return { end: e };
+  if (pts.length <= 2) return chordPiece(a, e, tStart, tEnd, tol);
   const run = packRun(pts);
+  if (withinLine(pts, a, e, tol)) {
+    const straight = chordPiece(a, e, tStart, tEnd, tol);
+    if (!straight.c1 || cubicWithin(run, a, straight.c1, straight.c2!, e, tol)) return straight;
+  }
   const { cp1, cp2 } = fitCubicWithTangents(pts, tStart, tEnd);
   if (cubicWithin(run, a, cp1, cp2, e, tol)) return { c1: cp1, c2: cp2, end: e };
   const found = searchHandles(run, a, e, tStart, tEnd, tol, { cp1, cp2 });
   return found && cubicWithin(run, a, found.cp1, found.cp2, e, tol) ? { c1: found.cp1, c2: found.cp2, end: e } : null;
+}
+
+/**
+ * The stretch from `a` to `e` held to the tangents: a line where it would
+ * part from them by under a thousandth of `tol`, else a cubic whose handles
+ * run a third of the chord along them. A zero tangent holds nothing.
+ */
+function chordPiece(a: Point, e: Point, tStart: Point, tEnd: Point, tol: number): Seg {
+  const len = Math.hypot(e.x - a.x, e.y - a.y);
+  if (len === 0) return { end: e };
+  const u = unit(sub2(e, a));
+  const off = (t: Point, sign: number) => {
+    if (t.x === 0 && t.y === 0) return 0;
+    const cross = Math.abs(t.x * u.y - t.y * u.x);
+    return sign * (t.x * u.x + t.y * u.y) <= 0 ? Infinity : (cross * len) / 3;
+  };
+  if (off(tStart, 1) <= tol * 1e-3 && off(tEnd, -1) <= tol * 1e-3) return { end: e };
+  const h = len / 3;
+  return { c1: { x: a.x + tStart.x * h, y: a.y + tStart.y * h }, c2: { x: e.x + tEnd.x * h, y: e.y + tEnd.y * h }, end: e };
 }
 
 function withinLine(pts: Point[], a: Point, e: Point, tol: number): boolean {
