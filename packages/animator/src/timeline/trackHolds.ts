@@ -171,10 +171,22 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
     }
   };
 
-  /** Holds every `shown` under a nested timeline that does not exist at `t` at 0, as its own window closing would. */
+  /** Holds every `shown` under a nested timeline that does not exist at `t` at 0, as its own window closing would, and
+   *  lets go of its sampled tracks' holds here, in track order, so a later track placing on the same target this pass
+   *  is not overwritten by their release. */
   const hide = (tracks: Track[], t: number, path: string): void => {
     for (let k = 0; k < tracks.length; k += 1) {
       const track = tracks[k];
+      if (track.kind === 'sampled') {
+        const runs = held.get(track as SampledTrack<unknown>);
+        const h = runs?.get(path);
+        if (runs && h) {
+          h.hold?.leave(true);
+          runs.delete(path);
+          if (runs.size === 0) held.delete(track as SampledTrack<unknown>);
+        }
+        continue;
+      }
       if (track.kind !== 'timeline') continue;
       const nested = nestedPath(tracks, k, path);
       if (track.shown) place(shownTrackOf(track), nested, 0, t);
