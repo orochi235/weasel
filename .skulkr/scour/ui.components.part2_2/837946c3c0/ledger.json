@@ -97,6 +97,159 @@
    "at": "2026-12-04T05:20:55.720Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.7458104,
+   "minutes": 1.5671666666666666,
+   "at": "2026-12-04T13:33:51.308Z",
+   "findings": 0
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.6902506,
+   "minutes": 1.5030333333333334,
+   "at": "2026-12-04T13:35:21.951Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.7439520000000001,
+   "minutes": 1.7310666666666665,
+   "at": "2026-12-04T13:37:06.226Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 0.9835284,
+   "minutes": 2.3556166666666667,
+   "at": "2026-12-04T13:39:27.963Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 1.0961488,
+   "minutes": 2.756616666666667,
+   "at": "2026-12-04T13:42:13.693Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 0.7439781999999999,
+   "minutes": 1.9337333333333333,
+   "at": "2026-12-04T13:44:10.336Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 0.8998227999999999,
+   "minutes": 2.6000833333333335,
+   "at": "2026-12-04T13:46:46.683Z",
+   "findings": 0
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 1.2788735999999998,
+   "minutes": 3.19055,
+   "at": "2026-12-04T13:49:58.476Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.0105268,
+   "minutes": 0.15298333333333333,
+   "at": "2026-12-05T18:04:48.658Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.299708,
+   "minutes": 2.3638833333333333,
+   "at": "2026-12-05T18:07:12.421Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.2793124,
+   "minutes": 2.049366666666667,
+   "at": "2026-12-05T18:09:15.730Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.37955239999999996,
+   "minutes": 2.2395666666666667,
+   "at": "2026-12-05T18:11:30.471Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.2806132,
+   "minutes": 2.0021,
+   "at": "2026-12-05T18:13:31.350Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.36881800000000003,
+   "minutes": 2.9923833333333336,
+   "at": "2026-12-05T18:16:31.319Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
   }
  ],
  "defects": [
@@ -228,12 +381,18 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    9,
+    13,
+    15
    ],
    "sources": {
     "claude": [
      2,
-     3
+     3,
+     9,
+     13,
+     15
     ]
    }
   },
@@ -296,11 +455,15 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    17
    ],
    "sources": {
     "claude": [
      3
+    ],
+    "codex": [
+     17
     ]
    }
   },
@@ -399,19 +562,660 @@
    ],
    "size": "function",
    "cause": "highlight held as an index, not an item key",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    17,
+    21
    ],
    "sources": {
     "claude": [
      6
+    ],
+    "codex": [
+     17,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A disabled grid with no reason still shows a pointer cursor and hover highlight on its sort headers",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.module.css:40 (.sortButton, .sortButton:hover, .sortButton[data-disabled])",
+   "severity": "low",
+   "scenario": "`<DataGrid disabled>` with no reason anywhere. `hold.button(false)` then returns `{ disabled: true }` (controlHold.tsx:79), not `data-disabled`, so `.sortButton[data-disabled] { cursor: not-allowed }` never matches. The `all: unset` button keeps `cursor: pointer`, and `.sortButton:hover` still turns it `--wzl-fg`. The header looks clickable while the rows beside it show `not-allowed`. A disabled grid *with* a reason gets `data-disabled` and draws correctly, so the same state draws two ways depending on whether a reason exists.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGrid.module.css"
+   ],
+   "size": "line",
+   "cause": "selector keys on `data-disabled` only, missing `:disabled`",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "claude": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An uncontrolled DataGrid keeps expanded ids of departed rows, so a returning id reopens expanded and the set grows unbounded with row churn",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.tsx:176 (useExpanded)",
+   "severity": "medium",
+   "scenario": "An uncontrolled grid with `renderDetail` gets the rows `[{id:'1'},{id:'2'}]`. The user expands row `1`. The host then replaces `rows` with a new batch that lacks `1` (an inspector cleared and refilled, say), and later with one that has an id `1` again for a different record. The new row `1` draws already expanded, because `own` still holds `'1'`; it should start closed. Every expanded id also stays in `own` for the grid's whole life, however many rows come and go, so the set has no bound. The ids that `onExpandedChange` reports also include rows that are no longer there.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGrid.tsx"
+   ],
+   "size": "function",
+   "cause": "expanded set never pruned to the current row ids",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    21
+   ],
+   "sources": {
+    "claude": [
+     11
+    ],
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "In a sorted DataGrid, the drag handles report a move the consumer cannot apply, so the dragged row snaps back",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.tsx:117 (DataGrid, useReorderDragList items from shownRows)",
+   "severity": "medium",
+   "scenario": "a grid with `onReorder` and sortable columns (the default; only the story turns sorting off). The user clicks a header to sort, then drags a row or presses Alt+Down on its handle. `onReorder(ids, target)` gets `target` as a gap index into the *sorted* order, but the sort state is internal (no `sort`/`onSortChange` prop, `sortedRows` not exported), so the consumer can only apply it to its input order, which lands the row somewhere unrelated; and whatever it does, the grid re-sorts and the row draws back in its sorted place. The handles stay live and the seam and ghost promise a move that never shows. Should: either refuse reordering while a sort is active (handles disabled, or the sort cleared on drag start), or report the target in input order.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGrid.tsx",
+    "packages/ui/src/components/DataGrid/DataGridRow.tsx"
+   ],
+   "size": "function",
+   "cause": "reorder indices measured against a view order the consumer cannot see",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "claude": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Selecting an unregistered command that is still visible closes the palette without running an action.",
+   "where": "packages/ui/src/components/CommandPalette/usePaletteItems.ts:34; packages/ui/src/components/CommandPalette/CommandPalette.tsx:195 and :203",
+   "severity": "low",
+   "scenario": "A plugin or tool unregisters its command while the palette is open. Selecting the still-visible command dismisses the palette without running it.",
+   "cause": "The open-session snapshot retains the command, and the palette closes before invoking the live registry.",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The palette evaluates active-scope action enablement using its own dependencies.",
+   "where": "packages/ui/src/components/CommandPalette/usePaletteItems.ts:42 (usePaletteItems)",
+   "severity": "medium",
+   "scenario": "Mount a palette at the root and activate a child canvas with its own selection dep registry. The action list resolves from that canvas, but a selection-dependent command's eligibility and enabled state are read from the root or with missing deps. Its row can be disabled even though triggering the action through the registry would succeed.",
+   "fix": [
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ],
+   "size": "function",
+   "cause": "action listing and enablement use different scope resolution",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The palette omits an action variant's world point when checking enablement.",
+   "where": "packages/ui/src/components/CommandPalette/usePaletteItems.ts:53 (usePaletteItems)",
+   "severity": "medium",
+   "scenario": "Register an immediate action with a variant that supplies `params.world` and an enabled predicate that requires its world-point argument. The palette disables that variant because it always passes undefined for the point. Registry trigger extracts the point from the same variant params and would admit the action.",
+   "size": "line",
+   "cause": "omitted spatial argument in the enabled check",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Palette options execute before a mouse click is confirmed.",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.tsx:144 (PaletteRow)",
+   "severity": "medium",
+   "scenario": "Press the primary button over a destructive command, then drag away before releasing to cancel the click. The command has already run and the palette has closed. A click synthesized directly by assistive technology also cannot activate the option because it has no click handler.",
+   "size": "line",
+   "cause": "activation is bound to mouse down only",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "CycleButton changes its value in a read-only scope.",
+   "where": "packages/ui/src/components/CycleButton/CycleButton.tsx:75 (CycleButtonInner)",
+   "severity": "medium",
+   "scenario": "Wrap an ordinary CycleButton in ReadOnly and activate it with a click or Space. The selected option changes. Button treats only a button with a defined pressed prop as holding a value, so a normal CycleButton bypasses the scope.",
+   "size": "function",
+   "cause": "a value control delegates read-only handling to an action button",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Button/Button.tsx",
+    "packages/ui/src/components/Tooltip/buttonTooltip.tsx"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "A reorder can commit after the grid becomes disabled or read-only.",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.tsx:112 (DataGrid)",
+   "severity": "medium",
+   "scenario": "Start dragging a row, then have a background save make the grid read-only while the pointer is still down. Release over a different insertion point and onReorder still runs. Holding the handle blocks new presses, but the existing pointer session invokes the grid's unguarded callback on release.",
+   "size": "function",
+   "cause": "hold checked at drag entry only",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/ui/src/useReorderDragList.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Clicking a portaled cell control also activates the row.",
+   "where": "packages/ui/src/components/DataGrid/DataGridRow.tsx:17 (fromControl)",
+   "severity": "medium",
+   "scenario": "A cell renders a button in a React portal, such as a popover's Apply button. Clicking it bubbles through the row's React subtree. Because the button is outside the row's DOM subtree, fromControl returns false and the click also calls onRowClick.",
+   "size": "function",
+   "cause": "portal events fall through the containment check",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Drag ghosts add duplicate live cell controls to the tab order.",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.tsx:169 (DataGrid)",
+   "severity": "medium",
+   "scenario": "Render focusable inputs or buttons in a reorderable row and begin dragging it. The ghost rerenders the same cell controls in a portal. Its wrapper uses aria-hidden and pointer-events none, which still allow sequential keyboard focus. Tab can land on an invisible-to-assistive-tech copy that disappears at drop.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGridGhost.tsx",
+    "packages/ui/src/components/DragGhost/DragGhost.tsx"
+   ],
+   "size": "function",
+   "cause": "ghost content remains keyboard-interactive",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Column cell classes also apply to the header.",
+   "where": "packages/ui/src/components/DataGrid/DataGridHead.tsx:29 (DataGridHead)",
+   "severity": "low",
+   "scenario": "Pass a column class that clips body cell text to one line. The grid also applies it to the header, potentially clipping the label or sort indicator. The column prop documents the class as applying to every td.",
+   "size": "line",
+   "cause": "body-cell class reused for the header",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A truncated Unicode row ID crashes a grid with details.",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.tsx:159 (DataGrid)",
+   "severity": "low",
+   "scenario": "Use a string ID derived by truncating an imported label at a UTF-16 boundary, leaving a lone surrogate such as '\\uD83D'. Passing renderDetail makes encodeURIComponent throw URIError while rendering the row, even while the detail is collapsed.",
+   "size": "line",
+   "cause": "URI encoder rejects lone UTF-16 surrogates",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The mixed control size story cannot commit a width edit.",
+   "where": "packages/ui/src/components/ControlSize/ControlSize.stories.tsx:29 (Controls)",
+   "severity": "low",
+   "scenario": "Change Width from 120 to 140 and commit the input in MixedRow or CompactBar. The UnitField is controlled by the fixed value 120 and its change callback discards 140, unlike the other editable fields in the same example.",
+   "size": "function",
+   "cause": "controlled example discards edits",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The selection footer mispluralizes common irregular kind labels.",
+   "where": "packages/ui/src/components/CommandPalette/selectionSummary.ts:8 (pluralize)",
+   "severity": "low",
+   "scenario": "An org-chart canvas publishes the singular label 'person' for two selected nodes. The palette shows '2 persons selected' instead of the ordinary '2 people selected'. A chart canvas that labels each axis 'axis' gets the ungrammatical '2 axises selected'.",
+   "size": "function",
+   "cause": "suffix-only English pluralization",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Running a palette command can execute an action from a different scope.",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.tsx:203 (run)",
+   "severity": "medium",
+   "scenario": "Open the root palette while canvas A is active, then programmatically switch to canvas B while it stays open, for example after A closes. If both canvases register the same action ID, the palette still shows A's frozen entry and params. Selecting it triggers that ID in the live scope, invoking B's action with A's params.",
+   "fix": [
+    "packages/ui/src/components/CommandPalette/usePaletteItems.ts",
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ],
+   "size": "design",
+   "cause": "snapshot entry invoked by ID through a live scope",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An initially open command palette omits actions registered during mount.",
+   "where": "packages/ui/src/components/CommandPalette/usePaletteItems.ts:34 (usePaletteItems)",
+   "severity": "medium",
+   "scenario": "Mount a fresh ActionsProvider with a sibling component that registers Group via useAction and a palette with open={true}. The palette reads the empty registry during render, Group registers in an effect, and the palette stays empty until closed and reopened. The initial opening should show the actions registered by that mount.",
+   "size": "function",
+   "cause": "initial snapshot precedes registration effects",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The ColorMode story updates its readout without changing its theme.",
+   "where": "packages/ui/src/components/CycleButton/CycleButton.stories.tsx:20 (ColorMode render)",
+   "severity": "low",
+   "scenario": "Click the advertised theme switch to change from Dark to Light. The hook updates the readout, but its resolved mode is never passed to a ThemeProvider, so the preview keeps its existing colors.",
+   "size": "function",
+   "cause": "resolved mode used only in readout",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Disabled grid header buttons remain focusable without announcing why they are disabled.",
+   "where": "packages/ui/src/components/DataGrid/DataGridHead.tsx:33 (DataGridHead)",
+   "severity": "medium",
+   "scenario": "Disable a grid with disabledReason=\"Loading\" and tab to its sort button. It remains reachable and announces disabled, but it has no aria-describedby linking it to “Loading.” The disclosure and reorder buttons have the same gap because the grid suppresses their own copies of that reason without passing the grid's description ID.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGridRow.tsx",
+    "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx"
+   ],
+   "size": "function",
+   "cause": "shared description omitted from button targets",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Grid styles make headers in nested detail tables sticky.",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.module.css:30 (.table th)",
+   "severity": "low",
+   "scenario": "Render a plain HTML table in an expanded detail row and scroll the inspector. The inner table headers also receive position: sticky, top: 0 and z-index: 1 from the outer DataGrid and can stick over the outer header. Only the grid's own headers should receive its sticky positioning.",
+   "size": "line",
+   "cause": "unscoped descendant header selector",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Adding or removing a container size resets the controls it contains.",
+   "where": "packages/ui/src/components/ControlSize/ControlSize.tsx:46 (withControlSize)",
+   "severity": "medium",
+   "scenario": "Type into an uncontrolled Input inside a Bar with no explicit size. Set the Bar's size to \"sm\" → React replaces the original child tree with a new provider subtree, discarding the typed value and focus. Removing the explicit size remounts it again.",
+   "size": "function",
+   "cause": "conditional provider changes subtree identity",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A custom label element hides the cycle button's current and next options from assistive technology.",
+   "where": "packages/ui/src/components/CycleButton/CycleButton.tsx:73 (CycleButtonInner)",
+   "severity": "low",
+   "scenario": "Pass the supported aria-labelledby prop pointing at external text \"Theme\", with Auto current and Light next → the accessible name is just \"Theme\" because aria-labelledby takes precedence over the generated aria-label, although the tooltip still gives the current and next options.",
+   "size": "function",
+   "cause": "externally referenced label overrides generated state text",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Holding Enter or Space repeatedly activates the row.",
+   "where": "packages/ui/src/components/DataGrid/DataGridRow.tsx:81 (DataGridRow)",
+   "severity": "medium",
+   "scenario": "Focus a row in the ClickToExpand story and hold Space slightly past the keyboard repeat delay → successive keydown events toggle the detail open and closed, so the final result depends on repeat timing. One held key should activate the row once.",
+   "size": "line",
+   "cause": "no repeat guard on keyboard activation",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The settings dialog can open before the host has closed the command palette.",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.tsx:227 (CommandPalette)",
+   "severity": "medium",
+   "scenario": "Use a controlled host whose close callback defers changing open until a transition finishes. Activate an action with settings → the settings dialog opens immediately while the palette still has open=true. The settings dialog should wait until the host has closed the palette.",
+   "size": "line",
+   "cause": "settings modal ignores controlled palette visibility",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A disclosure announces an expanded detail row when no detail row is rendered.",
+   "where": "packages/ui/src/components/DataGrid/DataGridRow.tsx:100 (DataGridRow)",
+   "severity": "low",
+   "scenario": "A detail renderer returns `null` for rows with no extra data and leaves `rowExpandable` at its default → pressing Show details changes the name to Hide details and announces an expanded state even though no detail row exists.",
+   "size": "function",
+   "cause": "disclosure state ignores rendered detail availability",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The leading handle and detail header cells scroll away while the rest of the header stays sticky.",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.module.css:64 (.handleCol and .detailCol)",
+   "severity": "low",
+   "scenario": "Scroll a tall reorderable or expandable grid in an overflow pane → the data headers stay pinned while the leading header cells scroll away, leaving uncovered strips where the body handles and disclosure controls pass through the header.",
+   "size": "line",
+   "cause": "relative positioning overrides sticky positioning",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
     ]
    }
   }
  ],
  "target": 1600,
  "parent": "ui.components.part2",
- "lines": 1250
+ "lines": 1250,
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+   "to": "1e5904a6ab75aa57f3c63a8bd3b8151945a4aaf8",
+   "changed": true
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "1e5904a6ab75aa57f3c63a8bd3b8151945a4aaf8",
+   "to": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "changed": false
+  }
+ ],
+ "reviewAt": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454"
 }

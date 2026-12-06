@@ -1,0 +1,250 @@
+{
+ "run": 292,
+ "area": "ui.components.part2_2",
+ "commit": "98b6c197618b9d3bed9c567a9357f651cb61ff54",
+ "on": "main",
+ "ledgerCommit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T20:17:58.926Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "98b6c197618b9d3bed9c567a9357f651cb61ff54",
+   "defects": [
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DataGrid/DataGrid.tsx",
+      "packages/ui/src/components/DataGrid/DataGridRow.tsx"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DataGrid/DataGrid.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DataGrid/DataGrid.tsx"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DataGrid/DataGridRow.tsx",
+      "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DataGrid/DataGridRow.tsx"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DataGrid/DataGridRow.tsx"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DataGrid/DataGridRow.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CommandPalette/usePaletteItems.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CommandPalette/usePaletteItems.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CommandPalette/usePaletteItems.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DataGrid/DataGrid.module.css"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DataGrid/DataGrid.module.css"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/DataGrid/DataGrid.module.css"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CommandPalette/CommandPalette.tsx"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CommandPalette/CommandPalette.tsx"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/CommandPalette/selectionSummary.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 45efca2a5c (guided)",
+     "sha": "45efca2a5c"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 1de6c8d07e (guided)",
+     "sha": "1de6c8d07e"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 0e5d31eff1 (guided)",
+     "sha": "0e5d31eff1"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed ece79f977b (guided)",
+     "sha": "ece79f977b"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed a68d15c88e (guided)",
+     "sha": "a68d15c88e"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed 37dea09ca1 (guided)",
+     "sha": "37dea09ca1"
+    },
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed 5e9cc7a9cc (guided)",
+     "sha": "5e9cc7a9cc"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 17234729b6 (guided)",
+     "sha": "17234729b6"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 17234729b6 (guided)",
+     "sha": "17234729b6"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 854ef696c8 (guided)",
+     "sha": "854ef696c8"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 7cc4887ad7 (guided)",
+     "sha": "7cc4887ad7"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 84eb75c736 (guided)",
+     "sha": "84eb75c736"
+    },
+    {
+     "id": "D40",
+     "verdict": "not fixed",
+     "line": "[D40] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed a39971a8fa (guided)",
+     "sha": "a39971a8fa"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed 6960c7f5ef (guided)",
+     "sha": "6960c7f5ef"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 3416cfbb86 (guided)",
+     "sha": "3416cfbb86"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour292-ui.components.part2_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 37,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1278,
+     "total": 1278
+    },
+    "gui": true,
+    "tip": "9f840c6d604fb7ced39e990294db2119fde78d11"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 35.48068333333333,
+   "guided": true
+  }
+ ]
+}
