@@ -1,7 +1,7 @@
 import { poseFrameOf } from '@weasel-js/geom';
 import { holdInPlace } from './held';
 import type { InvocationCtx } from '@weasel-js/routing';
-import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, insetBox, outsetBox, quantizedPreview, framedBounds } from '@weasel-js/core';
+import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, insetBox, outsetBox, quantizedPreview, framedBounds, type InkExtents } from '@weasel-js/core';
 import type { NodeId, Bounds, GestureReaders, BoundsConstraint, GestureContext, ResizeAnchor, RotatedPose } from '@weasel-js/core';
 import { boxFrame } from './boxFrame';
 import { landedBox, pastShortfall } from './landed';
@@ -22,6 +22,21 @@ function computeProposedBounds(
 ): Bounds {
   const { x: dx, y: dy } = worldDeltaToLocal(frame, worldDx, worldDy) ?? { x: 0, y: 0 };
   return movedEdges(ob, anchor, dx, dy);
+}
+
+/** `moved`, its pose box resized from `start`, with each axis the drag took
+ *  through its anchor shortened by the ink on both sides: the ink's anchored
+ *  edge crosses to the far side of the pose, so the dragged ink edge, not the
+ *  pose edge, lands where the pointer does. */
+function acrossAnchor(moved: Bounds, start: Bounds, e: InkExtents, anchor: ResizeAnchor): Bounds {
+  const axis = (at: number, extent: number, from: number, side: ResizeAnchor['x'], ink: number) => {
+    if (side === 'free' || ink === 0 || extent === 0 || Math.sign(extent) === Math.sign(from)) return { at, extent };
+    const next = Math.sign(extent) * Math.max(0, Math.abs(extent) - ink);
+    return { at: side === 'max' ? at + extent - next : at, extent: next };
+  };
+  const x = axis(moved.x, moved.width, start.width, anchor.x, e.left + e.right);
+  const y = axis(moved.y, moved.height, start.height, anchor.y, e.top + e.bottom);
+  return { ...moved, x: x.at, width: x.extent, y: y.at, height: y.extent };
 }
 
 /** `proposed` as the constraints rewrite it, each seeing the one before's in
@@ -208,7 +223,10 @@ export function nextFrame(session: ResizeSession, readers: GestureReaders, moveC
   const at = snapped.point;
   // The constraints see the box as drawn; the stroke keeps its width, so the
   // extents come back off what they leave.
-  const moved = computeProposedBounds(box.bounds, box.anchor, at.x - session.startWorld.x, at.y - session.startWorld.y, frame);
+  const moved = acrossAnchor(
+    computeProposedBounds(box.bounds, box.anchor, at.x - session.startWorld.x, at.y - session.startWorld.y, frame),
+    box.bounds, box.extents, box.anchor,
+  );
   const drawn = outsetBox(moved, box.extents);
   const shaped = mods.constrain ? edgeAspect(drawn, drawnStart, box.anchor) : drawn;
   const constrained = insetBox(constrain(session.constraints, gctx, box, shaped, mods.constrain), box.extents);

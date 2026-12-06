@@ -58,6 +58,11 @@ describe('resizing a stroked rect', () => {
     expect(pose).toMatchObject({ x: 0, y: 0, width: 200, height: 100 });
   });
 
+  it('lands the stroke edge under the pointer when the drag flips the box', () => {
+    const pose = drag(makeScene(), { x: 105, y: 105 }, { x: -30, y: 105 });
+    expect(pose).toMatchObject({ x: 0, width: -25 });
+  });
+
   it('hands the constraints the box with the stroke', () => {
     const seen: Bounds[] = [];
     const origins: Bounds[] = [];
