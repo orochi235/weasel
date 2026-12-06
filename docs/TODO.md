@@ -571,6 +571,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   round trip misses, and `onLayerCommit`'s `deepEqual` sees an edit. Found writing `Lane.test.tsx`'s offset-row snap
   test. Closes when a key returned to its press point commits nothing, with a test in `createKeyframeLayer.test.tsx`.
 
+- **(P3) [agent] Check whether a `Timeline` graph lane's curve marks draw over its label column** (2026-12-06).
+  Unverified: scour fix 234 (`ui.components.Timeline_2` D13) widened the track's clip margin so edge keys and focus
+  rings show whole; in graph mode the curve editor's marks just outside the window may now paint over the label
+  column. Closes with a browser test in `Timeline.browser.test.tsx` that either shows they don't, or a fix.
+
 - **(P1.5) [agent] Two lens implementations each aim their own way** (2026-11-22). labkit's lab lens
   (`packages/labkit/src/loupe/lens/`) is a scene of nodes, a body, a reticle and a leader, with `LensAim` `pinned |
   follow | glass`; hud's `createLoupe` is a HUD window whose aim, follow or pinned, lives in `@weasel-js/loupe`'s
