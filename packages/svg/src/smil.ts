@@ -225,8 +225,8 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, war
   const last = values[values.length - 1];
   const stride = adds.accumulate && !steps && kind !== 'path' ? (adds.byOnly ? addScaled(kind, last, values[0], -1) : last) : null;
   if (stride !== null && !Number.isFinite(at.end)) warn(`${nameOf(el)} accumulates over a repeat that never ends; each repeat is imported from its first value`);
-  if (sums && !transform) {
-    // Added onto the attribute here; an added transform is composed onto the element's own by the binder.
+  if (sums && !transform && !adds.byOnly) {
+    // Added onto the attribute here (a by animation's values start there already); an added transform is composed onto the element's own by the binder.
     if (base === null) warn(`${nameOf(el)} adds to a ${attribute} the import cannot read; it is imported replacing it`);
     else values = values.map((v) => addScaled(kind, base, v) ?? v);
   }

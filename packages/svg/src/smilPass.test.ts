@@ -32,4 +32,14 @@ describe("one pass of a SMIL animation's values", () => {
     expect(tracks.map((t) => t.label)).toEqual(['#a']);
     expect(warnings.filter((w) => w.includes('keyTimes'))).toEqual(['#b', '#c', '#d'].map((id) => `${id} has keyTimes that do not run from 0 in order, to 1 where its values interpolate; it is not imported`));
   });
+
+  it('adds a by animation onto the attribute once, additive or not', () => {
+    const { tracks, warnings } = read(
+      '<rect id="r" x="20" y="20" width="1" height="1"/>'
+      + '<animate href="#r" attributeName="x" by="10" additive="sum" dur="1s" fill="freeze"/>'
+      + '<animate href="#r" attributeName="y" by="10" dur="1s" fill="freeze"/>',
+    );
+    expect(tracks.map(keys)).toEqual([[[0, 20], [1000, 30]], [[0, 20], [1000, 30]]]);
+    expect(warnings.filter((w) => !w.startsWith('unsupported element'))).toEqual([]);
+  });
 });
