@@ -81,6 +81,43 @@ describe('importing a group’s paint', () => {
     expect((leaf.data as { fill?: unknown }).fill).not.toBe(INHERIT);
   });
 
+  it('keeps its own stroke on a child that bakes a scale into its geometry', () => {
+    const [leaf] = parseSvg(svg('<g stroke="#000000" stroke-width="2"><path transform="scale(3)" d="M0 0L10 0"/></g>')).nodes
+      .flatMap((g) => (g.kind === 'group' ? g.children : [])) as SvgPathNode[];
+    expect(leaf.inherits?.stroke).toBeUndefined();
+    expect(leaf.stroke).toMatchObject({ width: 6 });
+    const back = parseSvg(serializeSvg(parseSvg(svg('<g stroke="#000000" stroke-width="2"><path transform="scale(3)" d="M0 0L10 0"/></g>')).nodes)).nodes;
+    const again = (back[0] as { children: SvgPathNode[] }).children[0];
+    expect(again.stroke).toMatchObject({ width: 6 });
+    // A move alone leaves the width as the group's, so the child still takes it.
+    const [moved] = (parseSvg(svg('<g stroke="#000000" stroke-width="2"><path transform="translate(3 0)" d="M0 0L10 0"/></g>')).nodes[0] as { children: SvgPathNode[] }).children;
+    expect(moved.inherits?.stroke).toBe(true);
+  });
+
+  it('keeps its own stroke on a text whose transform scales it', () => {
+    const textIn = (t: string) => (parseSvg(svg(`<g stroke="#000000" stroke-width="2"><text transform="${t}">hi</text></g>`)).nodes[0] as { children: { inherits?: { stroke?: true } }[] }).children[0];
+    expect(textIn('scale(3)').inherits?.stroke).toBeUndefined();
+    expect(textIn('translate(3 0)').inherits?.stroke).toBe(true);
+  });
+
+  it('keeps its own stroke on a child whose stroke does not scale', () => {
+    const [, leaf] = drafts(`<g stroke="#000000" stroke-width="2"><rect width="10" height="10" vector-effect="non-scaling-stroke"/></g>`);
+    expect(leaf.data).not.toMatchObject({ stroke: INHERIT });
+    expect(leaf.data).toMatchObject({ stroke: { width: { px: 2 } } });
+  });
+
+  it('keeps its own user-space gradient on a child that bakes a move into its geometry', () => {
+    const body = '<defs><linearGradient id="u" gradientUnits="userSpaceOnUse" x1="0" x2="10">'
+      + '<stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>'
+      + '<g fill="url(#u)" stroke="url(#u)"><rect transform="translate(100 0)" width="10" height="10"/></g>';
+    const [leaf] = (parseSvg(svg(body)).nodes.find((n) => n.kind === 'group') as { children: SvgPathNode[] }).children;
+    expect(leaf.inherits).toBeUndefined();
+    expect(leaf.fill).toMatchObject({ kind: 'gradient', paint: { from: { x: 100 } } });
+    const back = parseSvg(serializeSvg(parseSvg(svg(body)).nodes)).nodes;
+    const again = (back.find((n) => n.kind === 'group') as { children: SvgPathNode[] }).children[0];
+    expect(again.fill).toMatchObject({ kind: 'gradient', paint: { from: { x: 100 } } });
+  });
+
   it('resolves a child faded further than its group', () => {
     const [, leaf] = drafts(`<g fill="#ff0000"><rect width="10" height="10" opacity="0.5"/></g>`);
     expect((leaf.data as { fill?: unknown }).fill).not.toBe(INHERIT);

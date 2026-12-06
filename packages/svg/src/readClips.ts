@@ -1,7 +1,7 @@
 /** `<clipPath>` definitions, and the clip an element's `clip-path` names. */
 
 import { type Path, transformPath } from '@weasel-js/core';
-import type { Matrix } from './types';
+import type { Matrix, SvgNode } from './types';
 import { multiply, parseTransform } from './transform';
 import { collectElementsByTag } from './elements';
 import { ownProp, styleValue } from './cascade';
@@ -78,4 +78,19 @@ export function clipFor(
     return undefined;
   }
   return transformPath(path, ctm);
+}
+
+/** Groups made to clip a leaf, which stand for no element of their own. */
+const clipWrappers = new WeakSet<SvgNode>();
+
+/** A group clipping `leaf` by `clip`, standing for no element of its own: see {@link shapeOf}. */
+export function clipWrapperOf(clip: Path, leaf: SvgNode | SvgNode[]): SvgNode {
+  const wrapper: SvgNode = { kind: 'group', clip, children: Array.isArray(leaf) ? leaf : [leaf] };
+  clipWrappers.add(wrapper);
+  return wrapper;
+}
+
+/** The node standing for the element `node` was parsed from: the leaf inside a clip wrapper, else `node`. */
+export function shapeOf(node: SvgNode): SvgNode {
+  return clipWrappers.has(node) && node.kind === 'group' && node.children.length === 1 ? node.children[0] : node;
 }

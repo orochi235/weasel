@@ -23,12 +23,18 @@ export function isNonUniform(m: Matrix): boolean {
     || Math.abs(Math.hypot(a, b) - Math.hypot(c, d)) > 1e-4 * n;
 }
 
+/** Whether `paint` is a gradient or pattern placed in coordinates (`units: 'world'` or `'local'`), which
+ *  a matrix moves, rather than one following the box it fills. */
+export function isPlacedInCoordinates(paint: Paint): boolean {
+  return 'units' in paint && (paint.units === 'world' || paint.units === 'local');
+}
+
 /** A gradient or pattern placed in coordinates (`units: 'world'`, or
  *  `'local'` to its node) with its geometry mapped through `m`. A `'bounds'`
  *  one follows the box by itself and passes through. `onWarn` hears what `m`
  *  does to one that the paint cannot hold. */
 export function fillThroughMatrix(fill: Paint, m: Matrix, onWarn?: (message: string) => void): Paint {
-  if (!('units' in fill) || (fill.units !== 'world' && fill.units !== 'local')) return fill;
+  if (!isPlacedInCoordinates(fill)) return fill;
   const at = (p: { x: number; y: number }): { x: number; y: number } => applyMatrix(m, p.x, p.y);
   if (isPatternPaint(fill)) {
     const [a, b, c, d] = fill.transform ?? [1, 0, 0, 1];

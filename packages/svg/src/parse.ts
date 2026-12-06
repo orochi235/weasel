@@ -27,14 +27,14 @@ import {
 import { mediaEnvironmentFor } from './media';
 import { readProperty } from './properties';
 import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf, shapeGeometry, storable } from './lowerLeaf';
-import { type ClipTable, collectClipPaths, clipFor } from './readClips';
+import { type ClipTable, collectClipPaths, clipFor, clipWrapperOf, shapeOf } from './readClips';
 import { readPaint, readStroke, isNonScalingStroke } from './readPaint';
 import { isStrokeOutline, unwrapStrokeGroup, withOutlinedStroke } from './strokeOutlineSvg';
 import { parseImageElement, parseCroppedImage } from './readImage';
 import { parseTextElement } from './readText';
 import { ingestMarkers } from './readMarkers';
 import { isHiddenElement, SUPPORTED_GROUP_TAGS } from './hiddenElement';
-import { groupPaint, inheritsFrom, NO_GROUP_PAINT, viewportPaintFrom, type GroupPaintFrom } from './groupPaint';
+import { groupPaint, inheritsFrom, leafBakeOf, NO_GROUP_PAINT, viewportPaintFrom, type GroupPaintFrom } from './groupPaint';
 import { booleanAttrOf } from './booleanGroup';
 import { textFrameAttrOf } from './framedText';
 import { groupBoxAttrOf } from './groupBox';
@@ -214,13 +214,6 @@ function readChild(
   return parsed;
 }
 
-/** Groups `parseElement` makes to clip a leaf, which stand for no element of their own. */
-const clipWrappers = new WeakSet<SvgNode>();
-
-/** The node standing for the element `node` was parsed from: the leaf inside a clip wrapper, else `node`. */
-function shapeOf(node: SvgNode): SvgNode {
-  return clipWrappers.has(node) && node.kind === 'group' && node.children.length === 1 ? node.children[0] : node;
-}
 
 function parseElement(
   el: Element,
@@ -264,9 +257,7 @@ function parseElement(
       const clip = clipFor(el, multiply(ctm, parseTransform(el.getAttribute('transform'))), clips, onWarn);
       const leaf = parseLeaf(el, tag, ctm, style, from, gradients, onWarn, uriToPrefix);
       if (!clip || !leaf) return leaf;
-      const wrapper: SvgNode = { kind: 'group', clip, children: Array.isArray(leaf) ? leaf : [leaf] };
-      clipWrappers.add(wrapper);
-      return wrapper;
+      return clipWrapperOf(clip, leaf);
     }
   }
   if (SUPPORTED_GROUP_TAGS.has(tag)) {
@@ -300,7 +291,8 @@ function parseLeaf(
     if (textNode && !Array.isArray(textNode) && textNode.kind === 'text') {
       const meta = collectElementMeta(el, uriToPrefix, onWarn);
       if (meta) textNode.meta = meta;
-      Object.assign(textNode, inheritsFrom(el, from, deriveStyle(style, el)));
+      // A text's own transform scales its stroke; its paints stay in its own box.
+      Object.assign(textNode, inheritsFrom(el, from, deriveStyle(style, el), { own: parseTransform(el.getAttribute('transform')) }));
     }
     return textNode;
   }
@@ -370,7 +362,7 @@ function parseLeaf(
   if (stroke) node.stroke = stroke;
   if (opacity != null) node.opacity = opacity;
   if (rotation != null) node.rotation = rotation;
-  Object.assign(node, inheritsFrom(el, from, leafStyle));
+  Object.assign(node, inheritsFrom(el, from, leafStyle, baked === ctm ? undefined : leafBakeOf(localTransform, fill, stroke)));
   // Lines are stroke-only by SVG convention; force fill=none if neither the
   // line nor an ancestor group specifies a fill.
   if (tag === 'line' && (leafStyle['fill'] ?? null) == null) {
