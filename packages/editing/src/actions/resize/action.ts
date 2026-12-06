@@ -53,7 +53,11 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
         const { subject, hold, preview } = openRun(ctx, session, () => frame.previews);
         const sample = (moveCtx: InvocationCtx): void => {
           last = moveCtx;
-          frame = finiteFrame(frame, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
+          const accepted = session.gestureCtx.current;
+          const next = finiteFrame(frame, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
+          // A frame refused as nonfinite leaves the constraints reading the box the last one accepted.
+          if (next === frame) session.gestureCtx.current = accepted;
+          frame = next;
           hold.set(preview.poses());
         };
         return {

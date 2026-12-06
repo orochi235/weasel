@@ -182,3 +182,23 @@ describe('resizeAction — a release with other modifiers held', () => {
     expect(s.scene.get(s.a)!.pose).toMatchObject({ width: 150, height: 150 });
   });
 });
+
+describe('resizeAction — a frame refused as nonfinite', () => {
+  it('leaves ctx.current at the box the last accepted frame resized to', () => {
+    let seen: unknown;
+    let blowUp = false;
+    const constraint = {
+      onMove: (_: unknown, { pose }: { pose: Pose }) => (blowUp ? { pose: { ...pose, x: Infinity } } : undefined),
+      onEnd: (ctx: { current: Map<string, unknown> }) => { seen = ctx.current.get(s.a as string); return undefined; },
+    };
+    const s = setup({ constraints: [constraint] as never });
+    const further = { ...s.base, drag: { ...s.base.drag!, current: { x: 170, y: 170 }, delta: { x: 70, y: 70 } } } as InvocationCtx;
+    const handle = invoker().start(s.base, undefined);
+    handle.onMove?.(s.grown);
+    blowUp = true;
+    handle.onMove?.(further);
+    handle.onEnd?.(further, 'commit');
+    expect(seen).toEqual({ x: 0, y: 0, width: 150, height: 150 });
+    expect(s.scene.get(s.a)!.pose).toMatchObject({ width: 150, height: 150 });
+  });
+});
