@@ -157,7 +157,12 @@ export function syncGraph(
   if (landed) {
     for (const id of structural.flatMap(idsOf)) broken.delete(id);
     for (const id of broken.keys()) if (!Object.hasOwn(next.nodes, id)) broken.delete(id);
-    for (const [id, message] of applied.broken) broken.set(id, message);
+    for (const id of book.startFailed) if (!broken.has(id)) book.startFailed.delete(id);
+    // A source that failed to start here is started again by the next play, as one that failed on play is.
+    for (const [id, message] of applied.broken) {
+      broken.set(id, message);
+      book.startFailed.add(id);
+    }
   }
   for (const [id, message] of broken) if (!Object.hasOwn(merged, id)) setOwn(merged, id, message);
   // A refused batch changed nothing, so the writes to nodes it would not have added, removed or replaced still go.
