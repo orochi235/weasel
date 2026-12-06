@@ -223,5 +223,15 @@ describe('joinSubpathEnds on degenerate runs', () => {
     joinSubpathEnds(closed, { sub: 0, end: 'last' }, { sub: 0, end: 'first' });
     expect(closed.anchors).toEqual([[pt(0, 0), pt(10, 10)]]);
   });
+
+  it('leaves along an end handle however short it is', () => {
+    const set: AnchorSet = {
+      anchors: [[{ x: 0, y: 0, outHandle: pt(6, 0) }, { x: 10, y: 0, inHandle: pt(10, -0.0000005) }], [pt(20, 0), pt(30, 0)]],
+      closed: [false, false],
+    };
+    joinSubpathEnds(set, { sub: 0, end: 'last' }, { sub: 1, end: 'first' }, { tension: 0.5 });
+    expect(set.anchors[0][1].outHandle!.x).toBeCloseTo(10, 9);
+    expect(set.anchors[0][1].outHandle!.y).toBeCloseTo(5, 9);
+  });
 });
 

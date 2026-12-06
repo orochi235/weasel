@@ -160,10 +160,12 @@ const coincide = (p: PenAnchor, q: PenAnchor): boolean => Math.hypot(p.x - q.x, 
 
 type Vec = { x: number; y: number };
 
-/** The unit vector from `from` to `to`, or null when they coincide. */
+/** The unit vector from `from` to `to`, or null when they are the same
+ *  point. Any distance gives a direction: a handle short enough to count as
+ *  coincident for merging still sets its anchor's tangent. */
 function unit(from: Vec, to: Vec): Vec | null {
   const d = Math.hypot(to.x - from.x, to.y - from.y);
-  return d > COINCIDENT ? { x: (to.x - from.x) / d, y: (to.y - from.y) / d } : null;
+  return d > 0 && Number.isFinite(d) ? { x: (to.x - from.x) / d, y: (to.y - from.y) / d } : null;
 }
 
 /** The direction `sub` heads in at its last anchor: along the last segment's
