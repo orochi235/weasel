@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { heldPointers } from '@weasel-js/gestures';
 import { useKitSetting, useLatest } from '@weasel-js/react';
 import { after } from '@weasel-js/registry';
@@ -32,7 +32,13 @@ export interface RowHelp {
  */
 export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | undefined): RowHelp {
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setShown] = useState(false);
+  // The focus that is waiting out the delay to open the help; closing it by any way stops the wait too.
+  const pending = useRef((): void => {});
+  const setOpen = useCallback((next: boolean): void => {
+    if (!next) pending.current();
+    setShown(next);
+  }, []);
   const delay = useLatest(useKitSetting('help.focusDelayMs') ?? FOCUS_DELAY);
 
   useEffect(() => {
@@ -67,18 +73,16 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     // description on a later render writes over this one.
     const watch = new MutationObserver(describe);
     watch.observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-describedby'] });
-    let cancelOpen = (): void => {};
     // A press in the row is what brought the focus that follows it. `:focus-visible` cannot say so: a text field
     // matches it however it was focused.
     const pressed = heldPointers(row);
     const onFocus = (e: Event): void => {
       if (pressed.count() > 0 || own(e.target as Node)) return;
-      cancelOpen();
-      cancelOpen = after(delay.current, () => setOpen(true));
+      pending.current();
+      pending.current = after(delay.current, () => setShown(true));
     };
     const onBlur = (e: Event): void => {
       if (row.contains((e as FocusEvent).relatedTarget as Node | null)) return;
-      cancelOpen();
       setOpen(false);
     };
     row.addEventListener('focusin', onFocus);
@@ -86,12 +90,12 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     return () => {
       watch.disconnect();
       release();
-      cancelOpen();
+      pending.current();
       row.removeEventListener('focusin', onFocus);
       row.removeEventListener('focusout', onBlur);
       pressed.release();
     };
-  }, [cue, within, id, delay]);
+  }, [cue, within, id, delay, setOpen]);
 
   return { id, open, setOpen };
 }

@@ -60,6 +60,27 @@ describe('PropertyRow help with no icon', () => {
     }
   });
 
+  it('stays closed after Escape closes help that hover opened while focus was waiting to open it', () => {
+    vi.useFakeTimers();
+    try {
+      plain(
+        <PropertyRow label="Opacity" description="How see-through the shape is.">
+          <input type="text" defaultValue="x" />
+        </PropertyRow>,
+      );
+      const control = screen.getByRole('textbox', { name: 'Opacity' });
+      act(() => control.focus());
+      fireEvent.pointerMove(document.body, { pointerType: 'mouse' });
+      fireEvent.pointerEnter(screen.getByText('Opacity'), { pointerType: 'mouse' });
+      expect(screen.getByRole('tooltip')).toBeInTheDocument();
+      fireEvent.keyDown(control, { key: 'Escape' });
+      act(() => { vi.advanceTimersByTime(600); });
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('lets a click on the label reach the row\'s control', () => {
     const onChange = vi.fn();
     plain(
