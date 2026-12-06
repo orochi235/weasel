@@ -13,6 +13,7 @@ import { SCENE_META_NAMESPACES } from './sceneMeta';
 import { backgroundSvgNode, pagesDocumentMeta } from './sceneMetaPages';
 import { serializeSvg } from './serialize';
 import { svgBoundsOf } from './serializeBounds';
+import { withTrimsDrawn } from './trimmedStroke';
 import type { SerializeOptions } from './serializeOptions';
 import type { NamespaceMeta, SvgNode } from './types';
 import { warmSvg } from './warm';
@@ -64,7 +65,7 @@ export async function exportDocumentSvg(scene: ExportScene, opts: ExportDocument
   const write = (doc: ExportScene, report: RenderDiagnosticSink): { nodes: SvgNode[]; serialize: SerializeOptions } => {
     const content = documentSvgNodes(doc, { ...(painters ? { painters } : {}), ...(roots ? { roots } : {}), onWarn: said(report) });
     const pages = roots ? [] : placedPagesOf(doc as never);
-    const box = pagesBounds(pages) ?? svgBoundsOf(content);
+    const box = pagesBounds(pages) ?? svgBoundsOf(withTrimsDrawn(content), layoutTextPose);
     const color = roots ? null : exportBackgroundOf(background, doc);
     const under = color === null ? [] : (pages.length > 0 ? pages : [box]).map((r) => backgroundSvgNode(color, r));
     const meta = roots ? documentMeta : mergeMeta(pagesDocumentMeta(pages), documentMeta);
