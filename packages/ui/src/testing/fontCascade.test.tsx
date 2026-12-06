@@ -4,6 +4,23 @@ import { describe, expect, it, vi } from 'vitest';
 import { caseStrays, exportedComponents, type Kit, settle, staleUnmounted } from './fontCascade';
 
 const noKit: Kit = { types: new Set(), names: new Set() };
+const WRONG = ".wrong { font-family: 'Wrong Face'; }";
+
+function Broken(): never {
+  throw new Error('broken story');
+}
+
+let overlay: Element = document.body;
+const Popover = () => createPortal(<span className="wrong">menu</span>, overlay);
+const PopoverStory = () => <Popover />;
+
+const Loaded = () => <span className="wrong">loaded</span>;
+const Late = lazy(() => new Promise<{ default: typeof Loaded }>((done) => setTimeout(() => done({ default: Loaded }), 150)));
+const LateStory = () => (
+  <Suspense fallback="waiting">
+    <Late />
+  </Suspense>
+);
 
 describe('settle', () => {
   it('waits for markup a story only puts in after its first commit', async () => {
@@ -46,22 +63,18 @@ describe('staleUnmounted', () => {
 describe('caseStrays', () => {
   it('takes its container out of the document when the story throws', async () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const Broken = () => {
-      throw new Error('broken story');
-    };
     await expect(caseStrays(Broken, { kit: noKit, mounted: new Set() })).rejects.toThrow('broken story');
     quiet.mockRestore();
     expect(document.querySelector('[data-font-probe]')).toBeNull();
   });
 
   it('judges what a kit component portals into a container already in the page', async () => {
-    const overlay = document.body.appendChild(document.createElement('div'));
+    overlay = document.body.appendChild(document.createElement('div'));
     const sheet = document.head.appendChild(document.createElement('style'));
-    sheet.textContent = ".wrong { font-family: 'Wrong Face'; }";
-    const Popover = () => createPortal(<span className="wrong">menu</span>, overlay);
+    sheet.textContent = WRONG;
     const kit: Kit = { types: new Set([Popover]), names: new Set(['Popover']) };
     try {
-      const found = await caseStrays(() => <Popover />, { kit, mounted: new Set() });
+      const found = await caseStrays(PopoverStory, { kit, mounted: new Set() });
       expect(found).toEqual([expect.stringContaining('Wrong Face')]);
     } finally {
       overlay.remove();
@@ -71,12 +84,10 @@ describe('caseStrays', () => {
 
   it("judges a lazy story's loaded content, not its fallback", async () => {
     const sheet = document.head.appendChild(document.createElement('style'));
-    sheet.textContent = ".wrong { font-family: 'Wrong Face'; }";
-    const Loaded = () => <span className="wrong">loaded</span>;
-    const Late = lazy(() => new Promise<{ default: typeof Loaded }>((done) => setTimeout(() => done({ default: Loaded }), 150)));
+    sheet.textContent = WRONG;
     const kit: Kit = { types: new Set([Loaded]), names: new Set(['Loaded']) };
     try {
-      const found = await caseStrays(() => <Suspense fallback="waiting"><Late /></Suspense>, { kit, mounted: new Set() });
+      const found = await caseStrays(LateStory, { kit, mounted: new Set() });
       expect(found).toEqual([expect.stringContaining('"loaded"')]);
     } finally {
       sheet.remove();

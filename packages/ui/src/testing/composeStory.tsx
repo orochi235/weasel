@@ -83,6 +83,7 @@ function withValueAt(config: unknown, [key, ...rest]: string[], value: unknown):
 function native(meta: { title?: string; decorators?: NativeDecorator[] }, spec: Native, exportName: string): ComponentType {
   const name = spec.name || storyName(exportName);
   const title = meta.title ?? '';
+  // biome-ignore lint/correctness/noComponentHookFactories: one trial component per story, as forge's loader makes one
   return function Trial() {
     const [config, setWhole] = useState(() => spec.config?.defaults() ?? {});
     const [state, setState] = useState(() => spec.initialState?.(config) ?? null);

@@ -125,10 +125,10 @@ describe('storiesOf', () => {
 
   describe('parameters', () => {
     const parametersOf = (meta: Ctx, story: Ctx): Ctx => {
-      let seen: Ctx = {};
-      const [[, Story]] = storiesOf({ default: meta, S: { ...story, render: (_: Ctx, ctx: Ctx) => ((seen = ctx), null) } });
+      const seen: Ctx[] = [];
+      const [[, Story]] = storiesOf({ default: meta, S: { ...story, render: (_: Ctx, ctx: Ctx) => (seen.push(ctx), null) } });
       render(createElement(Story));
-      return seen.parameters as Ctx;
+      return seen[0]?.parameters as Ctx;
     };
 
     it('merges a nested dictionary from another realm or with no prototype into the meta\'s', () => {
