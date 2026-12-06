@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { KitSettingsProvider } from '@weasel-js/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PropertyField } from './PropertyField';
+import { PropertyHelp } from './PropertyHelp';
 import { PropertyRow } from './PropertyRow';
 import { RowScope } from './rowScope';
 
@@ -268,5 +269,15 @@ describe('PropertyRow with the help icon', () => {
     render(<PropertyField kind="number" control="slider" layout="inline" label="Size" description="How big." value={4} min={0} max={10} onChange={() => {}} />);
     expect(screen.getByRole('spinbutton', { name: 'Size' })).toHaveAccessibleDescription('How big.');
     expect(screen.getByRole('slider', { name: 'Size' })).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('draws the ⓘ for in-row help whose label draws nothing, so the help keeps a hover target', () => {
+    render(
+      <div data-cell="">
+        <input type="text" aria-label="Size" defaultValue="1" />
+        <PropertyHelp within="[data-cell]" label="Size" description="How big.">{false}</PropertyHelp>
+      </div>,
+    );
+    expect(screen.getByText('ⓘ')).toBeInTheDocument();
   });
 });

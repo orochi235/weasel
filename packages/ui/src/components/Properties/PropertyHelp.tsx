@@ -5,6 +5,7 @@ import { useKitSetting } from '@weasel-js/react';
 import { Focusable } from '../Tooltip/Focusable';
 import { inlineMarkdownText } from '../InlineMarkdown';
 import { Tooltip, TooltipTrigger } from '../Tooltip';
+import { drawn } from '../MotifFrame/root';
 import { HELP_ICON, useRowHelp } from './rowHelp';
 import s from './PropertyHelp.module.css';
 import row from './Properties.module.css';
@@ -45,7 +46,7 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
   const inRow = within !== undefined;
   const icon = useKitSetting('help.icon') ?? HELP_ICON;
   const { hoverProps } = useHover({ onHoverChange: help.setOpen });
-  const bare = inRow && children != null && !icon;
+  const bare = inRow && drawn(children) && !icon;
   const { open, setOpen } = help;
   useEffect(() => {
     if (!bare || !open) return;
