@@ -197,3 +197,28 @@ describe('a first read whose lasting subscription throws', () => {
     await cache.close();
   });
 });
+
+describe('a change heard while the first read lists', () => {
+  it('is read back from storage, so a newer write the list saw stands', async () => {
+    const backing = new Map<string, unknown>();
+    const inner = createMemoryAdapter(backing);
+    let release = (): void => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const storage: SyncStorageAdapter = {
+      ...inner,
+      list: async (prefix) => {
+        await gate;
+        return inner.list(prefix);
+      },
+    };
+    const opening = openRecords({ storage, prefix: 'p:' });
+    await createMemoryAdapter(backing).set('p:x', 1);
+    await new Promise((r) => setTimeout(r, 0));
+    // Another caller on the cache's own adapter, whose notification the adapter keeps from it.
+    await storage.set('p:x', 2);
+    release();
+    const cache = await opening;
+    expect(cache.get('x')).toBe(2);
+    await cache.close();
+  });
+});
