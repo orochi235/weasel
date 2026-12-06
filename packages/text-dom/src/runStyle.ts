@@ -163,10 +163,6 @@ function readTag(tag: string, next: StyleState): void {
     next.fontWeight = undefined;
   }
   if (ITALIC_TAGS.has(tag)) next.italic = true;
-  // `runsToDom` never emits these, but a browser contenteditable can: Cmd+U
-  // runs the native `underline` command, which produces `<u>` in Chrome.
-  if (tag === 'U') next.underline = true;
-  if (tag === 'S' || tag === 'STRIKE' || tag === 'DEL') next.strikethrough = true;
   if (tag === 'SUP') next.script = 'super';
   if (tag === 'SUB') next.script = 'sub';
 }
@@ -201,20 +197,27 @@ function readWeight(el: HTMLElement, next: StyleState): void {
   }
 }
 
+/** The keywords a `text-decoration` declaration names its lines with, `none` among them. */
+const LINE_KEYWORDS: ReadonlySet<string> = new Set(['none', 'underline', 'overline', 'line-through', 'blink']);
+
+const STRIKE_TAGS: ReadonlySet<string> = new Set(['DEL', 'S', 'STRIKE']);
+
 /** `el`'s own text decoration, over `next`. */
 function readDecoration(el: HTMLElement, next: StyleState): void {
   // `text-decoration` does not inherit, it *propagates*, and a descendant
   // cannot cancel what an ancestor drew — so OR the flags in rather than
-  // overwriting, and an explicit `none` cancels nothing.
+  // overwriting. An element's own declaration replaces only its tag's default.
   //
   // A declaration block carrying only the longhand serializes the shorthand
   // as `''`, so fall back to `text-decoration-line`.
   const td = el.style.textDecoration || el.style.textDecorationLine;
-  if (td && !td.includes('none')) {
-    next.underline ||= td.includes('underline');
-    next.strikethrough ||= td.includes('line-through');
-    next.overline ||= td.includes('overline');
-  }
+  const declared = td.split(/\s+/).some((t) => LINE_KEYWORDS.has(t));
+  // `runsToDom` never emits these tags, but a browser contenteditable can: Cmd+U
+  // runs the native `underline` command, which produces `<u>` in Chrome.
+  const tag = el.tagName;
+  next.underline ||= declared ? td.includes('underline') : tag === 'U';
+  next.strikethrough ||= declared ? td.includes('line-through') : STRIKE_TAGS.has(tag);
+  next.overline ||= declared && td.includes('overline');
 }
 
 /** `el`'s own size and script, over `next`. */

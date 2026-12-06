@@ -20,4 +20,12 @@ describe('styleStateFromElement, through a paste', () => {
     expect(htmlToRuns('<span style="font-weight:700">a<span style="font-weight:lighter">b</span></span>'))
       .toEqual([{ text: 'a', bold: true }, { text: 'b' }]);
   });
+
+  it('lets an element\'s own decoration replace its tag\'s, but not an ancestor\'s', () => {
+    expect(htmlToRuns('<s style="text-decoration:none">price</s>')).toEqual([{ text: 'price' }]);
+    expect(htmlToRuns('<u style="text-decoration-line: line-through">a</u>')).toEqual([{ text: 'a', strikethrough: true }]);
+    expect(htmlToRuns('<u>a<s style="text-decoration: none">b</s></u>')).toEqual([{ text: 'ab', underline: true }]);
+    const copied = 'text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;';
+    expect(htmlToRuns(`<s style="${copied}">c</s>`)).toEqual([{ text: 'c', strikethrough: true }]);
+  });
 });
