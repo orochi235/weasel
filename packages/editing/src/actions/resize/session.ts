@@ -77,6 +77,8 @@ export interface ResizeFrame {
   /** The box the move resized `ResizeBox.bounds` to, as its poses landed on the
    *  output grid; absent before the first move. */
   readonly proposed?: Bounds;
+  /** Whether the move held the box's aspect. */
+  readonly aspect?: boolean;
 }
 
 /** The part of a resize that a box alone decides: what it writes, the box

@@ -9,8 +9,9 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
  * - `rotate`: radians about the selection's center, or about each node's own
  *   center (`pivot: 'each'`).
  * - `scale`: the box the selection was resized to, in units of the box it
- *   started as (`{ x: 0, y: 0, width: 1, height: 1 }` is no change), and the
- *   anchor the resize held fixed.
+ *   started as (`{ x: 0, y: 0, width: 1, height: 1 }` is no change), the
+ *   anchor the resize held fixed, and `aspect: true` when it held the aspect
+ *   (Shift), so a minimum the repeat meets grows both axes together.
  * - `duplicate`: copy the selection, offset by the world offset `(dx, dy)`, and
  *   select the copies.
  *
@@ -20,7 +21,7 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 export type RepeatableTransform =
   | { readonly kind: 'translate'; readonly dx: number; readonly dy: number }
   | { readonly kind: 'rotate'; readonly angle: number; readonly pivot: 'union' | 'each' }
-  | { readonly kind: 'scale'; readonly to: Bounds; readonly anchor: ResizeAnchor }
+  | { readonly kind: 'scale'; readonly to: Bounds; readonly anchor: ResizeAnchor; readonly aspect?: boolean }
   | { readonly kind: 'duplicate'; readonly dx: number; readonly dy: number };
 
 interface Entry {

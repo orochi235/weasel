@@ -271,5 +271,5 @@ export function nextFrame(session: ResizeSession, readers: GestureReaders, moveC
   const key = gctx.draggedIds[0]!;
   const ruled = lone ? framedBounds(lone.world, lone.g) : proposed;
   gctx.current = new Map<string, Bounds>([[key, outsetBox(ruled, box.extents)]]);
-  return { previews, proposed };
+  return { previews, proposed, aspect: mods.constrain };
 }

@@ -87,7 +87,7 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
                 committed = landed !== 'none';
                 if (landed === 'box' && frame.proposed) {
                   const to = unitsOfBox(session.box.bounds, frame.proposed);
-                  recordTransform(session.scene, { kind: 'scale', to, anchor: session.box.anchor }, subject);
+                  recordTransform(session.scene, { kind: 'scale', to, anchor: session.box.anchor, ...(frame.aspect ? { aspect: true } : {}) }, subject);
                 } else if (landed === 'constraint') {
                   // What landed is the constraint's, which no box repeats.
                   forgetTransform(session.scene);
