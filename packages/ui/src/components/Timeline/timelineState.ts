@@ -158,12 +158,31 @@ const isUnder = (rowKey: string, key: string): boolean => rowKey.startsWith(`${k
 const selectionKey = (sel: KeySelection | null | undefined): string =>
   (sel ? `${sel.trackPath.join('.')}:${sel.keyIndex}` : String(sel));
 
-/** A track's kind, label, and key or event times: what an index into it is read against. */
+/** A track's kind, label, and key or event times, with the values of keys sharing a time, which a reorder among them
+ *  would otherwise leave unseen: what an index into it is read against. */
 function trackReading(tracks: readonly Track[], path: readonly number[]): string {
   const track = trackAtPath(tracks, path);
   if (!track) return '';
-  const times = track.kind === 'sampled' ? track.keys.map((k) => k.t) : track.kind === 'event' ? track.events.map((e) => e.t) : [];
+  const times = track.kind === 'sampled'
+    ? track.keys.map((k, i, keys) => (keys[i - 1]?.t === k.t || keys[i + 1]?.t === k.t ? `${k.t}=${valueReading(k.value)}` : k.t))
+    : track.kind === 'event' ? track.events.map((e) => e.t) : [];
   return `${track.kind}:${track.label ?? ''}:${times.join(',')}`;
+}
+
+// An id for each value that cannot be written out, so two such values still read apart.
+const valueIds = new WeakMap<object, number>();
+let nextValueId = 0;
+
+/** A key's value as text: equal values read alike, though rebuilt each render. */
+function valueReading(value: unknown): string {
+  if (value === null || (typeof value !== 'object' && typeof value !== 'function')) return JSON.stringify(String(value));
+  try {
+    const text = JSON.stringify(value);
+    if (text !== undefined) return text;
+  } catch { /* a cycle or a BigInt: read by identity below */ }
+  let id = valueIds.get(value);
+  if (id === undefined) valueIds.set(value, id = nextValueId++);
+  return `#${id}`;
 }
 
 /**

@@ -135,3 +135,31 @@ describe('useKeyAndSegment against tracks changed from outside', () => {
     expect(result.current.selection).toEqual(sel);
   });
 });
+
+describe('useKeyAndSegment over keys sharing a time', () => {
+  const tied = (values: unknown[]): Track[] => [{ kind: 'sampled', label: 'x', keys: values.map((value) => ({ t: 100, value })) } as Track];
+
+  it('drops the selection once the keys at its time are reordered from outside', () => {
+    const { result, rerender } = renderHook(({ tracks }) => useKeyAndSegment(undefined, tracks), { initialProps: { tracks: tied(['a', 'b']) } });
+    act(() => result.current.selectKey({ trackPath: [0], keyIndex: 1 }));
+    rerender({ tracks: tied(['b', 'a']) });
+    expect(result.current.selection).toBeNull();
+  });
+
+  it('keeps it across tracks rebuilt with equal values', () => {
+    const { result, rerender } = renderHook(({ tracks }) => useKeyAndSegment(undefined, tracks), { initialProps: { tracks: tied([{ x: 1 }, { x: 2 }]) } });
+    act(() => result.current.selectKey({ trackPath: [0], keyIndex: 1 }));
+    rerender({ tracks: tied([{ x: 1 }, { x: 2 }]) });
+    expect(result.current.selection).toEqual({ trackPath: [0], keyIndex: 1 });
+  });
+
+  it('tells apart reordered values that cannot be written out', () => {
+    const [p, q] = [{ self: null as unknown }, { self: null as unknown }];
+    p.self = p;
+    q.self = q;
+    const { result, rerender } = renderHook(({ tracks }) => useKeyAndSegment(undefined, tracks), { initialProps: { tracks: tied([p, q]) } });
+    act(() => result.current.selectKey({ trackPath: [0], keyIndex: 1 }));
+    rerender({ tracks: tied([q, p]) });
+    expect(result.current.selection).toBeNull();
+  });
+});
