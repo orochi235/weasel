@@ -140,6 +140,7 @@ export function resolveLayout(
 
   for (const bar of bars) {
     if (placed.has(bar.id)) continue;
+    placed.add(bar.id);
     const home = homeDock(docks, bar);
     if (home) {
       const rows = dockRows(out, home.id)!;

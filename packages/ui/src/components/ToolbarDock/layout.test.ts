@@ -16,6 +16,11 @@ const bar = (id: string, extra: Partial<DockBar> = {}): DockBar => ({
 const place: FloatPlace = { x: 10, y: 20, anchor: null, orientation: 'horizontal' };
 
 describe('resolveLayout', () => {
+  it('places a bar id offered twice once, in the first offer’s home dock', () => {
+    const out = resolveLayout(docks, [bar('tools', { docks: ['top'] }), bar('tools', { docks: ['left'] })], undefined);
+    expect(out.docks).toEqual({ top: [['tools']], left: [] });
+  });
+
   it('puts every bar in its first allowed dock, in bar order, when there is no layout', () => {
     const out = resolveLayout(docks, [bar('a'), bar('b', { docks: ['left'] }), bar('c')], undefined);
     expect(out).toEqual({ docks: { top: [['a', 'c']], left: [['b']] }, floating: {} });
