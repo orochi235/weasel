@@ -129,6 +129,16 @@ describe('useRunScroll', () => {
     expect(e.defaultPrevented).toBe(false);
   });
 
+  test('a wheel a nested row already claimed leaves this one where it is', () => {
+    const { items, hook } = mount(160);
+    items[1]!.addEventListener('wheel', (e) => e.preventDefault());
+    act(() => {
+      items[1]!.dispatchEvent(new WheelEvent('wheel', { deltaY: 30, bubbles: true, cancelable: true }));
+    });
+    settle();
+    expect(hook.result.current.offset).toBe(0);
+  });
+
   test('a line-mode wheel moves 16 px a line, and a page-mode one a run length a page', () => {
     const { root, hook } = mount(400);
     wheel(root, 1, WheelEvent.DOM_DELTA_LINE);

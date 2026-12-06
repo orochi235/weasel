@@ -101,8 +101,9 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
     return true;
   };
   const wheel = useLatest((e: WheelEvent): void => {
-    // A trackpad pinch arrives as a Ctrl+wheel, and is the browser's zoom.
-    if (e.ctrlKey) return;
+    // A trackpad pinch arrives as a Ctrl+wheel, and is the browser's zoom; a claimed wheel was taken by a row nested in
+    // this one.
+    if (e.ctrlKey || e.defaultPrevented) return;
     const page = latest.current.run.length;
     const px = wheelPixels(e, { x: page, y: page });
     // A sideways swipe follows the screen, as the arrow keys do, so it runs a run that reads right to left backward.
