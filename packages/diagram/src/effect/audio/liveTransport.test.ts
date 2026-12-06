@@ -20,4 +20,18 @@ describe('live runner transport', () => {
     vi.mocked(engine.unlock).mockRejectedValue(err);
     await expect(runner.play()).rejects.toBe(err);
   });
+
+  it('stays paused when a subscriber pauses on the errors a failed play publishes', async () => {
+    const { runner, graph } = setup();
+    graph.start = () => { throw new Error('@weasel-js/audio: node "osc" failed to start'); };
+    let paused = false;
+    runner.subscribe(() => {
+      if (paused || runner.state.run?.stages.osc?.error === undefined) return;
+      paused = true;
+      runner.pause();
+    });
+    await runner.play().catch(() => {});
+    expect(graph.calls).toContain('stop');
+    expect(runner.state.playing).toBe(false);
+  });
 });
