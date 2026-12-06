@@ -7,7 +7,10 @@ const overflows = (el: HTMLElement) => el.scrollHeight > el.clientHeight || el.s
 export function useOverflowing(el: HTMLElement | null): boolean {
   const [overflowing, setOverflowing] = useState(false);
   useLayoutEffect(() => {
-    if (!el) return;
+    if (!el) {
+      setOverflowing(false);
+      return;
+    }
     const check = () => setOverflowing(overflows(el));
     const unwatchOwn = watchResize(el, check);
     let unwatchChildren = watchResize(el.children, check, { box: 'border-box' });
