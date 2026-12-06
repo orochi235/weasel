@@ -1178,3 +1178,4 @@
 {"area":"svg.smil","commit":"5b3525567b6e4139329653e2fd28697547e90a88","id":"D7","ruling":"fixed","why":"a display animation reads as the 1 or 0 its clip target takes; a set of display to none hides the rect","in":"4322e6cdc3","date":"2026-12-06T08:35:06.169Z"}
 {"area":"svg.readers","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D19","ruling":"fixed","why":"the derived lowering passes inherited to resolvePartPaint","in":"58a43ef610","date":"2026-12-06T09:07:06.779Z"}
 {"area":"svg.readers","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D18","ruling":"fixed","why":"the walk passes consumesChildren and svgNodesFromKit writes the result with its operands hidden","in":"addb2c633f","date":"2026-12-06T09:07:08.565Z"}
+{"area":"svg.readers","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D17","ruling":"fixed","why":"the walk forwards clipFromPose","in":"58a43ef610","date":"2026-12-06T09:07:09.845Z"}
