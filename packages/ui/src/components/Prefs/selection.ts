@@ -82,7 +82,7 @@ export const pathWithin = (path: string, selected: string | null | undefined): b
 
 /**
  * The open one of a run of tabs, and its setter. `holder` is the tab `lead` lies in, if any: a selection inside
- * another tab opens that tab once, when it arrives, and the reader may then leave it.
+ * another tab opens that tab once, when it arrives or its tab does, and the reader may then leave it.
  */
 export function useHeldTab(
   ids: readonly string[],
@@ -90,9 +90,10 @@ export function useHeldTab(
   lead: string | null | undefined,
 ): [open: string, pick: (id: string) => void] {
   const [picked, setPicked] = useState(holder ?? ids[0]!);
-  const [seen, setSeen] = useState(lead);
-  if (seen !== lead) {
-    setSeen(lead);
+  // The holder as well as the lead: a selection whose tab is drawn only later opens it when it is.
+  const [seen, setSeen] = useState({ holder, lead });
+  if (seen.lead !== lead || seen.holder !== holder) {
+    setSeen({ holder, lead });
     if (holder !== undefined && holder !== picked) setPicked(holder);
   }
   return [ids.find((id) => id === picked) ?? ids[0]!, setPicked];

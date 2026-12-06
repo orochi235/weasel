@@ -1,8 +1,8 @@
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, render, renderHook } from '@testing-library/react';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PrefsForm } from './PrefsForm';
-import { MARKED } from './selection';
+import { MARKED, useHeldTab } from './selection';
 
 afterEach(cleanup);
 
@@ -25,5 +25,22 @@ describe('a selected fragment', () => {
     };
     const { container } = render(<PrefsForm schema={schema} onChange={() => {}} selected={['look']} />);
     expect(marked(container)).toEqual(['look.a', 'look.inner.b', 'look.boxed']);
+  });
+});
+
+describe('useHeldTab', () => {
+  it('opens the tab a selection lies in once that tab is drawn, though the selection arrived first', () => {
+    const { result, rerender } = renderHook(
+      ({ ids, holder, lead }: { ids: string[]; holder: string | undefined; lead: string | undefined }) => useHeldTab(ids, holder, lead),
+      { initialProps: { ids: ['a', 'b'], holder: undefined as string | undefined, lead: undefined as string | undefined } },
+    );
+    expect(result.current[0]).toBe('a');
+    rerender({ ids: ['a'], holder: undefined, lead: 'b.x' });
+    expect(result.current[0]).toBe('a');
+    rerender({ ids: ['a', 'b'], holder: 'b', lead: 'b.x' });
+    expect(result.current[0]).toBe('b');
+    act(() => result.current[1]('a'));
+    rerender({ ids: ['a', 'b'], holder: 'b', lead: 'b.x' });
+    expect(result.current[0]).toBe('a');
   });
 });
