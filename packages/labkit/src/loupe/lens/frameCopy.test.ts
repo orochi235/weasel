@@ -79,4 +79,18 @@ describe('copyFrameDocument', () => {
     const copy = copyFrameDocument(box, doc.documentElement);
     expect(copy?.ownerDocument.baseURI).toBe('http://localhost:3000/stories/example/assets/');
   });
+
+  it('keeps every element of the story in its place, so state mirrored by position lands on the same element', () => {
+    const doc = story(
+      '<head><script>1</script><title>t</title></head><body><ul class="list"><li>a</li></ul><script src="b.js"></script><p>end</p></body>',
+    );
+    const box = document.body.appendChild(document.createElement('div'));
+    const copy = copyFrameDocument(box, doc.documentElement)!;
+    const names = (el: Element) => [...el.querySelectorAll('*')].map((e) => e.localName);
+    const source = names(doc.documentElement);
+    expect(names(copy).slice(0, source.length)).toEqual(source);
+    for (const script of copy.querySelectorAll('script'))
+      expect(script.getAttribute('type')).not.toMatch(/javascript|module/);
+    expect(copy.ownerDocument.baseURI).toBe('http://localhost:3000/stories/example/');
+  });
 });

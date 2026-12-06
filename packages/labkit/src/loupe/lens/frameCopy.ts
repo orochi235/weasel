@@ -38,6 +38,9 @@ export function stillLoads(copy: Element): void {
   for (const media of all('[autoplay]')) media.removeAttribute('autoplay');
 }
 
+/** A script type no browser runs. */
+const INERT_SCRIPT = 'text/x-lk-lens-copy';
+
 /** The class of the frame a lens shows a copy of a frame's document in. */
 export const COPY_FRAME_CLASS = 'lk-lens-copy__frame';
 
@@ -58,17 +61,18 @@ export function copyFrameDocument(box: HTMLElement, root: HTMLElement): HTMLElem
   if (!doc) return null;
   const copy = doc.importNode(root, true);
   stillLoads(copy);
-  for (const script of copy.querySelectorAll('script')) script.remove();
+  // The copy keeps the source's elements in the source's order, which the lens's scroll and control state mirroring
+  // pairs them by: a script is made inert where it stands, and a base it lacks goes after everything else.
+  for (const script of copy.querySelectorAll('script')) script.setAttribute('type', INERT_SCRIPT);
   // The copy's own document has another URL, so a relative base would resolve against it: give it the source's base
   // resolved.
   const baseURI = root.ownerDocument.baseURI;
   const base = copy.querySelector('base[href]');
   if (base) base.setAttribute('href', baseURI);
-  const head = copy.querySelector('head');
-  if (head && !base) {
+  else {
     const added = doc.createElement('base');
     added.href = baseURI;
-    head.prepend(added);
+    copy.append(added);
   }
   if (doc.documentElement) doc.replaceChild(copy, doc.documentElement);
   else doc.append(copy);
