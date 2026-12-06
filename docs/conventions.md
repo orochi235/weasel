@@ -657,7 +657,8 @@ component reads the family through `envFamily` (`@weasel-js/ui-logic`), which a 
 it inherited, so a measure matches what the browser draws. A stance surface
 whose title takes the body's face leaves its `title-font` slot `UNSET`, so the title inherits.
 An app has no consumer, so its own stylesheets may set the base faces, but a family written out
-still goes through a token. `npm run check:fonts` holds stylesheets to this, and
+still goes through a token. `npm run check:fonts` holds stylesheets to this, and a kit component's inline `fontFamily`
+written as a string literal, and
 `packages/ui/src/fontCascade.browser.test.tsx` renders every story of ui and labkit inside a
 container with a face of its own and fails on text in any other.
 
