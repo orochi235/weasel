@@ -4926,3 +4926,11 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): a press in a `PrefsForm` picks a row only with the primary button and never as a
   context press, so a right-click, and a Mac's Ctrl-click, leave the selection as it stands for the menu to act on.
   A Mac's Ctrl-click had been a plain pick since 2026-11-14, which collapsed a multiple selection under the menu.
+
+## Audit scour fix 295 (2026-12-06): preference conditions
+
+- 2026-12-06 (the fixer's call): a condition reads a value shaped like a split one (`{ $by, $in }`) as split where its
+  leaf declares `scopes`, or where the leaf's own values are never plain objects (a number, a string, an enum), and
+  then by each stored scope's own selector, declared or not, as the store does. An `object`, `map`, `union`, or
+  app-defined leaf without `scopes` reads it as the value it holds. The store still reads such a value as split, so
+  the two disagree on that shape until this is ruled. Reading every such shape as split was the alternative.

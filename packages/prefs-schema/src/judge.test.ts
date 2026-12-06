@@ -216,3 +216,14 @@ describe('a split value stored for a leaf that no longer declares its selector',
     expect(read('gap')).toBe(9);
   });
 });
+
+describe('a value shaped like a split one on a leaf that holds objects and declares no scopes', () => {
+  it('reads as the value it is', () => {
+    const tags = { kind: 'map', name: 'Tags', description: '', default: {}, item: num('Tag') } as unknown as PrefLeaf;
+    const held = { $by: 'mode', $in: { a: 1 } };
+    const root: PrefGroup = { name: '', children: { tags } };
+    const read = prefReader(root, { tags: held });
+    expect(read('tags')).toEqual(held);
+    expect(prefJudge(root, read)({ path: 'tags' }, 'showIf')).toBe(true);
+  });
+});

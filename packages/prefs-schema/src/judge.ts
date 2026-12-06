@@ -8,9 +8,9 @@ import { prefObjectField, prefObjectOf } from './object';
 import { prefIsClearable, prefValueAbsent } from './leafValue';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
-import type { PrefLeaf, PrefObject } from './schema';
+import { isBuiltinPref, type PrefLeaf, type PrefObject } from './schema';
 import { isPrefScope, prefScopeOptionValue } from './scope';
-import { prefOverridesLookup, prefScopedDefault } from './scopeSpec';
+import { prefOverridesLookup, prefScopedDefault, prefScopesOf } from './scopeSpec';
 import { prefShownReader } from './shown';
 import { prefVariantOf, type PrefUnion } from './union';
 
@@ -162,9 +162,17 @@ function shownValue(leaf: PrefLeaf, held: unknown, read: Read): unknown {
   return stale ? leaf.default : value;
 }
 
-/** A split value's option each scope's own selector, read by `read`, names: as the store reads it, whether or not the
- *  leaf still declares that selector. */
+/** Leaves whose own values are plain objects, which may hold `$by` and `$in` as keys of their own. */
+const holdsObjects = (leaf: PrefLeaf): boolean => OBJECT_KINDS.has(leaf.kind) || !isBuiltinPref(leaf);
+const OBJECT_KINDS: ReadonlySet<string> = new Set(['object', 'map', 'union']);
+
+/**
+ * A split value's option each scope's own selector, read by `read`, names: as the store reads it, whether or not the
+ * leaf still declares that selector. A leaf {@link holdsObjects} reads a scope's shape as split only where it declares
+ * `scopes`.
+ */
 function scopedValue(leaf: PrefLeaf, value: unknown, read: Read): unknown {
+  if (holdsObjects(leaf) && prefScopesOf(leaf).length === 0) return value;
   const overridesOf = prefOverridesLookup(leaf);
   while (isPrefScope(value)) {
     const option = read(value.$by);
