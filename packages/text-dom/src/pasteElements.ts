@@ -68,3 +68,10 @@ export function isBlock(el: HTMLElement): boolean {
   if (outer === 'inline' || outer.startsWith('inline-') || outer === 'initial' || outer === 'contents') return false;
   return BLOCKS.has(el.tagName);
 }
+
+/** The children of `el` a reader sees: a closed `<details>` shows its first `<summary>` alone. */
+export function shownChildren(el: HTMLElement): Iterable<ChildNode> {
+  if (el.tagName !== 'DETAILS' || el.hasAttribute('open')) return el.childNodes;
+  const summary = Array.from(el.children).find((child) => child.tagName === 'SUMMARY');
+  return summary ? [summary] : [];
+}

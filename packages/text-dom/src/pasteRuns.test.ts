@@ -162,4 +162,11 @@ describe('htmlToRuns, an element by its own styles', () => {
     expect(htmlToRuns('<div style="display:inline">a</div><div style="display: inline-block">b</div>'))
       .toEqual([{ text: 'ab' }]);
   });
+
+  it('reads a closed disclosure as its summary alone, and an open one whole', () => {
+    expect(htmlToRuns('<details><summary>Heading</summary><p>Collapsed body</p></details>'))
+      .toEqual([{ text: 'Heading' }]);
+    expect(htmlToRuns('<details open><summary>Heading</summary><p>Body</p></details>'))
+      .toEqual([{ text: 'Heading\nBody' }]);
+  });
 });

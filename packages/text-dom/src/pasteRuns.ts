@@ -11,7 +11,7 @@
  */
 
 import type { StyledRun } from '@weasel-js/text';
-import { CELLS, isBlock, isUndisplayed, isVisible, spaceMode, UNSEEN, type SpaceMode } from './pasteElements';
+import { CELLS, isBlock, isUndisplayed, isVisible, shownChildren, spaceMode, UNSEEN, type SpaceMode } from './pasteElements';
 import { createPasteWriter, type PasteWriter } from './pasteWriter';
 import { EMPTY_STYLE, styleStateFromElement, type StyleState } from './runStyle';
 
@@ -44,7 +44,7 @@ function visit(out: PasteWriter, node: Node, style: StyleState, mode: SpaceMode,
   const next = styleStateFromElement(node, style);
   const childMode = spaceMode(node, mode);
   const childVisible = isVisible(node, visible);
-  for (const child of node.childNodes) visit(out, child, next, childMode, childVisible);
+  for (const child of shownChildren(node)) visit(out, child, next, childMode, childVisible);
   if (block) out.boundary(node);
 }
 
