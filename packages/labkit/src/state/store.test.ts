@@ -415,6 +415,23 @@ describe('setInstruments', () => {
     expect(store.getState().instruments).toEqual([small]);
   });
 
+  it('keeps a migration that changes only an entry of a Map in the config', () => {
+    const keyed: Instrument = {
+      ...small,
+      name: 'Keyed',
+      defaultConfig: () => ({ sizes: new Map([['a', 1]]) }),
+    };
+    const store = createLabStore({ instruments: [keyed] });
+    store.getState().addTrial(trial('k', 'Keyed', { sizes: new Map([['a', 1]]) }));
+    const migrated: Instrument = {
+      ...keyed,
+      migrateConfig: () => ({ sizes: new Map([['a', 2]]) }),
+    };
+    store.getState().setInstruments([migrated]);
+    const sizes = (store.getState().trials[0]?.config as { sizes: Map<string, number> }).sizes;
+    expect(sizes.get('a')).toBe(2);
+  });
+
   it('is a no-op for the list it already holds', () => {
     const list = [small];
     const store = createLabStore({ instruments: list });
