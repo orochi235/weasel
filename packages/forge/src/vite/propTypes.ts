@@ -266,10 +266,18 @@ function writtenOrder(tsm: typeof ts, checker: ts.TypeChecker, prop: ts.Symbol):
   const [declaration, ...others] = prop.getDeclarations() ?? [];
   if (!declaration || others.length > 0) return null;
   if (!tsm.isPropertySignature(declaration) && !tsm.isPropertyDeclaration(declaration)) return null;
-  const seen = new Set<ts.Node>();
+  /** The nodes on the path being read: a cycle stops there, while an alias two branches name is read by each. */
+  const open = new Set<ts.Node>();
   const literals = (node: ts.TypeNode | undefined): string[] | null => {
-    if (!node || seen.has(node)) return null;
-    seen.add(node);
+    if (!node || open.has(node)) return null;
+    open.add(node);
+    try {
+      return literalsAt(node);
+    } finally {
+      open.delete(node);
+    }
+  };
+  const literalsAt = (node: ts.TypeNode): string[] | null => {
     if (tsm.isParenthesizedTypeNode(node)) return literals(node.type);
     if (tsm.isLiteralTypeNode(node)) {
       if (node.literal.kind === tsm.SyntaxKind.NullKeyword) return [];

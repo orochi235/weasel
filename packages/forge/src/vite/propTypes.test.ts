@@ -79,8 +79,20 @@ export default { component: Wrapped };
       `export type SwitchProps = { kind: 'link'; href: string } | { kind: 'button'; disabled?: boolean };\nexport const Switch = (_props: SwitchProps) => null;\n`,
     );
     writeFileSync(at('switch.stories.ts'), `import { Switch } from './Switch';\nexport default { component: Switch };\n`);
+    writeFileSync(
+      at('Odd.ts'),
+      `type Shared = 'quiet';
+type Left = 'soft' | Shared;
+type Right = Shared | 'loud';
+export interface OddProps {
+  mood?: Left | Right;
+}
+export const Odd = (_props: OddProps) => null;
+`,
+    );
+    writeFileSync(at('odd.stories.ts'), `import { Odd } from './Odd';\nexport default { component: Odd };\n`);
     writeFileSync(at('bare.stories.ts'), `export default { title: 'x' };\nexport const A = {};\n`);
-    const stories = ['chip.stories.ts', 'legacy.stories.ts', 'bare.stories.ts', 'wrapped.stories.ts', 'typed.stories.ts', 'switch.stories.ts'].map(at);
+    const stories = ['chip.stories.ts', 'legacy.stories.ts', 'bare.stories.ts', 'wrapped.stories.ts', 'typed.stories.ts', 'switch.stories.ts', 'odd.stories.ts'].map(at);
     all = stories;
     const made = await createPropReader(root, () => stories);
     if (!made) throw new Error('typescript did not load');
@@ -173,6 +185,10 @@ export default { component: Wrapped };
 
   it("gives a control to each member's props for a union of prop types", () => {
     expect(Object.keys(reader.read(at('switch.stories.ts'))?.argTypes ?? {})).toEqual(['kind', 'href', 'disabled']);
+  });
+
+  it('keeps the written order when one alias is reached through two branches of a union', () => {
+    expect(reader.read(at('odd.stories.ts'))?.argTypes.mood?.options).toEqual(['soft', 'quiet', 'loud']);
   });
 
   it('answers null for a meta naming no component', () => {
