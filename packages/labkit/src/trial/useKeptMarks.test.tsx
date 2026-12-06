@@ -21,4 +21,18 @@ describe('useKeptMarks', () => {
     await waitFor(() => expect(result.current).toEqual({ ready: true, value: 'B' }));
     expect(b.load).toHaveBeenCalledOnce();
   });
+
+  it('loads the marks again when the same storage comes back after none', async () => {
+    let doc = 'before';
+    const a: AnnotationStorage = { load: vi.fn(async () => doc as never), save: vi.fn() };
+    const { result, rerender } = renderHook(
+      ({ storage }: { storage: AnnotationStorage | undefined }) => useKeptMarks(storage, 't'),
+      { initialProps: { storage: a as AnnotationStorage | undefined } },
+    );
+    await waitFor(() => expect(result.current).toEqual({ ready: true, value: 'before' }));
+    doc = 'after';
+    rerender({ storage: undefined });
+    rerender({ storage: a });
+    await waitFor(() => expect(result.current).toEqual({ ready: true, value: 'after' }));
+  });
 });

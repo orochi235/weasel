@@ -19,6 +19,8 @@ export function useKeptMarks(
   const [loaded, setLoaded] = useState<Loaded | null>(() =>
     storage && preload?.has(trialId) ? { storage, trialId, value: preload.get(trialId) } : null,
   );
+  // With no storage of its own the trial's marks live elsewhere, so what one loaded may be stale by its return.
+  if (!storage && loaded) setLoaded(null);
   const current =
     loaded && loaded.storage === storage && loaded.trialId === trialId ? loaded : null;
   useEffect(() => {
