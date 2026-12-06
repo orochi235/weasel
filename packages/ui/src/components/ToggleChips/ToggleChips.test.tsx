@@ -29,6 +29,18 @@ describe('ToggleChips', () => {
     expect(screen.getByRole('group').classList.contains(s.sweep!)).toBe(true);
   });
 
+  it('leaves touches to scroll when no chip can be swept', () => {
+    const at = (props: { disabled?: boolean; readOnly?: boolean }, items = ITEMS) => (
+      <ToggleChips aria-label="letters" sweep items={items} value={[]} onChange={() => {}} {...props} />
+    );
+    const { rerender } = render(at({ disabled: true }));
+    expect(screen.getByRole('group').classList.contains(s.sweep!)).toBe(false);
+    rerender(at({ readOnly: true }));
+    expect(screen.getByRole('group').classList.contains(s.sweep!)).toBe(false);
+    rerender(at({}, ITEMS.map((it) => ({ ...it, disabled: true }))));
+    expect(screen.getByRole('group').classList.contains(s.sweep!)).toBe(false);
+  });
+
   it('keeps a number and the string of its digits apart as chips', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const items = [{ value: 1, label: 'one' }, { value: '1', label: 'text one' }];
