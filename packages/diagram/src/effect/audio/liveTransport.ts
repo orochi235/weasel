@@ -1,0 +1,41 @@
+/** A live audio runner's transport: play, pause, and reset. */
+import type { LiveCore } from './liveCore';
+import { startGraph } from './liveSync';
+import { EMPTY_PLAN } from './plan';
+
+/** Unlocks the engine, then starts the graph, unless a `pause`, `reset` or later `play` came first. */
+export async function play(core: LiveCore): Promise<void> {
+  if (core.disposed) return;
+  const newest = core.transport.take();
+  await core.engine.unlock();
+  if (core.disposed || !newest()) return;
+  const { book } = core;
+  const stale = book.startFailed.size > 0;
+  for (const id of book.startFailed) book.broken.delete(id);
+  book.startFailed.clear();
+  const failure = startGraph(book.graph, Object.keys(core.plan.nodes), book.broken, book.startFailed);
+  if (stale || book.startFailed.size > 0) core.sync(core.plan);
+  core.set({ playing: true });
+  if (failure !== undefined) throw failure;
+}
+
+export function pause(core: LiveCore): void {
+  if (core.disposed) return;
+  core.transport.drop();
+  core.book.graph.stop();
+  core.set({ playing: false });
+}
+
+/** A fresh graph holding the current plan, not playing: files start again from 0. */
+export function reset(core: LiveCore): void {
+  if (core.disposed) return;
+  const { book } = core;
+  core.transport.drop();
+  book.graph.dispose();
+  book.graph = core.engine.graph(core.bus);
+  book.broken.clear();
+  book.startFailed.clear();
+  core.previews.restart();
+  core.sync(EMPTY_PLAN);
+  core.set({ playing: false });
+}

@@ -138,7 +138,10 @@ function applyStructure(
 export interface GraphBook {
   graph: AudioGraph;
   ports: Map<string, ReadonlySet<string>>;
+  /** Stages a landed structural edit left broken, by message, until a later one naming them lands. */
   broken: Map<string, string>;
+  /** Stages in `broken` because their source failed to start, until the next play or reset. */
+  startFailed: Set<string>;
 }
 
 /**

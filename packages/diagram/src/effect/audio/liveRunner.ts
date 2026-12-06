@@ -1,27 +1,12 @@
-import type { AudioEngine, AudioGraph } from '@weasel-js/audio';
-import { createEmitter, createLatest, getOwn } from '@weasel-js/registry';
-import { shownPorts, uniqueStages, type PreviewSize } from '../draw';
+import type { PreviewSize } from '../draw';
 import type { EffectPipeline, EffectRun } from '../types';
-import { audioStageNodes, type AudioSources, type AudioStageNodes } from './nodes';
-import { createLivePreviews, errorsRun } from './livePreviews';
-import { sameErrors, startGraph, syncGraph } from './liveSync';
-import { EMPTY_PLAN, livePlan, type LivePlan, type PlanNode } from './plan';
+import type { AudioSources } from './nodes';
+import { createLiveCore, type LiveAudioRunnerOptions, type LiveAudioRunnerState } from './liveCore';
+import { errorsRun } from './livePreviews';
+import { pause, play, reset } from './liveTransport';
 import type { AudioPreview } from './scope';
 
-/** What a live runner last published: its run, and whether it plays. */
-export interface LiveAudioRunnerState { run: EffectRun | undefined; playing: boolean }
-
-/** What a live runner plays, and through which engine. */
-export interface LiveAudioRunnerOptions {
-  engine: AudioEngine;
-  pipeline: EffectPipeline;
-  nodes?: AudioStageNodes;
-  sources?: AudioSources;
-  /** The engine bus the graph plays through. */
-  bus?: string;
-  /** The size previews are drawn at: `RunRowOptions.previewSize`. Default `PREVIEW_SIZE`. */
-  previewSize?: PreviewSize;
-}
+export type { LiveAudioRunnerOptions, LiveAudioRunnerState } from './liveCore';
 
 /** Plays an audio pipeline through a patchable graph, editing the graph as the pipeline changes. */
 export interface LiveAudioRunner {
@@ -51,122 +36,45 @@ export interface LiveAudioRunner {
 
 /** A runner over `opts.pipeline` holding a fresh graph on `opts.engine`, not playing. */
 export function createLiveAudioRunner(opts: LiveAudioRunnerOptions): LiveAudioRunner {
-  const { engine, bus } = opts;
-  const nodes = opts.nodes ?? audioStageNodes;
-  let pipeline = opts.pipeline;
-  let sources: AudioSources = opts.sources ?? {};
-  let graph: AudioGraph = engine.graph(bus);
-  let plan: LivePlan = EMPTY_PLAN;
-  let errors: Readonly<Record<string, string>> = {};
-  let state: LiveAudioRunnerState = { run: { stages: {} }, playing: false };
-  let disposed = false;
-  /** Taken by every play and dropped by pause and reset, so a play whose unlock a later one overtook starts nothing. */
-  const transport = createLatest();
-  const listeners = createEmitter();
-  const previews = createLivePreviews();
-  if (opts.previewSize !== undefined) previews.setSize(opts.previewSize);
-  /** The port each stage's preview goes under: the first its look shows. */
-  let previewPorts = new Map<string, string>();
-
-  const set = (next: Partial<LiveAudioRunnerState>) => {
-    const merged = { ...state, ...next };
-    if (merged.run === state.run && merged.playing === state.playing) return;
-    if (merged.run !== state.run && merged.run !== undefined) previews.track(merged.run);
-    state = merged;
-    listeners.emit();
-  };
-  const publishErrors = (next: Readonly<Record<string, string>>) => {
-    if (sameErrors(errors, next)) return;
-    errors = next;
-    set({ run: previews.carry(next, state.run) });
-  };
-
-  /** The input ports of each node in the graph, from the def it was built with. */
-  const ports = new Map<string, ReadonlySet<string>>();
-  /** Stages a landed structural edit left broken, by message, until a later one naming them lands. */
-  const broken = new Map<string, string>();
-  /** Stages in `broken` because their source failed to start, until the next play or reset. */
-  const startFailed = new Set<string>();
-
-  /** Brings the graph from `from` to the plan `pipeline` and `sources` now give. */
-  const sync = (from: LivePlan) => {
-    const planned = livePlan(pipeline, nodes, sources);
-    previewPorts = new Map(uniqueStages(pipeline).flatMap((st) => {
-      const port = shownPorts(st)[0]?.id;
-      return port === undefined ? [] : [[st.id, port] as const];
-    }));
-    const build = (n: PlanNode) => getOwn(nodes, n.type)!.build(engine.context, n.settings, n.levels);
-    const synced = syncGraph({ graph, ports, broken }, from, planned, build);
-    plan = synced.plan;
-    previews.follow(graph, synced.removed, Object.keys(plan.nodes));
-    publishErrors(synced.errors);
-  };
-
-  sync(EMPTY_PLAN);
+  const core = createLiveCore(opts);
+  const { previews, book } = core;
 
   return {
-    get state() { return state; },
+    get state() { return core.state; },
     setPipeline(next) {
-      if (disposed) return;
-      pipeline = next;
-      sync(plan);
+      if (core.disposed) return;
+      core.pipeline = next;
+      core.sync(core.plan);
     },
     setSources(next) {
-      if (disposed) return;
-      sources = next;
-      sync(plan);
+      if (core.disposed) return;
+      core.sources = next;
+      core.sync(core.plan);
     },
-    async play() {
-      if (disposed) return;
-      const newest = transport.take();
-      await engine.unlock();
-      if (disposed || !newest()) return;
-      const stale = startFailed.size > 0;
-      for (const id of startFailed) broken.delete(id);
-      startFailed.clear();
-      const failure = startGraph(graph, Object.keys(plan.nodes), broken, startFailed);
-      if (stale || startFailed.size > 0) sync(plan);
-      set({ playing: true });
-      if (failure !== undefined) throw failure;
-    },
-    pause() {
-      if (disposed) return;
-      transport.drop();
-      graph.stop();
-      set({ playing: false });
-    },
+    play: () => play(core),
+    pause: () => pause(core),
     setPreviews(mode) {
-      if (disposed) return;
-      previews.setMode(mode, graph, Object.keys(plan.nodes));
-      if (mode === 'off') set({ run: errorsRun(errors) });
+      if (core.disposed) return;
+      previews.setMode(mode, book.graph, Object.keys(core.plan.nodes));
+      if (mode === 'off') core.set({ run: errorsRun(core.errors) });
     },
     setPreviewSize(size) {
-      if (disposed) return;
+      if (core.disposed) return;
       previews.setSize(size);
     },
     frame() {
-      if (disposed) return;
-      const run = previews.draw(errors, (id) => previewPorts.get(id));
-      if (run !== undefined) set({ run });
+      if (core.disposed) return;
+      const run = previews.draw(core.errors, core.previewPort);
+      if (run !== undefined) core.set({ run });
     },
     drawn: previews.drawn,
-    reset() {
-      if (disposed) return;
-      transport.drop();
-      graph.dispose();
-      graph = engine.graph(bus);
-      broken.clear();
-      startFailed.clear();
-      previews.restart();
-      sync(EMPTY_PLAN);
-      set({ playing: false });
-    },
-    subscribe: listeners.subscribe,
+    reset: () => reset(core),
+    subscribe: core.listeners.subscribe,
     dispose() {
-      if (disposed) return;
-      disposed = true;
+      if (core.disposed) return;
+      core.disposed = true;
       previews.dispose();
-      graph.dispose();
+      book.graph.dispose();
     },
   };
 }
