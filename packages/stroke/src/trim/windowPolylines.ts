@@ -4,6 +4,7 @@ import {
 import { type Polyline, polylineAtCurve, trimPolyline } from '@weasel-js/geom/tessellate';
 import type { StrokeTrim } from '@weasel-js/paint';
 import { polylinesLength } from '../tessellate/dash';
+import { endsOnClose } from '../tessellate/nib';
 import { spanRuns, trimSpan } from './trimSpan';
 
 const EPS = 1e-9;
@@ -101,19 +102,22 @@ export function windowTrim(polylines: readonly Polyline[], path: Path, trim: Str
 }
 
 /** `pl` with its closing edge drawn out: the first point repeated at the end,
- *  as the anchor the closing edge reaches. */
+ *  as the anchor the closing edge reaches, or the closing sample already
+ *  there (`endsOnClose`), which carries that anchor's own width. */
 export function opened(pl: Polyline): Polyline {
   const n = pl.points.length / 2;
   const { anchorA: A, anchorB: B, anchorT: T, widths: W, offsets: O } = pl;
   const end = closingAnchor(pl) ?? A?.[0] ?? 0;
+  const ends = endsOnClose(pl);
   const grow = <F extends Uint32Array | Float32Array>(a: F, v: number): F => {
+    if (ends) return a.slice() as F;
     const g = new (a.constructor as new (len: number) => F)(n + 1);
     g.set(a);
     g[n] = v;
     return g;
   };
   return {
-    points: [...pl.points, pl.points[0], pl.points[1]],
+    points: ends ? pl.points.slice() : [...pl.points, pl.points[0], pl.points[1]],
     closed: false,
     anchorA: grow(A ?? new Uint32Array(n), end),
     anchorB: grow(B ?? new Uint32Array(n), end),

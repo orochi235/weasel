@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { boundsOfPath, pathContainsPoint, pathSignedArea, PathBuilder, type Path } from '@weasel-js/geom';
+import { boundsOfPath, pathContainsPoint, pathFromD, pathSignedArea, PathBuilder, type Path } from '@weasel-js/geom';
 import { strokeToPath } from './strokeToPath';
+import { tessellateStroke } from './tessellate/stroke';
 
 const line = (x0: number, y0: number, x1: number, y1: number) =>
   new PathBuilder().moveTo(x0, y0).lineTo(x1, y1).build();
@@ -66,5 +67,19 @@ describe('a stroke drawn with a broad nib', () => {
     });
     expect(pathContainsPoint(out, 85, 2.5)).toBe(true);
     expect(pathContainsPoint(out, 5, 1.5)).toBe(false);
+  });
+});
+
+describe('a nib on a trimmed loop', () => {
+  it('ends the closing edge on the last anchor, which a repeat of the first point dropped', () => {
+    const mesh = tessellateStroke(pathFromD('M0 0 L40 0 L40 40 L0 0 Z'), {
+      paint: PAINT, width: 4, nib: { angle: 0.3, ratio: 0.5 }, trim: { start: 0.35 },
+    });
+    const atEnd: number[] = [];
+    for (let i = 0; i < mesh.vertices.length / 2; i++) {
+      if (Math.hypot(mesh.vertices[i * 2], mesh.vertices[i * 2 + 1]) < 3) atEnd.push(mesh.anchorA[i], mesh.anchorB[i]);
+    }
+    expect(atEnd.length).toBeGreaterThan(0);
+    expect(new Set(atEnd)).toEqual(new Set([3]));
   });
 });
