@@ -332,6 +332,18 @@ describe('writing', () => {
     warn.mockRestore();
   });
 
+  it('holds no write once writing stops, and says the writes made after did not land', async () => {
+    const cache = await openRecords({ storage: createMemoryAdapter(), prefix: PREFIX });
+    cache.stopWriting();
+    expect(await cache.flush()).toBe(true);
+    cache.set('trial:a', 1);
+    cache.delete('trial:a');
+    expect(cache.has('trial:a')).toBe(false);
+    expect(cache.pending('trial:a')).toBe(false);
+    expect(await cache.flush()).toBe(false);
+    expect(await cache.close()).toBe(false);
+  });
+
   it('reports itself not writable once closed', async () => {
     const cache = await openRecords({ storage: createMemoryAdapter(), prefix: PREFIX });
     expect(cache.writable).toBe(true);

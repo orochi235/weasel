@@ -169,11 +169,19 @@ function buildCache(
 
   const stopFlushingOnLeave = onLeave(() => void queue.flush(true));
 
+  // Once writing stops for good, a write is never sent: holding it would grow with every edit.
+  let lostSinceStop = false;
+  const enqueue = (name: string, value: unknown): void => {
+    if (stopped) lostSinceStop = true;
+    else queue.add(name, value);
+  };
+  const flush = async (): Promise<boolean> => (await queue.flush()) && !lostSinceStop;
+
   const remove = (name: string): void => {
     // An unread cache cannot tell what storage holds, so it queues the delete.
     if (!firstRead.unread() && !values.has(name)) return;
     values.delete(name);
-    queue.add(name, DELETED);
+    enqueue(name, DELETED);
     emit([{ name, value: undefined, origin: 'local' }]);
     queue.schedule();
   };
@@ -189,20 +197,20 @@ function buildCache(
     set: (name, value) => {
       if (value === undefined) return remove(name);
       values.set(name, value);
-      queue.add(name, value);
+      enqueue(name, value);
       emit([{ name, value, origin: 'local' }]);
       queue.schedule();
     },
     delete: remove,
     subscribe: changed.subscribe,
-    flush: () => queue.flush(),
+    flush,
     pending: (name) => queue.owns(name),
     read: firstRead.read,
     whenRead: firstRead.whenRead,
     close: async () => {
-      if (closed) return queue.size === 0;
+      if (closed) return queue.size === 0 && !lostSinceStop;
       firstRead.stopRetrying();
-      const sent = await queue.flush();
+      const sent = await flush();
       closed = true;
       queue.stopRetrying();
       unsubscribe?.();
