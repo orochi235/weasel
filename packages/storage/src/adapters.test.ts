@@ -225,6 +225,23 @@ describe('urlHashAdapter', () => {
     stop();
   });
 
+  it('keeps the page path under a base element', async () => {
+    const path = window.location.pathname;
+    window.history.replaceState(null, '', '/editor');
+    const base = document.createElement('base');
+    base.href = '/assets/';
+    document.head.append(base);
+    try {
+      await urlHashAdapter.set('k', 1);
+      expect(window.location.pathname).toBe('/editor');
+      await urlHashAdapter.delete('k');
+      expect(window.location.pathname).toBe('/editor');
+    } finally {
+      base.remove();
+      window.history.replaceState(null, '', path);
+    }
+  });
+
   it('keeps the history state a router left', async () => {
     window.history.replaceState({ route: 'lab' }, '', '#');
     await urlHashAdapter.set('k', 1);
