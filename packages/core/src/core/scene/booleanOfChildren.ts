@@ -56,6 +56,6 @@ export function booleanOfChildren(
   const paths = outlinesOf(deps);
   if (paths.length === 0) return null;
   const op = booleanOpOf(node.data);
-  if (paths.length === 1 && op !== 'subtract') return paths[0]!;
+  if (paths.length === 1) return paths[0]!;
   return booleanOfPaths(op, paths);
 }
