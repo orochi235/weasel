@@ -116,7 +116,10 @@ describe('captureHost', () => {
     const host = scrolled(320, 200, { width: 320, height: 900, top: 150 });
     document.body.append(host);
     cleanups.push(() => host.remove());
-    const doc = parse(captureHost(host).markup);
+    const captured = captureHost(host);
+    // The content box as measured on the mounted host, which an out-of-view target measured empty.
+    expect(captured.content).toEqual({ width: 320, height: 900 });
+    const doc = parse(captured.markup);
     expect(doc.documentElement.getAttribute('height')).toBe('900');
     expect(doc.documentElement.getAttribute('viewBox')).toBe('0 0 320 900');
     // The host is the size container a story's `100cqb` reads, so its copy keeps the host's size for cells to lay out as live.

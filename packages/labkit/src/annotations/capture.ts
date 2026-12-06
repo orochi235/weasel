@@ -228,14 +228,16 @@ export async function captureTarget(
 ): Promise<CaptureResult> {
   const format = opts.format ?? 'png';
   const scale = opts.scale ?? 2;
-  const { content } = args.draw;
+  // Sized after the base, which may have measured the content anew.
+  const base = await args.base?.();
+  const draw = base?.content ? { ...args.draw, content: base.content } : args.draw;
+  const { content } = draw;
   const width = Math.max(1, Math.round(content.width * scale));
   const height = Math.max(1, Math.round(content.height * scale));
-  const base = await args.base?.();
   const compose: ComposeSvgArgs = {
     base,
     scene: args.scene,
-    draw: args.draw,
+    draw,
     scale,
     onWarn: args.onWarn,
   };

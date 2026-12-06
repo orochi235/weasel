@@ -73,6 +73,8 @@ export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: '
   const inner = new XMLSerializer().serializeToString(root);
   return {
     kind: 'svg',
+    // The size an out-of-view host shows only once rendered for the capture, so the export and its marks follow it.
+    content,
     markup: `<svg xmlns="${SVG_NS}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">${inner}</foreignObject></svg>`,
   };
 }
