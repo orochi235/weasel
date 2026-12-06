@@ -302,6 +302,16 @@ describe('a failed open', () => {
   const unclonable = () => new Map<string, unknown>([['p.density', { f: () => 1 }]]);
   const migrations = [(r: Map<string, unknown>) => r];
 
+  it('releases the cache when a migration throws, async and sync', async () => {
+    const a = counted(unclonable());
+    await expect(openPrefs(SCHEMA, { storage: a.storage, prefix: 'p.', migrations })).rejects.toThrow();
+    const b = counted(unclonable());
+    expect(() => openPrefsSync(SCHEMA, { storage: b.storage, prefix: 'p.', migrations })).toThrow();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(a.live()).toBe(0);
+    expect(b.live()).toBe(0);
+  });
+
   it('refuses a schema it cannot walk before opening storage or migrating', async () => {
     const bad = { name: 'T', children: { 'view.grid': { kind: 'boolean', name: 'G', description: '', default: true } } } as PrefGroup;
     const backing = new Map<string, unknown>([['p.density', 20]]);
