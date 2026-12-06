@@ -45,4 +45,15 @@ describe('svgClipBinder on SMIL transforms against the element\'s own', () => {
     expect(xAt(1500)).toBeCloseTo(0, 5);
     expect(parsed.warnings.filter((w) => w.includes('holds its last value'))).toEqual([]);
   });
+
+  it('plays a finite repeat through its looped passes and its cut last one, then lets go', () => {
+    const { xAt } = play('<rect id="r" width="10" height="10"><animateTransform attributeName="transform" type="translate" from="0" to="10" begin="1s" dur="1s" repeatCount="2.5"/></rect>');
+    expect([500, 1500, 2500, 3250, 4000].map((t) => xAt(t))).toEqual([0, 5, 5, 2.5, 0].map((x) => expect.closeTo(x, 5)));
+  });
+
+  it('holds the last value of a whole number of repeats where it freezes', () => {
+    const { xAt } = play('<rect id="r" width="10" height="10"><animateTransform attributeName="transform" type="translate" from="0" to="10" dur="1s" repeatCount="3" fill="freeze"/></rect>');
+    expect([2500, 3500].map((t) => xAt(t))).toEqual([5, 10].map((x) => expect.closeTo(x, 5)));
+  });
 });
+

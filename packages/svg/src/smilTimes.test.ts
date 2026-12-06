@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ClipSampledTrack } from '@weasel-js/animator';
+import type { ClipSampledTrack, ClipTimelineTrack } from '@weasel-js/animator';
 import { parseSvg } from './index';
 
 const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
@@ -43,6 +43,38 @@ describe('SMIL with an indefinite simple duration', () => {
   it('holds an animate with no dur at its first value until it ends, then lets go', () => {
     const { tracks } = read('<rect id="r" x="3" width="1" height="1"><animate attributeName="x" values="0;10" end="2s"/></rect>');
     expect(tracks.map((t) => t.keys.map((k) => [k.t, k.value]))).toEqual([[[0, 0], [2000, 3]]]);
+  });
+});
+
+describe('SMIL finite repeats', () => {
+  const keysOf = (t: ClipSampledTrack) => t.keys.map((k) => [k.t, k.value]);
+
+  it('loops a pass as a nested timeline for its whole repeats, then lays out the cut one and lets go', () => {
+    const { clip } = read('<rect id="r" x="7" width="1" height="1"><animate attributeName="x" from="0" to="10" begin="1s" dur="1s" repeatCount="2.5"/></rect>');
+    const [loop, tail] = clip!.tracks as [ClipTimelineTrack, ClipSampledTrack];
+    expect(loop).toMatchObject({ kind: 'timeline', at: 1000, loop: 2, window: [1000, 3000], timeline: { duration: 1000 } });
+    expect(keysOf(loop.timeline.tracks[0] as ClipSampledTrack)).toEqual([[0, 0], [1000, 10]]);
+    expect(tail.target).toBe('r.x');
+    expect(keysOf(tail)).toEqual([[3000, 0], [3500, 5], [3500, 7]]);
+    expect(clip!.duration).toBeUndefined();
+  });
+
+  it('ends a whole number of repeats on the last value where it freezes', () => {
+    const { clip } = read('<rect id="r" width="1" height="1"><animate attributeName="x" from="0" to="10" dur="1s" repeatCount="3" fill="freeze"/></rect>');
+    expect(keysOf(clip!.tracks[1] as ClipSampledTrack)).toEqual([[3000, 10]]);
+  });
+
+  it('keeps a short cycle repeated for a day to a few keys', () => {
+    const { clip } = read('<rect id="r" width="1" height="1"><animate attributeName="x" values="0;10;0" dur="0.1s" repeatDur="24h"/></rect>');
+    const keys = clip!.tracks.reduce((n, t) => n + (t.kind === 'sampled' ? t.keys.length : (t as ClipTimelineTrack).timeline.tracks.reduce((m, u) => m + (u as ClipSampledTrack).keys.length, 0)), 0);
+    expect(keys).toBeLessThan(10);
+    expect(clip!.tracks[0]).toMatchObject({ kind: 'timeline', loop: 864_000 });
+  });
+
+  it('warns and stops accumulating past the key budget', () => {
+    const { clip, warnings } = read('<rect id="r" width="1" height="1"><animate attributeName="x" by="1" dur="0.1s" repeatDur="24h" accumulate="sum"/></rect>');
+    expect(clip!.tracks[0]).toMatchObject({ kind: 'timeline', loop: 864_000 });
+    expect(warnings).toContain('<animate attributeName="x"> on #r accumulates over more repeats than the import lays out; each repeat is imported from its first value');
   });
 });
 
