@@ -218,6 +218,7 @@ function buildCache(
       while (sent && queue.busy) sent = await flush();
       closed = true;
       queue.stopRetrying();
+      remote.stop();
       unsubscribe?.();
       stopFlushingOnLeave();
       return sent;
@@ -230,6 +231,7 @@ function buildCache(
       stopped = true;
       queue.discard();
       firstRead.stopRetrying();
+      remote.stop();
       unsubscribe?.();
       stopFlushingOnLeave();
     },

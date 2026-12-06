@@ -35,6 +35,8 @@ export interface Remote {
   supersede(name: string): void;
   /** How many names it holds state for: a read-back, a contest, or a retry. */
   tracked(): number;
+  /** Cancel every read-back waiting to try again, for a cache that has closed or stopped writing. */
+  stop(): void;
 }
 
 export function createRemote(o: RemoteOptions): Remote {
@@ -44,6 +46,7 @@ export function createRemote(o: RemoteOptions): Remote {
   // Each read-back on its way, marked once another writer's change to its name is taken, so it does not undo that.
   const reading = new Map<string, { overtaken: boolean }>();
   const retryWait = new Map<string, number>();
+  const cancelRetry = new Map<string, () => void>();
   // Names a write of ours has reached storage for. A change heard for one may have been made before ours landed and
   // reached us after, so storage, which holds whichever landed last, is read rather than the change taken.
   const written = new Set<string>();
@@ -127,10 +130,22 @@ export function createRemote(o: RemoteOptions): Remote {
     if (o.retryMs === false) return;
     const wait = retryWait.get(name) ?? o.retryMs;
     retryWait.set(name, Math.min(wait * 2, o.retryMaxMs));
-    after(wait, () => {
-      if (o.live()) settled(name);
-    });
+    cancelRetry.get(name)?.();
+    cancelRetry.set(
+      name,
+      after(wait, () => {
+        cancelRetry.delete(name);
+        if (o.live()) settled(name);
+      }),
+    );
   }
 
-  return { apply, settled, supersede, tracked: () => reading.size + contested.size + retryWait.size };
+  const stop = (): void => {
+    for (const cancel of cancelRetry.values()) cancel();
+    cancelRetry.clear();
+    contested.clear();
+    retryWait.clear();
+  };
+
+  return { apply, settled, supersede, stop, tracked: () => reading.size + contested.size + retryWait.size };
 }

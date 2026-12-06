@@ -163,3 +163,21 @@ describe('a read-back overtaken by a later one', () => {
     expect(remote.tracked()).toBe(0);
   });
 });
+
+describe('stopping a remote', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('cancels a failed read-back waiting to try again', async () => {
+    const read = vi.fn().mockRejectedValue(new Error('closed'));
+    const { remote } = writtenRemote(new Map([['x', 'A']]), read);
+    remote.apply([['p:x', 'B']]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(vi.getTimerCount()).toBe(1);
+    remote.stop();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(remote.tracked()).toBe(0);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+});
