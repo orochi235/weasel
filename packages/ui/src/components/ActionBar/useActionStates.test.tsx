@@ -37,17 +37,19 @@ it('catches up when a dep the same commit publishes changes only the reason', ()
   expect(screen.getByTestId('reason').textContent).toBe('locked');
 });
 
+const placed: Action = {
+  id: 'dropPin',
+  label: 'Drop pin',
+  enabled: (_deps, at) => at?.x === 1 && at.y === 2,
+  invoker: { timing: 'immediate', run: () => {} },
+};
+
+function PlacedState() {
+  const [state] = useActionStates([{ key: 'here', action: placed, label: 'Here', tags: [], params: { world: { x: 1, y: 2 } } }]);
+  return <span data-testid="state">{String(state?.disabled)}</span>;
+}
+
 it('asks an item whose params carry a world point at that point', () => {
-  const placed: Action = {
-    id: 'dropPin',
-    label: 'Drop pin',
-    enabled: (_deps, at) => at?.x === 1 && at.y === 2,
-    invoker: { timing: 'immediate', run: () => {} },
-  };
-  function State() {
-    const [state] = useActionStates([{ key: 'here', action: placed, label: 'Here', tags: [], params: { world: { x: 1, y: 2 } } }]);
-    return <span data-testid="state">{String(state!.disabled)}</span>;
-  }
-  render(<State />);
+  render(<PlacedState />);
   expect(screen.getByTestId('state').textContent).toBe('false');
 });

@@ -15,7 +15,7 @@ const IRREGULAR: Readonly<Record<string, string>> = {
 function pluralWord(word: string): string {
   const lower = word.toLowerCase();
   const irregular = getOwn(IRREGULAR, lower);
-  if (irregular !== undefined) return word[0] === lower[0] ? irregular : irregular[0]!.toUpperCase() + irregular.slice(1);
+  if (irregular !== undefined) return word[0] === lower[0] ? irregular : irregular.charAt(0).toUpperCase() + irregular.slice(1);
   if (/[^aeiou]is$/i.test(word)) return `${word.slice(0, -2)}es`;
   if (/(s|x|z|ch|sh)$/i.test(word)) return `${word}es`;
   if (/[^aeiou]y$/i.test(word)) return `${word.slice(0, -1)}ies`;

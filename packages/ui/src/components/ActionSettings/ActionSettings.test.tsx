@@ -107,21 +107,23 @@ describe('a variant carrying settings with an unnamed form, in the palette', () 
   });
 });
 
+/** A host that leaves the palette open when it asks to close, until its own close button. */
+function LateHost({ asked }: { asked: (open: boolean) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <ActionsProvider>
+      <RegisterAction action={snapAction(vi.fn())} />
+      <button type="button" onClick={() => setOpen(true)}>open</button>
+      <button type="button" onClick={() => setOpen(false)}>close</button>
+      <CommandPalette open={open} onOpenChange={asked} />
+    </ActionsProvider>
+  );
+}
+
 describe('an action carrying settings, under a host that closes the palette late', () => {
   it('opens its form only once the host has closed the palette', async () => {
     const asked = vi.fn();
-    function Harness() {
-      const [open, setOpen] = useState(false);
-      return (
-        <ActionsProvider>
-          <RegisterAction action={snapAction(vi.fn())} />
-          <button type="button" onClick={() => setOpen(true)}>open</button>
-          <button type="button" onClick={() => setOpen(false)}>close</button>
-          <CommandPalette open={open} onOpenChange={asked} />
-        </ActionsProvider>
-      );
-    }
-    renderWithIcons(<Harness />);
+    renderWithIcons(<LateHost asked={asked} />);
     fireEvent.click(screen.getByText('open'));
     fireEvent.click(screen.getByRole('option', { name: /Snap/ }));
     await act(async () => {});

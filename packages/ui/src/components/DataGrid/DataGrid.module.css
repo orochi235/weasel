@@ -90,16 +90,8 @@
 /* The ghost takes the live grid's measured column widths. */
 .ghostTable { table-layout: fixed; }
 
-.dropBefore > td { box-shadow: inset 0 2px 0 0 var(--wzl-accent); }
-.dropAfter > td { box-shadow: inset 0 -2px 0 0 var(--wzl-accent); }
-
-/* Row activation (`onRowClick`). */
-.clickable { cursor: pointer; }
-.grid:not([data-held='disabled']) .clickable:hover > td { background: var(--wzl-surface-hover); }
-.clickable:focus-visible {
-  outline: 2px solid var(--wzl-focus-ring);
-  outline-offset: -2px;
-}
+.table .dropBefore > td { box-shadow: inset 0 2px 0 0 var(--wzl-accent); }
+.table .dropAfter > td { box-shadow: inset 0 -2px 0 0 var(--wzl-accent); }
 
 /* Disclosure column and the detail row it opens. */
 .table .detailCol,
@@ -112,6 +104,14 @@
 .table .detailRow > td {
   padding: var(--wzl-space-2) var(--wzl-space-3) var(--wzl-space-3);
   background: var(--wzl-surface-sunken);
+}
+
+/* Row activation (`onRowClick`). */
+.clickable { cursor: pointer; }
+.grid:not([data-held='disabled']) .clickable:hover > td { background: var(--wzl-surface-hover); }
+.clickable:focus-visible {
+  outline: 2px solid var(--wzl-focus-ring);
+  outline-offset: -2px;
 }
 
 .grid[data-held='disabled'] tbody {

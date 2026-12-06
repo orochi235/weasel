@@ -49,8 +49,7 @@ describe('usePaletteItems enabled state', () => {
       initialProps: { open: false },
     });
     rerender({ open: true });
-    const [item] = result.current.filtered;
-    expect(result.current.enabledOf(item!).enabled).toBe(true);
+    expect(result.current.filtered.map((item) => result.current.enabledOf(item).enabled)).toEqual([true]);
   });
 });
 
