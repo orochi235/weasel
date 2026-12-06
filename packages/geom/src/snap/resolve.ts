@@ -1,7 +1,7 @@
 /** The snap resolver: every gesture's snap, in any dimension, as one search
  *  over affine constraints on the move `δ`. */
 
-import { nearestOnFlat, flatDim, intersectFlats, solveLeastSquares, type Flat, type Vec } from './flat';
+import { nearestOnFlat, nearestInSpan, flatDim, intersectFlats, type Flat, type Vec } from './flat';
 import { distance } from '../points';
 
 /** A `fallback` candidate holds only the axes no `target` claims. */
@@ -114,10 +114,10 @@ function makeMeasure<M>(problem: SnapProblem<M>, base: Vec, eps: number): Measur
   };
 }
 
+/** Whether `world` lies within `eps`, in world units, of the bounded part of `c`'s locus. */
 function spanHolds<M>(c: SnapCandidate<M>, world: Vec, eps: number): boolean {
   if (!c.span) return true;
-  const u = solveLeastSquares(c.locus.dirs, minus(world, c.locus.at));
-  return c.span.every(([lo, hi], i) => u[i] >= lo - eps && u[i] <= hi + eps);
+  return distance(nearestInSpan(c.locus, world, c.span), nearestOnFlat(c.locus, world)) <= eps;
 }
 
 /** The probe's screen move under `reachAt`, or null when that is out of reach or `delta` is off the span.
