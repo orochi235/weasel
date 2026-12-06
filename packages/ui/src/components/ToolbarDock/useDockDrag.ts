@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import type { ThresholdDragHandle } from '@weasel-js/routing';
 import { useKitSetting, useLatest } from '@weasel-js/react';
 import { BAR_LEAD } from '../Bar/useBarOverflow';
-import { barElement, drawnBars, drawnLayout, keyTarget, movedLayout, placeWords, spreadTarget, type DockDropMark } from './dockDrop';
+import { barElement, drawnBars, drawnLayout, isRtlAt, keyTarget, movedLayout, placeWords, spreadTarget, type DockDropMark } from './dockDrop';
 import { startBarDrag } from './dockPointer';
 import { floatWhereDrawn, homeTarget } from './dockTear';
 import { floatOf, resolveLayout, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
@@ -145,7 +145,7 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, source, o
     let moved: { next: ToolbarLayout; words: string } | null;
     if (floats) moved = toggleFloat(was, bar, drawn);
     else {
-      const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
+      const rtl = (root.current && isRtlAt(root.current, barId)) ?? getComputedStyle(e.currentTarget).direction === 'rtl';
       const to = keyTarget(drawnLayout(was, drawn, barId), specs, bar, e.key, rtl);
       const next = to && movedLayout(was, barId, spreadTarget(was, barId, to, drawn));
       moved = next && { next, words: placeWords(drawnLayout(next, drawn, barId), specs, bar) };

@@ -67,6 +67,17 @@ const isDrawn = (slot: Element): boolean => {
   return inner !== null && !(inner instanceof Element && inner.hasAttribute(DOCK_HOST) && inner.firstChild === null);
 };
 
+/**
+ * Whether bar `id` sits in a line drawn right to left, read as a drag reads it: from its row, or from a side dock's
+ * own element. Null for a bar in no dock row.
+ */
+export function isRtlAt(root: HTMLElement, id: string): boolean | null {
+  const slot = barElement(root, id);
+  const edge = slot?.closest('[data-dock-edge]')?.getAttribute('data-dock-edge') as DockEdge | null | undefined;
+  const line = slot?.closest(isVerticalEdge(edge ?? undefined) ? '[data-dock]' : '[data-dock-row]');
+  return line ? getComputedStyle(line).direction === 'rtl' : null;
+}
+
 /** The ids of the bars under `root` that draw something. */
 export function drawnBars(root: HTMLElement): Set<string> {
   return new Set(ownElements(root, `[${DOCK_BAR}]`).filter(isDrawn).map((el) => el.getAttribute(DOCK_BAR)!));
