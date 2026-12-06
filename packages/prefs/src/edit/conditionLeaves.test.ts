@@ -56,3 +56,22 @@ describe('the group a condition\'s node is declared in', () => {
     expect(conditionLeafOf(leaves, { from: 'group', path: 'visible', is: true })?.leaf).toBe(flag);
   });
 });
+
+describe('a union\'s fields', () => {
+  const variant = (name: string, children: Record<string, PrefLeaf>) => ({ kind: 'object', name, description: '', default: {}, children });
+  const shape = {
+    kind: 'union', name: 'Shape', description: '', default: { type: 'circle' }, tag: 'type',
+    variants: { circle: variant('Circle', { locked: flag, r: count }), square: variant('Square', { locked: flag, side: count, r: mode }) },
+  } as unknown as PrefLeaf;
+  const leaves = conditionLeaves({ name: 'Root', children: { shape } });
+
+  it('offers its tag as a choice of its variants', () => {
+    expect(conditionLeafOf(leaves, { path: 'shape.type', is: 'circle' })?.leaf).toMatchObject({
+      kind: 'enum', options: [{ value: 'circle', label: 'Circle' }, { value: 'square', label: 'Square' }],
+    });
+  });
+
+  it('offers a field every variant declares with the same kind, and none other', () => {
+    expect(leaves.map((l) => l.path)).toEqual(['shape', 'shape.type', 'shape.locked']);
+  });
+});

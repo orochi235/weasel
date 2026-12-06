@@ -4,6 +4,7 @@ import {
   prefHoldsValue,
   prefSchemaHolding,
   prefSectionLeaves,
+  prefTagLeafOf,
   type PrefConditionFrom,
   type PrefGroup,
   type PrefLeaf,
@@ -12,6 +13,7 @@ import {
   type PrefObject,
   type PrefSection,
   type PrefTest,
+  type PrefUnion,
 } from '../index';
 
 /** A leaf a condition may read, with the path its value is read at: from the schema root, or with `from`, from the
@@ -33,7 +35,19 @@ export function conditionLeafOf(leaves: readonly ConditionLeaf[], test: PrefTest
 }
 
 /**
- * Every leaf of `schema` that holds a value, a field of an `object` leaf among them, in schema order. With
+ * The fields a condition may read inside `leaf`: an `object` leaf's, and a union's tag and each field every variant
+ * declares with one kind, described by the first variant's.
+ */
+function fieldsOf(leaf: PrefLeaf): Array<[key: string, field: PrefLeaf]> {
+  if (leaf.kind === 'object') return prefSectionLeaves((leaf as PrefObject).children);
+  if (leaf.kind !== 'union') return [];
+  const [first, ...others] = Object.values((leaf as PrefUnion).variants).map((v) => prefSectionLeaves(v.children));
+  const shared = (first ?? []).filter(([key, field]) => others.every((fields) => fields.some(([k, f]) => k === key && f.kind === field.kind)));
+  return [[(leaf as PrefUnion).tag, prefTagLeafOf(leaf as PrefUnion)], ...shared];
+}
+
+/**
+ * Every leaf of `schema` that holds a value, the fields a condition reads inside one among them, in schema order. With
  * `entryOf`, the list or map whose entry the condition's node is drawn in, the fields of that entry come first,
  * each read from the entry. With `over`, the schema `schema` is drawn over, that schema's leaves come last, less
  * each at a path a leaf of `schema` holds, which a condition reads there. With `group`, the value path of the group
@@ -44,8 +58,7 @@ export function conditionLeaves(schema: PrefGroup | PrefSection, entryOf?: PrefL
   const add = (path: string, leaf: PrefLeaf, mark: Pick<ConditionLeaf, 'from' | 'over'>): void => {
     if (!prefHoldsValue(leaf)) return;
     if (path !== '' && !(mark.over && prefSchemaHolding(schema, path, over) === schema)) out.push({ path, leaf, ...mark });
-    if (leaf.kind !== 'object') return;
-    for (const [key, field] of prefSectionLeaves((leaf as PrefObject).children)) add(path === '' ? key : `${path}.${key}`, field, mark);
+    for (const [key, field] of fieldsOf(leaf)) add(path === '' ? key : `${path}.${key}`, field, mark);
   };
   // The entry itself is what the node sits in, and no row reads it whole.
   if (entryOf?.item) add('', entryOf.item, { from: 'item' });
