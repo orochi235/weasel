@@ -225,7 +225,8 @@ export interface Animator {
    * Schedules a per-item animation, offset by `delay` ms per index (or a custom function of
    * the index). Pass `factory` and get a composite `AnimationHandle`; omit it and get a
    * `StaggerBuilder` for fluent `.each` / `.tween` / `.spring` calls, the last two of which
-   * move the items themselves where they are targets.
+   * move the items themselves where they are targets. The items are read as the call starts,
+   * so a factory that changes the array changes nothing; a sparse array's holes are no items.
    *
    * The composite handle's `cancel` cancels the items still waiting AND the in-flight
    * children. The delays run on the animator's clock, not the wall's: a pause or a time

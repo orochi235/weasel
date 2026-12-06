@@ -54,3 +54,33 @@ describe('animator.stagger: pausing from an item', () => {
     expect(started).toEqual([0, 1]);
   });
 });
+
+describe('animator.stagger: which items it counts', () => {
+  it('ends once its items end, counting no hole of a sparse array', () => {
+    const { animator, advance } = mountAnimator();
+    const items: number[] = [];
+    items[2] = 7;
+    const started: number[] = [];
+    animator.stagger(items, 0, (_, i) => {
+      started.push(i);
+      return animator.tween({ from: 0, to: 1, ms: 32, onTick: () => {} });
+    }, { cancelKey: 's' });
+    advance(64);
+    expect(started).toEqual([2]);
+    expect(animator.isActive('s')).toBe(false);
+  });
+
+  it('runs the items it was given though an item removes a later one from the array', () => {
+    const { animator, advance } = mountAnimator();
+    const items = ['a', 'b'];
+    const started: string[] = [];
+    animator.stagger(items, 0, (item) => {
+      started.push(item);
+      if (item === 'a') items.pop();
+      return animator.tween({ from: 0, to: 1, ms: 32, onTick: () => {} });
+    }, { cancelKey: 's' });
+    advance(64);
+    expect(started).toEqual(['a', 'b']);
+    expect(animator.isActive('s')).toBe(false);
+  });
+});

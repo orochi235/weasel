@@ -250,20 +250,21 @@ function runStagger<TItem>(
   factory: StaggerFactory<TItem>,
   opts?: StaggerOptions,
 ): AnimationHandle {
-  // Read before any item starts: an item whose delay is never reached keeps the stagger open for good.
-  const delays = items.map((_, i) => delayFor(delay, i));
-  const bad = delays.findIndex((ms) => !Number.isFinite(ms));
-  if (bad >= 0) throw new RangeError(`animator.stagger: item ${bad}'s delay is a finite time, not ${delays[bad]}`);
+  // Read before any item starts, so a factory that changes the array changes nothing here. A
+  // sparse array's holes are no items. An item whose delay is never reached keeps the stagger open for good.
+  const entries: { item: TItem; i: number; ms: number }[] = [];
+  items.forEach((item, i) => { entries.push({ item, i, ms: delayFor(delay, i) }); });
+  const bad = entries.find(({ ms }) => !Number.isFinite(ms));
+  if (bad) throw new RangeError(`animator.stagger: item ${bad.i}'s delay is a finite time, not ${bad.ms}`);
   const supervisor = createSupervisor({ kind: 'stagger', cancelKey: opts?.cancelKey, label: opts?.label });
-  const composite = new CompositeHandle(supervisor, items.length);
-  if (items.length === 0) {
+  const composite = new CompositeHandle(supervisor, entries.length);
+  if (entries.length === 0) {
     supervisor.finish();
     return composite;
   }
   // Started at its end, to play backward, every item starts at its end; else each at its start, once due.
   const atEnd = supervisor.atEnd;
-  supervisor.starting(atEnd, () => items.forEach((item, i) => {
-    const ms = delays[i]!;
+  supervisor.starting(atEnd, () => entries.forEach(({ item, i, ms }) => {
     const fire = (): void => {
       if (composite.ended()) return;
       let child: AnimationHandle;
