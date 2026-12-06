@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { pathFromD, type PolygonPath } from '@weasel-js/core';
 import { setDefaultOpenFill } from '@weasel-js/geom';
+import { pathAsSvgDraws } from './openSubpathFill';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
-import type { SvgNode, SvgPathNode } from './types';
+import type { SvgGroupNode, SvgNode, SvgPathNode } from './types';
 
 const parse = (body: string) => parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`);
 const pathOf = (body: string) => (parse(body).nodes[0] as SvgPathNode).path as PolygonPath;
@@ -128,4 +129,15 @@ describe('svg export: a split path draws the markers the renderer draws', () => 
   it('writes each subpath of a mid-marked stroke as its own path, since SVG marks a join', () => {
     expect(paths(node(`${MIXED} M40 0L50 0`, { stroke: { ...STROKE, markerMid: 'square' } }, 'none'))).toHaveLength(3);
   });
+});
+
+describe('svg export: a path written as parts', () => {
+  const BAR = { ...STROKE, markerEnd: 'bar' } as const;
+  const childrenOf = (n: SvgNode) => (n as SvgGroupNode).children as SvgPathNode[];
+
+  it('writes a trimmed path\'s id on the group it becomes', () => {
+    const out = serializeSvg([node('M0 0L10 0L10 10Z', { id: 'named', stroke: { ...STROKE, trim: { end: 0.5 } } })]);
+    expect(out).toMatch(/<g id="named"/);
+  });
+
 });

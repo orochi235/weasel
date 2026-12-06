@@ -96,7 +96,7 @@ export function pathAsSvgDraws(node: SvgPathNode): SvgPathNode | SvgGroupNode {
 }
 
 /** `children`, the elements `node` is drawn as, in one group that takes its
- *  rotation about its path's center, its opacity, visibility, and metadata. */
+ *  rotation about its path's center, its opacity, visibility, id, and metadata. */
 export function drawsAsGroup(node: SvgPathNode, children: SvgPathNode[]): SvgGroupNode {
   const group: SvgGroupNode = { kind: 'group', children };
   if (node.rotation != null && node.rotation !== 0) {
@@ -105,6 +105,7 @@ export function drawsAsGroup(node: SvgPathNode, children: SvgPathNode[]): SvgGro
   }
   if (node.opacity != null) group.opacity = node.opacity;
   if (node.hidden) group.hidden = true;
+  if (node.id !== undefined) group.id = node.id;
   if (node.meta) group.meta = node.meta;
   return group;
 }
