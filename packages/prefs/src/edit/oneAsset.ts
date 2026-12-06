@@ -35,8 +35,9 @@ export const sameSchema = (a: AssetSet, b: AssetSet): boolean => schemaOf(a) ===
 
 /**
  * How a document keeps an asset set of one. With no catalog it stores what {@link schemaCodec} stores for the schema
- * alone; with one, what {@link assetSetCodec} stores for both, and a draft saved before the catalog was kept still
- * opens, on the baseline's catalog.
+ * alone; with one, what {@link assetSetCodec} stores for both. A draft opens in whichever it was saved as: one saved
+ * before the catalog was kept on the baseline's catalog, and one saved with a catalog the baseline no longer has as
+ * its schema.
  */
 export function oneAssetCodec<S extends SchemaRoot>(types: PrefTypes): DocumentCodec<AssetSet> {
   const lone = schemaCodec<S>(types);
@@ -44,7 +45,7 @@ export function oneAssetCodec<S extends SchemaRoot>(types: PrefTypes): DocumentC
   const of = (assetSet: AssetSet) => schemaOf<S>(assetSet);
   return {
     openDraft(key, base, storage) {
-      const kept = catalogIn(base) && both.openDraft(key, base, storage);
+      const kept = both.openDraft(key, base, storage);
       if (kept) return kept;
       const opened = lone.openDraft(key, of(base), storage);
       const around = (schema: S) => asAssetSet(schema, catalogIn(base));

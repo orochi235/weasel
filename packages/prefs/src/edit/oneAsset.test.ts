@@ -4,7 +4,7 @@ import type { PrefGroup } from '@weasel-js/prefs';
 import { swapOp, type DocumentCodec, type DraftStorage } from './document';
 import { asAssetSet, LONE_SCHEMA_ID, oneAssetCodec, sameSchema, schemaOf } from './oneAsset';
 import { schemaCodec } from './schemaCodec';
-import { setAttribute } from './schemaEdit';
+import { nodeAt, setAttribute } from './schemaEdit';
 import type { PrefTypes } from './types';
 import { editAsset, NO_MOVES } from './assetSetEdit';
 
@@ -69,5 +69,16 @@ describe('a schema as an asset set of one', () => {
     expect(schemaOf<PrefGroup>(opened.value).name).toBe('Settings');
     const first = opened.stacks!.undoStack[0]!.forwardOps[0]!.args as { before: typeof base };
     expect(sameSchema(first.before, base)).toBe(true);
+  });
+
+  it('opens a draft saved beside a catalog the baseline no longer has, as its schema', () => {
+    const catalog: PrefGroup = { name: 'Actions', children: {} };
+    const codec = oneAssetCodec<PrefGroup>(TYPES);
+    const storage = memory();
+    const withCatalog = asAssetSet(BASE, catalog);
+    const edited = asAssetSet(setAttribute(BASE, 'view/grid', 'name', 'Grid'), catalog);
+    codec.saveDraft('k', edited, withCatalog, createHistory(null).serialize(), 5, storage);
+    const opened = codec.openDraft('k', asAssetSet(BASE), storage)!;
+    expect(nodeAt(schemaOf<PrefGroup>(opened.value), 'view/grid')).toMatchObject({ name: 'Grid' });
   });
 });
