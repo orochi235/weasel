@@ -58,10 +58,12 @@ export function isBackgroundNode(node: SvgNode): node is SvgPathNode {
   return node.kind === 'path' && hasSceneRole(node, 'background');
 }
 
-/** The document's background color, from the first page background among its top nodes, with its opacity
- *  folded in; `undefined` when it has none in a single color. */
+/** The document's background color, from the first page background among its top nodes, with its fill's and its
+ *  own opacity folded in; `undefined` when it has none in a single color. */
 export function svgDocumentBackground(parsed: Pick<ParseResult, 'nodes'>): string | undefined {
-  const fill = parsed.nodes.find(isBackgroundNode)?.fill;
+  const node = parsed.nodes.find(isBackgroundNode);
+  const fill = node?.fill;
   if (fill?.kind !== 'solid') return undefined;
-  return fill.opacity === undefined || fill.opacity >= 1 ? fill.color : withAlpha01(fill.color, fill.opacity);
+  const alpha = (fill.opacity ?? 1) * (node?.opacity ?? 1);
+  return alpha >= 1 ? fill.color : withAlpha01(fill.color, alpha);
 }
