@@ -16,6 +16,14 @@ import { rendererOf } from '../PrefsSource/rendererOf';
 import type { LeafContext, LeafRenderer } from './renderContext';
 import s from './PanelCells.module.css';
 
+/** The paired row a cell shares: the path that declared it, what it reads, and where an object leaf's field is the
+ *  cell, the path of the pair's first field, which the row is marked under whichever of its fields draw. */
+export interface CellPair {
+  key: string;
+  label: string;
+  first?: string;
+}
+
 /**
  * One leaf with its context built but nothing rendered yet.
  *
@@ -33,7 +41,7 @@ export interface LeafCell {
   /** Renders the leaf on its own, chrome and all. */
   render: () => ReactNode;
   /** The paired row the leaf shares, by the path that declared it and what it reads. */
-  pair?: { key: string; label: string };
+  pair?: CellPair;
   /** The path `renderers` are asked about for this leaf, where `render` asks at another than `ctx.path`: an alias's
    *  own, on a bar. */
   rendererPath?: string;
@@ -56,7 +64,7 @@ export interface RenderedCell {
    *  around it dims its label without holding them. */
   selfHeld?: boolean;
   content: ReactNode;
-  pair?: { key: string; label: string };
+  pair?: CellPair;
 }
 
 /** True for a leaf that joins a flag bar where it shares a pair: a toggle boolean the consumer has not claimed

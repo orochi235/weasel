@@ -10,7 +10,7 @@ import { resolveIcon } from '../Icon/resolveIcon';
 import { objectFieldContext } from '../Prefs/objectFieldContext';
 import { rendererOf } from '../PrefsSource/rendererOf';
 import { nodeLeafValue } from './model';
-import type { LeafCell } from './cells';
+import type { CellPair, LeafCell } from './cells';
 import type { LeafContext, LeafRenderer } from './renderContext';
 import { renderBuiltin } from './renderLeaf';
 import s from './PanelCells.module.css';
@@ -20,7 +20,7 @@ export interface ObjectFieldOwner {
   /** The object leaf's own context. */
   ctx: LeafContext;
   /** The paired row of each field that shares one, by the field's full path. */
-  pairs: ReadonlyMap<string, { key: string; label: string }>;
+  pairs: ReadonlyMap<string, CellPair>;
   renderers?: Record<string, LeafRenderer>;
   selectionKey: string;
 }

@@ -9,7 +9,7 @@ import { FORM_FRAMES } from '../Prefs/frames';
 import { objectRows, type ObjectLeafParts } from '../Prefs/objectRows';
 import { offTitle } from '../Prefs/offTitle';
 import { pathWithin, selectionAttrs } from '../Prefs/selection';
-import { renderCells, type LeafCell } from './cells';
+import { renderCells, type CellPair, type LeafCell } from './cells';
 import { objectFieldCell, type ObjectFieldOwner } from './objectField';
 import { objectFieldRows } from './objectFieldRows';
 import type { LeafContext, LeafRenderer } from './renderContext';
@@ -18,13 +18,11 @@ import s from './PanelCells.module.css';
 
 /** The paired row of each field that shares one, by the field's full path, which is what a `pair` names. Fields
  *  are neighbors within one run of them: a section between two ends it. */
-function fieldPairs(
-  children: PrefObject['children'], base: string, out = new Map<string, { key: string; label: string }>(),
-): Map<string, { key: string; label: string }> {
+function fieldPairs(children: PrefObject['children'], base: string, out = new Map<string, CellPair>()): Map<string, CellPair> {
   let run: Array<readonly [string, PrefLeaf]> = [];
   const flush = (): void => {
     for (const { items, pair } of pairRuns(run, (field) => field)) {
-      if (pair) for (const [path] of items) out.set(path, pair);
+      if (pair) for (const [path] of items) out.set(path, { ...pair, first: items[0]![0] });
     }
     run = [];
   };
