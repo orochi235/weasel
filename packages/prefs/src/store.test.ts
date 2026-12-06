@@ -246,6 +246,19 @@ describe('createPrefsStore', () => {
     expect(store.get('cap')).toBe(Infinity);
   });
 
+  it('sends nothing written after close, even when flushed', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const backing = new Map<string, unknown>();
+    const cache = createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p.' });
+    const store = createPrefsStore(SCHEMA, cache);
+    await store.close();
+    store.set('name', 'late');
+    expect(await store.flush()).toBe(false);
+    expect(backing.has('p.name')).toBe(false);
+    expect(store.get('name')).toBe('late');
+    warn.mockRestore();
+  });
+
   it('passes through whether the flush landed', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const failing = { ...createMemoryAdapter(), set: () => Promise.reject(new Error('quota')) };
