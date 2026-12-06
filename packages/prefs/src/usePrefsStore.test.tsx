@@ -223,6 +223,30 @@ describe('usePrefsStore', () => {
     await settle();
   });
 
+  it('keeps a closed store\'s own writes when it is closed again', async () => {
+    const mine = {
+      name: 'Mine',
+      children: { density: SCHEMA.children.density, zoom: { kind: 'number', name: 'Zoom', description: '', default: 1 } },
+    } satisfies PrefGroup;
+    const { storage } = counted();
+    const a = renderHook(() => usePrefsStore(mine, { storage, prefix: 'p.' }));
+    const b = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    const closed = a.result.current;
+    await act(async () => {
+      await closed.close();
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    closed.set('density', 100);
+    a.unmount();
+    await settle();
+    closed.set('zoom', 2);
+    warn.mockRestore();
+    expect(closed.get('density')).toBe(100);
+    expect(closed.get('zoom')).toBe(2);
+    b.unmount();
+    await settle();
+  });
+
   it('closes a store opened by a render that never mounted', async () => {
     const { storage, seen } = counted();
     const Throws = (): never => {

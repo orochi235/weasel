@@ -40,6 +40,8 @@ function heldOf(at: Shared, schema: PrefGroup): Held {
 const lent = (cache: OwnedRecordCache, storage: StorageAdapter): OwnedRecordCache => {
   let at = cache;
   const close = (): Promise<boolean> => {
+    // Closed already: the copy holds this store's own writes since, which a second copy would lose.
+    if (at !== cache) return at.close();
     const sent = cache.flush();
     at = createRecordCache({ storage, prefix: cache.prefix, initial: cache.entries(), writable: false });
     void at.close();
