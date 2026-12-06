@@ -1,0 +1,41 @@
+/**
+ * The arrival window's bookkeeping: which handler runs, the order arrivals
+ * reach it in, and what it reports once an edit lands.
+ */
+import { describe, expect, it, vi } from 'vitest';
+import { createScene } from './scene';
+import { asNodeId, type NodeId, type SceneArrivalHandler } from './types';
+
+type Pose = { x: number; y: number; width: number; height: number };
+const POSE: Pose = { x: 0, y: 0, width: 10, height: 10 };
+const PLACED: Pose = { x: 100, y: 100, width: 10, height: 10 };
+
+const leaf = (id: string, parent: string | null) => ({
+  kind: 'mark' as const, id: asNodeId(id), layer: 'base' as const, pose: POSE, data: null, parent: parent === null ? null : asNodeId(parent),
+});
+
+const placeAll: SceneArrivalHandler<Pose> = (arrivals) => {
+  const out = new Map<NodeId, Pose>();
+  for (const ids of arrivals.values()) for (const id of ids) out.set(id, PLACED);
+  return out;
+};
+
+function setup() {
+  const scene = createScene<unknown, 'base', Pose>({ systemLayers: [{ id: 'base' }] });
+  scene.add({ kind: 'group', id: asNodeId('box'), layer: 'base', pose: POSE, data: null });
+  scene.add(leaf('a', null));
+  scene.add(leaf('b', null));
+  return scene;
+}
+
+describe('arrival window', () => {
+  it('a remover takes out only the installation it was returned for', () => {
+    const scene = setup();
+    const handler = vi.fn(placeAll);
+    const removeFirst = scene.setArrivalHandler(handler);
+    scene.setArrivalHandler(handler);
+    removeFirst();
+    scene.move(asNodeId('a'), asNodeId('box'));
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+});

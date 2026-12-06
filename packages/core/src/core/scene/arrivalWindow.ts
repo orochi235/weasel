@@ -93,7 +93,7 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
   env: ArrivalWindowEnv<TData, TLayer, TPose>,
 ): ArrivalWindow<TPose> {
   const { nodes } = env;
-  let installed: SceneArrivalHandler<TPose> | null = null;
+  let installed: { handler: SceneArrivalHandler<TPose> } | null = null;
   let hasLayouts = false;
   let arrivals: Map<NodeId, NodeId[]> | null = null;
   let departures = new Map<NodeId, NodeId[]>();
@@ -102,7 +102,7 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
   let reflowDue: LayoutMove<TPose>[] | null = null;
   const reflowListeners = createEmitter<[moves: readonly LayoutMove<TPose>[]]>();
 
-  const activeHandler = (): SceneArrivalHandler<TPose> | null => installed ?? (hasLayouts ? env.layoutPass : null);
+  const activeHandler = (): SceneArrivalHandler<TPose> | null => installed?.handler ?? (hasLayouts ? env.layoutPass : null);
 
   function open(always = false): boolean {
     if (arrivals !== null || (!always && activeHandler() === null)) return false;
@@ -161,9 +161,11 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
   return {
     layoutDeclared: () => { hasLayouts = true; },
     setHandler(handler) {
-      installed = handler;
+      // Each installation is its own record, so a stale remover finds a newer one of the same function.
+      const own = { handler };
+      installed = own;
       return () => {
-        if (installed === handler) installed = null;
+        if (installed === own) installed = null;
       };
     },
     onReflow: reflowListeners.subscribe,
