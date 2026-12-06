@@ -17,4 +17,12 @@ describe('the drop seam', () => {
     expect(shadowOf(`${x}[data-drop='before']:dir(rtl)`)).toBe('2px 0 0 0 var(--wzl-accent)');
     expect(shadowOf(`${x}[data-drop='after']:dir(rtl)`)).toBe('-2px 0 0 0 var(--wzl-accent)');
   });
+
+  it('draws inside the row in a system color under forced colors, which drop shadows', () => {
+    const forced = css.match(/@media \(forced-colors: active\) \{([\s\S]*?)\n\}/g)?.find((m) => m.includes('data-drop')) ?? '';
+    expect(forced).toMatch(/\.row\[data-drop\]::before \{[^}]*forced-color-adjust:\s*none;[^}]*background:\s*Highlight/);
+    expect(forced).toMatch(/\.row\[data-drop='before'\]::before \{ top: 0; \}/);
+    expect(forced).toMatch(/\.row\[data-drop='after'\]::before \{ bottom: 0; \}/);
+    expect(forced).toMatch(/\[data-axis='x'\] > \.row\[data-drop='before'\]::before \{ inset-inline-start: 0; \}/);
+  });
 });

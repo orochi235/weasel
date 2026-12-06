@@ -136,6 +136,12 @@ describe('a list keeps its marks', () => {
     render(<ItemList rows={[{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }]} cuts={['b']} />);
     expect(bg(part(screen.getByRole('separator'), 'line'))).not.toBe(canvas());
   });
+
+  test('the drop seam of an item list', () => {
+    render(<ItemList rows={[{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }]} dropIndex={1} />);
+    const row = screen.getByText('B').closest('[data-drop]')!;
+    expect(bg(row, '::before')).not.toBe(canvas());
+  });
 });
 
 describe('a focused control shows a ring forced colors keep', () => {
