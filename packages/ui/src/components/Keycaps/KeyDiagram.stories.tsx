@@ -80,7 +80,7 @@ export const Marked: Story = {
 
 /** Without a layout the keys are drawn in a row, ungrouped. */
 export const Ungrouped: Story = {
-  render: function Ungrouped({ platform, legend }) {
+  render: function Ungrouped({ platform, legend, linger }) {
     const held = useHeldKeys();
     return (
       <KeyDiagram
@@ -89,6 +89,7 @@ export const Ungrouped: Story = {
         platform={platform}
         legend={legend}
         held={held}
+        linger={linger || undefined}
       />
     );
   },
