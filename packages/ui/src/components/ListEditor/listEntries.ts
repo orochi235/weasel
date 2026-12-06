@@ -66,7 +66,7 @@ export function useEntryMoves<T>(
   });
   const move = (e: KeyboardEvent, at: number): void => {
     const by = nudgeOf(e);
-    if (!enabled || by === null) return;
+    if (!enabled || by === null || e.defaultPrevented) return;
     e.preventDefault();
     const gap = nudgeGap([at], by, value.length);
     if (gap === null) return;

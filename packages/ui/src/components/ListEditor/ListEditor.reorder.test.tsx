@@ -121,6 +121,24 @@ describe('ListEditor reorder', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('moves only the inner entry on Alt+Down in a list nested in another', () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    renderWithIcons(
+      <ListEditor<number>
+        aria-label="Outer"
+        reorder
+        value={[1, 2]}
+        onChange={outer}
+        newEntry={() => 0}
+        renderEntry={(entry) => (entry === 1 ? <ListEditor aria-label="Inner" reorder value={['p', 'q']} onChange={inner} /> : null)}
+      />,
+    );
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Drag to reorder Inner 1' }), { key: 'ArrowDown', altKey: true });
+    expect(inner).toHaveBeenLastCalledWith(['q', 'p']);
+    expect(outer).not.toHaveBeenCalled();
+  });
+
   it('offers no handle while disabled', () => {
     renderWithIcons(<ListEditor aria-label="Glob" reorder disabled value={['a', 'b']} onChange={() => {}} />);
     expect(screen.getByRole('button', { name: 'Drag to reorder Glob 1' })).toBeDisabled();
