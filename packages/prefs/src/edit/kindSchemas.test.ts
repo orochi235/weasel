@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PrefEnum, PrefGroup, PrefLeaf } from '@weasel-js/prefs';
+import { repairPrefValue, type PrefEnum, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { BUILTIN_KINDS, CONDITION_KIND, attributeSchema, blankLeaf, changeKind, convertLeaf, leafOf, normalizeAttr, type CustomKinds } from './kindSchemas';
 import { nodeAt } from './schemaEdit';
 import { STUB } from './schemaExport';
@@ -113,6 +113,14 @@ describe('kindSchemas', () => {
     expect(normalizeAttr('short', [])).toBeUndefined();
     expect(normalizeAttr('description', '')).toBe('');
     expect(normalizeAttr('min', 0)).toBe(0);
+  });
+
+  it('keeps an emptied optional attribute whose control defaults to something else, which removing it would read as', () => {
+    const on = { kind: 'boolean', name: 'Snap', description: '', default: true } as PrefLeaf;
+    expect(normalizeAttr('snap', false, on)).toBe(false);
+    expect(normalizeAttr('snap', true, on)).toBe(true);
+    expect(normalizeAttr('label', '', { kind: 'string', name: 'Label', description: '', default: 'x' } as PrefLeaf)).toBe('');
+    expect(normalizeAttr('hidden', false, { kind: 'boolean', name: 'Hidden', description: '', default: false } as PrefLeaf)).toBeUndefined();
   });
 
   it('changes kind, keeping base fields and reporting dropped attributes', () => {
@@ -271,5 +279,16 @@ describe('the conditions a node is shown and enabled by', () => {
 
   it("shows a group drawn as an unknown form with no extra attributes, though the form's name is an Object member", () => {
     expect(Object.keys(attributeSchema({ name: 'G', as: 'toString', children: {} } as unknown as PrefGroup).shared)).toContain('as');
+  });
+});
+
+describe('the value controls a number\'s attributes draw', () => {
+  it('take the endless end and infinity text the number has, so its Default and Auto value hold infinity', () => {
+    const leaf = { kind: 'number', name: 'Cap', description: '', default: Infinity, max: 100, endless: 'max', infinity: 'never', auto: { can: true } } as PrefLeaf;
+    const { own, auto } = attributeSchema(leaf);
+    for (const attr of [own.default!, auto.value!]) {
+      expect(attr).toMatchObject({ endless: 'max', infinity: 'never' });
+      expect(repairPrefValue(attr, Infinity)).toBe(Infinity);
+    }
   });
 });

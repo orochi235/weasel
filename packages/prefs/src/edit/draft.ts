@@ -98,6 +98,9 @@ function codeOrigins(root: SchemaRoot): Map<unknown, Origin> {
   return out;
 }
 
+/** `fields`, wrapped when one of its keys is a marker, so it reads back as data and not as what the marker stands for. */
+const escaped = (fields: Record<string, unknown>): unknown => (MARKERS.some((m) => Object.hasOwn(fields, m)) ? { [DATA]: fields } : fields);
+
 function pack(value: unknown, origins: Map<unknown, Origin>, at: Origin | null): unknown {
   if (value === STUB) return { [NEW]: true };
   if (containsCode(value)) {
@@ -109,8 +112,7 @@ function pack(value: unknown, origins: Map<unknown, Origin>, at: Origin | null):
   if (typeof value === 'number' && !Number.isFinite(value)) return { [NUM]: String(value) };
   if (Array.isArray(value)) return value.map((v) => pack(v, origins, null));
   if (isPlainObject(value)) {
-    const out = Object.fromEntries(Object.entries(value).map(([k, v]) => [k, pack(v, origins, null)]));
-    return MARKERS.some((m) => Object.hasOwn(out, m)) ? { [DATA]: out } : out;
+    return escaped(Object.fromEntries(Object.entries(value).map(([k, v]) => [k, pack(v, origins, null)])));
   }
   return value;
 }
@@ -135,9 +137,10 @@ function packAttrs(node: SchemaNode, at: Origin, ctx: Packing): Record<string, u
 function packNode(node: SchemaNode, path: string | null, ctx: Packing): unknown {
   const kids = ownChildrenOf(node);
   const out = packAttrs(node, [path], ctx);
-  const fields = (held: ChildMap) => Object.fromEntries(Object.entries(held).map(([k, child]) => [k, packNode(child, joinPath(path, k), ctx)]));
+  const fields = (held: ChildMap) => escaped(Object.fromEntries(Object.entries(held).map(([k, child]) => [k, packNode(child, joinPath(path, k), ctx)])));
   if (kids) out[ownSlotOf(node)!] = fields(kids);
-  else if (slotOf(node) === 'item') (out.item as Record<string, unknown>).children = fields(childrenOf(node)!);
+  // A leaf made from a type writes its entry only where it differs from the type's, which brings back the rest.
+  else if (slotOf(node) === 'item' && isPlainObject(out.item)) out.item.children = fields(childrenOf(node)!);
   return out;
 }
 
@@ -217,8 +220,8 @@ export function unpackSteps<R extends SchemaRoot>(stored: StoredSteps, source: R
   try {
     const schemas = stored.schemas.map((packed) => (packed === null ? source : unpackDraft(packed, source, types)));
     const live = (i: unknown): R => {
-      const schema = schemas[i as number];
-      if (schema === undefined) throw new Error('no such schema');
+      const schema = Number.isInteger(i) && (i as number) >= 0 ? schemas[i as number] : undefined;
+      if (!isPlainObject(schema)) throw new Error('no such schema');
       return schema;
     };
     const ops = (list: readonly SerializedOp[]): SerializedOp[] => list.map((op) => {
@@ -231,6 +234,15 @@ export function unpackSteps<R extends SchemaRoot>(stored: StoredSteps, source: R
       current: live(stored.current),
       stacks: { ...stacks, undoStack: stacks.undoStack.map(entry), redoStack: stacks.redoStack.map(entry), branches: [] },
     };
+  } catch {
+    return null;
+  }
+}
+
+/** {@link unpackSteps} over the steps saved beside a draft, each schema carried by `onto` first. */
+function openSteps<R extends SchemaRoot>(stored: StoredSteps, onto: (packed: unknown) => unknown, source: R, types: PrefTypes) {
+  try {
+    return unpackSteps({ ...stored, schemas: stored.schemas.map((packed) => (packed === null ? null : onto(packed))) }, source, types);
   } catch {
     return null;
   }
@@ -258,7 +270,7 @@ export function openDraft<R extends SchemaRoot>(key: string, source: R, storage?
     dropDraft(key, storage);
     return null;
   }
-  const steps = draft.steps && unpackSteps({ ...draft.steps, schemas: draft.steps.schemas?.map((packed) => (packed === null ? null : onto(packed))) }, source, types);
+  const steps = draft.steps && openSteps(draft.steps, onto, source, types);
   return {
     savedAt: draft.savedAt,
     schema: steps ? steps.current : unpackDraft(schema, source, types),

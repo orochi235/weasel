@@ -86,7 +86,8 @@ const sideOf = (comparison: Comparison): readonly Comparison[] =>
 export function clauseChoices(leaf: PrefLeaf, clauses: readonly Comparison[], at: number): readonly Comparison[] {
   if (clauses.length === 1) return comparisonsFor(leaf);
   const taken = clauses.filter((_, i) => i !== at).flatMap(sideOf);
-  return comparisonsFor(leaf).filter((c) => c !== 'notIn' && !(leaf.kind === 'number' && c === 'is') && !taken.includes(c));
+  const own = clauses[at];
+  return comparisonsFor(leaf).filter((c) => c === own || (c !== 'notIn' && !(leaf.kind === 'number' && c === 'is') && !taken.includes(c)));
 }
 
 const optionsOf = (leaf: PrefLeaf): readonly string[] => (leaf.kind === 'enum' ? (leaf as PrefEnum).options.map((o) => o.value) : []);
@@ -110,7 +111,8 @@ export function withComparison(row: TestRow, leaf: PrefLeaf, next: Comparison, a
   const rest = wasOp === undefined ? read : without(row.test, wasOp);
   const op = operatorOf(next)!;
   if (leaf.kind === 'number') return { test: { ...rest, [op]: typeof held === 'number' ? held : 0 }, negated: false };
-  const picked = (Array.isArray(held) ? held : held === undefined ? optionsOf(leaf).slice(0, 1) : [held]) as string[];
+  const kept = (Array.isArray(held) ? held : held === undefined ? [] : [held]) as string[];
+  const picked = kept.length > 0 ? kept : optionsOf(leaf).slice(0, 1);
   return { test: { ...rest, [op]: op === 'in' ? picked : picked[0] ?? '' }, negated: next === 'notIn' };
 }
 
@@ -129,10 +131,13 @@ export function openBound(leaf: PrefLeaf, clauses: readonly Comparison[]): 'atLe
   return lower ? 'atMost' : 'atLeast';
 }
 
-/** `row` with the bound `bound` added, starting at the number its other bound holds. */
+/** `row` with the bound `bound` added, starting at the number its other bound holds, or one past it where that bound
+ *  leaves the number out. */
 export function withBound(row: TestRow, bound: 'atLeast' | 'atMost'): TestRow {
-  const other = [...LOWER, ...UPPER].map((c) => row.test[c as Operator]).find((v) => typeof v === 'number');
-  return { ...row, test: { ...row.test, [bound]: other ?? 0 } };
+  const other = [...LOWER, ...UPPER].find((c) => typeof row.test[c as Operator] === 'number') as Operator | undefined;
+  const at = other === undefined ? 0 : (row.test[other] as number);
+  const past = other === 'above' ? 1 : other === 'below' ? -1 : 0;
+  return { ...row, test: { ...row.test, [bound]: at + past } };
 }
 
 /** `row` less its clause `comparison`. */

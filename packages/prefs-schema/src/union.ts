@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import type { PrefValueBase, PrefObject } from './schema';
+import type { PrefEnum, PrefValueBase, PrefObject } from './schema';
 
 /**
  * A leaf whose value is one of several object shapes, told apart by the
@@ -30,4 +30,10 @@ export function prefVariantDefault(leaf: PrefUnion, key: string): Record<string,
   const held = getOwn(leaf.variants, key)?.default;
   const fields = held !== null && typeof held === 'object' ? (held as Record<string, unknown>) : {};
   return { ...fields, [leaf.tag]: key };
+}
+
+/** The leaf a union's tag field reads as: an enum with an option per variant, labeled with the variant's name. */
+export function prefTagLeafOf(leaf: PrefUnion): PrefEnum {
+  const options = Object.entries(leaf.variants).map(([value, variant]) => ({ value, label: variant.name }));
+  return { kind: 'enum', name: leaf.tag, description: '', default: undefined, options } as PrefEnum;
 }

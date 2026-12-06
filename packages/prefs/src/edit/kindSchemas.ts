@@ -82,7 +82,7 @@ function valueAttr(leaf: PrefLeaf, base: { name: string; description: string }):
   switch (leaf.kind) {
     case 'number': {
       const n = leaf as PrefNumber;
-      return { ...base, kind: 'number', default: 0, min: n.min, max: n.max, step: n.step, unit: n.unit, stops: n.stops, scale: n.scale } as PrefLeaf;
+      return { ...base, kind: 'number', default: 0, min: n.min, max: n.max, step: n.step, unit: n.unit, stops: n.stops, scale: n.scale, endless: n.endless, infinity: n.infinity } as PrefLeaf;
     }
     case 'boolean': return { ...base, kind: 'boolean', default: false };
     case 'string': return { ...base, kind: 'string', default: '' } as PrefLeaf;
@@ -204,12 +204,15 @@ export function attributeSchema(
   return { shared, own, auto, entry, readOnly };
 }
 
-/** The value to store for an edited attribute: an optional one left empty is removed rather than written. */
+const isEmpty = (value: unknown): boolean => value === undefined || value === '' || value === false || (Array.isArray(value) && value.length === 0);
+
+/**
+ * The value to store for an edited attribute: an optional one left empty is removed rather than written, unless its
+ * control's default is not empty, which a removed one would read back as.
+ */
 export function normalizeAttr(key: string, value: unknown, attr?: KindAttr): unknown {
   if (REQUIRED.has(key) || attr?.required) return value;
-  if (value === undefined || value === '' || value === false) return undefined;
-  if (Array.isArray(value) && value.length === 0) return undefined;
-  return value;
+  return isEmpty(value) && isEmpty(attr?.default) ? undefined : value;
 }
 
 /** A new leaf of `kind`, a built-in or one of `custom`, holding that kind's plainest default. */

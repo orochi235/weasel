@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { PrefGroup } from '@weasel-js/prefs';
+import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import type { SerializedHistory } from '@weasel-js/history';
-import { packDraft, packSteps, SWAP, unpackDraft, unpackSteps } from './draft';
+import { writeLocal } from '@weasel-js/storage';
+import { openDraft, packDraft, packSteps, type StoredSteps, SWAP, unpackDraft, unpackSteps } from './draft';
 import { moveNodes, nodeAt, renameKey, setAttribute } from './schemaEdit';
 
 const enc = { read: () => true, write: (on: boolean) => on };
@@ -30,6 +31,23 @@ describe('a schema draft', () => {
     const table = { $type: 'x', $unset: ['a'], $num: '1', $stub: true, $from: 'here', $data: 2, inner: { $num: 'NaN' } };
     const back = round(setAttribute(SOURCE, 'view/cut', 'default', table));
     expect((nodeAt(back, 'view/cut') as { default: unknown }).default).toEqual(table);
+  });
+
+  it('comes back equal holding settings keyed by the markers it writes for itself', () => {
+    const leaf = (name: string) => ({ kind: 'number', name, description: '', default: 1 }) as const;
+    const marked: PrefGroup = { name: 'Root', children: { $type: leaf('Type'), box: { name: 'Box', children: { $data: leaf('Data'), $num: leaf('Num') } } } };
+    const back = unpackDraft(JSON.parse(JSON.stringify(packDraft(marked, marked))), marked);
+    expect(back).toEqual(marked);
+  });
+
+  it('comes back holding a list made from a registered type whose object entry it left as the type has it', () => {
+    const tags = { type: 'tags', kind: 'list', name: 'Tags', description: '', default: [], item: {
+      kind: 'object', name: '', description: '', default: {}, children: { label: { kind: 'string', name: 'Label', description: '', default: '' } },
+    } } as PrefLeaf;
+    const schema: PrefGroup = { name: 'Root', children: { tags: { ...tags }, size: { kind: 'number', name: 'Size', description: '', default: 1 } } };
+    const edited = setAttribute(schema, 'size', 'name', 'Weight');
+    const back = unpackDraft(JSON.parse(JSON.stringify(packDraft(edited, schema, [tags]))), schema, [tags]);
+    expect(back).toEqual(edited);
   });
 
   it('keeps a node’s code when the node was moved and re-keyed', () => {
@@ -64,6 +82,16 @@ describe('a schema draft', () => {
       snap: { kind: 'boolean', name: 'Snap', description: '', default: false },
     } } } };
     expect(nodeAt(unpackDraft(packed, bare), 'view/snap')).not.toHaveProperty('encoding');
+  });
+
+  it('opens without its steps when the steps saved beside it do not read as steps', () => {
+    const held = new Map<string, string>();
+    const storage = { getItem: (k: string) => held.get(k) ?? null, setItem: (k: string, v: string) => void held.set(k, v), removeItem: (k: string) => void held.delete(k) };
+    const schema = setAttribute(SOURCE, 'view/snap', 'name', 'Stick');
+    writeLocal('k', { savedAt: 5, schema: packDraft(schema, SOURCE), steps: { schemas: {} } }, storage);
+    const opened = openDraft('k', SOURCE, storage);
+    expect(opened?.stacks).toBeNull();
+    expect(nodeAt(opened!.schema, 'view/snap')).toMatchObject({ name: 'Stick', encoding: enc });
   });
 
   describe('with its steps', () => {
@@ -105,6 +133,17 @@ describe('a schema draft', () => {
     it('reads as nothing when a step names a schema that is not there', () => {
       const stored = packSteps(stacks, b, SOURCE);
       expect(unpackSteps({ ...stored, schemas: stored.schemas.slice(0, 2) }, SOURCE)).toBeNull();
+    });
+
+    it('reads as nothing when a step names something in its list that is no schema', () => {
+      const stored = JSON.parse(JSON.stringify(packSteps(stacks, b, SOURCE))) as StoredSteps;
+      const named = (before: unknown): StoredSteps => {
+        const [first, ...rest] = stored.stacks.undoStack;
+        const op = { ...first!.forwardOps[0]!, args: { ...(first!.forwardOps[0]!.args as object), before } };
+        return { ...stored, stacks: { ...stored.stacks, undoStack: [{ ...first!, forwardOps: [op] }, ...rest] } };
+      };
+      expect(unpackSteps(named('length'), SOURCE)).toBeNull();
+      expect(unpackSteps({ ...named(stored.schemas.length), schemas: [...stored.schemas, 5] }, SOURCE)).toBeNull();
     });
   });
 });

@@ -65,6 +65,11 @@ describe('the comparisons a leaf\'s kind offers', () => {
     expect(compared({ path: 'on' }, flag, 'off')).toEqual({ path: 'on', is: false });
   });
 
+  it('starts an option comparison at the enum\'s first option when the one before it held none', () => {
+    expect(compared({ path: 'mode', in: [] }, mode, 'is')).toEqual({ path: 'mode', is: 'a' });
+    expect(compared({ path: 'mode', in: [] }, mode, 'notIn')).toEqual({ not: { path: 'mode', in: ['a'] } });
+  });
+
   it('writes none of and not set as the not of a test, and drops the not for any other comparison', () => {
     expect(compared({ path: 'mode', in: ['b'] }, mode, 'notIn')).toEqual({ not: { path: 'mode', in: ['b'] } });
     expect(compared({ path: 'title' }, title, 'unset')).toEqual({ not: { path: 'title' } });
@@ -112,6 +117,17 @@ describe('a number\'s range', () => {
     expect(clauseChoices(count, ['atLeast', 'below'], 0)).toEqual(['above', 'atLeast', 'isNot']);
     expect(clauseChoices(count, ['atLeast', 'below'], 1)).toEqual(['below', 'atMost', 'isNot']);
     expect(clauseChoices(count, ['atLeast'], 0)).toEqual(comparisonsFor(count));
+  });
+
+  it('keeps each clause\'s own comparison among its choices when both say the same end', () => {
+    const both: readonly Comparison[] = ['above', 'atLeast'];
+    expect(clauseChoices(count, both, 0)).toEqual(['above', 'below', 'atMost', 'isNot']);
+    expect(clauseChoices(count, both, 1)).toEqual(['atLeast', 'below', 'atMost', 'isNot']);
+  });
+
+  it('adds a bound on the side a strict bound leaves open', () => {
+    expect(withBound(row({ path: 'count', above: 10 }), 'atMost').test).toEqual({ path: 'count', above: 10, atMost: 11 });
+    expect(withBound(row({ path: 'count', below: 10 }), 'atLeast').test).toEqual({ path: 'count', below: 10, atLeast: 9 });
   });
 
   it('says a test with no leaf to draw it by in words', () => {

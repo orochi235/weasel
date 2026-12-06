@@ -4,10 +4,10 @@
 
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefSectionLeaves } from './helpers';
-import { isBuiltinPref, type PrefEnum, type PrefLeaf, type PrefObject } from './schema';
+import { isBuiltinPref, type PrefLeaf, type PrefObject } from './schema';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
-import type { PrefUnion } from './union';
+import { prefTagLeafOf, type PrefUnion } from './union';
 
 /** A value the schema says nothing about: an entry of a list, a field of an app-defined kind. */
 export const UNSEEN = Symbol('unseen');
@@ -48,10 +48,7 @@ function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
   if (leaf.kind === 'object') return amongFields(prefSectionLeaves((leaf as PrefObject).children), rest, at);
   if (leaf.kind === 'union') {
     const { tag, variants } = leaf as PrefUnion;
-    if (rest === tag) {
-      const options = Object.keys(variants).map((value) => ({ value, label: variants[value]!.name }));
-      return [{ leaf: { kind: 'enum', name: tag, description: '', default: undefined, options } as PrefEnum, within: at }];
-    }
+    if (rest === tag) return [{ leaf: prefTagLeafOf(leaf as PrefUnion), within: at }];
     // Variants may each describe the same field differently, so each one's is kept.
     const out: PrefHeld[] = [];
     for (const [key, variant] of Object.entries(variants)) {
