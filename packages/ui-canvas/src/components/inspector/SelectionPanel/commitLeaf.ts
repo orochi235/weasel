@@ -1,6 +1,6 @@
 import type { NodeId, SelectionApi } from '@weasel-js/routing';
 import { asNodeId, type NodePropertiesEntry, type Scene } from '@weasel-js/core';
-import { prefHoldsValue, prefStoredReset } from '@weasel-js/prefs';
+import { prefHoldsValue, prefObjectField, prefStoredReset } from '@weasel-js/prefs';
 import { isDev } from '@weasel-js/registry';
 import { boundAt } from '@weasel-js/ui/components/PanelCells';
 import { declaredField, nodeRoot } from './declaredFields';
@@ -22,6 +22,18 @@ export function nodeRecord(node: AnyNode, paintAbove?: (node: AnyNode) => PanelP
   return paintAbove && node.parent != null ? { valueAt, paintAbove: () => paintAbove(node) } : { valueAt };
 }
 
+/** `node` as a bound read reads it once `value` is written at `path`: a field bounded by its neighbor in the same
+ *  write is held to what that write stores there. */
+function recordAfter(node: AnyNode, path: string, value: unknown): PanelRecord {
+  const before = nodeRecord(node);
+  return {
+    valueAt: (at) => {
+      if (at === path) return value;
+      return at.startsWith(`${path}.`) ? prefObjectField(value as Record<string, unknown>, at.slice(path.length + 1)) : before.valueAt(at);
+    },
+  };
+}
+
 /** Writes, into every node of `ids`, what `next` derives from the value that node holds at the leaf's path. */
 function writeLeaf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
@@ -35,7 +47,8 @@ function writeLeaf<TData, TLayer extends string, TPose>(
     const node = scene.get(id);
     if (!node) continue;
     const held = nodeValueAt(node as AnyNode, leaf.path);
-    const value = boundAt(leaf.leaf, nodeRecord(node as AnyNode), next(nodeLeafValue(leaf.leaf, held), siblingsOf(node as AnyNode, leaf.path)), held);
+    const given = next(nodeLeafValue(leaf.leaf, held), siblingsOf(node as AnyNode, leaf.path));
+    const value = boundAt(leaf.leaf, recordAfter(node as AnyNode, leaf.path, given), given, held);
     const declared = declaredField(head);
     if (declared) {
       const field = nodeRoot(node as AnyNode, head);

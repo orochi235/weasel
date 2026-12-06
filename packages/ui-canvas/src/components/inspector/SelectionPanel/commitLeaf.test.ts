@@ -118,3 +118,22 @@ describe('commitLeaf — a declared field', () => {
     warn.mockRestore();
   });
 });
+
+describe('leafWrites over an object whose field is bounded by another', () => {
+  const side = (extra: Record<string, unknown> = {}): PrefLeaf => ({ kind: 'number', name: 'Side', description: '', default: 0, ...extra }) as PrefLeaf;
+  const size = { path: 'data.size', leaf: { kind: 'object', name: 'Size', description: '', default: {}, children: {
+    width: side(), height: side({ maxAt: (read: (p: string) => unknown) => read('data.size.width') }),
+  } } as PrefLeaf };
+
+  it('bounds each field by the values the same write stores beside it', () => {
+    const scene = createScene<{ kind: string; size?: unknown }, 'default', Record<string, number>>({
+      composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }],
+    });
+    scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'default', pose: {}, data: { kind: 'thing', size: { width: 20, height: 10 } } });
+    const w = leafWrites(scene);
+    w.commit({ current: [asNodeId('a')] }, size, () => ({ width: 40, height: 30 }));
+    expect(scene.get(asNodeId('a'))!.data.size).toEqual({ width: 40, height: 30 });
+    w.commit({ current: [asNodeId('a')] }, size, () => ({ width: 5, height: 8 }));
+    expect(scene.get(asNodeId('a'))!.data.size).toEqual({ width: 5, height: 5 });
+  });
+});

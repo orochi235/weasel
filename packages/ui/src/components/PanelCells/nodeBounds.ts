@@ -13,7 +13,8 @@ export function leafAt(leaf: PrefLeaf, record: PanelRecord): PrefLeaf {
 /**
  * What a write of `value` stores into `record` at `leaf`: a number held to that
  * record's bounds, and an object with each field the write changed from `held`
- * held to its own.
+ * held to its own. Bounds read `record`, so it reads as the record will once the
+ * write is made: a field bounded by a neighbor the same write changes reads the new one.
  */
 export function boundAt(leaf: PrefLeaf, record: PanelRecord, value: unknown, held?: unknown): unknown {
   if (leaf.kind === 'object') return objectAt(leaf as PrefObject, record, value, held);
