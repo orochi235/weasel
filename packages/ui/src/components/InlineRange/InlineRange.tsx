@@ -1,7 +1,7 @@
 import { type CSSProperties, forwardRef, type InputHTMLAttributes, type KeyboardEvent, type MouseEvent, type Ref, useMemo } from 'react';
 import { mergeRefs } from 'react-aria';
-import { snapToStep } from '@weasel-js/quantity';
 import s from './InlineRange.module.css';
+import { thumbValue } from './thumbValue';
 import { useRangeEdit, type RangeEditProps } from './useRangeEdit';
 import type { HoldProps } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
@@ -38,15 +38,6 @@ function marksStyle(marks: readonly number[]): Record<string, string> {
 
 /** The fill's edge, under the thumb's center as {@link marksStyle} places a mark: `t/2 + f·(W − t)` of the content box. */
 const fillAt = (f: number) => `calc(${f * 100}% + ${0.5 - f} * var(--wzl-slider-thumb-size))`;
-
-/** Where the native thumb draws `value`: clamped, then on the step grid counted from `min`, as a range input
- *  sanitizes it. A `step` that is not a positive number means 1, and `any`, in any case, means no grid. */
-function thumbValue(value: number, min: number, max: number, stepAttr: number | string | undefined): number {
-  const hi = Math.max(min, max);
-  const step = /^any$/i.test(String(stepAttr)) ? undefined : Number(stepAttr) > 0 ? Number(stepAttr) : 1;
-  const q = snapToStep(Math.min(Math.max(value, min), hi), step, min);
-  return step !== undefined && q > hi ? snapToStep(q - step, step, min) : q;
-}
 
 const VALUE_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']);
 
