@@ -1,6 +1,6 @@
 /** DOM input recorder. Captures pointer and wheel events on the surface it is given
- *  (or on `document`), and keyboard events on `document`, in the capture phase so we see them
- *  before any app handler can stopPropagation. Listeners are only attached between `start()`
+ *  (or on `document`), and keyboard events on its window, in the capture phase so we see them
+ *  before any app handler can stopPropagation, a drag's Escape among them. Listeners are only attached between `start()`
  *  and `stop()`. It records input events, not scene edits.
  */
 import { focusedControlOwnsKey, isEditableTarget } from '@weasel-js/gestures';
@@ -43,7 +43,7 @@ const viewportNow = (): Recording['viewport'] => ({
   height: typeof window !== 'undefined' ? window.innerHeight : 0,
 });
 
-/** An input recorder hearing pointer and wheel input on `opts.surface` (or `document`) and keys on `document`. */
+/** An input recorder hearing pointer and wheel input on `opts.surface` (or `document`) and keys on its window. */
 export function createInputRecorder<TView = unknown>(opts: {
   /** The element recorded events are classified against as `target: 'canvas'`. */
   canvas: () => Element | null;
@@ -119,7 +119,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       unlisten = listen([
         ...POINTER_TYPES.map((type) => ({ on: surface, type, fn: handlePointer(type) })),
         { on: surface, type: 'wheel', fn: handleWheel },
-        ...KEY_TYPES.map((type) => ({ on: document, type, fn: handleKey(type) })),
+        ...KEY_TYPES.map((type) => ({ on: document.defaultView ?? document, type, fn: handleKey(type) })),
       ]);
     },
     stop() {

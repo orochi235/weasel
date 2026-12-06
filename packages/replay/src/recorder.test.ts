@@ -384,6 +384,19 @@ describe('createInputRecorder', () => {
     expect(rec.stop().events.map((e) => `${e.type}:${e.key}`)).toEqual(['keydown:h', 'keyup:h']);
   });
 
+  it('records an Escape that a drag stops in window capture, as the drag sees it', () => {
+    const rec = createInputRecorder({ canvas: () => canvas, surface: () => canvas });
+    rec.start();
+    const stop = (e: KeyboardEvent) => { if (e.key === 'Escape') e.stopPropagation(); };
+    window.addEventListener('keydown', stop, true);
+    try {
+      document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }));
+    } finally {
+      window.removeEventListener('keydown', stop, true);
+    }
+    expect(rec.stop().events.map((e) => e.key)).toEqual(['Escape']);
+  });
+
   it('leaves out keys a focused control or an open menu owns, which the canvas never heard', () => {
     const button = document.createElement('button');
     const menu = document.createElement('div');
