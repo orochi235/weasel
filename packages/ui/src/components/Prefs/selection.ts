@@ -19,16 +19,22 @@ export const FORM_ATTR = 'data-pref-form';
 /** What a form reports a press or focus in: a row or group, or a rail entry, which stands for its group. */
 const PICKABLE = `[${PATH_ATTR}], [${RAIL_ATTR}]`;
 
+/** The form nested inside `root` that draws `el`, or null where `root` draws it itself. */
+function nestedFormOf(root: Element | null, el: Element): Element | null {
+  const form = el.closest(`[${FORM_ATTR}]`);
+  return form !== null && form !== root && root?.contains(form) === true ? form : null;
+}
+
 /** The elements under `root` matching `selector` that `root`'s own form draws, not a form nested in one of its rows. */
 export function ownMatches(root: Element, selector: string): Element[] {
-  return [...root.querySelectorAll(selector)].filter((el) => el.closest(`[${FORM_ATTR}]`) === root);
+  return [...root.querySelectorAll(selector)].filter((el) => nestedFormOf(root, el) === null);
 }
 
 /** The row, group, or rail entry of `form` that `target` lies in. A form nested in one of `form`'s rows draws rows of its
  *  own, whose paths are its schema's: a press there is a press on the row of `form` holding it. */
 function ownPickableAt(form: Element | null, target: Element): Element | null {
   let el = target.closest?.(PICKABLE) ?? null;
-  for (let at = el?.closest(`[${FORM_ATTR}]`); el && at && at !== form; at = el?.closest(`[${FORM_ATTR}]`)) {
+  for (let at = el && nestedFormOf(form, el); el && at; at = el && nestedFormOf(form, el)) {
     el = at.parentElement?.closest(PICKABLE) ?? null;
   }
   return el;
