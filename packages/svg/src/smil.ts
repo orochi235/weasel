@@ -58,8 +58,12 @@ function passKeys(el: Element, values: SmilValue[], pass: number, steps: boolean
     const gaps = values.slice(1).map((v, i) => distance(values[i], v));
     const total = gaps.reduce<number>((s, g) => s + (g ?? NaN), 0);
     if (Number.isFinite(total) && total > 0) {
+      times = [0];
       let run = 0;
-      times = [0, ...gaps.map((g) => (run += g!) / total)];
+      for (const g of gaps) {
+        run += g ?? 0;
+        times.push(run / total);
+      }
     } else warn(`${nameOf(el)} is paced over values with no distance; it is timed evenly`);
   }
   if (times.length !== n || times.some((t) => !(t >= 0 && t <= 1))) {

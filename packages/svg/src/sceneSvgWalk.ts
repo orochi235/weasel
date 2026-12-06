@@ -99,7 +99,10 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
   const poses = { ...scenePoseAdapter(scene as never), getPose: (id: string) => effectivePose(scene, scene.get(id as never)!) };
   const pose = (node: SceneNode): RectPose => {
     let p = poseCache.get(node.id);
-    if (p === undefined) poseCache.set(node.id, (p = composeWorldPose(poses as never, node.id, scene.composition.compose as never) as RectPose));
+    if (p === undefined) {
+      p = composeWorldPose(poses as never, node.id, scene.composition.compose as never) as RectPose;
+      poseCache.set(node.id, p);
+    }
     return p;
   };
 

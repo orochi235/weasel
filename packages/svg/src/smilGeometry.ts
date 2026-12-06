@@ -85,9 +85,8 @@ export function createGeometryTargets(scene: SvgClipScene): (id: string, shape: 
     const node = scene.get(nid);
     const data = node?.data as { path?: Path } | undefined;
     if (!node || !data?.path || !Object.hasOwn(shape.geometry, attribute)) return undefined;
-    let s = shapes.get(id);
-    if (!s) shapes.set(id, s = { committed: { ...shape.geometry }, shown: new Map(), ply: {}, frame: frameOf(data.path, node.pose) });
-    const state = s;
+    const state = shapes.get(id) ?? { committed: { ...shape.geometry }, shown: new Map(), ply: {}, frame: frameOf(data.path, node.pose) };
+    shapes.set(id, state);
     const start = getOwn(state.committed, attribute)!;
     const asValue = (v: number | string): Value => (attribute === 'points' ? String(v).trim().split(/[\s,]+/).map(Number) : v);
     const target: Target<Value> = createTarget<Value>({

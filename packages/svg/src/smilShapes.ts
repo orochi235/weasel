@@ -88,7 +88,8 @@ export function animatedFromOf(el: Element): SvgAnimatedFrom | undefined {
       if (!animated && !setsOwn(at, prop)) continue;
       if (animated && at.id) {
         const value = prop === 'fill' || prop === 'stroke' ? 1 : ownValue(at, prop) ?? 1;
-        (out ??= {})[prop] = { id: at.id, value };
+        out ??= {};
+        out[prop] = { id: at.id, value };
       }
       break;
     }
