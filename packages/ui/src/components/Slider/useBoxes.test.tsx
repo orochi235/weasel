@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { useRef, useState } from 'react';
 import { act } from 'react';
@@ -46,6 +46,32 @@ describe('useBoxes', () => {
     render(<Probe />);
     expect(seen).toEqual([{ width: 10, height: 20 }]);
     frame.remove();
+  });
+
+  it('measures again when only a border resizes the box', () => {
+    let report = (): void => {};
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private readonly cb: () => void) {}
+      observe(_el: Element, options?: ResizeObserverOptions) {
+        if (options?.box === 'border-box') report = this.cb;
+      }
+      disconnect() {}
+    });
+    try {
+      let seen: readonly BoxSize[] = [];
+      let el: HTMLDivElement | null = null;
+      function Probe() {
+        const ref = useRef<HTMLDivElement | null>(null);
+        seen = useBoxes(() => [ref.current], { untransformed: true });
+        return <div ref={(node) => { tipped(node); el = node; ref.current = node; }} />;
+      }
+      render(<Probe />);
+      Object.defineProperty(el!, 'offsetWidth', { configurable: true, value: 16 });
+      act(() => report());
+      expect(seen[0]!.width).toBe(16);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('measures an element that replaces another, the count unchanged', () => {
