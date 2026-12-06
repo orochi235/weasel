@@ -1,0 +1,563 @@
+{
+ "area": "core.canvas.SceneCanvas.sceneHooks",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneCanvasPathEdit.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneCanvasTools.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneChrome.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneColorAt.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts",
+  "packages/core/src/canvas/SceneCanvas/useScenePickers.ts",
+  "packages/core/src/canvas/SceneCanvas/useScenePicking.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneRedrawSources.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneSlotLayers.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneStandardActions.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneWorkerSurface.ts",
+  "packages/core/src/canvas/SceneCanvas/useSelectionOverlayLayer.ts",
+  "packages/core/src/canvas/SceneCanvas/useSurfaceRouting.ts",
+  "packages/core/src/canvas/SceneCanvas/useSurfaceViewInputs.ts",
+  "packages/core/src/canvas/SceneCanvas/useToolKeybindings.ts",
+  "packages/core/src/canvas/SceneCanvas/useViewportActions.ts",
+  "packages/core/src/canvas/SceneCanvas/useViewportWithoutView.ts",
+  "packages/core/src/canvas/SceneCanvas/viewportProp.ts",
+  "packages/core/src/canvas/SceneCanvas/workerProps.ts",
+  "packages/core/src/canvas/SceneCanvas/worldPointAt.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.7950971999999998,
+   "minutes": 3.27695,
+   "at": "2026-11-29T17:29:13.122Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.2633148,
+   "minutes": 2.74485,
+   "at": "2026-11-29T17:31:58.019Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.1604062000000002,
+   "minutes": 2.833616666666667,
+   "at": "2026-11-29T17:34:48.257Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.1101872000000002,
+   "minutes": 2.4279666666666664,
+   "at": "2026-11-29T17:37:14.148Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.1044992,
+   "minutes": 2.8289,
+   "at": "2026-11-29T17:40:04.249Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.2813725999999999,
+   "minutes": 3.604966666666667,
+   "at": "2026-11-29T17:43:40.823Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.6139794000000001,
+   "minutes": 1.4356666666666666,
+   "at": "2026-11-29T17:45:07.176Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 1.3909172,
+   "minutes": 2.9244166666666667,
+   "at": "2026-11-29T17:48:02.841Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "`setPathEdit(null)` leaves a gated path's edit stored, so it reopens later",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneCanvasPathEdit.ts:43 (setPathEdit)",
+   "severity": "medium",
+   "scenario": "the \"writes only what differs\" test compares against `pathEditState.getEditingId()`. That getter is gated (`pathEditState.ts:101-109`): it answers `''` while the stored id's node is not selected, or while the active mode lacks `edits-anchors`. The stored id (`ownId`, or `host.editingId()`) is still `'P'`. Here is a sequence that reaches it: path P is open in anchor edit; the user switches to a mode without `edits-anchors` (or P is deselected); the host calls `ref.setPathEdit(null)` to close it (a Reset with `defaultPathEdit` null, say). `'' === ''`, so nothing is written and the stored id stays `'P'`. When the mode returns, or P is selected again, P is back in anchor edit even though the host closed it. It should clear the stored id. The `editAnchors` dep's `setEditingId` (`canvas/deps/editAnchors.ts:112`) always writes, so the two close paths give different answers.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneCanvasPathEdit.ts"
+   ],
+   "size": "line",
+   "cause": "gated getter used as the \"current value\" for a write-skip",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "`setPathEdit` switching paths keeps the previous path's selected mark and marquee",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneCanvasPathEdit.ts:42-46 (setPathEdit)",
+   "severity": "low",
+   "scenario": "path P is open with a mark selected (`setSelectedMark`) or an anchor marquee showing. The host calls `setPathEdit({ id: 'Q', anchors: [0] })`. The editing id and the anchors change, but `selectedMark` and `marquee` still hold P's. Q then opens with a mark or marquee that belongs to another path, and they paint and act on Q. The `editAnchors` dep's `setEditingId` clears anchors, mark and marquee on every id change (`canvas/deps/editAnchors.ts:107-110`, with the comment \"Anchor indices only mean something relative to one path\"). The handle's opener answers the same question differently.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneCanvasPathEdit.ts",
+    "/"
+   ],
+   "size": "function",
+   "cause": "two implementations of \"open a path for anchor edit\"",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A view id with no view registry is treated as a foreign view, losing pixel picking and LOD",
+   "where": "packages/core/src/canvas/SceneCanvas/useScenePickers.ts:363 (askedOwnView)",
+   "severity": "low",
+   "scenario": "the doc says \"An id the canvas's view registry does not hold asks with the surface's\". `askedBy` follows it and falls back to the surface camera for an unknown id. But `askedOwnView` returns false when `registry` is null and `view.viewId != null` (`!registry ||` short-circuits to true). So a `pickBestIn(world, 'v')` or `pickEveryIn` call on a canvas with no registry skips the `geometry.picking: 'pixels'` id-frame path, and it skips `lod`, even though the camera it asks with is exactly the surface's. The click then resolves against full-detail shapes instead of what was drawn. It should be answered as the surface's own view.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useScenePickers.ts"
+   ],
+   "size": "line",
+   "cause": "null registry conflated with \"registry holds the id\"",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    7
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "When the path-editing overlay slot is off, the snap readout and slops halos render beneath the selection chrome",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts:157 (useSceneCanvasLayers, overlayAnchor)",
+   "severity": "low",
+   "scenario": "`layers={{ pathEditingOverlay: null }}` (a canvas that does not edit paths) with `snap.readout` on. `overlayAnchor` falls back to `'dispatcherOverlay'`, which is anchored `after: 'effectSources'`, i.e. between the scene and `selectionOverlay`. So `snapReadout` (and `slopsDebug` after it) paint under the selection outline, the handles and the entered-group frame. When the slot is on, the same layers paint above the selection chrome, because `pathEditingOverlay` sits `after: 'selectionOverlay'`. With both slots null the anchor is `'effectSources'`, also below the chrome. Turning off an unrelated slot moves the readout's z-order. The slops halos are worse off: they are meant to show the chrome's hit regions on top of the chrome.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts"
+   ],
+   "size": "line",
+   "cause": "fallback anchor chain ignores the z-position of what it falls back to",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "With routing={[]}, doubleClickNames is rebuilt on every render, which churns the surface view inputs",
+   "where": "packages/core/src/canvas/SceneCanvas/useScenePicking.ts:113 (useScenePicking, doubleClickNames memo)",
+   "severity": "low",
+   "scenario": "`kindOfNode` is `undefined` when routing is opted out (useNodeKinds returns undefined without `kindOf`). `kindOfNode ?? (() => undefined)` builds a new function on each render, so the memo's deps change every render and `doubleClickNames` gets a new identity each time. `useSurfaceViewInputs` lists `doubleClickNames` as a dep, so the `SurfaceViewInputs` object handed to every `<CanvasView>` is also rebuilt on every render of the canvas. Everything keyed on it rebuilds too. Expected: a stable namer while scene, kinds and entered group are unchanged.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useScenePicking.ts"
+   ],
+   "size": "line",
+   "cause": "inline fallback lambda in memo deps",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A geometry.boundsOf override skips the plane mapping, so chrome on a parallax-layer node boxes the wrong place",
+   "where": "packages/core/src/canvas/SceneCanvas/useScenePickers.ts:250 (wiredBoundsOf)",
+   "severity": "medium",
+   "scenario": "a canvas passes `geometry.boundsOf` and has a node on a parallax layer (a `planes` layer whose plane is not the camera's). `wiredBoundsOf` returns `boundsOfProp(id)` raw and ignores `view`, while the default path (`wiredBoundsOfPose`) runs the box through `wiredPlaneOfNode` / `rectFromPlane`. The selection overlay and affordance hit-test then box the node at its unprojected world rect, away from where its plane draws it, and a declared view's `boundsOf(id, view)` gets the surface's answer. Should apply the same plane mapping to the override's rect (and the override's contract says nothing either way).",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useScenePickers.ts"
+   ],
+   "size": "line",
+   "cause": "override branch returns before the plane step",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The pixel-pick path re-gates hits with a bare pick source, so the canvas's alphaFor is not applied to pixel hits",
+   "where": "packages/core/src/canvas/SceneCanvas/useScenePickers.ts:347 (reachableHits)",
+   "severity": "low",
+   "scenario": "`geometry.picking: 'pixels'` on WebGL with an `alphaFor` that fades a node to 0. The shape walk drops it (`passesPickGates` with `alphaOf`), but the pixel path filters through `scenePickSource(scene)` with no `alphaOf` / `layerIsPainted`, so if the id frame still carries ids for alpha-0 nodes (id painting does not read paint alpha), the faded node stays clickable under pixel picking only. Two answers to \"can an invisible node be hit\". Should pass the hook's `alphaOf` / `layerIsPainted` to the source `reachableHits` builds.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useScenePickers.ts"
+   ],
+   "size": "line",
+   "cause": "gate source built without the view gates",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An inline `<SceneCanvas tiles>` literal rebuilds every scene layer on every render",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneSlotLayers.ts:45 (useSceneSlotLayers)",
+   "severity": "medium",
+   "scenario": "a consumer writes `tiles={{ background: { … } }}` inline, as React props usually are. `tiles` is a fresh object each render, so the `config` memo (keyed on `tiles` identity) rebuilds the wired slot. That rebuilds `layers`: `buildSceneLayers` makes new `RenderLayer` objects with new `layer.tiles` (buildSceneLayer.ts:291-299). Any render of the canvas (a selection change, a hover-driven state update) then throws away the scene layers and the tile pyramids hung on them, so tiled layers re-bake rather than drawing from tiles they already hold. The neighboring `snapReadoutStyle` was keyed on its values for exactly this reason (useSceneCanvasLayers.ts:146); `tiles` should be keyed the same way (by value), or the merge memoized on a stable key.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneSlotLayers.ts",
+    "useSceneCanvasLayers.ts",
+    "/",
+    "packages/core/src/canvas/sceneSlotWiring.ts"
+   ],
+   "size": "function",
+   "cause": "memo keyed on prop object identity",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Hover builds a declared view's pick view on its own instead of using declaredPickView, the way press picks do, so hover and press can pick differently",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneChrome.ts:43 (useSceneHover)",
+   "severity": "low",
+   "scenario": "hover over a `<CanvasView>`: the pick view is built from `resolver.at(...).view` and `list().find(...)`, while a press routed to the same view goes through `declaredPickView` in useScenePickers.ts:63 (`reg.layer.resolvable(surface.view(), surface.dims())`). These are two definitions of \"how a pick for view X sees the scene\". If the resolver's camera and `resolvable`'s camera ever disagree (for example, a registered id missing from `list()`, where hover falls back to the bare `view` with no `viewId` and the surface's gates), hover highlights a different node than a press at the same point would pick.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneChrome.ts",
+    "packages/core/src/canvas/SceneCanvas/useScenePickers.ts"
+   ],
+   "size": "function",
+   "cause": "duplicated pick-view construction",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "core.canvas.SceneCanvas.part2",
+ "carried": {
+  "area": "core.canvas.SceneCanvas.part2",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1592054,
+    "minutes": 1.68775,
+    "at": "2026-11-25T07:46:08.924Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.4850553999999998,
+    "minutes": 4.270066666666667,
+    "at": "2026-11-25T07:50:29.573Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.2576196000000002,
+    "minutes": 2.6774666666666667,
+    "at": "2026-11-25T07:53:10.300Z",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.1878542,
+    "minutes": 2.33075,
+    "at": "2026-11-25T07:55:30.219Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.6564608000000002,
+    "minutes": 2.8298833333333335,
+    "at": "2026-11-25T07:58:20.091Z",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.5819172,
+    "minutes": 2.3970666666666665,
+    "at": "2026-11-25T08:00:43.992Z",
+    "findings": 5
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.5133438,
+    "minutes": 3.1315333333333335,
+    "at": "2026-11-25T08:03:51.946Z",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.7162726000000001,
+    "minutes": 4.022433333333334,
+    "at": "2026-11-25T08:07:53.356Z",
+    "findings": 6
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.4061234,
+    "minutes": 2.96735,
+    "at": "2026-11-25T08:10:51.464Z",
+    "findings": 1
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.7221118,
+    "minutes": 3.5212833333333333,
+    "at": "2026-11-25T08:14:22.809Z",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.7045281999999999,
+    "minutes": 2.2495166666666666,
+    "at": "2026-11-25T08:16:37.845Z",
+    "findings": 3
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.1230058,
+    "minutes": 2.2746166666666667,
+    "at": "2026-11-25T08:18:54.400Z",
+    "findings": 4
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.3133878,
+    "minutes": 2.8166,
+    "at": "2026-11-25T08:21:43.461Z",
+    "findings": 4
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 1.2174041999999998,
+    "minutes": 2.63495,
+    "at": "2026-11-25T08:24:21.624Z",
+    "findings": 4
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.1965240000000001,
+    "minutes": 2.3588,
+    "at": "2026-11-25T08:26:43.222Z",
+    "findings": 5
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 1.2857724,
+    "minutes": 2.7270833333333333,
+    "at": "2026-11-25T08:29:26.916Z",
+    "findings": 1
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 1.0675535999999999,
+    "minutes": 3.209,
+    "at": "2026-11-25T08:32:39.520Z",
+    "findings": 4
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.7321744,
+    "minutes": 2.464,
+    "at": "2026-11-25T08:35:07.425Z",
+    "findings": 2
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.6940326,
+    "minutes": 2.5230166666666665,
+    "at": "2026-11-25T08:37:38.870Z",
+    "findings": 4
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.9275694,
+    "minutes": 3.0491166666666665,
+    "at": "2026-11-25T08:40:41.883Z",
+    "findings": 4
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.7865678,
+    "minutes": 2.3777500000000003,
+    "at": "2026-11-25T08:43:04.614Z",
+    "findings": 5
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.9992024,
+    "minutes": 3.32505,
+    "at": "2026-11-25T08:46:24.178Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 2164,
+ "firstArea": "core.canvas.SceneCanvas.part2_2"
+}

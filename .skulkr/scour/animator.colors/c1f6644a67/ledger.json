@@ -1,0 +1,457 @@
+{
+ "area": "animator.colors",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "packages/animator/src/animatorEvents.ts",
+  "packages/animator/src/axisNames.ts",
+  "packages/animator/src/colorArrays.ts",
+  "packages/animator/src/colorCycle.ts",
+  "packages/animator/src/colorHelpers.ts",
+  "packages/animator/src/colorInterpolate.ts",
+  "packages/animator/src/colorRegistry.ts",
+  "packages/animator/src/createHostedAnimator.ts",
+  "packages/animator/src/elementTarget.ts",
+  "packages/animator/src/index.ts",
+  "packages/animator/src/loop.ts",
+  "packages/animator/src/observe.ts",
+  "packages/animator/src/pbt.fixture.ts",
+  "packages/animator/src/react.ts",
+  "packages/animator/src/rig/autoSkin.ts",
+  "packages/animator/src/rig/mirrorPose.ts",
+  "packages/animator/src/rig/resolveSkeleton.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.340013,
+   "minutes": 2.903016666666667,
+   "at": "2026-11-29T13:00:18.675Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.6436038,
+   "minutes": 1.91615,
+   "at": "2026-11-29T13:02:13.886Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6299632,
+   "minutes": 2.0838666666666668,
+   "at": "2026-11-29T13:04:19.167Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.8128818,
+   "minutes": 2.55675,
+   "at": "2026-11-29T13:06:52.813Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.8167021999999999,
+   "minutes": 2.6159166666666667,
+   "at": "2026-11-29T13:09:30.136Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.23775659999999998,
+   "minutes": 0.1317,
+   "at": "2026-12-04T04:20:01.666Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.229618,
+   "minutes": 0.18053333333333332,
+   "at": "2026-12-04T13:55:37.365Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A disposed hosted animator still accepts new tweens that report active but never advance, and repeated dispose() leaves them active",
+   "where": "packages/animator/src/createHostedAnimator.ts:51",
+   "severity": "medium",
+   "scenario": "after `hosted.dispose()`, `hosted.animator.tween({...})` still registers through `core.api`. `requestFrame` is suppressed and `tick`/`follow` return early on `disposed`, so the animation never ticks and never reaches the tripwire that would retire it. `animator.isActive()` stays true, `onDone` never runs, and a `keepAlive` or cycle holds its entry for good. `dispose` should leave the animator refusing or immediately retiring new work, not silently parking it.",
+   "cause": "ticks gated on `disposed` while registration is not",
+   "fix": [
+    "packages/animator/src/createHostedAnimator.ts",
+    "packages/animator/src/engine/core.ts",
+    "packages/animator/src/useAnimator.ts"
+   ],
+   "size": "function",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "tweenVertexColors and staggerVertexColors read the caller's live from/to arrays every frame but commit a copy taken at start, so mid-tween mutations show during the tween and are lost at commit",
+   "where": "packages/animator/src/colorHelpers.ts:93 (tweenVertexColors), packages/animator/src/colorHelpers.ts:181 (staggerVertexColors colorsAt)",
+   "severity": "medium",
+   "scenario": "`tweenColors` gives the tween `from: opts.from.slice(), to: opts.to.slice()`, so the target commits the start-time copy of `to`. The `interpolate` it passes ignores its own arguments, though, and calls `interp(opts.from, opts.to, t)` (or `colorsAt`, which closes over `opts.from`/`opts.to`) on the caller's live arrays. A caller who reuses or edits the array in place mid-tween (the registry's own docs describe in-place editing as normal) gets a path that follows the edited colors. When the tween ends it snaps to the committed copy. Frames and destination disagree.",
+   "fix": [
+    "packages/animator/src/colorHelpers.ts"
+   ],
+   "size": "function",
+   "cause": "closure over the caller's arrays rather than the copies",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "animator",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D4",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D3",
+   "claim": "A loop pass whose child finishes synchronously leaves `current` pointing at the stale child",
+   "where": "packages/animator/src/loop.ts:83 (createLoop / next)",
+   "severity": "low",
+   "scenario": "a factory whose returned animation calls `next` before it returns (a child that ends at once, e.g. a nested `animator.loop(..., { count: 0, onDone: next })`, or a factory calling `next()` itself) re-enters `next`, which starts pass i+1 and sets `current` to that child; the outer `current = supervisor.starting(...)` then overwrites it with pass i's finished handle. `handle.cancel()`, `pause()` and `setTimeScale()` then reach the dead handle and the live pass runs on unaffected. If the nested call finished the loop, `current` is left holding a handle after `finish()`.",
+   "fix": [
+    "packages/animator/src/loop.ts"
+   ],
+   "size": "function",
+   "cause": "assignment after a re-entrant call",
+   "confidence": "likely",
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "carried": {
+    "area": "animator",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D5",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 6
+  },
+  {
+   "id": "D4",
+   "claim": "Skeleton transforms are resolved in Float32, so a rig far from the origin loses precision",
+   "where": "packages/animator/src/rig/resolveSkeleton.ts:20 (toMat3)",
+   "severity": "medium",
+   "scenario": "a rig whose root bind sits at x = 5e6 stores translations with ~0.5-unit steps; `motionsFromRest` then multiplies `world` by `inverse(rest)` in Float32, and the cancellation leaves a nonzero motion at the bind pose, so `skinPath` moves points of a rig that has not moved, and `solveIk`'s tolerance of 0.01 can never be met there.",
+   "fix": [
+    "packages/animator/src/rig/resolveSkeleton.ts",
+    "packages/animator/src/rig/skin.ts",
+    "packages/animator/src/rig/solveIk.ts",
+    "packages/animator/src/rig/skeletonEdits.ts",
+    "packages/animator/src/rig/autoSkin.ts"
+   ],
+   "size": "design",
+   "cause": "Float32 matrices for world-space joint transforms",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     5
+    ]
+   },
+   "carried": {
+    "area": "animator",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D7",
+    "sightings": [
+     3,
+     4,
+     5
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D5",
+   "claim": "A loop whose pass ends without calling onDone stays registered forever, keeping isActive true and the frame loop running",
+   "where": "packages/animator/src/loop.ts:73 (createLoop next), packages/animator/src/loop.ts:124 (createTweenLoop factory)",
+   "severity": "medium",
+   "scenario": "the loop only advances when the pass's handle calls `next` from `onDone`. A pass that is canceled (its own `cancelKey` claimed by another animation, `animator.cancel(childHandle)`), or retired for a throw (a `tweenLoop`'s `onTick` throwing — `onCancel` runs \"in place of `onDone`\" per `TweenOptions.onCancel`, and createTweenLoop passes no `onCancel`), never calls `next`. The loop's supervisor entry stays in the table: its tick returns false every frame, so `animator.isActive()` / `isActive(key)` stay true and the frame loop runs for good, and the loop's `onDone` never comes. `createStagger` already guards against this with `watchCompletion(child.id, …)`; `createLoop` has no equivalent. Should: notice the pass left without `next` (watch its completion) and end or cancel the loop.",
+   "fix": [
+    "packages/animator/src/loop.ts",
+    "packages/animator/src/engine/animatorApi.ts"
+   ],
+   "size": "function",
+   "cause": "loop advances only through the child's `onDone`, no completion watch",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D8",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "axisIndexes returns an axis twice when both a name and its path prefix are listed, so a hold counts that axis twice",
+   "where": "packages/animator/src/axisNames.ts:44 (axisIndexes)",
+   "severity": "low",
+   "scenario": "`animator.hold({ target: rig.target, axes: ['knee', 'knee.rotation'] })` → `['knee']` pushes the knee's five axes and `'knee.rotation'` pushes its rotation index again; the result has a duplicate index. Nothing dedupes, so the hold's per-axis mask/cover arrays see that axis twice (a release commits it twice, a weighted fold may weight it twice). The same comes from `jointAxes(skeleton, ['arm', 'arm'])`. A `Set` over `out` would answer each axis once.",
+   "size": "line",
+   "cause": "no dedupe of resolved indexes",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D11",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "createHostedAnimator passes host.now unbound, so a host whose now() reads this throws",
+   "where": "packages/animator/src/createHostedAnimator.ts:43 (createHostedAnimator)",
+   "severity": "medium",
+   "scenario": "a host written as a class or object method, `class WorkerHost { t = 0; now() { return this.t; } requestFrame() { … } }`, passed as `createHostedAnimator(new WorkerHost())`. `requestFrame` and `cancelFrame` are wrapped in arrows that call them on `host`, but `now: host.now` is handed to `createAnimatorCore` bare. The core then calls it detached (`createPacing(clock, …, host.now, …)` calls `now()` at engine/core.ts:230, and `frameOrigin` calls it as `host.now()` on the core's own host object), so `this` is `undefined` or the wrong object and `this.t` throws or reads `undefined` → NaN frame times. `AnimatorHost` declares `now(): number` as a method, so the class form is a valid way to implement it. Expected: `now` is bound the same way the other two host calls are.",
+   "fix": [
+    "packages/animator/src/createHostedAnimator.ts"
+   ],
+   "size": "line",
+   "cause": "method passed without its receiver",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "createElementTarget accepts a NaN sampleRate, so a compositor handoff samples no keyframes",
+   "where": "packages/animator/src/elementTarget.ts:97 (createElementTarget)",
+   "severity": "low",
+   "scenario": "`createElementTarget({ element, style, value, sampleRate: NaN })`, for example a rate computed from a missing setting. Nothing checks it. When a run is handed to the compositor, `sampleTimes(ms, NaN, cap)` (engine/handoff/motion.ts:164) gets `n = Math.max(1, Math.min(cap - 1, NaN)) = NaN`, its loop `i <= NaN` never runs, and it returns `[]`, so the run is built from zero keyframes. A rate of 0 or below quietly turns into 2 keyframes. Expected: a `RangeError` for anything that is not a positive finite rate, as the package's other numeric options (`msPerCycle`, `anchorMs`, `count`) throw.",
+   "fix": [
+    "packages/animator/src/elementTarget.ts"
+   ],
+   "size": "line",
+   "cause": "unvalidated option",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "cycleVertexColors' doc says the override reads performance.now(), but it reads the animator's clock",
+   "where": "packages/animator/src/colorCycle.ts:35 (cycleVertexColors doc)",
+   "severity": "low",
+   "scenario": "the override is `(base, tMs) => …` and uses the `tMs` the painter passes to `colorOverrides.resolve` (the animator's clock, per `ColorOverrideFn`'s doc), so it follows animator pause/time scale/hosted clocks as the painter supplies them, not `performance.now()`. A reader of the doc expecting wall-clock behavior (e.g. under a hosted animator on a worker clock, or with `follow`) is told the wrong thing.",
+   "size": "line",
+   "cause": "stale doc",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "cycleVertexColors produces NaN colors when the base array's length is not a multiple of 4",
+   "where": "packages/animator/src/colorCycle.ts:56 (override)",
+   "severity": "low",
+   "scenario": "the registry hands a function override whatever `base` the painter has (`resolve` checks only that the result has the same length). With base.length = 6, `n` is 1.5, so `% n` gives fractional indexes and `base[aIdx]` reads undefined, so the interpolator gets NaN/undefined channels. `apply` accepts the result because its length matches, and NaN colors get painted. `tweenVertexColors` and the other helpers reject such lengths (`validateLengths`); the cycle has no such check and should fall back to `base`.",
+   "size": "line",
+   "cause": "no length validation on base",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An animation started by a cancellation observer during dispose()'s cancelAll is registered after the clear and stays active forever, because the host is marked disposed only afterward",
+   "where": "packages/animator/src/createHostedAnimator.ts:56 (dispose)",
+   "severity": "medium",
+   "scenario": "A cancellation observer starts a new animation when dispose() runs cancelAll; the table has already been cleared, then dispose disables tick and follow, so the new entry stays active forever",
+   "fix": [
+    "packages/animator/src/createHostedAnimator.ts"
+   ],
+   "size": "line",
+   "cause": "disposed flag set after cancelAll emits events",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "animator",
+ "carried": {
+  "area": "animator",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1732944,
+    "minutes": 0.11936666666666666,
+    "at": "2026-11-25T21:11:18.443Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.6555821999999998,
+    "minutes": 3.1189333333333336,
+    "at": "2026-11-26T23:42:28.874Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.7148164,
+    "minutes": 2.72175,
+    "at": "2026-11-26T23:45:13.847Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 2.3851624,
+    "minutes": 5.2796666666666665,
+    "at": "2026-11-26T23:50:30.974Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.5034922,
+    "minutes": 3.17775,
+    "at": "2026-11-26T23:53:42.953Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   }
+  ]
+ },
+ "lines": 1384,
+ "firstArea": "animator_1"
+}

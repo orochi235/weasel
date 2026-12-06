@@ -1,0 +1,1014 @@
+{
+ "area": "geom.paths.measure",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/geom/src/paths/markers.ts",
+  "packages/geom/src/paths/mergeRegion.ts",
+  "packages/geom/src/paths/nearestAnchor.ts",
+  "packages/geom/src/paths/pathAt.ts",
+  "packages/geom/src/paths/pathAwayFromAnchors.ts",
+  "packages/geom/src/paths/pathData.ts",
+  "packages/geom/src/paths/pathDistance.ts",
+  "packages/geom/src/paths/pathEndExtension.ts",
+  "packages/geom/src/paths/pathFromD.ts",
+  "packages/geom/src/paths/pathInWorld.ts",
+  "packages/geom/src/paths/pathMeasure.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2229718,
+   "minutes": 0.18648333333333333,
+   "at": "2026-12-05T14:51:31.154Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5535606,
+   "minutes": 2.8270166666666667,
+   "at": "2026-12-05T15:32:59.289Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 15
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.535567,
+   "minutes": 2.149833333333333,
+   "at": "2026-12-05T15:35:08.599Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5484133999999999,
+   "minutes": 2.3304666666666667,
+   "at": "2026-12-05T15:37:28.763Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 15
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.631205,
+   "minutes": 2.8044,
+   "at": "2026-12-05T15:40:17.611Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "mergeRegion's welder can map the same point to two different welded points, so a contour's last end and first start come apart",
+   "where": "packages/geom/src/paths/mergeRegion.ts:233 (welder)",
+   "severity": "low",
+   "scenario": "the welder answers the first stored point within `snap` that it meets while walking the 3×3 cells in a fixed order. It does not answer the first point stored. A contour's start S is welded once, at its first segment, onto A. Later, B is stored: B is more than `snap` from A but within `snap` of S (A and B can be up to 2·snap apart). When the contour's last segment ends at S, the welder can meet B's cell before A's and send S to B. The first segment then starts at A and the last ends at B, so the ring no longer closes. `flattenAll` splits it into separate open rings, which throws off the winding counts, and `chain` leaves a gap that `emit` closes with a stray edge. This needs contours with near-coincident corners, which is exactly the case welding is there for.",
+   "fix": [
+    "packages/geom/src/paths/mergeRegion.ts"
+   ],
+   "size": "function",
+   "cause": "welds to the first match in cell order, not the first point stored (or the nearest), and keeps no memo per input point",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D3",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "mergeRegion runs quadratically in segment count: overlapCuts tests every segment pair and filledSide computes a full winding for each piece",
+   "where": "packages/geom/src/paths/mergeRegion.ts:92 (overlapCuts), :325 (filledSide → winding)",
+   "severity": "low",
+   "scenario": "a flattened outline of 20,000 straight edges (a traced bitmap, a densely sampled freehand fill) runs `endsAlong` on every pair of line segments (~2·10^8 calls, each allocating arrays), then `winding` walks every ring point twice for every piece. The call blocks for many seconds where a bounding-box prefilter (as `crossingsAmong` presumably has) would make it near-linear.",
+   "fix": [
+    "packages/geom/src/paths/mergeRegion.ts"
+   ],
+   "size": "function",
+   "cause": "no spatial prefilter on pairwise overlap test or winding probe",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D15",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "pathInWorld can return the input Path instance instead of the fresh Path it promises",
+   "where": "packages/geom/src/paths/pathInWorld.ts:63 (pathInWorld)",
+   "severity": "low",
+   "scenario": "when the path's AABB already equals the pose box and the pose has no rotation or transform, `pathInPoseBox` returns `path` itself and `pathInWorld` returns `local` unchanged, so `pathInWorld(p, pose) === p`. The docstring says \"Returns a fresh `Path` instance; never mutates inputs\", so a caller that trusts it and edits the result in place (for example, writing into `coords`) mutates the stored path.",
+   "fix": [
+    "packages/geom/src/paths/pathInWorld.ts"
+   ],
+   "size": "line",
+   "cause": "docstring contradicts the identity shortcut",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D16",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "pathFromD draws the path after an unknown leading command instead of drawing nothing",
+   "where": "packages/geom/src/paths/pathFromD.ts:68 (pathFromD)",
+   "severity": "low",
+   "scenario": "`pathFromD('X M0 0 L10 0')`: `strayPathDataHead` passes (the head is a letter), the unknown `X` is warned about and skipped with `continue`, and the `M`/`L` that follow are drawn. SVG treats an unknown command as an error and renders the path only up to it, so here nothing should be drawn; the same applies mid-path, where SVG stops at the bad letter and this keeps going. This contradicts the function's own rule elsewhere (\"a command with the wrong number of arguments ends the path before it, as SVG renders both\").",
+   "fix": [
+    "packages/geom/src/paths/pathFromD.ts"
+   ],
+   "size": "line",
+   "cause": "unknown command skipped (`continue`) rather than ending the path (`break`)",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D18",
+    "sightings": [
+     16,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An out-of-range number in non-arc path data is dropped and the following arguments slide into its slot",
+   "where": "packages/geom/src/paths/pathData.ts:63 (readNumbers)",
+   "severity": "medium",
+   "scenario": "`pathFromD('M0 0 L1e400 5 10 10')` → `readNumbers` skips `1e400` (Infinity) and returns `[5, 10, 10]`, so `pathFromD` draws `L5 10` and then stops at the odd argument. Every coordinate after the bad number moves one slot over, so the path is drawn with wrong geometry instead of stopping where the error is. `readArcArgs` already ends the run at such a number; `readNumbers` should do the same (stop, not skip), so the command counts as short and the path ends before it, as SVG does.",
+   "fix": [
+    "packages/geom/src/paths/pathData.ts",
+    "packages/geom/src/paths/pathFromD.ts"
+   ],
+   "size": "design",
+   "cause": "skip instead of stop on a non-finite token",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D19",
+    "sightings": [
+     17
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D6",
+   "claim": "pointAlongPath with t = NaN returns a NaN station instead of a clamped one",
+   "where": "packages/geom/src/paths/pathAt.ts:33 (pointAlongPath)",
+   "severity": "low",
+   "scenario": "`Math.min(Math.max(NaN, 0), 1)` is NaN, so `measure.at(NaN)` runs. In `at`, `target` is NaN too, `segmentAt` falls back to segment 0, and `pointOnSegmentOnly` is evaluated at NaN, giving `{x: NaN, y: NaN}`. The doc says `t` is clamped to 0..1. A NaN fraction can come from a 0/0 ratio upstream, such as a zero-length drag. The same gap exists in `PathMeasure.at`'s own clamp (pathMeasure.ts:146).",
+   "fix": [
+    "packages/geom/src/paths/pathAt.ts",
+    "packages/geom/src/paths/pathMeasure.ts"
+   ],
+   "size": "line",
+   "cause": "Math.min/Math.max let NaN through",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D20",
+    "sightings": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "roundRectPath returns NaN coordinates for a NaN radius instead of a plain rectangle or a RangeError",
+   "where": "packages/geom/src/paths/markers.ts:63 (roundRectPath)",
+   "severity": "low",
+   "scenario": "`roundRectPath(0, 0, 10, 10, NaN)` (a radius read from an unset style or a cleared input) → `Math.max(0, Math.min(NaN, 5))` is NaN, `radius === 0` is false, and every coordinate comes out NaN, so the marker draws nothing and its bounds are NaN. The function already validates `cornerSamples` with a RangeError and clamps `r` into range; a non-finite `r` should take one of those two paths too (a rect, as `r <= 0` does, or a throw).",
+   "size": "line",
+   "cause": "NaN passes through the clamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D24",
+    "sightings": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "pathFromD draws the complete argument groups of a command with the wrong argument count, though it is documented to end the path before that command",
+   "where": "packages/geom/src/paths/pathFromD.ts:96 (pathFromD)",
+   "severity": "low",
+   "scenario": "`pathFromD('M0 0 L10 10 20', warn)` → the loop runs every whole group (`L10 10` is drawn), then warns `path command \"L\" takes 2 arguments at a time and has 3; the path ends before it` and stops. The path holds the segment the docstring (\"a command with the wrong number of arguments ends the path before it\") and the warning both say is left out. Drawing the whole groups is what browsers do, so the code is right and the docstring and warning text are wrong: they should say the path ends after the command's last complete group.",
+   "size": "line",
+   "cause": "docs/warning disagree with the group loop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D25",
+    "sightings": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A world-space edit on a singular pose is stored untransformed but keeps the pose's transform, so it is transformed again on display and the round trip breaks",
+   "where": "packages/geom/src/paths/pathInWorld.ts (worldEditToStorage)",
+   "severity": "medium",
+   "scenario": "A pose that collapses one axis, given an edit with extent along that axis: the edit is collapsed again on display, breaking the documented round trip",
+   "fix": [
+    "packages/geom/src/paths/pathInWorld.ts"
+   ],
+   "size": "design",
+   "cause": "non-invertible fallback keeps the original transform",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A small weld tolerance or a large coordinate can make the welder hang during region merging",
+   "where": "packages/geom/src/paths/mergeRegion.ts:214 (welder)",
+   "severity": "medium",
+   "scenario": "Merge a rectangle around x = 1e12 with the default tolerance. The grid x index is about 1e17, where adding or subtracting 1 leaves it unchanged. The neighbor loop never advances, so a finite rectangle never returns its outline. A rectangle around x = 1 with tolerance 1e-15 has the same failure.",
+   "size": "function",
+   "cause": "incrementing a grid index beyond safe integer precision",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/mergeRegion.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A self-crossing inside a single cubic is never cut, so merging misses it",
+   "where": "packages/geom/src/paths/mergeRegion.ts:56 (mergeRegion)",
+   "severity": "medium",
+   "scenario": "Merge the closed path \"M36 0 C-28 12 -28 -40 36 36 Z\". The cubic meets itself at (0,0) at t = 1/4 and 3/4. The closing line at x = 36 has no interior crossing. The whole cubic is therefore retained, reversed, or discarded as a unit based on one midpoint probe, so the result cannot trace both lobes as separate boundaries.",
+   "fix": [
+    "packages/geom/src/paths/crossingsAmong.ts",
+    "packages/geom/src/paths/mergeRegion.ts"
+   ],
+   "size": "design",
+   "cause": "crossing search omits same-segment pairs and cutting skips repeated points",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Outlines that touch at a single point are stitched into one self-touching contour",
+   "where": "packages/geom/src/paths/mergeRegion.ts:347 (chain)",
+   "severity": "medium",
+   "scenario": "Merge \"M0 0 H10 V10 H0 Z M0 0 H-10 V-10 H0 Z M20 0 V10 H30 V0 Z\". The disjoint third square is oppositely wound and triggers rebuilding. After the walk completes the first square at (0,0), it takes the second square's unused outgoing edge and emits both as one self-touching contour. The two squares should remain separate outlines, so a stroke can join each square at its own corner.",
+   "size": "function",
+   "cause": "chaining continues past ring closure and selects outgoing edges by insertion order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/mergeRegion.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "A malformed repeated arc argument group can be skipped without ending the path",
+   "where": "packages/geom/src/paths/pathData.ts:74 (readArcArgs)",
+   "severity": "medium",
+   "scenario": "Parse \"M0 0 A10 10 0 0 1 20 0 $ L30 0\". The arc reader stops at the invalid token after a complete group but returns just seven arguments, so the parser emits the later line without warning. The valid arc should survive and the path should end at the error.",
+   "fix": [
+    "packages/geom/src/paths/pathFromD.ts"
+   ],
+   "size": "design",
+   "cause": "early tokenizer termination loses the error position",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A large SVG arc collapses when its endpoints are close together",
+   "where": "packages/geom/src/paths/pathFromD.ts:265 (arcToCubics)",
+   "severity": "medium",
+   "scenario": "Parse \"M0 0 A1000000000 1000000000 0 1 1 2 0\". The normalized endpoint vectors differ by about 2e-9 radians, so their normalized dot product rounds to 1. The cross product gives the computed zero a negative sign, but negative zero fails the sweep correction's less-than-zero test. The parser emits one collapsed cubic along the chord instead of almost a full circle.",
+   "size": "function",
+   "cause": "acos loses small angles and signed zero bypasses sweep correction",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/pathFromD.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Projecting to world space reshapes rounded corners under skew or unequal scale",
+   "where": "packages/geom/src/paths/pathInWorld.ts:58 (pathInWorld)",
+   "severity": "medium",
+   "scenario": "Project a rounded 100-by-100 square with radius 10 and transform [2,0,0,1]. Painting rounds the local square and then stretches it, yielding 20-by-10 corner arcs. The projected path stretches the anchors and changes the scalar radius to about 14.14, so measuring or picking its resolved corners uses different geometry.",
+   "size": "function",
+   "cause": "transforms unresolved corners instead of using the shared pose geometry helper",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/pathInWorld.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "A coarse heading tolerance can make a nonzero loop measure as length zero",
+   "where": "packages/geom/src/paths/pathMeasure.ts:112 (measurePath)",
+   "severity": "medium",
+   "scenario": "Measure \"M0 0 C0 10 10 10 0 0 Z\" with flattenTolerance 100. Flattening emits only the repeated start point and drops the duplicate at close, leaving no chords. The measure reports length zero and every station at (0,0), even though the independent length table has the positive length of the cubic. Length and station positions should survive a change in heading tolerance.",
+   "size": "design",
+   "cause": "exact geometry falls back to a point when the heading approximation has no chords",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/pathMeasure.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "The nearest station at a subpath end maps to a different point when passed to at()",
+   "where": "packages/geom/src/paths/pathMeasure.ts:161 (measurePath.nearest)",
+   "severity": "medium",
+   "scenario": "For \"M0 0 H10 M100 0 H110\", nearest({x:10,y:0}) reports s = 10 and point (10,0). at(10) chooses the chord starting at distance 10 and returns (100,0), a jump of 90 units. The library's pointAtLength gives (10,0) at this boundary, and the advertised inverse should agree for the earlier endpoint.",
+   "size": "design",
+   "cause": "nearest returns a shared station using a different boundary convention from at",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Region merging discards intersections that lie far from a long edge's endpoint",
+   "where": "packages/geom/src/paths/mergeRegion.ts:236 (crossingPoint)",
+   "severity": "medium",
+   "scenario": "Merge an origin-free polygon command stream containing a rectangle spanning x = 0 to 1e8 and y = 0 to 20 and one spanning x = 1 to 2 and y = -10 to 10. The intersections on the long top edge are 1 and 2 units from its endpoint, far outside the default 0.00001 join distance. Their edge parameters are 1e-8 and 2e-8, so both are assigned to (0,0) and no cut is made on the long edge. The union cannot trace the exposed tab at its real corners.",
+   "fix": [
+    "packages/geom/src/paths/crossingsAmong.ts"
+   ],
+   "size": "function",
+   "cause": "fixed parameter epsilon substitutes for a geometric endpoint distance",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The same edge encoded once as a line and once as a cubic leaves a doubled outline edge",
+   "where": "packages/geom/src/paths/mergeRegion.ts:138 (once)",
+   "severity": "medium",
+   "scenario": "Merge \"M0 0 H10 V10 H0 Z M0 0 C1 0 2 0 10 0 V10 H0 Z\". Both top edges trace exactly the same line and both pass the fill-side probe. Their deduplication keys differ because one is a cubic. The other sides are deduplicated, so chaining emits the first square plus an extra closed top-edge run, which is stroked on top of the square.",
+   "size": "design",
+   "cause": "deduplication keys geometry by command encoding",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Snap geometry for an anchor drag gains straight extensions at rounded corners",
+   "where": "packages/geom/src/paths/pathAwayFromAnchors.ts:17 (run)",
+   "severity": "medium",
+   "scenario": "Give a 100-by-100 square radius-10 corners and mark only the top-left anchor moving. The retained right and bottom edges originally start or end 10 units from the top-right and bottom-left corners. Re-encoding them as an open run makes the corner resolver drop those now-endpoint cuts, so the snap path gains 10-unit extensions to the raw corners where the original edges did not run.",
+   "size": "design",
+   "cause": "trimming is recomputed after removing neighboring segments",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/pathAwayFromAnchors.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "A shallow circular extension can start away from its source endpoint",
+   "where": "packages/geom/src/paths/pathEndExtension.ts:98 (arcPieces)",
+   "severity": "low",
+   "scenario": "Request a curvature extension of length 2e10 from point (0,1), tangent (1,0), curvature 1e-16. The turn exceeds the straight cutoff. The circle center's y rounds to 1e16, the computed radius vector's y rounds to -1e16, and the first cubic starts at (0,0) instead of (0,1). The endpoint and handles should be computed relative to the original point so cancellation cannot shift the join.",
+   "size": "function",
+   "cause": "reconstructs endpoints by subtracting nearly equal radius-scale values",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The side probe can jump across a thin region and erase it",
+   "where": "packages/geom/src/paths/mergeRegion.ts:323 (filledSide)",
+   "severity": "low",
+   "scenario": "Merge \"M0 0 H10000 L0 1.5 Z\" with tolerance 1000. No corner is within the documented join distance of 1 from another. At the midpoints of the two long sides the triangle is about 0.75 units wide, but the probe reaches about 0.977 units on each side. Both probes are outside, so the long sides are dropped and the output loses the triangle's area.",
+   "size": "function",
+   "cause": "fixed side probe ignores the distance to the adjacent boundary",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Unrecognized punctuation inside ordinary path arguments is silently removed instead of ending the path",
+   "where": "packages/geom/src/paths/pathData.ts:61 (readNumbers)",
+   "severity": "medium",
+   "scenario": "Parse `M0 0 L10% 20 L30 40`. The global number scan skips the percent sign and produces both lines with no warning. The first lineto has no complete coordinate pair before the invalid character, so the path should stop there.",
+   "fix": [
+    "packages/geom/src/paths/pathFromD.ts",
+    "packages/geom/src/paths/pathData.ts"
+   ],
+   "size": "function",
+   "cause": "unanchored numeric scan",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "nearest returns a point that is not on the nearest station, even for a query lying on the curve",
+   "where": "packages/geom/src/paths/pathMeasure.ts:153 (measurePath)",
+   "severity": "medium",
+   "scenario": "Measure `M0 0 Q0 20 10 0` with `flattenTolerance: 100` and query (2.5, 10), the curve point at parameter 0.5. The projection onto its sole chord chooses 25% of the chord, which the code then treats as 25% of the actual curve length. The returned point is earlier on the curve with a positive distance, even though a zero-distance station exists.",
+   "size": "design",
+   "cause": "chord projection used as final arc-length estimate",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Tiny finite arc radii can make a valid SVG arc vanish",
+   "where": "packages/geom/src/paths/pathFromD.ts:246 (arcToCubics)",
+   "severity": "low",
+   "scenario": "Parse `M0 0 A1e-310 1e-310 0 0 1 20 0`. Normalizing the half-chord by the radius overflows, leaving NaN after the attempted radii correction. The cubic loop never runs, even though the radii can be scaled up to 10 and the requested semicircle fits in ordinary coordinates.",
+   "size": "function",
+   "cause": "overflow in radius correction before normalization",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/pathFromD.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "roundRectPath still emits zero-length straight edges when the radius is just short of a pill",
+   "where": "packages/geom/src/paths/markers.ts:80 (roundRectPath)",
+   "severity": "low",
+   "scenario": "Build a rounded marker at (0,0) with width 20.0000001, height 20, and radius 10. The top and bottom straight runs count as positive in doubles, but their respective tangency coordinates round to the same float32 pairs in the returned path. The samples should be coalesced where the stored straight edge has zero length.",
+   "size": "function",
+   "cause": "testing side length before quantizing the emitted vertices",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/markers.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Sampling at a pen lift gives a point that disagrees with the length table",
+   "where": "packages/geom/src/paths/pathMeasure.ts:238 (segmentAt)",
+   "severity": "medium",
+   "scenario": "Measure `M0 0 H10 M100 0 H110` and request at(10), or call pointAlongPath at 0.5. The measure chooses (100,0) because it selects the latest chord starting at that length. The shared length table's pointAtLength returns (10,0), the end of the earlier run, so a station can jump across the pen lift at the very fraction used to trim the first run.",
+   "size": "function",
+   "cause": "latest-start tie handling crosses discontinuous subpath boundaries",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "An eased reach extension can end away from the boundary it found",
+   "where": "packages/geom/src/paths/pathEndExtension.ts:153 (easedPieces)",
+   "severity": "medium",
+   "scenario": "Use `reachToMeet` in eased mode against a wall that intersects the interior of a fitted cubic during the spiral. The search intersects the cubic fit over the longer reach and converts the hit to a distance. The commit fits a different cubic to a shorter spiral whose endpoint is the analytic spiral point. That point generally differs from the cubic hit, so the new endpoint can miss the wall.",
+   "fix": [
+    "packages/geom/src/paths/pathEndExtension.ts",
+    "packages/geom/src/paths/reachPath.ts"
+   ],
+   "size": "design",
+   "cause": "searches an approximation and rebuilds a different prefix",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Region merging misses intersections that fall between curve samples near an extremum",
+   "where": "packages/geom/src/paths/mergeRegion.ts:57 (mergeRegion)",
+   "severity": "medium",
+   "scenario": "Merge `M0 0 Q50 100 100 10 Z M50 52.6 H56 V54 H50 Z`. The quadratic reaches y ≈ 52.632 and crosses the rectangle's lower edge twice. Its highest 1/16-spaced sample is y = 52.5, so the crossing pass rejects the pair by its sampled bounds. The merge never cuts the two intersections that the union outline needs.",
+   "fix": [
+    "packages/geom/src/paths/mergeRegion.ts",
+    "packages/geom/src/paths/crossingsAmong.ts"
+   ],
+   "size": "design",
+   "cause": "crossing broad phase uses nonconservative sampled bounds",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "geom.paths.part2",
+ "carried": {
+  "area": "geom.paths.part2",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16419840000000002,
+    "minutes": 0.11905,
+    "at": "2026-11-25T21:18:54.383Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 2.0479895999999997,
+    "minutes": 3.850033333333333,
+    "at": "2026-11-28T00:35:43.840Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 2.1356867999999998,
+    "minutes": 4.480766666666667,
+    "at": "2026-11-28T00:40:12.859Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.9495896,
+    "minutes": 7.033916666666666,
+    "at": "2026-11-28T00:47:15.111Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.8896418000000001,
+    "minutes": 3.94365,
+    "at": "2026-11-28T00:51:12.488Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.0052572000000002,
+    "minutes": 3.6253833333333336,
+    "at": "2026-11-28T00:54:50.232Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.5253880000000002,
+    "minutes": 5.497199999999999,
+    "at": "2026-11-28T01:00:20.274Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.2329850000000002,
+    "minutes": 4.594433333333333,
+    "at": "2026-11-28T01:04:56.186Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.865599,
+    "minutes": 3.268116666666667,
+    "at": "2026-11-28T01:08:12.459Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.1007092,
+    "minutes": 4.460166666666666,
+    "at": "2026-11-28T01:12:40.297Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.0990052,
+    "minutes": 3.933183333333333,
+    "at": "2026-11-28T01:16:36.506Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.9467486,
+    "minutes": 7.562966666666667,
+    "at": "2026-11-28T01:24:10.501Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.5380044,
+    "minutes": 5.762866666666667,
+    "at": "2026-11-28T01:29:56.493Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.8348762000000001,
+    "minutes": 2.4170666666666665,
+    "at": "2026-11-28T01:32:21.762Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.1449726,
+    "minutes": 4.3833,
+    "at": "2026-11-28T01:36:45.078Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.8935946,
+    "minutes": 3.1254833333333334,
+    "at": "2026-11-28T01:39:52.988Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 2.2251684,
+    "minutes": 4.6141000000000005,
+    "at": "2026-11-28T02:46:37.762Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 2.0449786,
+    "minutes": 4.643566666666667,
+    "at": "2026-11-28T02:51:16.587Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 1.3780274000000001,
+    "minutes": 4.6894,
+    "at": "2026-11-28T02:55:58.147Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 2.6892138,
+    "minutes": 6.310866666666667,
+    "at": "2026-11-30T18:26:44.142Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 1706,
+ "firstArea": "geom.paths.part2_1"
+}

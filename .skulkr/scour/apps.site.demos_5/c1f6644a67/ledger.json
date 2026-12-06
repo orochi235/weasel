@@ -1,0 +1,209 @@
+{
+ "area": "apps.site.demos_5",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "apps/site/demos/KeymapDemo.module.css",
+  "apps/site/demos/KeymapDemo.tsx",
+  "apps/site/demos/KitSettingsDemo.module.css",
+  "apps/site/demos/KitSettingsDemo.tsx",
+  "apps/site/demos/KneadLabDemo.tsx",
+  "apps/site/demos/LabLoupeDemo.tsx",
+  "apps/site/demos/LassoDemo.module.css",
+  "apps/site/demos/LassoDemo.tsx",
+  "apps/site/demos/LayerListDemo.module.css",
+  "apps/site/demos/LayerListDemo.tsx",
+  "apps/site/demos/LayeredCurveDemo.module.css",
+  "apps/site/demos/LayeredCurveDemo.tsx",
+  "apps/site/demos/LayoutDemo.module.css",
+  "apps/site/demos/LayoutDemo.tsx",
+  "apps/site/demos/LevelOfDetailDemo.tsx",
+  "apps/site/demos/Lines3dDemo.module.css",
+  "apps/site/demos/Lines3dDemo.tsx",
+  "apps/site/demos/LoupeDemo.module.css",
+  "apps/site/demos/LoupeDemo.tsx",
+  "apps/site/demos/LoupeModelDemo.module.css",
+  "apps/site/demos/LoupeModelDemo.tsx",
+  "apps/site/demos/MeasureLabDemo.module.css",
+  "apps/site/demos/MeasureLabDemo.tsx",
+  "apps/site/demos/MenuDemo.module.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.0070776,
+   "minutes": 1.732,
+   "at": "2026-11-29T15:20:35.608Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.0401268000000001,
+   "minutes": 2.492083333333333,
+   "at": "2026-11-29T15:23:05.394Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.5321988,
+   "minutes": 1.4772333333333334,
+   "at": "2026-11-29T15:24:34.312Z",
+   "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.9614994000000002,
+   "minutes": 2.8771833333333334,
+   "at": "2026-11-29T15:27:27.115Z",
+   "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.7172804,
+   "minutes": 1.53825,
+   "at": "2026-11-29T15:29:00.680Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.617583,
+   "minutes": 2.6818833333333334,
+   "at": "2026-11-29T15:31:41.779Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "LoupeDemo's mode and scale controls drift from the lens, and toggling \"edit through the lens\" undoes the lens's own zoom/mode",
+   "where": "apps/site/demos/LoupeDemo.tsx:132 (Demo, createLoupe effect)",
+   "severity": "medium",
+   "scenario": "`createLoupe` defaults `controls: true`, so the round lens carries its own zoom ring (stops 1×–64×) and a Vector | Pixel switch (packages/hud/src/loupe/createLoupe.ts:57-72). The demo passes neither `onFactorChange` nor `onModeChange`. The user zooms the lens to 32× from its ring: the \"scale\" readout still says 8× and the slider sits at 8, and the ring's 32× is outside the slider's 2–16 range. The user then ticks \"edit through the lens\": the effect rebuilds the loupe from `settings.current` (mode/factor from React state), so the lens jumps back to 8× / the old mode, even though the comment says the rebuild \"keeps these\". It should report the lens's own changes back to the demo's state with `onFactorChange: setFactor` and `onModeChange: setMode`, or turn the ring off with `controls: false`.",
+   "fix": [
+    "apps/site/demos/LoupeDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "lens-side changes never reported back to demo state",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    6
+   ],
+   "sources": {
+    "claude": [
+     1,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A horizontal-only wheel over the loupe-model stage shrinks the loupe factor",
+   "where": "apps/site/demos/LoupeModelDemo.tsx:95 (LoupeStage, onWheel)",
+   "severity": "medium",
+   "scenario": "a trackpad swipe sideways over the stage fires `wheel` events with `deltaY === 0` and nonzero `deltaX`. `e.deltaY < 0 ? 1.25 : 0.8` reads 0 as \"zoom out\", so every such event multiplies the factor by 0.8 and drives it to `minFactor`; `preventDefault()` also swallows the page's horizontal scroll. Expected: an event with `deltaY === 0` leaves the factor alone and is not prevented.",
+   "fix": [
+    "apps/site/demos/LoupeModelDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "zero delta treated as negative direction",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Foreign WebGL view never recovers from a lost context",
+   "where": "apps/site/demos/LabLoupeDemo.tsx:173 (ForeignGl, GL setup effect)",
+   "severity": "low",
+   "scenario": "the site mounts many WebGL demos, and browsers cap live contexts (about 16 in Chromium), so the oldest is lost. ForeignGl doesn't listen for `webglcontextlost`/`webglcontextrestored`. Its effect ran once with `[]` deps, so the program and buffer stay dead handles, the loop keeps calling `drawArrays` and `source.capture()` on a lost context, and both the canvas and the lens show blank until a remount. Expected: rebuild the program on restore, or at least stop the loop while the context is lost.",
+   "fix": [
+    "apps/site/demos/LabLoupeDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "no context-loss handling",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "LayoutDemo's pose ledger walks only one level below the roots, so a tile in a nested container drops out of it",
+   "where": "apps/site/demos/LayoutDemo.tsx:59 (LayoutDemo, rows)",
+   "severity": "low",
+   "scenario": "`LayoutsTakeDrops` lets any node with a layout (F, G, S) take a drop, and it doesn't check what is being dropped, so dragging container F onto G with the move tool reparents F under G. `rows` is `scene.roots.flatMap((r) => [r, ...scene.childrenOf(r)])`, so F's child f1 is now a grandchild of a root and disappears from the ledger (and from its `ld-pose-f1` test id), even though the comment says the ledger lists \"every tile's committed world pose and parent, in or out of a container\". It should walk the whole subtree.",
+   "fix": [
+    "apps/site/demos/LayoutDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "one-level flatMap instead of a subtree walk",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.site.demos.part3",
+ "carried": {
+  "area": "apps.site.demos.part3",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1588484,
+    "minutes": 0.09141666666666666,
+    "at": "2026-11-25T21:12:52.863Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1699,
+ "firstArea": "apps.site.demos.part3_1"
+}

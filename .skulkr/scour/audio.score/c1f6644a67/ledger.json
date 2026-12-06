@@ -1,0 +1,703 @@
+{
+ "area": "audio.score",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "packages/audio/src/score.ts",
+  "packages/audio/src/scoreBar.ts",
+  "packages/audio/src/scoreMood.ts",
+  "packages/audio/src/soundCache.ts",
+  "packages/audio/src/spatialize.ts",
+  "packages/audio/src/streamStarter.ts",
+  "packages/audio/src/synthStarters.ts",
+  "packages/audio/src/synthVoice.ts",
+  "packages/audio/src/tickTimer.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.4026616000000003,
+   "minutes": 3.6032166666666665,
+   "at": "2026-11-29T15:16:03.208Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.0475888,
+   "minutes": 3.5264666666666664,
+   "at": "2026-11-29T15:19:35.021Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.1369924,
+   "minutes": 3.9499833333333334,
+   "at": "2026-11-29T15:23:32.214Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.0190652,
+   "minutes": 3.662533333333333,
+   "at": "2026-11-29T15:27:12.141Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.1156846000000002,
+   "minutes": 3.5863666666666667,
+   "at": "2026-11-29T15:30:47.515Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.0875279999999998,
+   "minutes": 3.536583333333333,
+   "at": "2026-11-29T15:34:19.915Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.8832094,
+   "minutes": 5.0147,
+   "at": "2026-12-03T02:47:44.724Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 1.103049,
+   "minutes": 3.8089833333333334,
+   "at": "2026-12-03T02:51:40.070Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.3931301999999999,
+   "minutes": 4.638133333333334,
+   "at": "2026-12-03T02:56:19.602Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 1.5710758,
+   "minutes": 3.895,
+   "at": "2026-12-03T03:00:23.779Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 1.0880251999999997,
+   "minutes": 3.7542500000000003,
+   "at": "2026-12-03T03:04:09.913Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An in-flight decode stores its buffer in the sound cache after the engine's dispose has cleared it, so a disposed engine can hold newly cached buffers",
+   "where": "packages/audio/src/soundCache.ts:62",
+   "severity": "medium",
+   "scenario": "`engine.load(url)`, then `engine.dispose()` before the fetch resolves, on a consumer-owned context that stays open. `clear()` empties `buffers`, `byUrl` and `urlById`, but `inflight` is left alone. The task then decodes and calls `store(buffer)` and `byUrl.set(url, …)`, so a decoded buffer is held in a cache its engine has disposed. `clear()`'s doc says it frees every handle, and the engine's doc says dispose frees every sound. The same holds for `free` and `clear` called on a standalone cache while a load is pending: the buffer comes back after the clear.",
+   "cause": "clear does not invalidate in-flight loads",
+   "fix": [
+    "packages/audio/src/soundCache.ts",
+    "packages/audio/src/createAudioEngine.ts"
+   ],
+   "size": "function",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     5,
+     6
+    ]
+   },
+   "carried": {
+    "area": "audio",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1,
+     3,
+     4,
+     5,
+     7,
+     10
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "Partials whose gains sum past the double range normalize to 0, so a note with large gains is silent",
+   "where": "packages/audio/src/synthVoice.ts:107 (resolvePartials)",
+   "severity": "low",
+   "scenario": "`playNote({ pitch: 'A4', wave: { partials: [{ ratio: 1, gain: 1e308 }, { ratio: 2, gain: 1e308 }] } })`. `total` overflows to Infinity, each `gain / total` is 0, and both the node path and the kernel play silence. Only the ratios are meant to matter (\"scaled so their levels sum to 1\"), as `toUnitPeak` already ensures for harmonic levels.",
+   "fix": [
+    "packages/audio/src/synthVoice.ts"
+   ],
+   "size": "line",
+   "cause": "sum not scaled by largest gain first",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D13",
+    "sightings": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "load called after dispose still fetches and decodes",
+   "where": "packages/audio/src/soundCache.ts:52 (load), packages/audio/src/createAudioEngine.ts:316 (dispose)",
+   "severity": "low",
+   "scenario": "`engine.load('big.ogg')`, then `engine.dispose()` before it resolves. `sounds.clear()` empties the maps, then the task resolves and does `buffers.set` / `byUrl.set`, so the decoded buffer stays held by a disposed engine for as long as anything references the engine. `engine.load` after `dispose()` also fetches and decodes with no disposed check, unlike `analyser` and `graph`, which throw.",
+   "fix": [
+    "packages/audio/src/soundCache.ts",
+    "packages/audio/src/createAudioEngine.ts"
+   ],
+   "size": "function",
+   "cause": "no disposed state in the cache",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D16",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A stream rate that passes checkRate still makes the element's playbackRate setter throw a non-RangeError",
+   "where": "packages/audio/src/streamStarter.ts:91 (createStreamStarters.starter / retune)",
+   "severity": "low",
+   "scenario": "`engine.stream(el, { rate: 20 })` or `handle.setRate(20)` on a stream voice passes `checkRate` (any positive finite number is accepted). `el.playbackRate = 20` then throws `NotSupportedError` in Chromium, which only accepts roughly 0.0625–16. At start that fails the voice, after a steal; on `setRate` the throw escapes with `voice.rate` already set to 20. The setter is documented as throwing a RangeError only on a rate that is not positive and finite. The node voices accept any finite rate (the node clamps it), so one rate gets two answers.",
+   "fix": [
+    "packages/audio/src/streamStarter.ts",
+    "packages/audio/src/voices.ts"
+   ],
+   "size": "function",
+   "cause": "media element rate range not checked or clamped",
+   "confidence": "likely",
+   "sightings": [
+    1,
+    7
+   ],
+   "sources": {
+    "claude": [
+     1,
+     7
+    ]
+   },
+   "carried": {
+    "area": "audio",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D21",
+    "sightings": [
+     9,
+     11
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D5",
+   "claim": "checkScoreMood lets a missing axis through, so every bar's notes throw",
+   "where": "packages/audio/src/scoreMood.ts:59 (checkScoreMood)",
+   "severity": "low",
+   "scenario": "`score.setMood({ valence: 0.5, tension: 0.2 })` from JS, or a mood built by spreading an object with an `undefined` axis. `Number.isNaN(undefined)` is false, so the check passes. `clamp(undefined, 0, 1)` then gives NaN, `resolveScoreMood` returns a NaN register and tempo, and `player.setTempo(NaN)` throws inside `beforeStep`. The pattern player catches that and keeps going on the old tempo, but every note's `{ midi: NaN }` pitch throws in `toFrequency`. The result is a silent score that logs an error on every step, not one RangeError at `setMood`.",
+   "size": "line",
+   "cause": "NaN check instead of a finite-number check",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    5,
+    9
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     5,
+     9
+    ]
+   },
+   "carried": {
+    "area": "audio",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D22",
+    "sightings": [
+     9
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "packages/audio/src/scoreMood.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "checkListener accepts a negative refDistance or rolloffFactor, which silences a source at the listener or drops its gain to 0 abruptly",
+   "where": "packages/audio/src/spatialize.ts:28 (checkListener)",
+   "severity": "low",
+   "scenario": "`setListener(at, { refDistance: -1 })`: a source at the listener has distance 0 > -1, so the inverse branch gives `-1 / (-1 + 1)` = -Infinity → gain 0, silent at the listener. `rolloffFactor: -1` with `refDistance: 1` gives gain 1 out to distance 2, then `1 / (1 - (d - 1))` turns negative and gain clamps to 0 at once. A `PannerNode` refuses both with a `RangeError`; the check only refuses non-finite values. Expected: refuse a negative `refDistance`, `maxDistance` or `rolloffFactor` in `checkListener`.",
+   "size": "line",
+   "cause": "range check is finiteness only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/audio/src/spatialize.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "A worker error re-arms every pending timer for its full delay instead of the time remaining",
+   "where": "packages/audio/src/tickTimer.ts:94 (createTickTimer, worker 'error' listener)",
+   "severity": "low",
+   "scenario": "a worker that loaded and has been running throws or fails later. Timers it had been counting for some time are re-armed with `after(p.ms, …)`, so each one fires its full delay late on top of the time already waited. The scheduler's pass then runs late by up to one whole interval. A CSP refusal at load, the case the comment names, is unaffected. The fix is to record the booking time in `Pending` and re-arm with `max(0, ms - elapsed)`.",
+   "size": "function",
+   "cause": "remaining time not tracked",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     6
+    ]
+   },
+   "fix": [
+    "packages/audio/src/tickTimer.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A filter with no frequency passes checkShaping, then throws in voiceFilter when the note comes due",
+   "where": "packages/audio/src/synthVoice.ts:125 (checkShaping) → synthVoice.ts:195 (voiceFilter)",
+   "severity": "low",
+   "scenario": "a JS caller writes `playNote({ pitch, filter: { type: 'highpass', Q: 4 } })` with no `frequency`. `checkFinite` accepts undefined, so the call returns a handle. When the voice starts, `node.frequency.setValueAtTime(undefined, t0)` throws a TypeError inside `starter.start`, and the voice drops as `failed`. The doc promises the throw at the call (\"checked at the call rather than when it comes due\"). Requiring a number here would fix it.",
+   "fix": [
+    "packages/audio/src/synthVoice.ts"
+   ],
+   "size": "line",
+   "cause": "optional check on a required field",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Brown noise is flat below about 150 Hz instead of falling at -6 dB/octave down to a few Hz",
+   "where": "packages/audio/src/synthVoice.ts:46 (noiseSamples)",
+   "severity": "low",
+   "scenario": "`playNoise({ noise: 'brown' })`. The integrator `y = (y + 0.02·w) / 1.02` is a one-pole lowpass with its pole at 1/1.02 ≈ 0.980. Its corner is −ln(0.980)·fs/2π, about 140 Hz at 44.1 kHz and 150 Hz at 48 kHz. Below that corner the spectrum is flat, like white noise. The comment claims −6 dB/octave \"down to a few Hz\", and `NoiseColor` documents brown as falling 6 dB an octave. In fact the bass region, which is what brown noise is used for (rumble, wind), is missing about 5 octaves of rise. The corner also moves with the context's sample rate. A leakier integrator (a pole near 0.999) would put the corner at a few Hz.",
+   "fix": [
+    "packages/audio/src/synthVoice.ts"
+   ],
+   "size": "line",
+   "cause": "integrator leak too large",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "claude": [
+     3,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "checkListener accepts a negative maxDistance, so spatialize cliffs or inverts gain",
+   "where": "packages/audio/src/spatialize.ts:28 (checkListener)",
+   "severity": "low",
+   "scenario": "`setListener(at, { rolloffFactor: -0.5 })` (inverse, ref 1): gain is clamped 1 out to distance 3, where `ref + fall` reaches 0, and 0 past it — a hard cliff rather than any rolloff. A negative `refDistance` gives gain `ref / (ref + fall)` with a negative numerator, clamped to 0 everywhere, so every source is silent past the listener's own point. `PannerNode`, whose model the docs cite, throws a `RangeError` on a negative `refDistance` or `rolloffFactor` and on a `maxDistance` of 0 or less; here the options pass `checkFinite` only, so a sign error in a consumer's settings plays silence or a cliff with no error.",
+   "fix": [
+    "packages/audio/src/spatialize.ts"
+   ],
+   "size": "line",
+   "cause": "only finiteness validated, not sign",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Linear rolloff with rolloffFactor above 1 reaches 0 gain before maxDistance, unlike the PannerNode model its doc names",
+   "where": "packages/audio/src/spatialize.ts:79 (spatialize)",
+   "severity": "low",
+   "scenario": "`{ rolloff: 'linear', rolloffFactor: 2, refDistance: 1, maxDistance: 101 }`, source 51 away: here gain is `1 − 2·0.5 = 0`; a `PannerNode` clamps a linear model's rolloffFactor to [0, 1] and gives 0.5. The `maxDistance` doc says the model works \"as a `PannerNode`'s does\"; the ruling of 2026-11-23 in `docs/unruled.md` covers only factors below 1.",
+   "size": "line",
+   "cause": "rolloffFactor not clamped to [0, 1] for linear",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6,
+     8,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/audio/src/spatialize.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "A media element paused outside the engine leaves its stream voice marked playing forever",
+   "where": "packages/audio/src/streamStarter.ts:51 (mediaSource listeners)",
+   "severity": "low",
+   "scenario": "`engine.stream(el)` on a page element with `controls`, or one the OS media keys / a headphone unplug pause. The voice listens only for `ended` and `error`, so a `pause` never ends it: `isPlaying()` stays true, `onDone` never fires, and the voice keeps its bus slot (streams count toward the voice limit and can force steals) until someone calls `stop()`.",
+   "fix": [
+    "packages/audio/src/streamStarter.ts"
+   ],
+   "size": "function",
+   "cause": "no `pause` handling",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "createScore does not validate its bar options, so a NaN gain or tonic fails on every step at play time instead of at the call",
+   "where": "packages/audio/src/score.ts:56 (createScore), packages/audio/src/scoreBar.ts:79 (scoreBar)",
+   "severity": "medium",
+   "scenario": "`createScore(engine, { mood, gain: NaN })` (or `tonic: NaN`, e.g. from a slider's empty field). The constructor checks only the mood. `scoreBar` writes a note gain or MIDI pitch of NaN into every event, `setEvents` checks only steps, and from `start()` on, every step's `playNote` throws a `RangeError` that the pattern player rethrows from the scheduler pass, step after step, while the score plays silence and `isPlaying()` stays true. The rest of the package checks a patch where it is written, not when it comes due (see `SynthStarters.note`). `createScore` should validate `gain` (finite, 0 or more) and `tonic` (finite) when called.",
+   "fix": [
+    "packages/audio/src/score.ts",
+    "packages/audio/src/scoreBar.ts"
+   ],
+   "size": "function",
+   "cause": "bar options not validated at construction",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A score keeps the caller's mood object by reference, so editing that object later bypasses checkScoreMood and changes the state the score reports",
+   "where": "packages/audio/src/score.ts:105 (createScore setMood), score.ts:57, score.ts:65 (stateAt)",
+   "severity": "low",
+   "scenario": "a consumer keeps one mood object and edits it (`m.urgency = slider.value; score.setMood(m)`). (1) `ScoreState.mood` of every bar already reported is that same object, so `state().mood`/an `onBar` log now shows the new mood beside the old `cue` and `params`, contradicting \"the mood it was given ... and the parameters the bar was written from\". (2) If an edit makes an axis NaN after `setMood` returned (or without calling `setMood` at all), the next bar's `stateAt` throws a RangeError inside `beforeStep`: `current` and `reported` are not updated, the previous bar's events and tempo replay indefinitely, `onBar` never fires again, and the RangeError is rethrown from the scheduler every step instead of at `setMood`. Copying the mood (`{ ...mood }`) in `setMood` and at creation fixes both.",
+   "size": "line",
+   "cause": "mood stored by reference, not copied",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A mood set after start(when) but before bar 0 is booked never reaches bar 0",
+   "where": "packages/audio/src/score.ts:91 (createScore, beforeStep)",
+   "severity": "low",
+   "scenario": "`score.start(engine.now() + 2000); score.setMood(wonder)` — `start` writes bar 0 from the mood at the call, and `beforeStep` only rewrites when `bar !== current.bar`, which is false for bar 0. Bar 0 plays the old mood at the old tempo, and `onBar`/`state()` report the old mood, though `setMood` promises the next bar line and bar 0's line had not been booked yet. Should re-read `target` when the bar's first step is booked (e.g. rewrite when the mood changed since `current`, not only when the bar number did).",
+   "size": "line",
+   "cause": "bar-number-only staleness test",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "claude": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "stream of a consumer's element overrides that element's own loop setting",
+   "where": "packages/audio/src/streamStarter.ts:90 (createStreamStarters.starter)",
+   "severity": "low",
+   "scenario": "a consumer passes `<audio loop>` and calls `engine.stream(el)` without `loop`: `el.loop = opts.loop ?? false` turns looping off, so the track ends and the voice with it. `offset` is documented to default to \"wherever the element is\", leaving the element's state alone; `loop` answers the same question the other way. It should leave `el.loop` alone when `opts.loop` is undefined (a URL's fresh element already defaults to false).",
+   "size": "line",
+   "cause": "option default overwrites element state",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "claude": [
+     10
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "audio",
+ "carried": {
+  "area": "audio",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16816839999999997,
+    "minutes": 0.1338,
+    "at": "2026-11-25T21:13:27.854Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 2.3863499999999997,
+    "minutes": 6.116066666666667,
+    "at": "2026-11-26T05:28:17.753Z",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 3.0219802,
+    "minutes": 9.281933333333333,
+    "at": "2026-11-26T05:37:34.975Z",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 2.0060608,
+    "minutes": 7.37835,
+    "at": "2026-11-26T05:45:10.773Z",
+    "findings": 6
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 2.0196268,
+    "minutes": 7.37385,
+    "at": "2026-11-26T05:52:33.347Z",
+    "findings": 6
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 2.0493624,
+    "minutes": 8.117966666666666,
+    "at": "2026-11-26T06:00:40.591Z",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.2751308000000001,
+    "minutes": 5.93885,
+    "at": "2026-11-26T06:06:37.055Z",
+    "findings": 4
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.7917024,
+    "minutes": 6.4774,
+    "at": "2026-11-26T06:13:05.859Z",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 2.2202702000000003,
+    "minutes": 8.637233333333333,
+    "at": "2026-11-26T06:21:44.217Z",
+    "findings": 5
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.9661474,
+    "minutes": 7.7089,
+    "at": "2026-11-26T06:29:26.876Z",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 2.2310878000000005,
+    "minutes": 8.388616666666666,
+    "at": "2026-11-26T06:37:50.316Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 1200,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "to": "9b6d9f90ff31d543f752c4c21fe740d7df8b7b06"
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "9b6d9f90ff31d543f752c4c21fe740d7df8b7b06",
+   "to": "9b6d9f90ff31d543f752c4c21fe740d7df8b7b06"
+  }
+ ],
+ "reviewAt": "9b6d9f90ff31d543f752c4c21fe740d7df8b7b06",
+ "firstArea": "audio_3"
+}

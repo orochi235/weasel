@@ -1,0 +1,1268 @@
+{
+ "area": "core.canvas.views",
+ "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+ "files": [
+  "packages/core/src/canvas/Canvas.tsx",
+  "packages/core/src/canvas/CanvasView.tsx",
+  "packages/core/src/canvas/CursorCoordsHud.tsx",
+  "packages/core/src/canvas/DrawCanvas.tsx",
+  "packages/core/src/canvas/GestureReason.module.css",
+  "packages/core/src/canvas/GestureReason.tsx",
+  "packages/core/src/canvas/ModalityHud.tsx",
+  "packages/core/src/canvas/NodeShape.ts",
+  "packages/core/src/canvas/PickHud.tsx",
+  "packages/core/src/canvas/SceneCanvas.tsx",
+  "packages/core/src/canvas/SceneViewCanvas.tsx",
+  "packages/core/src/canvas/SurfaceCanvas.tsx",
+  "packages/core/src/canvas/ViewMarker.tsx",
+  "packages/core/src/canvas/accentColor.ts",
+  "packages/core/src/canvas/adapterDerivedPath.ts",
+  "packages/core/src/canvas/adapterPickSource.ts",
+  "packages/core/src/canvas/affordanceAt.ts",
+  "packages/core/src/canvas/ambientContributions.tsx",
+  "packages/core/src/canvas/bestHitPicker.ts",
+  "packages/core/src/canvas/buildSceneLayer.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.0648875999999998,
+   "minutes": 1.5880166666666666,
+   "at": "2026-11-30T06:51:05.681Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.5707892,
+   "minutes": 1.34755,
+   "at": "2026-11-30T06:52:26.734Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.1896074,
+   "minutes": 3.3781166666666667,
+   "at": "2026-11-30T06:55:49.629Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6590212,
+   "minutes": 1.8135666666666665,
+   "at": "2026-11-30T06:57:38.651Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.7783536,
+   "minutes": 2.1125499999999997,
+   "at": "2026-11-30T06:59:45.633Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.7576959999999999,
+   "minutes": 2.22125,
+   "at": "2026-11-30T07:01:59.111Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.6168049999999999,
+   "minutes": 1.5174833333333333,
+   "at": "2026-11-30T07:03:30.375Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.5982886000000001,
+   "minutes": 1.6168500000000001,
+   "at": "2026-11-30T07:05:07.618Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.8262571999999999,
+   "minutes": 2.350166666666667,
+   "at": "2026-11-30T07:07:28.827Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.5902188,
+   "minutes": 1.5633833333333333,
+   "at": "2026-11-30T07:09:02.852Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 0.566868,
+   "minutes": 1.5115333333333334,
+   "at": "2026-11-30T07:10:33.749Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 0.5156656,
+   "minutes": 1.3271166666666667,
+   "at": "2026-11-30T07:11:53.586Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 0.7053276,
+   "minutes": 1.8869500000000001,
+   "at": "2026-11-30T07:13:47.014Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 0.7018772,
+   "minutes": 2.18385,
+   "at": "2026-11-30T07:15:58.238Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 0.481743,
+   "minutes": 1.2055333333333333,
+   "at": "2026-11-30T07:17:10.804Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/16-claude.md",
+   "costUsd": 0.5001777999999999,
+   "minutes": 1.4756,
+   "at": "2026-11-30T07:18:39.557Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/17-claude.md",
+   "costUsd": 0.5908274,
+   "minutes": 1.5400833333333335,
+   "at": "2026-11-30T07:20:12.167Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 18,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/18-claude.md",
+   "costUsd": 0.7145434,
+   "minutes": 1.93095,
+   "at": "2026-11-30T07:22:08.267Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 19,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/19-claude.md",
+   "costUsd": 0.8294250000000001,
+   "minutes": 2.5176666666666665,
+   "at": "2026-11-30T07:24:39.634Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 20,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/20-claude.md",
+   "costUsd": 0.7167851999999999,
+   "minutes": 1.7734833333333333,
+   "at": "2026-11-30T07:26:26.246Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 21,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/21-claude.md",
+   "costUsd": 0.8029492,
+   "minutes": 2.0146333333333333,
+   "at": "2026-11-30T07:28:27.363Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 22,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/22-claude.md",
+   "costUsd": 0.543892,
+   "minutes": 1.5564333333333333,
+   "at": "2026-11-30T07:30:00.968Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 23,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/23-claude.md",
+   "costUsd": 0.723998,
+   "minutes": 2.187533333333333,
+   "at": "2026-11-30T07:32:12.431Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 24,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/24-claude.md",
+   "costUsd": 0.6024828000000001,
+   "minutes": 1.69305,
+   "at": "2026-11-30T07:33:54.338Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 25,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/25-claude.md",
+   "costUsd": 0.6152314000000001,
+   "minutes": 1.4509666666666667,
+   "at": "2026-11-30T07:35:21.727Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 26,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/26-claude.md",
+   "costUsd": 0.490332,
+   "minutes": 1.2659333333333334,
+   "at": "2026-11-30T07:36:37.892Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 27,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/27-claude.md",
+   "costUsd": 0.5474546,
+   "minutes": 1.4956833333333333,
+   "at": "2026-11-30T07:38:07.891Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 28,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/28-claude.md",
+   "costUsd": 0.5924583999999999,
+   "minutes": 1.7656666666666665,
+   "at": "2026-11-30T07:39:54.048Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 29,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/29-claude.md",
+   "costUsd": 0.6372331999999999,
+   "minutes": 1.5857666666666665,
+   "at": "2026-11-30T07:41:29.426Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 30,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/30-claude.md",
+   "costUsd": 0.7032086000000001,
+   "minutes": 1.7777833333333335,
+   "at": "2026-11-30T07:43:16.320Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 31,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/31-claude.md",
+   "costUsd": 1.0953760000000001,
+   "minutes": 2.54595,
+   "at": "2026-11-30T07:45:49.311Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 32,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/32-claude.md",
+   "costUsd": 0.981328,
+   "minutes": 2.741816666666667,
+   "at": "2026-11-30T07:48:34.029Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 33,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/33-claude.md",
+   "costUsd": 1.0447373999999998,
+   "minutes": 2.7652,
+   "at": "2026-11-30T07:51:20.151Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 34,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/34-claude.md",
+   "costUsd": 0.6587008000000001,
+   "minutes": 1.4891166666666669,
+   "at": "2026-11-30T07:52:49.720Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 35,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/35-claude.md",
+   "costUsd": 0.9491768,
+   "minutes": 2.2595333333333336,
+   "at": "2026-11-30T07:55:05.497Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 36,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/36-claude.md",
+   "costUsd": 0.6925436,
+   "minutes": 1.65375,
+   "at": "2026-11-30T07:56:44.930Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 37,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/37-claude.md",
+   "costUsd": 0.6944192,
+   "minutes": 1.9764833333333331,
+   "at": "2026-11-30T07:58:43.739Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 38,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/38-claude.md",
+   "costUsd": 0.7452882000000001,
+   "minutes": 1.9379166666666665,
+   "at": "2026-11-30T08:00:40.206Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 39,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/39-claude.md",
+   "costUsd": 0.6442582000000001,
+   "minutes": 1.6269,
+   "at": "2026-11-30T08:02:18.058Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 40,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/40-claude.md",
+   "costUsd": 0.8751652000000001,
+   "minutes": 2.7262666666666666,
+   "at": "2026-11-30T08:05:01.894Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "adapterPickSource copies every node per walk, so every per-node pick memo misses on every query",
+   "where": "packages/core/src/canvas/adapterPickSource.ts:45 (nodeOf)",
+   "severity": "medium",
+   "scenario": "A consumer with a bare `SelectAdapter` (no `Scene`) moves the pointer over many path or shape nodes. Each `order()` call builds `{ ...raw, id, pose }`, a new object for every node. `nodeMemo` keys its `MEMO` WeakMap on the node object (`core/scene/nodeMemo.ts:94`), so `findNodeShape`, `findShapeSilhouette` and `trimmedOutlineOf` (NodeShape.ts) all miss. Every pick rebuilds every candidate's painter match, silhouette and trimmed outline. It should hit the memo while the adapter's node and data are unchanged. The output is still correct, but the per-pointer-move cost scales with the scene instead of with what changed, and each walk leaves garbage behind.",
+   "fix": [
+    "packages/core/src/canvas/adapterPickSource.ts"
+   ],
+   "size": "function",
+   "cause": "candidate is a fresh spread, not the adapter's node",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "adapterPickSource's tree walk has no cycle guard, though parentsOf has one",
+   "where": "packages/core/src/canvas/adapterPickSource.ts:58 (order / visit)",
+   "severity": "low",
+   "scenario": "An adapter whose `getChildren` reports a cycle (A lists B, B lists A, for example during a reparent the consumer applies in two steps) recurses until the stack overflows on the next pick. `parentsOf` guards the same chain with `seen`, so the code answers \"can the tree cycle?\" two different ways.",
+   "fix": [
+    "packages/core/src/canvas/adapterPickSource.ts"
+   ],
+   "size": "line",
+   "cause": "missing visited set in visit",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "watchThemeOf keeps watching the first element it found, after the canvas element is replaced",
+   "where": "packages/core/src/canvas/accentColor.ts:76 (watchThemeOf)",
+   "severity": "low",
+   "scenario": "`useChromeColor(...).changed` is subscribed while the canvas holds one element. The canvas element is then replaced: toggling `<SceneCanvas worker>` swaps `CanvasSurface` between a bare `SurfaceCanvas` and a `WorkerCanvasStack`, which mounts a new `<canvas>` under a different parent. `target` is fixed once it is non-null, so the observers stay on the old element's ancestor chain. A theme change on the new element's own ancestors (a `data-wzl-theme` wrapper, for example) is not heard, and the entered-group frame color stays stale until something else repaints it. The function should re-read `el()` when the watched element has detached. The same applies when the canvas is moved under a new themed ancestor.",
+   "fix": [
+    "packages/core/src/canvas/accentColor.ts"
+   ],
+   "size": "function",
+   "cause": "target captured once, never re-resolved",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    28,
+    31,
+    32,
+    36,
+    37,
+    38,
+    40
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     4,
+     5,
+     6,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     28,
+     31,
+     32,
+     36,
+     37,
+     38,
+     40
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "adapterPickSource ignores layer locks, so a node on a locked scene layer stays pickable",
+   "where": "packages/core/src/canvas/adapterPickSource.ts:65 (adapterPickSource, order)",
+   "severity": "medium",
+   "scenario": "an adapter whose `getLayers()` returns `{ id: 'bg', visible: true, locked: true }` and a node on `bg` with no `locked` of its own → `isLocked(node)` is false and the node is picked and dragged. `nodeGates` (core/scene/nodeGates.ts:92-95, 199-201) locks every non-page-structure node on a locked layer. The docblock says the walk locks \"as `nodeGates` locks\", but `isLocked` only climbs `node.locked === true`, and `PickAdapter.getLayers` is typed `{ id, visible }`, so the layer's `locked` is never read.",
+   "fix": [
+    "packages/core/src/canvas/adapterPickSource.ts",
+    "packages/core/src/canvas/pickWalk.ts",
+    "PickAdapter.getLayers"
+   ],
+   "size": "function",
+   "cause": "layer lock flag not carried into the adapter walk",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    7,
+    8,
+    15,
+    23,
+    25,
+    37,
+    38
+   ],
+   "sources": {
+    "claude": [
+     2,
+     7,
+     8,
+     15,
+     23,
+     25,
+     37,
+     38
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "buildSceneLayer's objects path culls a node by its full-paint box even when LOD draws it at a coarser rung",
+   "where": "packages/core/src/canvas/buildSceneLayer.ts:266 (buildSceneLayer, draw, cfg.objects loop)",
+   "severity": "low",
+   "scenario": "slot with `objects`, `cull: true` (or a tile bake, where `culls(dims)` is always true), and a node whose painter has a `ladder` / node with `lod`, zoomed out so `lod.pick` returns a coarser rung (one that draws a stand-in in place of the full paint). The loop runs `if (culled?.(obj, at)) continue;` for every rung, so the node is dropped whenever its full-paint `paintBounds` misses the view, even though the stand-in it would paint reaches the screen. `buildSceneTree` (buildSceneTree.ts:253-255) applies the cull only when `pick === null || pick.rung === 'full'` (\"The cull bounds the full paint, not a coarser rung's\"). One decision, two answers: the adapter-tree path paints the stand-in, the `objects` path drops it.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "line",
+   "cause": "cull gate not conditioned on rung, duplicated walk logic",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    14
+   ],
+   "sources": {
+    "claude": [
+     3,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "buildSceneLayer's objects path picks a node's LOD rung from its undrawn pose while the tree path uses its drawn pose",
+   "where": "packages/core/src/canvas/buildSceneLayer.ts:263 (buildSceneLayer, draw, cfg.objects loop)",
+   "severity": "low",
+   "scenario": "slot with `objects` and a `drawnPose` (a scene's quantize rule). The loop calls `lod.pick(obj, pose, view)` with `pose = toPose(obj)`, then culls and paints at `at = drawnAt(obj, pose)`. `buildSceneTree` uses one pose for \"its rung, its cull, its paint and its clip\" (`lod.pick(node, drawn, v)`, buildSceneTree.ts:248-251). A node whose drawn size sits across a rung threshold from its stored size gets a different rung (and a different hysteresis record in `lodState`) in an `objects` slot than in the tree path for the same node.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "line",
+   "cause": "rung picked before drawn pose is computed",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    14,
+    18
+   ],
+   "sources": {
+    "claude": [
+     3,
+     14,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "PickHud names the surface's pick rather than the click's while the pointer is over a CanvasView",
+   "where": "packages/core/src/canvas/PickHud.tsx:59 (PickHud, useHudPointer callback)",
+   "severity": "low",
+   "scenario": "a `<SceneCanvas pickHud>` with an inset `<CanvasView>` (own camera). Pointer over the inset: `useHudPointer` converts the client point through the surface's `viewRef`, and `pickEvery(world)` / `pickBest(world)` are `picking.pickEveryIn` / `pickBestIn` called with no `viewId` (SceneCanvas.tsx DevHuds props), so the list and the bold \"the id this point would select on a bare click\" are the surface camera's hit. A click there routes to the view and picks through its camera (`pickEveryIn(world, viewId)`), so the HUD lists nodes the click will not land on, and misses the one it will.",
+   "fix": [
+    "packages/core/src/canvas/PickHud.tsx",
+    "packages/core/src/canvas/SceneCanvas/DevHuds.tsx"
+   ],
+   "size": "function",
+   "cause": "HUD ignores view registry routing",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "adapterPickSource picks a composing adapter's nodes at their local pose while the scene slot paints them at the composed pose",
+   "where": "packages/core/src/canvas/adapterPickSource.ts:43 (adapterPickSource, worldPose)",
+   "severity": "medium",
+   "scenario": "a bare `HierarchicalAdapter` with `composePose` (framed children) but no `getWorldPose`. `buildSceneLayer` handles this case on purpose (\"An adapter that composes but cannot say where a node is drawn gets the walk's fold\", buildSceneLayer.ts `withAdapterDerivedPaths`/`toPoseReads`, and `buildSceneTree` folds `composePose` up the parent chain). `adapterPickSource` instead falls back to `adapter.getPose(id)`, the node's own local pose, for `order()` candidates, `poseOf`, and the derived paths it resolves through `adapterDerivedPathOf(adapter)`. A child of a translated frame is painted at parent+child but hit-tested at child alone, so clicks on what is drawn miss and clicks on empty space select it. Derived paths read off dependency poses differ the same way. The same question, where a node is, gets two answers. It should fold `composePose` the way `toPoseReads` does.",
+   "fix": [
+    "packages/core/src/canvas/adapterPickSource.ts",
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "function",
+   "cause": "composition fallback implemented only on the paint path",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Theme watcher fires on every canvas resize because the canvas's own inline size custom properties count as a token override",
+   "where": "packages/core/src/canvas/accentColor.ts:30 (themeChanged / customPropertiesOf)",
+   "severity": "low",
+   "scenario": "`watchThemeOf` watches the `style` attribute of the canvas element itself (`themeScopeOf(el)` starts at `el`) and treats any change to the custom properties in it as a theme change. `SurfaceCanvas` writes `--wzl-surface-width` / `--wzl-surface-height` into that same inline style from its `width`/`height` props (SurfaceCanvas.tsx `sized`). A consumer that sizes `<SceneCanvas width height>` from a ResizeObserver, or animates a split pane, changes those variables every frame, and `fn` (the entered-frame color's `changed` listener) fires each time: a `getComputedStyle` re-read and a repaint per resize step, where no color could have changed. The variables the kit writes itself should be ignored (or only `--wzl-` tokens other than the surface size counted).",
+   "fix": [
+    "packages/core/src/canvas/accentColor.ts"
+   ],
+   "size": "line",
+   "cause": "inline-style filter does not exclude the kit's own size variables",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "claude": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Canvas leaves its helpers and debug sink in the caller's refs after it unmounts",
+   "where": "packages/core/src/canvas/Canvas.tsx:139 (CanvasInner, insertion effect)",
+   "severity": "low",
+   "scenario": "the insertion effect writes `helpersRef.current = helpersForLayers` and `debugSinkRef.current = debugSink` on every commit, but has no cleanup. After the `<Canvas>` unmounts (or remounts under a new key), the caller's refs still hold helpers closed over the dead canvas's `viewRef`, `gateRef` and layers, so a reader that checks `helpersRef.current` for \"is a canvas mounted\" gets a stale yes and reads torn-down state. Teardown should null both refs.",
+   "size": "line",
+   "cause": "missing effect cleanup",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "PickHud's id list goes stale when the scene changes while the pointer stays still, because it only recomputes on pointer movement",
+   "where": "packages/core/src/canvas/PickHud.tsx:63 (PickHud, via useHudPointer)",
+   "severity": "low",
+   "scenario": "pointer rests over node A; an undo, a drag by another input, an animation or a delete moves A away (view unchanged). `useHudPointer` calls `onPoint` only when the client point or its world conversion changes (`samePointer` in useHudPointer.ts:39), so `pickEvery` is never asked again and the HUD keeps listing A (and bolding it as best) until the pointer moves. It should re-pick on a scene change, as it does on a view change.",
+   "fix": [
+    "packages/core/src/canvas/PickHud.tsx",
+    "packages/core/src/canvas/useHudPointer.ts"
+   ],
+   "size": "function",
+   "cause": "re-pick keyed on pointer/world point only, not scene version",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    22,
+    25,
+    27,
+    30
+   ],
+   "sources": {
+    "claude": [
+     10,
+     22,
+     25,
+     27,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Trim hit-test reads a flipped rect's outline differently depending on whether the pose has a frame",
+   "where": "packages/core/src/canvas/NodeShape.ts:263 (trimmedOutlineOf)",
+   "severity": "low",
+   "scenario": "a rect-silhouette node with a negative width or height (flipped by a resize) and a stroke trim. With no pose frame, `trimmedOutlineOf` measures the trim along `sil`, which `findShapeSilhouette` built from `positiveBox(sil)`. Give the same node a rotation and it measures along `localSilhouette(...)`, which is the raw painter rect with no `positiveBox`, so the trim's start corner and direction differ. The trimmed span that `shapeCoversPoint` grabs then moves to a different part of the outline just because the node turned. Both paths should normalize the same way.",
+   "fix": [
+    "packages/core/src/canvas/NodeShape.ts"
+   ],
+   "size": "line",
+   "cause": "positiveBox applied on one path only",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "claude": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An inline color-scheme change on an ancestor is not detected as a theme change",
+   "where": "packages/core/src/canvas/accentColor.ts:24 (themeChanged)",
+   "severity": "low",
+   "scenario": "a host flips dark mode by writing `style=\"color-scheme: dark\"` on `<html>` or a wrapper, and its tokens are written with `light-dark()` (the repo already uses `light-dark()` in `packages/ui`). The computed `--wzl-accent` / entered-frame token changes, but `themeChanged` counts a `style` mutation only when its custom properties differ, so nothing fires and chrome keeps the old color. `watchColorScheme` covers only the system preference. It should also count a changed `color-scheme` declaration.",
+   "fix": [
+    "packages/core/src/canvas/accentColor.ts"
+   ],
+   "size": "line",
+   "cause": "style filter only compares custom properties",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "claude": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The gesture reason tag is placed off screen near the viewport's right or bottom edge",
+   "where": "packages/core/src/canvas/GestureReason.tsx:118 (placeFixedAt)",
+   "severity": "low",
+   "scenario": "drag a node over a target that refuses it, with the pointer within ~300px of the window's right edge or a few lines of its bottom edge (an everyday case on a canvas that fills the window). The tag is always placed at pointer + 14px and is up to 280px wide, so it is clipped by the viewport and the refusal text can't be read. It should flip to the pointer's other side when it would overflow.",
+   "fix": [
+    "packages/core/src/canvas/GestureReason.tsx"
+   ],
+   "size": "function",
+   "cause": "no viewport clamp or flip",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    32
+   ],
+   "sources": {
+    "claude": [
+     13,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "watchThemeOf's stylesheet observer misses stylesheet changes inside the shadow roots it claims to cover",
+   "where": "packages/core/src/canvas/accentColor.ts:91 (watchThemeOf, sheets observer)",
+   "severity": "low",
+   "scenario": "a canvas mounted in a shadow root whose theme comes from a `<style>` inside that root (the usual way a web component ships its CSS). Rewriting or swapping that `<style>` changes `--wzl-accent` on the canvas, but `sheets` only observes `document.head`, so `fn` never fires. The docstring says the watch reaches across the shadow roots the element sits in; for sheets, it doesn't.",
+   "size": "function",
+   "cause": "sheet observer bound to document.head only",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    24
+   ],
+   "sources": {
+    "claude": [
+     14,
+     24
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/accentColor.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "adapterPickSource reads hidden/locked off a spread copy of the node, so gates defined on the prototype are lost and such nodes stay pickable",
+   "where": "packages/core/src/canvas/adapterPickSource.ts:46 (nodeOf)",
+   "severity": "low",
+   "scenario": "an adapter whose `getNode` returns class instances with `hidden`, `locked` or `consumesChildren` as prototype getters. `{ ...raw, id, pose }` copies only own enumerable properties, so `hidesSubtree(node)` and `node.locked` read `undefined` on the copy. Hidden nodes are then picked and locked ones are treated as unlocked, while `buildSceneTree` calls `hidesSubtree` on the raw node and does not paint them.",
+   "size": "function",
+   "cause": "object spread drops prototype accessors",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17,
+    18,
+    22,
+    29,
+    35,
+    40
+   ],
+   "sources": {
+    "claude": [
+     14,
+     17,
+     18,
+     22,
+     29,
+     35,
+     40
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/adapterPickSource.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "toPose shim built with Object.create breaks adapters that use private fields or write to `this`",
+   "where": "packages/core/src/canvas/buildSceneLayer.ts:244 (buildSceneLayer draw, hierarchicalAdapter)",
+   "severity": "medium",
+   "scenario": "with `cfg.toPose` set, a new `Object.create(a)` object stands in for the adapter on every draw, and every adapter method runs with `this` set to that object. A class adapter with `#private` fields throws `TypeError: Cannot read private member` on its first `getChildren`/`getLayers` call. One that caches in `this.x = …` writes the cache onto the throwaway shim, so the cache is lost on every frame. The comment says the shim keeps prototype methods reachable, but they still run against the wrong receiver. The fix is a wrapper that forwards each call bound to `a`.",
+   "size": "function",
+   "cause": "prototype shim changes method receiver",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    28,
+    29,
+    35,
+    39
+   ],
+   "sources": {
+    "claude": [
+     15,
+     16,
+     28,
+     29,
+     35,
+     39
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts",
+    "packages/core/src/canvas/buildSceneLayer.adapters.test.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "With atPointer, the gesture reason tag stays hidden until the pointer moves",
+   "where": "packages/core/src/canvas/GestureReason.tsx:58 (GestureReason)",
+   "severity": "low",
+   "scenario": "Take a canvas with its own `clientToWorld` (so `atPointer` is true). Fresh page, no pointermove yet. A gesture publishes a `reason` overlay, for example from a press, or from a drag started by a touch whose first event is pointerdown. `pointerRef.current` is still null, so `toClient` returns null and the reason is skipped. The tag is missing until a pointermove arrives, and after a pointer leaves and comes back it starts at the stale last point. Fix: also listen to `pointerdown` in capture.",
+   "fix": [
+    "packages/core/src/canvas/GestureReason.tsx"
+   ],
+   "size": "line",
+   "cause": "pointer tracked from pointermove only",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "claude": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "recordDebug dereferences the pose without a guard, so a debug sink throws when a node has no pose",
+   "where": "packages/core/src/canvas/buildSceneLayer.ts:283 (recordDebug)",
+   "severity": "low",
+   "scenario": "debug overlay on (`debugSinkFrom(data)` non-null) with an adapter whose `getPose` answers `undefined`/`null` for a node (or a `toPose` that does) → `(pose as { x?: number }).x` throws a TypeError inside the layer's `draw`, killing the whole frame, where without the debug sink the painter is only asked to draw it.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "line",
+   "cause": "no null guard on pose",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "claude": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A view's layer gate replaces the adapter's own visible:false layer filter instead of combining with it, so nodes on hidden layers become pickable",
+   "where": "packages/core/src/canvas/adapterPickSource.ts:76 (adapterPickSource)",
+   "severity": "medium",
+   "scenario": "a bare adapter whose `getLayers()` reports layer `L` as `visible: false` (so `buildSceneTree` paints nothing on it, buildSceneTree.ts:135/197/290), picked with `gates.layerIsPainted` from a view that has a `layerVisibility`/`layerOrder` map (`useViewLayerGate` returns a gate then, and that gate reads only the view's map, never the layer's `visible` flag). The spread picks `gates.layerIsPainted` *instead of* the `hiddenLayers` check, so nodes on `L` pass `passesPickGates` and are hit, selected and moved though nothing on screen shows them. `scenePickSource` answers the same question the other way: its `layerIsPainted` is \"consulted after the scene's flag, never instead of it\" (scenePickSource.ts:29-31). Should AND the two: `(layer) => !hiddenLayers.has(layer) && (gates.layerIsPainted?.(layer) ?? true)`.",
+   "fix": [
+    "packages/core/src/canvas/adapterPickSource.ts"
+   ],
+   "size": "line",
+   "cause": "view gate replaces scene flag instead of composing with it",
+   "confidence": "likely",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "claude": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The merge of provided entries, minus those that `own` overrides, then `own`, is written out twice instead of once",
+   "where": "packages/core/src/canvas/ambientContributions.tsx:41 (useWithProvidedAmbient), :54 (withOverrides)",
+   "severity": "low",
+   "scenario": "`useWithProvidedAmbient` copies `withOverrides` line for line instead of calling it. A change to how a same-id entry replaces a provided one (for example, deduping within `own`) made in one place leaves nested providers and the canvas's own `ambient` answering it differently.",
+   "fix": [
+    "packages/core/src/canvas/ambientContributions.tsx"
+   ],
+   "size": "line",
+   "cause": "duplicated decision",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "claude": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "DrawCanvas defines its own IDENTITY_VIEW next to the exported one, so the same constant is defined twice",
+   "where": "packages/core/src/canvas/DrawCanvas.tsx:60",
+   "severity": "low",
+   "scenario": "`viewRegistry.tsx:291` exports `IDENTITY_VIEW`, and `core/layers/render.ts:19` keeps a third private copy. These are three definitions of one value, so if the `View` shape changes (a rotation field, say), the copies can drift apart.",
+   "fix": [
+    "packages/core/src/canvas/DrawCanvas.tsx",
+    "packages/core/src/core/layers/render.ts"
+   ],
+   "size": "line",
+   "cause": "duplicated constant",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "claude": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "buildSceneLayer's objects path paints nodes flagged hidden",
+   "where": "packages/core/src/canvas/buildSceneLayer.ts:279 (buildSceneLayer, draw, cfg.objects loop)",
+   "severity": "low",
+   "scenario": "a caller passes `objects` made of scene nodes, one of them `{ hidden: true }`. The hierarchical path prunes it (buildSceneTree goes through the `nodeGates` rule `hidesSubtree`), but the flat loop only skips `hideIds()` and the LOD `'none'` rung, so the hidden node is painted. The same node list painted through the adapter would not show it.",
+   "size": "line",
+   "cause": "missing hidesSubtree gate on flat path",
+   "confidence": "likely",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "claude": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "adapterPickSource treats a layer with no `visible` field as hidden, where nodeGates treats it as shown, so its nodes become unpickable",
+   "where": "packages/core/src/canvas/adapterPickSource.ts:74 (adapterPickSource → order)",
+   "severity": "low",
+   "scenario": "an adapter's `getLayers()` returns `{ id: 'a' }` with no `visible` (allowed by `GatedLayer`, which hides only on an explicit `visible: false`) → `filter((l) => !l.visible)` puts `a` in `hiddenLayers`, so nothing on it can be picked even though it paints. Should test `l.visible === false`.",
+   "size": "line",
+   "cause": "truthiness test instead of explicit false",
+   "confidence": "likely",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "claude": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A bare adapter's pick order ignores scene-layer order, so a node on a higher layer is picked beneath a node it paints over",
+   "where": "packages/core/src/canvas/adapterPickSource.ts:58 (adapterPickSource, order)",
+   "severity": "medium",
+   "scenario": "an adapter whose `getLayers()` returns `[base, ui]` and whose root children are `[a (layer ui), b (layer base)]`, the two overlapping. `buildSceneLayers` paints one render layer per scene layer in `getLayers()` order, so `a` (ui) is drawn over `b`. `order()` walks the tree depth-first and returns `[a, b]`, and `pickWalk` treats that order as back-to-front (it uses `src.order()` as given; `pickWalk.ts:242`). So a click on the overlap selects `b`, the node underneath. It should select `a`, the node on top. The doc comment's \"same back-to-front order `renderOrderNodes` produces for a single layer\" covers only the single-layer case. A view's `layerOrder` reordering layers is ignored the same way.",
+   "fix": [
+    "packages/core/src/canvas/adapterPickSource.ts"
+   ],
+   "size": "function",
+   "cause": "tree order used as z-order across layers",
+   "confidence": "likely",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "claude": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The painter memo is keyed on `data` alone, so a node that changes `kind` but keeps the same `data` keeps its old painter",
+   "where": "packages/core/src/canvas/NodeShape.ts:107 (findNodeShape)",
+   "severity": "low",
+   "scenario": "A painter's `matches` tests `node.kind` (the normal way to claim a kind of node). An op changes a node's `kind` but keeps its `data` object. The slot key captures only whether the pose is rect-shaped and whether the node derives a path, and `nodeMemo` keys on the `data` reference, so `findNodeShape` keeps returning the painter matched for the old kind. Painting, silhouette, ink and picking all go on using the wrong painter until `data` is replaced or a painter registers. The key should also carry `node.kind`, or the memo should key on the node.",
+   "fix": [
+    "packages/core/src/canvas/NodeShape.ts"
+   ],
+   "size": "line",
+   "cause": "memo key omits fields `matches` reads",
+   "confidence": "likely",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "claude": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "anchorStateFrom passes the dep's empty-string \"not editing\" id through as an edited id, so selected paths offer no anchor hits",
+   "where": "packages/core/src/canvas/affordanceAt.ts:104 (anchorStateFrom)",
+   "severity": "medium",
+   "scenario": "`EditAnchorsDep.editingId` is `''` when no path is in edit mode (`deps/editAnchors.ts:86-93`, `editAnchorsDep.ts:23-25`). `anchorStateFrom` writes `editingId: dep.editingId ?? null`, and `??` keeps `''`. `createPathAnchorAffordances` treats only `null` as \"nothing edited\" (`pathAnchors.ts:119-125`, `144`, `176`, `207`). With `''`, its anchors affordance skips every selected polygon (`id !== ''`), and `withEdited` appends the id `''` to the selection, so `getEditablePath('')` / `getOutlinePath('')` get called. So selecting a polygon with no path open yields no anchor regions from the canvas's hit-test, while `pathAnchors.test.ts:16` (\"offers a selected path's anchors\", `editingId: null`) says it should. The same question (\"is a path being edited?\") gets two answers: `''` in the dep and in `SceneCanvas` (`getEditingId() !== ''`), `null` in `AnchorState`.",
+   "fix": [
+    "packages/core/src/canvas/affordanceAt.ts"
+   ],
+   "size": "line",
+   "cause": "`??` does not map the empty-string sentinel to null",
+   "confidence": "likely",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "claude": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "GestureReason places a CanvasView's reason tag using the canvas rect, ignoring the surface's own clientToWorld conversion, so the tag lands at the wrong spot",
+   "where": "packages/core/src/canvas/GestureReason.tsx:76 (GestureReason, registry-view sources.push)",
+   "severity": "low",
+   "scenario": "A `<SceneCanvas clientToWorld={…}>` (a CSS-transformed or 3D-hosted surface) with a `<CanvasView>` inside it. A drag in the view that publishes a `reason` overlay. The view's client→world map goes through `surfaceLocal`, which calls the surface's custom `clientToWorld` (viewRegistry.tsx:81). But GestureReason puts that view's reason at `canvasToClient(canvas, r.worldToCanvas(...))`, which uses the plain layout box. So under the transform the tag lands away from the pointer. `atPointer` exists to cover exactly this case, but it is applied only to the surface's own dispatcher source. The view sources should also follow the pointer when `atPointer` is set.",
+   "fix": [
+    "packages/core/src/canvas/GestureReason.tsx"
+   ],
+   "size": "line",
+   "cause": "atPointer fallback applied to the surface source only",
+   "confidence": "likely",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "claude": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Adapter-resolved dependencies carry no `children`, so a boolean group's group operand vanishes when there is no scene",
+   "where": "packages/core/src/canvas/adapterDerivedPath.ts:41 (adapterDerivedPathOf, depOf)",
+   "severity": "low",
+   "scenario": "an adapter-only consumer (`buildSceneLayer` with no `derivedPathOf`, or `adapterPickSource`) has a boolean group (`kind: 'mark'`, `dependsOn: 'children'`) whose children include a structural `GroupNode`. `operandOf` (core/scene/booleanOfChildren.ts:31) reads a group operand's outline from `dep.children ?? []`. `depOf` here builds `{ node, pose, path }` with no `children`, so the group contributes no operand: a union drops it, and a subtract whose backmost child is a group subtracts from the wrong shape. The scene-wired `SlotDep` (canvas/derivedPath.ts:194) supplies `children`, so the same tree paints and picks differently with and without a scene. It should expose `children` as `childrenOf(id).map(depOf)`.",
+   "fix": [
+    "packages/core/src/canvas/adapterDerivedPath.ts"
+   ],
+   "size": "line",
+   "cause": "dep shape missing `children` field the scene path provides",
+   "confidence": "likely",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "claude": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A derived node's dependency under a frame is read at its local pose when the adapter has neither getParent nor a parent field",
+   "where": "packages/core/src/canvas/buildSceneLayer.ts:190 (toPoseReads, frames.getParent)",
+   "severity": "low",
+   "scenario": "a bare `HierarchicalAdapter` with `composePose`, nodes that don't carry `parent` (the interface asks for neither `getParent` nor `parent`; `buildSceneTree` walks top-down and needs neither), and either a `toPose` or no `getWorldPose`. `composeWorldPose` gets `null` for every parent, so an edge depending on a child of a frame at (50, 0) derives its path from (0, 0). The walk paints that child at (50, 0). Expected: the dependency is read where the walk draws it, or the requirement is stated on the adapter type.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts",
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ],
+   "size": "function",
+   "cause": "parent chain inferred from an optional field",
+   "confidence": "likely",
+   "firstOccasion": 35,
+   "sightings": [
+    35
+   ],
+   "sources": {
+    "claude": [
+     35
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A theme switched by an attribute other than data-wzl-* or class (e.g. data-theme) is not detected as a theme change",
+   "where": "packages/core/src/canvas/accentColor.ts:17 (THEME_ATTRIBUTE / themeChanged)",
+   "severity": "low",
+   "scenario": "an app that sets dark mode with `data-mode=\"dark\"` or `data-theme=\"dark\"` on a wrapper and a stylesheet rule `[data-theme=dark] { --wzl-accent: … }` flips the attribute; `themeChanged` rejects the record (regex matches only `data-wzl-` and `class`), so `useChromeColor`'s `changed` never fires and the canvas's entered-group frame color (SceneCanvas `frameColor`) stays the light theme's. The doc comment promises \"a theme, mode or class attribute changing on it or anything above it\". Any attribute on an ancestor can retarget a selector; filtering by name is a guess that misses ordinary theming conventions (both apps/chart and apps/draw put `data-mode` on their roots).",
+   "fix": [
+    "packages/core/src/canvas/accentColor.ts"
+   ],
+   "size": "line",
+   "cause": "attribute-name allowlist narrower than the documented contract",
+   "confidence": "likely",
+   "firstOccasion": 40,
+   "sightings": [
+    40
+   ],
+   "sources": {
+    "claude": [
+     40
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "core.canvas.part1",
+ "lines": 2629,
+ "firstArea": "core.canvas.part1_1"
+}

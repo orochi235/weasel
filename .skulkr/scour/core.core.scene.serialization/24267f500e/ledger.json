@@ -1,0 +1,479 @@
+{
+ "area": "core.core.scene.serialization",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/core/src/core/scene/sceneSelection.ts",
+  "packages/core/src/core/scene/sceneState.ts",
+  "packages/core/src/core/scene/sceneTouches.ts",
+  "packages/core/src/core/scene/scrollOffsets.ts",
+  "packages/core/src/core/scene/serialization.ts",
+  "packages/core/src/core/scene/serializedTypes.ts",
+  "packages/core/src/core/scene/sessionHost.ts",
+  "packages/core/src/core/scene/snapshotShape.ts",
+  "packages/core/src/core/scene/snapshotShapeError.ts",
+  "packages/core/src/core/scene/stackIndex.ts",
+  "packages/core/src/core/scene/staleReplay.ts",
+  "packages/core/src/core/scene/statedFields.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.20972380000000002,
+   "minutes": 0.10543333333333334,
+   "at": "2026-12-04T04:54:32.285Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.2799589999999998,
+   "minutes": 1.9923333333333333,
+   "at": "2026-12-04T14:39:41.317Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.0787820000000001,
+   "minutes": 2.8945333333333334,
+   "at": "2026-12-04T14:42:35.967Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.2341147999999997,
+   "minutes": 3.2486499999999996,
+   "at": "2026-12-04T14:45:53.285Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.0105776,
+   "minutes": 2.70145,
+   "at": "2026-12-04T14:48:35.964Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.6637162000000001,
+   "minutes": 1.8006666666666666,
+   "at": "2026-12-04T14:50:24.343Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.0993000000000002,
+   "minutes": 3.2407333333333335,
+   "at": "2026-12-04T14:53:39.639Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.216382,
+   "minutes": 0.06906666666666667,
+   "at": "2026-12-04T22:13:30.443Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6e1b528935eed2d7584fa5bbe94168b5fc627be7",
+   "findings": 0
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.0977852,
+   "minutes": 2.574466666666667,
+   "at": "2026-12-04T23:41:53.767Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.9262152000000001,
+   "minutes": 3.6856999999999998,
+   "at": "2026-12-04T23:46:18.442Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 1.0769144000000002,
+   "minutes": 5.375383333333333,
+   "at": "2026-12-04T23:51:43.266Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 1.4822684,
+   "minutes": 3.7968166666666665,
+   "at": "2026-12-04T23:55:40.314Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 1.0174910000000001,
+   "minutes": 2.879783333333333,
+   "at": "2026-12-04T23:58:34.589Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Redo of a recorded removal deletes a source that gained an explicit dependent in an untracked edit, because the replay guard checks tree children but not dependents, leaving the dependent dangling",
+   "where": "packages/core/src/core/scene/staleReplay.ts:75",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.part3",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The snapshot reader rejects a mark saved with a null pose, which a custom pose type permits and serializeNode writes",
+   "where": "packages/core/src/core/scene/snapshotShape.ts:63",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.part3",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "noteOp reads a layer op's `id`, but layer ops carry `layer`, so every layer op resets the touched-ids journal",
+   "where": "packages/core/src/core/scene/sceneTouches.ts:100 (noteOp, default branch)",
+   "severity": "low",
+   "scenario": "`scene.setLayerVisible('main', false)` records `kit:setLayerVisible` with payload `{ layer, from, to }` (layerStack.ts:156, layerOps.ts:33). `noteOp`'s default branch is commented \"A layer's own record: its visibility, parallax, place or name\" and tests `typeof p.id === 'string'`, which is false for every layer op (`setLayerVisible/Locked/Parallax`, `renameLayer`, `moveLayer` all key on `layer`; `addLayer/removeLayer` on `record`). So each one calls `journal.reset()`, and every index reading `changesSince` (poseFeed etc.) gets `'unknown'` and rewalks the whole scene on a layer toggle or rename. staleReplay.ts:99 reads the same payloads as `layer`, so the two modules answer \"which field names the layer\" differently. Meanwhile the `p.id` path that does fire is node ops (`kit:setPose`, …), which the comment doesn't describe. Correct output, but the intended narrow note never happens.",
+   "fix": [
+    "packages/core/src/core/scene/sceneTouches.ts"
+   ],
+   "size": "function",
+   "cause": "payload field mismatch (`id` vs `layer`)",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "toJSON writes `pickable: true`, which SerializedNode documents as omitted",
+   "where": "packages/core/src/core/scene/statedFields.ts:28 (statedFields)",
+   "severity": "low",
+   "scenario": "a node added with `pickable: true` (or one whose store sets it explicitly) serializes with `\"pickable\": true`. `SerializedNode.pickable` says \"Omitted when the node is pickable\", and `statedFields`' own doc says \"a flag states only `true`\", which for `pickable` (default true) means it should state only `false`. Every other flag (`hidden`, `locked`, `consumesChildren`) is written only in its non-default state. Round-trips correctly; snapshots carry a redundant field and differ byte-for-byte from what the docs promise.",
+   "fix": [
+    "packages/core/src/core/scene/statedFields.ts"
+   ],
+   "size": "line",
+   "cause": "flag written whenever defined, not only off its default",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "assertSnapshotShape accepts snapshots with malformed layer fields",
+   "where": "packages/core/src/core/scene/snapshotShape.ts:40 (assertSnapshotShape)",
+   "severity": "low",
+   "scenario": "a snapshot from a file with a layer `{ id: 'a', kind: 'user', name: 5 }` or `{ id: 'a', visible: 'no' }` passes the shape check. `layerFromSerialized` then builds a record with `name: 5` or `visible: 'no'` (truthy, so the layer shows). The module's stated contract is to refuse a malformed snapshot with a `SnapshotShapeError` \"rather than half read\"; node flags get this check (`nodeShapeFault`'s boolean loop), layer flags do not.",
+   "fix": [
+    "packages/core/src/core/scene/snapshotShape.ts"
+   ],
+   "size": "function",
+   "cause": "layer check covers `id` only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Stale replay of kit:moveLayer never checks the move against the children-above layer order",
+   "where": "packages/core/src/core/scene/staleReplay.ts:94-99 (stale, case 'kit:moveLayer')",
+   "severity": "medium",
+   "scenario": "Layers `[A, B]`. A tracked `scene.moveLayer('B', 1)` records `{layer: 'B', from: 0, to: 1}`. Then an untracked edit adds node `c` on layer `B` under parent `p` on layer `A`, which `fits` allows because B is above A. Undo replays the revert `placeLayer('B', 0)`, and `stale` only asks whether `B` still exists, so the replay goes ahead. That leaves `c` on a layer below its parent's, which `Scene.moveLayer` refuses up front through `assertOrderKeepsChildrenAbove` (layerStack.ts:213). The replay should be skipped, as `kit:setLayer` and `kit:move` are when their replay would break the same rule.",
+   "fix": [
+    "packages/core/src/core/scene/staleReplay.ts"
+   ],
+   "size": "function",
+   "cause": "layer-order check missing from moveLayer staleness",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    9,
+    12
+   ],
+   "sources": {
+    "claude": [
+     3,
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Undo of kit:remove checks layer order only between detached roots and their parents, not within the restored subtree",
+   "where": "packages/core/src/core/scene/staleReplay.ts:65-70 (stale, case 'kit:remove', !forward)",
+   "severity": "low",
+   "scenario": "A removal takes group `p` (layer A) and its child `c` (layer B, above A). An untracked `moveLayer` then puts B below A. This is legal at that point because no live node links the two layers. Undo restores `p` and `c` from the snapshot. `fits` checks only `detached` roots against their outside parents, so `c` comes back on a layer below its parent's. The tracked API never allows that state. The replay should be skipped, as an undo of `kit:add` would be.",
+   "fix": [
+    "packages/core/src/core/scene/staleReplay.ts"
+   ],
+   "size": "function",
+   "cause": "inner parent/child pairs not checked with fits",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "nodeShapeFault validates pageRun but not page, clip, units or lod, so snapshots with malformed values in those node fields pass the shape check",
+   "where": "packages/core/src/core/scene/snapshotShape.ts:66 (nodeShapeFault)",
+   "severity": "medium",
+   "scenario": "a snapshot from a file with `\"page\": 3` or `\"clip\": \"bogus\"` on a node passes `assertSnapshotShape`, and `statedFields` copies it into the spec, so the bad value reaches the scene and fails (or misdraws) wherever it is later read — the \"half read\" the module header says it prevents. `pageRun` gets `pageLayoutFault`; its sibling `page` gets nothing.",
+   "fix": [
+    "packages/core/src/core/scene/snapshotShape.ts",
+    "packages/core/src/core/pages/pages.ts",
+    "packages/core/src/core/scene/nodeLod.ts",
+    "packages/core/src/core/pages/pageNodes.ts"
+   ],
+   "size": "function",
+   "cause": "validation covers only some stated fields",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "claude": [
+     6,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A NaN scroll offset never compares equal, so every set emits a change and the offset never resets to unscrolled",
+   "where": "packages/core/src/core/scene/scrollOffsets.ts:55 (createScrollOffsets.set)",
+   "severity": "low",
+   "scenario": "a wheel handler dividing by a zero-size viewport passes `{ x: NaN, y: 0 }`; `held.x === offset.x` is false for NaN, so each repeat call bumps the generation and emits, and `changesSince` notes the container on every poll. Storing NaN also poisons every child's shown pose.",
+   "size": "line",
+   "cause": "no finite check on offset",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Registry upgrades run in insertion order rather than key order, so merge order decides the upgrade sequence",
+   "where": "packages/core/src/core/scene/serialization.ts:165 (upgradedSave)",
+   "severity": "low",
+   "scenario": "`SceneRegistry.upgrades` is documented (sceneRegistry.ts:30, serialization.ts:160) as running \"in key order\", and is keyed precisely so that two registries can be merged. `Object.values` gives insertion order for non-integer keys. Take a plugin registry `{ upgrades: { 'b:rename': r1 } }` and an app registry `{ upgrades: { 'a:retag': r2 } }`. Merging `{ ...plugin.upgrades, ...app.upgrades }` runs r1 then r2, and merging them the other way runs r2 then r1. When one upgrade reads a field the other rewrites, the same save loads into two different scenes depending on which spread came first. The existing test (`one`, `two`) uses keys whose insertion order matches their sorted order, so it can't tell the two apart.",
+   "fix": [
+    "packages/core/src/core/scene/serialization.ts",
+    "sceneRegistry.ts"
+   ],
+   "size": "line",
+   "cause": "Object.values insertion order",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "keepLegal after loadState shrinks an EditingSession's selection without notifying its subscribers",
+   "where": "packages/core/src/core/scene/sessionHost.ts:122 (keepLegal)",
+   "severity": "medium",
+   "scenario": "An `EditingSession` has `['a']` selected. `scene.loadState(json)` loads a document with no node `a` (scene.ts:234). `keepLegal` calls `selection.replace(legal(...))`, so the session's selection becomes `[]` without emitting and without bumping `changes()`. Only the scene's own notifier fires (scene.ts:235). A component subscribed to the session's selection, or keyed on `changes()`, keeps showing `a` as selected. Every other path that changes the selection outside an edit goes through `set`, which announces. When `keepLegal` changes a selection it should announce, at least for the opened sessions.",
+   "fix": [
+    "packages/core/src/core/scene/sessionHost.ts",
+    "packages/core/src/core/scene/sceneSelection.ts"
+   ],
+   "size": "function",
+   "cause": "`replace` is used where the change needs announcing",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A node removed and re-added under the same id in one edit keeps the old node's previews and scroll offset",
+   "where": "packages/core/src/core/scene/sessionHost.ts:76 (createSessionHost, forgetGone)",
+   "severity": "low",
+   "scenario": "one batch removes node `a` (which has a pose preview or a scroll offset in some session) and inserts a new node with id `a` — e.g. replacing a shape by delete + insert to change its kind. `kit:remove` calls `forgetViewState('a')` → `host.forget('a')`, which defers to settle; at settle `env.getNode('a')` is the new node, so the check `env.getNode(id) === undefined` is false and the old preview/scroll stays attached to the new node. That is the exact hazard `KitOpsEnv.forgetViewState` documents (\"ids are reusable, and one left behind would attach itself to whatever is added under that id next\"). The deferral exists to keep view state when the removing edit is refused/rolled back; it should distinguish \"removal rolled back\" from \"id reused\" (e.g. compare node identity captured at forget time, or record which removals actually landed)",
+   "fix": [
+    "packages/core/src/core/scene/sessionHost.ts"
+   ],
+   "size": "function",
+   "cause": "settle check keyed on id, not node identity",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "claude": [
+     11
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "core.core.scene.part3",
+ "carried": {
+  "area": "core.core.scene.part3",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1634634,
+    "minutes": 0.15581666666666666,
+    "at": "2026-11-25T21:14:39.378Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1219,
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "7a506a38d803c1f841e27c8fd0d0091303d27246",
+   "changed": true
+  }
+ ],
+ "reviewAt": "7a506a38d803c1f841e27c8fd0d0091303d27246",
+ "firstArea": "core.core.scene.part3_2"
+}

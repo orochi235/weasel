@@ -1,0 +1,631 @@
+{
+ "area": "animator.engine.holds",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "packages/animator/src/engine/handoff/start.ts",
+  "packages/animator/src/engine/handoff/takeBack.ts",
+  "packages/animator/src/engine/handoff/testing/fakeAnimate.ts",
+  "packages/animator/src/engine/holdAnimation.ts",
+  "packages/animator/src/engine/holdRows.ts",
+  "packages/animator/src/engine/holdStore.ts",
+  "packages/animator/src/engine/holds.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.1572192000000001,
+   "minutes": 3.56295,
+   "at": "2026-11-29T13:39:28.147Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.9394752000000002,
+   "minutes": 6.079283333333334,
+   "at": "2026-11-29T13:45:33.108Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.8826552,
+   "minutes": 7.183533333333334,
+   "at": "2026-11-29T13:52:44.350Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.9318074,
+   "minutes": 3.3249666666666666,
+   "at": "2026-11-29T13:56:04.040Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.3903592,
+   "minutes": 4.93665,
+   "at": "2026-11-29T14:01:00.434Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.9371589999999999,
+   "minutes": 6.530933333333333,
+   "at": "2026-11-29T14:07:32.475Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.0274752,
+   "minutes": 3.2654,
+   "at": "2026-11-29T14:10:48.604Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 1.9729346000000005,
+   "minutes": 6.701883333333334,
+   "at": "2026-11-29T14:17:30.963Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.3213622000000003,
+   "minutes": 4.448566666666666,
+   "at": "2026-11-29T14:21:58.064Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 1.2325886,
+   "minutes": 3.847766666666667,
+   "at": "2026-11-29T14:25:49.137Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/11-claude.md",
+   "costUsd": 1.1952376,
+   "minutes": 4.181766666666667,
+   "at": "2026-11-29T14:30:00.250Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/12-claude.md",
+   "costUsd": 1.7501516000000001,
+   "minutes": 5.7019,
+   "at": "2026-11-29T14:35:42.567Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/13-claude.md",
+   "costUsd": 1.7433475999999997,
+   "minutes": 4.738866666666667,
+   "at": "2026-12-02T21:12:14.572Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 1.9458258000000004,
+   "minutes": 5.3757166666666665,
+   "at": "2026-12-02T21:17:37.523Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "leaveHold skips taking up `beside` when the committing setter throws, leaving it set on a target no hold covers",
+   "where": "packages/animator/src/engine/holds.ts:134 (leaveHold)",
+   "severity": "low",
+   "scenario": "a target with a value waiting beside it (`s.beside` non-null) has its last hold released with commit, and its setter throws inside `absorb(s, settle(...))`. The inner `finally` parts the hold, drops `s.held` to 0 and clears `s.holds`, but the throw then skips the `if (s.held === 0) { setBeside(s, null); absorb(s, beside); }` block. `s.beside` (and the row's table copy through `setBeside`) stays set on a target nothing holds. The comment says a throwing setter \"still takes the hold off the target\", but the beside value is neither absorbed nor cleared, and the next `takeUp` absorbs it later, so the target jumps when an unrelated animation starts. The beside handling should run in the `finally` too, or at least clear `beside`.",
+   "fix": [
+    "packages/animator/src/engine/holds.ts"
+   ],
+   "size": "function",
+   "cause": "cleanup outside the finally",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    9,
+    14
+   ],
+   "sources": {
+    "claude": [
+     1,
+     9,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "openHold's leave skips the re-show when leaveHold throws, unlike holdRows' leave, which re-shows in a finally",
+   "where": "packages/animator/src/engine/holds.ts:189 (openHold, leave)",
+   "severity": "medium",
+   "scenario": "the hold is released with commit and the target's setter throws inside `leaveHold`. `leaveHold` still parts the layer, but `ctx.touch(state, true)` never runs, so the row is not refolded and no frame is asked for. The store's `delta`/`cover` for the row keep this hold's contribution when other holds remain on it, or the target keeps showing the held value until something else touches it. `startHoldRows`' `leave` handles the same throw with `try … finally { store.drop; rows.refill(); ctx.wake(); }`, so the two hold paths answer \"re-show after a failed leave\" in two different ways.",
+   "fix": [
+    "packages/animator/src/engine/holds.ts"
+   ],
+   "size": "line",
+   "cause": "touch not in finally",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5,
+    6,
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "claude": [
+     1,
+     5,
+     6,
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A function weight that throws as animator.hold starts is deferred to the next frame, while a throwing value throws to the caller",
+   "where": "packages/animator/src/engine/holdAnimation.ts:23 (startHold)",
+   "severity": "low",
+   "scenario": "`animator.hold({ target, value: 5, weight: () => { throw new Error('x') } })`. `checkHold` calls `value()` directly, so a throwing `value` reaches the caller. `weight()` is first called inside `openHold`'s `ctx.touch(state, true)` → store `refold` → `ask`, where the wrapper in `openHold` (holds.ts:176) catches it and routes it to `onError` → `ctx.fail(id)`. So the call returns a live handle, the hold silently weighs 0, and the error only shows up at the next frame, which retires it. The ruling in docs/unruled.md (audit round thirty-three, 2026-11-17) says \"A throw only at the call that starts it still goes to that caller\". `value` follows that ruling and `weight` does not, so the same call answers it two different ways.",
+   "fix": [
+    "packages/animator/src/engine/holdAnimation.ts",
+    "packages/animator/src/engine/holds.ts"
+   ],
+   "size": "line",
+   "cause": "weight never read up front, unlike value in checkHold",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A table's pooled hold layers are never dropped, so peak per-row hold overlap is paid on every later fold and kept in memory",
+   "where": "packages/animator/src/engine/holdStore.ts:216 (createHoldStore free)",
+   "severity": "low",
+   "scenario": "a table of 10k rows × 3 axes, where at some moment 20 `animator.hold`s (or timeline track holds) overlap on one row. `free(row)` makes a new pooled layer each time every existing one already holds that row, and each layer allocates `cap * axes` values plus weights and `has`. When the holds leave, `part` clears `has`, but nothing ever calls `drop` on a pooled layer (`openHold`/`leaveHold` never do). After that, the table's store keeps 20 full-size layers for its whole life. Every `foldRow` on any row of the table loops over all 20 for every axis, and `grow` widens all 20. A per-target store is thrown away when `held` reaches 0, but a table's store never is. The memory this costs is bounded by the peak, but it is never given back.",
+   "fix": [
+    "packages/animator/src/engine/holds.ts"
+   ],
+   "size": "function",
+   "cause": "pooled layers have no reclaim path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A handed-off spring's setTarget called from its own onDone commits the new target with no motion, where the main-thread spring ignores it",
+   "where": "packages/animator/src/engine/handoff/start.ts:164 (handOffPhysics, setTarget)",
+   "severity": "medium",
+   "scenario": "`animator.spring({ target: el, to: a, compositor: 'auto', onDone: () => h.setTarget(b) })`. The run lands: `end()` in run.ts lets go (`gone = true`), then calls `onDone` before the tick returns, so the id is still on the table. `setTarget` guards only on `ctx.has(seed.id)`, which is still true, so it runs `committing(s, b, () => run.replace(...))`. `replace` returns at once because the run is gone, but `s.set(b)` has already happened, so the element jumps to `b` with nothing animating it. The same call on the main-thread path (`startOffsetPhysics`, offsetPhysics.ts:165) returns on `left`, so the target stays at `a`. The decision is answered two different ways on two paths. `setVelocity` has the same `has` guard, but there `replace` is a no-op and nothing is committed.",
+   "fix": [
+    "packages/animator/src/engine/handoff/start.ts",
+    "packages/animator/src/engine/handoff/run.ts"
+   ],
+   "size": "line",
+   "cause": "guard reads table membership, not whether the run has let go",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    12
+   ],
+   "sources": {
+    "claude": [
+     3,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A taken-back run whose continuation throws as it starts stays on the table headless, then finishes at its old end time",
+   "where": "packages/animator/src/engine/handoff/takeBack.ts:43 (continueOnMainThread), via run.ts:133-138 (release)",
+   "severity": "low",
+   "scenario": "a compositor tween or coast is running and something takes it back, such as `animator.hold` on the target or a main-thread tween with `interrupt: false`, which calls `s.handoff.release()`. `release()` runs `letGo(null)` first, which cancels the browser animation, writes no inline value and sets `s.handoff = null`. It then calls `carryOn` → `continueOnMainThread`, where `target.commit(at(local))` (or the continuation's own commit of `dest`) throws from the target's setter. `child` stays null, and `ctx.defer(id, Infinity)` and `watchCompletion` never run. The parent row stays on the table with `due = motion.ms`. Until then it keeps `table.on(s)` occupied, so later compositor calls are refused with \"another animation is moving its target\", and nothing animates the element, which shows whatever inline style it last had. At `motion.ms` its tick calls `end(false)`: it reports an end, fires the caller's `onDone` as if it completed, and a coast commits its end value then, a jump. It should leave the table, as a run whose target setter throws does elsewhere (commit 878966d451).",
+   "fix": [
+    "packages/animator/src/engine/handoff/run.ts"
+   ],
+   "size": "function",
+   "cause": "release lets go before the continuation exists, with no cleanup on throw",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "setTarget/setVelocity on a handed-off spring taken back while playing backward are silently dropped",
+   "where": "packages/animator/src/engine/handoff/start.ts:165 (handOffPhysics, setTarget), :186 (setVelocity)",
+   "severity": "low",
+   "scenario": "a compositor spring runs under a negative time scale (`h.setTimeScale(-1)` or a reversed outside clock), and is taken back (for example by a hold opening on its target). `continueOnMainThread` continues it backward as `startOffsetTween` (takeBack.ts:60-64), whose handle has no `setTarget` or `setVelocity`. `run.child` is that handle, so `child.setTarget?.(next)` is a silent no-op: the caller's retarget is dropped with no error, while the same handle before take-back, or a main-thread spring, honors it.",
+   "fix": [
+    "packages/animator/src/engine/handoff/takeBack.ts",
+    "packages/animator/src/engine/handoff/start.ts"
+   ],
+   "size": "function",
+   "cause": "backward continuation is a tween, losing the physics handle surface",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     3,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A rows hold released without commit leaves its share in the row's folded delta while another hold stays on the row",
+   "where": "packages/animator/src/engine/holdRows.ts:38 (startHoldRows, letGo)",
+   "severity": "medium",
+   "scenario": "rows of a table are held by two fixed holds (two `holdRows` handles, or a `holdRows` plus a plain-value `hold` on `table.target(row)`). `release({ commit: false })` on one of them: `letGo` → `leaveHold(..., commit=false)` skips `refold`, then `store.part` leaves `count[row] > 0`, so `store.delta`/`cover` for that row are not zeroed and still include the departed layer's values. Nothing refolds the row afterwards: `rows.refill()` → `pass` adds `holds.delta` straight onto `committed` (targetTable.ts:103), and the marked row's read-apart goes through `heldAxes` (target.ts:279), which refolds only when the committed value differs from `store.at`, and with `commit: false` it does not. Neither hold is in a layer's `asked` set, so `store.frame()` never refolds it either. The row goes on showing the released hold's value until the other hold is touched or the committed value moves; it should show only the remaining hold. `openHold`'s `leave` avoids this with `ctx.touch(state, true)`; `letGo` has no counterpart.",
+   "fix": [
+    "packages/animator/src/engine/holdRows.ts"
+   ],
+   "size": "line",
+   "cause": "no refold after part when other holds remain",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    10,
+    13,
+    14
+   ],
+   "sources": {
+    "claude": [
+     4,
+     10,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "openHold leaves the hold registered on its target when its first fold throws",
+   "where": "packages/animator/src/engine/holds.ts:182 (openHold)",
+   "severity": "low",
+   "scenario": "`enterHold` has attached the target, raised `s.held` and joined the layer; then `ctx.touch(state, true)` refolds, which reads the committed value through `committedInto` → `s.get()` / `s.write` / `axes.write` (and, for an `openHold` caller without `onError`, the hold's own `value`/`weight`). If that throws, `openHold` throws before `state.parts.add(stop)` and before returning `leave`, so nothing can ever take the hold off: `s.held` stays above 0, the target stays attached to this animator, and `ctx.targets.holding` keeps counting the store. In `startHold` the cancel-key interrupt has already run, so the call fails and the target stays frozen under a hold no handle owns. The join should be undone, for example in a try/catch around the touch that calls `leaveHold(..., false)`.",
+   "fix": [
+    "packages/animator/src/engine/holds.ts"
+   ],
+   "size": "function",
+   "cause": "no unwind after enterHold",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "startHoldRows leaks the hold when construction fails after the rows were entered",
+   "where": "packages/animator/src/engine/holdRows.ts:75 (startHoldRows)",
+   "severity": "low",
+   "scenario": "the try/catch covers only the entering loop. The `touch()` at line 77 refolds every held row through the table's `read` and runs `rows.refill()` (a full pass plus a read-apart of each marked row through user `get`/`write`). If that throws, every row stays held in `layer` with its `parts` entries registered, `seed` never registers, and no handle is returned, so `release` is unreachable. The rows show the hold until each row's target is stopped. It should unwind with `leave(false)`, as the catch above does.",
+   "fix": [
+    "packages/animator/src/engine/holdRows.ts"
+   ],
+   "size": "line",
+   "cause": "try covers only the entering loop",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A hold whose value function throws keeps the weight it just read and shows a stale value until it is next asked",
+   "where": "packages/animator/src/engine/holds.ts:172 (openHold, value source); packages/animator/src/engine/holdStore.ts:107 (ask)",
+   "severity": "low",
+   "scenario": "`ask` reads the weight first (1), then calls `value`. The value throws, so `fail` sets `broken` and the values are left as the last ask wrote them. `l.weights[row]` stays 1, so the fold that follows in `frame`/`refold` mixes in that stale value at full weight. `onError` only queues the fault through `ctx.fail`, so the stale value shows until the fault is handled on a later frame. For a `fixed` hold (one the timeline opens with `fixed`), no ask happens until a touch, so it lasts until then. The doc says \"from then the hold weighs nothing\". The weight should drop to 0 in the same ask that broke it.",
+   "fix": [
+    "packages/animator/src/engine/holds.ts"
+   ],
+   "size": "line",
+   "cause": "weight read before value, not reset on value throw",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A forward take-back started inside a loop run backward seeds its tween continuation at its end, so the run snaps to its destination",
+   "where": "packages/animator/src/engine/handoff/takeBack.ts:51 (continueOnMainThread)",
+   "severity": "low",
+   "scenario": "a compositor tween runs forward on an element target (scale 1). A `loop` whose own rate is negative (`supervisor.rate() < 0`) starts its previous pass through `supervisor.starting(true, …)` (loop.ts:79), and that pass's factory starts an adding tween or a hold on the same target. `startOffsetTween`/`openHold` call `s.handoff.release()` while `ctx.atEnd()` is still true. `carryOn` works out `backward = false` from the run's own time scale, so `continueOnMainThread` takes the forward branch and calls `startOffsetTween` with no `starting(false, …)` around it. The continuation then reads `atEnd() === true`: it sets `seed.startAt = left` and starts its path at u = 1. The target jumps to the run's destination, and the continuation ends on its next tick instead of covering the remaining `left` ms. The backward branch already pins `atEnd` with `ctx.starting(true, …)`. The forward branch needs `ctx.starting(false, …)` to match.",
+   "fix": [
+    "packages/animator/src/engine/handoff/takeBack.ts"
+   ],
+   "size": "line",
+   "cause": "ambient atEnd not reset for forward continuation",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A rows hold stays registered after every one of its rows has been let go, and its layer stays in the store",
+   "where": "packages/animator/src/engine/holdRows.ts:35 (startHoldRows → letGo)",
+   "severity": "low",
+   "scenario": "`holdRows` on a table, and then every held row is removed or stopped through its target. Each row's `part` runs `letGo`, which empties `held`. The seed has no `target`, so `stop` does not retire it through `table.on(s)`. Nothing finishes the row when `held` becomes empty. The handle stays in `animator.live()` and keeps its `cancelKey`, and `store.drop(layer)` never runs, so the empty layer stays in the store's `layers` and every `frame()`/fold walks it. This lasts until the caller releases or cancels a hold that holds nothing. A hold on a single target (`startHold`) is retired when its target stops, so the two hold kinds answer this differently.",
+   "size": "function",
+   "cause": "no finish when last row parts",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "claude": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Releasing a hold under others whose weights sum to just under 1 scales the committed shift by 1 / (1 - rest), which jumps abruptly at the 1e-9 cutoff",
+   "where": "packages/animator/src/engine/holds.ts:63 (settle)",
+   "severity": "low",
+   "scenario": "hold A has weight 0.999 (for example a function weight easing toward or away from 1) and hold B has weight 1, B at 10 and A at 0, committed 0. Releasing B with a commit sets the committed value to `(all.delta - rest.delta) / (1 - 0.999)`, about 5000, so the view stays at 5. When A then fades its weight toward 0, or is released with `{ commit: false }`, the target slides to about 5000. At `rest.total = 1 - 2e-9` the factor is about 5e8. One step past `1 - 1e-9` the other branch commits B's own value (10) instead. So two nearly equal weights give committed values that are orders of magnitude apart, and precision is lost far from the origin.",
+   "size": "function",
+   "cause": "the division by `1 - rest.total` has no bound short of the 1e-9 switch",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "claude": [
+     14
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "animator.engine",
+ "carried": {
+  "area": "animator.engine",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1733694,
+    "minutes": 0.16631666666666667,
+    "at": "2026-11-25T21:11:49.857Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.9011398,
+    "minutes": 5.27415,
+    "at": "2026-11-26T23:52:49.410Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.094353,
+    "minutes": 4.46235,
+    "at": "2026-11-26T23:57:18.696Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.0196076,
+    "minutes": 4.30205,
+    "at": "2026-11-27T00:01:38.225Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.9222203999999999,
+    "minutes": 4.274816666666666,
+    "at": "2026-11-27T00:05:55.747Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.2496456,
+    "minutes": 5.422316666666667,
+    "at": "2026-11-27T00:11:21.688Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.8941932,
+    "minutes": 5.200933333333333,
+    "at": "2026-11-27T00:16:35.251Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.1192461999999999,
+    "minutes": 5.2817,
+    "at": "2026-11-27T00:21:52.996Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.5908445999999998,
+    "minutes": 6.610333333333333,
+    "at": "2026-11-27T00:28:30.889Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.7534264000000002,
+    "minutes": 4.285233333333333,
+    "at": "2026-11-27T00:32:48.506Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   }
+  ]
+ },
+ "lines": 1000,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "to": "138477446ecf3b69ae1f45dd4a040716d37cdea9"
+  }
+ ],
+ "reviewAt": "138477446ecf3b69ae1f45dd4a040716d37cdea9",
+ "firstArea": "animator.engine_3"
+}

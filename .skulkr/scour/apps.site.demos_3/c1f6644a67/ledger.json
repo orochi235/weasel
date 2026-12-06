@@ -1,0 +1,467 @@
+{
+ "area": "apps.site.demos_3",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "apps/site/demos/DiagramLiveDemo.tsx",
+  "apps/site/demos/DiagramNodesDemo.tsx",
+  "apps/site/demos/DiagramOverlaysDemo.tsx",
+  "apps/site/demos/DiagramReorderDemo.tsx",
+  "apps/site/demos/DitherDemo.module.css",
+  "apps/site/demos/DitherDemo.tsx",
+  "apps/site/demos/DownloadLink.module.css",
+  "apps/site/demos/DownloadLink.tsx",
+  "apps/site/demos/DrapeLabDemo.tsx",
+  "apps/site/demos/EasingsDemo.module.css",
+  "apps/site/demos/EasingsDemo.tsx",
+  "apps/site/demos/EditingDemo.module.css",
+  "apps/site/demos/EditingDemo.tsx",
+  "apps/site/demos/EditingSessionsDemo.module.css",
+  "apps/site/demos/EditingSessionsDemo.tsx",
+  "apps/site/demos/EffectChartDemo.tsx",
+  "apps/site/demos/EffectsDemo.tsx",
+  "apps/site/demos/ExportDemo.module.css",
+  "apps/site/demos/ExportDemo.tsx",
+  "apps/site/demos/FairingLabDemo.module.css",
+  "apps/site/demos/FairingLabDemo.tsx",
+  "apps/site/demos/FilletLabDemo.module.css",
+  "apps/site/demos/FilletLabDemo.tsx",
+  "apps/site/demos/FilletPanel.tsx",
+  "apps/site/demos/FontFallbackDemo.module.css",
+  "apps/site/demos/FontFallbackDemo.tsx",
+  "apps/site/demos/ForceGraphDemo.module.css",
+  "apps/site/demos/ForceGraphDemo.tsx",
+  "apps/site/demos/GeomDemo.module.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.6920275999999994,
+   "minutes": 2.849266666666667,
+   "at": "2026-11-29T14:50:16.957Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.8195948,
+   "minutes": 2.1761666666666666,
+   "at": "2026-11-29T14:52:27.743Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.0482282,
+   "minutes": 2.8764333333333334,
+   "at": "2026-11-29T14:55:20.515Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.774418,
+   "minutes": 2.1380166666666667,
+   "at": "2026-11-29T14:57:29.037Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.3876772,
+   "minutes": 3.445066666666667,
+   "at": "2026-11-29T15:00:55.951Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.1942474,
+   "minutes": 3.0722666666666667,
+   "at": "2026-11-29T15:04:00.485Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.8600878000000001,
+   "minutes": 2.166516666666667,
+   "at": "2026-11-29T15:06:10.672Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.9662474000000001,
+   "minutes": 2.7683666666666666,
+   "at": "2026-11-29T15:08:56.966Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.3373545999999998,
+   "minutes": 3.4760500000000003,
+   "at": "2026-11-29T15:12:25.759Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A slower earlier export finishing after a later one overwrites the download slot with the stale file",
+   "where": "apps/site/demos/ExportDemo.tsx:52",
+   "severity": "low",
+   "sightings": [
+    1,
+    2,
+    4,
+    9
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     4,
+     9
+    ]
+   },
+   "carried": {
+    "area": "apps.site.demos.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "scenario": "Export PNG succeeds, so `file` holds `page.png`. Then pick another format whose export throws: `setError(msg)` runs, but `file` is never cleared, so the alert and a working \"Download page.png\" link show together, which reads as if the failed export produced that file. Separately, `run` has no sequencing: click Export on one format, switch format and click again before the first resolves. Whichever `exportRegions` promise settles last wins `setFile`, so the link can name and hold the first format's blob after the second was asked for. The fix is to clear `file` when an export starts or fails, and drop results from a run that has been superseded (a run counter or ref).",
+   "cause": "no stale-result guard; file not cleared on error",
+   "fix": [
+    "apps/site/demos/ExportDemo.tsx"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "The curve plot clamps every easing to 0–1, so the overshoot on the Back and Elastic curves is cut flat",
+   "where": "apps/site/demos/EasingsDemo.tsx:92 (trackLayer draw)",
+   "severity": "low",
+   "scenario": "`EASINGS` includes `easeInBack`, `easeOutBack`, `easeInOutBack` and the three Elastic curves, which `packages/geom/src/easings.ts:78-89` documents as leaving the 0–1 range. The plot computes `Math.max(0, Math.min(1, fn(t)))`, so `easeOutBack`'s overshoot past 1 and `easeInBack`'s dip below 0 draw as flat runs along the strip's edge. The strip is described as \"The curve's shape\", but for these six it shows a different curve from the one the marker above it follows. It should map the curve's real range (or a fixed range wide enough for the overshoot, e.g. −0.5…1.5) into the strip.",
+   "fix": [
+    "apps/site/demos/EasingsDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "clamp in plot mapping",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A failed export leaves the previous export's download link showing beside the new error",
+   "where": "apps/site/demos/ExportDemo.tsx:48 (run)",
+   "severity": "medium",
+   "scenario": "Export PNG succeeds, so `file` holds `page.png`. Then pick another format whose export throws: `setError(msg)` runs, but `file` is never cleared, so the alert and a working \"Download page.png\" link show together, which reads as if the failed export produced that file. Separately, `run` has no sequencing: click Export on one format, switch format and click again before the first resolves. Whichever `exportRegions` promise settles last wins `setFile`, so the link can name and hold the first format's blob after the second was asked for. The fix is to clear `file` when an export starts or fails, and drop results from a run that has been superseded (a run counter or ref).",
+   "fix": [
+    "apps/site/demos/ExportDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "no stale-result guard; file not cleared on error",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The Back and Elastic markers overshoot past the track ends, off the canvas and over the lane labels",
+   "where": "apps/site/demos/EasingsDemo.tsx:58 (play)",
+   "severity": "low",
+   "scenario": "the tween runs from `TRACK_LEFT` (110) to `TRACK_RIGHT - MARKER_SIZE` (562) on a 600 px canvas. `easeOutBack` peaks at about 1.1, so the marker reaches about 562 + 0.1·452 ≈ 607 and passes the canvas's right edge (600). `easeInBack` and `easeInElastic` dip below 0, which carries the marker left past x = 110 onto the right-aligned easing names drawn at `TRACK_LEFT - 8`. The lane layout leaves no margin for overshoot that the easing table is documented to produce.",
+   "fix": [
+    "apps/site/demos/EasingsDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "track margins ignore documented overshoot",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Every threshold step or edit starts a full page export that is never canceled, so stale exports pile up",
+   "where": "apps/site/demos/DitherDemo.tsx:150 (DitherDemo, export effect)",
+   "severity": "medium",
+   "scenario": "at 300 dpi with Floyd–Steinberg, drag the Threshold slider across its range. Each of the up to 255 value changes reruns the effect, and `exportPage` starts a whole raster-plus-CPU-dither of the page. The cleanup only sets `live = false`, so every superseded export still runs to completion and its result is thrown away. The work queues up, and the canvas and export lag far behind the slider. Moving a shape does the same thing, once per `version` bump. Expected: a superseded export is aborted (or debounced) and does not cost the work of a full export.",
+   "fix": [
+    "apps/site/demos/DitherDemo.tsx",
+    "apps/site/demos/ditherDemoExport.ts"
+   ],
+   "size": "function",
+   "cause": "no cancellation or coalescing of in-flight exports",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The exported canvas keeps the CSS size set from devicePixelRatio at export time, so a browser zoom breaks the one-to-one pixel mapping",
+   "where": "apps/site/demos/DitherDemo.tsx:160 (DitherDemo, export effect)",
+   "severity": "low",
+   "scenario": "export at 300 dpi, then zoom the browser with Cmd+plus, which changes `devicePixelRatio`. `--print-w`/`--print-h` were computed from the old `dpr()`, and nothing reruns the effect when the ratio changes. The export is now shown at a non-integer device-pixel scale, which is the \"drops or doubles rows\" the comment says this sizing exists to prevent. `openingView` likewise uses a stale `dpr()`. Expected: the size is recomputed when the ratio changes, for example through a `matchMedia('(resolution: …dppx)')` listener.",
+   "size": "function",
+   "cause": "dpr read once, not subscribed",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     6,
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "apps/site/demos/DitherDemo.tsx"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "A failed export leaves a blank white box at the previous export's size",
+   "where": "apps/site/demos/DitherDemo.tsx:166 (DitherDemo, export effect .catch)",
+   "severity": "low",
+   "scenario": "one export succeeds, and a later one rejects, for example because the WebGL context is lost. The catch sets `canvas.width = canvas.height = 0`, but it leaves the inline `--print-w`/`--print-h` properties in place. `.print` has `background: #ffffff` and takes its size from those properties, so the figure shows an empty white rectangle at the old export's size instead of collapsing. Expected: remove the two properties as well (`removeProperty`).",
+   "size": "line",
+   "cause": "teardown resets the bitmap size but not the CSS size",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/site/demos/DitherDemo.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "The threshold readout's `min-width: 3ch` has no effect, so the readout still changes width as the value changes",
+   "where": "apps/site/demos/DitherDemo.module.css:30 (.readout), used at apps/site/demos/DitherDemo.tsx:216",
+   "severity": "low",
+   "scenario": "drag Threshold from 128 down past 99 and 9 → the readout's digit count changes and the field narrows each time. The class is on a `<span>` inside Field's `<output>`, and a non-replaced inline box ignores `min-width`, so the pinning the rule was written for never happens.",
+   "fix": [
+    "apps/site/demos/DitherDemo.module.css"
+   ],
+   "size": "line",
+   "cause": "min-width on an inline element",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "claude": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The \"+\" overlay can insert a duplicate edge when the diagram data has changed since the render",
+   "where": "apps/site/demos/DiagramOverlaysDemo.tsx:16 (insertOn), :66 (overlay onClick)",
+   "severity": "low",
+   "scenario": "the click handler passes `hoveredEdge`, an object from the render-time `data`, into a `setData` updater that receives the latest `d`. `insertOn` drops the old edge by identity (`e !== edge`); if `d` is a newer state (a second click on \"+\" before React re-renders, which removes the overlay), the identity never matches, so the original edge stays and two more are added: the split edge exists alongside its replacement and a second \"step N\" node appears. Match by `edgeIdOf` / from+to on `d` instead.",
+   "size": "function",
+   "cause": "identity match against stale closure value",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Scrubbing writes radius values that are off the Radius slider's step",
+   "where": "apps/site/demos/DrapeLabDemo.tsx:16 (scrubbedRadius)",
+   "severity": "low",
+   "scenario": "a wheel scrub reports e.g. 163.4 px; `scrubbedRadius` rounds to 163 and clamps, then `setConfig('radius', 163)` — but the field is `.step(5)`, so the config holds a value the slider can't land on and its readout/thumb disagree with what the slider would produce. The doc comment says it holds the value \"to the slider\", but only the range is honored, not the step. Round to the nearest 5.",
+   "size": "line",
+   "cause": "rounds to 1 instead of the field's step",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Visiting the Screen grid permanently fattens the snapped marks in DitherDemo",
+   "where": "apps/site/demos/DitherDemo.tsx:105 (pickGrid), SCREEN_GRID at :68",
+   "severity": "medium",
+   "scenario": "With \"Marks: Snapped to dots\" (the default), pick Grid → Screen, then 180 dpi. `pickGrid` writes `SCREEN_GRID` (pitch 1 pt) into `onDots.doc`. Setting `OUTPUT_GRID_KEY` re-snaps every node's stored pose (`packages/core/src/core/scene/outputGrid.ts:69`), and `DOT_RULE.stored` snaps from the already-snapped values. `snapToPitch` is `max(1, round(v/pitch))*pitch` (`packages/geom/src/outputGrid.ts:17`), so the barcode module goes 0.4 pt (180 dpi) → 1 pt (screen) → round(2.5)=3 dots = 1.2 pt back at 180 dpi. The barcode ends up three times as wide as it started (the \"Barcode: … pt wide\" note shows it), and the 0.25/0.35/0.5 pt rules end up 1.2 pt thick. The 180↔300 round trip happens to come back to the same values; any trip through Screen does not. The marks should return to their 180 dpi sizes, either by re-snapping from the as-drawn sizes or by not storing a 1 pt grid for the screen choice.",
+   "fix": [
+    "apps/site/demos/DitherDemo.tsx",
+    "apps/site/demos/ditherDemoScene.ts"
+   ],
+   "size": "function",
+   "cause": "lossy re-snap compounds across grid changes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "EditingDemo's description of `arrange` omits swap",
+   "where": "apps/site/demos/EditingDemo.tsx:27 (PARTS.arrange)",
+   "severity": "low",
+   "scenario": "The demo prints one line per preset under `presets.draw`. `arrangePreset` includes `swapPreset` (`packages/editing/src/presets/arrange.ts:37`), but the line says only \"align, distribute, flip, and reorder the selection\", so the page's account of what `draw` adds is incomplete. The fix is to add \"swap\" to that line.",
+   "size": "line",
+   "cause": "doc text out of step with preset",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.site.demos.part2",
+ "carried": {
+  "area": "apps.site.demos.part2",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1621934,
+    "minutes": 0.10775,
+    "at": "2026-11-25T21:12:51.240Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 2076,
+ "firstArea": "apps.site.demos.part2_1"
+}

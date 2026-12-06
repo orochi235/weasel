@@ -1,0 +1,237 @@
+{
+ "area": "apps.site.demos.diagram",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "apps/site/demos/ClockDemo.module.css",
+  "apps/site/demos/ClockDemo.tsx",
+  "apps/site/demos/ClothWarpLabDemo.tsx",
+  "apps/site/demos/ColorMatrixDemo.module.css",
+  "apps/site/demos/ColorMatrixDemo.tsx",
+  "apps/site/demos/CompoundPathsDemo.module.css",
+  "apps/site/demos/CompoundPathsDemo.tsx",
+  "apps/site/demos/ContextMenuDemo.tsx",
+  "apps/site/demos/CursorDemo.module.css",
+  "apps/site/demos/CursorDemo.tsx",
+  "apps/site/demos/CurvatureCombLabDemo.tsx",
+  "apps/site/demos/CurveLabDemo.tsx",
+  "apps/site/demos/CustomShaderDemo.module.css",
+  "apps/site/demos/CustomShaderDemo.tsx",
+  "apps/site/demos/D3SortableDemo.tsx",
+  "apps/site/demos/DebugOverlayDemo.tsx",
+  "apps/site/demos/DemoStage.tsx",
+  "apps/site/demos/DevtoolsDemo.module.css",
+  "apps/site/demos/DevtoolsDemo.tsx",
+  "apps/site/demos/DiagramClustersDemo.tsx",
+  "apps/site/demos/DiagramDataDemo.tsx",
+  "apps/site/demos/DiagramDrawOnDemo.tsx",
+  "apps/site/demos/DiagramDropDemo.module.css",
+  "apps/site/demos/DiagramDropDemo.tsx",
+  "apps/site/demos/DiagramEdgesDemo.tsx",
+  "apps/site/demos/DiagramElkDemo.tsx",
+  "apps/site/demos/DiagramLayoutDemo.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.4488748,
+   "minutes": 2.9329,
+   "at": "2026-11-29T14:20:11.426Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.9044540000000001,
+   "minutes": 2.71665,
+   "at": "2026-11-29T14:22:54.682Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.9125326,
+   "minutes": 2.66775,
+   "at": "2026-11-29T14:25:34.957Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.1120732,
+   "minutes": 2.8256833333333335,
+   "at": "2026-11-29T14:28:24.703Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.1129082,
+   "minutes": 3.0934500000000003,
+   "at": "2026-11-29T14:31:30.542Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Debug snapshot mixes frames: the camera is captured at click time, but the live debug arrays and the scene are read after the renderer's async warm-up, so the image shows new geometry under the old camera",
+   "where": "apps/site/demos/DebugOverlayDemo.tsx:78",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.site.demos.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Under ?frozenTime the Plasma and Ripple panels never repaint on pointer moves or presses, because the layer subscribes only to clock.onFrame",
+   "where": "apps/site/demos/CustomShaderDemo.tsx:98 (Panel, layer subscribe: clock.onFrame)",
+   "severity": "low",
+   "scenario": "open the demo with `?frozenTime=2`, so the clock opens at rate 0. Move the pointer over Plasma or click Ripple. `setMouse` / `setRipples` re-render the demo, but the shader layer's memo deps (`program, disabled, title, uniformsRef, clock`) don't change and its only repaint signal is `clock.onFrame`. A paused clock emits no frames: `hub.frames.emit` fires only when `elapsed` changed or the run was marked changed (packages/clock/src/clock.ts:117). So the new uniforms are never painted. Plasma's glow stays at the center and no ripple appears, where the frozen frame should still follow input. The same gap opens whenever the clock stands still for any other reason. The uniforms are read \"at each paint\" through `uniformsRef`, but nothing asks for a paint when they change.",
+   "fix": [
+    "apps/site/demos/CustomShaderDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "layer repaint tied only to clock frames",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Clicking the already-selected sort order deselects it and jumps to index, so shuffle can never be reshuffled",
+   "where": "apps/site/demos/D3SortableDemo.tsx:117 (D3SortableDemoInner, SegmentedBar allowDeselect + onChange)",
+   "severity": "low",
+   "scenario": "with `desc` selected, click `desc` again. `allowDeselect` reports `null`, and `onChange` maps that to `setSortKey('index')`, so the bars re-sort to index order even though the user picked the same order again. With `shuffle` selected, clicking `shuffle` also lands on `index` and never deals a new random order. Picking `shuffle` from another order and then clicking it again un-shuffles it. The intended behavior is a fresh shuffle on each click, or no change for the other orders. `items` is memoized on `sortKey` alone, so a repeated `shuffle` could not reshuffle even without the deselect.",
+   "size": "function",
+   "cause": "deselect mapped to a different order; shuffle keyed on unchanged state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "At its right end the \"Time in pass\" slider seeks into the next pass, and each further input there adds another pass",
+   "where": "apps/site/demos/ClockDemo.tsx:56 (ClockDemo, Slider onInput)",
+   "severity": "medium",
+   "scenario": "pause the clock (rate 0×), drag the thumb to the right end (value 3000). `clock.seek(clock.pass * 3000 + 3000)` uses the default `line = 'start'`, which `Clock.seek` documents as \"the start of the later\" pass (packages/clock/src/types.ts:88-90). So `pass` goes up by one, `phase` becomes 0, and the thumb jumps to the left end while the pointer is still on the right. Each input event that arrives at max after that (holding the thumb at the end, a key press of End or →) reads the new `pass` and moves one pass further, so the `pass` readout keeps climbing. Expected: the thumb stays at the end of the current pass (`seek(…, 'end')` when the value equals `PASS_MS`, giving phase 1).",
+   "size": "line",
+   "cause": "boundary seek without `'end'` line",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "apps/site/demos/ClockDemo.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "After one failed texture load the Ripple panel stays blank for good, even after a remount",
+   "where": "apps/site/demos/CustomShaderDemo.tsx:59 (useWeaselMarkTexture)",
+   "severity": "low",
+   "scenario": "the weasel mark image fails to load once (a flaky network). `loadWeaselMark` clears `markLoad` so a retry could start, but the hook's effect has `[]` deps and only logs the error, so the mounted panel stays `disabled` (draws nothing). Nothing ever calls the loader again on this mount, so the clearing only helps a later remount. Expected: either retry or show the failure. Presses on the disabled panel still add ripples, which no one can see.",
+   "size": "function",
+   "cause": "no retry path after load error",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The Ripple panel stays blank if the mark image finishes loading between render and effect, because the load is missed",
+   "where": "apps/site/demos/CustomShaderDemo.tsx:60 (useWeaselMarkTexture)",
+   "severity": "low",
+   "scenario": "The hook seeds its state from `markTexture` during render, which reads `null` while the shared load is in flight. If the image's `onload` runs after that render but before the passive effect (React runs passive effects in a later task, so an image load task can land in between), `markTexture` is set by the time the effect runs. The effect then returns early on `if (markTexture) return;` without calling `setTex`. `tex` stays `null` for the life of the mount, so `disabled={!tex}` keeps the Ripple panel drawing nothing. The early-return branch should call `setTex(markTexture)`.",
+   "size": "line",
+   "cause": "early return skips syncing state that changed after render",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.site.demos.part1",
+ "carried": {
+  "area": "apps.site.demos.part1",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1599934,
+    "minutes": 0.09443333333333333,
+    "at": "2026-11-25T21:12:46.746Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 2163,
+ "firstArea": "apps.site.demos.part1_2"
+}

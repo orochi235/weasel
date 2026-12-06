@@ -1,0 +1,414 @@
+{
+ "area": "animator.targets",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "packages/animator/src/target.ts",
+  "packages/animator/src/targetTable.ts",
+  "packages/animator/src/targetTypes.ts",
+  "packages/animator/src/trimRegistry.ts",
+  "packages/animator/src/types.ts",
+  "packages/animator/src/useAnimator.ts",
+  "packages/animator/src/useAnimatorOptions.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.9489889999999999,
+   "minutes": 1.4431833333333335,
+   "at": "2026-11-29T13:19:21.117Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.8376882,
+   "minutes": 2.430416666666667,
+   "at": "2026-11-29T13:21:47.168Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6656396,
+   "minutes": 2.044366666666667,
+   "at": "2026-11-29T13:23:50.055Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6734278,
+   "minutes": 1.9998666666666667,
+   "at": "2026-11-29T13:25:50.261Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.7130624,
+   "minutes": 1.87165,
+   "at": "2026-11-29T13:27:42.740Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.7069326,
+   "minutes": 2.1423666666666668,
+   "at": "2026-11-29T13:29:51.457Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.5907408,
+   "minutes": 1.6912166666666668,
+   "at": "2026-11-29T13:31:33.173Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2131998,
+   "minutes": 0.1051,
+   "at": "2026-12-04T04:20:30.382Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.218342,
+   "minutes": 0.12828333333333333,
+   "at": "2026-12-04T13:55:51.486Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.23755880000000001,
+   "minutes": 0.11448333333333334,
+   "at": "2026-12-04T22:11:08.149Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An animation started from a cancel callback during useAnimator's unmount cleanup stays registered forever",
+   "where": "packages/animator/src/useAnimator.ts:113 (unmount cleanup)",
+   "severity": "low",
+   "scenario": "a tween with `onCancel: () => animator.spring({ target, to: rest })` (a \"spring back on cancel\"), or a `keepAlive(onCancel)` that restarts an effect. `dispose()` calls `core.api.cancelAll()` while `disposed` is still false, so the new spring registers and commits its `to`; then `disposed = true`, `tick` becomes a no-op and `requestFrame` is suppressed. The spring never ticks or finishes: `animator.isActive()` stays true, its target stays `active`, and a color target it moves keeps its registry slot (`release` refuses an active slot). Setting `disposed` before `cancelAll`, or looping `cancelAll` until nothing is active, would close it.",
+   "fix": [
+    "packages/animator/src/createHostedAnimator.ts",
+    "packages/animator/src/useAnimator.ts"
+   ],
+   "size": "line",
+   "cause": "teardown order lets callbacks register new work",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D10",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A trim target moved by a decay, physics coast or hold paints nothing until that animation ends",
+   "where": "packages/animator/src/trimRegistry.ts:162 (edgeOf), also :80 (has), :113 (target's set)",
+   "severity": "medium",
+   "scenario": "`animator.decay({ target: animator.trimOverrides.target(id, 'end'), velocity: -0.5 })` (or `physics` with `to: null`, or `animator.hold({ target, value: 0.3 })`) on an edge with no `set` override. None of these commits at start (only an animation with a destination calls `commitOrLeave` → `s.set`), so the slot's `painted` stays false while it runs. `edgeOf(undefined, slot)` then returns `undefined` and `has(id)` is false, so the stroke shows its authored trim for the whole coast or hold. When it stops or is released, `set` finally runs, `painted` flips and the edge jumps to the end value. With a `set` override on that edge, `painted && active` is false too, so the coast's or hold's offset is dropped from `set + read() - value`. It should paint `target.read()` (or the offset over `set`) whenever the target is active, as it already does for a tween or spring.",
+   "size": "function",
+   "cause": "\"painted\" set only by a commit, not by the target being active",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/animator/src/trimRegistry.ts",
+    "packages/animator/src/colorRegistry.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "SpringOptions.interpolate is declared but never read, so setting it has no effect",
+   "where": "packages/animator/src/types.ts:94 (SpringOptions.interpolate)",
+   "severity": "medium",
+   "scenario": "`animator.spring({ from, to, interpolate: myPath, onTick })` type-checks, but no spring or physics code reads `o.interpolate`. Grepping the engine finds it only in tweenAnimation.ts, offsetTween.ts and handoff/start.ts. The spring moves each axis on its own and never calls the caller's path, and nothing says so. The options should either drop the field or apply it.",
+   "fix": [
+    "packages/animator/src/types.ts",
+    "packages/animator/src/engine/physicsAnimation.ts",
+    "packages/animator/src/stagger.ts",
+    "packages/animator/src/staggerTypes.ts"
+   ],
+   "size": "function",
+   "cause": "option silently dropped",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "useAnimator builds two throwaway override registries on every render",
+   "where": "packages/animator/src/useAnimator.ts:15-16 (useAnimator)",
+   "severity": "low",
+   "scenario": "`useRef(createColorOverrideRegistry())` and `useRef(createTrimOverrideRegistry())` evaluate their argument on every render. Each render of the host makes two registries (each with its own Map and emitter) that are thrown away at once. A component that re-renders every frame (a scrubber, an animated readout) allocates two registries a frame.",
+   "fix": [
+    "packages/animator/src/useAnimator.ts"
+   ],
+   "size": "line",
+   "cause": "eager useRef initializer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Removing the clock option while an animation is running leaves the animator with no frame loop, so running animations freeze",
+   "where": "packages/animator/src/useAnimator.ts:105 (clock effect)",
+   "severity": "medium",
+   "scenario": "animations are running on `opts.clock`. Frames come from `handle.onFrame`, and every `requestFrame` made inside `follow` is suppressed by `followingRef`, so the animator's own rAF loop is idle. The host then re-renders without `clock`. The effect's cleanup unsubscribes `onFrame`, and the new run calls `core.resumed()`, which requests a frame only if `handoffs.any()` (`engine/core.ts:162`). Nothing asks the visible-rAF loop for a frame, so every running tween or spring stands still until some unrelated call (a new animation) requests one. It should go on under the animator's own loop.",
+   "fix": [
+    "packages/animator/src/useAnimator.ts"
+   ],
+   "size": "line",
+   "cause": "no frame requested when switching from a clock back to own rAF",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "TargetDecayOptions.friction is documented as (0, 1) and DecayOptions.friction as (0, 1], so the two docs disagree on whether 1 is allowed and only the code says which is right",
+   "where": "packages/animator/src/targetTypes.ts:150 (TargetDecayOptions.friction), packages/animator/src/types.ts:165 (DecayOptions.friction)",
+   "severity": "low",
+   "scenario": "`engine/decay.ts:7-8` accepts 1 for the `onTick` form and throws a RangeError for a target form at 1. Both docs match that, but neither says the target form throws at 1 or why. A caller who copies `friction: 1` from the `onTick` form onto a target gets a throw. Low: the doc for the target form is technically right.",
+   "fix": [
+    "packages/animator/src/targetTypes.ts"
+   ],
+   "size": "line",
+   "cause": "doc omission",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "TweenOptions documents interpolate as required for a non-number T, but the code does not require it",
+   "where": "packages/animator/src/types.ts:66 (TweenOptions.interpolate)",
+   "severity": "low",
+   "scenario": "The doc says \"Required when T is not `number`\". But tweenAnimation.ts:23-28 falls back to `axesOf(o.from)` and throws only when the value is not a number, an array of numbers, or a plain numeric object. So `tween({ from: [0, 0], to: [1, 1], ms, onTick })` works without an interpolator. A reader writes interpolators they don't need, or thinks array tweens are unsupported.",
+   "fix": [
+    "packages/animator/src/types.ts"
+   ],
+   "size": "line",
+   "cause": "stale doc",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A released or cleared trim target still returns its stale value on read instead of throwing as documented",
+   "where": "packages/animator/src/trimRegistry.ts:95 (target getter)",
+   "severity": "",
+   "scenario": "A caller holds a resting target, the registry releases or clears it, and the caller then reads committed() or the idle value: it silently gets the old override value instead of a throw",
+   "fix": [
+    "packages/animator/src/trimRegistry.ts"
+   ],
+   "size": "line",
+   "cause": "released flag checked only in setter",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A throwing cancel callback during unmount makes cancelAll() rethrow before the color and trim registries are cleared, so stale overrides persist",
+   "where": "packages/animator/src/useAnimator.ts:109 (unmount cleanup)",
+   "severity": "",
+   "scenario": "On unmount, a cancel callback throws; cancelAll retires the animations and then rethrows, so both registry clears are skipped and a consumer holding a registry reads stale overrides",
+   "fix": [
+    "packages/animator/src/useAnimator.ts"
+   ],
+   "size": "line",
+   "cause": "registry clears not protected against cancelAll throwing",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "animator",
+ "carried": {
+  "area": "animator",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1732944,
+    "minutes": 0.11936666666666666,
+    "at": "2026-11-25T21:11:18.443Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.6555821999999998,
+    "minutes": 3.1189333333333336,
+    "at": "2026-11-26T23:42:28.874Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.7148164,
+    "minutes": 2.72175,
+    "at": "2026-11-26T23:45:13.847Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 2.3851624,
+    "minutes": 5.2796666666666665,
+    "at": "2026-11-26T23:50:30.974Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.5034922,
+    "minutes": 3.17775,
+    "at": "2026-11-26T23:53:42.953Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   }
+  ]
+ },
+ "lines": 1459,
+ "firstArea": "animator_3"
+}

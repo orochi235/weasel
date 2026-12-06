@@ -1,0 +1,508 @@
+{
+ "area": "font.registry",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/font/src/metrics.entry.ts",
+  "packages/font/src/pbt.fixture.ts",
+  "packages/font/src/registerFont.ts",
+  "packages/font/src/registerFontWarnings.ts",
+  "packages/font/src/resolveFontVariant.ts",
+  "packages/font/src/resolveGlyph.ts",
+  "packages/font/src/resolveResult.ts",
+  "packages/font/src/sfnt.entry.ts",
+  "packages/font/src/test-seams.ts",
+  "packages/font/src/testing/dynamic.ts",
+  "packages/font/src/testing/registerTestFont.ts",
+  "packages/font/src/textSdf.ts",
+  "packages/font/src/textSdfWgsl.ts",
+  "packages/font/src/textureCacheKey.ts",
+  "packages/font/src/textureSink.ts",
+  "packages/font/src/variantKey.ts",
+  "packages/font/src/warmFonts.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.2751430000000001,
+   "minutes": 2.5795666666666666,
+   "at": "2026-12-04T15:15:58.736Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.7371502,
+   "minutes": 2.2285,
+   "at": "2026-12-04T15:18:17.093Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.6508732,
+   "minutes": 1.9999333333333333,
+   "at": "2026-12-04T15:20:17.668Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.9688572,
+   "minutes": 2.8830833333333334,
+   "at": "2026-12-04T15:23:11.318Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.9907414,
+   "minutes": 3.2041,
+   "at": "2026-12-04T15:26:24.653Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.1834097999999997,
+   "minutes": 2.41725,
+   "at": "2026-12-04T15:28:51.272Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.7586468,
+   "minutes": 2.2324,
+   "at": "2026-12-04T15:31:05.754Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.147639,
+   "minutes": 0.1877,
+   "at": "2026-12-05T03:06:44.854Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "URL-equality-only gating lets a stale atlas fetch for the same URLs (after A→B→A) land over the newer bitmap or clear the newer request's claim on failure",
+   "where": "packages/font/src/registerFont.ts:205 (landFontUrls / releaseFontUrls)",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "font",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Warmup stops at a failed outline registration and never loads the far lazy atlas fallback that resolveFontVariant selects",
+   "where": "packages/font/src/warmFonts.ts:68 (variantLoads)",
+   "severity": "medium",
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "claude": [
+     4,
+     7
+    ]
+   },
+   "carried": {
+    "area": "font",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 4,
+   "scenario": "resolution (`missResolveResult`) uses the explicit canvas tier only when `tryDynamicFace` returns a face (skipped with no canvas to rasterize into), and the outline tier only when the face loaded (a `'failed'` outline falls through). In both cases it goes on to `farPick` and wakes that lazily declared atlas variant. `variantLoads` returns on `outlines || isExplicitCanvasFont(family)` without starting that far atlas load, so `warmFonts([{ family, weight, style }])` resolves and the synchronous render it was meant to prepare (`renderSceneToPixels`, an export) then lands on a pending miss and draws the text as nothing. The doc promises \"the same tiers, in the same order\".",
+   "cause": "early return doesn't mirror resolve's fall-through conditions",
+   "fix": [
+    "packages/font/src/warmFonts.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "A lazy registration whose load fails rejects a promise no caller holds, unlike an eager one, so the failure surfaces as an unhandled rejection",
+   "where": "packages/font/src/registerFont.ts:143 (registerFont, lazy branch)",
+   "severity": "medium",
+   "scenario": "`registerFont('Inter', {weight: 700}, badJson, badPng, { lazy: true })` called fire-and-forget. That is the normal way to call it, since the docs say the promise never settles for a face no text uses. Text later asks for Inter 700 and `wakeVariant` starts the load. The fetch fails and `settle` forwards the rejection into the declaration's own `new Promise`, which has no handler. Result: \"Uncaught (in promise)\" in a browser, and under Node's default `--unhandled-rejections=throw` the process dies (for example a server render). An eager fire-and-forget `registerFont` with the same bad URLs raises no unhandled rejection, because `loadVariant` already attaches a rejection handler to `load`. The two paths answer the same failure in two different ways.",
+   "fix": [
+    "packages/font/src/registerFont.ts"
+   ],
+   "size": "line",
+   "cause": "declaration promise has no handler attached of its own",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The \"never registered\" warning fires for a default family that was registered, or for an outline or canvas family",
+   "where": "packages/font/src/resolveFontVariant.ts:119 (missResolveResult, `fallback === family` branch)",
+   "severity": "low",
+   "scenario": "under the `'substitute'` policy, `setDefaultFontFamily('Brand')` is set and `registerFont('Brand', …)` was called, but every atlas load failed (bad URL). Or the default is an outline-only family (`registerFontOutlines`) or a canvas family that lacks the requested weight. `fontRegistry.has('Brand')` is false in all of these, so the code calls `warnUnregisteredDefaultOnce`. That warning says the family \"was never registered … names a family with no registered variants at all\" and tells the user to call `registerFont`, when the real fix is the failing URLs or the missing outline variant. The same conflation is at :107: a fallback that is registered but whose loads all failed counts as `fallbackServed`, so the warning says it \"has no variant that can serve\" and tells the user to bake that variant. Should test `isRegisteredFamily` / canvas / outline membership, and name the load failure where one is recorded (`familyFailure`).",
+   "fix": [
+    "packages/font/src/resolveFontVariant.ts",
+    "packages/font/src/registerFontWarnings.ts"
+   ],
+   "size": "function",
+   "cause": "registry membership used as \"registered\"",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "warmFonts skips the family's own far atlas for an explicit canvas family when no canvas exists, so the atlas resolveFontVariant falls back to is never preloaded",
+   "where": "packages/font/src/warmFonts.ts:68 (variantLoads)",
+   "severity": "low",
+   "scenario": "a family enrolled with `registerCanvasFont` that also has atlas variants registered lazily (say only 400). A synchronous render runs without a canvas to rasterize into (a worker, or server-side `renderSceneToPixels`) and asks for weight 700. `resolveFontVariant` uses the explicit canvas tier only when `tryDynamicFace` returns a face. With no canvas that tier is skipped and resolution falls through to `farPick` and the lazy atlas. `variantLoads` returns as soon as `isExplicitCanvasFont(family)` is true, so `warmFonts([{family, weight: 700}])` resolves without loading that atlas. The render then draws nothing, which is what `warmFonts` exists to prevent. A registered but failed outline face (status not idle/loading) diverges the same way via `outlines`. The docstring claims \"the same tiers, in the same order, as `resolveFontVariantInternal`\".",
+   "fix": [
+    "packages/font/src/warmFonts.ts"
+   ],
+   "size": "function",
+   "cause": "tier test is enrollment, not whether the tier serves",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "registerFont with { lazy: true, replace: true } on a landed or eagerly fetching variant fetches immediately, ignoring lazy",
+   "where": "packages/font/src/registerFont.ts:128 (registerFont → replaceVariant)",
+   "severity": "low",
+   "scenario": "a variant registered eagerly has landed (or its fetch is running); the app calls `registerFont(f, v, newMetrics, newAtlas, { lazy: true, replace: true })` to point it at another atlas that should load on first use. `claimFontUrls` returns true, `replaceVariant` finds no lazy declaration, and `loadVariant` fetches both files now. `lazy` is honored only when the variant happened to still be declared lazily. Expected: either the new URLs wait for first use like any lazy registration, or the docs say `replace` overrides `lazy`.",
+   "fix": [
+    "packages/font/src/registerFont.ts"
+   ],
+   "size": "function",
+   "cause": "replace path ignores opts.lazy",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An eager registerFont(..., { replace: true }) over a lazy declaration fetches nothing",
+   "where": "packages/font/src/registerFont.ts:155 (replaceVariant)",
+   "severity": "medium",
+   "scenario": "`registerFont('Inter', 400, a.json, a.png, { lazy: true })`, then `registerFont('Inter', 400, b.json, b.png, { replace: true })` (no `lazy`). `replaceVariant` finds the lazy declaration, swaps its URLs and returns its promise, so nothing is fetched until text asks for the face; the second call's eager default is dropped. The doc says eager registration fetches \"now\" and that `replace` \"fetches them\". A caller awaiting the second call (to then render synchronously) waits forever if no text uses the face.",
+   "fix": [
+    "packages/font/src/registerFont.ts"
+   ],
+   "size": "function",
+   "cause": "replace path ignores `opts.lazy`",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Under 'substitute' with no usable fallback family, a font miss is silent with no warning",
+   "where": "packages/font/src/resolveFontVariant.ts:83 (missResolveResult)",
+   "severity": "low",
+   "scenario": "no `setDefaultFontFamily`, and the only registered atlas family failed to load (or the app registered only outline/canvas families). `firstRegisteredFamily()` skips families with no landed or pending atlas and returns null; neither the `fallback !== null` branch nor the `fallback === family` branch runs, so text renders nothing and no warning fires. Every other path where substitution yields nothing warns.",
+   "size": "line",
+   "cause": "null fallback has no warning branch",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "registerFont resolves immediately for already-held URLs while their replacement fetch is still in flight",
+   "where": "packages/font/src/registerFont.ts:136 (registerFont)",
+   "severity": "low",
+   "scenario": "`registerFont('F', v, a.json, a.png)` lands; `registerFont('F', v, b.json, b.png, { replace: true })` starts fetching b; a second caller then runs `registerFont('F', v, b.json, b.png)` (same URLs, which the doc calls a no-op). `claimFontUrls` returns false, `registry.get('F').has(key)` is true (the old a face), so it returns `Promise.resolve()` before b has landed. The caller renders believing b is in place and draws with a's atlas; if b's fetch fails the caller never hears of it. It should join the running load (`loads.get(family)?.get(key)`) before short-circuiting on a landed face, as the lazy path already does.",
+   "fix": [
+    "packages/font/src/registerFont.ts"
+   ],
+   "size": "line",
+   "cause": "landed-check precedes the running-load check",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A failed replace fetch makes warmFonts(family) reject even though the family still renders from its already-landed face",
+   "where": "packages/font/src/registerFont.ts:178 (loadVariant failure handler)",
+   "severity": "low",
+   "scenario": "'Inter' 400 is landed from A. `registerFont('Inter', 400, B…, { replace: true })` fails (a 404). `releaseFontUrls` gives the variant back A's URLs and the A face is still served, but `failures` records B's error under the key. From then on `familyFailure('Inter')` returns it and `warmFonts()` / `warmFonts(['Inter'])` reject at once, every time, until someone calls `registerFont` for that variant again. The family is fully usable. The failure should not be recorded, or should be cleared, when the variant still has a landed face.",
+   "fix": [
+    "packages/font/src/registerFont.ts"
+   ],
+   "size": "line",
+   "cause": "failure recorded over a still-landed face",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "resolveFontVariant picks a faux-bold atlas face over the real outline face registered for that weight in the same family",
+   "where": "packages/font/src/resolveFontVariant.ts:200 (resolveFontVariantInternal)",
+   "severity": "low",
+   "scenario": "the family has an atlas for 400 normal and outline bytes registered for 700 normal (`hasFontOutlines('F', 700, 'normal')`). A request for 700: `chainPick` takes the `at(400, style)` step and returns the 400 atlas with `bold: true`. The outline tier in `missResolveResult` is never reached, so text draws synthetic bold when the real 700 face is available. `missResolveResult`'s own comment ranks the outline tier \"above every fallback below because it is the *real* face\". The chain's synthetic steps should not outrank an outline face registered for the exact variant. `warmFonts`' `variantLoads` has the same order, so it loads the outline face and then resolution doesn't use it.",
+   "fix": [
+    "packages/font/src/resolveFontVariant.ts",
+    "packages/font/src/warmFonts.ts"
+   ],
+   "size": "function",
+   "cause": "synthetic chain steps ranked above an exact outline face",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Fallback warn-once keys include the weight, so the key set grows without bound and the same family warns again for every distinct weight",
+   "where": "packages/font/src/registerFontWarnings.ts:13 (warnMissingFamilyOnce and siblings)",
+   "severity": "low",
+   "scenario": "text in an unregistered family whose weight is animated or set from a slider (variable weights such as 401.5, 402, …) resolves every frame at a new weight. Each weight claims a new `substituted|family|weight|style` key in `warnedFallbacks`, which is never pruned, and each logs a fresh console warning. The set grows for the life of the page, and the console floods during the animation the guard exists to prevent. The key should not include the exact weight (key by family and style, or by the weight bucket), or the set needs a bound.",
+   "fix": [
+    "packages/font/src/registerFontWarnings.ts",
+    "packages/font/src/fallback.ts"
+   ],
+   "size": "function",
+   "cause": "warn-once key includes unbounded weight",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A failed atlas load fires its glyph-ready signal while the variant still counts as loading, so a microtask remeasure caches a pending miss permanently",
+   "where": "packages/font/src/registerFont.ts:204 (fetchVariant catch), packages/font/src/registerFont.ts:166 (loadVariant)",
+   "severity": "medium",
+   "scenario": "Eager `registerFont('Brand', 400, '/bad.json', '/bad.png')` whose fetch 404s, with diagram's `installFaceRemeasure` installed. In `fetchVariant`'s catch, `notifyGlyphReady()` runs and `faceRemeasure` queues `run` as a microtask. Only after that does `fetchVariant` throw, and `loadVariant`'s `load.then(settleLoad, …)` reaction, which removes the key from `loads` and records `failures`, is queued behind it. `run` remeasures first. `variantKeysOf('Brand')` still holds `400|normal`, `chainPick` picks it, and `atlasServe` returns `pendingMiss`. So the text lays out as nothing, with no substitution and no warning. `run` records the current `faceGeneration`, and nothing bumps it again after `settleLoad`, so the text stays invisible. It should substitute or warn, the way the catch's own comment promises (\"the relayout this triggers is where that warning finally gets to fire\"). Anything else that reacts to the signal in a microtask, or synchronously, sees the same stale state.",
+   "fix": [
+    "packages/font/src/registerFont.ts"
+   ],
+   "size": "function",
+   "cause": "notify fires before loads/failures bookkeeping settles",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "registerFont throws synchronously on a URL conflict instead of returning a rejected promise",
+   "where": "packages/font/src/registerFont.ts:131 (registerFont → claimFontUrls)",
+   "severity": "low",
+   "scenario": "`registerFont('Inter', 400, a.json, a.png).catch(report)` and then `registerFont('Inter', 400, b.json, b.png, { lazy: true }).catch(report)`. The second call throws out of `claimFontUrls` before any promise exists, so `.catch` never sees it. The exception escapes the caller's chain, typically from module-init code that registers fonts fire-and-forget. Every other failure of this function arrives as a rejection.",
+   "size": "line",
+   "cause": "sync throw in promise API",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "warmFonts resolves on a superseded atlas fetch whose bitmap was dropped, reporting the family warm while its replacement is still loading",
+   "where": "packages/font/src/warmFonts.ts:86 (warmFonts), packages/font/src/registerFont.ts:158",
+   "severity": "medium",
+   "scenario": "warmFonts(family) starts, then registerFont(..., { replace: true }) begins a new fetch; the old fetch finishes first and its bitmap is dropped, yet the warm promise resolves while nothing is drawable",
+   "fix": [
+    "packages/font/src/warmFonts.ts",
+    "packages/font/src/registerFont.ts"
+   ],
+   "cause": "warm follows a captured fetch promise rather than the active registration",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "font",
+ "carried": {
+  "area": "font",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1678734,
+    "minutes": 0.1591,
+    "at": "2026-11-25T21:17:42.536Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1395,
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "426db13537b37cf232c9c80c6c02af4db6bb3723",
+   "changed": true
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "426db13537b37cf232c9c80c6c02af4db6bb3723",
+   "to": "426db13537b37cf232c9c80c6c02af4db6bb3723",
+   "changed": false
+  }
+ ],
+ "reviewAt": "426db13537b37cf232c9c80c6c02af4db6bb3723",
+ "firstArea": "font_3"
+}

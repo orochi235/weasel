@@ -1,0 +1,384 @@
+{
+ "area": "apps.site.demos_4",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "apps/site/demos/GeomDemo.tsx",
+  "apps/site/demos/GestureGrammarDemo.module.css",
+  "apps/site/demos/GestureGrammarDemo.tsx",
+  "apps/site/demos/GesturesDemo.tsx",
+  "apps/site/demos/HandleLockLabDemo.module.css",
+  "apps/site/demos/HandleLockLabDemo.tsx",
+  "apps/site/demos/HandleSnapLabDemo.tsx",
+  "apps/site/demos/HistoryDemo.module.css",
+  "apps/site/demos/HistoryDemo.tsx",
+  "apps/site/demos/HudContextMenuDemo.tsx",
+  "apps/site/demos/HudDemo.tsx",
+  "apps/site/demos/HudGalleryDemo.tsx",
+  "apps/site/demos/IconsDemo.module.css",
+  "apps/site/demos/IconsDemo.tsx",
+  "apps/site/demos/ImageDemo.tsx",
+  "apps/site/demos/IngestionDemo.tsx",
+  "apps/site/demos/InsertDemo.tsx",
+  "apps/site/demos/Kernel3dDemo.module.css",
+  "apps/site/demos/Kernel3dDemo.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.3845312,
+   "minutes": 2.625383333333333,
+   "at": "2026-11-29T14:24:25.085Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.1114188,
+   "minutes": 2.5050499999999998,
+   "at": "2026-11-29T14:26:55.666Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.0696316,
+   "minutes": 2.7196166666666666,
+   "at": "2026-11-29T14:29:39.093Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6643236,
+   "minutes": 1.6702833333333333,
+   "at": "2026-11-29T14:31:19.510Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.9338117999999999,
+   "minutes": 2.4187000000000003,
+   "at": "2026-11-29T14:33:44.863Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.713149,
+   "minutes": 1.8844833333333333,
+   "at": "2026-11-29T14:35:38.135Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A second touch overwrites the single stored press, and moves/releases don't check pointer id, so either touch can end or activate the other's gesture",
+   "where": "apps/site/demos/GestureGrammarDemo.tsx:188",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.site.demos.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The drag event is built from the modifiers held when the drag threshold is crossed, not those held at press",
+   "where": "apps/site/demos/GestureGrammarDemo.tsx:179 (onPointerMove)",
+   "severity": "low",
+   "scenario": "The user holds Alt, presses on the pad, lets go of Alt, then drags past the threshold. The demo builds the drag-stage `pointerdown` with `...modsOf(e)` from the move event, so it carries `altKey: false`, and the `drag {\"mods\":{\"alt\":true,...}}` row shows no match. The real dispatcher flushes the copy of the press it buffered (`packages/gestures/src/ui/inputEvent.ts:122`, \"the copy the dispatcher buffers and flushes once movement crosses the drag threshold\"), so press-time modifiers apply and that binding would match. The demo shows the grammar answering the opposite way to the engine. The reverse sequence (press, then hold Alt before crossing the threshold) gives a false match.",
+   "size": "line",
+   "cause": "press modifiers not kept in `press.current`",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/site/demos/GestureGrammarDemo.tsx"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Pointer coordinates land 1px off the drawing, and the canvas overflows its 520px surface",
+   "where": "apps/site/demos/GesturesDemo.tsx:283 (onPointerDown / onPointerMove, via dragPointOf and clientToCanvas)",
+   "severity": "low",
+   "scenario": "`.ckd-canvas` gives the canvas `border: 1px` (apps/site/canvas-kit-demo.css:300). `dragPointOf` and `clientToCanvas` measure from `getBoundingClientRect()`, which is the border box (packages/routing/src/viewport/clientToCanvas.ts:20). The 2D context draws from the content box, so every traced point, marquee, radial center and threshold ring lands 1px right of and 1px below the pointer. The `.ckd-gestures-hit` overlay sits at `left: 180px; top: 120px` from the surface's corner, but `strokeRect(HX, HY, …)` draws the rect at 181/121. So in local-space mode the hit target and the purple rect are off by 1px, and a press at local (0, 0) draws its crosshair outside the drawn rect. The bordered canvas is 522×362 inside a `.ckd-gestures-surface` sized 520×360.",
+   "fix": [
+    "apps/site/demos/GesturesDemo.tsx",
+    "apps/site/canvas-kit-demo.css"
+   ],
+   "size": "line",
+   "cause": "border-box measurement vs content-box drawing",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A canceled rect, radial or threshold drag stays drawn and its readout stays live",
+   "where": "apps/site/demos/GesturesDemo.tsx:238 (useDragRect / useDragRadial options), :302 (startThresholdDrag options)",
+   "severity": "low",
+   "scenario": "in `drag-rect` or `radial` mode, a pointercancel (touch scroll takeover, pen leaving range) runs `rect.cancel()` / `radial.cancel()`. Neither hook is given an `onCancel`, so `rectO`/`radialO` keep the last marquee or spoke and the canvas goes on showing it. Only `onEnd` clears them. In `threshold` mode, pressing Escape mid-drag, a pointercancel or a window blur ends the session through `onCancel` (thresholdDrag.ts:27). The demo passes none, so the line stays drawn and the readout still says \"engaged ✓ · moved Npx\". Expected: a canceled gesture clears its overlay the way `onEnd` does (and the threshold readout says it was canceled).",
+   "fix": [
+    "apps/site/demos/GesturesDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "onCancel not wired",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Drag readout prints raw fractional client coordinates",
+   "where": "apps/site/demos/GesturesDemo.tsx:228 (useDragGesture onMove)",
+   "severity": "low",
+   "scenario": "Chrome reports fractional `clientX`/`clientY` under page zoom or a fractional devicePixelRatio. The readout then shows `client (412.3333435058594, 87.66667175292969)`. The string's length changes from move to move, and the other figures on that line go through `fmt`. Expected: client coords pass through `fmt` like world and Δ.",
+   "size": "line",
+   "cause": "missing fmt on client coords",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A chip can be minted with hue 360, past the slider's max of 359",
+   "where": "apps/site/demos/HistoryDemo.tsx:62 (create → mint)",
+   "severity": "low",
+   "scenario": "`mint` rounds after the modulo: `Math.round(hue % 360)`. With the last chip at hue 222, Add computes 359.5, which rounds to 360. The 48th Add from the initial board reaches that hue too. The readout then shows 360, while the `InlineRange` (max 359) clamps its thumb to 359. The first slider input records a `recolorOp` from 360. Expected: hues in 0..359 (`Math.round(hue) % 360`).",
+   "size": "line",
+   "cause": "round after modulo",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "apps/site/demos/HistoryDemo.tsx"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "GeomDemo's curve and table leave out a dot cloned by Alt-drag, so the curve no longer follows the dragged dot",
+   "where": "apps/site/demos/GeomDemo.tsx:121 (centersOf)",
+   "severity": "low",
+   "scenario": "`presets.move` clones on Alt-drag (packages/editing/src/presets/transform.ts:44, \"Alt-drag to clone it\"). Alt-drag control point p1: a new node is minted and it is the clone that follows the pointer. `centersOf` iterates only `INITIAL`'s ids, so the curve, the boxes and the table stay on the original p1 while the dot under the cursor moves freely with no effect. After release the clone stays as an extra dot that does nothing. Either Alt-drag should not clone here (no clone binding) or the curve should read the nodes the scene actually holds.",
+   "fix": [
+    "apps/site/demos/GeomDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "curve keyed to a fixed id list while the move preset can mint nodes",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "When the click-gesture drag is canceled, its overlay and readout still show the gesture as live",
+   "where": "apps/site/demos/GesturesDemo.tsx:224 (click useDragGesture)",
+   "severity": "low",
+   "scenario": "in threshold mode, drag past 18px, then press Escape. `startThresholdDrag` handles Escape by canceling the session (packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts:66) and calls `onCancel`, which the demo does not pass. The canvas keeps the green \"engaged\" line and the readout keeps \"engaged ✓ · moved Npx\". It should show that the drag was canceled. The same happens on a `pointercancel` in rect, radial and click modes: `rect.cancel()` / `radial.cancel()` do not run `onEnd`, so the dashed marquee or the radial arm stays drawn on the canvas. Only `onEnd` clears it.",
+   "fix": [
+    "apps/site/demos/GesturesDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "no onCancel handlers; overlays are cleared only in onEnd",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The local-space rect's position and size are defined twice, once in TS constants and again in the site stylesheet",
+   "where": "apps/site/demos/GesturesDemo.tsx:27 (HX, HY, HW, HH)",
+   "severity": "low",
+   "scenario": "the canvas draws the `handle` mode's rect from `HX/HY/HW/HH` (180, 120, 160, 110) and the readout cites `HW×HH`, but the hit-target `<div className=\"ckd-gestures-hit\">` that `useHandleDrag` measures from is placed by `apps/site/canvas-kit-demo.css:531` with hard-coded `left: 180px; top: 120px; width: 160px; height: 110px`. Change one and the drawn rect, the crosshair (`HX + l.x`) and the element whose local origin the readout reports drift apart, so \"origin is the rect's top-left\" stops being true. The two should share one definition, for example CSS custom properties set from the constants, or the box placed from the constants.",
+   "fix": [
+    "apps/site/demos/GesturesDemo.tsx",
+    "apps/site/canvas-kit-demo.css"
+   ],
+   "size": "function",
+   "cause": "one geometry in two places",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Switching mode mid-gesture leaves the previous mode's controller or threshold drag running",
+   "where": "apps/site/demos/GesturesDemo.tsx:340 (selectMode)",
+   "severity": "low",
+   "scenario": "`selectMode` clears the overlay refs and changes `modeRef` but never calls `cancel()` on the active `drag`/`click`/`rect`/`radial` controller, and it never keeps or cancels the `ThresholdDragHandle` that `startThresholdDrag` returns. Suppose the mouse is held in `threshold` mode and the SegmentedBar is moved with the keyboard. The threshold drag's `onMove` keeps calling `setReadout` and `draw()`, so the new mode's hint is overwritten. After a switch from `drag`, the release goes to the new mode's controller and `drag` is never ended. It stays mid-gesture until its next `start`.",
+   "size": "function",
+   "cause": "mode switch doesn't cancel the gesture in flight",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A second pointer restarts the gesture already in flight, and moves from both pointers feed it",
+   "where": "apps/site/demos/GesturesDemo.tsx:283 (onPointerDown / onPointerMove)",
+   "severity": "low",
+   "scenario": "on a touch screen (the canvas has `touch-action: none` from `.ckd-canvas`), put one finger down in drag, click or rect mode, then a second. `onPointerDown` has no guard for a press already in flight and calls `drag.start` again; `useDragGesture.start` replaces its state when one is live (`dragGesture.ts:114`, `restart`), so the trace restarts at the second finger. `onPointerMove` ignores `pointerId`, so moves from both fingers interleave and the trace zigzags between them. The first finger to lift calls `end()` and ends the gesture for both. In threshold mode each press opens its own `startThresholdDrag` session, and they draw over each other. The demo should follow its first pointer only, as `useHandleDrag` does (`handleDrag.ts:199`, \"a second button or finger mid-drag is not a new drag\").",
+   "fix": [
+    "apps/site/demos/GesturesDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "no active-pointer id tracked",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A grid line or solid face is dropped entirely when any one of its vertices is behind the camera, instead of being clipped",
+   "where": "apps/site/demos/Kernel3dDemo.tsx:62 (groundGrid), apps/site/demos/Kernel3dDemo.tsx:101 (solidsLayer face loop)",
+   "severity": "low",
+   "scenario": "orbit or dolly the camera close enough that it sits over the ±5 ground grid (or near a box) → any grid line with one endpoint at w ≤ 0.01 vanishes entirely instead of being clipped at the near plane, so lines blink out as the view moves; same for a box face with one corner behind the eye",
+   "size": "function",
+   "cause": "no near-plane clipping, segment rejected whole",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.site.demos.part2",
+ "carried": {
+  "area": "apps.site.demos.part2",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1621934,
+    "minutes": 0.10775,
+    "at": "2026-11-25T21:12:51.240Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 2112,
+ "firstArea": "apps.site.demos.part2_2"
+}

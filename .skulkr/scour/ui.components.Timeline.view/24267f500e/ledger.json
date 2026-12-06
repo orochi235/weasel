@@ -1,0 +1,1046 @@
+{
+ "area": "ui.components.Timeline.view",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui/src/components/Timeline/Timeline.module.css",
+  "packages/ui/src/components/Timeline/Timeline.stories.module.css",
+  "packages/ui/src/components/Timeline/Timeline.stories.tsx",
+  "packages/ui/src/components/Timeline/Timeline.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0088528,
+   "minutes": 0.14905,
+   "at": "2026-12-06T03:20:00.585Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2942328,
+   "minutes": 1.9372500000000001,
+   "at": "2026-12-06T03:21:58.686Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.35052880000000003,
+   "minutes": 2.4246,
+   "at": "2026-12-06T03:24:26.092Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.23675839999999998,
+   "minutes": 1.6371833333333332,
+   "at": "2026-12-06T03:26:05.229Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2625844,
+   "minutes": 1.7278666666666667,
+   "at": "2026-12-06T03:27:49.411Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.27799399999999996,
+   "minutes": 2.2255,
+   "at": "2026-12-06T03:30:03.323Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Pressing Escape during an active scrub can move the playhead after timeline edits are held.",
+   "where": "packages/ui/src/components/Timeline/TimeRuler.tsx:69; packages/ui/src/components/Timeline/Timeline.tsx:151",
+   "severity": "low",
+   "scenario": "Start scrubbing, apply an edit hold, then press Escape. The active scrub still calls the seek handler captured at press time and can move the playhead.",
+   "cause": "The active scrub retains the pre-hold seek handler.",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A dope drag can replace a different track after the track list is reordered.",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:216 (bindLaneEdits)",
+   "severity": "high",
+   "scenario": "Start dragging a key on top-level track A at index 0, then have the parent insert track B before A. On release the session still edits A from its press snapshot, but grafts it to index 0 of the current list. B disappears and A is duplicated. The edit should follow A or abort if its identity cannot be resolved.",
+   "fix": [
+    "packages/ui/src/components/Timeline/keys.ts",
+    "packages/ui/src/components/Timeline/useKeyDrag.ts",
+    "packages/ui/src/components/Timeline/lanes.ts"
+   ],
+   "size": "design",
+   "cause": "press-time path reused as track identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Deeply nested labels shift their tracks out of alignment with the ruler.",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:17 (.laneLabel)",
+   "severity": "medium",
+   "scenario": "Expand a hierarchy until indentation plus inline padding exceeds the 120px label width. The label's content box bottoms out at zero and its padding still consumes space, putting that lane's time origin to the right of the ruler's. The label column should stay the same width at every depth.",
+   "size": "function",
+   "cause": "unbounded padding on the fixed-width flex item",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Marks outside the visible zoom range remain keyboard tab stops.",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:125 (Timeline)",
+   "severity": "medium",
+   "scenario": "Zoom into the end of a long timeline and Tab through a lane with many earlier keys. Focus still lands on keys clipped outside the track, with no visible focus indicator, and arrow or Delete can edit them. Only visible marks should participate in ordinary tab navigation.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Lane.tsx",
+    "packages/ui/src/components/Timeline/LaneMarks.tsx",
+    "packages/ui/src/components/Timeline/LaneGraph.tsx"
+   ],
+   "size": "design",
+   "cause": "tab eligibility ignores the visible window",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The Graph switch cannot change modes in the Graph and GraphBezier stories.",
+   "where": "packages/ui/src/components/Timeline/Timeline.stories.tsx:24 (Harness)",
+   "severity": "low",
+   "scenario": "Open Graph or GraphBezier and click the checked Graph switch to see the dope sheet. The story supplies a controlled graph mode but never updates it when the switch requests dope mode, so the switch stays checked and the view never changes.",
+   "size": "function",
+   "cause": "controlled mode wired without a state update",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Pressing the ruler on an infinite-duration timeline sends an invalid seek.",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:148 (Timeline)",
+   "severity": "medium",
+   "scenario": "Render an AnimatedTimeline for an animator timeline with duration Infinity and no explicit window. Finite keys bunch at the origin, and pressing halfway along the ruler maps to Infinity and passes it to handle.seek, which rejects non-finite times. The editor needs a finite display window for an unbounded timeline.",
+   "fix": [
+    "packages/ui/src/components/Timeline/timelineState.ts"
+   ],
+   "size": "design",
+   "cause": "unbounded playback extent used as the default display extent",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "On a zero-duration timeline, the playhead and the key at time zero are misaligned.",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:147 (Timeline)",
+   "severity": "low",
+   "scenario": "Render one sampled key at 0 on a timeline whose duration is 0, such as an AnimatedTimeline with only an initial key. The ruler's degenerate linear scale places the playhead at 50%, while the lane's degenerate span puts the key at 0%. Both marks represent the same time and should align.",
+   "fix": [
+    "packages/ui/src/components/Timeline/TimeRuler.tsx",
+    "packages/ui/src/components/Timeline/timeScale.ts"
+   ],
+   "size": "function",
+   "cause": "inconsistent position for an empty time span",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Pressing Delete on an inner timeline can delete a key on the outer timeline.",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:115 (Timeline)",
+   "severity": "medium",
+   "scenario": "Render a read-only Timeline inside the outer Timeline's custom key editor. Focus an inner key on row 0 and press Delete. The inner timeline refuses the edit and the event bubbles, so the outer timeline resolves the inner mark's row key against its own row 0 and deletes its own key. The event should stay within the inner timeline's keyboard scope.",
+   "size": "function",
+   "cause": "lane lookup accepts marks owned by another timeline",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Expanded retimed tracks supply snap points at incorrect playback times.",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:290 (snapTimesOf)",
+   "severity": "medium",
+   "scenario": "Expand a nested track starting at 100ms with rate 2 and a local key at 200ms. Playback reaches the child key at parent time 200ms, but a drag on another row snaps to 300ms because the snap list only adds the start offset. The snap point should correspond to the key's playback time on the common ruler.",
+   "fix": [
+    "packages/ui/src/components/Timeline/lanes.ts",
+    "packages/ui/src/components/Timeline/Lane.tsx",
+    "packages/ui/src/components/Timeline/LaneGraph.tsx",
+    "packages/ui/src/components/Timeline/useKeyDrag.ts"
+   ],
+   "size": "design",
+   "cause": "offset-only conversion between nested and parent time",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Folding a nested row mid-drag leaves the last drag preview in caller state.",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:161 (Timeline)",
+   "severity": "medium",
+   "scenario": "Echo onInput into tracks, expand a nested timeline, and drag a child's key far enough to send a preview. While holding the pointer, fold the parent with its keyboard disclosure. The child is removed from rows and unmounts. The drag teardown suppresses onKeyRevert and onCancel, leaving the preview applied and any caller transaction open. The edit protocol requires restoring the preview and reporting cancellation.",
+   "fix": [
+    "packages/ui/src/components/Timeline/useKeyDrag.ts",
+    "packages/ui/src/components/Timeline/timelineState.ts"
+   ],
+   "size": "function",
+   "cause": "removing the active lane tears down its drag without reverting input",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The lane press guard leaves window listeners registered after unmount.",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:157 (Timeline)",
+   "severity": "medium",
+   "scenario": "Press a lane and remove the timeline before the pointer is released, then release outside the browser window and leave without moving back over it. The capture handler has registered three window listeners for that pointer and unmount does not remove them. The listeners should be removed with the timeline.",
+   "fix": [
+    "packages/ui/src/components/Timeline/timelineState.ts"
+   ],
+   "size": "function",
+   "cause": "per-press window listeners have no lifecycle cleanup",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The fixed-height story frame fails to constrain the timeline.",
+   "where": "packages/ui/src/components/Timeline/Timeline.stories.module.css:3 (.frame)",
+   "severity": "medium",
+   "scenario": "Open the Graph story and select a key to show the inspector. The frame is 240px tall, but its block child has auto height and its three lanes alone need 216px before adding the ruler, transport and inspector. The timeline overflows the frame instead of scrolling its lane list within it.",
+   "size": "line",
+   "cause": "the wrapper height does not size its timeline child",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The lane clips the outer half of right-edge key marks and their focus rings.",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:182 (.lanes)",
+   "severity": "low",
+   "scenario": "With the full duration visible, tab to a key at exactly duration on the dope sheet. Its center is at the track's right edge. The track's clip margin permits overhang, but the enclosing lanes scrollport clips that half of the diamond and its focus ring. The edge key should be drawn whole as specified by the track's clip rule.",
+   "size": "function",
+   "cause": "an enclosing scrollport clips the track's allowed overhang",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Losing window focus during a drag can leave keyboard edits blocked.",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:132 (Timeline)",
+   "severity": "medium",
+   "scenario": "While dragging a key, switch windows and release the mouse in the other window. The pointer session cancels on blur, but the root's separate press guard still holds the pointer ID. Return using the keyboard and press Delete or an arrow on a key without first moving the mouse. The guard swallows the key although the drag is over.",
+   "fix": [
+    "packages/ui/src/components/Timeline/timelineState.ts"
+   ],
+   "size": "function",
+   "cause": "the keyboard guard and pointer session disagree about when a press ends",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Dragging a key back to its original time can reorder equal-time entries in the preview.",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:221 (bindLaneEdits)",
+   "severity": "low",
+   "scenario": "Give a sampled track two keys at 500 ms with values 1 and 2. Drag the first away, then snap it back to 500 ms and hold. onInput sends the equal-time keys in order 2, 1 because moveKey reinserts the moved key after the other. Releasing there restores the order 1, 2, since the commit path recognizes the original time as unchanged. The preview should also preserve the original order at that time.",
+   "size": "line",
+   "cause": "the preview path skips the unchanged-time check used by commit",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A press that starts while the ruler is held can begin scrubbing after the hold lifts.",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:151 (Timeline)",
+   "severity": "low",
+   "scenario": "Press the ruler while readOnly or disabled, leave the pointer down, and let the host clear the hold. The no-op onSeek allowed TimeRuler to open a pointer session, and the next move calls the newly active onSeek through its latest callback. Scrubbing should require an eligible press after the hold lifts.",
+   "fix": [
+    "packages/ui/src/components/Timeline/TimeRuler.tsx"
+   ],
+   "size": "function",
+   "cause": "hold gates the callback while leaving scrub session initiation active",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An unlimited playback duration produces an unusable default time window.",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:82 (Timeline)",
+   "severity": "medium",
+   "scenario": "Open an AnimatedTimeline on a handle with duration Infinity and ordinary finite keys at 0 and 500 ms. The default window is 0 to Infinity, so finite dope-sheet marks collapse to 0% and scrubbing inside the ruler maps to Infinity. The editor needs a finite visible window for the supported unlimited playback duration.",
+   "fix": [
+    "packages/ui/src/components/Timeline/timelineState.ts",
+    "packages/ui/src/components/Timeline/TimeRuler.tsx"
+   ],
+   "size": "design",
+   "cause": "playback duration is used directly as the visible scale extent",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Graph value labels can be clipped in a right-to-left timeline.",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:123 (.lane[data-graph='true'] .laneLabel)",
+   "severity": "medium",
+   "scenario": "Render a numeric Graph lane under a dir=\"rtl\" container. Flex puts the label column to the right and padding-inline-end reserves space there, but the plot still draws its outside value labels to the physical left of the track. That side meets the lane scrollport in RTL, so the labels are clipped instead of appearing in the reserved column.",
+   "fix": [
+    "packages/ui/src/components/Timeline/LaneGraph.tsx"
+   ],
+   "size": "function",
+   "cause": "the gutter mirrors while the plot's outside axis stays on the physical left",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A pen eraser can start a drag without activating the keyboard edit guard.",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:157 (Timeline)",
+   "severity": "low",
+   "scenario": "Drag an already focused sampled key with the eraser end of a pen, then press Delete before releasing it. The lane's isPrimaryPress accepts the eraser button, but the capture guard records only button 0, so Delete changes the track mid-drag. Release can graft the press-time track back and restore the deleted key. The keyboard guard should cover every pointer button that starts a drag.",
+   "fix": [
+    "packages/ui/src/components/Timeline/timelineState.ts"
+   ],
+   "size": "line",
+   "cause": "different definitions of a primary press",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Changing the playhead in the story controls leaves the displayed playhead at its previous position.",
+   "where": "packages/ui/src/components/Timeline/Timeline.stories.tsx:18 (Harness)",
+   "severity": "low",
+   "scenario": "After opening Dope, change its playhead arg from 0 to 500 in the Forge controls. The harness uses that arg only to initialize state and then overrides it on every render, so the ruler and readout keep showing the old value until scrubbed.",
+   "size": "function",
+   "cause": "story arg only seeds local state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Applying a hold during a graph drag leaves the preview committed in caller state.",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:170 (Timeline)",
+   "severity": "medium",
+   "scenario": "In Graph mode, echo onInput into tracks, drag a key, then set readOnly before releasing the pointer. The hold causes Lane to remove onKeysInput before the curve editor's cancellation effect runs. LaneGraph still calls onCancel, but can no longer send back the original keys. The caller keeps the previewed keys and the next render shows them even though the edit was canceled.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Lane.tsx",
+    "packages/ui/src/components/Timeline/LaneGraph.tsx"
+   ],
+   "size": "function",
+   "cause": "one callback gates both new previews and rollback",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Marks outside the visible zoom range can still receive pointer presses in the label gutter.",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:49 (.laneTrack)",
+   "severity": "low",
+   "scenario": "Pan until a dope key's center is a few pixels to the left of the window, then press the exposed part over the label column. The clip margin preserves and hit-tests this portion of the off-window key, so it can select or start a drag from the gutter. The margin is intended to preserve keys centered at the window edge.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Lane.tsx"
+   ],
+   "size": "function",
+   "cause": "overflow clip margin also admits off-window marks",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A dope drag discards other changes to the track it edits.",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:215 (bindLaneEdits)",
+   "severity": "medium",
+   "scenario": "Drag the first key while a host updates the value of the second key on the same track, keeping the track at the same path. Releasing sends the press-time track with only the first key moved, restoring the second key's old value. With live previews, Escape can also undo that unrelated update.",
+   "size": "design",
+   "cause": "whole-track replacement from the press snapshot",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A zero-valued label bypasses the Timeline label wrapper.",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:135 (Timeline)",
+   "severity": "low",
+   "scenario": "Pass `label={0}` to identify the first timeline by number. The label prop accepts React nodes, but the truthiness test discards 0, so the label is missing. Other numeric labels render in the label slot.",
+   "size": "line",
+   "cause": "truthiness check on a React node",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.Timeline",
+ "carried": {
+  "area": "ui.components.Timeline",
+  "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 0.9444083999999998,
+    "minutes": 2.8890166666666666,
+    "at": "2026-11-26T12:35:46.178Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.1321202000000001,
+    "minutes": 4.032583333333333,
+    "at": "2026-11-26T12:39:48.241Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.3176049999999997,
+    "minutes": 4.605816666666667,
+    "at": "2026-11-26T12:44:24.697Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9703408,
+    "minutes": 3.864116666666667,
+    "at": "2026-11-26T12:48:16.650Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.6109498,
+    "minutes": 2.2415333333333334,
+    "at": "2026-11-26T12:50:31.250Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.6189908000000001,
+    "minutes": 2.274766666666667,
+    "at": "2026-11-26T12:52:47.882Z",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.1781564,
+    "minutes": 5.0894,
+    "at": "2026-11-26T12:57:53.380Z",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.0802502,
+    "minutes": 3.8065,
+    "at": "2026-11-26T13:01:41.907Z",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.687863,
+    "minutes": 2.517183333333333,
+    "at": "2026-11-26T13:04:13.149Z",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.8403238,
+    "minutes": 3.192766666666667,
+    "at": "2026-11-26T13:07:24.951Z",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.7893802000000001,
+    "minutes": 2.8596833333333334,
+    "at": "2026-11-26T13:10:16.770Z",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.2403566000000004,
+    "minutes": 4.916183333333334,
+    "at": "2026-11-26T13:15:11.959Z",
+    "findings": 4
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.47133200000000003,
+    "minutes": 1.6759833333333334,
+    "at": "2026-11-26T13:16:52.698Z",
+    "findings": 1
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 1.0388538,
+    "minutes": 3.8225333333333333,
+    "at": "2026-11-26T13:20:42.225Z",
+    "findings": 2
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.2915712,
+    "minutes": 4.655633333333333,
+    "at": "2026-11-26T13:25:21.735Z",
+    "findings": 2
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.8288198,
+    "minutes": 3.27925,
+    "at": "2026-11-26T13:28:38.728Z",
+    "findings": 2
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 1.0138521999999999,
+    "minutes": 4.0319666666666665,
+    "at": "2026-11-26T13:32:40.845Z",
+    "findings": 2
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.694669,
+    "minutes": 2.7762333333333333,
+    "at": "2026-11-26T13:35:28.046Z",
+    "findings": 2
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.7003514,
+    "minutes": 2.589166666666667,
+    "at": "2026-11-26T13:38:03.727Z",
+    "findings": 2
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 1.0654352,
+    "minutes": 4.286383333333333,
+    "at": "2026-11-26T13:43:34.982Z",
+    "findings": 4
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.6825261999999999,
+    "minutes": 2.662333333333333,
+    "at": "2026-11-26T13:46:14.928Z",
+    "findings": 1
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.7714176000000001,
+    "minutes": 3.178733333333333,
+    "at": "2026-11-26T13:49:25.931Z",
+    "findings": 3
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.8821378,
+    "minutes": 3.1494500000000003,
+    "at": "2026-11-26T13:52:35.118Z",
+    "findings": 4
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 0.7984232,
+    "minutes": 2.909616666666667,
+    "at": "2026-11-26T13:55:29.950Z",
+    "findings": 3
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 0.5879466,
+    "minutes": 2.4944,
+    "at": "2026-11-26T13:57:59.826Z",
+    "findings": 3
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 1.6386824,
+    "minutes": 6.285683333333333,
+    "at": "2026-11-26T14:04:17.219Z",
+    "findings": 2
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 0.7689831999999999,
+    "minutes": 2.7368,
+    "at": "2026-11-26T14:07:01.636Z",
+    "findings": 2
+   },
+   {
+    "n": 28,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/28-claude.md",
+    "costUsd": 0.9919018,
+    "minutes": 3.9013500000000003,
+    "at": "2026-11-26T14:10:55.894Z",
+    "findings": 3
+   },
+   {
+    "n": 29,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/29-claude.md",
+    "costUsd": 1.0682608,
+    "minutes": 3.9862666666666664,
+    "at": "2026-11-26T14:14:55.221Z",
+    "findings": 4
+   },
+   {
+    "n": 30,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/30-claude.md",
+    "costUsd": 0.7442908000000001,
+    "minutes": 2.7635166666666664,
+    "at": "2026-11-26T14:17:41.201Z",
+    "findings": 4
+   },
+   {
+    "n": 31,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/31-claude.md",
+    "costUsd": 0.7563812,
+    "minutes": 3.18275,
+    "at": "2026-11-26T14:20:52.338Z",
+    "findings": 2
+   },
+   {
+    "n": 32,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/32-claude.md",
+    "costUsd": 1.251143,
+    "minutes": 6.5262,
+    "at": "2026-11-26T14:27:24.103Z",
+    "findings": 4
+   },
+   {
+    "n": 33,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/33-claude.md",
+    "costUsd": 0.9725826000000001,
+    "minutes": 3.9242166666666667,
+    "at": "2026-11-26T14:31:19.731Z",
+    "findings": 2
+   },
+   {
+    "n": 34,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/34-claude.md",
+    "costUsd": 1.4270601999999997,
+    "minutes": 5.313866666666667,
+    "at": "2026-11-26T14:36:38.716Z",
+    "findings": 3
+   },
+   {
+    "n": 35,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/35-claude.md",
+    "costUsd": 1.58617,
+    "minutes": 3.0213833333333335,
+    "at": "2026-12-01T03:09:43.939Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 36,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/36-claude.md",
+    "costUsd": 1.1719428,
+    "minutes": 2.253416666666667,
+    "at": "2026-12-01T03:11:59.576Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 37,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/37-claude.md",
+    "costUsd": 1.9999920000000004,
+    "minutes": 6.231566666666667,
+    "at": "2026-12-01T03:18:13.883Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 38,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/38-claude.md",
+    "costUsd": 1.2581172,
+    "minutes": 3.5797833333333333,
+    "at": "2026-12-01T03:21:50.634Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 625,
+ "firstArea": "ui.components.Timeline_2"
+}

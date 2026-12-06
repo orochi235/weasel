@@ -1,0 +1,481 @@
+{
+ "area": "core.canvas.SceneCanvas.hooks",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "packages/core/src/canvas/SceneCanvas/toolProps.ts",
+  "packages/core/src/canvas/SceneCanvas/toolRegistry.ts",
+  "packages/core/src/canvas/SceneCanvas/useActionTunings.ts",
+  "packages/core/src/canvas/SceneCanvas/useActionsPropResolver.ts",
+  "packages/core/src/canvas/SceneCanvas/useBakedScene.ts",
+  "packages/core/src/canvas/SceneCanvas/useBestHit.ts",
+  "packages/core/src/canvas/SceneCanvas/useBuiltinTools.ts",
+  "packages/core/src/canvas/SceneCanvas/useCanvasCamera.ts",
+  "packages/core/src/canvas/SceneCanvas/useCanvasDispatcher.ts",
+  "packages/core/src/canvas/SceneCanvas/useCanvasSelection.ts",
+  "packages/core/src/canvas/SceneCanvas/useCanvasTools.ts",
+  "packages/core/src/canvas/SceneCanvas/useChromeAffordances.ts",
+  "packages/core/src/canvas/SceneCanvas/useContentBounds.ts",
+  "packages/core/src/canvas/SceneCanvas/useContributionRoles.ts",
+  "packages/core/src/canvas/SceneCanvas/useDepartureGhostLayer.ts",
+  "packages/core/src/canvas/SceneCanvas/useDispatcherOverlayLayer.ts",
+  "packages/core/src/canvas/SceneCanvas/useEdgePan.ts",
+  "packages/core/src/canvas/SceneCanvas/useHeldModifiers.ts",
+  "packages/core/src/canvas/SceneCanvas/useIgnoredProps.ts",
+  "packages/core/src/canvas/SceneCanvas/useMagnificationCheck.ts",
+  "packages/core/src/canvas/SceneCanvas/useNodeKinds.ts",
+  "packages/core/src/canvas/SceneCanvas/usePresetTraits.ts",
+  "packages/core/src/canvas/SceneCanvas/usePreviewGhostLayer.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneCanvasHandle.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.9846794,
+   "minutes": 1.9752666666666667,
+   "at": "2026-11-29T16:27:01.065Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.7678478,
+   "minutes": 2.13115,
+   "at": "2026-11-29T16:29:09.105Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.8028439999999999,
+   "minutes": 2.0536333333333334,
+   "at": "2026-11-29T16:31:12.546Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6368361999999999,
+   "minutes": 2.43145,
+   "at": "2026-11-29T16:33:38.589Z",
+   "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.1117548,
+   "minutes": 3.23995,
+   "at": "2026-11-29T16:36:53.146Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.8430136,
+   "minutes": 2.6412166666666668,
+   "at": "2026-11-29T16:39:31.789Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Preview ghost drops the copies a dragged container draws of its own children",
+   "where": "packages/core/src/canvas/SceneCanvas/usePreviewGhostLayer.ts:107 (drawEntry)",
+   "severity": "medium",
+   "scenario": "drag (or resize) a container whose `copiesFromPose` returns transforms (a repeat/array group). `buildSceneTree.visitBelow` (buildSceneTree.ts:200-205) draws the children once as authored and again under each copy, and `useDepartureGhostLayer`'s `draw` does the same (`copied(r.node.copiesFromPose?.(pose, r.node) ?? [], content)`). `drawEntry` here draws `kids` once and never calls `copiesFromPose`, so while the gesture runs the ghost shows a single set of children where the committed paint (hidden by `previewIds`) showed every copy: the copies vanish for the gesture's length. The same question, how a container's copies of its children paint, is answered two ways in two layers.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/usePreviewGhostLayer.ts"
+   ],
+   "size": "line",
+   "cause": "copiesFromPose omitted in preview walk",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A complete new action keyed by its slot but with no `id` field is rejected as partial",
+   "where": "packages/core/src/canvas/SceneCanvas/useActionsPropResolver.ts:123 (applyActionsProp, isFull)",
+   "severity": "low",
+   "scenario": "`actions={{ myAction: { label: 'Go', invoker } }}` with no default `myAction`. The module doc says the slot key wins over an entry's `id`, and the code rewrites `id` to the slot key when registering, but `isFull` requires `typeof e.id === 'string'`, so this entry is treated as partial: it is never registered, and the microtask warns \"is a partial Action … Pass a complete {id, label, invoker}\". The slot key already supplies the id; the check should read `label` and `invoker` only.",
+   "size": "line",
+   "cause": "isFull checks the id the slot supplies",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Magnification check's warned set grows with every new drawn size",
+   "where": "packages/core/src/canvas/SceneCanvas/useMagnificationCheck.ts:20 (useMagnificationCheck)",
+   "severity": "low",
+   "scenario": "in development, resizing a container whose transform scales its children undeclared settles at a new `drawn` size each time; each settle adds a fresh `${id}:${size}:${declared}` key (and a fresh warning) to `warned`, which lives for the scene's life with no bound. Dev only.",
+   "size": "line",
+   "cause": "unbounded dedupe set keyed by size",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    6
+   ],
+   "sources": {
+    "claude": [
+     1,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A merge in `actions` built on an ancestor registry's descriptor never refreshes when that descriptor is replaced",
+   "where": "packages/core/src/canvas/SceneCanvas/useActionsPropResolver.ts:146 (applyActionsProp) / :97 (isStale)",
+   "severity": "low",
+   "scenario": "`actions={{ move: { label: 'Drag' } }}` on a canvas whose registry inherits `move` from an outer `<ActionsProvider>`. The merge `{...existing, ...rest}` is registered locally. `bases` records `existing` only when `heldAt` the own node, which an ancestor's descriptor is not. Later the ancestor re-registers `move` with a new invoker or params, say after a config change. Locally `byId.get('move')` is still `merged`, which shadows the ancestor's new descriptor, and no base is tracked, so `isStale` returns false. The canvas keeps running the old snapshot of the ancestor's invoker until it unmounts. The resolver's own doc (lines 23-28) says it re-applies when an action registered later would leave a merge stale.",
+   "size": "function",
+   "cause": "base tracked only at the own node",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A patch tool replacing a preset's unbuildable own tool warns that it is left out, and lands last instead of in place",
+   "where": "packages/core/src/canvas/SceneCanvas/toolRegistry.ts:66 (resolveToolRegistry)",
+   "severity": "low",
+   "scenario": "a preset brings own tool `t` that inserts a kind no factory builds, and the consumer passes `tools={{ t: myTool }}` to replace it. The own-tools loop runs `insertsNothing` on the preset's tool (not the patch's), warns in dev \"tool \"t\" is left out: no insert factory … builds the kind it inserts\", and skips it. The patch loop then appends `myTool` at the end of the registry. The warning is false (t is mounted), and the tool lands after the other patch tools instead of where the doc says a patch tool goes (\"replaces a mounted one where it stands\"). The patched value should be checked first: if the patch holds a Tool for the id, use it in the own tool's slot and test that tool instead.",
+   "size": "function",
+   "cause": "patch value not consulted before the insert-builds check",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A defaultActiveTool naming a preset tool dropped by insertsNothing crashes the canvas instead of falling back",
+   "where": "packages/core/src/canvas/SceneCanvas/useCanvasTools.ts:123 (useCanvasTools)",
+   "severity": "medium",
+   "scenario": "a preset brings an own tool (e.g. `rect`) whose `insert` binding names a kind no factory on this canvas builds; `resolveToolRegistry` (toolRegistry.ts:72-80) leaves it out with a dev-only warning. With `defaultActiveTool=\"rect\"`, `useTools` is handed `active: 'rect'` against a registry without it and throws `useTools: active \"rect\" not in registry` (routing/src/tools/useTools.ts:181), so the whole canvas fails to mount — in production with no prior warning. The canvas itself removed the tool, so it should fall back (to `select` / null) or warn, not throw.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useCanvasTools.ts"
+   ],
+   "size": "line",
+   "cause": "active seed not checked against the registry the canvas pruned",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A departing node whose parent leaves during its glide is drawn at its local pose as though it were a world pose",
+   "where": "packages/core/src/canvas/SceneCanvas/useDepartureGhostLayer.ts:137 (draw, leaving.flatMap)",
+   "severity": "low",
+   "scenario": "delete a child of a translated group with `poseTransition exit` on, then delete the group before the child's glide ends. `parent` resolves to `null` because `sc.get(removal.parent)` is gone, so `parentFrame` is null and `world = pose`, which is the child's pose in the group's frame. For the rest of the glide the ghost jumps to the world origin offset by its local pose, when it should stay where it was last drawn (in the departed parent's last frame).",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useDepartureGhostLayer.ts",
+    "packages/core/src/animation/departures.ts"
+   ],
+   "size": "function",
+   "cause": "parent frame read only from the live scene",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "core.canvas.SceneCanvas.part2",
+ "carried": {
+  "area": "core.canvas.SceneCanvas.part2",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1592054,
+    "minutes": 1.68775,
+    "at": "2026-11-25T07:46:08.924Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.4850553999999998,
+    "minutes": 4.270066666666667,
+    "at": "2026-11-25T07:50:29.573Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.2576196000000002,
+    "minutes": 2.6774666666666667,
+    "at": "2026-11-25T07:53:10.300Z",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.1878542,
+    "minutes": 2.33075,
+    "at": "2026-11-25T07:55:30.219Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.6564608000000002,
+    "minutes": 2.8298833333333335,
+    "at": "2026-11-25T07:58:20.091Z",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.5819172,
+    "minutes": 2.3970666666666665,
+    "at": "2026-11-25T08:00:43.992Z",
+    "findings": 5
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.5133438,
+    "minutes": 3.1315333333333335,
+    "at": "2026-11-25T08:03:51.946Z",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.7162726000000001,
+    "minutes": 4.022433333333334,
+    "at": "2026-11-25T08:07:53.356Z",
+    "findings": 6
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.4061234,
+    "minutes": 2.96735,
+    "at": "2026-11-25T08:10:51.464Z",
+    "findings": 1
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.7221118,
+    "minutes": 3.5212833333333333,
+    "at": "2026-11-25T08:14:22.809Z",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.7045281999999999,
+    "minutes": 2.2495166666666666,
+    "at": "2026-11-25T08:16:37.845Z",
+    "findings": 3
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.1230058,
+    "minutes": 2.2746166666666667,
+    "at": "2026-11-25T08:18:54.400Z",
+    "findings": 4
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.3133878,
+    "minutes": 2.8166,
+    "at": "2026-11-25T08:21:43.461Z",
+    "findings": 4
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 1.2174041999999998,
+    "minutes": 2.63495,
+    "at": "2026-11-25T08:24:21.624Z",
+    "findings": 4
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.1965240000000001,
+    "minutes": 2.3588,
+    "at": "2026-11-25T08:26:43.222Z",
+    "findings": 5
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 1.2857724,
+    "minutes": 2.7270833333333333,
+    "at": "2026-11-25T08:29:26.916Z",
+    "findings": 1
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 1.0675535999999999,
+    "minutes": 3.209,
+    "at": "2026-11-25T08:32:39.520Z",
+    "findings": 4
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.7321744,
+    "minutes": 2.464,
+    "at": "2026-11-25T08:35:07.425Z",
+    "findings": 2
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.6940326,
+    "minutes": 2.5230166666666665,
+    "at": "2026-11-25T08:37:38.870Z",
+    "findings": 4
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.9275694,
+    "minutes": 3.0491166666666665,
+    "at": "2026-11-25T08:40:41.883Z",
+    "findings": 4
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.7865678,
+    "minutes": 2.3777500000000003,
+    "at": "2026-11-25T08:43:04.614Z",
+    "findings": 5
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.9992024,
+    "minutes": 3.32505,
+    "at": "2026-11-25T08:46:24.178Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 1998,
+ "firstArea": "core.canvas.SceneCanvas.part2_1"
+}

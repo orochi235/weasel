@@ -1,0 +1,494 @@
+{
+ "area": "apps.ui-lab.badge",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "apps/ui-lab/src/badge/compose/splineActions.ts",
+  "apps/ui-lab/src/badge/compose/splineAnchors.ts",
+  "apps/ui-lab/src/badge/compose/splineGeometry.ts",
+  "apps/ui-lab/src/badge/effectParams.ts",
+  "apps/ui-lab/src/badge/effects.ts",
+  "apps/ui-lab/src/badge/octants/Octants.module.css",
+  "apps/ui-lab/src/badge/octants/OctantsInstrument.tsx",
+  "apps/ui-lab/src/badge/params.ts",
+  "apps/ui-lab/src/badge/shapeParams.ts",
+  "apps/ui-lab/src/badge/shapes/Shapes.module.css",
+  "apps/ui-lab/src/badge/shapes/ShapesInstrument.tsx",
+  "apps/ui-lab/src/badge/shapes/shapesConfig.ts",
+  "apps/ui-lab/src/labTestSetup.ts",
+  "apps/ui-lab/src/main.tsx",
+  "apps/ui-lab/vite.config.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.6369132000000002,
+   "minutes": 3.5050000000000003,
+   "at": "2026-11-29T15:35:17.734Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.7894937999999999,
+   "minutes": 1.9490166666666666,
+   "at": "2026-11-29T15:37:14.867Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.9183321999999999,
+   "minutes": 2.2663,
+   "at": "2026-11-29T15:39:31.094Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.8479206,
+   "minutes": 2.095566666666667,
+   "at": "2026-11-29T15:41:37.032Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.3565714000000002,
+   "minutes": 3.6575166666666665,
+   "at": "2026-11-29T15:45:16.678Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.6596358,
+   "minutes": 1.57195,
+   "at": "2026-11-29T15:46:51.250Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.646247,
+   "minutes": 1.7355333333333334,
+   "at": "2026-11-29T15:48:35.600Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.6730084000000001,
+   "minutes": 1.6113833333333332,
+   "at": "2026-11-29T15:50:12.503Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 1.3279696,
+   "minutes": 3.2751833333333336,
+   "at": "2026-11-29T15:53:29.213Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-04T04:38:58.445Z",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Wheel carry keyed by anchor index survives anchor removal, so the anchor that takes the index inherits a partial notch and changes weight early",
+   "where": "apps/ui-lab/src/badge/compose/splineActions.ts:157",
+   "severity": "low",
+   "sightings": [
+    2,
+    3,
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     7,
+     9
+    ]
+   },
+   "carried": {
+    "area": "apps.ui-lab",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2,
+   "scenario": "scroll a trackpad 60 px over anchor 2, which changes nothing and stores `carry = 60`. Minutes later, a separate 45 px scroll over the same dot steps the weight a tenth, though that gesture alone fell short of a notch. Likewise, after an anchor is inserted or removed, `wheel.idx` names a different anchor, and that anchor inherits the old carry. What should happen: the carry belongs to one continuous scroll over one anchor. It resets after a pause, or once the anchors change.",
+   "cause": "carry keyed by index only, with no time or identity reset",
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/splineActions.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "The valleyR sweep's top cell is labeled 45 but drawn at 42, so it shows the same curve as the cell before it",
+   "where": "apps/ui-lab/src/badge/octants/OctantsInstrument.tsx:34 (SWEEPS)",
+   "severity": "low",
+   "scenario": "open \"Quatrefoil octants\" at the panel defaults (spikeR 50, lobeR 42). The valleyR row draws cells for 5, 15, 25, 35 and 45. `quatrefoilRadius` clamps valleyR to `min(spikeR, lobeR)` = 42 (packages/ui/src/components/Badge/bases/Quatrefoil.tsx:89), so the cell captioned \"valleyR = 45\" draws valleyR 42. It shows a value the base never draws, and the lobe's whole height collapses into the valley. The cell should show a value the base actually draws, or the sweep should stop at the clamp.",
+   "fix": [
+    "apps/ui-lab/src/badge/octants/OctantsInstrument.tsx"
+   ],
+   "size": "line",
+   "cause": "sweep values not held inside the base's clamp",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Alt-click with no room to insert still writes the curve, and the editor claims the click",
+   "where": "apps/ui-lab/src/badge/compose/splineActions.ts:110 (insert.run)",
+   "severity": "low",
+   "scenario": "Alt-click between two anchors less than 0.02 apart along the curve, or on a curve at its 12-anchor maximum when the enabled check is stale. `withInsertedAnchor` returns `params` unchanged, but `run` has already called `input.current.insert`, so SplineRow's `write` calls `setConfig` with a copy of the same slots, which can record an empty step in the lab's undo history. `run` returns `undefined` rather than `'pass'`. It should check whether the insert has room (the same gap test) and pass when there is none.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/splineActions.ts",
+    "apps/ui-lab/src/badge/compose/splineAnchors.ts"
+   ],
+   "size": "function",
+   "cause": "no-op edit not detected before writing",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The octants page's rotation and samples controls change nothing it draws",
+   "where": "apps/ui-lab/src/badge/octants/OctantsInstrument.tsx:12 (config)",
+   "severity": "low",
+   "scenario": "the panel is `f.schema(QUATREFOIL_PARAMS)`, which includes `rotation` and `samples`. `OctantPlot` samples its own `STEPS` and draws the unrotated profile, so moving either slider redraws nothing. The intro text says \"every other param is as the panel sets it\". Each drag still records an undo step that changes nothing.",
+   "fix": [
+    "apps/ui-lab/src/badge/octants/OctantsInstrument.tsx"
+   ],
+   "size": "line",
+   "cause": "panel schema wider than the plot reads",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Shift-drag locks the anchor to a normal through the nearest curve sample instead of through the anchor, so on the B-spline base the dot jumps sideways on the first move",
+   "where": "apps/ui-lab/src/badge/compose/splineActions.ts:78 (splineEditorActions, move.start); apps/ui-lab/src/badge/compose/splineGeometry.ts:83 (normalAxisAt)",
+   "severity": "medium",
+   "scenario": "on the `octant-bspline` base, Shift-drag an interior anchor. `normalAxisAt(now.samples, anchorPoint)` returns an axis whose origin is `samples[closest]`, the curve point nearest the dot. That base's curve \"passes through none\" of its anchors (`packages/ui/src/components/Badge/bases/OctantBSpline.tsx:139`), so the dot sits off the curve and is not on that line. `projectOntoAxis(axis, step.world)` maps the first pointer move, even one that barely leaves the press point, onto the line through the curve sample. The anchor snaps from where it was drawn onto that line instead of sliding along its own normal from where it is. What should happen: the axis passes through the anchor's own point, so the projection starts where the dot is (origin = `polarPoint(original)`, with the direction taken from the nearest sample's tangent). On the interpolating `octant-spline` base the offset is at most one sample step, which is negligible.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/splineGeometry.ts",
+    "apps/ui-lab/src/badge/compose/splineActions.ts"
+   ],
+   "size": "line",
+   "cause": "axis origin is the curve sample, not the anchor",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    9
+   ],
+   "sources": {
+    "claude": [
+     2,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The wheel's leftover scroll toward a notch never expires, so a partial notch from long ago still counts toward the next weight change",
+   "where": "apps/ui-lab/src/badge/compose/splineActions.ts:144 (splineEditorActions, weigh)",
+   "severity": "low",
+   "scenario": "scroll a trackpad 60 px over anchor 2, which changes nothing and stores `carry = 60`. Minutes later, a separate 45 px scroll over the same dot steps the weight a tenth, though that gesture alone fell short of a notch. Likewise, after an anchor is inserted or removed, `wheel.idx` names a different anchor, and that anchor inherits the old carry. What should happen: the carry belongs to one continuous scroll over one anchor. It resets after a pause, or once the anchors change.",
+   "size": "function",
+   "cause": "carry keyed by index only, with no time or identity reset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "apps/ui-lab/src/badge/compose/splineActions.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Changing the anchor count moves the far end anchor onto a different slot, so its radius and weight jump",
+   "where": "apps/ui-lab/src/badge/compose/splineAnchors.ts:47 (withAnchorCount)",
+   "severity": "medium",
+   "scenario": "octant mode, defaults (count 5, r4 = 46 at the diagonal). Drag the \"Anchors\" slider to 6: `withAnchorCount` only rewrites `count` and `s0…s5`, so slot 4 (the old end, r 46) becomes an interior anchor at s = 0.8 and the new end is slot 5, read from `OCTANT_SPLINE_DEFAULTS.r5` (42) or whatever stale value an earlier larger count left there. The diagonal radius drops 46 → 42 and the end's weight changes too; going back 6 → 5 makes slot 4 the end again, so the curve's end radius follows the slider rather than staying put. The end anchor's r/w (slot `count-1`) should be carried to slot `n-1` when the count changes (quadrant mode is spared only because `readAnchors` reads the far end from slot 0).",
+   "size": "function",
+   "cause": "end anchor identified by slot index, not carried on resize",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Pressing a spline dot without moving it commits the unchanged anchor, writing an empty edit",
+   "where": "apps/ui-lab/src/badge/compose/splineActions.ts:91 (splineEditorActions → move.onEnd)",
+   "severity": "low",
+   "scenario": "click a dot (press and release with no drag, or a drag canceled) → `onEnd` calls `live.commit(idx, original)`, which SplineRow turns into `setValue(withAnchor(bag, idx, original))`: a fresh curve object equal to the old one, so the panel records a step that changes nothing (an Undo that appears to do nothing). It also writes `s0 = 0` / `s{last} = 1` and clamped r/w slots that were never there. The weigh action already avoids this (\"rather than writing an empty step\"); move should commit only when `last !== original`, and on cancel only clear the drafts.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/splineActions.ts"
+   ],
+   "size": "line",
+   "cause": "unconditional commit on end",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "claude": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The editor reads anchors in slot order while the base sorts them by s, so out-of-order slots draw two different curves",
+   "where": "apps/ui-lab/src/badge/compose/splineAnchors.ts:32 (readAnchors)",
+   "severity": "low",
+   "scenario": "a curve whose `s` slots are not ascending, e.g. `{ count: 3, s0: 0.4, s1: 1, s2: 0.2 }` from saved or pasted params. `extractAnchorPairs` (packages/ui/src/components/Badge/bases/OctantSpline.tsx:80) sorts by `s` and then pins the smallest to 0 and the largest to 1, and in quadrant mode copies the *sorted* first's r/w to the far end. `readAnchors` pins slot 0 to 0 and the last slot to 1 and mirrors slot 0. So the editor draws and hit-tests a different curve from the one the badge renders, and `dragInterior` clamps between neighbors that aren't in order. The same rule is answered two ways. The editor's own edits keep the slots ordered, so only state from outside the editor reaches this.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/splineAnchors.ts",
+    "packages/ui/src/components/Badge/bases/OctantSpline.tsx"
+   ],
+   "size": "function",
+   "cause": "duplicated anchor extraction without the sort",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The spline editor's curve is drawn with coarse facets near the diagonal in octant mode",
+   "where": "apps/ui-lab/src/badge/compose/splineGeometry.ts:44 (sampleCurve)",
+   "severity": "low",
+   "scenario": "`sampleCurve` takes evenly spaced steps in s, but in octant mode θ = asin(s)/2, so the steps bunch up near the cardinal axis and spread out near the diagonal. The last step, from s = 191/192 to s = 1, spans about 0.051 rad (≈2.9°): at the default end radius of 46, that is one straight chord about 2.3 units long. The base draws the outline with even steps in θ (`splineVertices`), so near the far end the editor's polyline cuts across the curve the badge actually draws. Shift-drag reads its normal from these same samples (`normalAxisAt`), so an anchor near s = 1 slides along a normal taken from that long chord. Sampling evenly in θ and converting with `thetaToS` fixes both.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/splineGeometry.ts"
+   ],
+   "size": "function",
+   "cause": "uniform sampling in s, not θ",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The \"Copy changed params\" snippet can't be pasted where its header says it goes",
+   "where": "apps/ui-lab/src/badge/shapes/shapesConfig.ts:42 (shapeParamsSnippet)",
+   "severity": "low",
+   "scenario": "Change a hexagon's `tipHeight` to 30 and press \"Copy changed params\". The copied text is `// New defaults for SHAPE_PARAMS:` followed by `hexagon: { tipHeight: 30, }`. Two problems:",
+   "fix": [
+    "apps/ui-lab/src/badge/shapes/shapesConfig.ts"
+   ],
+   "size": "line",
+   "cause": "snippet header names the wrong target",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A canceled anchor drag still commits the params in onEnd instead of discarding the edit",
+   "where": "apps/ui-lab/src/badge/compose/splineActions.ts:95 (splineEditorActions → move.onEnd)",
+   "severity": "low",
+   "scenario": "drag a dot, then press Escape (how !== 'commit'). onEnd calls `live.commit(idx, original)`, which SplineRow wires to `write(withAnchor(bag, idx, original))`. Nothing moved, but a write goes out. `withAnchor` also bakes readAnchors' normalized values (an end's pinned s, a quadrant far end's mirrored r/w, clamped w) into the slots, so the bag can differ from the one before even though the curve is the same. A cancel should restore the pre-drag bag (draft it back, or skip the write when nothing changed), not record a new step. The weigh action already guards with `next.w !== anchor.w`. The move action has no such guard.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/splineActions.ts",
+    "apps/ui-lab/src/badge/compose/SplineRow.tsx"
+   ],
+   "size": "function",
+   "cause": "cancel path commits instead of reverting the draft",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Scrolling a weight over a dot writes one undo step per wheel notch instead of one per scroll burst",
+   "where": "apps/ui-lab/src/badge/compose/splineActions.ts:160 (splineEditorActions, weigh.run)",
+   "severity": "medium",
+   "scenario": "scroll five notches over an anchor dot to take its weight from 1.0 to 1.5 → `now.commit` runs on each notch, and `commit` maps to SplineRow's `write` (`setValue`), so the lab history gets five steps and Undo has to be pressed five times. The lab rule makes a burst of edits to one control (a slider drag, typing) one undo step; the wheel should draft through `draft` and settle once when the burst ends (or after an idle gap), as the dot drag already does.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/splineActions.ts",
+    "apps/ui-lab/src/badge/compose/OctantSplineEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "wheel commits each notch instead of drafting a burst",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A Firefox mouse-wheel notch is smaller than WHEEL_NOTCH, so an anchor's weight changes only every other notch",
+   "where": "apps/ui-lab/src/badge/compose/splineGeometry.ts:99 (WHEEL_NOTCH / wheelWeight)",
+   "severity": "low",
+   "scenario": "the dispatcher hands `deltaY` over in pixels, converting Firefox's line-mode notch (3 lines) to 48 px (useGestureDispatcher.listeners.test.tsx:192–195). `WHEEL_NOTCH = 100` assumes Chrome's 100 px notch, so in Firefox one notch yields `trunc(48/100) = 0` and only carries; the weight changes on the 3rd notch, then every ~2 notches. The doc says \"a tenth per notch\". Should count a notch in a way that holds for both (e.g. a smaller notch size, or one step per event with sign when |deltaY| reaches a line's worth).",
+   "size": "line",
+   "cause": "notch size hard-wired to Chrome's pixel delta",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "claude": [
+     8,
+     9
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "apps.ui-lab",
+ "carried": {
+  "area": "apps.ui-lab",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1593134,
+    "minutes": 0.10476666666666666,
+    "at": "2026-11-25T21:13:24.040Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1136,
+ "firstArea": "apps.ui-lab_2"
+}

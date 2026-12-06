@@ -1,0 +1,999 @@
+{
+ "area": "geom.paths.transform",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/geom/src/paths/snipPath.ts",
+  "packages/geom/src/paths/spanFit.ts",
+  "packages/geom/src/paths/spiro.ts",
+  "packages/geom/src/paths/spiroPath.ts",
+  "packages/geom/src/paths/splitByClosure.ts",
+  "packages/geom/src/paths/splitSubpaths.ts",
+  "packages/geom/src/paths/transform.ts",
+  "packages/geom/src/paths/transformPath.ts",
+  "packages/geom/src/paths/tugPathEnd.ts",
+  "packages/geom/src/paths/tweenPaths.ts",
+  "packages/geom/src/paths/winding.ts",
+  "packages/geom/src/paths/zigzagPath.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2495006,
+   "minutes": 0.2826,
+   "at": "2026-12-05T14:51:36.938Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5894170000000001,
+   "minutes": 2.9363666666666663,
+   "at": "2026-12-05T15:56:14.478Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 18
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5550682,
+   "minutes": 2.65055,
+   "at": "2026-12-05T15:58:53.917Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6125465999999999,
+   "minutes": 2.39135,
+   "at": "2026-12-05T16:01:17.710Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 16
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5881118,
+   "minutes": 2.643483333333333,
+   "at": "2026-12-05T16:03:56.656Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 17
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Identity affine fast path adds width to the translated x before differencing, so a rect at x=2**54 with width 1 comes out with width 0",
+   "where": "packages/geom/src/paths/transformPath.ts:23",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Synthesizing the move for an implicit subpath after close spreads the entire command and coordinate streams into constructor calls, throwing past the argument limit on large inputs",
+   "where": "packages/geom/src/paths/splitSubpaths.ts:35 (placeSubpaths)",
+   "severity": "medium",
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2,
+   "scenario": "Pass splitSubpaths or splitByClosure a raw polygon with an ordinary closed run followed by an implicit open run of 200,000 line commands. Adding the implied M spreads all 400,000 coordinate values as one constructor call, exceeding the engine's argument limit. The typed array itself fits in memory and the preceding walk accepts the stream.",
+   "cause": "unbounded array spread into a function call",
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "splitSubpaths omits the implied moveto when the path's first subpath opens without one",
+   "where": "packages/geom/src/paths/splitSubpaths.ts:46 (placeSubpaths)",
+   "severity": "low",
+   "scenario": "The doc promises that every drawing command that opens a subpath without an `M` \"gets the `M` it implies\". `pen` is only set when a boundary is crossed with `i > cmdStart`. At `i === 0` the condition is false, so for commands `[L, L, Z, M, L, Z]` the first returned subpath is `[L, L, Z]` with no `M` and its `sources` has no -1 entry. Drawn alone that is fine, but a consumer that reorders or joins the parts (for example `joinPaths(splitSubpaths(p).reverse())`, or `splitByClosure` when that subpath ends up after another in its group) draws it from the previous subpath's pen, not from (0, 0).",
+   "fix": [
+    "packages/geom/src/paths/splitSubpaths.ts"
+   ],
+   "size": "function",
+   "cause": "`i > cmdStart` guard skips index 0",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D8",
+    "sightings": [
+     5
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D4",
+   "claim": "zigzagPath never pushes the leading points when a contour starts on a zero-length segment",
+   "where": "packages/geom/src/paths/zigzagPath.ts:36 (zigzagPath)",
+   "severity": "low",
+   "scenario": "a contour whose first segment has no length, e.g. `M0 0 L0 0 L10 0 L10 10 Z` (a doubled anchor, which happens when a pen click lands twice). Each sample on that segment has `dir === null`, and `normal` starts as `{0, 0}`, so the first `pieces` points get no offset and sit on the outline, breaking the alternation the docs promise. The comment says such a point \"keeps the one before's normal\", but the first points have no point before them. Those leading points should take the first non-null normal in the contour.",
+   "size": "line",
+   "cause": "normal seeded with zero instead of the first defined direction",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D10",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "tweenPaths drops a contour that has no segments on one side, so at(1) is not the second shape",
+   "where": "packages/geom/src/paths/tweenPaths.ts:139 (subdivideTo), :218 (lerpContour)",
+   "severity": "low",
+   "scenario": "`a` holds a bare `M` subpath (a lone pen point), which `pathToCubicContours` gives as a contour with no segments, while `b`'s matching contour has k segments. `collapsed()` only runs when the contour is missing altogether (`ca[i] ?? …`), not when it is empty, so `matchContours` calls `subdivideTo([], k)`, which returns `[]` (`segs.length === 0` early return). `lerpContour` maps over `a.segs`, so the result has no segments for every `t`, including `t = 1`, contradicting \"exactly the second at 1\". Expected: an empty contour is treated like a missing one (grown from a point via `collapsed`).",
+   "fix": [
+    "packages/geom/src/paths/tweenPaths.ts"
+   ],
+   "size": "line",
+   "cause": "empty contour not routed to `collapsed`",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D12",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "tugPathEnd keeps the end anchor's dangling handle on a straight extension piece, so the straight run comes out curved",
+   "where": "packages/geom/src/paths/tugPathEnd.ts:205 (appendPieces)",
+   "severity": "medium",
+   "scenario": "`tugPathEnd(set, { sub, end: 'first' }, 40, 'tangent')` on an `AnchorSet` whose first anchor carries an `inHandle` (a pen-drawn set where the first point was dragged, or a last anchor holding an `outHandle`). `atTail` reverses the subpath, so that `inHandle` becomes the tail anchor's `outHandle`. `growTail` only lengthens in place when the last segment is straight; otherwise `appendPieces` pushes the line piece and assigns handles only when `pts.length === 4`. The stale `outHandle` stays on `prev`, so `isStraightSegment(prev, next)` is false and the new segment is drawn as a cubic shaped by that handle. It should be a straight line along the tangent. On a cusp anchor whose dangling handle points off the tangent, the extension visibly bends. Any mode whose first piece is a line takes this path: `'tangent'` always, and `'curvature'` or `'eased'` on an end with no bend.",
+   "fix": [
+    "packages/geom/src/paths/tugPathEnd.ts"
+   ],
+   "size": "line",
+   "cause": "line piece leaves prev.outHandle untouched",
+   "confidence": "sure",
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D14",
+    "sightings": [
+     11
+    ]
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D7",
+   "claim": "Curvature-mode tug tests a straight end with curvature === 0 while the extension uses a turn threshold, so a near-straight end is handled inconsistently",
+   "where": "packages/geom/src/paths/tugPathEnd.ts:96 (lengthToward)",
+   "severity": "low",
+   "scenario": "a curved end whose curvature is float noise rather than zero. One example: a segment turned into a curve by `convertSegments` (handles at the thirds, then stored as float32, so the cross product reads ~1e-12 instead of 0). With `mode: 'curvature'` and no `maxDistance`, `reachToMeet` sets `reach = Infinity` because `frame.curvature !== 0`. `extensionPieces(frame, Infinity, 'curvature')` then passes its own `|k|·distance > 1e-6` test and draws a full circle of radius ~1e12, in quarter-circle cubics whose chords are ~1e12 long. Crossings with a stroke 100 units ahead fall at t ≈ 1e-10 on such a piece, and the distance read from them (`pieceLengthAt` × a piece length of ~1.6e12) carries an absolute error far larger than the geometry. `lengthToward` takes the same branch and measures by angle about a center ~1e12 away, where `atan2` of the cancelling cross and dot products loses most of its digits. What should happen: the end is treated as straight, as `extensionPieces` itself would treat it for any finite distance, so reach is bounded by the strokes' extent and the length is a plain projection.",
+   "fix": [
+    "packages/geom/src/paths/reachPath.ts",
+    "packages/geom/src/paths/tugPathEnd.ts",
+    "packages/geom/src/paths/pathEndExtension.ts"
+   ],
+   "size": "function",
+   "cause": "straightness decided two ways (exact zero vs STRAIGHT_TURN)",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D17",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Transforming an origin-free path leaves its implicit start at local zero instead of the mapped start, so the first segment and closing edge are wrong",
+   "where": "packages/geom/src/paths/transform.ts (translatePolygonCopy); packages/geom/src/paths/transformPath.ts (transformPolygon)",
+   "severity": "medium",
+   "scenario": "A path whose first drawing command has no move is translated; the output stays origin-free, so its implicit start remains at zero, and the first segment changes length or direction while the closing edge moves to the wrong point",
+   "fix": [
+    "packages/geom/src/paths/transform.ts",
+    "packages/geom/src/paths/transformPath.ts"
+   ],
+   "cause": "transform does not carry the mapped implicit start",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D9",
+   "claim": "Auto-alignment reverses destination contours independently, which changes the nonzero fill of compound shapes at the tween's destination",
+   "where": "packages/geom/src/paths/tweenPaths.ts (prepareTween, matchContours)",
+   "severity": "medium",
+   "scenario": "A compound destination shape with nonzero fill has its inner contour reversed by alignment; at the endpoint the matched contours are written out with the destination fill rule, so the fill differs although every outline is unchanged",
+   "fix": [
+    "packages/geom/src/paths/tweenPaths.ts"
+   ],
+   "cause": "contour reversal ignores its effect on winding",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   },
+   "size": "design"
+  },
+  {
+   "id": "D10",
+   "claim": "Deleting an anchor that was split near either end of a cubic does not recover the original cubic",
+   "where": "packages/geom/src/paths/spanFit.ts:36 (fitCubicThroughDeletion)",
+   "severity": "medium",
+   "scenario": "Split a nondegenerate curved cubic at t=0.01 and delete the inserted anchor. The fit only considers split parameters from 0.02 through 0.98. For a cubic with independent endpoint tangent directions, fitting its original controls at any of those parameters has a nonzero residual and the least-squares controls shift, contrary to the documented split/delete round trip.",
+   "size": "function",
+   "cause": "hard-coded split search bounds",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Fractional spiro anchor indices in metadata throw during decoding",
+   "where": "packages/geom/src/paths/spiroPath.ts:124 (spiroContoursOf)",
+   "severity": "low",
+   "scenario": "Decode a path with three anchors, two kinds and at=[0, 1.5]. The second index passes the order and range checks, then indexing the anchor array yields undefined and reading a.x throws. Invalid anchor metadata should return null.",
+   "size": "line",
+   "cause": "missing integer index validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A closed two-point spiro has no solved return segment",
+   "where": "packages/geom/src/paths/spiro.ts:244 (solveSpiro)",
+   "severity": "medium",
+   "scenario": "Solve two distinct points with closed=true, choosing left for the first point and right for the second. The return edge is explicitly required to be straight by point kind, but only the forward segment is returned. The documented closed result includes the last-to-first segment.",
+   "size": "function",
+   "cause": "closed flag suppressed for two points",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Snipping one subpath discards unrelated move-only subpaths",
+   "where": "packages/geom/src/paths/snipPath.ts:64 (snipPathAt)",
+   "severity": "low",
+   "scenario": "In M0 0 L100 0 M200 200, cut the line with a vertical cutter at x=50 and probe at (25,0). The retained line is written back, but the unrelated anchor at (200,200) disappears because parseSubpaths omits all runs without segments. The documented operation leaves the other subpaths as they were.",
+   "size": "function",
+   "cause": "reconstructing untouched subpaths from stroke segments",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/booleans/contours.ts",
+    "packages/geom/src/intersect/writeSubpaths.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Splitting a rebased implicit subpath (after a close) changes its start point",
+   "where": "packages/geom/src/paths/splitSubpaths.ts:50 (placeSubpaths)",
+   "severity": "low",
+   "scenario": "Split a polygon with origin (100,100) whose commands are L10 0 Z L20 0 in stored offsets. The closing edge returns to the implied world (0,0), as the world-coordinate walk in pathToAnchors does. The split writes M0 0 in local coordinates before the second L, retaining the origin and moving that start to (100,100).",
+   "size": "function",
+   "cause": "local pen position used for an implicit world-zero start",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Promoting a rectangle to a path before applying a general affine rounds away geometry that could have been kept",
+   "where": "packages/geom/src/paths/transformPath.ts:39 (transformPath)",
+   "severity": "low",
+   "scenario": "Shear a rect with x=8192.0001, y=0 and width=height=1 using [1,0,1,1,-8192,0]. The bottom-left x should land near 0.0001, which the result buffer can represent, but the intermediate PathBuilder keeps the original corners origin-free and rounds 8192.0001 to 8192 before applying the affine.",
+   "size": "function",
+   "cause": "intermediate float32 rectangle before mapping its double coordinates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Signed area and path reversal treat a rebased implicit start as the stored origin",
+   "where": "packages/geom/src/paths/winding.ts:50 (pathSignedArea), :143 (reversePath)",
+   "severity": "low",
+   "scenario": "A polygon with origin (100,100) and stored commands L10 0 L0 10 Z encloses a triangle whose vertices are (0,0), (110,100) and (100,110), as decoded by pathToAnchors. Its signed area is 1050, but the local-coordinate walk returns 50. reversePath likewise writes an explicit M at local zero and reverses a different triangle.",
+   "size": "design",
+   "cause": "local coordinate walk treats the implicit world pen as a stored offset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/anchors.ts",
+    "packages/geom/src/paths/cubicContours.ts",
+    "packages/geom/src/booleans/contours.ts",
+    "packages/geom/src/commands.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "A closed spiro that repeats its first point cannot decode its own metadata",
+   "where": "packages/geom/src/paths/spiroPath.ts:64 (contourAnchors)",
+   "severity": "medium",
+   "scenario": "Encode a closed contour with corner points (0,0), (100,0), (0,0). The two nonzero segments serialize as cubics. The final point receives a distinct index, but pathToAnchors folds that final cubic endpoint onto the first anchor because their coordinates coincide. spiroContoursOf then rejects the out-of-range index produced by spiroToPath.",
+   "size": "function",
+   "cause": "indices counted before the decoder folds a coincident closing anchor",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Spiro-to-cubic conversion silently exceeds the caller's requested tolerance",
+   "where": "packages/geom/src/paths/spiroPath.ts:54 (cubicPieces)",
+   "severity": "low",
+   "scenario": "Convert a bent three-point smooth contour such as (0,0), (50,50), (100,0) with a very small positive tolerance. When the sampled error still exceeds tolerance at 16 pieces, the routine returns those rejected pieces anyway. The option describes a maximum deviation, with no error or indication that the requested tolerance was missed.",
+   "size": "function",
+   "cause": "subdivision cap returns the last failed approximation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "An unmatched open line in a tween grows from its first anchor instead of its middle",
+   "where": "packages/geom/src/paths/tweenPaths.ts:76 (collapsed)",
+   "severity": "medium",
+   "scenario": "Tween an empty polygon to an open line from (0,0) to (100,0). The collapsed contour starts at (0,0) and the first endpoint stays there throughout the tween. The documented collapse at its own middle should use (50,0), so both endpoints move outward.",
+   "size": "function",
+   "cause": "mean skips the terminal anchor on open contours",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "zigzagPath deletes standalone single-anchor subpaths in a compound path",
+   "where": "packages/geom/src/paths/zigzagPath.ts:32 (zigzagPath)",
+   "severity": "low",
+   "scenario": "Zigzag M0 0 L100 0 M200 200 with nonzero size. The isolated anchor has no tangent or segment, and pathToCubicContours drops it before displacement. The operation promises to include the path's anchors, and there is no normal by which to move that lone anchor away from (200,200).",
+   "size": "function",
+   "cause": "segment-only representation discards contours with no segments",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/cubicContours.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Zigzag ridges bunch up on unevenly parameterized curves because samples are spaced by parameter, not arc length",
+   "where": "packages/geom/src/paths/zigzagPath.ts:51 (zigzagSamples)",
+   "severity": "medium",
+   "scenario": "Apply three ridges to M0 0 C0 0 0 0 100 0. The outline is a horizontal line, but the added points have x coordinates about 1.56, 12.5 and 42.19. The documented equal spacing along the segment calls for x coordinates 25, 50 and 75.",
+   "size": "function",
+   "cause": "samples spaced by Bézier parameter instead of distance",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Editing one spiro contour can overwrite point kinds at a shared point on other contours",
+   "where": "packages/geom/src/paths/spiroPath.ts:162 (spiroContoursFromControl)",
+   "severity": "medium",
+   "scenario": "Two contours have a point at (0,0), one corner and one smooth. Insert an anchor at a different location so the total count changes. Both existing shared points now take the first kind stored at (0,0), changing the unchanged smooth point to corner.",
+   "size": "function",
+   "cause": "position-only map loses distinct points at the same coordinate",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Resolving a stale open-end reference can select an anchor on a closed subpath",
+   "where": "packages/geom/src/paths/tugPathEnd.ts:52 (pathEndAnchorIndex)",
+   "severity": "low",
+   "scenario": "Save the last end of an open triangle and then close that subpath. Resolving the saved end against the new set still returns the last anchor's index although the end no longer exists. pathEndFrame and tugPathEnd reject the same reference.",
+   "size": "line",
+   "cause": "lookup checks array bounds but skips open-end validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Tween ignores startOffset when a closed target contour is paired with an open source contour",
+   "where": "packages/geom/src/paths/tweenPaths.ts:118 (matchContours)",
+   "severity": "medium",
+   "scenario": "Tween an open three-segment polyline into a triangle with autoAlign=false and startOffset=1. The triangle still starts at its original first anchor and the tween matches the same vertices as startOffset=0. The option promises to advance the second shape's start around a closed contour, but the guard requires the first shape to be closed too.",
+   "size": "line",
+   "cause": "target rotation gated on both contours being closed",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Reversing an explicitly closed polygon loses the corner spec on its closing anchor",
+   "where": "packages/geom/src/paths/winding.ts:123 (reversePath)",
+   "severity": "medium",
+   "scenario": "Use M0 0 L10 0 L10 10 L0 0 Z with a bevel spec only on the final L anchor. The corner resolver draws that spec at the seam via its twin-anchor fallback. Reversal uses the starting M as the source for its new M and never references the original final L as an anchor source. The bevel vanishes and the reversed path encloses a different region.",
+   "size": "function",
+   "cause": "explicit closing-line endpoint omitted from corner remapping",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A duplicated endpoint at a stroke's end leaves the tail frame without a usable heading, so the stroke cannot be tugged",
+   "where": "packages/geom/src/paths/tugPathEnd.ts:144 (tailFrame)",
+   "severity": "medium",
+   "scenario": "Tug the last anchor of the line M0 0 L10 0 L10 0 in tangent mode. The frame considers only the final zero-length segment and returns null, so the tug does nothing even though the stroke arrives at its endpoint heading right along the preceding segment.",
+   "size": "function",
+   "cause": "frame lookup does not skip zero-length terminal segments",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "splitByClosure turns an empty close command into a closed subpath",
+   "where": "packages/geom/src/paths/splitByClosure.ts:27 (splitByClosure)",
+   "severity": "low",
+   "scenario": "Split `new PathBuilder().close().build()`. With no open subpath to close, the Z has no contour, but it becomes a closed result with a lone Z. The closed side should be null when there is no closed subpath.",
+   "fix": [
+    "packages/geom/src/paths/splitSubpaths.ts"
+   ],
+   "size": "function",
+   "cause": "classifying slices by final command alone",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Rotating a far-out rect promotes it to a path that ignores autoOrigin: false",
+   "where": "packages/geom/src/paths/transformPath.ts:39 (transformPath)",
+   "severity": "low",
+   "scenario": "Rotate a rect at (1000000000,1) with [0,1,-1,0,0,0] and {autoOrigin:false}. Rect promotion picks an origin before the options are read, then the existing-origin branch retains it. A promoted rect should honor the option just as an origin-free polygon does.",
+   "size": "function",
+   "cause": "selecting an origin on the intermediate polygon",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Default tween auto-alignment does quadratic work on large closed outlines",
+   "where": "packages/geom/src/paths/tweenPaths.ts:109 (matchContours)",
+   "severity": "medium",
+   "scenario": "Call prepareTween on a rectangle and a 20,000-vertex closed outline, using defaults. It tries 40,000 candidate starts and directions, rotating and scoring two 20,000-segment arrays for every candidate. One synchronous setup step walks roughly 800 million matched anchors and copies roughly as many segment references, stalling an interactive caller on a valid dense import.",
+   "size": "design",
+   "cause": "full rotation and correspondence scan for every candidate",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "geom.paths.part2",
+ "carried": {
+  "area": "geom.paths.part2",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16419840000000002,
+    "minutes": 0.11905,
+    "at": "2026-11-25T21:18:54.383Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 2.0479895999999997,
+    "minutes": 3.850033333333333,
+    "at": "2026-11-28T00:35:43.840Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 2.1356867999999998,
+    "minutes": 4.480766666666667,
+    "at": "2026-11-28T00:40:12.859Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.9495896,
+    "minutes": 7.033916666666666,
+    "at": "2026-11-28T00:47:15.111Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.8896418000000001,
+    "minutes": 3.94365,
+    "at": "2026-11-28T00:51:12.488Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.0052572000000002,
+    "minutes": 3.6253833333333336,
+    "at": "2026-11-28T00:54:50.232Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.5253880000000002,
+    "minutes": 5.497199999999999,
+    "at": "2026-11-28T01:00:20.274Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.2329850000000002,
+    "minutes": 4.594433333333333,
+    "at": "2026-11-28T01:04:56.186Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.865599,
+    "minutes": 3.268116666666667,
+    "at": "2026-11-28T01:08:12.459Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.1007092,
+    "minutes": 4.460166666666666,
+    "at": "2026-11-28T01:12:40.297Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.0990052,
+    "minutes": 3.933183333333333,
+    "at": "2026-11-28T01:16:36.506Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.9467486,
+    "minutes": 7.562966666666667,
+    "at": "2026-11-28T01:24:10.501Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.5380044,
+    "minutes": 5.762866666666667,
+    "at": "2026-11-28T01:29:56.493Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.8348762000000001,
+    "minutes": 2.4170666666666665,
+    "at": "2026-11-28T01:32:21.762Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.1449726,
+    "minutes": 4.3833,
+    "at": "2026-11-28T01:36:45.078Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.8935946,
+    "minutes": 3.1254833333333334,
+    "at": "2026-11-28T01:39:52.988Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 2.2251684,
+    "minutes": 4.6141000000000005,
+    "at": "2026-11-28T02:46:37.762Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 2.0449786,
+    "minutes": 4.643566666666667,
+    "at": "2026-11-28T02:51:16.587Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 1.3780274000000001,
+    "minutes": 4.6894,
+    "at": "2026-11-28T02:55:58.147Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 2.6892138,
+    "minutes": 6.310866666666667,
+    "at": "2026-11-30T18:26:44.142Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 1651,
+ "firstArea": "geom.paths.part2_3"
+}

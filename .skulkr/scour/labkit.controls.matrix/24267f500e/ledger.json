@@ -1,0 +1,486 @@
+{
+ "area": "labkit.controls.matrix",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/controls/ControlPanelHeading.stories.tsx",
+  "packages/labkit/src/controls/ControlPanelMotif.stories.tsx",
+  "packages/labkit/src/controls/ControlRow.tsx",
+  "packages/labkit/src/controls/CurveRow.tsx",
+  "packages/labkit/src/controls/DraftDialogRow.tsx",
+  "packages/labkit/src/controls/MatrixCell.tsx",
+  "packages/labkit/src/controls/MatrixEditor.tsx",
+  "packages/labkit/src/controls/MatrixHeads.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2379486,
+   "minutes": 0.21475,
+   "at": "2026-12-05T14:51:33.044Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "c1cbb7b3ca6e50574bff36ac5dd65e36e4f22ce3",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5264138,
+   "minutes": 2.0399666666666665,
+   "at": "2026-12-05T15:23:17.150Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5813226,
+   "minutes": 2.2691666666666666,
+   "at": "2026-12-05T15:25:33.567Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.595715,
+   "minutes": 2.3125166666666668,
+   "at": "2026-12-05T15:27:52.625Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5348878,
+   "minutes": 2.1578500000000003,
+   "at": "2026-12-05T15:30:02.371Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A stale dialog callback from a canceled opening can write into a newly reopened draft because one shared open boolean guards every opening",
+   "where": "packages/labkit/src/controls/DraftDialogRow.tsx:37",
+   "severity": "medium",
+   "scenario": "Dialog body keeps its setter across an async operation; first opening is canceled, row reopened before the old callback fires; open.current is true again so the old callback replaces or seeds the new draft",
+   "fix": [
+    "packages/labkit/src/controls/DraftDialogRow.tsx"
+   ],
+   "size": "function",
+   "cause": "single shared boolean instead of per-opening token",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "labkit.controls",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "Matrix color cells that can't be cleared use an RGB-only input that keeps the previous alpha, so opacity can't be edited from the matrix",
+   "where": "packages/labkit/src/controls/MatrixCell.tsx:159",
+   "severity": "medium",
+   "scenario": "Alpha-enabled color preference in a matrix cell that can't be cleared; the user picks a color and the old alpha is kept, with no opacity control and no route to the popover",
+   "fix": [
+    "packages/labkit/src/controls/MatrixCell.tsx"
+   ],
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   },
+   "cause": "the native swatch path treats alpha as a value to preserve only",
+   "size": "function"
+  },
+  {
+   "id": "D3",
+   "claim": "An alias that points at an action group or static text renders as a control with nothing wired to it",
+   "where": "packages/labkit/src/controls/ControlRow.tsx:115 (ControlRow)",
+   "severity": "medium",
+   "scenario": "An alias to an `actions` leaf resolves successfully, then jumps straight to LeafRow, which only special-cases singular actions and has no field for the group. The same route loses a label or rule target. The row should draw its target through the same built-in dispatch as a direct row.",
+   "size": "function",
+   "cause": "alias resolution bypasses built-in row dispatch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A disabled curve row drops the disabled reason the leaf supplies",
+   "where": "packages/labkit/src/controls/CurveRow.tsx:33 (CurveRow)",
+   "severity": "low",
+   "scenario": "A curve whose disable condition fails has a disabledReason on its resolved leaf. The row and field receive only the disabled boolean, so the row cannot explain why editing is unavailable and the plot cannot use the focusable held state for controls with a reason.",
+   "size": "line",
+   "cause": "disabled reason omitted from the curve wrapper",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Matrix cells don't pass on the sibling values an encoding needs",
+   "where": "packages/labkit/src/controls/MatrixCell.tsx:63 (MatrixCell)",
+   "severity": "medium",
+   "scenario": "Use an encoded enum whose display option depends on a sibling setting. The closed cell calls encoding.read with undefined siblings, while the popover supplies the actual sibling object. The cell can show the wrong option or throw. An encoded boolean also writes without siblings when its switch is clicked.",
+   "fix": [
+    "packages/labkit/src/controls/MatrixRow.tsx",
+    "packages/labkit/src/controls/MatrixSlot.tsx"
+   ],
+   "size": "function",
+   "cause": "incomplete field state in the closed cell",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Matrix switches and swatches write to values that are read-only",
+   "where": "packages/labkit/src/controls/MatrixCell.tsx:78 (MatrixCell)",
+   "severity": "medium",
+   "scenario": "Put a readout boolean or a readout color with a nonempty default in a matrix. prefFieldProps marks it readOnly, but the switch still flips or the native picker still writes a new color. The cell should display the value without offering a write.",
+   "size": "function",
+   "cause": "inline controls ignore field readOnly",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Matrix enum editors ignore custom renderers and dialogs",
+   "where": "packages/labkit/src/controls/MatrixEditor.tsx:62 (MatrixEditor)",
+   "severity": "medium",
+   "scenario": "Give an enum a schema .dialog or .render and open its matrix cell. The built-in enum branch returns before ControlRow can choose that renderer, so the stock options write directly and close the popover. A custom dialog's draft and commit transformation never run.",
+   "size": "function",
+   "cause": "enum shortcut precedes custom renderer dispatch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Boolean and color matrix cells ignore the row summary",
+   "where": "packages/labkit/src/controls/MatrixCell.tsx:123 (MatrixCell)",
+   "severity": "medium",
+   "scenario": "Supply a summary that shows “Enabled” or “Disabled” for a boolean matrix row. MatrixRow passes it into MatrixCell, but the switch branch skips it. The same happens for colors, including a summary declared on the leaf's dialog. The documented summary override should be rendered for those kinds.",
+   "size": "function",
+   "cause": "summary applied only in the generic button branch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An alias's own dialog is never opened; it gets skipped",
+   "where": "packages/labkit/src/controls/ControlRow.tsx:111 (ControlRow)",
+   "severity": "medium",
+   "scenario": "Define `f.alias('size').dialog(body)` alongside a plain number named `size`. The alias's dialog counts as a custom row in drawsOwn, but the alias dispatch only checks path renderers. It resolves to the number and draws the number's ordinary row without calling body. The alias's declared dialog should appear at that row.",
+   "size": "function",
+   "cause": "alias dispatch ignores the dialog tier of renderer selection",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An alias to an external action loses that action's pressed state",
+   "where": "packages/labkit/src/controls/ControlRow.tsx:185 (ActionRow)",
+   "severity": "medium",
+   "scenario": "Draw a layout over an external schema and alias an action whose activeIf is true there. The target resolves, but ActionRow asks isRowActive for the target path in the layout's own schema, which has only the alias. The button stays unpressed even though the resolved external action is active.",
+   "size": "function",
+   "cause": "active lookup uses the layout schema instead of the resolved alias targets",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An open non-enum matrix editor can keep using a schema leaf that has since been replaced",
+   "where": "packages/labkit/src/controls/MatrixEditor.tsx:78 (MatrixEditor)",
+   "severity": "medium",
+   "scenario": "Open a number cell with a maximum of 10, then rerender the matrix with a new schema at the same path whose maximum is 100. ControlMatrix refreshes open.cell, but MatrixEditor passes open.leaf from the click snapshot to ControlRow. The still-open editor clamps 50 to 10 until reopened.",
+   "size": "line",
+   "cause": "fallback editor uses the captured node instead of the live node",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/controls/ControlMatrix.tsx"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Matrix cell buttons hide their current value from screen readers",
+   "where": "packages/labkit/src/controls/MatrixCell.tsx:115 (MatrixCell)",
+   "severity": "medium",
+   "scenario": "Tab to a numeric matrix cell showing 12 px or to an enum cell showing Round → aria-label replaces the button's contents with the column and row name, and no accessible description exposes the displayed value. A keyboard screen-reader user must open each cell to learn the value that the matrix displays for comparison.",
+   "size": "function",
+   "cause": "explicit accessible name overrides the only text containing the value",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Inline matrix switches and swatches ignore a leaf's custom boolean or color editor",
+   "where": "packages/labkit/src/controls/MatrixCell.tsx:78 (MatrixCell)",
+   "severity": "medium",
+   "scenario": "Give a boolean a .dialog(...) that collects confirmation before committing, or a nonclearable color a .render(...) that restricts choices to a palette → clicking its matrix cell flips the value or opens the native picker directly. The declared editor never runs, so these writes bypass the confirmation or palette restrictions.",
+   "fix": [
+    "packages/labkit/src/controls/MatrixRow.tsx",
+    "packages/labkit/src/controls/MatrixSlot.tsx"
+   ],
+   "size": "function",
+   "cause": "inline editor selection only considers the built-in kind",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Conditional fields of an external compound alias stay frozen while the draft is edited",
+   "where": "packages/labkit/src/controls/ControlRow.tsx:115 (ControlRow)",
+   "severity": "medium",
+   "scenario": "Alias an external object with a boolean `enabled` and a field whose `showIf` depends on that boolean. Open the alias's dialog and change the boolean. The alias is resolved against committed config before the dialog opens and passes cached condition results through `inside`. The newly enabled field stays hidden until the draft is saved and the dialog is reopened. It should appear as soon as the boolean changes in the draft.",
+   "fix": [
+    "packages/labkit/src/controls/CompoundRow.tsx"
+   ],
+   "size": "function",
+   "cause": "external alias conditions close over committed config",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An open draft can still commit after its row becomes disabled",
+   "where": "packages/labkit/src/controls/DraftDialogRow.tsx:47 (DraftDialogRow)",
+   "severity": "medium",
+   "scenario": "Open a compound row while its `enableIf` holds, then have a tool or external config update make the condition false. The row remains mounted. DialogRow disables its trigger only, so the existing body still accepts edits and Done writes them while the row is disabled. The row should stop accepting writes while the condition is false.",
+   "size": "function",
+   "cause": "draft edits and commits ignore the current disabled state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Matrix numeric summaries round typed decimal values to integers, so a cell shows the wrong value",
+   "where": "packages/labkit/src/controls/MatrixCell.tsx:21 (summaryOf)",
+   "severity": "medium",
+   "scenario": "Put a plain f.number(0.25).input() with no display or step override in a matrix. The typed editor uses full precision and holds 0.25, but the compact summary applies stepDisplay and displays 0. Different values that round to the same integer look identical in the matrix.",
+   "size": "line",
+   "cause": "the compact summary applies slider formatting to typed controls",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.controls",
+ "carried": {
+  "area": "labkit.controls",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17541840000000003,
+    "minutes": 0.20093333333333332,
+    "at": "2026-11-26T05:09:46.372Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 851,
+ "firstArea": "labkit.controls_3"
+}

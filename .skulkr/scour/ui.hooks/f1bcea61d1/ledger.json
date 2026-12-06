@@ -1,0 +1,422 @@
+{
+ "area": "ui.hooks",
+ "commit": "f1bcea61d1df97a931647602296ff175d6c76ec2",
+ "files": [
+  "packages/ui/src/overlays/rectAnchor.module.css",
+  "packages/ui/src/overlays/rectAnchor.tsx",
+  "packages/ui/src/pathThrough.ts",
+  "packages/ui/src/pbt.fixture.ts",
+  "packages/ui/src/repeatKeys.ts",
+  "packages/ui/src/revealInBox.ts",
+  "packages/ui/src/rovingDrawn.bench.ts",
+  "packages/ui/src/rowControls.ts",
+  "packages/ui/src/selectionRoving.ts",
+  "packages/ui/src/snap.ts",
+  "packages/ui/src/themes/testing/mountThemed.tsx",
+  "packages/ui/src/tiling.module.css",
+  "packages/ui/src/tiling.ts",
+  "packages/ui/src/useAsyncOptions.ts",
+  "packages/ui/src/useAttachRef.ts",
+  "packages/ui/src/useDebouncedText.ts",
+  "packages/ui/src/useEditDraft.ts",
+  "packages/ui/src/useFieldLocale.ts",
+  "packages/ui/src/useIdleSettle.ts",
+  "packages/ui/src/useRemovedRowFocus.ts",
+  "packages/ui/src/useReorderDragList.ts",
+  "packages/ui/src/useRovingTabIndex.ts",
+  "packages/ui/src/useRowNavigation.ts",
+  "packages/ui/src/useScrollSpy.ts",
+  "packages/ui/src/useTextDraft.ts",
+  "packages/ui/src/useTypeahead.ts",
+  "packages/ui/src/wrapLine.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.0876422000000001,
+   "minutes": 2.5048833333333334,
+   "at": "2026-12-03T15:39:42.467Z",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.7855212,
+   "minutes": 1.9114666666666666,
+   "at": "2026-12-03T15:41:37.598Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.8485041999999999,
+   "minutes": 2.624766666666667,
+   "at": "2026-12-03T15:44:15.493Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.5472014000000001,
+   "minutes": 1.8069333333333333,
+   "at": "2026-12-03T15:46:04.392Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.0834902000000002,
+   "minutes": 3.53065,
+   "at": "2026-12-03T15:49:37.212Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.6383172,
+   "minutes": 1.8518999999999999,
+   "at": "2026-12-03T15:51:30.260Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.7027812,
+   "minutes": 2.372433333333333,
+   "at": "2026-12-03T15:53:53.691Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.5757102000000001,
+   "minutes": 1.6582666666666666,
+   "at": "2026-12-03T15:55:40.506Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "walkControls takes Left/Right away from a text field, slider or select inside a row's control cell",
+   "where": "packages/ui/src/rowControls.ts:27 (walkControls)",
+   "severity": "medium",
+   "scenario": "an ItemList in grid mode (or a treegrid) whose trailing control cell holds an `<input type=\"text\">`, an `<input type=\"range\">` or a `<select>` (all match `CONTROL_SELECTOR`). With focus in the text field, pressing Left/Right calls `e.preventDefault()` and moves focus to the neighboring control or back to the row. The caret can't move and the slider can't step. The row's own keys should let a control that edits its own value with the arrows keep them, as useRovingTabIndex's doc says of compound controls.",
+   "fix": [
+    "packages/ui/src/rowControls.ts"
+   ],
+   "size": "function",
+   "cause": "no check for controls that consume arrow keys",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    7
+   ],
+   "sources": {
+    "claude": [
+     1,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "useDebouncedText keeps showing text the owner refused, because the reset effect only runs when `value` changes",
+   "where": "packages/ui/src/useDebouncedText.ts:31 (settle) / :35 (value effect)",
+   "severity": "medium",
+   "scenario": "the debounce commits \"abc\": `lastExternal` becomes \"abc\" and `write(\"abc\")` runs. If the owner rejects the write (validation) and `value` stays at the old text, the effect's dependencies `[value, settle]` don't change, so it never runs. `local` keeps showing \"abc\" even though the model never took it, and `lastExternal` no longer matches `value`. The field should fall back to `value` when the write didn't take.",
+   "size": "function",
+   "cause": "lastExternal set optimistically; effect keyed on value only",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "wrapLine re-measures every row for every row on each pointer move: quadratic layout reads during a drag",
+   "where": "packages/ui/src/wrapLine.ts:38 (wrapLine row)",
+   "severity": "low",
+   "scenario": "useReorderDragList's computeTargetIndex calls `line.row(el)` once per row on every pointermove. Each call runs `rows()`, `linesOf(all)` (a `getBoundingClientRect` per row) and `alongLine(all)` (a `getComputedStyle`). Dragging one of 100 wrapped chips therefore does about 10,000 rect reads per move. Lines should be measured once per pointer event.",
+   "fix": [
+    "packages/ui/src/wrapLine.ts",
+    "packages/ui/src/useReorderDragList.ts"
+   ],
+   "size": "function",
+   "cause": "per-row recomputation of shared line layout",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "useScrollSpy's ResizeObserver misses sections that mount after the effect ran",
+   "where": "packages/ui/src/useScrollSpy.ts:124 (useScrollSpy effect)",
+   "severity": "low",
+   "scenario": "`ids` stays the same but a section element mounts later (rendered lazily, or after data loads). The effect, keyed on `[root, measure]`, doesn't rerun, so that section is never observed. When it grows or shrinks without the container itself resizing, the tops below it move and nothing remeasures until the next `scroll`. The active section stays wrong.",
+   "size": "function",
+   "cause": "observation set fixed at subscribe time",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    6,
+    8
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3,
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "packages/ui/src/useScrollSpy.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Typeahead moves focus without calling onReach or setting the anchor, so a selection-follows-focus Tree does not select the row typed to",
+   "where": "packages/ui/src/useRowNavigation.ts:160 (rowKeyHandler → typeAhead)",
+   "severity": "medium",
+   "scenario": "a `Tree` with `selectionFollowsFocus` (useTreeNav.ts:47 selects in `onReach`). Down arrow on row \"Alpha\" goes through `go`, which sets `anchor.current` and calls `onReach`, so the row is selected. Typing \"g\" instead moves focus to \"Gamma\" through a bare `focus(rows[hit].id)`: `onReach` never runs, so \"Gamma\" is focused while \"Alpha\" stays selected. Also, Tree does not set `anchorOnFocus`, so `onFocus` leaves the anchor on the old row (`anchor.current ??= id`), and a following Shift+Down extends the range from \"Alpha\" rather than from \"Gamma\". The move should land the way every other plain move does: through `go(id, hit, false)`.",
+   "fix": [
+    "packages/ui/src/useRowNavigation.ts"
+   ],
+   "size": "line",
+   "cause": "typeahead move bypasses `go`",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    8
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "focusLater's expiry runs on a bare requestAnimationFrame, which never fires in a hidden tab, so a later unrelated render steals focus",
+   "where": "packages/ui/src/useRowNavigation.ts:115 (useRowNavigation → focusLater)",
+   "severity": "low",
+   "scenario": "Alt+Down nudges a row, so `onNudge` returns undefined and `focusLater(id)` sets `pending`. The consumer doesn't re-render (for example, a nudge refused upstream), and the tab is hidden before the next frame. rAF is suspended in a background tab, so `pending` is never cleared. Later, possibly minutes after the user has moved focus elsewhere in the page, the next unrelated render runs the layout effect and focuses that row. The doc promises \"if one comes within a frame\". The window should be bounded by a timer that runs while the tab is hidden, or the expiry rebased on visibility.",
+   "fix": [
+    "packages/ui/src/useRowNavigation.ts"
+   ],
+   "size": "line",
+   "cause": "one-shot rAF used as a timeout",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "mountThemed's unmount runs RTL's global cleanup, which tears down every mounted fixture rather than just its own",
+   "where": "packages/ui/src/themes/testing/mountThemed.tsx:56 (unmount)",
+   "severity": "low",
+   "scenario": "a test mounts two themes to compare them (`a = mountThemed(t1, …)`, `b = mountThemed(t2, …)`) and calls `a.unmount()`. `cleanup()` unmounts every tree RTL rendered and removes their containers, so `b`'s nodes are detached and its later assertions read an empty or removed DOM. The fix keeps `render`'s own `unmount` and calls that instead.",
+   "fix": [
+    "packages/ui/src/themes/testing/mountThemed.tsx"
+   ],
+   "size": "line",
+   "cause": "global cleanup used for one fixture",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "useRemovedRowFocus drops focus when a reorder moves the focused row instead of remounting it",
+   "where": "packages/ui/src/useRemovedRowFocus.ts:64 (useRemovedRowFocus, layout effect)",
+   "severity": "medium",
+   "scenario": "a keyed list reorders so the row holding focus (or a control inside it) is moved by React with `insertBefore` on the same element. For a swap of rows i and i+1, React moves row i, the one that moved down. `insertBefore` on an attached node removes it first, so the browser blurs it and `document.activeElement` becomes `<body>` (the reason `moveBefore` was added to the DOM). The ref churn records the row in `held`, because `rowRef(id)` is a new callback every render. The effect then finds `moved` false, since `els.get(id) === was`, and `gone` undefined, since the row is still in `els`, so it returns without refocusing. Focus is left on the page and the next arrow key does nothing. This is what the hook says it prevents. `useRowNavigation`'s `focusLater` hides the problem only for its own Alt+arrow nudge. A drag reorder, a row's own \"move up/down\" control, a sort change, or a direct consumer of the hook loses focus.",
+   "fix": [
+    "packages/ui/src/useRemovedRowFocus.ts"
+   ],
+   "size": "line",
+   "cause": "same-element move is neither \"moved\" nor \"gone\"",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "useRemovedRowFocus can steal focus on a later, unrelated render",
+   "where": "packages/ui/src/useRemovedRowFocus.ts:52 (rowRef) / :59 (layout effect)",
+   "severity": "low",
+   "scenario": "a row element is rendered by a child that re-renders on its own state (a memoized row that swaps or unmounts its element), so its ref lets go with focus inside it in a commit where the hook's owner does not render. `held` keeps the entry because only the owner's layout effect clears it. Later the user clicks a non-focusable part of the page (activeElement = body) and some unrelated render of the owner runs the effect: `lost` is not empty, so focus jumps to the removed row's heir long after the removal. The entry should be dropped, or the removal handled, in the commit where it happened.",
+   "size": "function",
+   "cause": "held entries outlive the commit they were recorded in",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A reorder drag computes its drop target from the segment and index captured at press, not the row's current position",
+   "where": "packages/ui/src/useReorderDragList.ts:246 (onPointerDownRow → onEnd / liveTarget via computeTargetIndex)",
+   "severity": "low",
+   "scenario": "rows are inserted or removed above the grabbed row while a drag runs (a live-updating layer list, a collaborator's edit). `index` is still the press-time index, so `unlockedSegment(items, index)` reads the bounds around whichever row now sits at that index. The drop can be clamped against the wrong locked walls, crossing a locked row or refusing a valid gap. The source index should be looked up again by `id` against the current `items`.",
+   "size": "function",
+   "cause": "stale index captured at press",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The range anchor keeps pointing at a row after that row is deleted",
+   "where": "packages/ui/src/useRowNavigation.ts:150 (onFocus)",
+   "severity": "medium",
+   "scenario": "with `anchorOnFocus` unset, the user focuses row B (anchor = B) and deletes it. `useRemovedRowFocus` focuses the heir C, but `onFocus` does `anchor.current ??= id`, which keeps \"B\" because it is not null. The next Shift+Down calls `onExtend(D, C)`, and a selection that reads `anchor` ranges from an id that is no longer in `rows` (no range, or a range from a stale index). It should re-anchor when the anchor's row is gone, e.g. when `rows` no longer contains `anchor.current`.",
+   "size": "line",
+   "cause": "`??=` never replaces a stale anchor",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "When scrollTo targets a section near the end, a different section is marked active once the scroll settles",
+   "where": "packages/ui/src/useScrollSpy.ts:157 (scrollTo's release → measure) with pickActiveSection:38",
+   "severity": "low",
+   "scenario": "a settings rail whose last two sections, B and C, both fit inside the container at the end of its scroll. Click B: the hold marks B, the container scrolls to its end because B cannot reach the top, and then `release` runs `measure`. `heightAtEnd` applies, and `pickActiveSection` picks the last section showing, C. The rail jumps from the section the reader clicked to C. The clicked section should stay marked until the reader scrolls.",
+   "size": "function",
+   "cause": "end rule overrides an explicit pick",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The roving tab stop is not moved off an item hidden by a class or style change, leaving it on an unreachable item",
+   "where": "packages/ui/src/useRovingTabIndex.ts:122 (listen)",
+   "severity": "low",
+   "scenario": "the item holding `tabIndex=0` gets a class giving it `display: none` (no `hidden`/`inert`/`disabled` attribute, and the container does not re-render). The MutationObserver's `attributeFilter` omits `class`/`style`, so `place` never runs; the only tab stop is undrawn and Tab skips the whole container, though `canStop` would reject that item.",
+   "size": "line",
+   "cause": "attributeFilter narrower than canStop's inputs",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "lines": 1928,
+ "firstArea": "ui.part2"
+}

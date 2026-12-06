@@ -1,0 +1,166 @@
+{
+ "area": "apps.draw.src.dev.inspector",
+ "commit": "3a72b6d7e2e3782d7008c69c59f46926c0774682",
+ "files": [
+  "apps/draw/src/dev/AssetsPage.module.css",
+  "apps/draw/src/dev/AssetsPage.tsx",
+  "apps/draw/src/dev/DevShell.tsx",
+  "apps/draw/src/dev/DevtoolsSidebarPanel.module.css",
+  "apps/draw/src/dev/DevtoolsSidebarPanel.tsx",
+  "apps/draw/src/dev/RegistryDetail.tsx",
+  "apps/draw/src/dev/RegistryInspector.module.css",
+  "apps/draw/src/dev/RegistryInspector.tsx",
+  "apps/draw/src/dev/SchemaTable.tsx",
+  "apps/draw/src/dev/ToolkitBuilder.module.css",
+  "apps/draw/src/dev/ToolkitBuilder.tsx",
+  "apps/draw/src/dev/badgeTokens.ts",
+  "apps/draw/src/dev/detail/BundleDetail.tsx",
+  "apps/draw/src/dev/detail/ExportsDetail.tsx",
+  "apps/draw/src/dev/detail/GestureDetail.tsx",
+  "apps/draw/src/dev/detail/IconDetail.tsx",
+  "apps/draw/src/dev/detail/KindDetail.tsx",
+  "apps/draw/src/dev/detail/MetaDetail.tsx",
+  "apps/draw/src/dev/detail/OpDetail.tsx",
+  "apps/draw/src/dev/detail/SlotDetail.tsx",
+  "apps/draw/src/dev/detail/shared.tsx",
+  "apps/draw/src/dev/detail/sourceLinks.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.5925264000000003,
+   "minutes": 2.79295,
+   "at": "2026-11-30T03:10:39.013Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.8192670000000001,
+   "minutes": 1.9876833333333335,
+   "at": "2026-11-30T03:12:38.551Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.8946852000000001,
+   "minutes": 2.0604,
+   "at": "2026-11-30T03:14:42.483Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.2798686000000001,
+   "minutes": 2.6992333333333334,
+   "at": "2026-11-30T03:17:24.711Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.4489965999999999,
+   "minutes": 2.9334166666666666,
+   "at": "2026-11-30T03:20:20.987Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The Tokens page's Gesture set lists route-grammar names, not the gesture names the inspector shows",
+   "where": "apps/draw/src/dev/badgeTokens.ts:52 (gestureTokenSet)",
+   "severity": "low",
+   "scenario": "Open Meta → Tokens. The Gesture set is built from `GESTURE_DESCRIPTORS` (packages/gestures/src/grammar/gestures.ts:72-91), whose names are route gestures: `keyDown`, `keyUp`, `keyHeld`. The inspector's Gestures category is built from `GESTURE_CATALOG_KEYS` (registryEntries.ts:229), which holds spec kinds: `key`, `keyHeld`, …. So the token set shows `keyDown` and `keyUp`, which never appear as a gesture name anywhere in the Bundle Inspector, and leaves out `key`, which does. Its description says the set covers \"wherever a gesture name appears in the Bundle Inspector\". Two lists answer \"which gestures exist\" for one page, and they disagree. The set should come from `GESTURE_CATALOG_KEYS`, the list the Gestures category and GestureDetail use.",
+   "fix": [
+    "apps/draw/src/dev/badgeTokens.ts"
+   ],
+   "size": "line",
+   "cause": "token set built from the route vocabulary instead of the spec-kind catalog",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Back/forward to a hash whose entry isn't in the tree keeps showing the previous entry",
+   "where": "apps/draw/src/dev/RegistryInspector.tsx:131 (hashchange handler)",
+   "severity": "low",
+   "scenario": "Select entry A, then go back or forward (or edit the URL) to `#/dev/registry?kind=icon&id=<name not in the tree>`. The handler calls `setPendingDeepLink(parsed)` but leaves `selectedKey` alone, so the tree highlight and the detail pane keep showing A while the URL names a different entry. The mirroring effect is suppressed while the link is pending (`if (!pendingDeepLink)`), so the URL and the view stay out of sync until the user picks something. A link to an entry that only arrives with the probe's snapshot does resolve later. A stale link (an entry that has been renamed, or an icon only another canvas setup registers) never resolves. The fix is to clear `selectedKey` when the link is queued, so the pane reads \"Select an entry\" until the link resolves.",
+   "size": "function",
+   "cause": "queued deep link leaves the old selection in place",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "apps/draw/src/dev/RegistryInspector.tsx"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "After a hash change to an entry that never resolves, the hash-mirror effect stops writing the selection back to the URL",
+   "where": "apps/draw/src/dev/RegistryInspector.tsx:127 (hash-mirror effect)",
+   "severity": "low",
+   "scenario": "with entry A selected, the user edits the URL (or goes back) to `#/dev/registry?kind=opKind&id=typo`. The handler finds no entry, so it calls `setPendingDeepLink(parsed)` and leaves `selectedKey` as A. The detail pane keeps showing A while the URL names `typo`. Because `pendingDeepLink` is non-null, the mirror effect stops writing the hash, so a filter edit that clears the selection (`changeFilter` → `setSelectedKey(null)`) leaves the stale `?kind=…&id=typo` in the URL. Nothing clears the pending link unless an entry with that id appears or the user picks something. What should happen: an unresolved link should clear the selection, or the pending link should drop once a snapshot has arrived and the entry is still missing.",
+   "size": "function",
+   "cause": "a pending deep link with no expiry also gates the hash write",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/draw/src/dev/RegistryInspector.tsx"
+   ]
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.draw.src.dev",
+ "lines": 1788,
+ "firstArea": "apps.draw.src.dev_1"
+}

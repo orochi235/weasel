@@ -1,0 +1,1429 @@
+{
+ "area": "geom.paths.simplify",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/geom/src/paths/pathOrigin.ts",
+  "packages/geom/src/paths/pathStructure.ts",
+  "packages/geom/src/paths/pathToD.ts",
+  "packages/geom/src/paths/poiseHandles.ts",
+  "packages/geom/src/paths/puckerBloatPath.ts",
+  "packages/geom/src/paths/reachPath.ts",
+  "packages/geom/src/paths/repeatAlongPath.ts",
+  "packages/geom/src/paths/resamplePath.ts",
+  "packages/geom/src/paths/roughenPath.ts",
+  "packages/geom/src/paths/samePolygon.ts",
+  "packages/geom/src/paths/schneiderFit.ts",
+  "packages/geom/src/paths/segmentLength.ts",
+  "packages/geom/src/paths/segmentType.ts",
+  "packages/geom/src/paths/simplifyAnchors.ts",
+  "packages/geom/src/paths/simplifyPath.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2383206,
+   "minutes": 0.23633333333333334,
+   "at": "2026-12-05T14:51:34.406Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5936513999999999,
+   "minutes": 2.9187333333333334,
+   "at": "2026-12-05T15:43:19.764Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 16
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5285622,
+   "minutes": 2.4232,
+   "at": "2026-12-05T15:45:45.592Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 18
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6649782,
+   "minutes": 4.596283333333333,
+   "at": "2026-12-05T15:50:21.744Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 20
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.601845,
+   "minutes": 2.7652833333333335,
+   "at": "2026-12-05T15:53:08.026Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 17
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.38944280000000003,
+   "minutes": 3.049466666666667,
+   "at": "2026-12-05T20:57:47.551Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "reachToMeet finds the crossing on one cubic approximation of the arc but places the end on another, so the end lands off the stroke",
+   "where": "packages/geom/src/paths/reachPath.ts:96 (reachToMeet)",
+   "severity": "medium",
+   "scenario": "`mode: 'curvature'` (or `'eased'`) end with a large radius, e.g. r = 1000, boundary crossed partway round. The search builds `extensionPieces(frame, reach, ...)`: for an unbounded reach that is one full turn in four quarter cubics, each up to ~2.7e-4·r off the true circle. It records `best`, the cubic arc length to the crossing. `tugOpenEnd(path, end, best)` then rebuilds the arc for `best` alone, with a different piece count, and its end point is computed exactly on the circle (`at(i * step)`). That point is not where the search's cubic crossed the boundary: for r = 1000 it can be ~0.27 units off, either short of the stroke (a visible gap) or past it. A second Reach then finds the same stroke a sliver away (beyond `touching`) and adds another tiny piece. `'eased'` has the same shape of error: `fitSpiral` refits the drawn stretch for each distance, within `FIT_SHARE · ease`.",
+   "fix": [
+    "packages/geom/src/paths/reachPath.ts",
+    "packages/geom/src/paths/pathEndExtension.ts",
+    "packages/geom/src/paths/tugPathEnd.ts"
+   ],
+   "size": "function",
+   "cause": "crossing measured on one approximation, end placed by another",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D5",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D2",
+   "claim": "resamplePath with a NaN tolerance halves every piece down to the subdivision limit",
+   "where": "packages/geom/src/paths/resamplePath.ts:58 (resamplePath)",
+   "severity": "low",
+   "scenario": "`opts.tolerance` is NaN, e.g. from an emptied numeric field. `Math.max(NaN, 1e-6)` is NaN, so `worst(...) <= tol` and `err > tol` are both false. No piece is ever taken as straight. The halving test `err > tol` is false too, so pieces are not halved either: every piece is fitted as a cubic, including runs that are dead straight, and their anchors gain handles. A finite tolerance keeps straight runs as lines. The fallback should treat a tolerance that is not a finite positive number as the default 0.5, the way `count` already does.",
+   "size": "line",
+   "cause": "NaN tolerance not defaulted",
+   "confidence": "sure",
+   "fix": [
+    "packages/geom/src/paths/resamplePath.ts",
+    "packages/geom/src/paths/simplifyPath.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D6",
+    "sightings": [
+     3,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "reachToMeet and extensionPieces use different tests for a straight 'curvature' end, so a near-straight end with no maxDistance extends as a huge full circle",
+   "where": "packages/geom/src/paths/reachPath.ts:96 (reachToMeet)",
+   "severity": "medium",
+   "scenario": "With no `maxDistance` in 'curvature' mode, `reachToMeet` sets `reach = Infinity` whenever `frame.curvature !== 0`. `extensionPieces` decides \"bends\" by `|κ|·distance > STRAIGHT_TURN` (pathEndExtension.ts:71), and with an infinite distance that test passes for any nonzero κ. A curved end that is straight up to float32 noise (say a segment `convertSegments` turned into a curve with handles at thirds, then stored as float32, giving κ ≈ 1e-12) gets four quarter-circle cubics of radius ~1e12. The crossing with a boundary 100 units ahead then sits at `ta` ≈ 1e-10 on a cubic whose control points are 1e12 away, where `segmentCrossings` and `pieceLengthAt` lose precision or miss the hit. The same end with any finite `maxDistance` is grown as a straight line. The straightness decision should be one test, the `STRAIGHT_TURN` one, used in both places.",
+   "fix": [
+    "packages/geom/src/paths/reachPath.ts",
+    "packages/geom/src/paths/pathEndExtension.ts",
+    "packages/geom/src/paths/tugPathEnd.ts"
+   ],
+   "size": "function",
+   "cause": "two straightness tests (`!== 0` vs `STRAIGHT_TURN`)",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D9",
+    "sightings": [
+     5,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "reachToMeet skips crossings with the end's own last segment, so a reach that meets that segment finds no crossing",
+   "where": "packages/geom/src/paths/reachPath.ts:42 (segmentsBesideEnd)",
+   "severity": "low",
+   "scenario": "an open path whose last segment is a cubic hooked so its end's extension (tangent, circle of curvature, or eased spiral) runs back across that same segment, e.g. a curvature-mode reach on a curled end, where the circle of curvature follows the last segment back around → the whole end segment is dropped from the candidate strokes, so the first real crossing is missed and the end reaches past it to a further stroke, or returns null. The touch at the end itself, the reason for dropping the segment, is already handled by the `touching` threshold in `reachToMeet`.",
+   "fix": [
+    "packages/geom/src/paths/reachPath.ts"
+   ],
+   "size": "function",
+   "cause": "whole segment excluded instead of only its touch at d≈0",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D11",
+    "sightings": [
+     8,
+     13,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "simplifyPath leaves a duplicate seam anchor on a closed subpath when its last corner-to-corner run collapses to one point",
+   "where": "packages/geom/src/paths/simplifyPath.ts:121 (fitStops)",
+   "severity": "low",
+   "scenario": "a closed subpath with corners where the final run (last corner back to `corners[0] + n`) has coincident anchors, e.g. the last anchor duplicated on the first. `sampleRun` dedupes it to one point, the loop `continue`s, so no run is ever fitted with `last = true`; the run before it was fitted with `last = false` and pushed its end anchor, which sits on `out[0]`. The closed result then carries two anchors at one point (a zero-length closing segment) instead of closing on `out[0]`.",
+   "size": "function",
+   "cause": "`last` keyed on the run's position, not on the last run actually fitted",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D13",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "simplifyPath with a NaN tolerance drops straight segments",
+   "where": "packages/geom/src/paths/simplifyPath.ts:105 (fitParams)",
+   "severity": "low",
+   "scenario": "`resamplePath(p, { tolerance: NaN })` (an unparsed field from a panel): `Math.max(NaN, 1e-6)` is NaN, so `worst(...) <= tol` and `err > tol` are both false. fitPiece never accepts the straight answer, never halves, and always emits a cubic, fine; but in simplifyPath the same NaN reaches `sampleRun`, where `Math.min(8, Math.max(1, Math.floor(len / (4 * NaN))))` is NaN and the `k <= steps` loop adds no samples for any straight segment, so straight runs fit as though their far anchors did not exist. Should fall back to the default the way a non-finite `count` does.",
+   "fix": [
+    "packages/geom/src/paths/resamplePath.ts",
+    "packages/geom/src/paths/simplifyPath.ts"
+   ],
+   "size": "line",
+   "cause": "`Math.max` with NaN propagates NaN; no finiteness check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D21",
+    "sightings": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "simplifySpan returns one anchor for a run of coincident anchors, so simplifyAnchorsAt deletes the run's last anchor",
+   "where": "packages/geom/src/paths/simplifyPath.ts:97 (simplifySpan); packages/geom/src/paths/simplifyAnchors.ts:47 (simplifyAnchorsAt)",
+   "severity": "medium",
+   "scenario": "a run of three or more selected anchors that all sit on one point (stacked by a snap): every `sampleRun` dedupes to one point, `fitStops` adds nothing, and `result` is just the first anchor, with the last anchor's outHandle copied onto it. simplifyAnchorsAt sees `refit.length < end - start + 1` and splices, removing the run's last anchor, which the doc says always stays, and its inHandle is lost.",
+   "fix": [
+    "packages/geom/src/paths/simplifyPath.ts"
+   ],
+   "size": "function",
+   "cause": "no guard that the refit still ends on the run's last anchor",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D22",
+    "sightings": [
+     18
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D8",
+   "claim": "resamplePath's 10,000-anchor cap on spacing counts pieces rather than anchors, so the cap does not limit anchors as intended",
+   "where": "packages/geom/src/paths/resamplePath.ts:121 (allocate)",
+   "severity": "low",
+   "scenario": "a path of many open subpaths with a small `spacing`: the check sums `span.pieces`, but each open subpath writes `pieces + 1` anchors, and one-anchor subpaths add their anchors too. A path of 2,000 open two-anchor subpaths at a spacing giving 5 pieces each sums to 10,000 pieces and passes, writing 12,000 anchors, past the cap the option documents (\"A spacing that would place more than 10,000 anchors places 10,000\"). The count branch does count fixed anchors (`fixedCount`), so the two branches answer the cap differently.",
+   "size": "function",
+   "cause": "spacing branch compares piece total, not anchor total",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D23",
+    "sightings": [
+     19
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "packages/geom/src/paths/resamplePath.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "joinPaths adds a connecting stroke when a joined part starts with a drawing command",
+   "where": "packages/geom/src/paths/pathOrigin.ts:108 (joinPaths)",
+   "severity": "medium",
+   "scenario": "Join an open part drawn as `M20 0 L30 0` with a zero-origin polygon whose only command is `L10 0`. The second polygon starts at (0, 0) on its own, but the combined stream draws its line from (30, 0), extending the previous contour.",
+   "size": "function",
+   "cause": "Concatenation assumes every part supplies its own moveto",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "midMark can lose the direction mark on a cubic that turns back onto its starting point",
+   "where": "packages/geom/src/paths/pathStructure.ts:123 (midMark)",
+   "severity": "low",
+   "scenario": "Use an open cubic with both endpoints at (0, 0) and both controls at (10, 0). It travels to (7.5, 0) and back, but both the derivative and chord are zero, so no mark is emitted despite the segment having length.",
+   "size": "function",
+   "cause": "The chord is the only fallback for a stationary midpoint",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "equalizeSegmentHandles uses handle-line crossings that lie behind the handle tips",
+   "where": "packages/geom/src/paths/poiseHandles.ts:142 (equalizeSegmentHandles)",
+   "severity": "medium",
+   "scenario": "For anchors (0, 0) and (1, -3) with handle tips (2, 0) and (1, -1), the rays meet at (1, 0), behind the first tip. The documented fallback would keep both lengths at 2. Instead the function averages the fractions of 1 and 3 and changes the lengths to 4/3 and 4.",
+   "size": "line",
+   "cause": "Intersection is tested against anchor positions alone",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "reachToMeet skips nearby strokes when the path's coordinates are far from zero (absolute tolerance)",
+   "where": "packages/geom/src/paths/reachPath.ts:101 (reachToMeet)",
+   "severity": "medium",
+   "scenario": "End a horizontal path at x=1,000,000 with an origin near that point. Put vertical boundaries half a unit and two units ahead. Both distances are representable in local coordinates, but the first is discarded by the one-unit touching threshold and the extension runs to the farther stroke.",
+   "size": "function",
+   "cause": "A contact tolerance based on absolute position ignores rebased storage",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "stationsAlongPath throws before placing any stations when the spacing is very small",
+   "where": "packages/geom/src/paths/repeatAlongPath.ts:59 (stationsAlongPath)",
+   "severity": "medium",
+   "scenario": "Request stations on a 100-unit line with the default station size and spacing `1e-8`, leaving count unset. The fit is about ten billion and `new Array(n)` throws RangeError. Infinite spacing also propagates NaN as the array length on an open path.",
+   "size": "function",
+   "cause": "The computed item count is used as an array length without bounding or validating it",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "seedWord maps a fractional seed and an integer seed to the same word, so roughenPath gives them identical offsets",
+   "where": "packages/geom/src/paths/roughenPath.ts:27 (seedWord)",
+   "severity": "low",
+   "scenario": "Roughen the same path with seed 1.5 and seed `Math.imul(0x3ff80000, 0x27d4eb2f)`. The double for 1.5 has upper word 0x3ff80000 and lower word zero, so both seeds select exactly the same offsets despite the per-seed promise.",
+   "size": "design",
+   "cause": "All seed values are reduced to a single 32-bit word",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "reverseSubpaths drops a cubic that returns to the closed subpath's only anchor",
+   "where": "packages/geom/src/paths/pathStructure.ts:43 (reverseSubpaths)",
+   "severity": "medium",
+   "scenario": "Decode `M0 0 C20 0 0 20 0 0 Z`. The closing cubic folds into one anchor with two handles. Reverse returns false and leaves the loop's winding unchanged. Swapping those handles would reverse the loop while retaining its start.",
+   "size": "function",
+   "cause": "Anchor count is used as a proxy for segment count",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/anchors.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "segmentsBetweenAnchors reports a segment for a closed moveto that has no edge",
+   "where": "packages/geom/src/paths/segmentType.ts:37 (segmentsBetweenAnchors)",
+   "severity": "medium",
+   "scenario": "Decode `M5 5 Z` and select its only anchor. The selection returns segment (0, 0), but isSegmentStraight returns null and convertSegments skips it. The list should only contain usable segment references.",
+   "size": "function",
+   "cause": "The selection loop counts a singleton close unconditionally",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/anchors.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "fitPiece can turn a smooth join into an anchor with no handles",
+   "where": "packages/geom/src/paths/resamplePath.ts:161 (fitPiece)",
+   "severity": "medium",
+   "scenario": "Resample `M0 0 C3 0.5 7 0.5 10 0 C13 -0.5 17 -0.5 20 0` with count 3 and the default tolerance. The equal-length curves meet smoothly at (10, 0) with a downward-sloping tangent, but both fit the horizontal chord within tolerance. The middle anchor loses both handles and its original heading.",
+   "size": "function",
+   "cause": "The straight-line shortcut bypasses end-tangent constraints",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "puckerBloatPath and roughenPath erase visible zero-length strokes",
+   "where": "packages/geom/src/paths/puckerBloatPath.ts:33 (puckerBloatPath)",
+   "severity": "medium",
+   "scenario": "Apply pucker or roughen with a nonzero setting to `M5 5 L5 5` drawn with round caps. It originally renders as a dot. The shared cubic-contour conversion drops the zero-length line, then each effect reconstructs an empty path, removing the dot.",
+   "fix": [
+    "packages/geom/src/paths/roughenPath.ts",
+    "packages/geom/src/paths/cubicContours.ts"
+   ],
+   "size": "design",
+   "cause": "Contour conversion discards drawable zero-length subpaths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "solveLS collapses a three-sample out-and-back run",
+   "where": "packages/geom/src/paths/schneiderFit.ts:203 (solveLS)",
+   "severity": "medium",
+   "scenario": "Fit samples (0, 0), (10, 0), (0, 0), with both endpoint tangents pointing in +x under the API's backward end-tangent convention. The one interior sample makes the normal matrix singular, so both handle lengths fall back to zero. Equal positive handle lengths of 40/3 instead produce a cubic through all three samples.",
+   "size": "function",
+   "cause": "A rank-deficient fit falls back to a zero endpoint chord",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "segmentLength gives different lengths for a reversed parameter interval over the same straight geometry",
+   "where": "packages/geom/src/paths/segmentLength.ts:131 (segmentLength)",
+   "severity": "low",
+   "scenario": "Measure the interval from 0.75 to 0.25 on a 12-unit line. Line controls (0, 0), (12, 0) give -6, but cubic controls (0, 0), (4, 0), (8, 0), (12, 0) yield zero because every panel is skipped. Both describe the same geometry and traversal and should follow one interval convention.",
+   "size": "line",
+   "cause": "Only the curve integrator rejects descending intervals",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "pathToD exports a leading close with no subpath as a visible dot",
+   "where": "packages/geom/src/paths/pathToD.ts:26 (pathToD)",
+   "severity": "medium",
+   "scenario": "Export `new PathBuilder().close().moveTo(20, 20).lineTo(30, 20).build()` with a round-capped stroke. The original leading close has no current contour. The exported `M0 0ZM20 20L30 20` creates a zero-length closed contour that renders a dot at (0, 0) alongside the line. A close with no current subpath should add no geometry.",
+   "size": "function",
+   "cause": "A synthetic moveto is inserted before a close even when nothing is open",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "resamplePath's default resample count skips the documented allocation limit",
+   "where": "packages/geom/src/paths/resamplePath.ts:112 (allocate)",
+   "severity": "low",
+   "scenario": "Resample a straight open polyline with 12000 anchors and keepCorners false. With count omitted, allocation asks for all 12000 anchors, while an explicit count of 12000 is capped to 10000. No fitting subdivisions are needed in either case.",
+   "size": "line",
+   "cause": "cap applied only to finite explicit counts",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "pathToD and anchor decoding place the start of a rebased implicit subpath at different points",
+   "where": "packages/geom/src/paths/pathToD.ts:27 (pathToD)",
+   "severity": "medium",
+   "scenario": "Export a polygon with only L10 0 and origin (5, 7). SVG starts the segment at (5, 7), consistent with path bounds, but pathToAnchors starts it at world (0, 0) because it walks already translated coordinates from a zero pen. An anchor-based edit followed by export therefore changes the segment without an edit to either endpoint.",
+   "fix": [
+    "packages/geom/src/paths/anchors.ts",
+    "packages/geom/src/commands.ts",
+    "packages/geom/src/paths/cubicContours.ts"
+   ],
+   "size": "design",
+   "cause": "initial pen is unrebased in anchor decoding",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Even repeat placement can step backward along an open path",
+   "where": "packages/geom/src/paths/repeatAlongPath.ts:74 (layout)",
+   "severity": "medium",
+   "scenario": "Repeat a 20-unit-wide shape twice on a 10-unit line with default spacing. The two stations are at distances 10 and 0 in that order. The requested first-start and last-end alignment is impossible at this width, and the spacing formula silently reverses the run instead of retaining its documented order.",
+   "size": "function",
+   "cause": "gap can be more negative than the item width",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "fitPiece checks only 16 samples, so resampling flattens a spike that falls between two of them",
+   "where": "packages/geom/src/paths/resamplePath.ts:161 (fitPiece)",
+   "severity": "medium",
+   "scenario": "Resample M0 0 L50 0 L50 20 L50 0 L1600 0 with count 2, keepCorners false, and tolerance 0.5. The spike lies between arc distances 50 and 90, before the first interior check at 102.5. All checked points lie on the endpoint chord, so resampling returns a straight line 20 units away from the spike tip.",
+   "size": "function",
+   "cause": "fixed arc-length samples can skip entire original segments",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "speed overflows to Infinity on large finite segments whose lengths are representable",
+   "where": "packages/geom/src/paths/segmentLength.ts:34 (speed)",
+   "severity": "low",
+   "scenario": "Measure the line from (0, 0) to (1e160, 0). The true length is the finite number 1e160, but squaring the derivative overflows to Infinity, and segmentTAtLength consequently reports 0 at half the length.",
+   "size": "function",
+   "cause": "unscaled sum of squared components in speed and hull measurement",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "simplifySpan can replace the selected run's last anchor's corner, so that corner is lost",
+   "where": "packages/geom/src/paths/simplifyPath.ts:97 (simplifySpan)",
+   "severity": "low",
+   "scenario": "Select a run ending in two coincident anchors where only the last has an outgoing handle. If the preceding coincident anchor has an explicit corner, skipping the zero-length final fit leaves that preceding anchor's corner on the surviving end, and the last anchor's outgoing handle is added to it. The selected end's corner metadata should survive the splice with its outside handle.",
+   "size": "function",
+   "cause": "skipped zero-length final fit also skips the end corner",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "breaksOf ignores explicit corners on shallow bends, so simplifyPath removes them",
+   "where": "packages/geom/src/paths/simplifyPath.ts:114 (breaksOf)",
+   "severity": "medium",
+   "scenario": "Simplify M0 0 L10 0 L20 1 with an explicit nonzero corner spec on the middle anchor and tolerance 1. The turn is below 40 degrees and the samples fit the chord, so the middle anchor and its authored corner are dropped even though the refit copies corner specs on retained anchors.",
+   "size": "function",
+   "cause": "fixed-anchor detection ignores authored corner specs",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "fitWithTangents never ends when the refinement count is Infinity",
+   "where": "packages/geom/src/paths/schneiderFit.ts:149 (fitWithTangents)",
+   "severity": "low",
+   "scenario": "Pass three distinct points to public fitCubicWithTangents with passes Infinity, such as from an unbounded quality setting. The refinement loop cannot reach its upper bound and blocks the caller. The count needs a finite bound or an explicit rejection.",
+   "size": "line",
+   "cause": "unvalidated public iteration limit",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An infinite repeat spacing produces an invalid array length",
+   "where": "packages/geom/src/paths/repeatAlongPath.ts:78 (layout)",
+   "severity": "low",
+   "scenario": "Repeat a finite shape on an ordinary open line with `spacing: Infinity` to prevent a second copy. The fit formula divides Infinity by Infinity, then `stationsAlongPath` attempts `new Array(NaN)` and throws even if the caller caps the run at one.",
+   "size": "function",
+   "cause": "nonfinite spacing enters finite-fit arithmetic",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "roughenPath at detail zero erases a closed single-segment loop",
+   "where": "packages/geom/src/paths/roughenPath.ts:49 (roughenPath)",
+   "severity": "low",
+   "scenario": "Roughen `M0 0 C0 20 20 20 0 0 Z` with `size: 1, detail: 0`. The cubic contour contains one segment, and sampling it produces just its first anchor. The polyline helper returns no segments for that point and the writer skips it, so the entire contour disappears instead of retaining even its one offset anchor.",
+   "fix": [
+    "packages/geom/src/paths/contourSamples.ts",
+    "packages/geom/src/paths/cubicContours.ts"
+   ],
+   "size": "function",
+   "cause": "one-point sampled contours discarded during rebuild",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Partial simplification moves a closed subpath's seam even when the original start anchor survives",
+   "where": "packages/geom/src/paths/simplifyAnchors.ts:54 (simplifyAnchorsAt)",
+   "severity": "medium",
+   "scenario": "Simplify selected indices 3, 4, 0, 1 of the closed polygon through (0,0), (10,0), (10,10), (0,10), (0,5). The run loses the collinear (0,5) and keeps its right-angle corner at the original start (0,0). The seam nevertheless moves to (10,0) because the index update maps every old head inside the splice to its last anchor.",
+   "size": "function",
+   "cause": "splice tracks the end of the refit instead of the surviving start",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "fitWithTangents on an empty sample array returns undefined control points",
+   "where": "packages/geom/src/paths/schneiderFit.ts:146 (fitWithTangents)",
+   "severity": "low",
+   "scenario": "Pass an empty filtered sample list to the exported `fitCubicWithTangents` using default options. Chord length is zero and the fallback spreads two undefined endpoints into empty objects. The declared Point results have undefined x and y, so using them in geometry introduces NaN.",
+   "size": "function",
+   "cause": "missing empty-input handling before accessing endpoints",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Poise offers a drag grip that cannot move on a symmetric S-curve",
+   "where": "packages/geom/src/paths/poiseHandles.ts:44 (poiseLines), packages/geom/src/paths/poiseHandles.ts:114 (poiseFactorToward)",
+   "severity": "medium",
+   "scenario": "For `M0 0 C20 30 80 -30 100 0`, both handles are off their anchors and a grip appears. Their offsets sum to zero, so the grip is fixed at (50,0) for every scale. Every drag destination yields a factor of 1 and never changes the curve, though the editor presents this grip as a handle that scales it.",
+   "size": "function",
+   "cause": "grip eligibility ignores coincident positions for all scales",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "originFor can turn finite points into infinite stored coordinates",
+   "where": "packages/geom/src/paths/pathOrigin.ts:90 (originFor)",
+   "severity": "low",
+   "scenario": "Build a path through world coordinates whose x is 1e308 and whose y values are 0 and 1. The bounds are finite, but adding the two x bounds before halving overflows. The resulting infinite origin makes the stored x offsets negative infinity, and reading the points yields NaN.",
+   "size": "line",
+   "cause": "bounds midpoint adds before halving",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Joining a rebased first part can turn a leading close into a visible dot.",
+   "where": "packages/geom/src/paths/pathOrigin.ts:137 (leadOf)",
+   "severity": "low",
+   "scenario": "Join a first part with commands `Z M1 0 L2 0` at origin zero and a second part near x = 100000. The first part's leading close is inert alone, but rebasing inserts an M before it and turns it into a closed point contour that can draw a dot.",
+   "size": "line",
+   "cause": "only later parts skip leading closes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Direction marks omit nonzero segments at small scales.",
+   "where": "packages/geom/src/paths/pathStructure.ts:133 (unit)",
+   "severity": "low",
+   "scenario": "An open line from (0,0) to (1e-10,0) gets no direction mark, although its midpoint and +X heading are well defined and the API calls for a mark on every nonzero segment.",
+   "size": "line",
+   "cause": "absolute length cutoff",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A single oversized repeat is off-center on an open path.",
+   "where": "packages/geom/src/paths/repeatAlongPath.ts:88 (uncapped)",
+   "severity": "medium",
+   "scenario": "On a 10-unit open line, `stationsAlongPath(line, { count: 1 }, 20)` places its center at distance 10 with default alignment. The documented middle placement for copies wider than the path calls for distance 5.",
+   "size": "line",
+   "cause": "oversized placement requires more than one copy",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Resampling never adds anchors to a one-anchor cubic loop.",
+   "where": "packages/geom/src/paths/resamplePath.ts:63 (resamplePath)",
+   "severity": "medium",
+   "scenario": "Resample `M0 0 C0 30 30 30 0 0 Z` with `{count: 8, keepCorners: false}`. The closing cubic folds onto the first anchor, so the subpath has one anchor but positive length. Its geometry passes through unchanged with one anchor instead of receiving evenly spaced anchors.",
+   "size": "function",
+   "cause": "anchor count used as a proxy for a drawable span",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Pucker and bloat stretch a stroke dot into a curve.",
+   "where": "packages/geom/src/paths/puckerBloatPath.ts:36 (puckerBloatPath)",
+   "severity": "medium",
+   "scenario": "Apply amount 0.5 to `M0 0 L0 0 M100 0 L110 0`. The dot anchor moves to x = 13.75 and its formerly coincident handles move to x = -27.5, producing a roughly 31-unit retraced stroke in place of the one displaced point.",
+   "size": "function",
+   "cause": "degenerate stroke controls displaced independently of its point",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Roughening samples a stroke dot repeatedly and connects the copies.",
+   "where": "packages/geom/src/paths/roughenPath.ts:51 (roughenPath)",
+   "severity": "low",
+   "scenario": "Roughen `M5 5 L5 5` with size 1 and default detail. The six samples all start at the dot, receive different offsets, and become a five-segment zigzag. The outline has only one point to roughen and should remain a displaced dot.",
+   "size": "function",
+   "cause": "point contours subdivided as nonzero segments",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Segment operations miss the closing cubic of a one-anchor loop.",
+   "where": "packages/geom/src/paths/pathStructure.ts:108 (directionMarks)",
+   "severity": "medium",
+   "scenario": "Decode `M0 0 C0 30 30 30 0 0 Z`. It has one anchor with two handles and a real closing segment, which reverseSubpaths can reverse. Direction marks omit the segment, selecting the anchor yields no segment to convert, and the poise grip is absent. All three callers use segmentEnds, which rejects every single-anchor subpath.",
+   "fix": [
+    "packages/geom/src/paths/anchors.ts"
+   ],
+   "size": "function",
+   "cause": "closing segment lookup excludes single-anchor cubic loops",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Repeating a shape with an implicit start leaves that start untranslated.",
+   "where": "packages/geom/src/paths/repeatAlongPath.ts:113 (repeatAlongPath)",
+   "severity": "medium",
+   "scenario": "Repeat an origin-free polygon containing only `L10 0`, whose implicit start is (0,0), along a horizontal open guide from (100,0) to (110,0). With one copy, the endpoint moves to (110,0), but transformPath maps only stored coordinates and chooses no origin at this scale. The copy still starts at (0,0) and is 110 units long instead of 10.",
+   "fix": [
+    "packages/geom/src/paths/transformPath.ts"
+   ],
+   "size": "function",
+   "cause": "affine transform omits the implicit initial point",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Tangent fitting discards the solvable handle when the other reaches its lower bound.",
+   "where": "packages/geom/src/paths/schneiderFit.ts:219 (solveLS)",
+   "severity": "medium",
+   "scenario": "Fit samples (0,0), (5,3), (10,0) with tangents (1,0) and (0,1), parameters [0,0.5,1], and zero refinement passes. The midpoint equations give handle lengths 0 and 8. Even with a strictly positive minimum for the first, keeping the second at 8 minimizes its independent error. The fallback instead sets both to 10/3, moving the fitted midpoint to (6.25,1.25).",
+   "size": "function",
+   "cause": "infeasible least-squares component triggers a two-handle heuristic",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Arc length underflows to zero for a finite nonzero line.",
+   "where": "packages/geom/src/paths/segmentLength.ts:43 (safeSquare)",
+   "severity": "low",
+   "scenario": "`segmentLength([0, 0, 1e-200, 0], 2)` returns zero. The component's square rounds to zero, which is accepted as a safe sum, although the line length 1e-200 is representable.",
+   "size": "function",
+   "cause": "underflowed squares treated as an exactly zero norm",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "An overflowing derivative makes a representable Bézier length infinite.",
+   "where": "packages/geom/src/paths/segmentLength.ts:31 (velocity)",
+   "severity": "low",
+   "scenario": "`segmentLength([0, 0, 1e308, 0, 1e308, 0], 2)` measures a monotone quadratic along the x axis. Its exact length is 1e308, but samples near t = 0 overflow on the factor of two in its speed and the integrator returns Infinity.",
+   "size": "design",
+   "cause": "velocity and quadrature computed at unscaled magnitude",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Capping repeat copies moves the retained prefix when the run is end-aligned.",
+   "where": "packages/geom/src/paths/repeatAlongPath.ts:60 (stationsAlongPath)",
+   "severity": "low",
+   "scenario": "On a 100-unit open line, request zero-width stations with spacing 0.0005 and end alignment. The uncapped run has 200001 stations starting at zero. The warning says it places the first 100000, but aligning only the truncated sequence makes the first returned station start at about 50.0005.",
+   "size": "function",
+   "cause": "alignment measured after truncating the run",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Simplification drops stored corner settings at a coincident open start.",
+   "where": "packages/geom/src/paths/simplifyPath.ts:140 (fitStops)",
+   "severity": "low",
+   "scenario": "Simplify `M0 0 L0 0 L10 0` with a corner spec on the first anchor and none on the second. Both anchors qualify as breaks, but the span between them is skipped after deduplication. The new first anchor gets its metadata from the second anchor, so the original open start loses its stored corner setting.",
+   "size": "function",
+   "cause": "skipped stationary run changes the source of the open start",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "geom.paths.part2",
+ "carried": {
+  "area": "geom.paths.part2",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16419840000000002,
+    "minutes": 0.11905,
+    "at": "2026-11-25T21:18:54.383Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 2.0479895999999997,
+    "minutes": 3.850033333333333,
+    "at": "2026-11-28T00:35:43.840Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 2.1356867999999998,
+    "minutes": 4.480766666666667,
+    "at": "2026-11-28T00:40:12.859Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.9495896,
+    "minutes": 7.033916666666666,
+    "at": "2026-11-28T00:47:15.111Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.8896418000000001,
+    "minutes": 3.94365,
+    "at": "2026-11-28T00:51:12.488Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.0052572000000002,
+    "minutes": 3.6253833333333336,
+    "at": "2026-11-28T00:54:50.232Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.5253880000000002,
+    "minutes": 5.497199999999999,
+    "at": "2026-11-28T01:00:20.274Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.2329850000000002,
+    "minutes": 4.594433333333333,
+    "at": "2026-11-28T01:04:56.186Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.865599,
+    "minutes": 3.268116666666667,
+    "at": "2026-11-28T01:08:12.459Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.1007092,
+    "minutes": 4.460166666666666,
+    "at": "2026-11-28T01:12:40.297Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.0990052,
+    "minutes": 3.933183333333333,
+    "at": "2026-11-28T01:16:36.506Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.9467486,
+    "minutes": 7.562966666666667,
+    "at": "2026-11-28T01:24:10.501Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.5380044,
+    "minutes": 5.762866666666667,
+    "at": "2026-11-28T01:29:56.493Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.8348762000000001,
+    "minutes": 2.4170666666666665,
+    "at": "2026-11-28T01:32:21.762Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.1449726,
+    "minutes": 4.3833,
+    "at": "2026-11-28T01:36:45.078Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.8935946,
+    "minutes": 3.1254833333333334,
+    "at": "2026-11-28T01:39:52.988Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 2.2251684,
+    "minutes": 4.6141000000000005,
+    "at": "2026-11-28T02:46:37.762Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 2.0449786,
+    "minutes": 4.643566666666667,
+    "at": "2026-11-28T02:51:16.587Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 1.3780274000000001,
+    "minutes": 4.6894,
+    "at": "2026-11-28T02:55:58.147Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 2.6892138,
+    "minutes": 6.310866666666667,
+    "at": "2026-11-30T18:26:44.142Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 1924,
+ "spotFixes": [
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8",
+   "changed": true
+  },
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8",
+   "to": "20efa774377134eae9226504e2afbe4556f14680",
+   "changed": true
+  }
+ ],
+ "reviewAt": "20efa774377134eae9226504e2afbe4556f14680",
+ "firstArea": "geom.paths.part2_2"
+}

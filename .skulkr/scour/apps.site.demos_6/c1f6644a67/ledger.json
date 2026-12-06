@@ -1,0 +1,361 @@
+{
+ "area": "apps.site.demos_6",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "apps/site/demos/MenuDemo.tsx",
+  "apps/site/demos/MermaidKindsDemo.tsx",
+  "apps/site/demos/MinimapDemo.module.css",
+  "apps/site/demos/MinimapDemo.tsx",
+  "apps/site/demos/ModesDemo.module.css",
+  "apps/site/demos/ModesDemo.tsx",
+  "apps/site/demos/MoveSnapDemo.tsx",
+  "apps/site/demos/MultiSelectDemo.tsx",
+  "apps/site/demos/PTouchLabelDemo.module.css",
+  "apps/site/demos/PTouchLabelDemo.tsx",
+  "apps/site/demos/PageGridDemo.module.css",
+  "apps/site/demos/PageGridDemo.tsx",
+  "apps/site/demos/PaintDemo.module.css",
+  "apps/site/demos/PaintDemo.tsx",
+  "apps/site/demos/PaintKindsDemo.module.css",
+  "apps/site/demos/PaintKindsDemo.tsx",
+  "apps/site/demos/PanZoomDemo.tsx",
+  "apps/site/demos/ParallaxDemo.tsx",
+  "apps/site/demos/PathAnchorEditDemo.tsx",
+  "apps/site/demos/PathConstraintsLabDemo.module.css",
+  "apps/site/demos/PathConstraintsLabDemo.tsx",
+  "apps/site/demos/PathDirectionLabDemo.tsx",
+  "apps/site/demos/PathMotionDemo.tsx",
+  "apps/site/demos/PathPoseDemo.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.1323208,
+   "minutes": 1.8926166666666668,
+   "at": "2026-11-29T15:15:32.919Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.750425,
+   "minutes": 1.7519500000000001,
+   "at": "2026-11-29T15:17:18.217Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.5296554,
+   "minutes": 1.5042,
+   "at": "2026-11-29T15:18:48.639Z",
+   "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.4486051999999998,
+   "minutes": 3.2678166666666666,
+   "at": "2026-11-29T15:22:04.902Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.8067122,
+   "minutes": 1.8676333333333335,
+   "at": "2026-11-29T15:23:57.191Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.2489611999999999,
+   "minutes": 3.13055,
+   "at": "2026-11-29T15:27:05.214Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.6472136,
+   "minutes": 1.51455,
+   "at": "2026-11-29T15:28:36.543Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.6881728,
+   "minutes": 1.7006666666666668,
+   "at": "2026-11-29T15:30:18.771Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The focus outline reads the authored pose rather than the in-progress shown pose, so it lags at the old bounds while a shape is dragged or resized",
+   "where": "apps/site/demos/ModesDemo.tsx:102",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.site.demos.part3",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "ParallaxDemo's wheel/pinch zoom clamps to 0.1–8 while its ZoomControl clamps to 0.5–3, so the two zoom inputs disagree on range",
+   "where": "apps/site/demos/ParallaxDemo.tsx:191 (ParallaxDemoInner, viewport prop) and :170 (ZoomControl)",
+   "severity": "medium",
+   "scenario": "wheel or pinch on the stage zooms out past 0.5 (down to the viewport-zoom default 0.1) or in past 3 (up to 8); `zoomTo` and the ZoomControl clamp at ZOOM_MIN/ZOOM_MAX, so the control shows a zoom outside its own min/max, and its next step snaps the view back into range. The zoom range is answered two ways: the demo's constants for the control, `DEFAULT_MIN_ZOOM`/`DEFAULT_MAX_ZOOM` (packages/core/src/interactions/actions/defaults/viewportZoom.ts:118) for the wheel. It should be one range.",
+   "fix": [
+    "apps/site/demos/ParallaxDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "zoom bounds not passed to the viewport zoom action",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "ParallaxDemo's wheel/pinch zoom anchors at the pointer, which sinks the ground the demo says must stay on stage",
+   "where": "apps/site/demos/ParallaxDemo.tsx:160 (zoomTo comment) and :191 (viewport pan axis x)",
+   "severity": "medium",
+   "scenario": "the demo anchors ZoomControl zooms at the stage's bottom center because, with pan held to x, \"a zoom about any higher point sinks the ground off the stage with no way to bring it back\". The wheel/pinch zoom from `presets.view` zooms about the pointer (`zoomAt(current, focal(), …)`, viewportZoom.ts:178), so a wheel-in over the sky pushes the ground below the stage, and a vertical pan can't bring it back; only \"reset view\" recovers. Wheel zoom should keep the same bottom anchor (or y should be pinned).",
+   "fix": [
+    "apps/site/demos/ParallaxDemo.tsx",
+    "packages/core/src/interactions/actions/defaults/viewportZoom.ts"
+   ],
+   "size": "function",
+   "cause": "control and gesture zoom use different anchors",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "PTouchLabelDemo leaves a preview-render error on the status line after later renders succeed",
+   "where": "apps/site/demos/PTouchLabelDemo.tsx:66 (preview effect)",
+   "severity": "low",
+   "scenario": "one edit makes `renderLabel` reject (e.g. a transient font/paint failure); `setStatus(String(err))` runs. The next edit renders fine, but the success path never clears `status`, so the error stays shown under a correct preview until a Download/Print overwrites it.",
+   "size": "line",
+   "cause": "success path does not reset status",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/site/demos/PTouchLabelDemo.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "ParallaxDemo still pans vertically by middle-drag and the hand tool, though the demo treats panning as horizontal-only",
+   "where": "apps/site/demos/ParallaxDemo.tsx:183 (ParallaxDemoInner, viewport pan axis x)",
+   "severity": "low",
+   "scenario": "`viewport.pan` only locks wheel pan (viewportProp.ts:31–33). `presets.view` also adds middle-drag pan (`createMiddleDragPanContribution`) and `viewportDragPanAction`/the hand tool, and these default to `axis: 'both'` (viewportDragPan.ts:97). A middle-drag downward moves the view vertically, and the ground and sky planes leave the stage, which the demo's horizontal lock and the `zoomTo` comment assume cannot happen. Reset view is the only way back.",
+   "fix": [
+    "apps/site/demos/ParallaxDemo.tsx"
+   ],
+   "size": "line",
+   "cause": "axis lock given only to wheel pan",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The path constraints and path direction lab demos ship without undo/redo for their config controls",
+   "where": "apps/site/demos/PathConstraintsLabDemo.tsx:107 (constraintsInstrument), apps/site/demos/PathDirectionLabDemo.tsx:83 (directionInstrument)",
+   "severity": "low",
+   "scenario": "changing \"C adds\", \"Length\" or \"Direction arrows\" cannot be stepped back with Undo or Mod+Z; neither instrument declares `undo: {}`, as the repo's lab rule requires.",
+   "size": "line",
+   "cause": "missing `undo: {}` on the instrument",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "claude": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "MenuDemo hovers rows without passing a pointer position, so the menu controller's diagonal submenu aiming never engages",
+   "where": "apps/site/demos/MenuDemo.tsx:71 (Panels, onPointerEnter)",
+   "severity": "medium",
+   "scenario": "open Export, then move the pointer diagonally toward the submenu across \"Show grid\": `controller.hover(level, index)` gets no point and no panel rects are registered, so `headingIntoChild` is never consulted and the submenu closes as the pointer crosses the next row. The demo says the model owns the submenus, but it drops the model's aim handling.",
+   "size": "function",
+   "cause": "hover called without the pointer point or panel rects",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "claude": [
+     5,
+     8
+    ]
+   },
+   "fix": [
+    "apps/site/demos/MenuDemo.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "PaintKindsDemo's \"Load mesh gradient\" button fails silently, showing no error when loading fails",
+   "where": "apps/site/demos/PaintKindsDemo.tsx:47 (Button onClick → getPaintKind)",
+   "severity": "low",
+   "scenario": "the mesh-gradient chunk fails to load (offline, a 404 after a deploy) → `getPaintKind` swallows the warm rejection (`.catch(() => {})`, paintKinds.ts:201), so the button stays enabled and nothing tells the user why the kind never shows up in the list.",
+   "fix": [
+    "apps/site/demos/PaintKindsDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "fire-and-forget load with swallowed error",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "PaintKindsDemo hand-rolls commandFill and emits a fill whose paint is undefined",
+   "where": "apps/site/demos/PaintKindsDemo.tsx:20 (swatches)",
+   "severity": "low",
+   "scenario": "`fill: { paint: commandPaint(paint, box) ?? undefined }` re-answers what `commandFill` (packages/renderer/src/patterns/commandPaint.ts:23) already decides; when the paint can't be resolved the demo hands the renderer `{ paint: undefined }` instead of no fill, where `commandFill` answers `null`. A demo is the reference for this call, so it teaches the duplicate.",
+   "size": "line",
+   "cause": "duplicate of an existing helper",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/site/demos/PaintKindsDemo.tsx"
+   ]
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.site.demos.part3",
+ "carried": {
+  "area": "apps.site.demos.part3",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1588484,
+    "minutes": 0.09141666666666666,
+    "at": "2026-11-25T21:12:52.863Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1669,
+ "firstArea": "apps.site.demos.part3_2"
+}
