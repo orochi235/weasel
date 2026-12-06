@@ -122,6 +122,12 @@ Owner tags, after the priority (2026-10-26):
 
 ## Paths & booleans
 
+- **(P3) [agent] Baking a turn or skew leaves a group's own box-relative paint unmapped** (ruled 2026-12-06).
+  `withTransformsBaked` (`packages/svg`) maps each path's own `objectBoundingBox` gradient or pattern through a baked
+  rotation or skew, but a group's own such paint passes through unmapped, so a child inheriting it exports it pointing
+  the old way. Left open by scour fix 229 (svg.part2_2 D27, which fixed the per-path case). Closes when a skewed group's
+  inherited box-relative gradient round-trips pointing the way it drew, with a test.
+
 - **(P3) [agent] A trimmed ribbon's clip loses float32 precision on very long ribbons** (ruled 2026-12-06).
   `clipRibbon` (`packages/stroke`) tags each vertex with its absolute cumulative length in a float32, so past tens of
   millions of units a short subpath's stations round together and a trim inside it draws the whole run. Needs lengths
@@ -439,6 +445,31 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 ---
 
 ## Selection, actions & UI panels
+
+- **(P3) [agent] ItemList's DOM measure ignores cuts, group heads, and `axis`** (ruled 2026-12-06).
+  `domItemList.measure` (`packages/ui/src/components/ItemList/domItemList.tsx`) measures through `measureRowList`
+  (`packages/ui-logic/src/rowList.ts`), which knows only a column of rows, so a list drawn with `cuts`, `renderGroup`,
+  or `axis="x"` overflows or misreports the box `measure` gave it. Needs the measure contract the HUD list shares
+  extended: `RowListFace` gains cut bars, group heads (sized by a `slotWidth`-style callback, since a React node cannot
+  be measured), and an axis; ideally it lands with the HUD list's cuts. Until then `measure` should warn when given
+  `cuts`, `renderGroup`, or `axis="x"`. Scour defects ui.components.ItemList D9 and D10. Closes when `measure` and
+  `draw` agree for a list with cuts, heads, and either axis, tested in `measure.browser.test.tsx`.
+
+- **(P3) [agent] ItemList's cut bars and group heads sit outside its ARIA structure** (ruled 2026-12-06).
+  `useListCuts` (`packages/ui/src/components/ItemList/listCuts.tsx`) puts each `CutBar` (a focusable `separator`) and
+  `renderGroup` head directly in the `grid`, `listbox`, or `list` container, none of which may own them, so grid or
+  listbox navigation in a screen reader has no place for a focusable cut. Each mode needs its own valid shape (a bar
+  inside a `row` and `gridcell`, or groups as `role="group"` labeled by `cutLabel`), and nesting rows changes the flat
+  sibling DOM that reorder, row navigation, and the cut drag rely on. Scour defect ui.components.ItemList D27. Closes
+  when every mode with cuts passes an axe check with a focused bar still moving by key.
+
+- **(P3) [agent] A pill Badge inside an underlined link shows the link's underline** (ruled 2026-12-06). Pills are
+  `display: inline` so they wrap with `box-decoration-break: slice`, and CSS gives a descendant no way to cancel an
+  ancestor's propagated underline, so the comment in `packages/ui/src/components/Badge/Badge.module.css` promising that
+  a badge inside a link suppresses the underline holds for the inline-flex shapes but not for `pill` or `plain`. The
+  only fix is an atomic box for a pill in that context (inline-block), which drops its wrapping there: a trade to
+  decide. Scour defect ui.components.Badge_1 D5. Closes when that trade is decided and the comment says what holds, with
+  a browser test of a pill inside an underlined link.
 
 - **(P3) [agent] Hosts given as a `RefObject` attach once: an element swapped or mounted later behind the same ref gets
   no input** (2026-12-05). Scour labkit.loupe.lite D9, D15, ruled filed: routing's `useGestureDispatcher` attaches once
