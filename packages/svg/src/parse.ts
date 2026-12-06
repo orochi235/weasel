@@ -239,7 +239,7 @@ function parseElement(
   if (tag === 'use') {
     // A paint the `<use>` sets belongs to no group, as a nested `<svg>`'s does.
     const inner = viewportPaintFrom(el, from, deriveStyle(style, el));
-    const drawn = nested(onWarn, () => parseUse(el, ctm, style, (t, m, s) => readChild(t, m, s, inner, gradients, clips, onWarn, uriToPrefix, keepHidden), onWarn));
+    const drawn = nested(onWarn, () => parseUse(el, ctm, style, (t, m, s) => readChild(t, m, s, inner, gradients, clips, onWarn, uriToPrefix, keepHidden), onWarn, keepHidden));
     if (!drawn) return null;
     const opacity = ownValue(el, 'opacity');
     const clip = ownProp(el, 'clip-path') == null ? undefined : clipFor(el, spaceOfUse(el, ctm, style, onWarn), clips, onWarn);
@@ -320,7 +320,7 @@ function parseLeaf(
   if (!path) return null;
   let rotation: number | undefined;
   let baked = ctm;
-  noteTransform(el, ctm, localTransform);
+  noteTransform(el, ctm, localTransform, path);
   if (!isIdentity(localTransform)) {
     // `path` is already through `ctm`, so the element's own transform has to
     // be too before it is compared against these bounds.
@@ -355,10 +355,9 @@ function parseLeaf(
   const opacity = ownValue(el, 'opacity');
   // `fill-rule` defaults to `nonzero`; only stamp when explicitly `evenodd`
   // and the lowered geometry is a PolygonPath (RectPath has no fillRule slot).
-  if (styleValue(leafStyle, 'fill-rule') === 'evenodd' && path.kind === 'polygon') {
-    path = { ...path, fillRule: 'evenodd' };
-  }
-  noteShape(el, tag, () => shapeGeometry(el, tag, quiet, fontSizeOf(leafStyle)), baked);
+  const evenodd = styleValue(leafStyle, 'fill-rule') === 'evenodd';
+  if (evenodd && path.kind === 'polygon') path = { ...path, fillRule: 'evenodd' };
+  noteShape(el, tag, () => shapeGeometry(el, tag, quiet, fontSizeOf(leafStyle)), baked, evenodd);
   const node: SvgPathNode = { kind: 'path', path, fill };
   if (stroke) node.stroke = stroke;
   if (opacity != null) node.opacity = opacity;

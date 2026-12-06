@@ -18,8 +18,9 @@ const paintOf = (data: Data, field: 'fill' | 'stroke'): Paint | undefined => {
   return typeof holder === 'object' && holder !== null ? (holder as { paint?: Paint }).paint : undefined;
 };
 
-/** `fill` or `stroke` as a color: what the paint's color reads as, and a solid of the color given, keeping the paint's opacity. */
-function colorLens(field: 'fill' | 'stroke'): DataLens<Data, Rgba> {
+/** `fill` or `stroke` as a color: what the paint's color reads as, and a solid of the color given, keeping the paint's
+ *  opacity. A node with none, as `none` leaves it, takes one; a stroke SVG's initial width of 1, times `scale`. */
+function colorLens(field: 'fill' | 'stroke', scale: number): DataLens<Data, Rgba> {
   return {
     key: `svg:${field}`,
     get(data) {
@@ -28,8 +29,8 @@ function colorLens(field: 'fill' | 'stroke'): DataLens<Data, Rgba> {
       return rgba ? [...rgba] as Rgba : [0, 0, 0, 1];
     },
     with(data, [r, g, b, a]) {
-      const holder = data[field];
-      if (typeof holder !== 'object' || holder === null) return data;
+      const held = data[field];
+      const holder = typeof held === 'object' && held !== null ? held : field === 'stroke' ? { width: scale } : {};
       const was = paintOf(data, field);
       const paint: Paint = { kind: 'solid', color: rgbaToHex([clamp01(r), clamp01(g), clamp01(b), clamp01(a)]), ...(was?.opacity !== undefined ? { opacity: was.opacity } : {}) };
       return { ...data, [field]: { ...holder, paint } };
@@ -37,12 +38,20 @@ function colorLens(field: 'fill' | 'stroke'): DataLens<Data, Rgba> {
   };
 }
 
-/** A number of the stroke's, written times `scale`. */
+/** A number of the stroke's, written times `scale`; a non-scaling width, `{ px }`, read and written in its own px. */
 function strokeNumberLens(key: string, field: 'width' | 'dashOffset', scale: number): DataLens<Data, number> {
+  const pxOf = (w: unknown): number | undefined => (typeof w === 'object' && w !== null && 'px' in w ? (w as { px: number }).px : undefined);
   return {
     key,
-    get: (data) => (((data.stroke as Stroke | undefined)?.[field] as number | undefined) ?? 0) / scale,
-    with: (data, v) => (typeof data.stroke === 'object' && data.stroke ? { ...data, stroke: { ...(data.stroke as Stroke), [field]: v * scale } } : data),
+    get(data) {
+      const v = (data.stroke as Stroke | undefined)?.[field];
+      return pxOf(v) ?? ((v as number | undefined) ?? 0) / scale;
+    },
+    with(data, v) {
+      if (typeof data.stroke !== 'object' || !data.stroke) return data;
+      const stroke = data.stroke as Stroke;
+      return { ...data, stroke: { ...stroke, [field]: pxOf(stroke[field]) === undefined ? v * scale : { px: v } } };
+    },
   };
 }
 
@@ -56,25 +65,28 @@ function dashLens(scale: number): DataLens<Data, number[]> {
 
 /**
  * One target over the same field of several nodes, as a group's `fill` reaches every node that
- * takes it: its committed value is the first node's, and each value is shown and written on all.
+ * takes it: its committed value is the first node's, and each value is shown and written on all,
+ * through each node's own lens where `lens` is a function of the node.
  */
-export function createSpreadTarget<T>(scene: SvgClipScene, nodes: readonly string[], lens: DataLens<Data, T>): Target<T> | undefined {
+export function createSpreadTarget<T>(scene: SvgClipScene, nodes: readonly string[], lens: DataLens<Data, T> | ((node: string) => DataLens<Data, T>)): Target<T> | undefined {
   const live = nodes.filter((id) => scene.get(id as NodeId));
   if (live.length === 0) return undefined;
+  const lenses = new Map(live.map((id) => [id, typeof lens === 'function' ? lens(id) : lens]));
+  const lensOf = (id: string): DataLens<Data, T> => lenses.get(id) as DataLens<Data, T>;
   const target: Target<T> = createTarget<T>({
-    get: () => lens.get(scene.get(live[0] as NodeId)?.data ?? {}),
+    get: () => lensOf(live[0]).get(scene.get(live[0] as NodeId)?.data ?? {}),
     set(value) {
       scene.untracked(() => {
         for (const id of live) {
           const n = scene.get(id as NodeId);
-          if (n) scene.update(id as NodeId, { data: lens.with(n.data, value) });
+          if (n) scene.update(id as NodeId, { data: lensOf(id).with(n.data, value) });
         }
       });
     },
     show(value) {
       for (const id of live) {
-        if (target.active) showDataField(scene, id, lens, value);
-        else restDataField(scene, id, lens.key);
+        if (target.active) showDataField(scene, id, lensOf(id), value);
+        else restDataField(scene, id, lensOf(id).key);
       }
     },
     publish: () => scene.overrides.commit(),
@@ -86,7 +98,7 @@ export function createSpreadTarget<T>(scene: SvgClipScene, nodes: readonly strin
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function paintLensFor(attribute: string, scale: number): DataLens<Data, any> | undefined {
   switch (attribute) {
-    case 'fill': case 'stroke': return colorLens(attribute);
+    case 'fill': case 'stroke': return colorLens(attribute, scale);
     case 'stroke-width': return strokeNumberLens('svg:stroke-width', 'width', scale);
     case 'stroke-dashoffset': return strokeNumberLens('svg:stroke-dashoffset', 'dashOffset', scale);
     case 'stroke-dasharray': return dashLens(scale);

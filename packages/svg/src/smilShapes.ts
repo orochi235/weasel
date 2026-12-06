@@ -4,6 +4,7 @@
  * a sampled value is lowered against are only to be had then.
  */
 import { setOwn } from '@weasel-js/registry';
+import { invert, type Path } from '@weasel-js/geom';
 import type { ShapeGeometry } from './lowerLeaf';
 import { ownValue, setsOwn } from './cascade';
 import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint } from './types';
@@ -33,21 +34,24 @@ export function isAnimated(el: Element, attribute: string): boolean {
 /** Whether `el`'s `transform` is animated, so the parse keeps it apart from its geometry's rotation. */
 export const isTransformAnimated = (el: Element): boolean => isAnimated(el, 'transform');
 
-/** Records shape `el` if it is watched: its geometry, and the matrix that geometry went through.
+/** Records shape `el` if it is watched: its geometry, the matrix that geometry went through, and its fill rule.
  *  A copy a `<use>` draws is not the element, so it records nothing. */
-export function noteShape(el: Element, tag: string, geometry: () => ShapeGeometry, matrix: Matrix): void {
+export function noteShape(el: Element, tag: string, geometry: () => ShapeGeometry, matrix: Matrix, evenodd: boolean): void {
   const watch = watches.get(el.ownerDocument);
   if (!watch?.elements.has(el) || !el.id || insideUse()) return;
-  setOwn(watch.shapes, el.id, { tag, geometry: geometry(), matrix });
+  setOwn(watch.shapes, el.id, { tag, geometry: geometry(), matrix, ...(evenodd ? { evenodd: true } : {}) });
 }
 
-/** Records `el`'s transform if it is animated: the matrix above it, its own, and how its `<animateTransform>`s stack.
+/** Records `el`'s transform if it is animated: the matrix above it, its own, and how its `<animateTransform>`s stack;
+ *  for a shape, `shape` is its geometry through `above` alone, kept where `own` is singular.
  *  As {@link noteShape}, not for a copy a `<use>` draws. */
-export function noteTransform(el: Element, above: Matrix, own: Matrix): void {
+export function noteTransform(el: Element, above: Matrix, own: Matrix, shape?: Path): void {
   const watch = watches.get(el.ownerDocument);
   if (!el.id || !watch?.elements.get(el)?.has('transform') || insideUse()) return;
   const stack = stackOf(el);
-  setOwn(watch.transforms, el.id, stack.length > 0 ? { above, own, stack } : { above, own });
+  const record: AnimatedTransform = stack.length > 0 ? { above, own, stack } : { above, own };
+  if (shape && !invert(own)) record.unbaked = shape;
+  setOwn(watch.transforms, el.id, record);
 }
 
 /** `el`'s `<animateTransform>` types in document order, each once at its last, with whether it adds. */
@@ -74,7 +78,7 @@ export function takeShapes(doc: Document): { shapes?: Readonly<Record<string, An
   };
 }
 
-const PAINTS: readonly SvgAnimatedPaint[] = ['fill', 'stroke', 'fill-opacity', 'stroke-opacity'];
+const PAINTS: readonly SvgAnimatedPaint[] = ['fill', 'stroke', 'fill-opacity', 'stroke-opacity', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset'];
 
 /** For each paint property, the animated element `el` takes it from: itself, or the nearest
  *  element above it that sets it, where that one's is animated. Undefined where none is. */
@@ -87,7 +91,7 @@ export function animatedFromOf(el: Element): SvgAnimatedFrom | undefined {
       const animated = watch.elements.get(at)?.has(prop) === true;
       if (!animated && !setsOwn(at, prop)) continue;
       if (animated && at.id) {
-        const value = prop === 'fill' || prop === 'stroke' ? 1 : ownValue(at, prop) ?? 1;
+        const value = prop === 'fill-opacity' || prop === 'stroke-opacity' ? ownValue(at, prop) ?? 1 : 1;
         out ??= {};
         out[prop] = { id: at.id, value };
       }

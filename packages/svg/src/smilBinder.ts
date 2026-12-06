@@ -4,21 +4,24 @@
  */
 import type { ClipBinder, Target } from '@weasel-js/animator';
 import { getOwn } from '@weasel-js/registry';
-import { boundsOfPath, sceneDataTarget, type NodeId, type Path } from '@weasel-js/core';
+import { boundsOfPath, type NodeId, type Path } from '@weasel-js/core';
 import type { Affine } from '@weasel-js/geom';
-import type { ParseResult } from './types';
+import type { ParseResult, SvgAnimatedPaint } from './types';
 import type { SvgSceneDraft } from './unpack';
 import { createFadeTargets, type FadedLeaf } from './smilFades';
 import { createGeometryTargets, type SvgClipScene } from './smilGeometry';
-import { lerpPathData } from './smilValues';
+import { lerpPathData } from './smilPathData';
 import { createSpreadTarget, paintLensFor } from './smilPaints';
 import { createDisplayTarget } from './smilDisplay';
 import { createDraftTree } from './smilReach';
 import { createTransformTargets } from './smilTransforms';
+import { NEUTRAL } from './smilValues';
+import { isCssTransformType } from './cssTransformTrack';
 
 export type { SvgClipScene } from './smilGeometry';
 
 const OPACITIES = new Set(['opacity', 'fill-opacity', 'stroke-opacity']);
+const STROKE_LENGTHS = new Set(['stroke-width', 'stroke-dasharray', 'stroke-dashoffset']);
 const TRIM = /^(.+)\.trim\.(start|end)$/;
 
 /** Where a binder finds the target of a stroke's trim edge: an animator's `trimOverrides` is one. */
@@ -33,6 +36,15 @@ export interface SvgClipBinderOptions {
   /** Where `<id>.trim.start` and `<id>.trim.end` move the trim of the stroke drafted from element `id`.
    *  Without one those names are left to `target`. */
   trims?: SvgTrimTargets;
+}
+
+/** `<id>.transform.<type>` split where `<type>` is one a transform target takes, as an id may hold dots, `.transform.` included. */
+function transformSplit(name: string): { id: string; type: string } | null {
+  for (let at = name.lastIndexOf('.transform.'); at > 0; at = name.lastIndexOf('.transform.', at - 1)) {
+    const type = name.slice(at + 11);
+    if (Object.hasOwn(NEUTRAL, type) || isCssTransformType(type)) return { id: name.slice(0, at), type };
+  }
+  return null;
 }
 
 /** How much a shape's lengths grew on their way into node `id`: the parse's matrix, then the placing of its box. */
@@ -88,6 +100,12 @@ export function svgClipBinder(
   const transforms = createTransformTargets(scene);
   const spreads = new Map<string, Target<unknown> | undefined>();
 
+  /** How much the lengths of the shape drafted as `node` grew on their way into it. */
+  const scaleOf = (node: string): number => {
+    const source = drafts.find((d) => d.id === node)?.source;
+    return lengthScale(scene, node, source === undefined ? undefined : getOwn(shapes, source)?.matrix);
+  };
+
   const transformOf = (id: string, type: string): Target<unknown> | undefined => {
     const record = getOwn(parsed.animatedTransforms, id);
     const draft = tree.bySource(id);
@@ -96,12 +114,13 @@ export function svgClipBinder(
     return transforms(id, type, record, { nodes, depth: tree.depthOf(draft.id), frameOf: tree.frameOf }) as Target<unknown> | undefined;
   };
 
-  /** `fill` or `stroke` on element `id`: the color of its own draft and of every draft taking it from there. */
-  const colorOf = (name: string, id: string, attribute: 'fill' | 'stroke'): Target<unknown> | undefined => {
+  /** A paint property of element `id` (`fill`, `stroke`, or a stroke length): on its own draft and on every draft
+   *  taking it from there, each through its own scale. */
+  const spreadOf = (name: string, id: string, attribute: SvgAnimatedPaint): Target<unknown> | undefined => {
     if (spreads.has(name)) return spreads.get(name);
     const own = tree.bySource(id);
     const nodes = drafts.filter((d) => d === own || d.animatedFrom?.[attribute]?.id === id).map((d) => d.id);
-    const target = createSpreadTarget(scene, nodes, paintLensFor(attribute, 1)!) as Target<unknown> | undefined;
+    const target = createSpreadTarget(scene, nodes, (node) => paintLensFor(attribute, scaleOf(node))!) as Target<unknown> | undefined;
     spreads.set(name, target);
     return target;
   };
@@ -127,21 +146,20 @@ export function svgClipBinder(
 
   const own = (name: string): Target<unknown> | undefined => {
     if (TRIM.test(name)) return trimOf(name);
-    const turn = name.lastIndexOf('.transform.');
-    if (turn > 0) return transformOf(name.slice(0, turn), name.slice(turn + 11));
+    const turn = transformSplit(name);
+    if (turn) return transformOf(turn.id, turn.type);
     const dot = name.lastIndexOf('.');
     if (dot <= 0) return undefined;
     const id = name.slice(0, dot);
     const attribute = name.slice(dot + 1);
     if (OPACITIES.has(attribute)) return fades(name) as Target<unknown> | undefined;
-    if (attribute === 'fill' || attribute === 'stroke') return colorOf(name, id, attribute);
+    if (attribute === 'fill' || attribute === 'stroke') return spreadOf(name, id, attribute);
     if (attribute === 'display') return displayOf(id);
     const draft = tree.bySource(id);
     if (!draft || !scene.get(draft.id as NodeId)) return undefined;
     const shape = getOwn(shapes, id);
     if (shape && Object.hasOwn(shape.geometry, attribute)) return geometry(draft.id, shape, attribute) as Target<unknown> | undefined;
-    const lens = paintLensFor(attribute, lengthScale(scene, draft.id, shape?.matrix));
-    return lens && sceneDataTarget(scene, draft.id, lens);
+    return STROKE_LENGTHS.has(attribute) ? spreadOf(name, id, attribute as SvgAnimatedPaint) : undefined;
   };
 
   return {

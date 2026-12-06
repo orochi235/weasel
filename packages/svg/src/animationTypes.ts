@@ -1,5 +1,5 @@
 /** What a parse records about the elements its clip animates, for a binder to lower sampled values against. */
-import type { Affine } from '@weasel-js/geom';
+import type { Affine, Path } from '@weasel-js/geom';
 
 /** A shape element a clip animates, as the document wrote it. */
 export interface AnimatedShape {
@@ -9,14 +9,16 @@ export interface AnimatedShape {
   geometry: Readonly<Record<string, number | string>>;
   /** The matrix its geometry was lowered through: every transform above it, and its own unless that became a rotation. */
   matrix: Affine;
+  /** Set where its `fill-rule` is `evenodd`, which a path lowered from its geometry takes. */
+  evenodd?: true;
 }
 
 /** For each paint property a clip animates, the element a node takes it from, and the value it
- *  takes there: what moves the node when that element's `fill`, `stroke` or their opacity moves. */
+ *  takes there: what moves the node when that element's `fill`, `stroke`, their opacity, or a stroke length moves. */
 export type SvgAnimatedFrom = Partial<Record<SvgAnimatedPaint, { id: string; value: number }>>;
 
 /** The paint properties `SvgAnimatedFrom` follows. */
-export type SvgAnimatedPaint = 'fill' | 'stroke' | 'fill-opacity' | 'stroke-opacity';
+export type SvgAnimatedPaint = 'fill' | 'stroke' | 'fill-opacity' | 'stroke-opacity' | 'stroke-width' | 'stroke-dasharray' | 'stroke-dashoffset';
 
 /** An element whose `transform` a clip animates. Its drafts are lowered through `above × own`. */
 export interface AnimatedTransform {
@@ -24,6 +26,11 @@ export interface AnimatedTransform {
   above: Affine;
   /** Its own `transform`, as the document wrote it. */
   own: Affine;
+  /**
+   * For a shape whose own transform is singular, such as `scale(0)`, its geometry lowered through `above` alone:
+   * its draft holds the collapsed shape, and a sample moves this one instead, since `own` has no inverse.
+   */
+  unbaked?: Path;
   /**
    * Its `<animateTransform>` types in document order, each once at its last: an `additive="sum"`
    * one composes onto what comes before it, the element's own transform first, and any other

@@ -9,10 +9,11 @@ import { getOwn, setOwn } from '@weasel-js/registry';
 import { createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
 import { boundsOfPath, transformPath, type DataTargetScene, type NodeId, type Path, type PoseOverride } from '@weasel-js/core';
 import type { Affine, Rect } from '@weasel-js/geom';
-import { shapePath, type ShapeGeometry } from './lowerLeaf';
+import { shapePath, sizeDisables, type ShapeGeometry } from './lowerLeaf';
 import type { AnimatedShape } from './types';
 import type { SvgDraftPose } from './draftPose';
-import { PATH_NUMBERS } from './smilValues';
+import { pathPartsOf, sameCommands, writePathData } from './smilPathData';
+import { numberList } from './smilValues';
 
 /** The part of a scene `svgClipBinder` reads and writes. A `Scene` of the drafts' poses satisfies it. */
 export interface SvgClipScene extends DataTargetScene<Record<string, unknown>> {
@@ -34,13 +35,21 @@ interface Shape {
 }
 
 /** A path string's numbers as axes, put back into its own commands: what moves a `d` whose
- *  values share the commands of the one it starts from, as SMIL interpolates one. */
+ *  values share the commands of the one it starts from, as SMIL interpolates one. A value with
+ *  other commands, which a track only steps to, is kept whole and named by its last axis. */
 export function pathDataAxes(template: string): TargetAxes<string> {
-  const gaps = template.split(PATH_NUMBERS);
+  const parts = pathPartsOf(template);
+  const n = parts.numbers.length;
+  const others: string[] = [];
   return {
-    count: gaps.length - 1,
-    to: (d) => (d.match(PATH_NUMBERS) ?? []).map(Number),
-    from: (n) => gaps.reduce((out, gap, i) => (i === 0 ? gap : `${out}${+n[i - 1].toFixed(6)}${gap}`), ''),
+    count: n + 1,
+    to(d) {
+      const p = pathPartsOf(d);
+      if (sameCommands(parts, p)) return [...p.numbers, 0];
+      if (!others.includes(d)) others.push(d);
+      return [...new Array<number>(n).fill(0), others.indexOf(d) + 1];
+    },
+    from: (a) => others[Math.round(a[n]) - 1] ?? writePathData(parts.gaps, Array.from(a).slice(0, n)),
   };
 }
 
@@ -53,6 +62,9 @@ function frameOf(path: Path, box: Rect): Affine {
 
 const quiet = (): void => {};
 
+/** What a shape committed at a geometry SVG draws nothing for stores. */
+const EMPTY: Path = { kind: 'polygon', commands: new Uint8Array(0), coords: new Float32Array(0), fillRule: 'nonzero' };
+
 /**
  * A maker of geometry targets for the shapes of one import: `target(nodeId, shape, attribute)`
  * is the target of one attribute of the shape drafted as node `nodeId`, the same one each call.
@@ -62,7 +74,10 @@ export function createGeometryTargets(scene: SvgClipScene): (id: string, shape: 
   const shapes = new Map<string, Shape>();
   const targets = new Map<string, Target<Value>>();
 
-  const lowered = (shape: AnimatedShape, g: ShapeGeometry): Path | null => shapePath(shape.tag, g, shape.matrix, quiet);
+  const lowered = (shape: AnimatedShape, g: ShapeGeometry): Path | null => {
+    const path = sizeDisables(shape.tag, g) ? null : shapePath(shape.tag, g, shape.matrix, quiet);
+    return path?.kind === 'polygon' && shape.evenodd ? { ...path, fillRule: 'evenodd' } : path;
+  };
 
   const reshow = (id: NodeId, s: Shape, shape: AnimatedShape): void => {
     if (s.shown.size === 0) {
@@ -72,8 +87,14 @@ export function createGeometryTargets(scene: SvgClipScene): (id: string, shape: 
     const g: Record<string, number | string> = { ...s.committed };
     for (const [k, v] of s.shown) setOwn(g, k, Array.isArray(v) ? v.join(' ') : v);
     const path = lowered(shape, g);
-    if (!path) return;
-    s.ply.path = transformPath(path, s.frame);
+    // Geometry SVG draws nothing for is shown as nothing, not as what was there before.
+    if (path) {
+      s.ply.path = transformPath(path, s.frame);
+      delete s.ply.alpha;
+    } else {
+      delete s.ply.path;
+      s.ply.alpha = 0;
+    }
     if (!scene.overrides.has(id, s.ply)) scene.overrides.set(id, s.ply);
   };
 
@@ -88,15 +109,15 @@ export function createGeometryTargets(scene: SvgClipScene): (id: string, shape: 
     const state = shapes.get(id) ?? { committed: { ...shape.geometry }, shown: new Map(), ply: {}, frame: frameOf(data.path, node.pose) };
     shapes.set(id, state);
     const start = getOwn(state.committed, attribute)!;
-    const asValue = (v: number | string): Value => (attribute === 'points' ? String(v).trim().split(/[\s,]+/).map(Number) : v);
+    const asValue = (v: number | string): Value => (attribute === 'points' ? numberList(String(v)) ?? [] : v);
     const target: Target<Value> = createTarget<Value>({
       get: () => asValue(getOwn(state.committed, attribute)!),
       set(value) {
         setOwn(state.committed, attribute, Array.isArray(value) ? value.join(' ') : value);
         const n = scene.get(nid);
-        const path = lowered(shape, state.committed);
-        if (!n || !path) return;
-        const box = boundsOfPath(transformPath(path, state.frame));
+        if (!n) return;
+        const path = lowered(shape, state.committed) ?? EMPTY;
+        const box = path === EMPTY ? { x: n.pose.x, y: n.pose.y, width: 0, height: 0 } : boundsOfPath(transformPath(path, state.frame));
         scene.untracked(() => {
           scene.update(nid, { data: { ...n.data, path } });
           scene.setPose(nid, { ...n.pose, x: box.x, y: box.y, width: box.width, height: box.height });

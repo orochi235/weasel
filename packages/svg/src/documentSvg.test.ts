@@ -1,7 +1,7 @@
 /** A whole document through `exportDocumentSvg` and back through `svgNodesToKitDrafts` and `addSvgDrafts`. */
 import { describe, expect, it } from 'vitest';
 import { pageIdOf, rectPath, type Path } from '@weasel-js/core';
-import { solidFill } from '@weasel-js/paint';
+import { solidFill, withAlpha01 } from '@weasel-js/paint';
 import { parseSvg } from './parse';
 import { svgDocumentBackground, svgDocumentPages } from './sceneMetaPages';
 import { contentOf, id, pagedScene, reopened, saved, type DocSpec } from './testing/documentScene';
@@ -107,6 +107,11 @@ describe('exportDocumentSvg', () => {
     const nodes = contentOf(reopened(svg));
     expect(nodes).toHaveLength(1);
     expect(nodes[0]!.hidden).toBe(true);
+  });
+
+  it('reads the background\'s own opacity into its color, beside its fill\'s', async () => {
+    const svg = (await saved(pagedScene(PAGES, [box('a', 20)]), { background: '#ff0000' })).replace(/(<[^>]*role="background"[^>]*?)(\/?>)/, '$1 opacity="0.25"$2');
+    expect(svgDocumentBackground(parseSvg(svg))).toBe(withAlpha01('#ff0000', 0.25));
   });
 
   it('writes a selection fitted to its ink, with no pages or background', async () => {

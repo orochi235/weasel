@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bindClip, createHostedAnimator, type Clip } from '@weasel-js/animator';
 import { createScene, nodeAsShown, type NodeId, type PoseComposition, type RectPose } from '@weasel-js/core';
-import { svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type ParseResult, type SvgDraftPose, type SvgNode } from './index';
+import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type ParseResult, type SvgDraftPose, type SvgNode } from './index';
 
 type Data = Record<string, unknown>;
 
@@ -64,5 +64,23 @@ describe('svgClipBinder, on what a Lottie import binds', () => {
     const { at, idOf, trims } = play({ nodes: [square('s', 0, true)], clip, warnings: [] });
     at(250);
     expect(trims.resolve(idOf('s'))?.end).toBeCloseTo(0.25, 5);
+  });
+});
+
+describe('svgClipBinder on ids holding dots', () => {
+  it('fades an element whose id reads like a transform track\'s name', () => {
+    const clip: Clip = { version: 1, tracks: [{ kind: 'sampled', target: 'logo.transform.highlight.opacity', keys: [{ t: 0, value: 0 }, { t: 1000, value: 1 }] }] };
+    const { scene, at, idOf } = play({ nodes: [square('logo.transform.highlight', 0)], clip, warnings: [] });
+    at(500);
+    const fill = (nodeAsShown(scene.overrides, scene.get(idOf('logo.transform.highlight'))!).data as { fill: { paint: { opacity?: number } } }).fill.paint;
+    expect(fill.opacity).toBeCloseTo(0.5, 5);
+  });
+
+  it('moves an element whose id holds .transform. by its transform track', () => {
+    const parsed = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><rect id="a.transform.b" width="10" height="10">'
+      + '<animateTransform attributeName="transform" type="translate" from="0" to="10" dur="1s"/></rect></svg>');
+    const { scene, at, idOf } = play(parsed);
+    at(500);
+    expect(scene.overrides.read(idOf('a.transform.b'))?.pose).toMatchObject({ x: 5 });
   });
 });
