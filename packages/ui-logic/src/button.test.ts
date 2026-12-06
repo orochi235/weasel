@@ -63,6 +63,11 @@ describe('measureButton', () => {
     expect(m.baseline).toBe(28);
   });
 
+  it('stays square when only height is capped', () => {
+    const m = measureButton({ iconOnly: true }, { ...UNBOUNDED, maxHeight: 20 }, env());
+    expect([m.width, m.height]).toEqual([20, 20]);
+  });
+
   it('centers its parts in a wider box and gives up label width in a narrower one', () => {
     const wide = measureButton({ label: 'Save' }, exactly(100, 28), env());
     expect(wide.layout.parts[0]!.rect.x).toBe(38);

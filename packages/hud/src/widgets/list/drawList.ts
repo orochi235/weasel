@@ -67,7 +67,8 @@ export const hudItemList: HeadlessComponent<HudListState, RowListLayout, HudList
     );
     if (layout.empty) {
       const e = layout.empty;
-      return [text(state.empty ?? '—', b.x + e.x, b.y + e.y, e.width, e.height, subtle)];
+      const lineHeight = layout.metrics.lineHeight;
+      return (layout.emptyLines ?? []).map((line, i) => text(line, b.x + e.x, b.y + e.y + i * lineHeight, e.width, lineHeight, subtle));
     }
     const radius = envPx(env, '--wzl-radius-sm', 0);
     const out: DrawCommand[] = [];

@@ -1,6 +1,6 @@
 import { clamp, type Rect, maxOf } from '@weasel-js/geom';
 import {
-  centeredBaseline, envNumber, envFamily, envPx,
+  collapseLabelWhitespace, centeredBaseline, envFontWeight, envNumber, envFamily, envPx,
   type Constraints, type FontSpec, type MeasureEnv, type Measured,
 } from './measure';
 
@@ -68,7 +68,7 @@ export interface RowListMetrics {
 /** The tokens a row list is sized by: the ones `ItemList.module.css` lays it out with. */
 export function rowListMetrics(env: MeasureEnv): RowListMetrics {
   const size = envPx(env, '--wzl-font-size-sm');
-  const font = { family: envFamily(env), size, weight: 400 };
+  const font = { family: envFamily(env), size, weight: envFontWeight(env, '--wzl-font-weight-normal', 300) };
   return {
     rowHeight: envPx(env, '--wzl-control-h'),
     padX: envPx(env, '--wzl-space-4'),
@@ -94,6 +94,7 @@ export interface RowBox {
 export interface RowListLayout {
   readonly rows: readonly RowBox[];
   readonly empty?: Rect;
+  readonly emptyLines?: readonly string[];
   readonly metrics: RowListMetrics;
 }
 
@@ -105,15 +106,30 @@ export interface RowListLayout {
 export function measureRowList(face: RowListFace, c: Constraints, env: MeasureEnv): Measured<RowListLayout> {
   const m = rowListMetrics(env);
   if (face.rows.length === 0) {
-    const t = env.text(face.empty ?? '—', m.emptyFont);
+    const message = collapseLabelWhitespace(face.empty ?? '—');
+    const t = env.text(message, m.emptyFont);
     const line = m.lineHeight;
     const width = clamp(t.width + m.padX * 2, c.minWidth, c.maxWidth);
-    const height = clamp(line + m.emptyPadY * 2, c.minHeight, c.maxHeight);
-    const empty = { x: m.padX, y: m.emptyPadY, width: Math.max(0, width - m.padX * 2), height: line };
-    return { width, height, baseline: m.emptyPadY + centeredBaseline(line, line, t), layout: { rows: [], empty, metrics: m } };
+    const lineWidth = Math.max(0, width - m.padX * 2);
+    const emptyLines: string[] = [];
+    let current = '';
+    for (const word of message.split(' ')) {
+      const next = current ? `${current} ${word}` : word;
+      if (current && env.text(next, m.emptyFont).width > lineWidth) {
+        emptyLines.push(current);
+        current = word;
+      } else {
+        current = next;
+      }
+    }
+    emptyLines.push(current);
+    const contentHeight = line * emptyLines.length;
+    const height = clamp(contentHeight + m.emptyPadY * 2, c.minHeight, c.maxHeight);
+    const empty = { x: m.padX, y: m.emptyPadY, width: lineWidth, height: contentHeight };
+    return { width, height, baseline: m.emptyPadY + centeredBaseline(line, line, t), layout: { rows: [], empty, emptyLines, metrics: m } };
   }
 
-  const extents = face.rows.map((r) => env.text(r.label, m.font));
+  const extents = face.rows.map((r) => env.text(collapseLabelWhitespace(r.label), m.font));
   const side = (r: RowFace) => (r.leadingWidth != null ? r.leadingWidth + m.gap : 0)
     + (r.trailingWidth != null ? r.trailingWidth + m.gap : 0);
   const intrinsic = maxOf(face.rows, (r, i) => m.padX * 2 + side(r) + extents[i]!.width);
@@ -126,13 +142,15 @@ export function measureRowList(face: RowListFace, c: Constraints, env: MeasureEn
     const h = m.rowHeight;
     const line = m.lineHeight;
     let x = m.padX;
-    let right = width - m.padX;
+    const right = width - m.padX;
     const box = { x: 0, y, width, height: h };
     const leading = r.leadingWidth != null ? { x, y, width: r.leadingWidth, height: h } : undefined;
     if (leading) x += r.leadingWidth! + m.gap;
-    const trailing = r.trailingWidth != null ? { x: right - r.trailingWidth, y, width: r.trailingWidth, height: h } : undefined;
-    if (trailing) right -= r.trailingWidth! + m.gap;
-    const label = { x, y: y + (h - line) / 2, width: Math.max(0, right - x), height: line };
+    const trailing = r.trailingWidth != null
+      ? { x: Math.max(x + m.gap, right - r.trailingWidth), y, width: r.trailingWidth, height: h }
+      : undefined;
+    const labelEnd = trailing ? trailing.x - m.gap : right;
+    const label = { x, y: y + (h - line) / 2, width: Math.max(0, labelEnd - x), height: line };
     return { id: r.id, rect: box, label, ...(leading ? { leading } : {}), ...(trailing ? { trailing } : {}) };
   });
   const baseline = centeredBaseline(m.rowHeight, m.lineHeight, extents[0]!);
