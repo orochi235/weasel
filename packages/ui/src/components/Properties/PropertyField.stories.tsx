@@ -114,11 +114,12 @@ export const SliderReadouts: Story = {
 function AttachingUnits({ args, layout }: { args: Story['args']; layout?: 'block' | 'inline' }) {
   const [angle, setAngle] = useState(30);
   const [length, setLength] = useState(12);
+  const [mix, setMix] = useState(65);
   const shared = { ...(args as Shared), layout };
   return (
     <PropertyList pack="one-up">
       <PropertyField {...shared} kind="number" control="slider" label="Angle" value={angle} min={0} max={360} unit="deg" onChange={setAngle} />
-      <PropertyField {...shared} kind="number" control="slider" label="Mix" value={65} min={0} max={100} unit="%" onChange={() => {}} />
+      <PropertyField {...shared} kind="number" control="slider" label="Mix" value={mix} min={0} max={100} unit="%" onChange={setMix} />
       <PropertyField {...shared} kind="number" control="slider" label="Inset" value={length} min={0} max={48} unit="″" onChange={setLength} />
       <PropertyField {...shared} kind="number" control="slider" label="Radius" value={length} min={0} max={48} unit="px" onChange={setLength} />
       <PropertyField {...shared} kind="number" label="Rotate" value={angle} unit="°" onChange={setAngle} />
@@ -167,83 +168,82 @@ export const SliderStops: Story = {
 /** `onInput` follows the drag and `onChange` fires once it ends. Drag the
  *  track, or type into the number, and watch the two counts diverge. */
 export const LiveAndCommitted: Story = {
-  render: (args) => {
-    function Split() {
-      const [value, setValue] = useState(40);
-      const [text, setText] = useState('draft');
-      const [moves, setMoves] = useState(0);
-      const [commits, setCommits] = useState(0);
-      const live = () => setMoves((c) => c + 1);
-      const settled = () => setCommits((c) => c + 1);
-      return (
-        <div className={s.column}>
-          <PropertyField {...(args as Shared)}
-            kind="number"
-            control="slider"
-            label="Samples"
-            value={value}
-            min={0}
-            max={100}
-            onInput={(n) => {
-              setValue(n);
-              live();
-            }}
-            onChange={settled}
-          />
-          <PropertyField {...(args as Shared)}
-            kind="string"
-            label="Title"
-            value={text}
-            onInput={live}
-            onChange={(next) => {
-              setText(next);
-              settled();
-            }}
-          />
-          <p className={s.count}>
-            {moves} live, {commits} committed
-          </p>
-        </div>
-      );
-    }
-    return <Split />;
-  },
+  render: (args) => <Split shared={args as Shared} />,
 };
+
+// Declared outside the story's render, so an argument change rerenders it rather than mounting a fresh one.
+function Split({ shared }: { shared: Shared }) {
+  const [value, setValue] = useState(40);
+  const [text, setText] = useState('draft');
+  const [moves, setMoves] = useState(0);
+  const [commits, setCommits] = useState(0);
+  const live = () => setMoves((c) => c + 1);
+  const settled = () => setCommits((c) => c + 1);
+  return (
+    <div className={s.column}>
+      <PropertyField {...shared}
+        kind="number"
+        control="slider"
+        label="Samples"
+        value={value}
+        min={0}
+        max={100}
+        onInput={(n) => {
+          setValue(n);
+          live();
+        }}
+        onChange={settled}
+      />
+      <PropertyField {...shared}
+        kind="string"
+        label="Title"
+        value={text}
+        onInput={live}
+        onChange={(next) => {
+          setText(next);
+          settled();
+        }}
+      />
+      <p className={s.count}>
+        {moves} live, {commits} committed
+      </p>
+    </div>
+  );
+}
 
 /** `alpha` as a number is a channel of its own; `true` keeps it in the hex. */
 export const ColorAlpha: Story = {
-  render: (args) => {
-    function Alphas() {
-      const [fill, setFill] = useState('#7ec8e3');
-      const [fillAlpha, setFillAlpha] = useState(0.65);
-      const [tint, setTint] = useState('#b08adb80');
-      return (
-        <div className={s.wide}>
-          <PropertyList>
-            <PropertyField {...(args as Shared)}
-              kind="color"
-              label="Fill"
-              value={fill}
-              onChange={setFill}
-              alpha={fillAlpha}
-              onAlphaChange={setFillAlpha}
-            />
-            <PropertyField {...(args as Shared)} kind="color" label="Tint" value={tint} alpha onChange={setTint} />
-          </PropertyList>
-          <PropertyField {...(args as Shared)}
-            kind="color"
-            label="Flat"
-            value={fill}
-            onChange={setFill}
-            alpha={1}
-            alphaDisabled
-          />
-        </div>
-      );
-    }
-    return <Alphas />;
-  },
+  render: (args) => <Alphas shared={args as Shared} />,
 };
+
+function Alphas({ shared }: { shared: Shared }) {
+  const [fill, setFill] = useState('#7ec8e3');
+  const [fillAlpha, setFillAlpha] = useState(0.65);
+  const [tint, setTint] = useState('#b08adb80');
+  return (
+    <div className={s.wide}>
+      <PropertyList>
+        <PropertyField {...shared}
+          kind="color"
+          label="Fill"
+          value={fill}
+          onChange={setFill}
+          alpha={fillAlpha}
+          onAlphaChange={setFillAlpha}
+        />
+        <PropertyField {...shared} kind="color" label="Tint" value={tint} alpha onChange={setTint} />
+      </PropertyList>
+      <PropertyField {...shared}
+        kind="color"
+        label="Flat"
+        value={fill}
+        onChange={setFill}
+        alpha={1}
+        alphaDisabled
+      />
+    </div>
+  );
+}
 
 /** What a field shows when its sources disagree, and when they agree on
  *  holding nothing: no value chosen, in whatever form each control has. */
@@ -289,39 +289,38 @@ export const MixedAndUnset: Story = {
 /** A number reading a unit typed into it (`15mm` here), a choice drawn as
  *  segments and as a radio list, and a color with its opacity track. */
 export const UnitsChoicesAlpha: Story = {
-  render: (args) => {
-    function Kinds() {
-      const [on, setOn] = useState(true);
-      const [width, setWidth] = useState(2.5);
-      const [label, setLabel] = useState('Title');
-      const [blend, setBlend] = useState<Blend>('multiply');
-      const [align, setAlign] = useState<Align>('left');
-      const [fill, setFill] = useState('#ffb347cc');
-      return (
-        <div className={s.column}>
-          <PropertyList pack="one-up">
-            <PropertyField {...(args as Shared)} kind="boolean" label="Visible" value={on} onChange={setOn} layout="inline" />
-            <PropertyField {...(args as Shared)}
-              kind="number"
-              label="Width"
-              value={width}
-              unit="cm"
-              accepts={{ cm: 1, mm: 0.1, in: 2.54 }}
-              onChange={setWidth}
-              layout="inline"
-            />
-            <PropertyField {...(args as Shared)} kind="string" label="Label" value={label} onChange={setLabel} layout="inline" />
-            <PropertyField {...(args as Shared)} kind="enum" label="Blend" value={blend} options={BLEND} onChange={setBlend} layout="inline" />
-            <PropertyField {...(args as Shared)} kind="enum" control="toggle" label="Align" value={align} options={ALIGN} onChange={setAlign} />
-            <PropertyField {...(args as Shared)} kind="enum" control="radio" label="Align, listed" value={align} options={ALIGN} onChange={setAlign} />
-            <PropertyField {...(args as Shared)} kind="color" label="Fill" value={fill} alpha onChange={setFill} />
-          </PropertyList>
-        </div>
-      );
-    }
-    return <Kinds />;
-  },
+  render: (args) => <Kinds shared={args as Shared} />,
 };
+
+function Kinds({ shared }: { shared: Shared }) {
+  const [on, setOn] = useState(true);
+  const [width, setWidth] = useState(2.5);
+  const [label, setLabel] = useState('Title');
+  const [blend, setBlend] = useState<Blend>('multiply');
+  const [align, setAlign] = useState<Align>('left');
+  const [fill, setFill] = useState('#ffb347cc');
+  return (
+    <div className={s.column}>
+      <PropertyList pack="one-up">
+        <PropertyField {...shared} kind="boolean" label="Visible" value={on} onChange={setOn} layout="inline" />
+        <PropertyField {...shared}
+          kind="number"
+          label="Width"
+          value={width}
+          unit="cm"
+          accepts={{ cm: 1, mm: 0.1, in: 2.54 }}
+          onChange={setWidth}
+          layout="inline"
+        />
+        <PropertyField {...shared} kind="string" label="Label" value={label} onChange={setLabel} layout="inline" />
+        <PropertyField {...shared} kind="enum" label="Blend" value={blend} options={BLEND} onChange={setBlend} layout="inline" />
+        <PropertyField {...shared} kind="enum" control="toggle" label="Align" value={align} options={ALIGN} onChange={setAlign} />
+        <PropertyField {...shared} kind="enum" control="radio" label="Align, listed" value={align} options={ALIGN} onChange={setAlign} />
+        <PropertyField {...shared} kind="color" label="Fill" value={fill} alpha onChange={setFill} />
+      </PropertyList>
+    </div>
+  );
+}
 
 /** An auto row reads out the word beside its live, ghosted control; an edit pins it, and its label
  *  toggles the state. */
