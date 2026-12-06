@@ -29,6 +29,15 @@ describe('ToggleChips', () => {
     expect(screen.getByRole('group').classList.contains(s.sweep!)).toBe(true);
   });
 
+  it('keeps a set disabled for a reason in the tab order, its chips reachable by the arrows', () => {
+    render(<ToggleChips aria-label="letters" disabled disabledReason="Locked by the template" items={ITEMS} value={[]} onChange={() => {}} />);
+    const chips = screen.getAllByRole('button');
+    expect(chips.filter((b) => b.tabIndex === 0)).toEqual([chips[0]]);
+    act(() => chips[0]!.focus());
+    fireEvent.keyDown(chips[0]!, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(chips[1]);
+  });
+
   it('leaves touches to scroll when no chip can be swept', () => {
     const at = (props: { disabled?: boolean; readOnly?: boolean }, items = ITEMS) => (
       <ToggleChips aria-label="letters" sweep items={items} value={[]} onChange={() => {}} {...props} />

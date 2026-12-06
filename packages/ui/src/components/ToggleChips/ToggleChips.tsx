@@ -48,7 +48,9 @@ export function ToggleChips<V extends string | number = string>(props: ToggleChi
   const guard = useSweepGuard();
   // Only a set a sweep can change keeps touches from scrolling what it sits in.
   const sweeps = Boolean(props.sweep) && items.some((_, i) => usable(i));
-  const roving = useRovingTabIndex({ itemSelector: `.${s.chip}`, ...selectionRoving(model, items.length, usable) });
+  // Held for a reason, every chip is `aria-disabled` yet must stay reachable to tell it; a chip held with none is
+  // natively disabled and passed over anyway.
+  const roving = useRovingTabIndex({ itemSelector: `.${s.chip}`, disabled: held ? 'stop' : 'skip', ...selectionRoving(model, items.length, usable) });
 
   const set = (
     <div ref={roving.rootRef} onKeyDown={roving.onKeyDown} role="group" {...naming} className={[s.root, sweeps && s.sweep, className].filter(Boolean).join(' ')}>
