@@ -202,7 +202,9 @@ function readTspanRun(
   if (size?.fontSize != null) run.fontSize = size.fontSize;
   if (size?.fontScale != null) run.fontScale = size.fontScale;
   const ls = ownValue(el, 'letter-spacing', onWarn, fontSizeOf(tspanStyle));
+  // `normal` (read as null) resets tracking the text or an outer tspan set.
   if (ls != null) run.letterSpacing = ls;
+  else if (ls === null && styleValue(style, 'letter-spacing')) run.letterSpacing = 0;
   const read = ownValue(el, 'baseline-shift', onWarn, fontSizeOf(tspanStyle));
   const shift = read && shiftInEms(read, fontSizeOf(style));
   if (shift?.script != null) run.script = shift.script;

@@ -13,4 +13,15 @@ describe('a <tspan> reading a CSS-wide keyword', () => {
     const node = textOf('<text baseline-shift="super">A<tspan baseline-shift="inherit">B</tspan></text>');
     expect(runWith(node, 'B')?.script).toBe('super');
   });
+
+  it('drops the text\'s tracking under letter-spacing="normal"', () => {
+    const node = textOf('<text letter-spacing="3">A<tspan letter-spacing="normal">BC</tspan></text>');
+    expect(runWith(node, 'BC')?.letterSpacing).toBe(0);
+    expect(runWith(node, 'A')?.letterSpacing).toBeUndefined();
+  });
+
+  it('drops an outer tspan\'s tracking under letter-spacing="normal"', () => {
+    const node = textOf('<text><tspan letter-spacing="3">A<tspan letter-spacing="normal">B</tspan></tspan></text>');
+    expect(runWith(node, 'B')?.letterSpacing).toBe(0);
+  });
 });
