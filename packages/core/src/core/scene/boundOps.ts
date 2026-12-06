@@ -23,6 +23,18 @@ export function bindOpToAdapter(op: Op, adapter: unknown): Op {
   };
 }
 
+/** Take back ops that wrote outside the scene, newest first. The scene's own
+ *  writes are reverted by the applied log. */
+export function unwind(outer: readonly Op[]): void {
+  for (let i = outer.length - 1; i >= 0; i--) {
+    try {
+      outer[i]!.invert().apply(undefined);
+    } catch {
+      // The throw being unwound is the one the caller sees.
+    }
+  }
+}
+
 /** A restored external op that could not apply during an undo, redo or goto. The step changed
  *  nothing and its entry stayed where it was. */
 export class RestoredOpError extends Error {

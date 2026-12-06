@@ -9,6 +9,7 @@
  * run passes: they restore an edit whose passes already ran.
  */
 import type { Op } from 'core/ops/types';
+import { unwind } from './boundOps';
 import type { NodeId } from './types';
 
 /** What one live edit did to the scene's nodes, by id. */
@@ -50,6 +51,9 @@ export interface EditPassEnv {
   adapter(): unknown;
   /** Whether an edit made now is untracked, and so not summarized. */
   untracked(): boolean;
+  /** Apply a pass's ops as part of the edit: how many changed something, and
+   *  those that wrote outside the scene where no batch will take them back. */
+  apply(ops: readonly Op[], adapter: unknown): { applied: number; outer: Op[] };
 }
 
 export interface EditPasses {
@@ -129,17 +133,19 @@ export function createEditPasses(env: EditPassEnv): EditPasses {
     const summary = collecting;
     if (summary === null) return 0;
     let applied = 0;
+    const outer: Op[] = [];
     try {
       for (const { pass } of [...passes]) {
         const ops = pass(copyOf(summary));
         if (ops === null) continue;
-        const adapter = env.adapter();
-        for (const op of ops) {
-          // An op that reports it changed nothing leaves the edit-pass op elidable.
-          const result = op.apply(adapter);
-          if (result !== false && result !== 'noop') applied++;
-        }
+        // An op that reports it changed nothing leaves the edit-pass op elidable.
+        const done = env.apply(ops, env.adapter());
+        applied += done.applied;
+        outer.push(...done.outer);
       }
+    } catch (err) {
+      unwind(outer);
+      throw err;
     } finally {
       collecting = null;
     }

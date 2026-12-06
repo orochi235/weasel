@@ -8,7 +8,7 @@ import type { ArrangedPose } from 'core/ops/arrange';
 import type { Op } from 'core/ops/types';
 import type { AppliedLog } from './appliedLog';
 import type { ArrivalWindow } from './arrivalWindow';
-import { bindOpToAdapter } from './boundOps';
+import { bindOpToAdapter, unwind } from './boundOps';
 import type { EditMode } from './editMode';
 import type { EditPasses } from './editPass';
 import type { Notifier } from './notifier';
@@ -61,24 +61,18 @@ export interface Recorder {
    *  none. Its entry holds the kit ops they cause, and beside them, bound to
    *  `adapter`, any op that wrote no scene state. */
   join(ops: Op[], adapter: unknown): void;
+  /** Apply an edit pass's ops as part of the edit running now: joined to the
+   *  open `batch`'s entry, or beside the kit ops an engine step records, so
+   *  undo takes back one that wrote no scene state. Answers how many changed
+   *  something, and those applied outside a batch that wrote no scene state,
+   *  for the caller to take back if the edit fails. */
+  applyPassOps(ops: readonly Op[], adapter: unknown): { applied: number; outer: Op[] };
   /** Run `step`, and answer with the kit ops applied during it. */
   capturing<T>(step: () => T): { result: T; ops: Op[] };
   /** Run `fn` as a history engine's step: the ops it applies may re-enter
    *  scene mutation methods, which apply but do not record. The caller
    *  notifies once after. */
   engineDriven<T>(fn: () => T): T;
-}
-
-/** Take back ops that wrote outside the scene, newest first. The scene's own
- *  writes are reverted by the applied log. */
-function unwind(outer: readonly Op[]): void {
-  for (let i = outer.length - 1; i >= 0; i--) {
-    try {
-      outer[i].invert().apply(undefined);
-    } catch {
-      // The throw being unwound is the one the caller sees.
-    }
-  }
 }
 
 /** Hand a bare call's op to the open journal, else the engine, which applies it itself: that is
@@ -166,6 +160,39 @@ export function createRecorder(env: RecorderEnv): Recorder {
     }));
   }
 
+  /** `Recorder.join`, answering how many of `ops` changed something. */
+  function join(ops: readonly Op[], adapter: unknown): number {
+    const into = collecting!;
+    const mark = into.ops.length;
+    // The applied log reverts a throw's writes; these take back what the
+    // arrival window and the passes noted of them.
+    const arrivalMark = arrivals.mark();
+    const passMark = passes.mark();
+    const outer: Op[] = [];
+    let applied = 0;
+    try {
+      log.atomically(() => {
+        for (const op of ops) {
+          const before = into.ops.length;
+          const result = op.apply(adapter);
+          if (result === false || result === 'noop') continue;
+          applied++;
+          if (into.ops.length > before) continue;
+          outer.push(bindOpToAdapter(op, adapter));
+          into.ops.push(...asRecorded(outer[outer.length - 1]!));
+        }
+      }, () => false);
+    } catch (err) {
+      unwind(outer);
+      into.ops.length = mark;
+      arrivals.restore(arrivalMark);
+      passes.restore(passMark);
+      throw err;
+    }
+    into.outer.push(...outer);
+    return applied;
+  }
+
   function record(kind: string, payload: unknown, label: string): void {
     // While passes listen, a bare edit is a batch of its own, so their ops land in its entry.
     if (mode.records() && !collecting && passes.any()) return void batch(label, () => record(kind, payload, label));
@@ -201,32 +228,21 @@ export function createRecorder(env: RecorderEnv): Recorder {
       });
     },
     joins: () => mode.records() && collecting !== null,
-    join(ops, adapter) {
-      const into = collecting!;
-      const mark = into.ops.length;
-      // The applied log reverts a throw's writes; these take back what the
-      // arrival window and the passes noted of them.
-      const arrivalMark = arrivals.mark();
-      const passMark = passes.mark();
+    join: (ops, adapter) => void join(ops, adapter),
+    applyPassOps(ops, adapter) {
+      if (mode.records() && collecting !== null) return { applied: join(ops, adapter), outer: [] };
+      let applied = 0;
       const outer: Op[] = [];
-      try {
-        log.atomically(() => {
-          for (const op of ops) {
-            const before = into.ops.length;
-            const result = op.apply(adapter);
-            if (into.ops.length > before || result === false || result === 'noop') continue;
-            outer.push(bindOpToAdapter(op, adapter));
-            into.ops.push(...asRecorded(outer[outer.length - 1]!));
-          }
-        }, () => false);
-      } catch (err) {
-        unwind(outer);
-        into.ops.length = mark;
-        arrivals.restore(arrivalMark);
-        passes.restore(passMark);
-        throw err;
+      for (const op of ops) {
+        const before = captured?.length ?? 0;
+        const result = op.apply(adapter);
+        if (result === false || result === 'noop') continue;
+        applied++;
+        if (captured === null || captured.length > before || mode.untracked()) continue;
+        outer.push(bindOpToAdapter(op, adapter));
+        captured.push(...asRecorded(outer[outer.length - 1]!));
       }
-      into.outer.push(...outer);
+      return { applied, outer };
     },
     capturing(step) {
       const enclosing = captured;
