@@ -103,3 +103,8 @@ test('a disabled grid, with or without a reason, draws its sort buttons and hand
     unmount();
   }
 });
+
+test('the leading handle and disclosure headers stay pinned with the rest of the header', () => {
+  render(<DataGrid<Row> rows={ROWS} columns={[{ id: 'name', header: 'Name' }]} rowLabel={(r) => r.name} onReorder={() => {}} renderDetail={(r) => r.name} />);
+  for (const name of ['Reorder', 'Details']) expect(getComputedStyle(screen.getByText(name).closest('th')!).position).toBe('sticky');
+});

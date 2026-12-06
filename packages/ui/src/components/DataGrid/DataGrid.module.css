@@ -59,10 +59,8 @@
   text-align: center;
 }
 
-/* Drag-handle column. */
+/* Drag-handle column. Its header, sticky as every header is, is what places `.colName` inside it. */
 .handleCol { width: 14px; }
-.handleCol,
-.detailCol { position: relative; }
 /* A header with nothing to show still names its column to a screen reader. */
 .colName {
   position: absolute;
