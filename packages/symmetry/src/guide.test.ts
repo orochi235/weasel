@@ -75,7 +75,9 @@ describe('guideHandles, with a step that is not finite', () => {
       expect(guideHandles(s, C, VIEW, 64).map((h) => h.handle)).toEqual(['center']);
       const draws = createSymmetryGuideLayer(source(s)).draw(undefined, VIEW, DIMS);
       for (const d of draws) {
-        if (d.kind === 'path') expect(Object.values(boundsOfPath(d.path)).every(Number.isFinite)).toBe(true);
+        if (d.kind !== 'path') continue;
+        const b = boundsOfPath(d.path);
+        expect([b.x, b.y, b.width, b.height].every(Number.isFinite)).toBe(true);
       }
     }
   });
