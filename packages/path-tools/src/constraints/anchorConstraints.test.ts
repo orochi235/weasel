@@ -40,4 +40,10 @@ describe('constraintsForAnchors', () => {
     expect(constraintsForAnchors('onPath', [3, 2, 1], SQUARE)).toEqual([{ kind: 'onPath', anchor: 3, segment: [1, 2] }]);
     expect(constraintsForAnchors('onPath', [3, 0, 2], SQUARE)).toEqual([]);
   });
+
+  it('makes nothing from an anchor the path no longer has', () => {
+    for (const kind of ['length', 'horizontal', 'fixed', 'coincident'] as const) {
+      expect(constraintsForAnchors(kind, [0, 4], SQUARE)).toEqual([]);
+    }
+  });
 });
