@@ -28,6 +28,8 @@ import type { LabDocument, LabMode } from './types';
 export interface ReadLab {
   doc: LabDocument;
   orders: Map<string, number>;
+  /** Records to write once the store is bound, so storage holds the lab as it was read. */
+  rewrite?: [string, unknown][];
 }
 
 function emptyLab(mode: LabMode): ReadLab {
@@ -68,6 +70,22 @@ function labOfJoined(
   return emptyLab(mode);
 }
 
+/** The records a first write left without the meta it writes last, as a current lab whose meta is
+ *  written at binding; the empty lab when there are none. */
+function labWithoutMeta(records: OwnedRecordCache, mode: LabMode): ReadLab {
+  const held = records.entries().some(([name]) => {
+    const kind = parseRecordName(name)?.kind;
+    return kind !== undefined && kind !== 'value';
+  });
+  const meta: [string, unknown] = [
+    META_RECORD,
+    { version: CURRENT_DOCUMENT_VERSION, mode } satisfies LabMeta,
+  ];
+  const joined = held ? documentOfRecords([...records.entries(), meta]) : null;
+  if (!joined) return emptyLab(mode);
+  return { ...labOfJoined(joined, mode, records), rewrite: [meta] };
+}
+
 /** Fold a version-3 document, or the four keys before it, into records. The
  *  old keys are deleted only once every record has been read back. */
 async function foldOldStorage(
@@ -95,7 +113,7 @@ async function foldOldStorage(
     } else {
       raw = await readLegacyDocument(get, storageKey, mode);
       oldKeys = legacyKeys(storageKey).filter((key) => !theirs.has(key));
-      if (raw === null) return emptyLab(mode);
+      if (raw === null) return labWithoutMeta(records, mode);
     }
   } catch (error) {
     console.warn(

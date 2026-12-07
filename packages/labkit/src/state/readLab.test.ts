@@ -1,6 +1,6 @@
 import { createMemoryAdapter, type StorageAdapter } from '@weasel-js/storage';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { labDocumentKey } from './document';
+import { CURRENT_DOCUMENT_VERSION, labDocumentKey } from './document';
 import { labPrefix, META_RECORD, trialRecord } from './labRecords';
 import { type OpenLabStoreOptions, openLabStore } from './openLabStore';
 
@@ -113,5 +113,29 @@ describe('folding old storage — two opens at once', () => {
     expect(b.store.getState().trials[0]?.state).toEqual({ n: 7 });
     await b.close();
     expect(backing.get(P + trialRecord('w1'))).toMatchObject({ state: { n: 7 } });
+  });
+});
+
+describe('records stored without their meta', () => {
+  it('opens the trial a first write left without meta, and writes the meta', async () => {
+    const backing = new Map<string, unknown>();
+    backing.set(P + trialRecord('w1'), { ...trial('w1', { state: { n: 4 } }), order: 0 });
+    const opened = await open(backing, { initialMode: 'dark' });
+    expect(ids(opened)).toEqual(['w1']);
+    expect(opened.store.getState().trials[0]?.state).toEqual({ n: 4 });
+    await opened.close();
+    expect(backing.get(P + META_RECORD)).toEqual({
+      version: CURRENT_DOCUMENT_VERSION,
+      mode: 'dark',
+    });
+  });
+
+  it('writes no meta for a lab holding only persisted values', async () => {
+    const backing = new Map<string, unknown>();
+    backing.set(`${P}value:lab:tab`, 'color');
+    const opened = await open(backing);
+    expect(ids(opened)).toEqual([]);
+    await opened.close();
+    expect(backing.has(P + META_RECORD)).toBe(false);
   });
 });

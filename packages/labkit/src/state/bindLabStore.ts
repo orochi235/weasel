@@ -14,6 +14,8 @@ export interface BindOptions {
   orders: Map<string, number>;
   /** What the store holds that the records do not: written once, at binding. */
   unsaved?: UnsavedState;
+  /** Records written as they are at binding, ahead of `unsaved`. */
+  rewrite?: [string, unknown][];
 }
 
 /** Keep `store` and `records` in step, both ways. Returns the unbinding. */
@@ -80,9 +82,12 @@ export function bindLabStore(
     offOverruled();
     offSteps();
   };
-  if (options.unsaved && records.writable) {
+  if ((options.unsaved || options.rewrite) && records.writable) {
     try {
-      writeUnsaved(records, store.getState(), options.unsaved, orderOf, writeTrial);
+      for (const [name, value] of options.rewrite ?? []) records.set(name, value);
+      if (options.unsaved) {
+        writeUnsaved(records, store.getState(), options.unsaved, orderOf, writeTrial);
+      }
     } catch (error) {
       unbind();
       throw error;

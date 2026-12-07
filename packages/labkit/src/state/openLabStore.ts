@@ -60,9 +60,9 @@ async function bindOpened(
   let closed = false;
   let store: LabStore;
   if (records.writable) {
-    const { doc, orders } = await readLab(options, records);
+    const { doc, orders, rewrite } = await readLab(options, records);
     store = createLabStore({ ...options, initial: doc });
-    unbind = bindLabStore(store, records, { orders });
+    unbind = bindLabStore(store, records, { orders, ...(rewrite ? { rewrite } : {}) });
   } else {
     store = createLabStore({ ...options, initial: emptyDocument(options.initialMode ?? 'auto') });
     void records
@@ -118,6 +118,7 @@ function mergeLate(store: LabStore, late: ReadLab, records: OwnedRecordCache): B
   });
   return {
     orders: late.orders,
+    ...(late.rewrite ? { rewrite: late.rewrite } : {}),
     unsaved: {
       trials: builtTrials.map((t) => t.id),
       saves: builtSaves.map((s) => s.id),
