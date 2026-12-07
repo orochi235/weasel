@@ -29,7 +29,7 @@ export type StaggerFactory<TItem> = (item: TItem, index: number) => AnimationHan
 export type StaggerPerItem<T, TItem> = NotCallable<T> | ((item: TItem, index: number) => T);
 
 /** `T`, less its members that are functions. */
-type NotCallable<T> = T extends (...args: never[]) => unknown ? never : T;
+export type NotCallable<T> = T extends (...args: never[]) => unknown ? never : T;
 
 /** Options for the stagger builder's `.tween` in its `onTick` form: a tween per item, where
  *  `from`, `to` and `ms` may each vary by item. `cancelKey` and `label` belong
@@ -99,7 +99,7 @@ export type StaggerItemTweenOptions<TItem> = TItem extends Target<infer T> ? Sta
 export type StaggerItemSpringOptions<TItem> = TItem extends Target<infer T> ? StaggerTargetSpringOptions<T, TItem> : never;
 
 /** The members of `TItem` that are targets: `never` where none is. */
-type TargetsIn<TItem> = TItem extends Target<infer T> ? Target<T> : never;
+export type TargetsIn<TItem> = TItem extends Target<infer T> ? Target<T> : never;
 
 /** `O` where no item can be a target, else `never`: a target item is moved by its animation, so
  *  the `onTick` forms that type their values apart from the items' do not apply. */
