@@ -1,0 +1,583 @@
+{
+ "area": "quantity.catalog",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/quantity/src/bands.ts",
+  "packages/quantity/src/catalog.ts",
+  "packages/quantity/src/composite.ts",
+  "packages/quantity/src/endless.ts",
+  "packages/quantity/src/fieldLocale.ts",
+  "packages/quantity/src/index.ts",
+  "packages/quantity/src/infinity.ts",
+  "packages/quantity/src/kind.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.008534799999999999,
+   "minutes": 0.12345,
+   "at": "2026-12-05T23:21:06.611Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2620412,
+   "minutes": 2.21195,
+   "at": "2026-12-05T23:23:20.691Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.239428,
+   "minutes": 2.5801999999999996,
+   "at": "2026-12-05T23:25:55.803Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.208456,
+   "minutes": 1.8991833333333334,
+   "at": "2026-12-05T23:27:50.045Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.1841052,
+   "minutes": 1.6751666666666667,
+   "at": "2026-12-05T23:29:30.866Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Resizing a banded range can produce infinite interior seams from finite endpoints, leaving the bands out of order.",
+   "where": "packages/quantity/src/bands.ts:164",
+   "severity": "low",
+   "scenario": "Resizing a large finite domain can produce an infinite interior seam even when the correct proportional result is finite. The outer endpoint is still pinned to the requested finite value.",
+   "cause": "Intermediate multiplication overflows before division.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "A short lock array prevents the range from resizing",
+   "where": "packages/quantity/src/bands.ts:121 (edgeReach)",
+   "severity": "medium",
+   "scenario": "`scaleEdges([0, 5, 10], [true], 'max', 15)` returns the original edges. The scaling loop treats the missing second flag as unlocked, so it should keep the first span at 5 and expand the second span to 10.",
+   "size": "line",
+   "cause": "every checks only supplied lock flags",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Mutating an alias array after registration makes the catalog disagree with itself",
+   "where": "packages/quantity/src/catalog.ts:51 (formOf)",
+   "severity": "low",
+   "scenario": "Register `{ name: 'furlong', symbol: { text: 'fur', aliases } }` with an ordinary mutable array `aliases = ['fl']`, then push `'furl'` into that array. `unitSpellings('fur')` claims `'furl'` is recognized, but `catalogUnit('furl')` returns undefined. The registered spellings and lookup should agree until the unit is re-registered.",
+   "size": "line",
+   "cause": "registered forms retain the caller's alias array",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Custom units can appear in the order their aliases first appeared",
+   "where": "packages/quantity/src/catalog.ts:155 (catalogUnits)",
+   "severity": "low",
+   "scenario": "Register a unit named `alpha` with alias `gamma`, then units named `beta` and `gamma`. The list puts `gamma` before `beta` because the alias inserted that registry key early. The documented order by first registration of each name is alpha, beta, gamma.",
+   "size": "design",
+   "cause": "canonical name order taken from the spelling registry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "CSS length units in the catalog can produce unitless preference values",
+   "where": "packages/quantity/src/catalog.ts:66 (BUILTIN)",
+   "severity": "medium",
+   "scenario": "A numeric preference declared with `prefUnit(METRIC_MM, 'cm')` resolves to centimeters, but the catalog's centimeter entry has no `css` value. Preference CSS export writes a bare number such as `2`, so using the custom property as a width fails instead of applying `2cm`. The millimeter and inch entries also omit their CSS units.",
+   "size": "line",
+   "cause": "missing CSS metadata on built-in absolute lengths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Arabic scientific ranges treat a negative exponent as a negative endpoint",
+   "where": "packages/quantity/src/composite.ts:47 (showsNegative)",
+   "severity": "low",
+   "scenario": "Present the positive range 0.01 to 0.02 with `scientific({ form: 'e' })` in `ar-EG`. The mantissas use Arabic-Indic digits, which match JavaScript's ASCII-based `\\\\D`, so the check reaches the exponent's minus sign and inserts a spaced dash. The same positive range in English uses the unspaced separator.",
+   "size": "function",
+   "cause": "ASCII digit test fails to stop at a localized mantissa",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Literal suffixes can be removed along with a shared range unit",
+   "where": "packages/quantity/src/composite.ts:29 (measureTail)",
+   "severity": "low",
+   "scenario": "A registered display kind emits a number, then a space, a unit, and a closing literal parenthesis, with a separate opening literal before the number. A range of `(2 m)` and `(5 m)` becomes `(2–(5 m)` because the closing delimiter is stripped from the first endpoint along with the shared unit. Both endpoint delimiters should be retained.",
+   "size": "function",
+   "cause": "trailing literals treated as part of the measure regardless of content",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Small slider steps can erase the infinity stop",
+   "where": "packages/quantity/src/endless.ts:48 (beside)",
+   "severity": "low",
+   "scenario": "`endlessTrack(0, 1e-20, 1e-21, 'max')` returns a track maximum of 1e-20, identical to the finite maximum, because the stop is rounded to 20 decimal places. The representable stop at 1.1e-20 should allow a slider to reach infinity.",
+   "size": "function",
+   "cause": "capped decimal-place rounding applied to track stops",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A temporary display registration can persistently change the default number locale",
+   "where": "packages/quantity/src/fieldLocale.ts:24 (fieldLocale)",
+   "severity": "medium",
+   "scenario": "Before the first `fieldLocale('de-DE')` call, temporarily register a decimal display whose formatter emits text its parser rejects. The probes call the registered formatter even for locale discovery, then cache `en-US` when the probes fail. Releasing the registration restores decimal support for German, but German fields continue to use English separators until the cache entry is evicted.",
+   "size": "function",
+   "cause": "caching probe results across changes to the display registry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An infinity label with surrounding whitespace fails to read back",
+   "where": "packages/quantity/src/infinity.ts:39 (readInfinity)",
+   "severity": "low",
+   "scenario": "With `withInfinity(decimal(), ' never ')`, the formatted infinity text is `' never '`. Passing that text to `parseAs` returns NaN, since the parser trims the input but compares it against the untrimmed configured label. It should read back as positive infinity.",
+   "size": "line",
+   "cause": "asymmetric whitespace normalization",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Localized negative infinity copied from Intl is rejected",
+   "where": "packages/quantity/src/infinity.ts:35 (readInfinity)",
+   "severity": "low",
+   "scenario": "Paste `(-Infinity).toLocaleString('ar-EG')` into a quantity field. Intl puts an Arabic letter mark before the minus sign. The infinity reader fails to recognize the sign behind that mark and the numeric parser rejects the infinity glyph. The same sign decoration is already accepted on finite numbers.",
+   "fix": [
+    "packages/quantity/src/number.ts"
+   ],
+   "size": "function",
+   "cause": "infinity parsing skips localized sign normalization",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Locale-insensitive fallback can reverse a custom infinity label's sign",
+   "where": "packages/quantity/src/infinity.ts:39 (readInfinity)",
+   "severity": "low",
+   "scenario": "Under `tr-TR`, use a custom infinity display with positive label `'ISI'` and negative label `'isi'`. These have distinct Turkish lowercase forms, but parsing the displayed negative label returns positive infinity because the positive label matches through the English lowercase fallback first.",
+   "size": "function",
+   "cause": "English case folding applied to custom labels before localized matches are exhausted",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An unchanged seam update returns a new array",
+   "where": "packages/quantity/src/bands.ts:52 (withSeams)",
+   "severity": "low",
+   "scenario": "For bands starting at 0 and 10, call `withSeams(bands, [10])`. The result is a fresh array with the same boundaries, so a caller relying on the module's documented identity check treats this as a change and fires a redundant callback. `normalizeBands` also returns a new array when the first start is already normalized.",
+   "size": "function",
+   "cause": "copying bands before checking whether any start changes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Number parts can retain an ASCII minus sign after a currency prefix",
+   "where": "packages/quantity/src/kind.ts:58 (numberPart)",
+   "severity": "low",
+   "scenario": "Call `numberPart(-12, 'nl-NL', { style: 'currency', currency: 'EUR' })`. Dutch currency formatting puts the euro sign before the minus, so the leading-only substitution leaves an ASCII hyphen in the returned run. The helper promises a real minus sign and should normalize the Intl minus-sign part wherever it appears.",
+   "size": "function",
+   "cause": "replacing a leading character instead of the Intl sign part",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Rescaling can give a collapsed final band a negative length.",
+   "where": "packages/quantity/src/bands.ts:171 (scaleEdges)",
+   "severity": "medium",
+   "scenario": "Scale edges [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10] with eleven false locks to max 7. The first ten bands each add 0.7, accumulating to 7.000000000000001. The final edge is forced to 7, so the last band runs backward instead of staying collapsed.",
+   "size": "function",
+   "cause": "cumulative rounding followed by endpoint overwrite",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Range formatting drops one of two different measures that share a glyph.",
+   "where": "packages/quantity/src/composite.ts:42 (rangeEnds)",
+   "severity": "medium",
+   "scenario": "presentRange(tag(2, unit('m')), tag(300, duration({ style: 'units' }))) in en-US writes 2–5m. The first endpoint is two meters and the second is five minutes. The first unit must remain visible because the m glyph represents different measures.",
+   "size": "design",
+   "cause": "compares rendered text without part identity",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A decimal halfway point can snap away from the infinity stop.",
+   "where": "packages/quantity/src/endless.ts:40 (endlessTrack)",
+   "severity": "low",
+   "scenario": "For endlessTrack(0, 0.1, 0.1, 'max'), fromTrack(0.15) returns 0.1 because 0.15 minus 0.1 is slightly less than 0.05. The midpoint should select infinity, as the inclusive half-gap test does when the midpoint is exactly representable.",
+   "size": "function",
+   "cause": "cancellation in midpoint comparison",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Rescaling can discard a changed edge when the total span rounds to its previous value.",
+   "where": "packages/quantity/src/bands.ts:152 (scaleEdges)",
+   "severity": "low",
+   "scenario": "With edges [0, 100], one unlocked band, and the min moved to 1e-15, subtracting the new min from the held max still rounds to 100. The original edges are returned even though the requested min is representable and reachable.",
+   "size": "line",
+   "cause": "no-op check compares rounded spans rather than endpoint positions",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A spoken infinity alias can take precedence over the displayed word for the opposite sign.",
+   "where": "packages/quantity/src/infinity.ts:41 (readInfinity)",
+   "severity": "low",
+   "scenario": "withInfinity(decimal(), { text: 'uncapped', spoken: 'infinity', negative: 'Infinity' }) displays 'Infinity' for negative infinity. Parsing that displayed text yields positive infinity because the positive spoken alias is tested before the negative display text.",
+   "size": "function",
+   "cause": "sign order takes precedence over displayed spelling",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Plural selection rounds away digits that the unit readout displays.",
+   "where": "packages/quantity/src/kind.ts:69 (plural)",
+   "severity": "low",
+   "scenario": "In en-US, present(1.0001, unit('point', { places: 4 })) speaks '1.0001 point'. The numeric readout keeps four decimal places, but Intl.PluralRules rounds to three by default and selects the singular as if the value were 1. It should say '1.0001 points'.",
+   "size": "function",
+   "cause": "plural rules run at lower precision than the shown amount",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Scientific notation loses number-part styling after the mantissa.",
+   "where": "packages/quantity/src/kind.ts:82 (intlParts)",
+   "severity": "low",
+   "scenario": "intlParts(0.001, 'en-US', { notation: 'scientific' }) emits 1 as a number, then E, the exponent minus, and 3 as separate parts. The signed exponent is part of the number and a consumer styling the documented merged number run can only style the mantissa.",
+   "size": "line",
+   "cause": "digit-run classification omits exponent parts",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Normalizing an already normalized partition returns a new array.",
+   "where": "packages/quantity/src/bands.ts:23 (normalizeBands)",
+   "severity": "low",
+   "scenario": "A caller normalizes [{ from: 0, data: 'a' }] to min 0 and compares the result by identity to skip its change callback, as the module documents. The function clones the array and reports a change on every call.",
+   "size": "line",
+   "cause": "unconditional copy before testing for a change",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "quantity",
+ "carried": {
+  "area": "quantity",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1769684,
+    "minutes": 0.21973333333333334,
+    "at": "2026-11-26T05:20:03.529Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 912,
+ "firstArea": "quantity_1"
+}
