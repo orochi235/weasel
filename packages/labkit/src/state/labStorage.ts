@@ -1,3 +1,4 @@
+import { createPart } from '@weasel-js/registry';
 import {
   createDefaultStorage,
   createIndexedDbAdapter,
@@ -22,8 +23,8 @@ interface Shared {
   holders: number;
 }
 
-/** The record caches open now, by storage and prefix. */
-const shared = new WeakMap<StorageAdapter, Map<string, Shared>>();
+/** The record caches open now on a storage, by prefix. */
+const sharedOn = createPart((_storage: StorageAdapter) => new Map<string, Shared>());
 
 /**
  * The records under `prefix` on `storage`, in one cache every holder on the page shares — a lab and a
@@ -34,8 +35,7 @@ export async function holdRecords(
   storage: StorageAdapter,
   prefix: string,
 ): Promise<OwnedRecordCache> {
-  const byPrefix = shared.get(storage) ?? new Map<string, Shared>();
-  shared.set(storage, byPrefix);
+  const byPrefix = sharedOn(storage);
   const entry = byPrefix.get(prefix) ?? { opening: openRecords({ storage, prefix }), holders: 0 };
   byPrefix.set(prefix, entry);
   entry.holders += 1;
