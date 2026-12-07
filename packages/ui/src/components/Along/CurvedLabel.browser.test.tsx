@@ -105,7 +105,7 @@ test('a right-to-left label sets its mirrored brackets left to right, so they ar
     const { container } = render(
       <div dir="rtl" style={{ position: 'relative', width: SIZE, height: SIZE, fontSize: 20, lineHeight: 1 }}>
         <Along arc={ARCS.top}>
-          <CurvedLabel text="(\u05d0)" />
+          <CurvedLabel text={'(\u05d0)'} />
         </Along>
       </div>,
     );

@@ -149,7 +149,7 @@ function firstBreakAt(runs: readonly ResolvedRun[]): number {
 
 /** The item of `items`, which has one, that `key` puts first. */
 function minBy<T>(items: readonly T[], key: (item: T) => number): T {
-  let best = items[0]!;
+  let best = items[0] as T;
   for (const item of items) if (key(item) < key(best)) best = item;
   return best;
 }
