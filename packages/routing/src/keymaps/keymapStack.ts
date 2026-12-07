@@ -140,12 +140,12 @@ export function createKeymapStack(): KeymapStack {
     release: (heldBy) => {
       const i = levels.findIndex((l) => l.heldBy === heldBy);
       if (i === -1) return;
-      const level = levels[i]!;
-      if (level.usedWhileHeld) {
+      // One leader can hold every level the input it went down with opened.
+      if (levels.some((l) => l.heldBy === heldBy && l.usedWhileHeld)) {
         // The input it was held for was the next input of the tapped levels beneath it too.
         levels = levels.slice(0, i);
         while (levels.length > 0 && levels.at(-1)!.heldBy === undefined) levels = levels.slice(0, -1);
-      } else levels = levels.map((l) => (l === level ? { ...l, heldBy: undefined } : l)).map(dropUndefinedHeld);
+      } else levels = levels.map((l) => (l.heldBy === heldBy ? { ...l, heldBy: undefined } : l)).map(dropUndefinedHeld);
       notify();
     },
     closeInnermost: () => {
