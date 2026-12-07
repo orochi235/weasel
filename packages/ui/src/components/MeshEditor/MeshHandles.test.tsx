@@ -136,4 +136,28 @@ describe('MeshHandles', () => {
     expect(moving.isConnected).toBe(true);
     expect(screen.getByLabelText(label)).toBe(moving);
   });
+
+  it('ends a drag whose patch the value loses mid-drag, without throwing or putting the patch back', () => {
+    const one = local(seedMeshPatch('#3366ccff'));
+    const two = { ...one, patches: [...one.patches, ...one.patches.map((p) => ({ ...p, points: p.points.map((q) => ({ x: q.x + 100, y: q.y })) }))] };
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const props = { toScreen, toLocal, onInput, onChange, onCancel, width: 400, height: 300 };
+    const view = render(<MeshHandles value={two} {...props} />);
+    const corner = screen.getByLabelText('Patch 2 corner 3');
+    const at = { clientX: Number(corner.getAttribute('cx')), clientY: Number(corner.getAttribute('cy')) };
+    fireEvent.pointerDown(corner, { ...at, pointerId: 1 });
+    fireEvent.pointerMove(corner, { clientX: at.clientX + 20, clientY: at.clientY, pointerId: 1 });
+    view.rerender(<MeshHandles value={one} {...props} />);
+    const sent = onInput.mock.calls.length;
+    expect(() => {
+      fireEvent.pointerMove(corner, { clientX: at.clientX + 40, clientY: at.clientY, pointerId: 1 });
+      fireEvent.pointerUp(corner, { clientX: at.clientX + 40, clientY: at.clientY, pointerId: 1 });
+    }).not.toThrow();
+    expect(onInput).toHaveBeenCalledTimes(sent);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText('Patch 2 corner 3')).toBeNull();
+  });
 });

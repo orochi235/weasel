@@ -66,6 +66,12 @@ export function MeshHandles(props: MeshHandlesProps): ReactElement {
   const { resolved } = useTints();
 
   const emit = (handle: MeshHandle, p: Point, phase: EditPhase): void => {
+    // A point whose patch the value lost mid-drag has nothing to move: its gesture ends, keeping the new value.
+    if (!handle.refs.every((ref) => pointOf(value, ref) !== undefined)) {
+      session.abandon();
+      setFrozen(null);
+      return;
+    }
     if (phase === 'input') setFrozen(groups);
     emitMesh(moveMeshHandle(value, handle, toLocal(p)), phase);
     // Another pointer's drag still under way keeps the handles as they were settled.

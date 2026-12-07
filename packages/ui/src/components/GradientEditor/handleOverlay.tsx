@@ -52,10 +52,15 @@ export interface EditSession {
   within: (edit: PointEdit, act: () => void) => void;
   /** Whether a drag on any of the overlay's points is under way. */
   active: () => boolean;
+  /** Ends the edit under way with no commit and nothing put back, as when the value it edits was replaced under it;
+   *  if it sent anything to `onInput`, `onCancel` follows. Its gestures' later emits are dropped. */
+  abandon: () => void;
 }
 
 const NO_EDIT: PointEdit = { group: { from: undefined, sent: false, members: new Set(), left: null } };
-const NO_SESSION: EditSession = { begin: () => NO_EDIT, end: () => {}, cancel: () => {}, within: (_, act) => act(), active: () => false };
+const NO_SESSION: EditSession = {
+  begin: () => NO_EDIT, end: () => {}, cancel: () => {}, within: (_, act) => act(), active: () => false, abandon: () => {},
+};
 const SessionContext = createContext<EditSession>(NO_SESSION);
 /** The overlay's hold, which every point it draws answers to. */
 const HoldContext = createContext<ControlHold | null>(null);
@@ -136,6 +141,12 @@ export function useOverlayEdit<V>(value: V, cb: EditCallbacks<V>): {
       }
     },
     active: () => open.current !== null,
+    abandon: () => {
+      const group = open.current;
+      if (!group) return;
+      open.current = null;
+      if (group.sent) onCancel();
+    },
   };
   return { shown, emit, session };
 }
