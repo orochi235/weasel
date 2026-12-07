@@ -73,7 +73,7 @@ export interface UseSelectToolOptions<TPose> {
   /** The camera of the view this tool picks for. With it, a node on an
    *  adapter layer carrying `parallax` (`getLayers`) is picked where that
    *  camera's plane paints it; without it, every layer is taken to move with
-   *  the camera. Ignored when `pickEvery` is supplied. */
+   *  the camera. Read by the default `pickEvery` and `between`. */
   getView?: () => View | null;
   /**
    * When this returns true, a toggle or range click must NOT change the
