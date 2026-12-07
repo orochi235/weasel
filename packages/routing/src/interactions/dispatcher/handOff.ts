@@ -14,7 +14,9 @@ export function handOff(
   invoking: (event: InputEvent, keymapPass: DispatcherContext['keymapPass']) => Attempt,
   engaged: () => ReadonlySet<string>,
 ): 'handled' {
-  for (let passed = endPassed(run, event); passed !== null; passed = endPassed(run, event)) {
+  for (let endings = run.endings, passed = endPassed(run, event); passed !== null; passed = endPassed(run, event)) {
+    // The passing handle's `onEnd` ended every gesture: the drag is torn down, not passed on.
+    if (run.endings !== endings) break;
     const { event: press, skip, keymapPass } = passed;
     const invoke = invoking(press, keymapPass);
     const pressCtx: DispatcherContext = { ...ctx, ...(keymapPass ? { keymapPass } : {}) };

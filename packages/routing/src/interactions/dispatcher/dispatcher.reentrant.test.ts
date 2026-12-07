@@ -72,4 +72,20 @@ describe('a dispatcher reentered from a handle', () => {
     expect(replacement.onEnd).not.toHaveBeenCalled();
     error.mockRestore();
   });
+
+  it('offers a drag no one else when the passing handle ends every gesture as it ends', () => {
+    const dispatcher = createDispatcher();
+    const passing: OngoingHandle = { onMove: () => 'pass', onEnd: () => { dispatcher.cancelAll('cancel'); } };
+    const startNext = vi.fn().mockReturnValue(plain());
+    const ctx = makeCtx({
+      actions: makeRegistry([
+        ongoingAction('reorder', { kind: 'drag' }, vi.fn().mockReturnValue(passing)),
+        ongoingAction('move', { kind: 'drag' }, startNext),
+      ]),
+    });
+    dispatcher.handleInput(down(0), ctx);
+    dispatcher.handleInput(move(20), ctx);
+    expect(startNext.mock.calls).toHaveLength(0);
+    expect(dispatcher.inFlight().size).toBe(0);
+  });
 });
