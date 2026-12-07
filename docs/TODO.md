@@ -506,6 +506,9 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] editing: a paint swap or reset is two writes to the `ToolOptionValues` store** (2026-12-07). Guided
+  fix 358's D33 makes subscribers to active paints (`useActivePaints` included) hear a swap or reset once, but a
+  subscriber to the store itself still hears two sets: neither that interface nor the prefs store has a batched write.
 - **(P3) [agent] plot: a gitgraph cherry-pick naming a removed commit keeps a stale id** (2026-12-07). Guided fix 349's
   D1 keeps each pick on its commit across insert, remove, move, and kind changes, but a pick whose commit the edit
   removes keeps the old id, which can then name another commit (`docs/unruled.md`, D1).
