@@ -58,4 +58,9 @@ describe('Menu.module.css lays a panel out as measureMenuPanel measures it', () 
     expect(rule('.separator')).toMatchObject({ height: '1px', margin: 'var(--wzl-space-1) 0' });
     expect(rule('.caret')).toMatchObject({ width: `${MENU_CARET_SIZE}px` });
   });
+
+  it('points a submenu caret toward the inline end: right in a left-to-right menu, left in a right-to-left one', () => {
+    expect(rule('.caret')).toMatchObject({ transform: 'rotate(-90deg)' });
+    expect(rule('.caret:dir(rtl)')).toMatchObject({ transform: 'rotate(90deg)' });
+  });
 });

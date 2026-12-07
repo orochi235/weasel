@@ -76,6 +76,10 @@ a.row {
   transform: rotate(-90deg);
 }
 
+.caret:dir(rtl) {
+  transform: rotate(90deg);
+}
+
 .separator {
   height: 1px;
   margin: var(--wzl-space-1) 0;
