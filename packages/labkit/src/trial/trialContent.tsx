@@ -1,4 +1,3 @@
-import { identityKeyOf } from '@weasel-js/registry';
 import type { ComponentProps, ReactNode, RefObject } from 'react';
 import { CanvasStack } from '../canvas/CanvasStack';
 import type { CanvasLayerDescriptor } from '../canvas/useLayerScheduler';
@@ -51,10 +50,7 @@ export function renderTrialContent({
   rulers,
 }: TrialContentSources): ReactNode {
   const { camera, view2d } = cam;
-  const output = (
-    // Keyed by `render`, so an instrument replaced with another one mounts its output afresh, hooks and all.
-    <InstrumentOutput key={identityKeyOf(instrument.render)} instrument={instrument} ctx={ctx} />
-  );
+  const output = <InstrumentOutput instrument={instrument} ctx={ctx} />;
   if (camera?.kind === 'canvas') {
     const canvas = camera.capability;
     return (
