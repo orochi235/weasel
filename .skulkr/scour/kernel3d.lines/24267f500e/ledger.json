@@ -1,0 +1,723 @@
+{
+ "area": "kernel3d.lines",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/kernel3d/src/lines/pack.ts",
+  "packages/kernel3d/src/lines/pass.glsl.ts",
+  "packages/kernel3d/src/lines/pass.ts",
+  "packages/kernel3d/src/logDepth.ts",
+  "packages/kernel3d/src/overlays.ts",
+  "packages/kernel3d/src/pathMotion3.ts",
+  "packages/kernel3d/src/pbt.fixture.ts",
+  "packages/kernel3d/src/pickIndex.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.009060799999999999,
+   "minutes": 0.14586666666666667,
+   "at": "2026-12-05T21:38:12.942Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3365668,
+   "minutes": 2.5473833333333333,
+   "at": "2026-12-05T21:40:47.155Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 18
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.26326320000000003,
+   "minutes": 2.0252166666666667,
+   "at": "2026-12-05T21:42:48.957Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3551076,
+   "minutes": 2.778516666666667,
+   "at": "2026-12-05T21:45:35.946Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 18
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2818344,
+   "minutes": 2.4627333333333334,
+   "at": "2026-12-05T21:48:04.103Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The 3D line pass inherits the previous draw's blend equation, which can produce incorrect line color or opacity.",
+   "where": "packages/kernel3d/src/lines/pass.ts (createLinePass.draw)",
+   "severity": "medium",
+   "scenario": "A host pass leaves a non-additive blend equation on the shared context. The line pass sets source-over blend factors but draws with the inherited equation, so lines can composite with the wrong color or opacity.",
+   "fix": [
+    "packages/kernel3d/src/lines/pass.ts"
+   ],
+   "cause": "The line pass sets blend factors without setting the blend equation.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D2",
+   "claim": "A fully visible closed run can lose its closing join.",
+   "where": "packages/kernel3d/src/lines/pack.ts:90 (windowRun)",
+   "severity": "medium",
+   "scenario": "Supply a closed square whose point list repeats its first point at the end, with no trim. The zero-length closing edge is skipped by curveSpan, so windowRun returns an open run with two butt ends at the first corner. A fully covered closed run should keep the join there.",
+   "size": "function",
+   "cause": "closure inferred from the terminal segment index",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/lines/pack.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Trimming by subpath targets the wrong run after a one-point subpath.",
+   "where": "packages/kernel3d/src/lines/pack.ts:69 (visibleRuns)",
+   "severity": "medium",
+   "scenario": "A line contains a one-point run followed by two drawable runs. A trim from { subpath: 1 } to { subpath: 2 } should draw the first drawable run, which has authored index 1. Filtering before building the length table shifts the indices and draws the second drawable run instead.",
+   "size": "function",
+   "cause": "degenerate runs removed before resolving authored trim positions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A straight arrow can split into two pieces under perspective.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:96 (LINE_VS)",
+   "severity": "medium",
+   "scenario": "A single segment approaches the camera from clip w=2 to w=1 and projects onto x=0 to x=100 CSS pixels. At default width the head base is at x=84, but the shader uses the average screen density to cut the shaft at world fraction 0.856, which projects to x≈74.8. The shaft should meet the head.",
+   "size": "design",
+   "cause": "average screen density used to invert nonlinear perspective",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/lines/pass.glsl.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "A depth-aligned last segment gives different shaft layouts within one arrow.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:74 (LINE_VS)",
+   "severity": "medium",
+   "scenario": "End a bent polyline with two points on the same camera ray. The final segment has zero screen length and draws no head, while preceding segments fall back to their own nonzero densities and may shrink and truncate their shafts for that missing head. The run should make one head and shaft layout decision.",
+   "size": "function",
+   "cause": "per-segment fallback for a degenerate tip projection",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/lines/pass.glsl.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "A near-clipped neighbor can break the join at a visible corner.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:117 (LINE_VS)",
+   "severity": "medium",
+   "scenario": "Draw two segments meeting at a visible right angle in projection, with the outgoing endpoint behind the eye. The incoming segment skips the miter because its adjacent point has nonpositive w, while the outgoing segment computes the miter at the shared corner after its far endpoint is clipped to the near plane. Their cross sections disagree and leave a gap or overlap instead of a shared edge.",
+   "size": "function",
+   "cause": "neighbor projection uses unclipped endpoint",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Sharp turns leave a notch in an otherwise continuous shaft.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:128 (LINE_VS)",
+   "severity": "medium",
+   "scenario": "Draw a wide headless polyline turning 160 degrees on screen. The miter is rejected, so each segment ends at its own perpendicular cross section and no geometry fills the outside wedge between them. A continuous stroke needs a bounded join there.",
+   "fix": [
+    "packages/kernel3d/src/lines/pack.ts",
+    "packages/kernel3d/src/lines/pass.glsl.ts"
+   ],
+   "size": "design",
+   "cause": "miter-limit fallback emits two butt ends",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The arrowhead seam darkens on a translucent arrow.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:96 (LINE_VS)",
+   "severity": "medium",
+   "scenario": "Draw a straight orthographic black arrow at alpha 0.5 on white. HEAD_OVERDRAW makes the shaft overlap the head and the pass blends both without writing depth. The shared interior reaches alpha 0.75 over transparent black, or 25% white over white, where it should have the same coverage as the rest of the arrow.",
+   "fix": [
+    "packages/kernel3d/src/lines/pass.glsl.ts",
+    "packages/kernel3d/src/lines/pack.ts",
+    "packages/kernel3d/src/lines/pass.ts"
+   ],
+   "size": "design",
+   "cause": "internal overlap blended twice",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A shader compilation failure leaks the partially built program.",
+   "where": "packages/kernel3d/src/lines/pass.ts:56 (link)",
+   "severity": "low",
+   "scenario": "A driver rejects the fragment shader during first log-depth draw and the host catches the exception to keep rendering. compile deletes only the failed fragment shader. The program and successfully compiled vertex shader escape cleanup, with new objects leaked on another attempt.",
+   "size": "function",
+   "cause": "shader construction has no cleanup for partial failure",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/lines/pass.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "A tip beyond the far plane cuts off the visible shaft early.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:91 (LINE_VS)",
+   "severity": "medium",
+   "scenario": "Draw a 100-pixel arrow whose last few projected pixels lie beyond the far plane. The shader counts the tip as seen and shortens the shaft by the head allowance. All three head vertices inherit the tip's depth and are clipped, leaving the visible shaft short of the far-plane intersection.",
+   "size": "function",
+   "cause": "head visibility tests the near plane only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The arrowhead can exceed its configured share of the visible line.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:93 (LINE_VS)",
+   "severity": "medium",
+   "scenario": "Under an orthographic camera, draw a polyline with a 100-unit leg that projects to 1 pixel followed by a 20-unit leg that projects to 20 pixels. With default settings the 16-pixel head survives a cap based on an estimated 120 screen pixels, even though half the projected length is only 10.5 pixels.",
+   "fix": [
+    "packages/kernel3d/src/lines/pack.ts",
+    "packages/kernel3d/src/lines/pass.ts",
+    "packages/kernel3d/src/lines/pass.glsl.ts"
+   ],
+   "size": "design",
+   "cause": "total screen length estimated from the final segment's density",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A short segment can disappear late in a long line.",
+   "where": "packages/kernel3d/src/lines/pack.ts:181 (packRun)",
+   "severity": "medium",
+   "scenario": "Draw a headless route that travels 100 million units away and back, then continues one unit laterally near the camera. The final segment's endpoints can be distinct in the camera-relative buffer while its cumulative distances, 200000000 and 200000001, round to the same float32. LINE_VS drops the segment as zero span even when it is plainly visible on screen.",
+   "fix": [
+    "packages/kernel3d/src/lines/pack.ts",
+    "packages/kernel3d/src/lines/pass.glsl.ts"
+   ],
+   "size": "design",
+   "cause": "segment span reconstructed from rounded cumulative lengths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Log depth can make distinct near surfaces share a depth.",
+   "where": "packages/kernel3d/src/logDepth.ts:41 (weaselLogDepth)",
+   "severity": "low",
+   "scenario": "In a log-depth scene with near 0.1 and far 1e13, the camera's knee is 1e6. View distances 0.10 and 0.12 both round to 1000000.125 after adding the knee in float32, so the fragments write the same depth even though the ideal log depths are distinct and a floating-point depth buffer can represent them.",
+   "size": "function",
+   "cause": "small near distances lost in addition to knee",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/logDepth.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "The box collector turns pencil previews into rectangles.",
+   "where": "packages/kernel3d/src/overlays.ts:28 (collectOverlayBoxes)",
+   "severity": "low",
+   "scenario": "Publish a pencil insert preview with two diagonal samples. resolveOverlays returns an insertPreview with pencil geometry and the samples' bounds, and collectOverlayBoxes emits those bounds as a rectangle despite the collector's stated exclusion of pencil paths.",
+   "size": "line",
+   "cause": "generic insert preview check also accepts pencil geometry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/overlays.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "An identity pose keeps facing sideways on a vertical path.",
+   "where": "packages/kernel3d/src/pathMotion3.ts:61 (facing)",
+   "severity": "medium",
+   "scenario": "With orient enabled, send an identity-oriented node up a straight +y path. Both the preferred up and the pose's local +y are parallel to the tangent. The fallback returns the original rotation, leaving local +x pointing horizontally and ignoring any rotationOffset. The node should face along the path with an available perpendicular up direction.",
+   "size": "function",
+   "cause": "both up candidates are parallel to the tangent",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/pathMotion3.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Path motion drops the receiver of descriptor specialization.",
+   "where": "packages/kernel3d/src/pathMotion3.ts:81 (pathMotion3)",
+   "severity": "low",
+   "scenario": "Wrap a descriptor whose forNode method calls this.getBounds to initialize node-specific geometry. Specializing the wrapper invokes the destructured method with undefined as its receiver and throws. The original descriptor's method works when invoked through poseDescriptorForNode.",
+   "size": "line",
+   "cause": "unbound call to descriptor method",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A node's screen box ignores data shown by an override.",
+   "where": "packages/kernel3d/src/pickIndex.ts:45 (screenBoxOf)",
+   "severity": "medium",
+   "scenario": "A bounds resolver switches a box's size when a live data override changes the node's shape. Picking already uses the larger shown box through worldBoxes, but screenBoxOf passes stored data and projects the smaller box, so selection chrome and hit testing disagree.",
+   "size": "function",
+   "cause": "projected bounds read stored node data",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/pickIndex.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Ray and marquee queries ignore the spatial regions of the pick index.",
+   "where": "packages/kernel3d/src/pickIndex.ts:139 (WorldIndex.nearestOnRay), packages/kernel3d/src/pickIndex.ts:160 (WorldIndex.inScreenRect)",
+   "severity": "medium",
+   "scenario": "Point at empty space or sweep a small marquee in a large populated scene. Every node carries mask 1, so the reach tree looks up region index 0, which both queries leave undefined. It traverses the scene as an unconstrained query, and the marquee path projects every eligible box even when almost all are outside the sweep.",
+   "size": "line",
+   "cause": "region stored at index 1 for tag bit 0",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/pickIndex.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "The lines README describes a behind-eye clipping rule that differs from the shader's behavior.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:50 (LINE_VS main)",
+   "severity": "low",
+   "scenario": "Draw a segment from behind the eye to a point in front of the near plane. The README says the segment is dropped, but the shader clips it to the near plane and draws the surviving stretch. A caller following the README cannot use that rule to predict what will appear.",
+   "fix": [
+    "packages/kernel3d/README.md"
+   ],
+   "size": "line",
+   "cause": "README still describes endpoint rejection",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Replacing a world's scene leaves the pick index using cached geometry from the old scene.",
+   "where": "packages/kernel3d/src/pickIndex.ts:185 (worldPickIndex)",
+   "severity": "medium",
+   "scenario": "Keep a World3d and its point-pick dep while replacing world.scene with another scene and keeping the same bounds callback. If the new scene has different node IDs, its nodes cannot be picked. The cached ReachSource still reads the old scene's roots and changes, while the hit callback looks up those old IDs in the new scene.",
+   "size": "function",
+   "cause": "cache checks bounds identity but omits scene identity",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Path motion drops methods inherited from the pose descriptor's prototype.",
+   "where": "packages/kernel3d/src/pathMotion3.ts:75 (pathMotion3)",
+   "severity": "low",
+   "scenario": "Pass a class instance implementing PoseDescriptor with prototype methods for getBounds, remapBounds and fromBounds. The object spread copies none of those methods, and calling the returned descriptor's getBounds throws. A forNode method that reads instance state also loses its receiver when invoked.",
+   "size": "function",
+   "cause": "spreading only own properties and detaching method receiver",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The arrowhead base depth-tests at the tip's depth.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:103 (main)",
+   "severity": "medium",
+   "scenario": "Draw a receding arrow whose tip is behind an opaque plane but whose centerline at the head base is in front of it. Every head fragment tests at the hidden tip's depth, so the whole head disappears while the shaft remains visible up toward the base. The visible part of the head should test at the depth of that part of the arrow.",
+   "size": "function",
+   "cause": "tip clip z and w copied to every head vertex",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/lines/pass.glsl.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "An arrowhead can detach from its shaft at a sharp bend.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:96 (main)",
+   "severity": "medium",
+   "scenario": "At constant depth, draw a 100 px horizontal shaft with a final 4 px segment turning 90 degrees upward. The default head extends 16 px straight back from the tip, while the shaft is cut 14.4 px back along the bent path. On the horizontal leg the shaft ends 10.4 px before the turn, beyond the head's 7 px maximum half-width, so the head floats apart from the shaft.",
+   "size": "design",
+   "cause": "shaft cut follows the bent path while the head extends along the last segment",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A nearly end-on final segment can shrink the arrowhead even when the visible line is long.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:93 (main)",
+   "severity": "medium",
+   "scenario": "The first segment of a two-segment arrow projects to 100 px and the last to 1 px, with both segments 10 local units long. The default head should retain its requested 16 px given the 101 px projected length. The shader estimates the entire line at the last segment's density, caps the head to 1 px and narrows the whole shaft.",
+   "size": "design",
+   "cause": "tip density substitutes for total projected length in the cap",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A large log-depth knee can collapse depth normalization.",
+   "where": "packages/kernel3d/src/logDepth.ts:23 (logDepthAt)",
+   "severity": "low",
+   "scenario": "Configure far 1000 and knee 1e20 to approximate linear depth inside the visible range. In double precision far + knee rounds back to knee, so the CPU helper produces NaN at the eye and far plane, and the uniform helper produces an infinite normalization factor.",
+   "size": "function",
+   "cause": "adding a small far distance directly to the knee loses the normalization range",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An infinite property-test run count reaches the runner and timeout calculation.",
+   "where": "packages/kernel3d/src/pbt.fixture.ts:14 (runs)",
+   "severity": "low",
+   "scenario": "Set WEASEL_PBT_RUNS=Infinity in the test environment. The numeric conversion passes the positive check and returns an infinite target, and timeoutFor gives the test an infinite timeout instead of a finite budget. The environment override should accept a finite positive run count.",
+   "fix": [
+    "packages/kernel3d/src/pbt.fixture.ts"
+   ],
+   "size": "line",
+   "cause": "positivity check accepts Infinity",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "kernel3d",
+ "carried": {
+  "area": "kernel3d",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1638684,
+    "minutes": 0.14903333333333332,
+    "at": "2026-11-26T05:08:07.816Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 957,
+ "firstArea": "kernel3d_3"
+}
