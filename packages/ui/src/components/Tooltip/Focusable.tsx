@@ -5,6 +5,7 @@ import {
   type ReactElement,
   type Ref,
   useEffect,
+  useRef,
   version,
 } from 'react';
 import { isDev } from '@weasel-js/react';
@@ -62,17 +63,22 @@ export const Focusable = forwardRef(function Focusable(
   const ref = useObjectRef(forwarded);
   const { focusableProps } = useFocusable(props, ref);
   const child = Children.only(children);
+  const checked = useRef<{ el: unknown; disabled: boolean } | null>(null);
 
+  // After every render, since a new child can bring a new element or none; each element is checked once.
   useEffect(() => {
     if (!isDev()) return;
     const el = ref.current;
+    const disabled = props.isDisabled === true;
+    if (checked.current && checked.current.el === el && checked.current.disabled === disabled) return;
+    checked.current = { el, disabled };
     if (!el || el.nodeType !== Node.ELEMENT_NODE) {
       console.error('<Focusable> child must forward its ref to a DOM element.');
       return;
     }
-    const problem = triggerProblem(el, props.isDisabled === true);
+    const problem = triggerProblem(el, disabled);
     if (problem) console.warn(problem);
-  }, [ref, props.isDisabled]);
+  });
 
   // React 19 moved an element's ref into its props.
   const childRef = (

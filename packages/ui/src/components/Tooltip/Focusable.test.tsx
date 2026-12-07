@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../Button';
 import { Focusable } from './Focusable';
@@ -60,6 +61,22 @@ describe('Focusable', () => {
       </TooltipTrigger>,
     );
     expect(focusableWarnings(warn)).toEqual([]);
+  });
+
+  it('checks a new child that replaces the first', () => {
+    warn = vi.spyOn(console, 'warn');
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const Plain = () => <span>Save</span>;
+    const at = (child: ReactElement) => (
+      <TooltipTrigger>
+        <Focusable>{child}</Focusable>
+        <Tooltip>Save the document</Tooltip>
+      </TooltipTrigger>
+    );
+    const { rerender } = render(at(<button type="button">Save</button>));
+    rerender(at(<Plain />));
+    expect(focusableWarnings(error)).toEqual([['<Focusable> child must forward its ref to a DOM element.']]);
+    error.mockRestore();
   });
 
   it('makes a button a tooltip trigger once it is shown', () => {
