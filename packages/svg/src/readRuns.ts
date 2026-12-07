@@ -3,6 +3,7 @@
 import { resolveScreenLength } from '@weasel-js/core';
 import { type StyledRun, type TextStyle } from '@weasel-js/text';
 import { holdsOnlyText, joinLines, LineTracker, statesLines } from './tspanLines';
+import { breaksOf } from './hardBreaks';
 import { TextTurns, turnRuns, turnsOf } from './glyphTurns';
 import { type Piece, placeTspanRun, TextShifts } from './glyphShifts';
 import { type Moves, movesOf, NO_MOVES, raiseRuns, risesOver, TextMoves } from './glyphRises';
@@ -56,6 +57,8 @@ export function readRuns(
   const raise = (text: string, own: Moves, inherited: Moves, placed: boolean): void =>
     raiseRuns(runLines[runLines.length - 1], risesOver(Array.from(text), own, inherited, tracker, placed), fontSize, textStyle);
   let leading = 0;
+  /** The break characters of the lines opened, in order. */
+  const seps: string[] = [];
   let lead = 0;
   if (holdsOnlyText(el) && (el.hasAttribute('dx') || el.hasAttribute('x'))) {
     const t = el.textContent ?? '';
@@ -97,6 +100,7 @@ export function readRuns(
       const lines = tracker.startsLine(sp, afterText, { y: inherited.y[0], dy: inherited.dy[0], x }, run.text !== '');
       // A tspan opening the text steps down from nothing, so it breaks no
       // line unless it says how many it stepped.
+      seps.push(...breaksOf(sp, lines));
       if (runLines.length === 1 && runLines[0].every((r) => r.text === '') && statesLines(sp)) leading += lines;
       else for (let n = 0; n < lines; n++) runLines.push([]);
       lead += placeTspanRun(sp, run, runLines, textStyle, onWarn, shifts.take(run));
@@ -105,7 +109,7 @@ export function readRuns(
     }
   }
   for (const line of runLines) collapseRunWhitespace(line);
-  return { runs: joinLines(runLines, leading), lead };
+  return { runs: joinLines(runLines, leading, seps), lead };
 }
 
 /** `run`, marked to keep its white space where `xml:space` on `from` or around it says to. */

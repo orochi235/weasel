@@ -21,7 +21,7 @@ describe('serializeSvg and characters XML cannot hold', () => {
     const { nodes, warnings } = parseSvg(serializeSvg([text('a\u000Bb')]));
     expect(warnings).toEqual([]);
     expect(nodes).toHaveLength(1);
-    expect((nodes[0] as SvgTextNode).text).toBe('a\nb');
+    expect((nodes[0] as SvgTextNode).text).toBe('a\u000Bb');
   });
 
   it('writes a lone surrogate as U+FFFD, keeps a pair, and warns', () => {
@@ -48,7 +48,7 @@ describe('serializeSvg and characters XML cannot hold', () => {
   });
 
   it('keeps a carriage return in text from being read back as a newline', () => {
-    expect(serializeSvg([text('a\rb')])).toContain('a&#13;b');
+    expect((parseSvg(serializeSvg([text('a\rb')])).nodes[0] as SvgTextNode).text).toBe('a\rb');
   });
 
   it('escapes a color string in every paint slot', () => {

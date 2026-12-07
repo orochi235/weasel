@@ -1,5 +1,6 @@
 import { paragraphDirection, resolveAlign, type TextDirection, type TextStyle } from '@weasel-js/text';
-import { HARD_BREAKS, type LineStart } from './tspanLines';
+import { HARD_BREAKS } from './hardBreaks';
+import type { LineStart } from './tspanLines';
 import type { SvgTextNode } from './types';
 
 /**

@@ -7,7 +7,8 @@
  */
 import type { LaidOutCell, LaidOutLineBox, TextPoseLayout } from '@weasel-js/text';
 import { maxOf, minOf } from '@weasel-js/geom';
-import { HARD_BREAKS, LINES_ATTR, stepsOf, type LinePiece } from './tspanLines';
+import { LINES_ATTR, stepsOf, type LinePiece } from './tspanLines';
+import { breaksAttrs, breaksIn } from './hardBreaks';
 import { trimNumber } from './transform';
 import { escapeText } from '@weasel-js/registry';
 
@@ -59,8 +60,6 @@ function rangeXml(
   return out;
 }
 
-const breaksIn = (text: string): number => text.match(HARD_BREAKS)?.length ?? 0;
-
 /**
  * Write `pieces` as `layout` broke them. A line the layout wrapped onto says
  * it steps down `0` lines, so weasel's reader joins it back into its
@@ -80,17 +79,18 @@ export function laidLinesXml(
   let prevEnd = 0;
   /** The previous line's baseline, which the steps down to the next are shares of the way from. */
   let prevY: number | undefined;
-  const count = (lines: number, x: string, y: number): string[] => {
+  const count = (seps: readonly string[], x: string, y: number): string[] => {
+    const lines = seps.length;
     // A count past what the reader holds steps down in empty tspans first, each stating its share.
     const steps = stepsOf(lines);
     let done = 0;
     for (const n of steps.slice(0, -1)) {
+      const at = prevY === undefined ? y : prevY + ((y - prevY) * (done + n)) / lines;
+      out += `<tspan ${[x, `y="${trimNumber(at)}"`, `${LINES_ATTR}="${n}"`, ...breaksAttrs(seps.slice(done, done + n))].join(' ')}></tspan>`;
       done += n;
-      const at = prevY === undefined ? y : prevY + ((y - prevY) * done) / lines;
-      out += `<tspan ${x} y="${trimNumber(at)}" ${LINES_ATTR}="${n}"></tspan>`;
     }
     const own = steps[steps.length - 1];
-    const stated = own !== 1 || !wrote ? [`${LINES_ATTR}="${own}"`] : [];
+    const stated = [...(own !== 1 || !wrote ? [`${LINES_ATTR}="${own}"`] : []), ...breaksAttrs(seps.slice(done))];
     wrote = true;
     prevY = y;
     return stated;
@@ -112,9 +112,12 @@ export function laidLinesXml(
   const trailing = breaksIn(text.slice(prevEnd));
   const last = layout.laid.lines[layout.laid.lines.length - 1];
   // It sits on the last line's baseline, so only its stated count says it steps at all.
-  if (trailing > 0 && last) {
-    const steps = stepsOf(trailing);
-    for (const n of steps) out += `<tspan ${[px(last.x0), py(last), `${LINES_ATTR}="${n}"`].join(' ')}></tspan>`;
+  if (trailing.length > 0 && last) {
+    let done = 0;
+    for (const n of stepsOf(trailing.length)) {
+      out += `<tspan ${[px(last.x0), py(last), `${LINES_ATTR}="${n}"`, ...breaksAttrs(trailing.slice(done, done + n))].join(' ')}></tspan>`;
+      done += n;
+    }
   }
   return out;
 }

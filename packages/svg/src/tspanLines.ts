@@ -8,6 +8,7 @@ import type { StyledRun } from '@weasel-js/text';
 import { readFirstLength } from './lengths';
 import { trimNumber } from './transform';
 import { escapeText } from '@weasel-js/registry';
+import { breaksAttrs, splitAtBreaks } from './hardBreaks';
 
 /**
  * How many lines a line-opening `<tspan>` steps down. A browser skips the
@@ -29,9 +30,6 @@ export const MAX_STATED_LINES = 10_000;
 
 /** Whether `tspan` says how many lines it steps down. */
 export const statesLines = (tspan: Element): boolean => tspan.hasAttribute(LINES_ATTR);
-
-/** UAX #14's hard breaks, a CR LF pair counted once, as text layout breaks lines. */
-export const HARD_BREAKS = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/g;
 
 /** Where a line opens other than at the text's `x`, and the attributes that anchor it there. */
 export interface LineStart { x: number; attrs: readonly string[] }
@@ -55,13 +53,18 @@ export function linesXml(
   let wrote = false;
   /** Which line of the text the pen is on. */
   let line = 0;
+  /** The break characters of the lines `pending` counts, in order. */
+  let seps: string[] = [];
   const tspan = (attrs: readonly string[], text: string): string =>
     `<tspan${attrs.map((a) => ` ${a}`).join('')}>${escapeText(text)}</tspan>`;
   const lineAttrs = (): string[] => {
     if (pending === 0) return [];
     // A count past what the reader holds steps down in empty tspans first, each stating its share.
     const [last, ...before] = stepsOf(pending).reverse();
-    for (const n of before.reverse()) out += tspan([`x="${trimNumber(x)}"`, `dy="${trimNumber(n * pitch)}"`, `${LINES_ATTR}="${n}"`], '');
+    for (const n of before.reverse()) {
+      out += tspan([`x="${trimNumber(x)}"`, `dy="${trimNumber(n * pitch)}"`, `${LINES_ATTR}="${n}"`, ...breaksAttrs(seps.slice(0, n))], '');
+      seps = seps.slice(n);
+    }
     pending = last;
     const dy = trimNumber(pending * pitch + (wrote ? 0 : lead));
     const start = starts[line];
@@ -69,14 +72,18 @@ export function linesXml(
     // Before any text, or with a pitch too small to write, a line-opening
     // tspan reads as no break at all, so the count is stated there even when it is one.
     if (pending > 1 || !wrote || dy === '0') attrs.push(`${LINES_ATTR}="${pending}"`);
+    attrs.push(...breaksAttrs(seps));
     pending = 0;
+    seps = [];
     return attrs;
   };
   for (const piece of pieces) {
-    piece.text.split(HARD_BREAKS).forEach((text, i) => {
+    const { lines, breaks } = splitAtBreaks(piece.text);
+    lines.forEach((text, i) => {
       if (i > 0) {
         pending++;
         line++;
+        seps.push(breaks[i - 1]!);
       }
       if (text === '') return;
       const attrs = [...(piece.attrs ?? []), ...lineAttrs()];
@@ -218,13 +225,19 @@ function sameStyle(a: StyledRun, b: StyledRun): boolean {
  * closed in continues that run, since a run broken across lines is written as
  * a tspan per line.
  */
-export function joinLines(lines: StyledRun[][], leading = 0): StyledRun[] {
+export function joinLines(lines: StyledRun[][], leading = 0, seps: readonly string[] = []): StyledRun[] {
   const out: StyledRun[] = [];
   let breaks = leading;
+  let used = 0;
+  const breakText = (n: number): string => {
+    let t = '';
+    for (let k = 0; k < n; k++) t += seps[used++] ?? '\n';
+    return t;
+  };
   for (const line of lines) {
     if (line.length > 0) {
       const [first, ...rest] = line;
-      const head = breaks > 0 ? { ...first, text: '\n'.repeat(breaks) + first.text } : first;
+      const head = breaks > 0 ? { ...first, text: breakText(breaks) + first.text } : first;
       const last = out[out.length - 1];
       if (breaks > 0 && last && sameStyle(last, head)) {
         out[out.length - 1] = { ...last, text: last.text + head.text };

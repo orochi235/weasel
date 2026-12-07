@@ -90,6 +90,10 @@ describe('serializeSvg with a text layout', () => {
     expect(readBack(laidSvg(node(text))).text).toBe(text);
   });
 
+  it.each(['AB\rAB', 'AB\r\n\u2028AB', 'AB\u2029', 'AB\n\rAB'])('reads %j back with the break characters it was laid out at', (text) => {
+    expect(readBack(laidSvg(node(text))).text).toBe(text);
+  });
+
   it('frames an unwrapped line that runs past a narrow box when no layout is given', () => {
     const n = node('AB AB AB AB', { width: 20 });
     const [x, , w] = /viewBox="([^"]+)"/.exec(serializeSvg([n]))![1].split(' ').map(Number);
