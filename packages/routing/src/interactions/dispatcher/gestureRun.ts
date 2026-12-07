@@ -307,13 +307,16 @@ export function invokeAction(
     // selection kind, etc.). The widely-used early-return-empty pattern
     // depends on the dispatcher falling through to the next match —
     // otherwise the binding silently swallows the gesture.
+    // A dispatch from inside `start` opened another gesture in this slot, which keeps it.
+    const displaced = run.inFlight.handles.has(gestureId);
     if (isEmptyOngoingHandle(handle)) {
+      if (displaced) return 'fired';
       // A later match, still on the same event, starts from a fresh slate.
       run.facts.drop(gestureId);
       return 'empty-handle';
     }
-    if (run.endings !== endings) {
-      // `start` tore the dispatcher down, and nothing would end what it returned.
+    if (run.endings !== endings || displaced) {
+      // `start` tore the dispatcher down or gave the slot away, and nothing would end what it returned.
       runOnEnd(gestureId, handle, uiInvocationCtx({}), 'cancel');
       return 'fired';
     }

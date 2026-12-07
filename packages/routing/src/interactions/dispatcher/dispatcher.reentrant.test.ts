@@ -32,4 +32,22 @@ describe('a dispatcher reentered from a handle', () => {
     expect([...dispatcher.inFlight().values()]).toEqual([replacement]);
     expect(start).toHaveBeenCalledTimes(2);
   });
+
+  it("keeps the drag a start opened on its own pointer, canceling the handle that start returns", () => {
+    const outer = plain();
+    const nested = plain();
+    const start = vi.fn();
+    const dispatcher = createDispatcher();
+    const ctx = makeCtx({ actions: makeRegistry([ongoingAction('drag', { kind: 'drag' }, start)]) });
+    start.mockImplementationOnce(() => {
+      dispatcher.handleInput(down(5), ctx);
+      return outer;
+    }).mockReturnValueOnce(nested);
+    dispatcher.handleInput(down(0), ctx);
+    expect(outer.onEnd).toHaveBeenCalledWith(expect.anything(), 'cancel');
+    expect([...dispatcher.inFlight().values()]).toEqual([nested]);
+    dispatcher.handleInput({ ...move(30), kind: 'pointerup' } as InputEvent, ctx);
+    expect(nested.onEnd).toHaveBeenCalledWith(expect.anything(), 'commit');
+    expect(outer.onEnd).toHaveBeenCalledOnce();
+  });
 });
