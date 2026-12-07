@@ -110,7 +110,9 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
   const choices = nodes.map((n) => (isPrefLeaf(n) ? choiceOf(n) : null));
   const choice = choices.every((c) => c === choices[0]) ? choices[0]! : null;
   const commitKey = () => {
-    if (path === null || keyDraft.key === keyOf(path)) return;
+    if (path === null) return;
+    // The key it already has is no rename, and nothing wrong with it.
+    if (keyDraft.key === keyOf(path)) { keyDraft.setError(null); return; }
     const problem = keyProblemFor(schema, path, node, keyDraft.key);
     if (problem) { keyDraft.setError(problem); return; }
     onRename(path, keyDraft.key);
