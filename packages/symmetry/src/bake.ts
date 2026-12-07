@@ -121,8 +121,15 @@ function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeRe
     followCopies(scene, copyOf);
     for (const [from, sub] of copyOf) if (scene.get(from)?.locked === true) scene.setLocked(sub, true);
   }
+  retarget(scene, id, plain);
   scene.remove(id);
   return { group: plain, skipped: [...new Set(skipped)] };
+}
+
+/** Point every node that derives from `from` at `to`, which stands in for it, so removing `from` takes none of them. */
+function retarget(scene: Scene<unknown, string, unknown>, from: NodeId, to: NodeId): void {
+  const dependents = [...scene.nodes.values()].filter((n) => Array.isArray(n.dependsOn) && n.dependsOn.includes(from));
+  for (const n of dependents) scene.setDependsOn(n.id, (n.dependsOn as readonly NodeId[]).map((d) => (d === from ? to : d)));
 }
 
 function descendantGroups(scene: Scene<unknown, string, unknown>, id: NodeId): NodeId[] {
