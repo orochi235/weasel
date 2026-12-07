@@ -214,8 +214,7 @@ function argOf(spec: GestureSpec, fallback: string | undefined): string | undefi
 }
 
 /** The alternatives a spec answers to, when there is more than one. A MIME
- *  list is one too: `matchIngestTypes` accepts any member, so two `drop` specs
- *  whose type sets overlap collide even though neither set contains the other. */
+ *  list is one too: `matchIngestTypes` accepts any member. */
 function argAlternativesOf(
   spec: GestureSpec,
   fallback: string | undefined,

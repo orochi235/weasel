@@ -23,14 +23,20 @@ describe('findConflicts — duplicated `mod` bindings', () => {
   });
 });
 
-describe('findConflicts — drops whose MIME globs overlap', () => {
+describe('findConflicts — drops one event can pass both of', () => {
   it('flags `image/*` against `image/png`', () => {
     const c = findConflicts([tool('a', [bind({ kind: 'drop', types: ['image/*'] })]), tool('b', [bind({ kind: 'drop', types: ['image/png'] })])]);
     expect(c.map((x) => x.ownerIds.join(','))).toEqual(['a,b']);
   });
 
-  it('does not flag `image/*` against `text/plain`', () => {
-    expect(findConflicts([tool('a', [bind({ kind: 'drop', types: ['image/*'] })]), tool('b', [bind({ kind: 'drop', types: ['text/plain'] })])])).toEqual([]);
+  it('flags `image/png` against `image/jpeg`, which a drop of one of each passes', () => {
+    const c = findConflicts([tool('a', [bind({ kind: 'drop', types: ['image/png'] })]), tool('b', [bind({ kind: 'drop', types: ['image/jpeg'] })])]);
+    expect(c.map((x) => x.ownerIds.join(','))).toEqual(['a,b']);
+  });
+
+  it('flags pastes of disjoint types, which a clipboard holding both passes', () => {
+    const c = findConflicts([tool('a', [bind({ kind: 'paste', types: ['image/*'] })]), tool('b', [bind({ kind: 'paste', types: ['text/plain'] })])]);
+    expect(c).toHaveLength(1);
   });
 
   it('flags a `*` glob against an untyped drop', () => {

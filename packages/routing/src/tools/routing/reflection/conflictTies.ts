@@ -4,7 +4,7 @@ import type { ActiveMode } from '@weasel-js/modes';
 import { specificity } from '@weasel-js/gestures';
 import { ALWAYS, type Rule } from '../../../eligibility';
 import { buildRouteRegistry, type RegistryEntry, type GestureName } from './registry';
-import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, rulesCanHoldTogether, sameOutcome, targetKey, typesMeet, viewsTie, type Platform } from './conflictKeys';
+import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, rulesCanHoldTogether, sameOutcome, targetKey, viewsTie, type Platform } from './conflictKeys';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import { heldModifierOf, withHeldModifier } from '../../../contributions/heldModifier';
 
@@ -53,8 +53,8 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
     if (entry.gesture === 'hover') continue;
     // One bucket per arg the binding answers to, not one per display token:
     // `key: ['h','H']` and `key: 'H'` really do collide. Modifiers bucket the same
-    // way, one per state the spec accepts, so an optional Shift meets a forbidden one. MIME globs share
-    // one arg and are compared pair by pair (`typesMeet`), since `image/*` meets `image/png`.
+    // way, one per state the spec accepts, so an optional Shift meets a forbidden one. MIME filters share
+    // one arg, since one drop or paste can carry an item for each.
     // The matcher ranks by specificity before declaration order, so only equal ranks tie. Phases are
     // compared pair by pair (`phasesTie`), since whether two meet depends on whose channel each reads.
     const args = [...argKeysOf(entry).map((arg) => ({ arg, chord: false })), ...chordArgsOf(entry).map((arg) => ({ arg, chord: true }))];
@@ -78,7 +78,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
     return a === b || together === undefined || together(a, b);
   };
   const tie = (e: RegistryEntry, f: RegistryEntry): boolean => viewsTie(e.views, f.views) && phasesTie(e, f)
-    && typesMeet(e, f) && rulesCanHoldTogether(ruleOf(e), ruleOf(f), modes) && ownersLive(e, f);
+    && rulesCanHoldTogether(ruleOf(e), ruleOf(f), modes) && ownersLive(e, f);
   // Members are in declaration order, and a pair led by a binding that yields is ordered on purpose, unless the
   // dispatcher can walk the two owners either way round: then only a pair that both yield is.
   const swappable = (e: RegistryEntry, f: RegistryEntry): boolean => {

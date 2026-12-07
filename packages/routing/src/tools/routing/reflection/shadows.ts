@@ -1,6 +1,6 @@
 import type { Contribution } from '../../../contributions/types';
 import type { Conflict } from './conflictTies';
-import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, targetsMeet, typesMeet, type Platform } from './conflictKeys';
+import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, targetsMeet, type Platform } from './conflictKeys';
 import { buildRouteRegistry, getGestureDescriptor, type RegistryEntry } from './registry';
 
 /**
@@ -28,7 +28,7 @@ export function shadowsOf(
 
 function bothMatch(a: RegistryEntry, b: RegistryEntry): boolean {
   return a.gesture === b.gesture && targetsMeet(a, b) && actionLeadsIn(a.views, b.views)
-    && typesMeet(a, b) && phasesTie(a, b) && PLATFORMS.some((p) => pressesMeet(a, b, p));
+    && phasesTie(a, b) && PLATFORMS.some((p) => pressesMeet(a, b, p));
 }
 
 const WILD = '*';
