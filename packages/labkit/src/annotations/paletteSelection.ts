@@ -36,7 +36,8 @@ export function selectionBar(
   const selected = selection?.marks ?? [];
   const style = selectionStyle(selected.map((s) => s.mark));
   if (!style) return null;
-  const ids = selected.map((s) => s.mark.id).join(' ');
+  // The trial too: two trials restored from one save hold the same mark ids.
+  const scope = JSON.stringify([selection?.trialId, selected.map((s) => s.mark.id)]);
   return {
     label: selected.length === 1 ? 'Mark' : `${selected.length} marks`,
     schema: style.schema,
@@ -44,7 +45,7 @@ export function selectionBar(
     mixed: style.mixed,
     onChange: (path: string, value: unknown) => {
       const field = path as MarkStyleField;
-      const coalesceKey = gesture(field, ids);
+      const coalesceKey = gesture(field, scope);
       for (const { store, mark } of selected) {
         if (markHasField(mark.kind, field))
           store.update(mark.id, { [field]: value }, { coalesceKey });

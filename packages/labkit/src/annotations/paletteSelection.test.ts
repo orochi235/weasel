@@ -44,4 +44,22 @@ describe('the selection the palette restyles', () => {
     );
     expect(selection?.trialId).toBe('t1');
   });
+
+  it('starts a new undo step when the selection moves to another trial holding the same mark ids', () => {
+    const one = trialWithSelection();
+    const gesture = createMarkGesture('test');
+    const keys: string[] = [];
+    const spy = (field: string, scope: string): string => {
+      const key = gesture(field, scope);
+      keys.push(key);
+      return key;
+    };
+    const mark = one.store.get(one.id);
+    if (!mark) throw new Error('no mark');
+    // Two trials restored from one save: the same mark id in each.
+    const sameIds = (trialId: string) => ({ trialId, marks: [{ store: one.store, mark }] });
+    selectionBar(sameIds('t1'), spy)?.onChange('width', 3);
+    selectionBar(sameIds('t2'), spy)?.onChange('width', 4);
+    expect(keys[0]).not.toBe(keys[1]);
+  });
 });
