@@ -29,4 +29,8 @@ describe('toHex through the browser', () => {
     expect(toHex('currentColor')).toBeNull();
     expect(toHex('color-mix(in srgb, currentcolor 50%, red)')).toBeNull();
   });
+
+  it('converts a color the browser serializes in a space the parser cannot read, such as display-p3', () => {
+    expect(toHex('color(display-p3 1 0 0)')).toBe('#ff0000');
+  });
 });

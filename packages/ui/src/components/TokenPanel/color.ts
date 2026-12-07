@@ -7,7 +7,7 @@ let paint: CanvasRenderingContext2D | null | undefined;
 function serialized(value: string): string | null {
   if (paint === undefined) {
     try {
-      paint = document.createElement('canvas').getContext('2d');
+      paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     } catch {
       paint = null;
     }
@@ -22,6 +22,17 @@ function serialized(value: string): string | null {
   return onBlack === String(paint.fillStyle) ? onBlack : null;
 }
 
+/** `value`, one the canvas accepts, painted into one sRGB pixel: the conversion a serialization in another color
+ *  space, such as display-p3, leaves undone. */
+function painted(value: string): readonly [number, number, number, number] | null {
+  if (!paint) return null;
+  paint.clearRect(0, 0, 1, 1);
+  paint.fillStyle = value;
+  paint.fillRect(0, 0, 1, 1);
+  const [r = 0, g = 0, b = 0, a = 0] = paint.getImageData(0, 0, 1, 1).data;
+  return [r / 255, g / 255, b / 255, a / 255];
+}
+
 function rgbaOf(value: string): readonly [number, number, number, number] | null {
   const v = value.trim();
   // A detached canvas resolves currentColor to its own black, not the color the token takes where it is used.
@@ -29,7 +40,8 @@ function rgbaOf(value: string): readonly [number, number, number, number] | null
   const direct = tryParseColor(v);
   if (direct) return direct;
   const browser = typeof document === 'undefined' ? null : serialized(v);
-  return browser && browser !== v ? tryParseColor(browser) : null;
+  if (!browser) return null;
+  return (browser !== v ? tryParseColor(browser) : null) ?? painted(v);
 }
 
 /** `value` as the `#rrggbb` a color input takes, alpha dropped; null when it cannot be converted. */
