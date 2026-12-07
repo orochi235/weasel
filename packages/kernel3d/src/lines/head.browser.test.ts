@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { add, cross, normalize, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { cameraEye, createCamera } from '../camera';
-import { camera, disposePasses, drawLines, inked, lerp3, offset, screen, unit } from './pass.fixture';
+import { camera, depthOf, disposePasses, drawLines, inked, lerp3, offset, screen, unit, type P } from './pass.fixture';
 
 afterEach(disposePasses);
 
@@ -50,4 +50,40 @@ describe('the line pass’s head', () => {
     // The shaft stops 10.4 px before the corner; the head, aimed along the bend, takes over from there.
     for (const along of [6, 8]) expect(inked(px, offset(sc, back, along, 0)), `${along} px before the corner`).toBe(true);
   });
+
+  it('depth-tests the head’s base at the arrow’s depth there, not the tip’s', () => {
+    const tail = ahead(3, -1);
+    const tip = ahead(9, 2.5);
+    const st = screen(tip, level);
+    const base = pointPxBack(tail, tip, 16);
+    const plane = (depthOf(base, level) + depthOf(tip, level)) / 2;
+    const px = drawLines([{ runs: [{ points: [tail, tip] }], color: INK, width: 4 }], { cam: level, depth: plane });
+    const back = unit(st, screen(tail, level));
+    expect(inked(px, offset(st, back, 12, 0))).toBe(true);
+    expect(inked(px, offset(st, back, 1, 0))).toBe(false);
+  });
+
+  it('draws the head of an arrow whose tip lies past the far plane up to that plane', () => {
+    const far = createCamera({ ...level, far: 8 });
+    const tail = ahead(3, -1);
+    const tip = ahead(8.3, 2.5);
+    const px = drawLines([{ runs: [{ points: [tail, tip] }], color: INK, width: 4 }], { cam: far });
+    const st = screen(tip, far);
+    const back = unit(st, screen(tail, far));
+    for (const along of [4, 6, 8, 10, 12]) expect(inked(px, offset(st, back, along, 0)), `${along} px back`).toBe(true);
+  });
 });
+
+/** The point on the segment `tail`–`tip` that lies `px` pixels back from `tip` on the level camera's screen. */
+function pointPxBack(tail: Vec3, tip: Vec3, px: number): Vec3 {
+  const st: P = screen(tip, level);
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    const s = screen(lerp3(tip, tail, mid), level);
+    if (Math.hypot(s.x - st.x, s.y - st.y) < px) lo = mid;
+    else hi = mid;
+  }
+  return lerp3(tip, tail, lo);
+}

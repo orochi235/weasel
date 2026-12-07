@@ -105,13 +105,16 @@ vec4 headVertex(Layout l, vec4 ca0, vec4 cb0, float segLen, float toEnd, bool is
   if (isTip) return l.tip;
   vec2 st = screenOf(l.tip);
   vec2 aim = normalize(st - screenOf(l.tipBack));
+  /* The base takes the depth of the run where it stands, so the head is hidden only where the arrow is. */
+  vec4 depth = l.tip;
   vec4 cBack = mix(ca0, cb0, max(0.0, 1.0 - (back - toEnd) / segLen));
   if (cBack.z + cBack.w >= 0.0 && cBack.w > 0.0) {
     vec2 v = st - screenOf(cBack);
     if (length(v) > 0.0) aim = normalize(v);
+    depth = cBack;
   }
   vec2 base = st - aim * l.headPx + vec2(-aim.y, aim.x) * side * l.headHalf;
-  return vec4(base / u_halfViewport * l.tip.w, l.tip.z, l.tip.w);
+  return vec4(base / u_halfViewport * depth.w, depth.z, depth.w);
 }
 
 /* A shaft vertex: a corner of its segment's quad, cut at the near plane and under the head. */
