@@ -68,7 +68,7 @@ export function attachInput(
     uses: tracked.uses,
     disposed: () => disposed,
   });
-  const keys = keyboardInput(core);
+  const keys = keyboardInput(core, { page: channels.keyboard === 'page' });
   const pinch = webkitPinchInput(core);
   const ingest = ingestInput(core);
   const held = canvas ? heldPointers(canvas) : null;
@@ -220,6 +220,7 @@ function listenPointer(listeners: ListenerSet, canvas: HTMLElement | null, win: 
   listeners.on(canvas, 'pointerdown', pointer.onPointerDown);
   listeners.on(canvas, 'pointermove', pointer.onHoverMove);
   listeners.on(canvas, 'pointerup', pointer.onHoverUp);
+  listeners.on(canvas, 'pointercancel', pointer.onHoverCancel);
   listeners.on(canvas, 'dblclick', pointer.onNativeDoubleClick);
 }
 
@@ -285,7 +286,7 @@ function trackPointerOver(
   listeners: ListenerSet,
   canvas: HTMLElement | null,
   core: Pick<DispatchCore, 'pointerOver' | 'setPointerOver' | 'routeAt'>,
-  keys: { arrive: (e: PointerEvent) => void; leave: () => void },
+  keys: { arrive: (e: PointerEvent) => void; leave: () => void; at: (e: PointerEvent) => void },
   opts: { through: boolean; routes: boolean },
 ): void {
   const { through, routes } = opts;
@@ -304,6 +305,7 @@ function trackPointerOver(
       return;
     }
     over.add(e.pointerId);
+    keys.at(e);
     if (routes) core.routeAt(null, e.clientX, e.clientY);
     if (core.pointerOver()) return;
     core.setPointerOver(true);

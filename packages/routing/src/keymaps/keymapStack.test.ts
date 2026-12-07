@@ -141,6 +141,13 @@ describe('createKeymapStack', () => {
     expect(ids(s)).toEqual([]);
   });
 
+  it('lets go of every level one leader opened when it comes up unused', () => {
+    const s = createKeymapStack();
+    s.batch(() => { s.push('a', 'A'); s.push('b', 'B'); s.holdOpened('key:KeyG'); });
+    s.release('key:KeyG');
+    expect(s.open().map((k) => k.heldBy)).toEqual([undefined, undefined]);
+  });
+
   it('applies a close a subscriber queues while the end of an input applies its own', () => {
     const s = createKeymapStack();
     s.push('outer', 'Outer');

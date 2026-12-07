@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { historyKey, matchesKeyBinding, undoKeyStep } from './keyHelpers';
+import { historyKey, matchesKeyBinding, typedWithAltGraph, undoKeyStep } from './keyHelpers';
 
 const key = (k: string, mods: { meta?: boolean; ctrl?: boolean; shift?: boolean; alt?: boolean } = {}) => ({
   key: k,
@@ -90,5 +90,22 @@ describe('undoKeyStep', () => {
     expect(undoKeyStep(e, true)).toBeNull();
     expect(undoKeyStep({ ...e, target: document.body }, true)).toBe('undo');
     host.remove();
+  });
+});
+
+describe('typedWithAltGraph', () => {
+  /** A Ctrl+Alt keystroke for which the engine reports AltGraph held, as Firefox on Windows does for a plain Ctrl+Alt. */
+  const ctrlAlt = (key: string, code: string) => {
+    const e = new KeyboardEvent('keydown', { key, code, ctrlKey: true, altKey: true });
+    Object.defineProperty(e, 'getModifierState', { value: (k: string) => k === 'AltGraph' });
+    return e;
+  };
+
+  it('reads AltGr+Q typing @ as typed', () => {
+    expect(typedWithAltGraph(ctrlAlt('@', 'KeyQ'))).toBe(true);
+  });
+
+  it.each([[' ', 'Space'], ['5', 'Numpad5'], ['+', 'NumpadAdd']])('reads Ctrl+Alt+%j on %s, which no layout moves, as a chord', (key, code) => {
+    expect(typedWithAltGraph(ctrlAlt(key, code))).toBe(false);
   });
 });

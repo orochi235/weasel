@@ -330,6 +330,13 @@ describe('openPointerSession', () => {
 });
 
 describe('heldWithin', () => {
+  it('counts a session from the surface itself, as a second dispatcher on one element sees the first one\'s', () => {
+    const surface = el();
+    const s = openPointerSession(surface, down(), {});
+    expect(heldWithin(1, surface)).toBe(true);
+    s.cancel();
+  });
+
   it('counts a session from an element in a shadow root inside the surface', () => {
     const surface = el();
     const host = document.createElement('div');

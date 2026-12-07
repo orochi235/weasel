@@ -95,13 +95,15 @@ export interface PointerSession {
 const OPEN = new Map<PointerSession, Element>();
 
 /**
- * Whether a session other than `self` follows `pointerId` from an element
- * inside `surface`: an item in the surface running a drag of its own. A
- * surface that yields to it is how an item's drag preempts the surface's.
+ * Whether a session other than `self` follows `pointerId` from `surface` or an
+ * element inside it: an item in the surface running a drag of its own, or
+ * another dispatcher on the surface that opened one for the press first. A
+ * surface that yields to it is how an item's drag preempts the surface's, and
+ * how one press runs one gesture however many dispatchers share an element.
  */
 export function heldWithin(pointerId: number, surface: Element, self?: PointerSession): boolean {
   for (const [session, origin] of OPEN) {
-    if (session !== self && session.pointerId === pointerId && origin !== surface && containsComposed(surface, origin)) return true;
+    if (session !== self && session.pointerId === pointerId && containsComposed(surface, origin)) return true;
   }
   return false;
 }

@@ -23,26 +23,30 @@ function Root({ children }: { children: ReactNode }): ReactNode {
 type Kind = 'wheel' | 'contextMenu' | 'click' | 'pinch' | 'drop';
 
 /** A dispatcher on `surface` whose `kind` binding calls `run`, or binds nothing when `run` is absent. */
-function WheelOn({ surface, run, kind }: { surface: RefObject<HTMLElement | null>; run?: () => void; kind: Kind }): null {
+function WheelOn({ surface, run, kind, spec }: {
+  surface: RefObject<HTMLElement | null>; run?: () => void; kind: Kind; spec?: Action['defaultBinding'];
+}): null {
   const registry = useActionsRegistry()!;
   useEffect(() => (run ? registry.register({
     id: `test.${kind}`,
     label: kind,
-    defaultBinding: { kind },
+    defaultBinding: spec ?? { kind },
     invoker: { timing: 'immediate', run: () => run() },
-  } satisfies Action) : undefined), [registry, run, kind]);
+  } satisfies Action) : undefined), [registry, run, kind, spec]);
   useGestureDispatcher({ canvasRef: surface, actions: registry, entriesById: NO_ENTRIES });
   return null;
 }
 
-function Nested({ outer, inner, kind = 'wheel' }: { outer: () => void; inner?: () => void; kind?: Kind }): ReactNode {
+function Nested({ outer, inner, kind = 'wheel', innerSpec }: {
+  outer: () => void; inner?: () => void; kind?: Kind; innerSpec?: Action['defaultBinding'];
+}): ReactNode {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLCanvasElement | null>(null);
   return (
     <div ref={outerRef}>
       <WheelOn surface={outerRef} run={outer} kind={kind} />
       <Root>
-        <WheelOn surface={innerRef} kind={kind} {...(inner ? { run: inner } : {})} />
+        <WheelOn surface={innerRef} kind={kind} {...(inner ? { run: inner } : {})} {...(innerSpec ? { spec: innerSpec } : {})} />
         <canvas ref={innerRef} />
       </Root>
     </div>
@@ -120,6 +124,47 @@ describe('a click on a surface nested in another', () => {
   });
 });
 
+/** One canvas two dispatchers listen on, each from its own registry with a click binding. */
+function Shared({ first, second }: { first: () => void; second: () => void }): ReactNode {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  return (
+    <>
+      <WheelOn surface={ref} run={first} kind="click" />
+      <Root><WheelOn surface={ref} run={second} kind="click" /></Root>
+      <canvas ref={ref} />
+    </>
+  );
+}
+
+describe('a click on an element two dispatchers share', () => {
+  it('runs one of their click bindings, not both', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    render(<Root><Shared first={first} second={second} /></Root>);
+    click();
+    expect(first.mock.calls.length + second.mock.calls.length).toBe(1);
+  });
+});
+
+describe('a WebKit pinch the outer surface claimed at its start', () => {
+  it('stays the outer surface\'s to its end, though the inner one binds a direction a later change takes', () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    const OUTWARD = { kind: 'pinch', direction: 'out' } as const;
+    render(<Root><Nested outer={outer} inner={inner} kind="pinch" innerSpec={OUTWARD} /></Root>);
+    const c = document.querySelector('canvas')!;
+    const gesture = (type: string, scale: number): Event =>
+      Object.assign(new Event(type, { bubbles: true, cancelable: true }), { scale, rotation: 0, clientX: 0, clientY: 0 });
+    act(() => {
+      c.dispatchEvent(gesture('gesturestart', 1));
+      c.dispatchEvent(gesture('gesturechange', 0.9));
+      c.dispatchEvent(gesture('gesturechange', 1.2));
+      c.dispatchEvent(gesture('gestureend', 1.2));
+    });
+    expect([outer.mock.calls.length, inner.mock.calls.length]).toEqual([2, 0]);
+  });
+});
+
 describe('a wheel over a surface nested in another', () => {
   it('goes to the inner surface, and not on to the outer one once taken', () => {
     const outer = vi.fn();
@@ -134,6 +179,14 @@ describe('a wheel over a surface nested in another', () => {
     render(<Root><Nested outer={outer} /></Root>);
     wheel();
     expect(outer).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the outer surface out when an element in the inner one handled it', () => {
+    const outer = vi.fn();
+    render(<Root><Nested outer={outer} /></Root>);
+    document.querySelector('canvas')!.addEventListener('wheel', (e) => { e.preventDefault(); });
+    wheel();
+    expect(outer).not.toHaveBeenCalled();
   });
 });
 

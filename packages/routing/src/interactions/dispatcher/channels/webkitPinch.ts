@@ -6,16 +6,25 @@ import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
 import type { InputEvent } from '../matcher';
 import { underPointer } from '../underPointer';
 
+// The surface that claimed the WebKit gesture in progress, which runs it to its end: surfaces nested one in another
+// all hear it, and one gesture runs on one of them.
+let gestureOwner: object | null = null;
+
+/** How long after a halted pinch's last change its ctrl-wheel copies are still held from the wheel bindings. */
+const HALTED_STREAM_MS = 250;
+
 export function webkitPinchInput(core: DispatchCore): {
   onGestureStart: (e: Event) => void;
   onGestureChange: (e: Event) => void;
   onGestureEnd: (e: Event) => void;
-  /** Whether a claimed pinch is live, in which case it is the only driver. */
+  /** Whether a claimed pinch is live, or was halted and its WebKit gesture is still sending changes: either way it is the
+   *  only driver. */
   live: () => boolean;
   /** End the dispatched pinch; the rest of its WebKit gesture, up to the next start, dispatches nothing. */
   end: () => void;
 } {
   const { canvas, routeAt, toWorld, target, dispatch, dispatcherNow, ctxNow } = core;
+  const self = {};
 
   // Set on a `gesturestart` some binding claims, cleared on its end. `scale`
   // and `rotation` on a GestureEvent are cumulative from the start; these
@@ -23,8 +32,9 @@ export function webkitPinchInput(core: DispatchCore): {
   let pinchLive = false;
   let pinchScale = 1;
   let pinchRotation = 0;
-  // Set by `end` mid-gesture: the stream's cumulative scale outlives the reset baseline.
-  let halted: { claimed: boolean } | null = null;
+  // Set by `end` mid-gesture: the stream's cumulative scale outlives the reset baseline. `heardAt` is when the halted
+  // stream last sent a change, which shows it is still running: its `gestureend` may never come.
+  let halted: { claimed: boolean; heardAt?: number } | null = null;
   // The view the pinch began over, which its every step runs on, as a held pointer's moves do.
   let pinView: string | null | undefined;
 
@@ -70,6 +80,10 @@ export function webkitPinchInput(core: DispatchCore): {
     };
   };
 
+  // A halted pinch whose stream sent a change this recently is taken to be still running.
+  const haltedStreaming = (): boolean =>
+    halted?.claimed === true && halted.heardAt !== undefined && performance.now() - halted.heardAt < HALTED_STREAM_MS;
+
   const halt = (): void => {
     halted = { claimed: pinchLive };
     endPinch();
@@ -80,23 +94,21 @@ export function webkitPinchInput(core: DispatchCore): {
     endPinch();
     pinView = undefined;
     if (eventTaken(e)) return;
+    gestureOwner = null;
     // Claimed up front, with a probe at unit scale: Safari starts its own
     // page zoom from an unprevented start, before any change arrives.
     // `direction`-filtered bindings cannot match a unit step, so they are
     // resolved per change instead and do not claim the start.
     const probe = pinchEventOf(e, 1, 0);
     if (dispatcherNow().resolveOnly(probe, ctxNow()) === null) return;
+    gestureOwner = self;
     pinchLive = true;
     takeEvent(e);
     e.preventDefault();
   };
 
   const onGestureChange = (e: Event) => {
-    if (eventTaken(e)) return;
-    if (halted) {
-      if (halted.claimed) { takeEvent(e); e.preventDefault(); }
-      return;
-    }
+    // Every sample moves the baseline, those another surface took included, so a step is always from the last one.
     const g = e as Event & { scale?: number; rotation?: number };
     const scale = typeof g.scale === 'number' && g.scale > 0 ? g.scale : pinchScale;
     const rotation = typeof g.rotation === 'number' ? g.rotation : pinchRotation;
@@ -104,7 +116,18 @@ export function webkitPinchInput(core: DispatchCore): {
     const turn = rotation - pinchRotation;
     pinchScale = scale;
     pinchRotation = rotation;
+    if (eventTaken(e)) return;
+    if (halted) {
+      if (halted.claimed) {
+        halted.heardAt = performance.now();
+        takeEvent(e);
+        e.preventDefault();
+      }
+      return;
+    }
+    if (gestureOwner !== null && gestureOwner !== self) return;
     if (dispatch(pinchEventOf(e, step, turn)) === 'handled') {
+      gestureOwner = self;
       pinchLive = true;
       takeEvent(e);
       e.preventDefault();
@@ -118,10 +141,11 @@ export function webkitPinchInput(core: DispatchCore): {
 
   const onGestureEnd = (e: Event) => {
     if (pinchLive || halted?.claimed) e.preventDefault();
+    if (gestureOwner === self) gestureOwner = null;
     halted = null;
     endPinch();
     pinView = undefined;
   };
 
-  return { onGestureStart, onGestureChange, onGestureEnd, live: () => pinchLive, end: halt };
+  return { onGestureStart, onGestureChange, onGestureEnd, live: () => pinchLive || haltedStreaming(), end: halt };
 }

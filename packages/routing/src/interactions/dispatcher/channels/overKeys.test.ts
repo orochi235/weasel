@@ -35,3 +35,27 @@ describe('followPointer', () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 });
+
+describe('followPointer.arrive', () => {
+  it('presses a key that went down in a text field with field reach, for bindings declaring inFields alone', () => {
+    const on = { inFlight: () => new Map() } as unknown as Dispatcher;
+    const dispatch = vi.fn((): 'handled' | 'unhandled' => 'unhandled');
+    const core = { dispatch, dispatcherNow: () => on, routeAt: () => {}, routedView: () => null, setRoutedView: () => {} };
+    const down = new Map([['F2', { key: 'F2', code: 'F2', withCmd: false, field: true }]]);
+    followPointer(core, down, new Map()).arrive(new PointerEvent('pointerenter'));
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ key: 'F2' }), on, { held: false, over: true, field: true });
+  });
+});
+
+describe('followPointer.arrive for a key AltGr typed', () => {
+  it('tries the character with no Ctrl or Alt once the chord as reported finds no binding', () => {
+    const on = { inFlight: () => new Map() } as unknown as Dispatcher;
+    const dispatch = vi.fn((ev: { ctrlKey: boolean }): 'handled' | 'unhandled' => (ev.ctrlKey ? 'unhandled' : 'handled'));
+    const core = { dispatch, dispatcherNow: () => on, routeAt: () => {}, routedView: () => null, setRoutedView: () => {} };
+    const down = new Map([['KeyQ', { key: '@', code: 'KeyQ', withCmd: false, altGr: true }]]);
+    const held = new Map<string, HeldKey>();
+    followPointer(core, down, held).arrive(new PointerEvent('pointerenter', { ctrlKey: true, altKey: true }));
+    expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ key: '@', ctrlKey: false, altKey: false }), on, { held: false, over: true });
+    expect(held.has('KeyQ')).toBe(true);
+  });
+});

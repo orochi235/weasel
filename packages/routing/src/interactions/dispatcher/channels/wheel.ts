@@ -28,7 +28,7 @@ export function wheelInput(core: DispatchCore, pinchLive: () => boolean): {
     // ctrl+wheel. While a claimed gesture is live it is the only driver.
     if (pinchLive() && e.ctrlKey) {
       e.preventDefault();
-      e.stopPropagation();
+      e.stopImmediatePropagation();
       return;
     }
     routeAt(null, e.clientX, e.clientY);
@@ -60,6 +60,7 @@ export function wheelInput(core: DispatchCore, pinchLive: () => boolean): {
 
   return {
     capture: (e) => { if (!landedNestedIn(core.canvas, e)) onWheel(e); },
-    bubble: (e) => { if (landedNestedIn(core.canvas, e)) onWheel(e); },
+    // A wheel an element in the nested surface handled is spent, though it still bubbles.
+    bubble: (e) => { if (!e.defaultPrevented && landedNestedIn(core.canvas, e)) onWheel(e); },
   };
 }

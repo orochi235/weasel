@@ -3,14 +3,14 @@ import { focusedElementOf } from '@weasel-js/gestures';
 import { flatParentOf } from '../../elementAt';
 import { focusedControlOwnsKey, isEditableTarget, typedWithAltGraph } from '../../keyHelpers';
 import { noteRefusal } from '../../actions/refusal';
-import type { DispatchCore } from '../dispatchCore';
+import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
 import type { KeyReach } from '../dispatcherApi';
 import type { InputEvent } from '../matcher';
 import { keymapKeys } from './keymapKeys';
 import { passOn, type TakeKey } from './keyPeers';
 import { inModalOver } from './modal';
 import { keysDown, physicalKey } from './keysDown';
-import { followPointer, stillHeld } from './overKeys';
+import { followPointer, stillHeld, type DownKey } from './overKeys';
 
 /** The `key` and `keyHeld` down events one keydown dispatches as, with `mods` for its Alt and Ctrl. */
 function keystrokeEvents(e: KeyboardEvent, mods: { altKey: boolean; ctrlKey: boolean }): { keyEv: InputEvent; heldEv: InputEvent } {
@@ -36,7 +36,20 @@ function inMenu(t: Element | null): boolean {
 
 const codeOf = (e: KeyboardEvent): { code?: string } => (e.code ? { code: e.code } : {});
 
-export function keyboardInput(core: DispatchCore): {
+/** How `e` went down, for the pointer's arrival to press it again the same way. */
+function downOf(e: KeyboardEvent): DownKey {
+  const down: DownKey = { key: e.key, ...codeOf(e), withCmd: e.metaKey };
+  if (isEditableTarget(e.target)) down.field = true;
+  else if (typedWithAltGraph(e)) down.altGr = true;
+  return down;
+}
+
+/**
+ * `page` for a channel listening in the document's bubble phase (`keyboard: 'page'`), which lets focused handlers act
+ * first: a keystroke a peer hands on while capturing waits for this channel's own listener, and goes no further if a
+ * handler prevented it meanwhile.
+ */
+export function keyboardInput(core: DispatchCore, { page = false }: { page?: boolean } = {}): {
   onKeyDown: (e: KeyboardEvent) => void;
   /** A key came up. Heard ahead of every element, so a widget that stops the keyup still releases the key. */
   onKeyUp: (e: KeyboardEvent) => void;
@@ -48,6 +61,8 @@ export function keyboardInput(core: DispatchCore): {
   arrive: (e: PointerEvent) => void;
   /** The pointer left the canvas: release what its `over` bindings hold. */
   leave: () => void;
+  /** The pointer moved over the canvas, to where a key's `over` bindings resolve. */
+  at: (e: PointerEvent) => void;
 } {
   const { dispatch, dispatcherNow } = core;
 
@@ -58,6 +73,8 @@ export function keyboardInput(core: DispatchCore): {
   const taken = new WeakSet<Event>();
   // Keystrokes this channel's own listener already offered its `over` bindings, which a peer's offer leaves.
   const askedOver = new WeakSet<Event>();
+  // Keystrokes a peer handed on while capturing, which this page-mode channel takes when its own listener hears them.
+  const owed = new WeakSet<Event>();
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Meta') keys.cmdDown();
@@ -65,8 +82,13 @@ export function keyboardInput(core: DispatchCore): {
     const focused = focusedElementOf(e.target);
     if (inMenu(focused) || focusedControlOwnsKey(e) || (isEditableTarget(e.target) && !fieldChord(e))) return;
     if (inModalOver(focused, core.canvas)) return;
-    // A key another surface took is still down.
-    downKeys.set(physicalKey(e), { key: e.key, ...codeOf(e), withCmd: e.metaKey });
+    // A key a focused widget handled is its own; one another surface's dispatcher took is still down.
+    if (e.defaultPrevented && !eventTaken(e)) return;
+    downKeys.set(physicalKey(e), downOf(e));
+    if (owed.delete(e) && !e.defaultPrevented) {
+      take(e);
+      return;
+    }
     if (e.defaultPrevented || taken.has(e)) return;
     // Every dispatcher hears keys on window. The one holding them acts, and so
     // does the one under the pointer, for its `over` bindings alone.
@@ -78,11 +100,32 @@ export function keyboardInput(core: DispatchCore): {
   };
 
   const take: TakeKey = (e) => {
+    if (page && e.eventPhase === Event.CAPTURING_PHASE) {
+      owed.add(e);
+      return;
+    }
     taken.add(e);
     consider(e, { held: true, over: core.pointerOver() && !askedOver.has(e) });
   };
 
+  // Where the pointer last was on the surface: what an `over` key resolves under, though a timer or another pointer
+  // has routed elsewhere since.
+  let pointerAt: { x: number; y: number } | null = null;
   const consider = (e: KeyboardEvent, reach: KeyReach): void => {
+    if (!reach.over || pointerAt === null) {
+      considerHere(e, reach);
+      return;
+    }
+    const routed = core.routedView();
+    core.routeAt(null, pointerAt.x, pointerAt.y);
+    try {
+      considerHere(e, reach);
+    } finally {
+      core.setRoutedView(routed);
+    }
+  };
+
+  const considerHere = (e: KeyboardEvent, reach: KeyReach): void => {
     // Autorepeat for a key that's already engaged a key-held binding is
     // suppressed entirely — no dispatch (no trace flood) and the
     // browser default is blocked. Holding Space-for-hand otherwise
@@ -94,11 +137,15 @@ export function keyboardInput(core: DispatchCore): {
     // A cancel-all or tool switch may have ended its gesture: the repeat presses it again.
     if (holding !== undefined && !stillHeld(holding)) heldKeys.delete(physical);
     if (e.repeat && (heldKeys.has(physical) || keymaps.quiet(physical))) {
+      takeEvent(e);
       e.preventDefault();
       return;
     }
     // In a text field only a binding declaring `inFields` hears the chord; a keymap never does, as there it is text.
-    if (isEditableTarget(e.target)) return core.batch(() => void press(e, typedMods(e), { ...reach, field: true }));
+    if (isEditableTarget(e.target)) {
+      core.batch(() => press(e, typedMods(e), { ...reach, field: true }));
+      return;
+    }
 
     // The chord as reported comes first, so a binding that names Ctrl+Alt keeps it —
     // except in an open keymap, which would swallow it before the character typed could try.
@@ -127,9 +174,20 @@ export function keyboardInput(core: DispatchCore): {
     }
 
     const handled = keyResult === 'handled' || heldResult === 'handled';
-    if (handled) e.preventDefault();
+    if (handled) {
+      takeEvent(e);
+      e.preventDefault();
+    }
     return handled;
   };
 
-  return { onKeyDown, onKeyUp: keys.up, take, releaseAll: keys.releaseAll, ...followPointer(core, downKeys, heldKeys) };
+  const { arrive, leave } = followPointer(core, downKeys, heldKeys);
+  return {
+    onKeyDown, onKeyUp: keys.up, take, releaseAll: keys.releaseAll, arrive,
+    leave: () => {
+      pointerAt = null;
+      leave();
+    },
+    at: (e) => { pointerAt = { x: e.clientX, y: e.clientY }; },
+  };
 }

@@ -2,7 +2,7 @@
 import type { DispatchCore } from '../dispatchCore';
 import type { InputEvent } from '../matcher';
 import type { KeymapKeys } from './keymapKeys';
-import { releaseIn, type HeldKey } from './overKeys';
+import { releaseIn, type DownKey, type HeldKey } from './overKeys';
 
 type Mods = Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>;
 const NO_MODS: Mods = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
@@ -19,7 +19,7 @@ export const physicalKey = (e: KeyboardEvent): string => e.code || e.key.toLower
 
 export interface KeysDown {
   /** Every key down on the page, taken or not, for `arrive` to press again. */
-  readonly down: Map<string, Omit<HeldKey, 'on' | 'view'>>;
+  readonly down: Map<string, DownKey>;
   /** Held keys by physical key, mapped to the `key` they went down as (Shift pressed mid-hold makes the keyup of
    *  an 'o' press report 'O') and the dispatcher that took the down, which hover may have routed away from. */
   readonly held: Map<string, HeldKey>;
@@ -33,7 +33,7 @@ export interface KeysDown {
 
 export function keysDown(core: Pick<DispatchCore, 'dispatch' | 'routedView' | 'setRoutedView'>, keymaps: KeymapKeys): KeysDown {
   const held = new Map<string, HeldKey>();
-  const down = new Map<string, Omit<HeldKey, 'on' | 'view'>>();
+  const down = new Map<string, DownKey>();
 
   const keyUp = (physical: string, e: KeyboardEvent): void => {
     down.delete(physical);
