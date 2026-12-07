@@ -90,11 +90,13 @@ export function createUiOngoing(
       if (!action || !action.invoker || action.invoker.timing !== 'ongoing') {
         return null;
       }
+      const before = endings;
       commitPrior(actionId);
+      // The prior handle's commit ended every UI handle, this one's start among them.
+      if (endings !== before) return null;
 
       const gestureId = uiGestureId(actionId, ++seq);
       let handle: OngoingHandle;
-      const before = endings;
       try {
         // Params go through both `ctx.params` (the UI-driven channel) and
         // `BindingOptions.params` (the gesture-driven channel).

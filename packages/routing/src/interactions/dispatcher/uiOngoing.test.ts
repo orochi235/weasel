@@ -20,4 +20,14 @@ describe('a UI-driven handle', () => {
     d.beginUiOngoing('scrub', { scope: 'second' });
     expect(ended).toEqual([{ scope: 'first' }]);
   });
+
+  it('does not start when the prior handle\'s commit cancels every gesture', () => {
+    const start = vi.fn((): OngoingHandle => ({ onEnd: () => { d.cancelAll('cancel'); } }));
+    const action = ongoing('scrub', start);
+    const d = dispatcherFor(action);
+    d.beginUiOngoing('scrub', {});
+    expect(d.beginUiOngoing('scrub', {})).toBeNull();
+    expect(start).toHaveBeenCalledOnce();
+    expect(d.inFlight().size).toBe(0);
+  });
 });
