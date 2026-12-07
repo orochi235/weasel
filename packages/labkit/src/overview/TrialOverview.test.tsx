@@ -128,7 +128,7 @@ describe('<TrialOverview>', () => {
     const h = await mount();
     const host = h.container.querySelector('.lk-stage') as HTMLElement;
     await act(async () => pointer(host, 'pointermove', 10, 10, 0));
-    expect(h.store()?.get()?.viewId.startsWith(STAGE_VIEW_ID)).toBe(true);
+    expect(h.store()?.get()?.viewId?.startsWith(STAGE_VIEW_ID)).toBe(true);
     expect(h.container.querySelector('.lk-stage .lk-linked-cursor')).toBeNull();
   });
 });

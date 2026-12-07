@@ -1,3 +1,4 @@
+import { createEmitter } from '@weasel-js/registry';
 import { createContext, useContext, useEffect, useState } from 'react';
 
 /**
@@ -16,18 +17,8 @@ export const TransformChangesContext = createContext<TransformChanges | null>(nu
 export function useTransformSource(): { changes: TransformChanges; changed: () => void } {
   const around = useContext(TransformChangesContext);
   const [source] = useState(() => {
-    const listeners = new Set<() => void>();
-    return {
-      changes: (fn: () => void) => {
-        listeners.add(fn);
-        return () => {
-          listeners.delete(fn);
-        };
-      },
-      changed: () => {
-        for (const fn of [...listeners]) fn();
-      },
-    };
+    const emitter = createEmitter();
+    return { changes: emitter.subscribe, changed: () => emitter.emit() };
   });
   useEffect(() => around?.(source.changed), [around, source]);
   return source;

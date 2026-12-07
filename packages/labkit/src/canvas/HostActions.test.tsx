@@ -61,11 +61,11 @@ describe('<HostActions>', () => {
   });
 
   it("leaves the camera's dispatcher deps alone when it joins the camera", () => {
-    let deps: ReturnType<typeof useDepRegistry> | null = null;
+    const probe: { deps: ReturnType<typeof useDepRegistry> | null } = { deps: null };
     let show: (on: boolean) => void = () => {};
     const actions = [wheelAction('test.join', () => {})];
     function Probe() {
-      deps = useDepRegistry();
+      probe.deps = useDepRegistry();
       return null;
     }
     function Host() {
@@ -87,12 +87,12 @@ describe('<HostActions>', () => {
       );
     }
     render(<Host />);
-    const trace = deps?.get('dispatchTrace');
-    const keymaps = deps?.get('keymaps');
+    const trace = probe.deps?.get('dispatchTrace');
+    const keymaps = probe.deps?.get('keymaps');
     expect(trace).toBeDefined();
     act(() => show(true));
-    expect(deps?.get('dispatchTrace')).toBe(trace);
-    expect(deps?.get('keymaps')).toBe(keymaps);
+    expect(probe.deps?.get('dispatchTrace')).toBe(trace);
+    expect(probe.deps?.get('keymaps')).toBe(keymaps);
   });
 
   it('leaves a wheel it has no binding for to the stage around it', () => {
