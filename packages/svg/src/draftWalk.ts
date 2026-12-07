@@ -13,6 +13,7 @@ import type { SvgDraftPose } from './draftPose';
 import type { FadeWalk } from './draftFades';
 import { boxOfPath, boxPaint, clippingGroup, containerPaint, emptyResultOf, leafDraft, type leafPusher, NO_INHERIT } from './draftLeaf';
 import { hasSceneRole } from './sceneMeta';
+import { isBackgroundNode } from './sceneMetaPages';
 import { holdsEffect, sceneGroupFields, scenePageOf } from './draftSceneMeta';
 import type { SvgLeafNode, SvgNodesToKitDraftsOptions, SvgSceneDraft } from './unpack';
 
@@ -108,7 +109,8 @@ function visitGroup<TData>(
 /** A page's group: no draft of its own, and each draft put directly under it is on that page. */
 function visitPage<TData>(w: DraftWalk<TData>, n: SvgGroupNode, page: string, parentId: string | null, k: number, takes: TakesNow): SvgDraftPose | null {
   const at = w.drafts.length;
-  const pose = unionAabb(n.children.map((c) => visitNode(w, c, parentId, k, groupTakes(n, takes, k))));
+  const drawn = n.children.filter((c) => !isBackgroundNode(c));
+  const pose = unionAabb(drawn.map((c) => visitNode(w, c, parentId, k, groupTakes(n, takes, k))));
   for (const d of w.drafts.slice(at)) if (d.parentId === parentId) d.page = page;
   return pose;
 }
