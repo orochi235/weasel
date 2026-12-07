@@ -8,6 +8,9 @@ type RegisterPart = (key: string, el: HTMLElement | null) => void;
 /** The attribute a part carries naming the row it hangs from, which the DOM cannot say for a part that portals. */
 export const MENU_PART_OF = 'data-weasel-menu-part-of';
 
+/** What counts as a field inside a menu: an element that takes typing, and keeps the browser's own editing commands. */
+export const MENU_FIELD = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+
 export const MenuPartsContext = createContext<RegisterPart | null>(null);
 
 /** The open menu's {@link RegisterPart}, or a no-op outside one. */

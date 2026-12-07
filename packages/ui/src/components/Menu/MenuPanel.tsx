@@ -10,6 +10,7 @@ import { RowTip } from '../Tree/RowTip';
 import { menuFieldId } from './MenuValue';
 import { editsColor } from './MenuColorValue';
 import { revealInBox } from '../../revealInBox';
+import { MENU_FIELD } from './menuParts';
 import s from './Menu.module.css';
 
 /** One level of the open menu, positioned in the viewport. */
@@ -91,8 +92,8 @@ export function MenuPanel(props: {
       onPointerLeave={() => c.hover(level, null)}
       onContextMenu={(e) => {
         e.stopPropagation();
-        // A picker a row portals out of the panel keeps the browser's menu, for paste into its field.
-        if (e.currentTarget.contains(e.target as Node)) e.preventDefault();
+        // A row's field, and a picker a row portals out of the panel, keep the browser's menu, for cut, copy, and paste.
+        if (e.currentTarget.contains(e.target as Node) && !(e.target as Element).closest?.(MENU_FIELD)) e.preventDefault();
       }}
     >
       {entries.map((entry, i) => (

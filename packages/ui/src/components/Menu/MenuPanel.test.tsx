@@ -54,3 +54,15 @@ it('places an open submenu again when its parent panel scrolls, so it stays besi
   act(() => { fireEvent.scroll(root); });
   expect(sub.style.top).toBe('60px');
 });
+
+it('keeps the browser menu on a row\'s field, for cut, copy, and paste, and blocks it on the rest of the panel', () => {
+  const entries: MenuEntry[] = [
+    { kind: 'item', key: 'cut', label: 'Cut', run: () => {} },
+    { kind: 'text', key: 'name', label: 'Name', value: 'Layer 1', set: () => {} },
+    { kind: 'number', key: 'zoom', label: 'Zoom', value: 8, min: 1, max: 20, step: 1, set: () => {} },
+  ];
+  render(<OpenPanels open={{ seq: 1, entries, client: { x: 0, y: 0 }, source: 'pointer' }} close={() => {}} />);
+  expect(fireEvent.contextMenu(screen.getByRole('textbox', { name: 'Name' }))).toBe(true);
+  expect(fireEvent.contextMenu(screen.getByRole('spinbutton', { name: 'Zoom' }))).toBe(true);
+  expect(fireEvent.contextMenu(screen.getByRole('menuitem', { name: 'Cut' }))).toBe(false);
+});
