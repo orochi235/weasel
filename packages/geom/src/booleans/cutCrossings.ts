@@ -146,6 +146,8 @@ function jointSide(cut: Point[], j: number, q: Point): number {
   const turn = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
   if (turn > 0) return sIn > 0 && sOut > 0 ? 1 : sIn < 0 || sOut < 0 ? -1 : 0;
   if (turn < 0) return sIn < 0 && sOut < 0 ? -1 : sIn > 0 || sOut > 0 ? 1 : 0;
+  // A cut that doubles back leaves no wedge between its two runs: every point off it is on one side.
+  if ((b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) < 0) return sIn === 0 && sOut === 0 ? 0 : -1;
   return sOut;
 }
 

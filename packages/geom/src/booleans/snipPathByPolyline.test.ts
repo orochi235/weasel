@@ -42,4 +42,9 @@ describe('snipPathByPolyline at a joint of the cut', () => {
     const pieces = snipPathByPolyline(p, [P(-0.5, 0), P(0, 0), P(0.5, 0)])!;
     expect(pieces).toHaveLength(3);
   });
+
+  it('does not cut where the cut only reverses against the stroke', () => {
+    const p = new PathBuilder().moveTo(0, -2).lineTo(0, 2).build();
+    expect(snipPathByPolyline(p, [P(-5, 0), P(0, 0), P(-3, 0)])).toBeNull();
+  });
 });
