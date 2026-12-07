@@ -138,8 +138,6 @@ export function useCameraView({
 
 const TAP_ID = 'camera.tap';
 const HOME_ID = 'camera.home';
-const CHANNELS = { contextMenu: false, ingest: false } as const;
-const CHANNELS_WITH_MENU = { ingest: false } as const;
 // A trial pans on a plain drag; the kit action binds none of its own.
 const DRAG_PAN = {
   ...viewportDragPanAction,
@@ -293,13 +291,20 @@ function CameraDispatch({
   }, [registry, actions]);
 
   const routed = useCameraContributions(contributions, registry, camera, hostRef);
+  // A press opens a gesture and captures the pointer, which takes the click from the content under it: only a camera
+  // with something to do with a press listens for one.
+  const presses = drag || touchPinch || taps || homes || routed.entriesById.size > 0;
+  const channels = useMemo(
+    () => ({ pointer: presses, hover: true, contextMenu: Boolean(labMenu), ingest: false }),
+    [presses, labMenu],
+  );
   useGestureDispatcher({
     canvasRef: hostRef,
     actions: registry,
     ...routed,
     clientToWorld,
     clientToLocal,
-    channels: labMenu ? CHANNELS_WITH_MENU : CHANNELS,
+    channels,
   });
 
   usePublishPointer(hostRef, clientToWorld, frame, STAGE_VIEW_ID);

@@ -194,4 +194,26 @@ describe('camera input', () => {
     expect(abandoned).not.toHaveBeenCalled();
     expect(committed).toHaveBeenCalledTimes(1);
   });
+
+  it('leaves a press to the content when it takes no pointer gesture', () => {
+    // A proxy: jsdom does not retarget a click after a capture, so what can fail is the capture itself.
+    const capture = HTMLElement.prototype.setPointerCapture as ReturnType<typeof vi.fn>;
+    const { container } = render(
+      <Stage
+        size={{ width: 100, height: 100 }}
+        view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+        onViewChange={() => {}}
+        gestures={{ drag: false, tap: false, pinch: false }}
+      >
+        <div className="button" />
+      </Stage>,
+    );
+    capture.mockClear();
+    const button = container.querySelector('.button') as HTMLElement;
+    act(() => {
+      pointer(button, 'pointerdown', 50, 50);
+      pointer(button, 'pointerup', 50, 50, 0);
+    });
+    expect(capture).not.toHaveBeenCalled();
+  });
 });
