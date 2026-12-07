@@ -32,6 +32,7 @@ const LateStory = () => (
 const Themed = () => <div data-wzl-theme="dark"><span>themed</span></div>;
 const Preview = () => <span className="wrong" style={{ ['--preview-font-family' as string]: 'x' }}>preview</span>;
 const ThemedStory = () => <><Themed /><Preview /></>;
+const Fallback = () => <span className="fallback">fallback</span>;
 const Submit = () => <input type="submit" className="wrong" value="Save" />;
 
 describe('settle', () => {
@@ -130,6 +131,17 @@ describe('caseStrays', () => {
     const kit: Kit = { types: new Set([Submit]), names: new Set(['Submit']) };
     try {
       expect(await caseStrays(Submit, { kit, mounted: new Set() })).toEqual([expect.stringContaining('<input>')]);
+    } finally {
+      sheet.remove();
+    }
+  });
+
+  it("judges a stack that keeps the container's face but swaps its fallbacks", async () => {
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent = "[data-font-probe] { font-family: 'Cascade Probe'; } .fallback { font-family: 'Cascade Probe', monospace; }";
+    const kit: Kit = { types: new Set([Fallback]), names: new Set(['Fallback']) };
+    try {
+      expect(await caseStrays(Fallback, { kit, mounted: new Set() })).toEqual([expect.stringContaining('monospace')]);
     } finally {
       sheet.remove();
     }

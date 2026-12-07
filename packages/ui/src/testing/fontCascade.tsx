@@ -37,7 +37,7 @@ const ROOTS = '.lk-root, [data-wzl-theme], [data-font-probe], body';
 const TEXT_CONTROLS =
   'select, textarea, input:not([type]), input:is([type=text], [type=search], [type=number], [type=email], [type=url], [type=tel], [type=password], [type=submit], [type=reset], [type=button])';
 
-const firstFace = (el: Element) => fontFamilies(getComputedStyle(el).fontFamily)[0] ?? '';
+const facesOf = (el: Element) => fontFamilies(getComputedStyle(el).fontFamily);
 
 /** The nearest root at or above `el`: one of {@link ROOTS}, or an element whose own inline style sets a face. */
 function rootOf(el: Element): Element | null {
@@ -136,10 +136,12 @@ export function strays(root: Node, kit: Kit): string[] {
   const out: string[] = [];
   const judge = (el: Element, what: string) => {
     if (!kitMade(el, kit) || !shown(el)) return;
-    const face = firstFace(el);
+    const faces = facesOf(el);
+    const face = faces[0] ?? '';
     const home = rootOf(el);
-    if (!home || face === firstFace(home) || ROLE_FACES.has(face) || Object.hasOwn(EXCEPTIONS, face)) return;
-    out.push(`${face}  ${JSON.stringify(what.slice(0, 40))} in <${el.localName} class="${el.getAttribute('class') ?? ''}">`);
+    // The whole stack, not its first face: the probe faces are never installed, so a fallback is what draws.
+    if (!home || faces.join(',') === facesOf(home).join(',') || ROLE_FACES.has(face) || Object.hasOwn(EXCEPTIONS, face)) return;
+    out.push(`${faces.join(', ')}  ${JSON.stringify(what.slice(0, 40))} in <${el.localName} class="${el.getAttribute('class') ?? ''}">`);
   };
   for (const node of textsUnder(root)) {
     const el = node.parentElement;
