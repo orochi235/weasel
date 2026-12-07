@@ -68,4 +68,23 @@ describe('createLinePass', () => {
     const after = calls.slice(draw).filter(([n]) => n.startsWith('blendEquation')).at(-1);
     expect(after).toEqual(['blendEquationSeparate', constant('FUNC_SUBTRACT'), constant('MAX')]);
   });
+
+  it.each([
+    ['vertex', (source: string) => source.includes('a_apex')],
+    ['fragment', (source: string) => source.includes('fragColor') && !source.includes('a_apex')],
+  ])('frees everything it built when the %s shader fails to compile', (_, fails) => {
+    const { gl, live } = fakeGl({ fails });
+    expect(() => createLinePass(gl)).toThrow(/failed to compile/);
+    expect([...live]).toEqual([]);
+  });
+
+  it('frees the log-depth program it was building when its shader fails, on every attempt', () => {
+    const { gl, live } = fakeGl({ fails: (source) => source.includes('gl_FragDepth') });
+    const pass = createLinePass(gl);
+    const built = live.size;
+    const logDraw = () => pass.draw(ONE_VERTEX, IDENTITY, { width: 10, height: 10 }, { logDepth: { knee: 1, far: 100 } });
+    expect(logDraw).toThrow(/failed to compile/);
+    expect(logDraw).toThrow(/failed to compile/);
+    expect(live.size).toBe(built);
+  });
 });
