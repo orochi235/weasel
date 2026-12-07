@@ -202,6 +202,10 @@ describe('routesForSpec', () => {
       .toEqual(['[*:*] drop(image/png)']);
   });
 
+  it('routes an empty phase list as the unrestricted phase, as the matcher reads it', () => {
+    expect(routesForSpec({ kind: 'click', phase: [] } as GestureSpec)).toEqual(['[*:*] click']);
+  });
+
   it('routes a hover that keeps reporting while a button is held', () => {
     expect(routesForSpec({ kind: 'hover', held: 'optional' })).toEqual(['[*:*] hover ?held']);
     expect(routesForSpec({ kind: 'hover', motion: 'leave', held: true })).toEqual(['[*:*] hover(leave) +held']);
