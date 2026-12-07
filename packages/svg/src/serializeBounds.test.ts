@@ -109,3 +109,15 @@ describe('svgBoundsOf over a text of many runs', () => {
     expect(svgBoundsOf([node], () => null)).toEqual({ x: 0, y: 0, width: 50, height: 20 });
   });
 });
+
+describe('svgBoundsOf with a dashed text outline', () => {
+  it('grows the box out to a square cap\'s corner', () => {
+    const node: SvgTextNode = {
+      kind: 'text', x: 0, y: 0, width: 50, height: 20, text: 'Hi',
+      stroke: { paint: INK, width: 4, join: 'round', cap: 'square', dash: [3, 3] },
+    };
+    const b = svgBoundsOf([node], () => null);
+    expect(b.x).toBeCloseTo(-2 * Math.SQRT2, 9);
+    expect(b.width).toBeCloseTo(50 + 4 * Math.SQRT2, 9);
+  });
+});

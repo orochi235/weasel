@@ -30,11 +30,14 @@ export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf): Box {
   return { minX: b.minX - reach, minY: b.minY - reach, maxX: b.maxX + reach, maxY: b.maxY + reach };
 }
 
-/** How far `stroke` paints past the glyph edge it runs along: a miter join, SVG's default, out to its limit. */
+/** How far `stroke` paints past the glyph edge it runs along: a miter join, SVG's default, out to its limit, and
+ *  a dash's square cap out to its corner, which on a diagonal edge lies past half the width along either axis. */
 function strokeReach(stroke: Stroke | undefined): number {
   if (!stroke?.paint) return 0;
   const width = resolveScreenLength(stroke.width ?? 1, 1);
   const side = stroke.align === 'inner' ? 0 : stroke.align === 'outer' ? width : width / 2;
   const join = stroke.join ?? 'miter';
-  return join === 'miter' ? side * Math.max(1, stroke.miterLimit ?? DEFAULT_MITER_LIMIT) : side;
+  const joined = join === 'miter' ? side * Math.max(1, stroke.miterLimit ?? DEFAULT_MITER_LIMIT) : side;
+  const capped = stroke.cap === 'square' && (stroke.dash?.length ?? 0) > 0 ? side * Math.SQRT2 : side;
+  return Math.max(joined, capped);
 }
