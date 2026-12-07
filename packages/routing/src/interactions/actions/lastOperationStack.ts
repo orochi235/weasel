@@ -2,7 +2,7 @@
 import type { History } from '@weasel-js/history';
 
 /** Where an edit lands: the history, or the journal open on it. */
-export type EditStack = Pick<History, 'seal' | 'observe' | 'subscribe' | 'entries' | 'undo' | 'redo'>;
+export type EditStack = Pick<History, 'seal' | 'observe' | 'subscribe' | 'entries' | 'undo' | 'redo' | 'dropRedo'>;
 
 /** The stack edits on `history` land on now: its active journal while one is open, which takes the entries an
  *  edit makes until it commits them to `history` as one. */

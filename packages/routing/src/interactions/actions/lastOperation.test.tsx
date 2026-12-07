@@ -170,6 +170,7 @@ describe('the last operation', () => {
     act(() => { store.adjust({ by: 0 }); });
     expect(doc.width).toBe(10);
     expect(history.undoDepth()).toBe(0);
+    expect(history.canRedo()).toBe(false);
     expect(store.get()?.values).toEqual({ by: 0 });
     act(() => { store.adjust({ by: 4 }); });
     expect(doc.width).toBe(14);

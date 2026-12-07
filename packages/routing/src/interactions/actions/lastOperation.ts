@@ -163,6 +163,8 @@ export class LastOperationKeeper implements LastOperationStore {
         }
       } else {
         ({ entry: held.entry, clean } = watched);
+        // The new run stands in place of the old one even when it made no entry: Redo must not bring the old back.
+        if (undid && watched.entry === null && watched.clean) stack.dropRedo();
       }
     } finally {
       this.busy = false;
