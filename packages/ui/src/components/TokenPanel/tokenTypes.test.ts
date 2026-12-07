@@ -64,6 +64,14 @@ describe('inferTokenType', () => {
     expect(inferTokenType('0 1px 50% red')).toBe('string');
   });
 
+  it('reads a shadow with inset anywhere but among its lengths', () => {
+    expect(inferTokenType('0 1px 3px inset black')).toBe('shadow');
+    expect(inferTokenType('black inset 0 1px 3px')).toBe('shadow');
+    expect(inferTokenType('0 inset 1px black')).toBe('string');
+    expect(inferTokenType('inset 0 1px inset')).toBe('string');
+    expect(inferTokenType('0 1px red 2px')).toBe('string');
+  });
+
   it('reads no number in a decimal point with no digit after it, as CSS reads none', () => {
     expect(inferTokenType('1.px')).toBe('string');
     expect(inferTokenType('1.')).toBe('string');

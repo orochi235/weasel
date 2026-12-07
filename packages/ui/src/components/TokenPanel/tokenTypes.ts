@@ -157,15 +157,23 @@ function splitOutside(value: string, isSeparator: (ch: string) => boolean): stri
   return out;
 }
 
+type ShadowPart = 'inset' | 'length' | 'color';
+
+function shadowPartOf(part: string): ShadowPart | null {
+  if (/^inset$/i.test(part)) return 'inset';
+  if (isLength(part)) return 'length';
+  return parsesAsColor(part) ? 'color' : null;
+}
+
+/** Whether every layer is `inset`, two to four lengths, and a color, each at most once and in any order, as CSS
+ *  takes them: the lengths stand together, and `inset` may sit between them and the color. */
 function isShadow(value: string): boolean {
   return splitOutside(value, (ch) => ch === ',').every((layer) => {
-    const parts = splitOutside(layer, (ch) => /\s/.test(ch)).filter(Boolean);
-    // `inset` may lead or trail the layer.
-    const inset = /^inset$/i;
-    const body = inset.test(parts[0] ?? '') ? parts.slice(1) : inset.test(parts.at(-1) ?? '') ? parts.slice(0, -1) : parts;
-    const lengths = body.filter(isLength);
-    const rest = body.filter((part) => !isLength(part));
-    return lengths.length >= 2 && lengths.length <= 4 && rest.length <= 1 && rest.every((part) => parsesAsColor(part));
+    const parts = splitOutside(layer, (ch) => /\s/.test(ch)).filter(Boolean).map(shadowPartOf);
+    if (parts.includes(null)) return false;
+    const runs = parts.filter((part, i) => part !== parts[i - 1]);
+    const count = (kind: ShadowPart) => parts.filter((part) => part === kind).length;
+    return new Set(runs).size === runs.length && count('inset') <= 1 && count('color') <= 1 && count('length') >= 2 && count('length') <= 4;
   });
 }
 
