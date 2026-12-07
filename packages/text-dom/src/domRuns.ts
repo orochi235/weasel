@@ -9,13 +9,13 @@ import { isSolidPaint, type Fill, type Paint, type ScreenLength } from '@weasel-
 import { DEFAULT_TEXT_STYLE, hasOwnSmallCaps, resolveRunFace, smallCapsScaleFor, type StyledRun } from '@weasel-js/text';
 import { cssFontFamily } from '@weasel-js/font';
 import { deepEqual } from '@weasel-js/registry';
-import { BLOCK_TAGS } from './domOffsets';
 import {
   BOLD_ATTR, EMPTY_STYLE, FILL_ATTR, FONT_SCALE_ATTR, fontScalePercent, FONT_SIZE_ATTR, FONT_SIZE_PX_ATTR, LETTER_SPACING_ATTR, LETTER_SPACING_PX_ATTR, ROTATE_ATTR, STROKE_ATTR, styleEquals,
   styleStateFromElement, toRun, writeRise, type StyleState,
 } from './runStyle';
 
-import { appendOverlayText, BREAK_ATTR, restoreBreak } from './overlayBreaks';
+import { appendOverlayText } from './overlayBreaks';
+import { walkOverlayNodes } from './overlayLines';
 import { SMALL_CAPS_SCALE_PROPERTY, writeSmallCaps, type OverlayRunBase } from './overlaySmallCaps';
 
 export { charOffsetToDomPosition, domPositionToCharOffset } from './domOffsets';
@@ -31,36 +31,19 @@ function solidColor(p: Paint | null | undefined): string | null {
 /** Walk an overlay tree and emit a coalesced `StyledRun[]`. */
 export function domToRuns(parent: HTMLElement): StyledRun[] {
   const fragments: Array<{ text: string; style: StyleState }> = [];
-
-  function visit(node: Node, style: StyleState): void {
-    if (node.nodeType === Node.TEXT_NODE) {
-      const text = (node as Text).data;
-      if (text.length > 0) fragments.push({ text, style });
-      return;
-    }
-    if (node.nodeType !== Node.ELEMENT_NODE) return;
-    const el = node as Element;
-    if (el.tagName === 'BR') {
-      fragments.push({ text: '\n', style });
-      return;
-    }
-    if (el.hasAttribute(BREAK_ATTR)) {
-      const restored = restoreBreak(el);
-      if (restored.length > 0) fragments.push({ text: restored, style });
-      return;
-    }
-    if (BLOCK_TAGS.has(el.tagName) && fragments.length > 0) {
-      fragments.push({ text: '\n', style });
-    }
-    const nextStyle = styleStateFromElement(el, style);
-    for (const child of Array.from(el.childNodes)) {
-      visit(child, nextStyle);
-    }
-  }
-
-  for (const child of Array.from(parent.childNodes)) {
-    visit(child, EMPTY_STYLE);
-  }
+  const styles: StyleState[] = [EMPTY_STYLE];
+  /** The style each element sits in, which a line break at its edge takes. */
+  const around = new Map<Element, StyleState>();
+  walkOverlayNodes(parent.childNodes, {
+    enter(el) {
+      const outer = styles[styles.length - 1];
+      around.set(el, outer);
+      styles.push(styleStateFromElement(el, outer));
+    },
+    leave() { styles.pop(); },
+    text(_node, source) { fragments.push({ text: source, style: styles[styles.length - 1] }); },
+    lineBreak(at) { fragments.push({ text: '\n', style: around.get('br' in at ? at.br : at.block) ?? EMPTY_STYLE }); },
+  });
 
   const runs: StyledRun[] = [];
   let i = 0;
