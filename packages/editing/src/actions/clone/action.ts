@@ -14,6 +14,7 @@ import { runBehaviorCancel, runBehaviorSettled, copyOps, rootsAmong, translateTa
 import { startCloneBehaviors, type CloneBehaviors } from './behaviors';
 import { beginDragSnap, snappedDelta } from '../move/dragSnap';
 import { createEmitter } from '@weasel-js/registry';
+import { selectPressedBody } from '../move/selectPressedBody';
 import * as coreOps from '@weasel-js/core/ops';
 
 interface CloneScratch {
@@ -179,10 +180,11 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
   activeCursor: 'copy',
   eligible: { capability: ['edits-page', 'creates-selection'] },
   modifierRoles: SNAP_ROLES,
-  requires: ['operands', 'scene', 'applyOps', 'poseDescriptor', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap'],
+  requires: ['operands', 'scene', 'applyOps', 'poseDescriptor', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap', 'hitAt', 'selection', 'enteredGroup'],
   invoker: {
     timing: 'ongoing',
     start(ctx: InvocationCtx, opts?: BindingOptions): OngoingHandle {
+      selectPressedBody(ctx);
       const selection = ctx.deps.operands;
       const scene = ctx.deps.scene;
       const applyOps = ctx.deps.applyOps;

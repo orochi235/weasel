@@ -5,6 +5,7 @@ import { createTransformPreview, finiteFrame, closeRun, runBehaviorCancel, inPla
 import { beginMove, type MoveFrame, type MoveSession } from './session';
 import type { ReparentOnDrop } from '@weasel-js/core';
 import { nextFrame } from './frame';
+import { selectPressedBody } from './selectPressedBody';
 import { commitMove } from './commit';
 import { SNAP_ROLES } from '@weasel-js/core/engine';
 import type {} from '@weasel-js/core';
@@ -36,10 +37,11 @@ export const moveAction: Action = inPlane(defineAction({
   defaultBinding: [{ spec: { kind: 'drag', target: 'selected-body' }, opts: { id: 'move.drag' } }],
   eligible: { capability: 'transforms-selection' },
   modifierRoles: SNAP_ROLES,
-  requires: ['operands', 'scene', 'poseDescriptor', 'layout', 'applyOps', 'geometryProjection', 'nodeAtPoint', 'canDropInto', 'canSwap', 'view', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap', 'transformFollowers'],
+  requires: ['operands', 'scene', 'poseDescriptor', 'layout', 'applyOps', 'geometryProjection', 'nodeAtPoint', 'canDropInto', 'canSwap', 'view', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap', 'transformFollowers', 'hitAt', 'selection', 'enteredGroup'],
   invoker: {
     timing: 'ongoing',
     start(ctx, opts) {
+      selectPressedBody(ctx);
       let frame: MoveFrame = { delta: { dx: 0, dy: 0 }, previews: new Map(), opaque: new Set(), overlays: [] };
       const begun = beginMove(ctx, opts, () => frame);
       if (!begun) return {};

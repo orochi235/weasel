@@ -64,10 +64,9 @@ export function selectionMoveBindings<TPose>(
     // Alt-drag on a body → clone.
     // Listed BEFORE bare move so the strict-modifier dispatcher
     // picks this when Alt is held; bare move matches no-mod drags.
-    // Both selected and unselected bodies are valid clone targets — the
-    // select tool's pointerDown classifier calls `selection.applyClick(top, mods)`
-    // on an unselected hit before the drag fires, so cloneAction's
-    // `start` sees the hit node in `selection.get()` either way.
+    // Both selected and unselected bodies are valid clone targets: cloneAction's
+    // `start` selects an unselected pressed body itself (`selectPressedBody`),
+    // under the select tool or any other.
     { spec: { kind: 'drag' as const, target: 'selected-body' as const, mods: { ...SNAP_ROLE_MODS, alt: true } }, actionId: 'clone', opts: cloneOpts('selection.move.clone') },
     { spec: { kind: 'drag' as const, target: 'unselected-body' as const, mods: { ...SNAP_ROLE_MODS, alt: true } }, actionId: 'clone', opts: cloneOpts('selection.move.cloneUnselected') },
     {
@@ -91,10 +90,8 @@ export function selectionMoveBindings<TPose>(
       actionId: 'move',
       opts: { ...moveOpts, id: 'selection.move.body' },
     },
-    // Body-drag on a NOT-yet-selected node → also move. The select tool's
-    // pointerDown classifier selects the hit node before the drag fires (same
-    // contract clone relies on), so by the time moveAction.start() runs the
-    // node is in `selection.get()`. Without this binding an unselected-body
+    // Body-drag on a NOT-yet-selected node → also move. moveAction's `start`
+    // selects the pressed node first, as clone's does. Without this binding an unselected-body
     // drag falls through to whatever ambient drag binding comes next — once
     // the `rotate` catch-all, which made the first drag rotate and later ones
     // move. Unselected nodes never carry anchor affordances (those gate on
