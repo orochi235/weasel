@@ -50,6 +50,22 @@ describe('guideHandles', () => {
   });
 });
 
+describe('guideHandles, under a zoom that differs by axis', () => {
+  it('keeps the knob\'s hit circle clear of the contents\' reach as drawn', () => {
+    const view: View = { x: 0, y: 0, scale: { x: 1, y: 0.01 } };
+    const angle = Math.acos(0.1);
+    const reach = 1000;
+    const knob = guideHandles(spec({ kind: 'mirror', angle }), { x: 0, y: 0 }, view, 64, reach, 9).find((h) => h.handle === 'angle')!;
+    let nearest = Infinity;
+    for (let k = 0; k < 3600; k++) {
+      const t = (2 * Math.PI * k) / 3600;
+      nearest = Math.min(nearest, Math.hypot(knob.at.x - reach * Math.cos(t), knob.at.y - reach * 0.01 * Math.sin(t)));
+    }
+    expect(nearest).toBeGreaterThanOrEqual(18 - 1e-6);
+    expect(nearest).toBeLessThan(19);
+  });
+});
+
 describe('guideHandles, with a step that is not finite', () => {
   it('leaves out a step or row handle its spacing puts nowhere, and draws no path through one', () => {
     for (const s of [

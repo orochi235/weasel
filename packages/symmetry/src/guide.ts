@@ -45,8 +45,9 @@ const CURSORS: Record<SymmetryHandle, string> = { center: 'move', angle: 'grab',
 /**
  * Each handle the guide shows for `spec`, in screen pixels, topmost first.
  * The angle knob sits `knobPx` out, or further when the contents' `reach`
- * (world) puts it on a shape: then it is that far out on screen plus twice
- * `clearPx`, so its hit circle of that radius clears them with as much again.
+ * (world) puts it on a shape: then it is far enough out that a circle of twice
+ * `clearPx` about it clears the contents' reach as drawn on screen, so its hit
+ * circle of that radius clears them with as much again, at any zoom on either axis.
  */
 export function guideHandles(
   spec: SymmetrySpec,
@@ -70,12 +71,40 @@ export function guideHandles(
   if (spec.kind === 'repeat' || spec.kind === 'wallpaper') along('step', spec.angle, spec.spacing);
   if (hasAxis(spec)) {
     const d = screenDir(spec.angle, view);
-    const reachPx = reach * Math.hypot(Math.cos(spec.angle) * view.scale.x, Math.sin(spec.angle) * view.scale.y);
-    const dist = reach > 0 ? Math.max(knobPx, reachPx + 2 * clearPx) : knobPx;
+    const clear = reach > 0 ? clearance(d, reach * Math.abs(view.scale.x), reach * Math.abs(view.scale.y), 2 * clearPx) : 0;
+    const dist = Math.max(knobPx, clear);
     const at = { x: cx + d.x * dist, y: cy + d.y * dist };
     if (Number.isFinite(at.x) && Number.isFinite(at.y)) out.push({ handle: 'angle', at });
   }
   return out;
+}
+
+/**
+ * How far along unit screen direction `d` a point must be to lie at least `gap` from every point of the ellipse
+ * with semi-axes `a` and `b` along the screen's axes: the least `(gap + h(u)) / (u · d)` over directions `u`, `h`
+ * being the ellipse's support function. Sampled, then refined about the best sample.
+ */
+function clearance(d: Point, a: number, b: number, gap: number): number {
+  if (a === b) return a + gap;
+  const base = Math.atan2(d.y, d.x);
+  const along = (phi: number): number => {
+    const ux = Math.cos(base + phi);
+    const uy = Math.sin(base + phi);
+    return (gap + Math.hypot(a * ux, b * uy)) / Math.cos(phi);
+  };
+  const n = 64;
+  const step = Math.PI / n;
+  let best = 0;
+  for (let k = 1 - n / 2; k < n / 2; k++) if (along(k * step) < along(best)) best = k * step;
+  let lo = best - step;
+  let hi = best + step;
+  for (let k = 0; k < 40; k++) {
+    const m1 = lo + (hi - lo) / 3;
+    const m2 = hi - (hi - lo) / 3;
+    if (along(m1) < along(m2)) hi = m2;
+    else lo = m1;
+  }
+  return Math.min(along(best), along((lo + hi) / 2));
 }
 
 /** Whether the kind has an axis whose angle changes its copies. */
