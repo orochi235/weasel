@@ -48,24 +48,48 @@ export interface SourceRect {
   sh: number;
 }
 
+/** Backing px per CSS px, per axis. */
+export interface BackingScale {
+  x: number;
+  y: number;
+}
+
+/**
+ * Backing px per CSS px of `canvas` laid over `size`, per axis: a backing store sized by a DPR rounds to whole px,
+ * so its scale is not quite that DPR. `dpr` where `size` has no extent.
+ */
+export function backingScaleOf(
+  canvas: { width: number; height: number },
+  size: { width: number; height: number },
+  dpr: number,
+): BackingScale {
+  return {
+    x: size.width > 0 ? canvas.width / size.width : dpr,
+    y: size.height > 0 ? canvas.height / size.height : dpr,
+  };
+}
+
 /**
  * The region a pixel-mode lens copies out of a presented canvas: `size /
- * factor` CSS px around `aim`, in that canvas' backing-store pixels.
+ * factor` CSS px around `aim`, in that canvas' backing-store pixels, at `dpr`
+ * backing px per CSS px, one number or one per axis.
  */
 export function lensSourceRect(
   aim: LoupePoint,
   factor: number,
   size: LoupeSize,
-  dpr: number,
+  dpr: number | BackingScale,
 ): SourceRect {
   const { width, height } = loupeExtent(size);
   const spanX = width / factor;
   const spanY = height / factor;
+  const kx = typeof dpr === 'number' ? dpr : dpr.x;
+  const ky = typeof dpr === 'number' ? dpr : dpr.y;
   return {
-    sx: (aim.x - spanX / 2) * dpr,
-    sy: (aim.y - spanY / 2) * dpr,
-    sw: spanX * dpr,
-    sh: spanY * dpr,
+    sx: (aim.x - spanX / 2) * kx,
+    sy: (aim.y - spanY / 2) * ky,
+    sw: spanX * kx,
+    sh: spanY * ky,
   };
 }
 
@@ -102,6 +126,9 @@ export function drawCanvasLens(
     dpr: number;
     /** The density the stack's canvases are backed at, which a `pixel` lens copies from. Default `dpr`. */
     sourceDpr?: number;
+    /** The CSS size the stack's canvases are laid over. Given, a `pixel` lens copies at each canvas's own backing
+     *  scale over it, as the eyedropper reads it, rather than at `sourceDpr`. */
+    sourceSize?: { width: number; height: number };
     mode: 'vector' | 'pixel';
     outer: ViewTransform2D;
     outerFrame?: WorldFrame;
@@ -117,12 +144,14 @@ export function drawCanvasLens(
   ctx.clearRect(0, 0, width, height);
 
   if (mode === 'pixel') {
-    const { sx, sy, sw, sh } = lensSourceRect(aim, factor, diameter, opts.sourceDpr ?? dpr);
+    const sourceDpr = opts.sourceDpr ?? dpr;
     ctx.imageSmoothingEnabled = false;
     for (const layer of layers) {
       if (!layer.visible) continue;
       const canvas = canvases.get(layer.id);
       if (!canvas || canvas.width === 0 || canvas.height === 0) continue;
+      const k = opts.sourceSize ? backingScaleOf(canvas, opts.sourceSize, sourceDpr) : sourceDpr;
+      const { sx, sy, sw, sh } = lensSourceRect(aim, factor, diameter, k);
       ctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, width, height);
     }
     ctx.restore();

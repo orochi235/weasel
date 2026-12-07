@@ -1,7 +1,7 @@
 import { contentBoxOf } from '@weasel-js/core';
 import { createSampler, type LoupePoint } from '@weasel-js/loupe';
 import type { CanvasStackContextValue } from '../../canvas/CanvasStackContext';
-import { drawCanvasLens, lensSourceRect, stackSources } from '../canvasLens';
+import { backingScaleOf, drawCanvasLens, lensSourceRect, stackSources } from '../canvasLens';
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
 import { attachFrameCell, clearCell } from './frameCell';
 import type { LensCapture, LensSource, LensSourceRequest } from './lensSource';
@@ -35,21 +35,24 @@ async function captureStack<C>(
   const el = surface?.element.current;
   const canvases = surface?.canvases.current;
   if (!surface || !el || !canvases) return { reason: NO_STACK };
-  const dpr = surface.size.dpr;
   const aim = aimIn(el, request.reticle);
-  const rect = wholePixels(lensSourceRect(aim, request.factor, request.size, dpr));
   const images = surface.layers
     .filter((l) => l.visible)
     .map((l) => canvases.get(l.id))
     .filter((c): c is HTMLCanvasElement => !!c && c.width > 0 && c.height > 0);
+  // The layers share one backing size; its scale is what the eyedropper reads at, not the nominal DPR.
+  const k = images[0]
+    ? backingScaleOf(images[0], surface.size, surface.size.dpr)
+    : { x: surface.size.dpr, y: surface.size.dpr };
+  const rect = wholePixels(lensSourceRect(aim, request.factor, request.size, k));
   const bitmap = await captureRect(el.ownerDocument, images, rect);
   if (!bitmap) return { reason: 'the stack could not be read' };
   sides.keep(sideOf(request), bitmap);
   return {
     bitmap,
-    dpr,
-    box: { width: rect.sw / dpr, height: rect.sh / dpr },
-    at: { x: aim.x - rect.sx / dpr, y: aim.y - rect.sy / dpr },
+    dpr: k.x,
+    box: { width: rect.sw / k.x, height: rect.sh / k.y },
+    at: { x: aim.x - rect.sx / k.x, y: aim.y - rect.sy / k.y },
   };
 }
 
@@ -98,6 +101,7 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
             diameter: r.size,
             dpr: r.dpr,
             sourceDpr: surface.size.dpr,
+            sourceSize: surface.size,
             mode,
             outer: s.view,
             outerFrame: s.frame,

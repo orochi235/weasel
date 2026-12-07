@@ -208,6 +208,30 @@ describe('drawCanvasLens', () => {
     expect(draw?.slice(2)).toEqual([150, 50, 100, 100, 0, 0, 200, 200]);
   });
 
+  it('copies at each canvas’s own backing scale over the stack’s size, when given it', () => {
+    // 101 CSS px at DPR 1.25 is backed by 126 px, not 126.25.
+    const canvas = {
+      width: 126,
+      height: 126,
+      getContext: () => null,
+    } as unknown as HTMLCanvasElement;
+    const layers: CanvasLayerDescriptor[] = [{ id: 'only', visible: true, render: vi.fn() }];
+    const ctx = recordingContext();
+    drawCanvasLens(ctx, {
+      ...base,
+      aim: { x: 100.05, y: 50 },
+      sourceDpr: 1.25,
+      sourceSize: { width: 101, height: 101 },
+      mode: 'pixel',
+      layers,
+      canvases: new Map([['only', canvas]]),
+    });
+    const draw = ctx.calls.find((c) => c[0] === 'drawImage') as number[] | undefined;
+    const k = 126 / 101;
+    expect(draw?.[2]).toBeCloseTo((100.05 - 25) * k, 9);
+    expect(draw?.[4]).toBeCloseTo(50 * k, 9);
+  });
+
   it('does not re-run a layer draw in pixel mode', () => {
     const render = vi.fn();
     const canvases = new Map([['only', fakeCanvas([0, 0, 0, 255])]]);

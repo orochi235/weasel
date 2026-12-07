@@ -31,6 +31,13 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+function canvasOf(width: number, height: number): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = width;
+  c.height = height;
+  return c;
+}
+
 function stackAt(left: number, top: number, dpr = 2): CanvasStackContextValue {
   const element = document.createElement('div');
   element.getBoundingClientRect = () =>
@@ -53,7 +60,7 @@ function stackAt(left: number, top: number, dpr = 2): CanvasStackContextValue {
     surface: {
       element: { current: element },
       size: { width: 200, height: 100, dpr },
-      canvases: { current: new Map([['ink', document.createElement('canvas')]]) },
+      canvases: { current: new Map([['ink', canvasOf(200 * dpr, 100 * dpr)]]) },
       layers: [{ id: 'ink', visible: true, render: () => {} }] as never,
     },
   };
@@ -185,6 +192,42 @@ describe('createStackSource', () => {
     vi.unstubAllGlobals();
     const live = createStackSource<null>({ onFrame: () => {}, stack: () => stack, mode: 'vector' });
     expect(live.capture).toBeUndefined();
+  });
+
+  it('captures at the backing store’s own scale, which rounding puts off the nominal DPR', async () => {
+    const made: number[][] = [];
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async (_src: unknown, ...args: number[]) => {
+        made.push(args);
+        return { close() {} };
+      }),
+    );
+    const stack = stackAt(0, 0, 1.25);
+    const surface = stack.surface as NonNullable<typeof stack.surface>;
+    // 202×101 CSS px at DPR 1.25 is backed by 253×126 px.
+    surface.size = { width: 202, height: 101, dpr: 1.25 };
+    surface.canvases.current?.set('ink', canvasOf(253, 126));
+    const pixels = createStackSource<null>({
+      onFrame: () => {},
+      stack: () => stack,
+      mode: 'pixel',
+    });
+    const got = await pixels.capture?.({
+      ...request,
+      reticle: { x: 100, y: 50 },
+      size: { width: 8, height: 8 },
+    });
+    const kx = 253 / 202;
+    const ky = 126 / 101;
+    expect(made[0]).toEqual([
+      Math.floor(99 * kx),
+      Math.floor(49 * ky),
+      expect.any(Number),
+      expect.any(Number),
+    ]);
+    expect(got).toMatchObject({ dpr: kx });
+    vi.unstubAllGlobals();
   });
 
   it('says why when there is no stack', () => {
