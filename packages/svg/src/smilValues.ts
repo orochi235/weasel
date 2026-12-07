@@ -54,7 +54,7 @@ export function numberList(raw: string): number[] | null {
     const run = token.match(PATH_NUMBERS);
     const ns = run?.join('') === token ? run.map(Number) : [];
     if (ns.length === 0 || !ns.every(Number.isFinite)) return null;
-    out.push(...ns);
+    for (const v of ns) out.push(v);
   }
   return out.length > 0 ? out : null;
 }
@@ -84,7 +84,7 @@ export function smilValue(kind: SmilKind, raw: string): SmilValue | null {
 /** A dash track's `none`, the empty list, as zeros as long as its longest pattern: a pattern summing to 0 draws solid,
  *  and every key of a track holds one shape. */
 export function withNoneAsZeros(values: SmilValue[], rest: SmilValue | null): { values: SmilValue[]; rest: SmilValue | null } {
-  const n = Math.max(0, ...values.map((v) => (Array.isArray(v) ? v.length : 0)));
+  const n = values.reduce<number>((most, v) => (Array.isArray(v) ? Math.max(most, v.length) : most), 0);
   const fill = (v: SmilValue): SmilValue => (Array.isArray(v) && v.length === 0 && n > 0 ? new Array<number>(n).fill(0) : v);
   return { values: values.map(fill), rest: rest === null ? null : fill(rest) };
 }
@@ -106,8 +106,18 @@ export function addScaled(kind: SmilKind, a: SmilValue, b: SmilValue, k = 1): Sm
 /** How far apart two values are, for `calcMode="paced"`: null where they have no distance. */
 export function distance(a: SmilValue, b: SmilValue): number | null {
   if (typeof a === 'number' && typeof b === 'number') return Math.abs(b - a);
-  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return Math.hypot(...a.map((v, i) => b[i] - v));
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return hypotOf(a.map((v, i) => b[i] - v));
   return null;
+}
+
+/** `Math.hypot` of any number of values, scaled by the largest so it neither overflows nor spreads them as arguments. */
+function hypotOf(ds: readonly number[]): number {
+  let most = 0;
+  for (const d of ds) most = Math.max(most, Math.abs(d));
+  if (most === 0 || !Number.isFinite(most)) return most;
+  let sum = 0;
+  for (const d of ds) sum += (d / most) ** 2;
+  return most * Math.sqrt(sum);
 }
 
 /** Whether every value has the shape of the first, so a track can lerp them. */

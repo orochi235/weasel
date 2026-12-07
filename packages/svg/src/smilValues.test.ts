@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { numberList, smilKind, smilValue, transformValue } from './smilValues';
+import { distance, numberList, smilKind, smilValue, transformValue, withNoneAsZeros } from './smilValues';
 import { parseSvg } from './index';
 
 describe('SMIL values', () => {
@@ -53,6 +53,24 @@ describe('SMIL values', () => {
     expect(track?.keys.at(-1)).toMatchObject({ t: 1000, value: [0, 0] });
     expect(smilValue('dashes', ' none ')).toEqual([]);
     expect(smilValue('list', 'none')).toBeNull();
+  });
+});
+
+describe('SMIL values past the argument limit', () => {
+  const n = 300_000;
+
+  it('reads one compact token of many numbers', () => {
+    expect(numberList('1-1'.repeat(n).replace(/1(?=1)/g, '1-'))?.length).toBe(2 * n);
+  });
+
+  it('pads a long dash track\'s none', () => {
+    const values = [[], ...Array.from({ length: n }, () => [1, 2])];
+    expect(withNoneAsZeros(values, null).values[0]).toEqual([0, 0]);
+  });
+
+  it('measures the distance between long lists', () => {
+    expect(distance(new Array<number>(n).fill(0), new Array<number>(n).fill(3))).toBeCloseTo(3 * Math.sqrt(n));
+    expect(distance([0, 0], [1e300, 1e300])).toBeCloseTo(Math.SQRT2 * 1e300, -290);
   });
 });
 
