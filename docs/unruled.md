@@ -1490,6 +1490,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   and `readOnlyPresses` lets them reach its layers while the consumer refuses the edits they report; `Timeline`'s
   graph sets it, so read-only keys and segments select there as in dope mode. Letting a generic layer editor pass
   presses when read-only by default was the alternative, which would trust every layer to refuse its own edits.
+- 2026-12-07 (my call, scour fix 361): a `Timeline` ruler that seeks is a focusable slider named "Playhead": an arrow
+  steps the playhead a hundredth of the window shown, Shift or the Page keys ten, and Home and End go to the ruler's
+  bounds. Held read-only or disabled, it takes no focus, as it scrubs nothing.
 
 ## Diagram, audio, and labkit
 

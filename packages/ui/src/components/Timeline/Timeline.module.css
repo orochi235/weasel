@@ -7,6 +7,8 @@
   overflow: hidden;
 }
 
+.ruler:focus-visible { outline: 2px solid var(--wzl-focus-ring); outline-offset: -2px; }
+
 .lane {
   display: flex;
   align-items: stretch;
