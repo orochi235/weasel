@@ -36,7 +36,7 @@ export function readInfinity(text: string, display: Display | undefined, locale:
   const typed = trimmed.toLocaleLowerCase(locale);
   // The built-in spellings are English, so `INF` in `tr-TR` lowers to `inf` and not to `ınf`.
   const english = trimmed.toLowerCase();
-  const same = (word: string) => word.toLocaleLowerCase(locale) === typed || word.toLowerCase() === english;
+  const same = (word: string) => word.trim().toLocaleLowerCase(locale) === typed || word.trim().toLowerCase() === english;
   const is = (w: Word) => same(w.text) || same(w.spoken);
   if (is(infinityWord(display, 1))) return Infinity;
   if (is(infinityWord(display, -1))) return -Infinity;
