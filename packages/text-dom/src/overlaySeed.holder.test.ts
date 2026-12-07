@@ -17,3 +17,17 @@ it('drops the holder a rewrite added even when the text with it reads as the see
   holder.edited(overlay);
   expect(holder.trim(domToRuns(overlay))).toEqual([{ text: 'a\n' }]);
 });
+
+it("drops the holder a browser adds after a line break typed at the end of a seeded trailing break", () => {
+  const { overlay, holder } = seeded('abc\n');
+  overlay.firstChild!.textContent = 'abc\n\n\n';
+  holder.edited(overlay);
+  expect(holder.trim(domToRuns(overlay))).toEqual([{ text: 'abc\n\n' }]);
+});
+
+it('keeps the seeded trailing break through an edit before it', () => {
+  const { overlay, holder } = seeded('abc\n');
+  overlay.firstChild!.textContent = 'abxc\n';
+  holder.edited(overlay);
+  expect(holder.trim(domToRuns(overlay))).toEqual([{ text: 'abxc\n' }]);
+});
