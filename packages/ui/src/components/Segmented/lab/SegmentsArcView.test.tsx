@@ -19,3 +19,13 @@ test('the top bar keeps a segment on when the one chosen is no longer among its 
   utils.rerender(<SegmentsArcView config={{ ...SEGMENTS_ARC_DEFAULTS, count: 1 }} />);
   expect(screen.getByRole('radio', { checked: true })).toHaveTextContent('Move');
 });
+
+test('the multiple-mode bar leaves its mixed segment off once the user turns it on and off', () => {
+  render(<SegmentsArcView config={SEGMENTS_ARC_DEFAULTS} />);
+  const italic = () => screen.getByRole('button', { name: 'Italic' });
+  expect(italic()).toHaveAttribute('aria-pressed', 'mixed');
+  fireEvent.click(italic());
+  expect(italic()).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(italic());
+  expect(italic()).toHaveAttribute('aria-pressed', 'false');
+});
