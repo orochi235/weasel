@@ -52,6 +52,13 @@ describe('jointAxes', () => {
     expect(jointAxes(skeleton, ['knee', 'hip'])).toEqual([5, 6, 7, 8, 9, 0, 1, 2, 3, 4]);
   });
 
+  it('answers a joint by its name alone, though it reads as another joint\'s axis', () => {
+    const named: Skeleton = { joints: ['arm', 'arm.rotation'].map((name) => ({ name, parent: null, bind: { ...IDENTITY_JOINT } })) };
+    expect(jointAxes(named, ['arm.rotation'])).toEqual([5, 6, 7, 8, 9]);
+    expect(jointAxes(named, ['arm'])).toEqual([0, 1, 2, 3, 4]);
+    expect(() => jointAxes(named, ['arm.x'])).toThrow(/arm\.x/);
+  });
+
   it('refuses a joint the skeleton does not have', () => {
     expect(() => jointAxes(skeleton, ['elbow'])).toThrow(/elbow/);
   });
