@@ -16,14 +16,22 @@ function wheelAction(id: string, run: () => void, mods?: { ctrl?: boolean }): Ac
   return {
     id,
     label: id,
-    defaultBinding: [{ spec: { kind: 'wheel', ...(mods && { mods }) }, opts: { id: `${id}.wheel` } }],
+    defaultBinding: [
+      { spec: { kind: 'wheel', ...(mods && { mods }) }, opts: { id: `${id}.wheel` } },
+    ],
     invoker: { timing: 'immediate', run },
   } as Action;
 }
 
 function wheel(el: Element, x = 10, y = 10): void {
   el.dispatchEvent(
-    new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -100, clientX: x, clientY: y }),
+    new WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      deltaY: -100,
+      clientX: x,
+      clientY: y,
+    }),
   );
 }
 
@@ -72,7 +80,9 @@ describe('<HostActions>', () => {
           hostRef={host}
         >
           <Probe />
-          {on ? <HostActions hostRef={host as RefObject<HTMLElement | null>} actions={actions} /> : null}
+          {on ? (
+            <HostActions hostRef={host as RefObject<HTMLElement | null>} actions={actions} />
+          ) : null}
         </Stage>
       );
     }
@@ -85,7 +95,7 @@ describe('<HostActions>', () => {
     expect(deps?.get('keymaps')).toBe(keymaps);
   });
 
-  it("leaves a wheel it has no binding for to the stage around it", () => {
+  it('leaves a wheel it has no binding for to the stage around it', () => {
     const seen: ViewTransform2D[] = [];
     const own = vi.fn();
     const actions = [wheelAction('test.pane', own, { ctrl: true })];

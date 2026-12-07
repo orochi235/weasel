@@ -30,7 +30,8 @@ function camerasOn(slot: CameraWheelSlot): Forward[] {
 /** `e` again, for the camera's element alone: a copy that bubbled would reach the element's ancestors a second time
  *  once the original bubbles up from where it landed. */
 function copyForCamera(e: WheelEvent): WheelEvent {
-  const { deltaX, deltaY, deltaZ, deltaMode, clientX, clientY, screenX, screenY, button, buttons } = e;
+  const { deltaX, deltaY, deltaZ, deltaMode, clientX, clientY, screenX, screenY, button, buttons } =
+    e;
   const { ctrlKey, shiftKey, altKey, metaKey } = e;
   return new WheelEvent('wheel', {
     deltaX,
