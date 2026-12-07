@@ -1022,5 +1022,17 @@
   ]
  },
  "lines": 1581,
- "firstArea": "labkit.state_1"
+ "firstArea": "labkit.state_1",
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": true
+  }
+ ],
+ "reviewAt": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e"
 }
