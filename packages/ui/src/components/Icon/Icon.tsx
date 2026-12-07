@@ -55,7 +55,9 @@ export function Icon({
   const maskId = useId();
   if (!glyph) warnMissing(name);
   if (mark && !markGlyph) warnMissing(mark);
-  const shade = filled && glyph?.fill ? glyph.fill : '';
+  // The tint rides on the shade alone, so a solid part of the glyph's own body keeps its full opacity.
+  const shade = filled && glyph?.fill ? `<g fill-opacity="${fillOpacity}">${glyph.fill}</g>` : '';
+  // The shade is drawn first so the stroke sits on top of it.
   const body = glyph ? shade + glyph.body : PLACEHOLDER_BODY;
   const html = markGlyph ? inset(body, markGlyph.body, maskId) : body;
   // React 19 rewrites innerHTML whenever this object's identity changes, and a
@@ -68,10 +70,6 @@ export function Icon({
       className={className}
       width={size}
       height={size}
-      // The shade is drawn first so the stroke sits on top of it, and the tint
-      // rides on the root: the stroked paths inherit `fill="none"`, so a fill
-      // opacity here reaches only the shade.
-      fillOpacity={shade ? fillOpacity : undefined}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
