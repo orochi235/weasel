@@ -165,16 +165,39 @@ function caretInBox(
   };
 }
 
-/** The rect of a collapsed range at `(node, offset)`; at an empty line, where
- *  that has none, the box of the element there. */
-function caretRect(node: Node, offset: number): DOMRect | null {
+/** What a reveal reads of a rect. */
+type Box = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
+
+const hasBox = (r: Box | undefined): r is Box => r !== undefined && (r.width > 0 || r.height > 0);
+
+/** The rect of a collapsed range at `(node, offset)`. Between two children, where that has none, the edge of the
+ *  line the point sits on: the start of the child after it, else the end of the one before; at an empty element, its
+ *  box. */
+function caretRect(node: Node, offset: number): Box | null {
   const range = docOf(node).createRange();
   range.setStart(node, offset);
   range.collapse(true);
   const own = typeof range.getBoundingClientRect === 'function' ? range.getBoundingClientRect() : null;
-  if (own && (own.width > 0 || own.height > 0)) return own;
+  if (own && hasBox(own)) return own;
   if (!isElement(node)) return null;
-  const at = node.childNodes[offset] ?? node.childNodes[offset - 1] ?? node;
-  const r = (isElement(at) ? at : node).getBoundingClientRect();
-  return r && (r.width > 0 || r.height > 0) ? r : null;
+  const after = node.childNodes[offset];
+  const before = node.childNodes[offset - 1];
+  const edge = after ? lineEdge(after, 'start') : before ? lineEdge(before, 'end') : null;
+  if (edge) return edge;
+  const r = node.getBoundingClientRect();
+  return r && hasBox(r) ? r : null;
+}
+
+/** A zero-width rect at `side` of `n`'s first or last line box. */
+function lineEdge(n: Node, side: 'start' | 'end'): Box | null {
+  let rects: ArrayLike<Box> = [];
+  if (isElement(n)) rects = n.getClientRects();
+  else {
+    const range = docOf(n).createRange();
+    range.selectNodeContents(n);
+    if (typeof range.getClientRects === 'function') rects = range.getClientRects();
+  }
+  const r = side === 'start' ? rects[0] : rects[rects.length - 1];
+  if (!hasBox(r)) return null;
+  return { left: side === 'start' ? r.left : r.left + r.width, top: r.top, width: 0, height: r.height };
 }

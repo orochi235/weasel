@@ -76,3 +76,24 @@ it('settles a caret taller than the box at one scroll, however often it is revea
   expect(seen).toEqual([520, 520, 520]);
   scroll.dispose();
 });
+
+it('reveals a caret at the end of a wrapped run by the line it ends on, not the middle of the run', () => {
+  const { box, overlay, range } = clampedBox();
+  range.max = 1000;
+  overlay.innerHTML = '<span>abc</span><span>wrapped</span>';
+  const last = overlay.lastElementChild!;
+  // Two lines, the second far below the box; the run's whole box centers between them.
+  last.getClientRects = () => [
+    { left: 0, top: 0, width: 90, height: 10 }, { left: 0, top: 200, width: 40, height: 10 },
+  ] as unknown as DOMRectList;
+  last.getBoundingClientRect = () => ({ left: 0, top: 0, width: 90, height: 210 }) as DOMRect;
+  box.getBoundingClientRect = () => ({ left: 0, top: 0, width: FRAME.width, height: FRAME.height }) as DOMRect;
+  Range.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 }) as DOMRect;
+  window.getSelection()!.collapse(overlay, 2);
+  const scroll = overlayScroll(box, overlay);
+  scroll.rebase(0, 0, FRAME);
+  overlay.dispatchEvent(new Event('keydown'));
+  scroll.reveal();
+  expect(box.scrollTop).toBe(160);
+  scroll.dispose();
+});
