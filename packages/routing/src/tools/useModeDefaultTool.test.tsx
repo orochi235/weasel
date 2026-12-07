@@ -98,5 +98,21 @@ describe('a mode with a default tool', () => {
     rerender({ on: false });
     expect(result.current.active).toBe('select');
   });
+
+  it('activates a default tool that registers after its mode was entered', () => {
+    const modes = createModeRegistry({ modes: [NORMAL, EDIT], initial: 'normal' });
+    const wrapper = ({ children }: { children: ReactNode }) => <ActiveToolContextProvider>{children}</ActiveToolContextProvider>;
+    const early = { select: registry.select, brush: registry.brush };
+    const { result, rerender } = renderHook(
+      ({ tools }: { tools: Record<string, AnyTool> }) => useTools({ active: 'select', registry: tools, modes }),
+      { wrapper, initialProps: { tools: early as Record<string, AnyTool> } },
+    );
+    act(() => modes.setMode('edit'));
+    expect(result.current.active).toBe('select');
+    rerender({ tools: registry });
+    expect(result.current.active).toBe('anchors');
+    act(() => modes.setMode('normal'));
+    expect(result.current.active).toBe('select');
+  });
 });
 

@@ -31,13 +31,14 @@ function restoreOf(prior: Entered | null, tools: ModeDefaultToolTarget): string 
 /**
  * Follows `modes` with the active tool: entering a mode that names a
  * `defaultTool` activates it, and leaving that mode restores the tool active
- * at entry. A mode already active when this mounts counts as entered then, and `modes` going away leaves the mode
- * it was in.
+ * at entry. A mode already active when this mounts counts as entered then, a default tool that registers after
+ * its mode was entered is activated as it registers, and `modes` going away leaves the mode it was in.
  */
 export function useModeDefaultTool(modes: ModeRegistry | undefined, tools: ModeDefaultToolTarget): void {
   const toolsRef = useLatest(tools);
   // Outlives the effect, so a re-run (StrictMode's, or a new `tools`) does not enter the same mode again.
   const entered = useRef<Entered | null>(null);
+  const has = tools.has;
   useEffect(() => {
     if (!modes) {
       const back = restoreOf(entered.current, toolsRef.current);
@@ -54,12 +55,16 @@ export function useModeDefaultTool(modes: ModeRegistry | undefined, tools: ModeD
     const follow = (): void => {
       const next = modes.current();
       const prior = entered.current;
-      if (prior?.mode === next) return;
+      if (prior?.mode === next) {
+        // Entered before its default tool registered: activate it now that it has.
+        if (prior.restore === undefined && defaultToolOf(next, toolsRef.current.has) !== null) enter(next, prior.from);
+        return;
+      }
       const back = restoreOf(prior, toolsRef.current);
       enter(next, back !== undefined ? back : toolsRef.current.current());
     };
     if (entered.current === null) enter(modes.current(), toolsRef.current.current() ?? toolsRef.current.initial);
     follow();
     return modes.subscribe(follow);
-  }, [modes, toolsRef]);
+  }, [modes, toolsRef, has]);
 }
