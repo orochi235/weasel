@@ -29,9 +29,9 @@ export interface MenuWidgetOptions {
   /** Viewport point to canvas CSS pixels, for `open.client` and `open.under`. */
   toCanvas(client: Point): Point;
   canvasSize(): { width: number; height: number };
-  /** Width of a label in the family the hud draws with. Defaults to the
+  /** Width of a label in the family the hud draws with, in `weight` (400 when not given). Defaults to the
    *  registered face's own advances, which is what the text is laid out with. */
-  measure?(text: string, fontSize: number, fontFamily: string): number;
+  measure?(text: string, fontSize: number, fontFamily: string, weight?: number): number;
   /** Where a row's icon is looked up; without it no row draws one. */
   icons?: MenuIcons;
   /** The swatches a color row's picker offers, as `#rrggbb`. Default {@link DEFAULT_MENU_PALETTE}. */

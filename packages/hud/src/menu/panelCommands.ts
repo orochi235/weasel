@@ -85,8 +85,9 @@ export interface MenuDrawValues {
   editing?: HudTextEdit | null;
   /** The color a row draws as a swatch in its icon column, in place of its icon or check. */
   swatch?(e: MenuEntry): string | undefined;
-  /** Width of a label, which places the caret in typed text. Defaults to {@link textWidth}. */
-  measure?(text: string, fontSize: number, fontFamily: string): number;
+  /** Width of a label in `weight` (400 when not given), which places the caret in typed text. Defaults to
+   *  {@link textWidth}. */
+  measure?(text: string, fontSize: number, fontFamily: string, weight?: number): number;
   /** The locale a number row's value is written in. Defaults to the browser's, else `en-US`. */
   locale?: string;
 }
@@ -108,7 +109,7 @@ export function panelCommands(
   const radius = tokenPx('--wzl-radius-md', t);
   const measure = values.measure ?? textWidth;
   const { rows, metrics: m } = layout ?? measurePanel(
-    entries, menuMeasureEnv(t, ctx.defaultFont, (s, size) => measure(s, size, ctx.defaultFont)), exactly(b.width, b.height),
+    entries, menuMeasureEnv(t, ctx.defaultFont, (s, size, weight) => measure(s, size, ctx.defaultFont, weight)), exactly(b.width, b.height),
   ).layout;
   const font = { fontFamily: ctx.defaultFont, fontSize: m.font.size };
   const shadow = boxShadowCommands(b, radius, parseBoxShadow(expandVars(PANEL_SHADOW, t)), fg,
@@ -136,10 +137,12 @@ export function panelCommands(
     }
     // A color row left a color row is one nothing writes (the widget makes the rest pickers), so it reads as disabled.
     const color = e.disabled || e.kind === 'color' ? muted : gradedInk(e, t) ?? fg;
+    // A current row is drawn in the weight it was measured in.
+    const current = e.kind === 'item' && e.current === true;
     out.push(textCommandFromRuns(
       b.x + box.label.x, b.y + r.y,
       [{ text: e.label, fill: solidFill(color) }],
-      font, undefined, r.height, 'center',
+      current ? { ...font, fontWeight: m.currentFont.weight } : font, undefined, r.height, 'center',
     ));
     const iconX = b.x + box.icon.x + box.icon.width / 2;
     const iconY = b.y + r.y + r.height / 2;
