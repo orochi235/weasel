@@ -2,6 +2,6 @@
 '@weasel-js/rig': patch
 ---
 
-The weight brush lowering a joint that alone weighs a point hands what it takes to that joint's parent, so the point follows the parent as the weight falls off; a root joint keeps such a point as before.
+The weight brush hands what it takes from a point's only joint to that joint's parent. The point follows the parent as the weight falls off, and a root keeps it as before.
 
 <!-- entry: fix -->

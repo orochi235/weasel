@@ -2,6 +2,6 @@
 '@weasel-js/animator': patch
 ---
 
-A target table kept in a `Float32Array` shows a row that several animations move at once as their sum rounded once, matching what the row's target reads, rather than rounding after each.
+A `Float32Array` target table shows a row several animations move at once as their sum rounded once, as its target reads it.
 
 <!-- entry: fix -->

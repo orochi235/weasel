@@ -2,6 +2,6 @@
 '@weasel-js/animator': patch
 ---
 
-A stagger item or loop pass that returns another animator's animation throws, naming the item or pass, rather than reading it as already finished and leaving it running out of the composite's reach.
+A stagger item or loop pass that returns another animator's animation throws, naming the item or pass, and ends the composite.
 
 <!-- entry: fix -->
