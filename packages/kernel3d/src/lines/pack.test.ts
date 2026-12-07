@@ -62,6 +62,12 @@ describe('visibleRuns', () => {
   it('heads no run when the line has no head', () => {
     expect(visibleRuns(line([v(0), v(1)], { head: null }))[0].headed).toBe(false);
   });
+
+  it('counts a one-point subpath when a trim names subpaths', () => {
+    const runs = [{ points: [v(0, 9)] }, { points: [v(0), v(2)] }, { points: [v(0, 5), v(2, 5)] }];
+    const out = visibleRuns({ runs, color: INK, trim: { start: { subpath: 1 }, end: { subpath: 2 } } });
+    expect(out.map((r) => r.points)).toEqual([[v(0), v(2)]]);
+  });
 });
 
 describe('packLines', () => {

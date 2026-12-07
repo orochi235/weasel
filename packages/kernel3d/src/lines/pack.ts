@@ -66,14 +66,16 @@ const dist = (a: Vec3, b: Vec3): number => Math.hypot(b.x - a.x, b.y - a.y, b.z 
  * as a closed subpath takes no marker, carries no head.
  */
 export function visibleRuns(line: Line3): VisibleRun3[] {
-  const runs = line.runs.filter((r) => r.points.length >= 2);
-  if (runs.length === 0) return [];
+  // Every subpath goes in, drawable or not, so a trim's subpath positions count them as authored.
+  const { runs } = line;
+  if (!runs.some((r) => r.points.length >= 2)) return [];
   const table = lengthTable(runs.map((r) => ({ points: flat(r.points), closed: !!r.closed })), 3);
   const span = resolveTrim(table, line.trim);
   const cut = span && curveSpan(table, span);
   if (!cut) return [];
   const out: VisibleRun3[] = [];
   for (let r = cut.from.run; r <= cut.to.run; r++) {
+    if (runs[r].points.length < 2) continue;
     const run = windowRun(runs[r], r, cut);
     if (run) out.push({ ...run, headed: !run.closed && !runs[r].closed && line.head !== null });
   }
