@@ -25,3 +25,24 @@ describe('the schema root', () => {
     expect(disabledOf(rows({}))).toEqual([false]);
   });
 });
+
+describe('an alias', () => {
+  const alias = { kind: 'alias', name: '', description: '', default: undefined, of: 'tools.snap' } as const;
+  const on = { path: 'on', is: true } as const;
+  /** The alias's rows, its target's group taking `group`'s conditions and its target `leaf`'s. */
+  const quick = (group: Partial<PrefGroup>, leaf: { showIf?: typeof on; enableIf?: typeof on } = {}) => {
+    const schema = pref.group('', {
+      tools: pref.group('Tools', { snap: pref.boolean('Snap', false, leaf) }, { as: 'menu', ...group }),
+      quick: alias,
+    });
+    return resolveSchemaMenu(schema, valued({ on: false, 'tools.snap': false })).filter((e) => e.kind !== 'submenu');
+  };
+
+  it('is hidden and disabled as the leaf it shows is, by the leaf\'s conditions or its group\'s', () => {
+    expect(quick({ showIf: on })).toEqual([]);
+    expect(quick({}, { showIf: on })).toEqual([]);
+    expect(disabledOf(quick({ enableIf: on }))).toEqual([true]);
+    expect(disabledOf(quick({}, { enableIf: on }))).toEqual([true]);
+    expect(disabledOf(quick({}))).toEqual([false]);
+  });
+});

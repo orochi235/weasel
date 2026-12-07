@@ -1,7 +1,7 @@
 import type { MenuEntry } from '@weasel-js/menu';
 import {
   isBuiltinPref, isPrefLeaf, isPrefSection, ROOT_PREF_STATUS, prefAliasedLeaf, prefAliasTarget, prefConditionHolds, prefLeafAt,
-  prefStatusIn, prefStatusUnder, prefValueAt, resolvePrefGroupConditions,
+  prefStatusAt, prefStatusIn, prefStatusUnder, prefValueAt, resolvePrefGroupConditions,
   type PrefConditionJudge, type PrefOwner,
   type PrefAction, type PrefActions, type PrefBoolean, type PrefColor, type PrefConditionReader, type PrefEnum, type PrefGroup,
   type PrefField, type PrefGroupAs, type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject,
@@ -220,8 +220,12 @@ function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, off: boolea
       return [{ kind: 'item', key, label: leaf.name, ...withAccess(leaf.access), disabled: true, run: noop }];
     case 'alias': {
       const alias = leaf as Parameters<typeof prefAliasTarget>[0];
-      const target = prefAliasTarget(alias, (p) => prefLeafAt(ctx.src.over ?? ctx.root, p));
-      return target ? leafRows(ctx, prefAliasedLeaf(alias, target.leaf), key, target.path, off) : [];
+      const over = ctx.src.over ?? ctx.root;
+      const target = prefAliasTarget(alias, (p) => prefLeafAt(over, p));
+      // The target's own conditions, and those of the groups it sits in, hold its alias too.
+      const theirs = target && prefStatusAt(over, target.path, holdsIn(ctx));
+      if (!target || !theirs!.shown) return [];
+      return leafRows(ctx, prefAliasedLeaf(alias, target.leaf), key, target.path, off || !theirs!.enabled);
     }
     default: {
       const { values, onChange, customRows } = ctx.src;
