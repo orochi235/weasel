@@ -1,0 +1,332 @@
+{
+ "run": 343,
+ "area": "path-tools.constraints",
+ "commit": "c8c2d85d87287a9ac4d7c812835495277d3bae7f",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 22,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T15:27:19.908Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c8c2d85d87287a9ac4d7c812835495277d3bae7f",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/constraints/constraintGlyphs.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/constraints/constraintGlyphs.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/path-tools/src/constraints/constraintGlyphs.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": true,
+     "files": [
+      "packages/path-tools/src/constraints/constraintGlyphs.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/constraints/constraintsExtension.ts",
+      "packages/path-tools/src/constraints/pathConstraints.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/constraints/constraintsExtension.ts",
+      "packages/path-tools/src/constraints/constraintLinks.ts",
+      "packages/core/src/canvas/deps/editAnchors.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/constraints/constraintsExtension.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/actionParamSchema.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/actionParamSchema.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/path-tools/src/constraints/anchorConstraints.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "packages/path-tools/src/constraints/anchorConstraints.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": true,
+     "files": [
+      "packages/path-tools/src/constraints/constraintLinkMarks.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/constraints/constraintLinkMarks.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pathEffects/actions.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": true,
+     "files": [
+      "packages/path-tools/src/anchorSelect/anchorSelect.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorSelection.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/joinAnchors.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/bridge/bridge.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pathEdit/anchorJoin.ts",
+      "packages/path-tools/src/pathCommands/cutJoin.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pathEdit/anchorEditing.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/path-tools/src/comb/comb.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/geom/src/paths/curvature.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 96e5386bf5 (guided)",
+     "sha": "96e5386bf5"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 75c89054e0 (guided)",
+     "sha": "75c89054e0"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 75c89054e0 (guided)",
+     "sha": "75c89054e0"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed c0d80e2e2b (guided)",
+     "sha": "c0d80e2e2b"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 9a89822c96 (guided)",
+     "sha": "9a89822c96"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed c179bb1613 (guided)",
+     "sha": "c179bb1613"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed ee9b64b6c2 (guided)",
+     "sha": "ee9b64b6c2"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed b93880df7e (guided)",
+     "sha": "b93880df7e"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed b93880df7e (guided)",
+     "sha": "b93880df7e"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed d44509d8e4 (guided)",
+     "sha": "d44509d8e4"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 322ea464d0 (guided)",
+     "sha": "322ea464d0"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 331cb7127c (guided)",
+     "sha": "331cb7127c"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 46ad819cf6 (guided)",
+     "sha": "46ad819cf6"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 414e63fbf7 (guided)",
+     "sha": "414e63fbf7"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 6eee65060d (guided)",
+     "sha": "6eee65060d"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed ae3be0679a (guided)",
+     "sha": "ae3be0679a"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 4a7fc10a43 (guided)",
+     "sha": "4a7fc10a43"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed f3ff5ea215 (guided)",
+     "sha": "f3ff5ea215"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 66c32a7c66 (guided)",
+     "sha": "66c32a7c66"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 1e5537200c (guided)",
+     "sha": "1e5537200c"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed f67073e00b (guided)",
+     "sha": "f67073e00b"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed f67073e00b (guided)",
+     "sha": "f67073e00b"
+    }
+   ],
+   "commits": 24,
+   "branch": "scour343-path-tools.constraints-b1",
+   "verify": {
+    "ok": true,
+    "files": 55,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5018,
+     "total": 5018
+    },
+    "gui": true,
+    "tip": "8caa05eac325eb49d26b009eb134c2ee6d6dbb1a"
+   },
+   "repairs": 0,
+   "costUsd": 13.3389034,
+   "minutes": 42.37416666666667,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T16:08:46.424Z",
+ "relanded": "2026-12-07T16:09:57.783Z"
+}
