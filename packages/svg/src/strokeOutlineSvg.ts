@@ -25,6 +25,7 @@ const NIB = 'nib';
 const JOIN_THRESHOLD = 'varying-width-join-threshold';
 const ALIGN = 'stroke-align';
 const TRIM = 'stroke-trim';
+const DASH = 'stroke-dasharray';
 const WIDTH = 'stroke-width';
 const ROLE = 'role';
 const OUTLINE = 'stroke-outline';
@@ -73,9 +74,11 @@ function widthOfToken(token: string): VertexWidth {
  *  markers moved aside, and what the outline was made from beside them. */
 export function outlinedStrokeAttrs(stroke: SvgStroke, strokeAttrs: readonly string[]): string[] {
   const width = typeof stroke.width === 'number' ? stroke.width : stroke.width.px;
+  const nonFinite = stroke.dash !== undefined && dashPattern(stroke.dash) === 'non-finite';
   const out = [
     ...strokeAttrs.map((a) => (a.startsWith('stroke-width=') ? 'stroke-width="0"'
-      : MARKER_ATTR.test(a) ? `${WEASEL_NS_PREFIX}:${a}` : a)),
+      // A non-finite dash is no SVG dash list, so it rides in the private namespace beside the markers.
+      : MARKER_ATTR.test(a) || (a.startsWith(`${DASH}=`) && nonFinite) ? `${WEASEL_NS_PREFIX}:${a}` : a)),
     `${WEASEL_NS_PREFIX}:${WIDTH}="${trimNumber(width)}"`,
   ];
   if (stroke.vertexWidths?.length) {
@@ -206,6 +209,8 @@ export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): 
   if (Number.isFinite(threshold)) out.varyingWidthJoinThreshold = threshold;
   const align = attrOf(el, ALIGN);
   if (align === 'inner' || align === 'outer') out.align = align;
+  const dash = attrOf(el, DASH)?.trim().split(/[\s,]+/).map(Number);
+  if (dash && dash.length > 0) out.dash = dash;
   const trim = trimOfText(attrOf(el, TRIM) ?? '');
   if (trim) out.trim = trim;
   return withPrivateMarkers(el, out);

@@ -29,6 +29,12 @@ describe('an outlined stroke through a round trip', () => {
     expect(back({ paint: { kind: 'none' }, width: 2, align: 'outer', markerEnd: 'arrow' })).toMatchObject({ align: 'outer', markerEnd: 'arrow' });
   });
 
+  it('keeps a non-finite dash, which no SVG dash list holds', () => {
+    const stroke: SvgStroke = { paint: black, width: 2, dash: [Infinity, 4], markerEnd: 'arrow' };
+    expect(serializeSvg([node(stroke)])).not.toMatch(/ stroke-dasharray=/);
+    expect(back(stroke)?.dash).toEqual([Infinity, 4]);
+  });
+
   it('hands a marker\'s callback the stroke\'s paint', () => {
     const tick = pathFromD('M0 0 L-2 1 L-2 -1 Z') as PolygonPath;
     const seen: (Paint | undefined)[] = [];
