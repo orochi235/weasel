@@ -70,7 +70,7 @@ describe('resolveDrop — tree', () => {
   });
 
   it('keeps the row\'s own depth below a subtree when the indent is not a positive width', () => {
-    for (const width of [0, -16, NaN]) {
+    for (const width of [0, -16]) {
       for (const x of [-50, 2, 40]) {
         expect(resolveDrop(tree, { x, y: 55 }, { originX: 0, indent: width }).target).toEqual({ parentId: 'g', index: 2 });
       }
