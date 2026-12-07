@@ -1,4 +1,4 @@
-import { Children, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { Children, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { mergeProps, OverlayContainer, useOverlayPosition, useTooltip } from 'react-aria';
 import { filterDOMProps } from 'react-aria/filterDOMProps';
 import {
@@ -12,7 +12,7 @@ import {
   type TooltipTriggerState,
 } from 'react-aria-components';
 import { targetInBlockUnits } from '../../overlays/blockFrame';
-import { frameBoundary, mountOverlayFrame, targetInFrame } from '../../overlays/overlayFrame';
+import { attachOverlayFrame, frameBoundary, overlayFrameFor, targetInFrame } from '../../overlays/overlayFrame';
 import { useEnterAnimation, useExitAnimation } from '../../overlays/overlayAnimation';
 import {
   useOverlayPortal,
@@ -164,21 +164,26 @@ function TooltipOverlay(own: OverlayProps) {
   const exiting = useExitAnimation(ref, state.isOpen);
   const isExiting = props.isExiting || (!state.shouldSkipAnimation && exiting) || false;
   const container = useReactAriaPortalTarget();
-  const frame = useMemo(() => mountOverlayFrame(container), [container]);
+  const frame = useMemo(() => overlayFrameFor(container), [container]);
   if (!state.isOpen && !isExiting) return null;
   return (
     <OverlayContainer portalContainer={frame ?? undefined}>
-      <TooltipBody {...props} state={state} tooltipRef={ref} isExiting={isExiting} frame={frame} />
+      <TooltipBody {...props} state={state} tooltipRef={ref} isExiting={isExiting} frame={frame} container={container} />
     </OverlayContainer>
   );
 }
 
-function TooltipBody({ state, tooltipRef, frame, ...props }: OverlayProps & {
+function TooltipBody({ state, tooltipRef, frame, container, ...props }: OverlayProps & {
   state: TooltipTriggerState;
   tooltipRef: RefObject<HTMLDivElement | null>;
   /** The overlay frame it is portaled into inside a positioned container, else null. */
   frame: HTMLElement | null;
+  container: Element | null | undefined;
 }) {
+  // Ahead of the placement's own layout effects below, which measure the frame in place.
+  useLayoutEffect(() => {
+    if (frame && container) attachOverlayFrame(frame, container);
+  });
   const arrowRef = useRef<HTMLDivElement>(null);
   const getTargetRect = useCallback(
     (target: Element) =>

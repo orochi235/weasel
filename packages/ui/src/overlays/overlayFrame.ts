@@ -120,19 +120,29 @@ export function frameBoundary(frame: HTMLElement): HTMLElement {
 }
 
 /**
- * Mounts the frame an overlay portaled into `container` should be placed in, and returns it, or null when the
- * overlay's containing block would be the viewport and React Aria's own measurement is right. Created inside the
- * container on first use, and appended again if it has been taken out.
+ * The frame an overlay portaled into `container` should be placed in, or null when the overlay's containing block
+ * would be the viewport and React Aria's own measurement is right. Made on first use and kept, but not put in the
+ * container: {@link attachOverlayFrame} does that, outside a render.
  */
-export function mountOverlayFrame(container: Element | null | undefined): HTMLElement | null {
+export function overlayFrameFor(container: Element | null | undefined): HTMLElement | null {
   if (!container || typeof document === 'undefined') return null;
   if (isFrame(container)) return container;
   const doc = container.ownerDocument;
   if (container === doc.documentElement || container === doc.body) return null;
   const block = blockForChildOf(container);
   if (block === doc.documentElement || block === doc.body) return null;
-  const frame = FRAMES(container);
-  if (frame.parentElement !== container) container.appendChild(frame);
+  return FRAMES(container);
+}
+
+/** Puts `frame`, {@link overlayFrameFor}'s answer for `container`, inside it, again if it has been taken out. */
+export function attachOverlayFrame(frame: HTMLElement, container: Element): void {
+  if (frame !== container && frame.parentElement !== container) container.appendChild(frame);
+}
+
+/** {@link overlayFrameFor}, put in `container` at once. */
+export function mountOverlayFrame(container: Element | null | undefined): HTMLElement | null {
+  const frame = overlayFrameFor(container);
+  if (frame && container) attachOverlayFrame(frame, container);
   return frame;
 }
 
