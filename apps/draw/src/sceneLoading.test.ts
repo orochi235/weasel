@@ -29,6 +29,12 @@ describe('draw document values', () => {
     save({ version: 2, nodes: [], doc: { 'draw:background': '#112233' } });
     expect(loadInitialDoc()).toEqual({ 'draw:background': '#112233' });
   });
+
+  it('takes none of the values of a drawing whose nodes it cannot load', () => {
+    save({ version: 2, nodes: [node('mine', 'mark')].map((n) => ({ ...n, layer: 'later' })), doc: { 'draw:background': '#ff0000' } });
+    expect(content().map((s) => s.id)).toEqual(['starter-1']);
+    expect(loadInitialDoc()).toBeUndefined();
+  });
 });
 
 describe('draw pages', () => {
