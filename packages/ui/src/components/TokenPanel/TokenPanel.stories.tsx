@@ -44,12 +44,17 @@ const TOKENS: readonly TokenEntry[] = [
   { name: '--shadow', type: 'shadow', group: 'shadow', value: '0 1px 3px rgba(0, 0, 0, 0.3)' },
 ];
 
-function Editable(args: Partial<TokenPanelProps>) {
+/** The panel over `tokens`, its edits kept as overrides and passed on to `onChange`. */
+function Editable({ tokens: given = TOKENS, onChange: report, ...args }: Partial<TokenPanelProps>) {
   const [values, setValues] = useState<Record<string, string>>({});
-  const onChange = useCallback((name: string, value: string | null) => {
-    setValues(({ [name]: _dropped, ...rest }) => (value === null ? rest : { ...rest, [name]: value }));
-  }, []);
-  const tokens = TOKENS.map((t) =>
+  const onChange = useCallback(
+    (name: string, value: string | null) => {
+      setValues(({ [name]: _dropped, ...rest }) => (value === null ? rest : { ...rest, [name]: value }));
+      report?.(name, value);
+    },
+    [report],
+  );
+  const tokens = given.map((t) =>
     Object.hasOwn(values, t.name) ? { ...t, value: values[t.name] as string, overridden: true } : t,
   );
   return (
