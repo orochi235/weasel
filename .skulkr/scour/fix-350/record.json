@@ -1,0 +1,332 @@
+{
+ "run": 350,
+ "area": "editing.tools",
+ "commit": "03355f3b72934ccaa30eb3fee66747347214c2d3",
+ "on": "main",
+ "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+ "size": 22,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T19:46:36.174Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "03355f3b72934ccaa30eb3fee66747347214c2d3",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/editing/src/tools/select/usePickerSelectTool.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/tools/select/usePickerSelectTool.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/tools/select/usePickerSelectTool.ts",
+      "packages/core/src/canvas/SceneCanvas/useScenePicking.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/tools/select/usePickerSelectTool.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/tools/eyedropper/useEyedropperTool.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/tools/eyedropper/useEyedropperTool.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/tools/eyedropper/useEyedropperTool.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/tools/star/useStarTool.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/tools/star/useStarTool.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/tools/select/adapterPointQuery.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/editing/src/tools/select/adapterPointQuery.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/tools/select/selectPick.ts",
+      "packages/editing/src/tools/select/collapseDeferred.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/tools/select/collapseDeferred.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/tools/lasso/useLassoTool.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/centersBetween.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/centersBetween.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/actions/insert/rotateAction.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/recognizer/pressFacts.ts",
+      "packages/routing/src/interactions/dispatcher/inputFacts.ts",
+      "packages/editing/src/actions/group/enterGroup.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/tools/select/selectionContributions.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/editing/src/tools/shared/pointerFollower.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed d9aef2aa58 (guided)",
+     "sha": "d9aef2aa58"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed b8a8f1c057 (guided)",
+     "sha": "b8a8f1c057"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed aa97377580 (guided)",
+     "sha": "aa97377580"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 34de239ec2 (guided)",
+     "sha": "34de239ec2"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 9060e5fe2b (guided)",
+     "sha": "9060e5fe2b"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 9060e5fe2b (guided)",
+     "sha": "9060e5fe2b"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 9060e5fe2b (guided)",
+     "sha": "9060e5fe2b"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 1817cc2a92 (guided)",
+     "sha": "1817cc2a92"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 1817cc2a92 (guided)",
+     "sha": "1817cc2a92"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 0da1772d57 (guided)",
+     "sha": "0da1772d57"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 0c34cb6f55 (guided)",
+     "sha": "0c34cb6f55"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 87ed5281cd (guided)",
+     "sha": "87ed5281cd"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 87ed5281cd (guided)",
+     "sha": "87ed5281cd"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed f959dc26ed (guided)",
+     "sha": "f959dc26ed"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 660d10a42e (guided)",
+     "sha": "660d10a42e"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 1b0d35e86e (guided)",
+     "sha": "1b0d35e86e"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed c201068f11 (guided)",
+     "sha": "c201068f11"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 68a39930f3 (guided)",
+     "sha": "68a39930f3"
+    },
+    {
+     "id": "D10",
+     "verdict": "not fixed",
+     "line": "[D10] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed a2e990966c (guided)",
+     "sha": "a2e990966c"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 9ec2d9f050 (guided)",
+     "sha": "9ec2d9f050"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed e2dd9a1bf8 (guided)",
+     "sha": "e2dd9a1bf8"
+    }
+   ],
+   "commits": 21,
+   "branch": "scour350-editing.tools-b1",
+   "verify": {
+    "ok": true,
+    "files": 66,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4005,
+     "total": 4005
+    },
+    "gui": true,
+    "tip": "ff3d2c5f3de706b045fbfaa56189a1f2698599cb"
+   },
+   "repairs": 0,
+   "costUsd": 14.531458199999992,
+   "minutes": 40.986266666666666,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T20:20:53.052Z",
+ "relanded": "2026-12-07T20:27:44.208Z"
+}

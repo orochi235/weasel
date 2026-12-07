@@ -47,6 +47,74 @@
    "minutes": 0.1163,
    "at": "2026-11-25T21:17:32.578Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.136219,
+   "minutes": 0.11998333333333333,
+   "at": "2026-12-05T03:02:28.811Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.141449,
+   "minutes": 0.1682,
+   "at": "2026-12-05T03:02:53.239Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.44289439999999997,
+   "minutes": 2.740083333333333,
+   "at": "2026-12-05T19:33:34.025Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3759836000000001,
+   "minutes": 2.4554,
+   "at": "2026-12-05T19:36:01.665Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4658144,
+   "minutes": 2.7274,
+   "at": "2026-12-05T19:38:45.607Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.37650600000000006,
+   "minutes": 2.3008833333333336,
+   "at": "2026-12-05T19:41:05.288Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
   }
  ],
  "defects": [
@@ -57,13 +125,25 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    4,
+    5,
+    6,
+    7
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     4,
+     5,
+     6,
+     7
     ]
-   }
+   },
+   "scenario": "With silhouette picking and the default zero tolerance, click two units outside the straight edge of a rectangle with a centered 10-unit stroke. The click lands on painted ink but the pose-box filter rejects it before shapeCoversPoint can test the five-unit stroke outset. The same hole occurs on either side of a straight derived connector.",
+   "cause": "broad phase omits stroke outset",
+   "size": "function",
+   "confidence": "sure"
   },
   {
    "id": "D2",
@@ -72,13 +152,511 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    4,
+    5,
+    6,
+    7
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "scenario": "Select A, switch to a click-only tool such as the eyedropper, and drag unselected B with the move contribution mounted. The ambient unselected-body binding wins because the active tool leaves drag unclaimed. There was no select.pick on pointerdown, so move reads the existing operands and moves A. Alt-drag with no competing hotkey can likewise clone A through the unselected-body clone route.",
+   "cause": "ambient bindings assume select-tool press handling",
+   "size": "design",
+   "confidence": "sure",
+   "fix": [
+    "packages/editing/src/tools/select/usePickerSelectTool.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Group opacity scrub includes hidden descendants in paint snapshots, letting a hidden child set the readout and get its paint edited",
+   "where": "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts (withDescendants/readSnapshot/snapshotsOf)",
+   "severity": "medium",
+   "scenario": "Selected group with a fully opaque hidden child and translucent visible children: readout starts at 100%, scrub edits the hidden child's paint and scales visible children relative to it",
+   "fix": [
+    "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts"
+   ],
+   "size": "line",
+   "cause": "descendant walk does not filter hidden nodes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Stale eyedropper sample from a superseded press is delivered to the latest onPick callback/target",
+   "where": "packages/editing/src/tools/eyedropper/useEyedropperTool.ts:88",
+   "severity": "low",
+   "scenario": "Host changes onPick's target while a sample is pending; the old click's sample is delivered to the new target",
+   "fix": [
+    "packages/editing/src/tools/eyedropper/useEyedropperTool.ts"
+   ],
+   "cause": "async sample not tied to callback active at click time",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Active opacity scrub keeps old target ids but edits the replacement scene, changing nodes that were never selected",
+   "where": "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts:109",
+   "severity": "medium",
+   "scenario": "Host replaces the scene while the scrub key is held; ids resolve to nodes in the new scene and the next wheel tick edits them without a new selection",
+   "fix": [
+    "packages/editing/src/tools/opacityScrub/useOpacityScrubTool.ts"
+   ],
+   "cause": "scrub session not bound to its starting scene",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The polygon and star API docs misstate the drag origin.",
+   "where": "packages/editing/src/tools/polygon/usePolygonTool.tsx:39 (createPolygonTool)",
+   "severity": "low",
+   "scenario": "Follow the documented unmodified press-and-drag to put a polygon's center at the press point. The press anchors the drag box instead. The star documentation makes the same promise for the same binding setup. In both cases Alt is required for a center drag.",
+   "fix": [
+    "packages/editing/src/tools/star/useStarTool.tsx"
+   ],
+   "size": "line",
+   "cause": "stale drag origin documentation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The custom picker can select the lower of two overlapping nodes depending on the order of its results.",
+   "where": "packages/editing/src/tools/select/usePickerSelectTool.ts:20 (UseSelectToolOptions.pickEvery)",
+   "severity": "low",
+   "scenario": "Supply the hits for two overlapping root nodes in top-first order and use an adapter without compareZ or getZIndex, as permitted by SelectAdapter. The tool hands the array to topmostOf, which chooses the last id and selects the lower node. Reversing the supplied hits reverses the result even though the option says order does not matter.",
+   "size": "line",
+   "cause": "undocumented order-dependent fallback",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The eyedropper passes a cross-realm Promise to the consumer as the picked color.",
+   "where": "packages/editing/src/tools/eyedropper/useEyedropperTool.ts:90 (useEyedropperTool)",
+   "severity": "low",
+   "scenario": "A same-origin iframe implements the host's colorAt callback and returns its own Promise resolving to a hex string. That Promise fails instanceof against the tool's realm. The tool calls onPick immediately with the Promise object instead of delivering its resolved string.",
+   "size": "line",
+   "cause": "realm-sensitive Promise detection",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Bare-adapter point picking misses parts of rotated shapes that extend outside their unrotated boxes.",
+   "where": "packages/editing/src/tools/select/adapterPointQuery.ts:27 (adapterPointQuery)",
+   "severity": "medium",
+   "scenario": "Use silhouette picking with a rectangle at (0, 0), 100 units wide and 20 high, rotated 90 degrees about its center. A click at (50, 45) is inside the painted rectangle but outside the raw pose's y range of 0–20, so the prefilter rejects it. The AABB mode also uses the old box and can select the shape where its rotated AABB has no coverage.",
+   "size": "line",
+   "cause": "prefilter uses raw pose bounds",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Shift-wheel rotation is ignored when the wheel event reports horizontal delta.",
+   "where": "packages/editing/src/tools/polygon/usePolygonTool.tsx:105 (createPolygonTool)",
+   "severity": "medium",
+   "scenario": "During a polygon or star drag, Shift-scroll on a macOS wheel that reports the shifted input as deltaX with deltaY zero. The binding claims the wheel and calls insert.rotate, which reads only deltaY and performs no rotation.",
+   "fix": [
+    "packages/editing/src/actions/insert/rotateAction.ts"
+   ],
+   "size": "line",
+   "cause": "shifted wheel axis ignored",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A pending eyedropper sample can invoke the consumer callback after the tool unmounts.",
+   "where": "packages/editing/src/tools/eyedropper/useEyedropperTool.ts:89 (useEyedropperTool)",
+   "severity": "medium",
+   "scenario": "Click while an asynchronous colorAt is installed, then close the canvas or remove the tool before the read resolves. The ticket remains current and the callback ref retains the last committed callback, so resolution calls into the torn-down consumer.",
+   "size": "function",
+   "cause": "pending sample ticket survives unmount",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Camera motion during a click changes the point sampled by the eyedropper.",
+   "where": "packages/editing/src/tools/eyedropper/useEyedropperTool.ts:88 (useEyedropperTool)",
+   "severity": "medium",
+   "scenario": "Press at canvas pixel (50, 50) while the view is animating at scale 1. If the camera origin moves by 10 world units on x before release, the unchanged pointer still produces a click, but the stored press-world point projects to pixel (40, 50) through the release-time view. The pixel sample comes from there instead of the press pixel.",
+   "fix": [
+    "packages/gestures/src/recognizer/pressFacts.ts",
+    "packages/routing/src/interactions/dispatcher/inputFacts.ts"
+   ],
+   "size": "design",
+   "cause": "press coordinates reprojected through release-time view",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A double-click can fail to enter the group it pressed.",
+   "where": "packages/editing/src/tools/select/groupEntry.ts:29 (createGroupEntryContribution)",
+   "severity": "low",
+   "scenario": "Double-click just inside a group's edge, releasing the second click one pixel outside it. The recognizer still emits a double-click with the group's press-time body classification, so the contribution's target matches. The action looks up the release-time world point, gets no group, and declines. The group the press picked should enter.",
+   "fix": [
+    "packages/gestures/src/recognizer/pressFacts.ts",
+    "packages/routing/src/interactions/dispatcher/inputFacts.ts",
+    "packages/editing/src/actions/group/enterGroup.ts"
+   ],
+   "size": "design",
+   "cause": "press-time target paired with release-time point",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Polygon and star wheel adjustments fail while drawing from the center.",
+   "where": "packages/editing/src/tools/polygon/usePolygonTool.tsx:96 (createPolygonTool)",
+   "severity": "medium",
+   "scenario": "Hold Alt to draw from the center, keep holding it, and scroll during the drag. The side or point count stays unchanged. Alt+Shift+wheel also misses the rotation binding. The drag accepts live Alt, but count matches only unmodified wheel and rotation matches only Shift-wheel.",
+   "fix": [
+    "packages/editing/src/tools/star/useStarTool.tsx"
+   ],
+   "size": "line",
+   "cause": "wheel bindings omit the center-draw modifier",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Bare-adapter range selection ignores parallax.",
+   "where": "packages/editing/src/tools/select/useSelectTool.ts:40 (adapterBetween)",
+   "severity": "medium",
+   "scenario": "Supply getView and a parallax layer to useSelectTool. Range-select between two ordinary-layer nodes with a third node visibly between them because of its parallax offset. Both endpoints pick at their painted positions, but the third node is skipped when its unprojected center falls outside the endpoint box. The reverse arrangement can select a node visibly outside that box.",
+   "fix": [
+    "packages/core/src/canvas/centersBetween.ts"
+   ],
+   "size": "function",
+   "cause": "point picking carries layer planes but the range walk does not",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The select tool omits all its bindings from declarative reflection.",
+   "where": "packages/editing/src/tools/select/usePickerSelectTool.ts:268 (createPickerSelectTool)",
+   "severity": "low",
+   "scenario": "Inspect a standard select tool's Tool.def for its press, click, and marquee bindings, as with the other built-in tools. Tool.def has none, although the bindings run at runtime. They are attached to the result after defineTool captures the authored definition.",
+   "size": "line",
+   "cause": "bindings added after tool definition",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Custom select hosts without a body classifier lose empty-canvas gestures.",
+   "where": "packages/editing/src/tools/select/usePickerSelectTool.ts:191 (createPickerSelectTool)",
+   "severity": "medium",
+   "scenario": "Mount createPickerSelectTool on a dispatcher with its supported omitted classifyTarget option and supply pickEvery, which returns an empty array off nodes. Node selection works via select.pick, but clicking empty canvas never clears the selection and dragging empty canvas never starts a marquee. Both bindings require a body class of 'empty', which the tool's picker never supplies to the dispatcher. The host-facing docs promise these gestures without explaining the extra wiring.",
+   "fix": [
+    "packages/editing/src/tools/select/selectionContributions.ts"
+   ],
+   "size": "function",
+   "cause": "empty gestures require a classifier distinct from the tool's picker",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The dispatcher bypasses the overridden select picker when it classifies the point as empty.",
+   "where": "packages/editing/src/tools/select/usePickerSelectTool.ts:170 (SELECT_TOOL_BINDINGS)",
+   "severity": "medium",
+   "scenario": "Supply SceneCanvas.selectTool.pickBest to return a nearby node within a larger custom click radius than the canvas geometry picker. A press inside only the custom radius is classified empty by the geometry picker, so select.pick never consults the override. An unmodified click there can clear the selection instead.",
+   "fix": [
+    "packages/editing/src/tools/select/usePickerSelectTool.ts",
+    "packages/core/src/canvas/SceneCanvas/useScenePicking.ts"
+   ],
+   "size": "design",
+   "cause": "gesture routing and the selection update use different pickers",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Shift-dragging a selected object moves the other selected objects.",
+   "where": "packages/editing/src/tools/select/selectPick.ts:59 (createSelectPickAction)",
+   "severity": "medium",
+   "scenario": "On a canvas where Shift toggles selection, select A and B. Hold Shift before pressing A to start an axis-constrained move → the pointerdown toggles A out, then the move route matched on the press's selected-body classification moves B. A selection toggle belongs to the click if this press becomes one. A constrained move should retain the operands the press was on.",
+   "fix": [
+    "packages/editing/src/tools/select/selectPick.ts",
+    "packages/editing/src/tools/select/collapseDeferred.ts"
+   ],
+   "size": "design",
+   "cause": "eager modifier-click update runs before drag classification",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The lasso tool documentation points to a removed action path.",
+   "where": "packages/editing/src/tools/lasso/useLassoTool.ts:43 (createLassoTool)",
+   "severity": "low",
+   "scenario": "Follow the API comment's source path to inspect what lassoSelect does → that path does not exist in the frozen tree. The bound action is in packages/editing/src/actions/lassoSelect/action.ts.",
+   "size": "line",
+   "cause": "source reference predates the package move",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Range selection can select a child fully hidden by its group's clip.",
+   "where": "packages/editing/src/tools/select/useSelectTool.ts:40 (adapterBetween)",
+   "severity": "medium",
+   "scenario": "In an entered clipped group, click one visible child and range-click another. A sibling whose center is inside the spanning box but whose entire shape is outside the clip is included in the range. Point picking cannot reach that sibling. The default range delegates to centersBetween, whose clip predicate admits every candidate, and rangeAmong only filters by tree position.",
+   "fix": [
+    "packages/core/src/canvas/centersBetween.ts"
+   ],
+   "size": "function",
+   "cause": "range walk ignores clip coverage",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Reusing one select tool across canvases causes the canvases to share deferred clicks.",
+   "where": "packages/editing/src/tools/select/usePickerSelectTool.ts:225 (createPickerSelectTool)",
+   "severity": "low",
+   "scenario": "Install the same created tool in two canvases with independent selections. Use two pointers to press a selected member of a multi-selection in each canvas, then release the first pointer. The second press replaced the shared deferral, so the first release applies the other canvas's ID to its own selection and the second release has no deferral left.",
+   "fix": [
+    "packages/editing/src/tools/select/collapseDeferred.ts"
+   ],
+   "size": "design",
+   "cause": "deferred click state belongs to the reusable tool definition",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The pointer follower stays subscribed to the previous store after it loses the pointer dependency.",
+   "where": "packages/editing/src/tools/shared/pointerFollower.ts:20 (createPointerFollower)",
+   "severity": "low",
+   "scenario": "A follow call attaches to a pointer store, then a later call receives undefined because the next invocation has no pointer dep. The helper still returns the previous store and calls onMove for its updates. The pen trail, for example, then reads the old store's location after updating to the new dependencies.",
+   "size": "line",
+   "cause": "undefined is treated as an unchanged pointer source",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
     ]
    }
   }
- ]
+ ],
+ "lines": 1857
 }
