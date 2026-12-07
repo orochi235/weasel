@@ -66,7 +66,7 @@ export function keyboardInput(core: DispatchCore): {
     if (inMenu(focused) || focusedControlOwnsKey(e) || (isEditableTarget(e.target) && !fieldChord(e))) return;
     if (inModalOver(focused, core.canvas)) return;
     // A key another surface took is still down.
-    downKeys.set(physicalKey(e), { key: e.key, ...codeOf(e), withCmd: e.metaKey });
+    downKeys.set(physicalKey(e), { key: e.key, ...codeOf(e), withCmd: e.metaKey, ...(isEditableTarget(e.target) ? { field: true } : {}) });
     if (e.defaultPrevented || taken.has(e)) return;
     // Every dispatcher hears keys on window. The one holding them acts, and so
     // does the one under the pointer, for its `over` bindings alone.

@@ -10,6 +10,8 @@ export interface HeldKey {
   code?: string;
   /** Cmd was down with it, so its keyup may never come: Cmd's stands in for it. */
   withCmd: boolean;
+  /** It went down in a text field, so only a binding declaring `inFields` takes it. */
+  field?: boolean;
   on: Dispatcher;
   /** The view `on` belongs to, which its release runs in wherever the pointer is now. */
   view: string | null;
@@ -38,6 +40,7 @@ export const stillHeld = (down: HeldKey): boolean =>
 // Only a held key is pressed again: a `key` binding is a single press, which an
 // arriving pointer does not repeat.
 const OVER_ONLY: KeyReach = { held: false, over: true };
+const OVER_ONLY_FIELD: KeyReach = { ...OVER_ONLY, field: true };
 
 /**
  * `arrive` presses each key in `down` that no dispatcher here holds for the
@@ -55,7 +58,7 @@ export function followPointer(
   leave: () => void;
 } {
   const arrive = (e: PointerEvent): void => {
-    for (const [physical, { key, code, withCmd }] of down) {
+    for (const [physical, { key, code, withCmd, field }] of down) {
       const holding = held.get(physical);
       if (holding !== undefined && stillHeld(holding)) continue;
       core.routeAt(null, e.clientX, e.clientY);
@@ -65,7 +68,7 @@ export function followPointer(
         kind: 'keyHeld', key, ...codeField, phase: 'down',
         altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
       };
-      if (core.dispatch(ev, on, OVER_ONLY) === 'handled') held.set(physical, { key, ...codeField, withCmd, on, view: core.routedView() });
+      if (core.dispatch(ev, on, field ? OVER_ONLY_FIELD : OVER_ONLY) === 'handled') held.set(physical, { key, ...codeField, withCmd, on, view: core.routedView() });
     }
   };
 
