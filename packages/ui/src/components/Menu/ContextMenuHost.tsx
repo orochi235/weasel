@@ -9,6 +9,7 @@ import { MenuPanel } from './MenuPanel';
 import { useDismiss } from './useDismiss';
 import { useMenuPortal } from './useMenuPortal';
 import { MenuDraftsContext, MenuPartsContext } from './menuParts';
+import { activeNear, byIdNear, isNode } from './menuDom';
 
 const noop = () => () => {};
 const nothing = () => null;
@@ -116,20 +117,20 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
   const stack = useSyncExternalStore(controller.subscribe, controller.stack, controller.stack);
   const inMenu = useCallback(
     (t: EventTarget | null) =>
-      t instanceof Node && [...panels.current.values(), ...parts.current.values()].some((el) => el.contains(t)),
+      isNode(t) && [...panels.current.values(), ...parts.current.values()].some((el) => el.contains(t)),
     [],
   );
   const isInside = useCallback((t: EventTarget | null) => inMenu(t) || inside?.(t) === true, [inMenu, inside]);
-  useDismiss(isInside, close);
+  useDismiss(isInside, close, () => panels.current.get(0));
 
   const root = useMemo(() => (open.under ? { client: open.client, under: open.under, ...(open.side ? { side: open.side } : {}) } : { client: open.client }), [open]);
   // Focus on a panel moves on to the deepest one; focus in a row's field or picker stays put, so an edit survives.
-  const focused = typeof document === 'undefined' ? null : document.activeElement;
+  const focused = typeof document === 'undefined' ? null : activeNear(panels.current.get(0));
   const onPanel = focused !== null && [...panels.current.values()].includes(focused as HTMLElement);
   const focusable = onPanel || (takeFocus && !inMenu(focused));
   const rowId = (level: number) => `${idBase}-${level}-${stack[level]}`;
   const rowRect = (level: number): MenuRect | null => {
-    const el = stack[level] == null ? null : document.getElementById(rowId(level));
+    const el = stack[level] == null ? null : byIdNear(panels.current.get(level), rowId(level));
     if (!el) return null;
     const r = el.getBoundingClientRect();
     return { x: r.left, y: r.top, width: r.width, height: r.height };

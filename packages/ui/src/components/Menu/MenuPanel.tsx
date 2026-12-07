@@ -11,6 +11,7 @@ import { menuFieldId } from './MenuValue';
 import { editsColor } from './MenuColorValue';
 import { revealInBox } from '../../revealInBox';
 import { MENU_FIELD } from './menuParts';
+import { byIdNear, viewOf } from './menuDom';
 import s from './Menu.module.css';
 
 /** One level of the open menu, positioned in the viewport. */
@@ -35,7 +36,7 @@ export function MenuPanel(props: {
   const activate = (i: number): boolean => {
     const at = entries[i];
     if ((at?.kind === 'number' || at?.kind === 'text') && !at.disabled) {
-      document.getElementById(menuFieldId(`${idBase}-${level}-${i}`))?.focus();
+      byIdNear(ref.current, menuFieldId(`${idBase}-${level}-${i}`))?.focus();
       return true;
     }
     if (at?.kind !== 'color') return false;
@@ -52,7 +53,7 @@ export function MenuPanel(props: {
   useLayoutEffect(() => { if (focus) ref.current?.focus(); }, [focus]);
 
   useLayoutEffect(() => {
-    const row = highlight == null ? null : document.getElementById(`${idBase}-${level}-${highlight}`);
+    const row = highlight == null ? null : byIdNear(ref.current, `${idBase}-${level}-${highlight}`);
     if (row && ref.current) revealInBox(row, ref.current);
   }, [highlight, idBase, level]);
 
@@ -144,11 +145,12 @@ function usePlacement(
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const view = viewOf(el);
     const place = () => {
       // Placed in client px, and written in the px of the box the panel is fixed in, which a magnifier may draw larger.
       const frame = blockFrame(containingBlock(el));
       const size = { width: el.offsetWidth * frame.scaleX, height: el.offsetHeight * frame.scaleY };
-      const bounds = { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight };
+      const bounds = { x: 0, y: 0, width: view.innerWidth, height: view.innerHeight };
       const row = rowOf.current();
       const dir = inlineDirection(el);
       const at = row ? placeSubmenu(size, row, bounds, dir)
@@ -160,10 +162,10 @@ function usePlacement(
       c.setPanel(level, { x: at.x, y: at.y, width: size.width, height: size.height });
     };
     place();
-    const above = Array.from({ length: level }, (_, l) => document.getElementById(`${idBase}-panel-${l}`));
+    const above = Array.from({ length: level }, (_, l) => byIdNear(el, `${idBase}-panel-${l}`));
     const stopResize = watchResize([el, ...above], place);
     if (level === 0) return stopResize;
-    window.addEventListener('scroll', place, { capture: true, passive: true });
-    return () => { stopResize(); window.removeEventListener('scroll', place, { capture: true }); };
+    view.addEventListener('scroll', place, { capture: true, passive: true });
+    return () => { stopResize(); view.removeEventListener('scroll', place, { capture: true }); };
   }, [ref, rowOf, c, level, anchor, idBase]);
 }

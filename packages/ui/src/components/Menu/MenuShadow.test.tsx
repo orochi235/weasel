@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import type { MenuEntry } from '@weasel-js/menu';
 import { OpenPanels } from './ContextMenuHost';
 
@@ -26,4 +26,13 @@ it('stays open on a press or wheel inside a menu drawn in a shadow tree, and clo
   expect(close).not.toHaveBeenCalled();
   fireEvent.pointerDown(document.body);
   expect(close).toHaveBeenCalled();
+});
+
+it('focuses a text row\'s field on Enter in a menu drawn in a shadow tree', () => {
+  const container = shadowContainer();
+  const text: MenuEntry[] = [{ kind: 'text', key: 'name', label: 'Name', value: 'Layer 1', set: () => {} }];
+  render(<OpenPanels open={{ seq: 1, entries: text, client: { x: 0, y: 0 }, source: 'keyboard' }} close={() => {}} />, { container });
+  const root = container.getRootNode() as ShadowRoot;
+  act(() => { fireEvent.keyDown(root.querySelector('[role="menu"]')!, { key: 'Enter' }); });
+  expect(root.activeElement).toBe(root.querySelector('input'));
 });

@@ -1,6 +1,6 @@
 import { useCallback, useId, useRef, useState, type MouseEvent, type PointerEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { useLatest, useWindowEvent } from '@weasel-js/react';
+import { useLatest } from '@weasel-js/react';
 import { pressedElementOf } from '@weasel-js/gestures';
 import type { OpenMenu } from '@weasel-js/routing';
 import type { MenuEntry, MenuSide } from '@weasel-js/menu';
@@ -8,6 +8,7 @@ import { OpenPanels } from './ContextMenuHost';
 import { MENU_PART_OF } from './menuParts';
 import { menuUnder } from './menuUnder';
 import { useMenuPortal } from './useMenuPortal';
+import { activeNear, byIdNear, isNode, useViewEvent } from './menuDom';
 
 /** What {@link useMenuTrigger} hands back. */
 export interface MenuTrigger {
@@ -45,11 +46,12 @@ export function useMenuTrigger(portalContainer?: Element | null): MenuTrigger {
   // The press on the open button that closed the menu: the click it leads to must not reopen it.
   const closedByPress = useRef(false);
   const { anchor, target } = useMenuPortal(portalContainer);
+  const portalAt = useLatest(target);
 
   const close = useCallback(() => {
     setOpen(null);
-    if (!quietNow.current || inMenuOf(document.activeElement, id)) button.current?.focus();
-  }, [id]);
+    if (!quietNow.current || inMenuOf(activeNear(portalAt.current), id)) button.current?.focus();
+  }, [id, portalAt]);
 
   const show = useCallback((entries: ReadonlyArray<MenuEntry>, source: OpenMenu['source'], silent = false, side?: MenuSide): boolean => {
     if (entries.length === 0) return false;
@@ -59,11 +61,11 @@ export function useMenuTrigger(portalContainer?: Element | null): MenuTrigger {
     return true;
   }, []);
 
-  const inside = useCallback((t: EventTarget | null) => t instanceof Node && button.current?.contains(t) === true, []);
+  const inside = useCallback((t: EventTarget | null) => isNode(t) && button.current?.contains(t) === true, []);
   const isOpen = useLatest(open !== null);
 
   // A press that lands elsewhere will not click the button, so it cancels what an earlier one left.
-  useWindowEvent('pointerdown', (e) => { if (!inside(pressedElementOf(e))) closedByPress.current = false; }, { capture: true });
+  useViewEvent(() => button.current, 'pointerdown', (e) => { if (!inside(pressedElementOf(e))) closedByPress.current = false; }, true);
 
   const press = useCallback((e: PointerEvent) => {
     // Only a primary press toggles, as a menu bar title's does; a secondary one is the browser's.
@@ -87,13 +89,12 @@ export function useMenuTrigger(portalContainer?: Element | null): MenuTrigger {
 /** Whether `el` is inside the menu `labelId` names, directly, through the rows its submenus hang from, or through
  *  a part a row opens, such as a color row's picker. */
 function inMenuOf(el: Element | null, labelId: string): boolean {
-  const doc = el?.ownerDocument;
   const row = el?.closest(`[${MENU_PART_OF}]`)?.getAttribute(MENU_PART_OF);
-  let menu = (row ? doc?.getElementById(row) : el)?.closest('[role="menu"]') ?? null;
+  let menu = (row ? byIdNear(el, row) : el)?.closest('[role="menu"]') ?? null;
   while (menu) {
     const by = menu.getAttribute('aria-labelledby');
     if (by === labelId) return true;
-    const parent = (by ? doc?.getElementById(by) : null)?.closest('[role="menu"]') ?? null;
+    const parent = (by ? byIdNear(menu, by) : null)?.closest('[role="menu"]') ?? null;
     menu = parent === menu ? null : parent;
   }
   return false;
