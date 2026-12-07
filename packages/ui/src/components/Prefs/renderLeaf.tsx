@@ -3,7 +3,7 @@
  * that are its own: how an object leaf lays out its fields, and how a one-control field is sized.
  */
 import type { ReactNode } from 'react';
-import { prefVariantOf, type PrefAction, type PrefActions, type PrefAlias, type PrefLeaf, type PrefMap, type PrefUnion } from '@weasel-js/prefs';
+import { prefTaggedAs, prefVariantOf, type PrefAction, type PrefActions, type PrefAlias, type PrefLeaf, type PrefMap, type PrefUnion } from '@weasel-js/prefs';
 import { renderBarLeaf, withBarLabel } from '../Bar/renderBarLeaf';
 import { drawsBarForm, type ControlForm } from '../ActionButton/controlForm';
 import type { PropertyControlProps } from '../Properties/PropertyField';
@@ -143,7 +143,7 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
     const tagged = (key: string, parent: LeafContext['update']): LeafContext['update'] => (fn) =>
       parent((prev, siblings) => {
         const next = fn(read(prev), siblings);
-        return next !== null && typeof next === 'object' ? { ...next, [union.tag]: key } : next;
+        return next !== null && typeof next === 'object' ? prefTaggedAs(union, next as Record<string, unknown>, key) : next;
       });
     const shown = read(mixed ? ctx.each[0] : value);
     return (

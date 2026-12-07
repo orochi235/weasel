@@ -7,6 +7,7 @@ import {
   type PrefObject,
   type PrefUnion,
   prefCanAuto,
+  prefObjectField,
   prefSectionLeaves,
   prefVariantOf,
   resolvePrefUnit,
@@ -63,7 +64,7 @@ function entryText(leaf: PrefLeaf, value: unknown): string | undefined {
     if (typeof field === 'string' && field !== '') return field;
   }
   if (leaf.kind !== 'union') return undefined;
-  const tag = getOwn(value, (leaf as PrefUnion).tag);
+  const tag = prefObjectField(value, (leaf as PrefUnion).tag);
   return typeof tag === 'string' ? tag : undefined;
 }
 

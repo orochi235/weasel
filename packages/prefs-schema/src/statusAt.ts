@@ -5,7 +5,7 @@ import { prefAliasTarget, type PrefAlias } from './alias';
 import { prefConditionPaths, type PrefCondition } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefLeafAt, prefSectionLeaves } from './helpers';
-import { fieldHolding } from './holding';
+import { fieldHolding, prefEntrySplit } from './holding';
 import { resolvePrefGroupConditions } from './groupConditions';
 import { deferEntryConditions, type PrefConditionJudge } from './judge';
 import type { PrefList } from './list';
@@ -54,7 +54,8 @@ export interface PrefOwner {
    *  the entry (`from: 'item'`) names its paths. Unset outside an entry, or where it has no one path. */
   entry?: string;
   /** An owner whose `enableIf` reads a field inside this owner's leaf, and so spares that leaf only on the way to the
-   *  field: everything else in it stays disabled by that owner's condition. */
+   *  field: everything else in it stays disabled by that owner's condition. The nearest such owner: one further out
+   *  is on its `switchOf`, and was answered on the way to this leaf. */
   switchOf?: PrefOwner;
 }
 
@@ -63,13 +64,32 @@ export function prefOwner(node: PrefOwner['node'], status: PrefStatus, above: Pr
   return { node, status, above, ...(entry === undefined ? {} : { entry }), ...(switchOf === undefined ? {} : { switchOf }) };
 }
 
+type Reads = 'at' | 'inside' | undefined;
+
 /** Whether `owner`'s `enableIf` reads the value at `path`: `'at'` that value, `'inside'` a field of it. */
-function switchReads({ node, entry }: PrefOwner, path: string): 'at' | 'inside' | undefined {
+function switchReads({ node, entry }: PrefOwner, path: string): Reads {
   if (node.enableIf === undefined) return undefined;
   const paths = prefConditionPaths(node.enableIf);
   if (entry !== undefined) paths.push(...prefConditionPaths(node.enableIf, 'item').map((p) => `${entry}.${p}`));
-  if (paths.includes(path)) return 'at';
-  return paths.some((p) => p.startsWith(`${path}.`)) ? 'inside' : undefined;
+  let found: Reads;
+  for (const read of paths) found = found === 'at' ? found : (pathReads(read, path) ?? found);
+  return found;
+}
+
+/**
+ * Whether the path `read` is `path` or a path inside it. A {@link PREF_ENTRY} step on either side matches any one
+ * step, so where the walk names every entry at once, a switch in one entry (`'rows.0.on'`) is read in each.
+ */
+function pathReads(read: string, path: string): Reads {
+  if (read === path) return 'at';
+  if (read.startsWith(`${path}.`)) return 'inside';
+  const theirs = read.split('.');
+  const ours = path.split('.');
+  if (!theirs.includes(PREF_ENTRY) && !ours.includes(PREF_ENTRY)) return undefined;
+  if (theirs.length < ours.length) return undefined;
+  const same = ours.every((step, i) => step === theirs[i] || step === PREF_ENTRY || theirs[i] === PREF_ENTRY);
+  if (!same) return undefined;
+  return theirs.length === ours.length ? 'at' : 'inside';
 }
 
 /** Whether `owner` disables what is in it by its own `enableIf`, and so has a switch to spare. */
@@ -77,11 +97,12 @@ const disablesOwn = ({ node, status, above }: PrefOwner): boolean => !status.ena
 
 /**
  * The owner whose switch is a field inside the leaf at `path`, directly in `owner`, which is to be the `switchOf` of
- * that leaf's own owner: `owner`, or the one `owner` carries, where its condition reads a field of that leaf.
+ * that leaf's own owner: `owner`, where its own condition reads a field of that leaf, else the one `owner` carries,
+ * where that one's does.
  */
 export function prefSwitchOf(owner: PrefOwner, path: string): PrefOwner | undefined {
-  if (owner.switchOf !== undefined && switchReads(owner.switchOf, path) === 'inside') return owner.switchOf;
-  return disablesOwn(owner) && switchReads(owner, path) === 'inside' ? owner : undefined;
+  if (disablesOwn(owner) && switchReads(owner, path) === 'inside') return owner;
+  return owner.switchOf !== undefined && switchReads(owner.switchOf, path) === 'inside' ? owner.switchOf : undefined;
 }
 
 /**
@@ -94,18 +115,34 @@ export function prefSwitchOf(owner: PrefOwner, path: string): PrefOwner | undefi
  * but the way stays disabled.
  */
 export function prefStatusIn(owner: PrefOwner, path: string, holds: PrefConditionJudge): PrefStatus {
-  const own = sparedIn(owner, path, holds);
+  // The owner's own switch stays live whatever an owner further out reads, or the two could each lock the other's.
+  if (disablesOwn(owner) && switchReads(owner, path) !== undefined) return prefStatusUnder(owner.above, { showIf: owner.node.showIf }, holds);
+  const own = owner.status;
   const { switchOf } = owner;
   if (switchOf === undefined || !own.enabled || switchReads(switchOf, path) !== undefined) return own;
   return { shown: own.shown, enabled: false };
 }
 
-function sparedIn(owner: PrefOwner, path: string, holds: PrefConditionJudge): PrefStatus {
-  if (!disablesOwn(owner) || switchReads(owner, path) === undefined) return owner.status;
-  return prefStatusUnder(owner.above, { showIf: owner.node.showIf }, holds);
+const under = (prefix: string, key: string): string => (prefix === '' ? key : `${prefix}.${key}`);
+
+/**
+ * The owner `node` makes for what it holds, directly in `owner`: a section, or a union's variant, whose leaves sit at
+ * `paths`. Neither adds a step to a path, so where `owner`'s switch is among those leaves or inside one, `node` is on
+ * the way to it, as such a leaf would be.
+ */
+export function prefSectionOwner(owner: PrefOwner, node: PrefOwner['node'], paths: readonly string[], holds: PrefConditionJudge): PrefOwner {
+  const reads = (by: PrefOwner): boolean => paths.some((path) => switchReads(by, path) !== undefined);
+  const spared = disablesOwn(owner) && reads(owner);
+  const { status, switchOf } = owner;
+  const sits = spared
+    ? prefStatusUnder(owner.above, { showIf: owner.node.showIf }, holds)
+    : switchOf === undefined || !status.enabled || reads(switchOf) ? status : { shown: status.shown, enabled: false };
+  return prefOwner(node, prefStatusUnder(sits, node, holds), sits, owner.entry, spared ? owner : switchOf);
 }
 
-const under = (prefix: string, key: string): string => (prefix === '' ? key : `${prefix}.${key}`);
+/** The paths of the leaves a section's `members` or an object's `children` hold, under `prefix`. */
+export const prefLeafPathsIn = (members: PrefSection['members'], prefix: string): string[] =>
+  prefSectionLeaves(members).map(([key]) => under(prefix, key));
 
 /**
  * The keys of the variants `holds` says the union at `path` holds, every key where it names none (a judge over
@@ -140,7 +177,8 @@ function statusMatching(
 ): PrefStatus | undefined {
   for (const [key, child] of Object.entries(held)) {
     if (!isPrefLeaf(child)) {
-      const found = statusMatching(child.members, prefix, rest, prefOwner(child, prefStatusUnder(owner.status, child, holds), owner.status, owner.entry, owner.switchOf), holds, narrow, match);
+      const inner = prefSectionOwner(owner, child, prefLeafPathsIn(child.members, prefix), holds);
+      const found = statusMatching(child.members, prefix, rest, inner, holds, narrow, match);
       if (found) return found;
       continue;
     }
@@ -162,17 +200,19 @@ function statusInside(leaf: PrefLeaf, path: string, rest: string, owner: PrefOwn
     const { item } = leaf as Partial<PrefList | PrefMap>;
     if (item === undefined) return status;
     const inItem = deferEntryConditions(holds);
-    const entry = prefStatusUnder(status, { enableIf: item.enableIf }, inItem);
-    const dot = rest.indexOf('.');
-    if (dot < 0) return entry;
-    const at = `${path}.${rest.slice(0, dot)}`;
-    return statusInside(item, at, rest.slice(dot + 1), { node: { enableIf: item.enableIf }, status: entry, above: status }, inItem, narrow);
+    const [key, inner] = prefEntrySplit(leaf, rest);
+    const at = `${path}.${key}`;
+    const sits = prefStatusIn(owner, at, inItem);
+    const entry = prefStatusUnder(sits, { enableIf: item.enableIf }, inItem);
+    if (inner === undefined) return entry;
+    return statusInside(item, at, inner, prefOwner({ enableIf: item.enableIf }, entry, sits, undefined, prefSwitchOf(owner, at)), inItem, narrow);
   }
   if (leaf.kind !== 'union') return status;
+  // A field only a variant the value does not hold has is not there, and answers for the union, as the walk marks it.
   const held = prefHeldVariants(leaf as PrefUnion, path, holds);
-  const heldFirst = Object.entries((leaf as PrefUnion).variants).sort(([a], [b]) => Number(!held.includes(a)) - Number(!held.includes(b)));
-  for (const [, variant] of heldFirst) {
-    const found = statusAmong(variant.children, path, rest, owner, holds, narrow);
+  for (const [key, variant] of Object.entries((leaf as PrefUnion).variants)) {
+    if (!held.includes(key)) continue;
+    const found = statusAmong(variant.children, path, rest, prefSectionOwner(owner, variant, prefLeafPathsIn(variant.children, path), holds), holds, narrow);
     if (found) return found;
   }
   return status;

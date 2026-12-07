@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ANGLE_RADIANS, decimal, METRIC_MM, type UnitSystem } from '@weasel-js/quantity';
 import { prefDisplayBounds } from './helpers';
 import type { PrefNumber } from './schema';
-import { isPrefLinearUnit, prefUnit, prefUnitAccepts, resolvePrefUnit, type PrefLinearUnit, type PrefNumberUnit } from './unit';
+import { isPrefLinearUnit, prefUnit, prefUnitAccepts, resolvePrefUnit, type PrefFunctionUnit, type PrefLinearUnit, type PrefNumberUnit } from './unit';
 
 /** Temperature is the smallest system whose units disagree about zero. */
 const TEMPERATURE_K: UnitSystem = {
@@ -35,6 +35,14 @@ describe('resolvePrefUnit', () => {
     expect(deg.fromDisplay(90)).toBeCloseTo(Math.PI / 2, 12);
   });
 
+  it('reads places past what a number can show as the most it can, rather than throwing', () => {
+    const unit = resolvePrefUnit({ scale: 1, places: 101 });
+    expect(unit.places).toBe(100);
+    expect(unit.toDisplay(1.5)).toBe(1.5);
+    expect(unit.format(1.5)).toBe(`1.5${'0'.repeat(99)}`);
+    expect(resolvePrefUnit({ scale: 1, places: -1 }).toDisplay(1.5)).toBe(2);
+  });
+
   it('rounds a negative half the way its format does, away from zero', () => {
     const unit = resolvePrefUnit({ scale: 1, places: 2 });
     expect(unit.format(-0.125)).toBe('-0.13');
@@ -50,6 +58,12 @@ describe('resolvePrefUnit', () => {
     expect(percent.toDisplay(0.583)).toBe(58.3);
     expect(resolvePrefUnit({ scale: 0.1, offset: 0.2 }).fromDisplay(1)).toBe(0.3);
     expect(resolvePrefUnit({ scale: Math.PI / 180 }).fromDisplay(90)).toBe(90 * (Math.PI / 180));
+  });
+
+  it('stores the exact decimal where an offset cancels most of a large product', () => {
+    const unit = resolvePrefUnit({ scale: 0.015625, offset: -15625000 });
+    expect(unit.fromDisplay(1000000000.000001)).toBe(0.000000015625);
+    expect(unit.fromDisplay(-2.5)).toBe(-15625000.0390625);
   });
 
   it('reads a scale written in exponent form as the short decimal it is', () => {
@@ -86,6 +100,23 @@ describe('resolvePrefUnit', () => {
     expect(resolved.format(30)).toBe('70%');
     const own = (stored: number) => `${stored} left`;
     expect(resolvePrefUnit({ ...remaining, format: own }).format).toBe(own);
+  });
+
+  it("keeps a unit class's methods, called on the instance", () => {
+    class Remaining implements PrefFunctionUnit {
+      suffix = '%';
+      readonly whole: number;
+      constructor(whole: number) { this.whole = whole; }
+      toDisplay(stored: number) { return this.whole - stored; }
+      fromDisplay(shown: number) { return this.whole - shown; }
+      format(stored: number) { return `${this.toDisplay(stored)} of ${this.whole}`; }
+    }
+    const resolved = resolvePrefUnit(new Remaining(100));
+    expect(resolved.toDisplay(30)).toBe(70);
+    expect(resolved.toDisplayExact(30)).toBe(70);
+    expect(resolved.fromDisplay(70)).toBe(30);
+    expect(resolved.format(30)).toBe('70 of 100');
+    expect(resolved.suffix).toBe('%');
   });
 
   it('tells the two forms apart', () => {
@@ -126,6 +157,12 @@ describe('prefUnit', () => {
     expect(deg.accepts?.deg).toBe(1);
     expect(deg.accepts?.turn).toBeCloseTo(360);
     expect(prefUnit(METRIC_MM, 'cm').accepts).toEqual({ mm: 0.1, cm: 1, m: 100, km: 100_000 });
+  });
+
+  it('reads a suffix that names another unit of the system as the display unit', () => {
+    const cm = prefUnit(METRIC_MM, 'cm', { suffix: 'mm' });
+    expect(cm.accepts?.mm).toBe(1);
+    expect(prefUnitAccepts(cm).mm).toBe(1);
   });
 
   it('throws on a display unit the system does not have', () => {
@@ -173,5 +210,6 @@ describe('prefUnitAccepts', () => {
   it('reads the display suffix as the display unit, beside what the unit accepts', () => {
     expect(prefUnitAccepts({ scale: 10, suffix: 'cm', accepts: { mm: 0.1 } })).toEqual({ cm: 1, mm: 0.1 });
     expect(prefUnitAccepts({ scale: 10, accepts: { mm: 0.1 } })).toEqual({ mm: 0.1 });
+    expect(prefUnitAccepts({ scale: 10, suffix: 'mm', accepts: { mm: 0.1 } }).mm).toBe(1);
   });
 });

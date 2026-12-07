@@ -63,6 +63,7 @@ export {
   prefStatusAt,
   prefStatusIn,
   prefStatusUnder,
+  prefTaggedAs,
   prefTagLeafOf,
   prefUnit,
   prefUnitAccepts,

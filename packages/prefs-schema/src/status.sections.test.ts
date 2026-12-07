@@ -77,4 +77,24 @@ describe('a group or a section with nothing in it', () => {
     expect(Object.keys(applyPrefConditions(groups, over({})).shown!.children)).toEqual(['x']);
     expect(Object.keys(applyPrefConditions(groups, over({}), { keepEmpty: true }).shown!.children)).toEqual(['bare', 'x']);
   });
+
+  it('leaves no mark once dropped', () => {
+    const sections: PrefSection = {
+      name: 'Root',
+      members: {
+        bare: { name: 'Bare', showIf: { path: 'x' }, enableIf: { path: 'x' }, members: {} },
+        gone: { name: 'Gone', enableIf: { path: 'x' }, members: { a: bool('A', { showIf: { path: 'x' } }) } },
+        x: bool('X'),
+      },
+    };
+    const kept = applyPrefConditions(sections, over({ x: false }), { keepHidden: true });
+    expect(Object.keys(kept.shown!.members)).toEqual(['gone', 'x']);
+    expect([...kept.hidden]).toEqual(['a']);
+    expect([...kept.disabled]).toEqual(['#gone', 'a']);
+    const dropped = applyPrefConditions(sections, over({ x: false }));
+    expect([...dropped.disabled]).toEqual([]);
+    const groups = { name: '', children: { bare: { name: 'Bare', showIf: { path: 'x' }, enableIf: { path: 'x' }, children: {} }, x: bool('X') } };
+    const applied = applyPrefConditions(groups, over({}), { keepHidden: true });
+    expect([...applied.hidden, ...applied.disabled]).toEqual([]);
+  });
 });

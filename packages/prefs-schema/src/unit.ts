@@ -29,7 +29,8 @@ export interface PrefLinearUnit extends PrefUnitText {
   scale: number;
   /** The stored value a display of 0 stands for. Absent is 0. */
   offset?: number;
-  /** Decimal places the shown value is rounded and padded to, so `1.5` at 2 shows `1.50`. Absent, the value
+  /** Decimal places the shown value is rounded and padded to, so `1.5` at 2 shows `1.50`, read as a whole number from
+   *  0 to 100. Absent, the value
    *  shows unrounded and formats to two places, trailing zeros trimmed.
    *  What is typed is stored unrounded either way: a decimal typed at a decimal `scale` is stored as the
    *  decimal the two multiply to, without the dust of multiplying them in binary. */
@@ -62,9 +63,9 @@ export interface ResolvedPrefUnit extends PrefFunctionUnit {
 }
 
 /** What a unit leaf's field reads as typed text: its `accepts` table, and its
- *  `suffix` as the display unit itself. */
+ *  `suffix` as the display unit itself, over any entry of `accepts` by that name. */
 export function prefUnitAccepts(unit: PrefNumberUnit): Readonly<UnitTable> {
-  return unit.suffix === undefined ? { ...unit.accepts } : { [unit.suffix]: 1, ...unit.accepts };
+  return unit.suffix === undefined ? { ...unit.accepts } : { ...unit.accepts, [unit.suffix]: 1 };
 }
 
 /** Whether `unit` is the data form, and so can be written out and edited. */
@@ -74,6 +75,9 @@ export function isPrefLinearUnit(unit: PrefNumberUnit): unit is PrefLinearUnit {
 
 /** The name `formatUnit` is asked for a linear unit's one unit by. */
 const SHOWN = 'shown';
+
+/** The most places a number is shown to: what `toFixed` and `formatUnit` take. */
+const MOST_PLACES = 100;
 
 /** Beyond this many places a number is not a decimal someone wrote, and the product is left as computed. */
 const DECIMAL_PLACES = 12;
@@ -87,21 +91,52 @@ function storedOf(shown: number, scale: number, offset: number): number {
   const raw = shown * scale + offset;
   if (!Number.isFinite(raw)) return raw;
   const places = Math.max(decimalPlaces(shown) + decimalPlaces(scale), decimalPlaces(offset));
-  return places > DECIMAL_PLACES ? raw : Number(raw.toFixed(places));
+  if (places > DECIMAL_PLACES) return raw;
+  // Worked in integers, since the binary product can lose the answer's places to the offset's cancellation.
+  const [s, sAt] = wholeOf(shown);
+  const [k, kAt] = wholeOf(scale);
+  const [o, oAt] = wholeOf(offset);
+  const at = Math.max(sAt + kAt, oAt);
+  const sum = s * k * 10n ** BigInt(at - sAt - kAt) + o * 10n ** BigInt(at - oAt);
+  return Number(`${sum}e-${at}`);
+}
+
+/** A finite `n` as the whole number it is over a power of ten, by the shortest text that reads as it: 1.25 is
+ *  `[125n, 2]`. */
+function wholeOf(n: number): [whole: bigint, places: number] {
+  const text = String(n);
+  const e = text.indexOf('e');
+  const mantissa = e < 0 ? text : text.slice(0, e);
+  const dot = mantissa.indexOf('.');
+  const places = (dot < 0 ? 0 : mantissa.length - dot - 1) - (e < 0 ? 0 : Number(text.slice(e + 1)));
+  const whole = BigInt(dot < 0 ? mantissa : mantissa.slice(0, dot) + mantissa.slice(dot + 1));
+  return places < 0 ? [whole * 10n ** BigInt(-places), 0] : [whole, places];
+}
+
+/** `fn`, a function of `unit` read as `name`, called on `unit` where it is not its own property: a method of a class the unit is. */
+function methodOf<F extends (n: number) => unknown>(unit: PrefFunctionUnit, name: string, fn: F): F {
+  return Object.hasOwn(unit, name) ? fn : (fn.bind(unit) as F);
 }
 
 /** How to convert and format with `unit`, whichever form it was written in. */
 export function resolvePrefUnit(unit: PrefNumberUnit): ResolvedPrefUnit {
   const suffix = unit.suffix === undefined ? undefined : unitSymbol(unit.suffix, { compact: unit.compact }).text;
   if (!isPrefLinearUnit(unit)) {
+    const toDisplay = methodOf(unit, 'toDisplay', unit.toDisplay);
+    const format = unit.format === undefined ? undefined : methodOf(unit, 'format', unit.format);
     return {
       ...unit,
       ...(suffix === undefined ? {} : { suffix }),
-      toDisplayExact: unit.toDisplay,
-      format: unit.format ?? ((stored) => `${unit.toDisplay(stored)}${suffix ?? ''}`),
+      ...(unit.compact === undefined ? {} : { compact: unit.compact }),
+      ...(unit.accepts === undefined ? {} : { accepts: unit.accepts }),
+      toDisplay,
+      fromDisplay: methodOf(unit, 'fromDisplay', unit.fromDisplay),
+      toDisplayExact: toDisplay,
+      format: format ?? ((stored) => `${toDisplay(stored)}${suffix ?? ''}`),
     };
   }
-  const { scale, offset = 0, places, accepts } = unit;
+  const { scale, offset = 0, accepts } = unit;
+  const places = unit.places === undefined ? undefined : Math.min(MOST_PLACES, Math.max(0, Math.trunc(unit.places)));
   const system: UnitSystem = { base: 'stored', units: { [SHOWN]: { factor: scale, offset } } };
   const toDisplayExact = (stored: number): number => (stored - offset) / scale;
   return {
@@ -123,7 +158,7 @@ export function resolvePrefUnit(unit: PrefNumberUnit): ResolvedPrefUnit {
  * A display unit built from a {@link UnitSystem}: values are stored in the
  * system's base and shown in `display`, rounded to `places` decimal places when
  * given, and every unit in the system is accepted as typed text. `suffix`
- * defaults to the unit's name and is accepted too. Every unit of a system is
+ * defaults to the unit's name and is accepted too, as the display unit even where a unit of the system has that name. Every unit of a system is
  * linear, so what comes back is data.
  */
 export function prefUnit(
@@ -140,6 +175,8 @@ export function prefUnit(
   const suffix = opts?.suffix ?? display;
   const accepts: Record<string, UnitEntry> = { [suffix]: 1 };
   for (const name of Object.keys(system.units)) {
+    // The suffix names the display unit itself, whatever the system calls by that name.
+    if (name === suffix) continue;
     const other = unitScale(system, name);
     // A number typed in `name` reaches display units through base:
     // `(n * factor + offset - self.offset) / self.factor`.

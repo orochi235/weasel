@@ -49,7 +49,7 @@ describe('the unit attribute', () => {
     expect(seen.unit).toEqual({ suffix: '°C', scale: 0.5, offset: 273.15, places: 1 });
   });
 
-  it('refuses a scale of zero, text that is no number, and places that are no whole count', () => {
+  it('refuses a scale of zero, text that is no number, and places that are no whole count up to 100', () => {
     const seen: Seen = {};
     const start = { suffix: 'cm', scale: 10 };
     renderWithIcons(<Unit seen={seen} start={start} />);
@@ -58,6 +58,7 @@ describe('the unit attribute', () => {
     enter('Unit scale', 'ten');
     enter('Unit places', '1.5');
     enter('Unit places', '-1');
+    enter('Unit places', '101');
     expect(box('Unit places')).toHaveValue('');
     expect(seen.unit).toEqual(start);
   });

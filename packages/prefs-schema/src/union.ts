@@ -1,4 +1,5 @@
-import { getOwn } from '@weasel-js/registry';
+import { getOwn, isPlainObject } from '@weasel-js/registry';
+import { prefObjectField } from './object';
 import type { PrefEnum, PrefValueBase, PrefObject } from './schema';
 
 /**
@@ -12,7 +13,8 @@ import type { PrefEnum, PrefValueBase, PrefObject } from './schema';
  * it. A stored value whose tag names no variant reads as the leaf's default.
  */
 export interface PrefUnion extends PrefValueBase<'union', unknown> {
-  /** The field of the value that names its variant. Not one of `tags`. */
+  /** The field of the value that names its variant. Not one of `tags`. A dotted tag (`'paint.type'`) names a field of
+   *  a field, as an object's dotted key does. */
   tag: string;
   variants: Record<string, PrefObject>;
 }
@@ -20,7 +22,7 @@ export interface PrefUnion extends PrefValueBase<'union', unknown> {
 /** The variant `value` is, or `undefined` when its tag names none. */
 export function prefVariantOf(leaf: PrefUnion, value: unknown): [key: string, variant: PrefObject] | undefined {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined;
-  const key = getOwn(value as Record<string, unknown>, leaf.tag);
+  const key = prefObjectField(value as Record<string, unknown>, leaf.tag);
   if (typeof key !== 'string' || !Object.hasOwn(leaf.variants, key)) return undefined;
   return [key, leaf.variants[key]!];
 }
@@ -29,7 +31,18 @@ export function prefVariantOf(leaf: PrefUnion, value: unknown): [key: string, va
 export function prefVariantDefault(leaf: PrefUnion, key: string): Record<string, unknown> {
   const held = getOwn(leaf.variants, key)?.default;
   const fields = held !== null && typeof held === 'object' ? (held as Record<string, unknown>) : {};
-  return { ...fields, [leaf.tag]: key };
+  return prefTaggedAs(leaf, fields, key);
+}
+
+/** `value` with the union's tag set to `key`, through the fields a dotted tag names. */
+export function prefTaggedAs(leaf: PrefUnion, value: Record<string, unknown>, key: string): Record<string, unknown> {
+  return tagAt(value, leaf.tag.split('.'), key);
+}
+
+function tagAt(base: Record<string, unknown>, [step, ...rest]: string[], key: string): Record<string, unknown> {
+  if (step === undefined) return base;
+  const held = getOwn(base, step);
+  return { ...base, [step]: rest.length === 0 ? key : tagAt(isPlainObject(held) ? held : {}, rest, key) };
 }
 
 /** The leaf a union's tag field reads as: an enum with an option per variant, labeled with the variant's name. */

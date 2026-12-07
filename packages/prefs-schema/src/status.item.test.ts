@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PrefGroup, PrefSection } from './groups';
 import { prefValueAt } from './helpers';
+import { prefLeavesHolding } from './holding';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
 import type { PrefLeaf, PrefObject } from './schema';
@@ -74,5 +75,16 @@ describe('prefStatusAt inside an entry', () => {
     expect(prefStatusAt(schema, 'weights.left', judge).enabled).toBe(false);
     expect(prefStatusAt(schema, 'runs.2.5', judge).enabled).toBe(false);
     expect((schema.children.weights as PrefMap).item.name).toBe('Weight');
+  });
+
+  it('reads a map key that holds a dot as the key whose remainder names a field of the item', () => {
+    const region = { kind: 'object', name: 'Region', description: '', default: {}, children: { on: { kind: 'boolean', name: 'On', description: '', default: false, enableIf: { path: 'live' } } } } as PrefLeaf;
+    const regions: PrefGroup = { name: '', children: { regions: { kind: 'map', name: 'Regions', description: '', default: {}, item: region } as PrefLeaf } };
+    const judge = over({ live: false });
+    expect(prefStatusAt(regions, 'regions.us.east.on', judge).enabled).toBe(false);
+    expect(prefStatusAt(regions, 'regions.us.east', judge).enabled).toBe(true);
+    expect(prefLeavesHolding(regions, 'regions.us.east.on')).toEqual([
+      { leaf: (region as PrefObject).children.on, within: 'regions.us.east', entries: [{ at: 'regions', key: 'us.east' }] },
+    ]);
   });
 });

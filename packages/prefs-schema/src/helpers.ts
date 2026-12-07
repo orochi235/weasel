@@ -118,9 +118,29 @@ export function isPrefSection(node: PrefLeaf | PrefGroup | PrefSection): node is
  * schema order, by its own key: the sections between contribute nothing.
  */
 export function prefSectionLeaves(members: PrefSection['members']): [key: string, leaf: PrefLeaf][] {
-  return Object.entries(members).flatMap(([key, child]): [string, PrefLeaf][] =>
-    isPrefLeaf(child) ? [[key, child]] : prefSectionLeaves(child.members),
-  );
+  return Object.entries(members).flatMap(([key, child]): [string, PrefLeaf][] => {
+    if (!isPrefLeaf(child)) return prefSectionLeaves(child.members);
+    refuseSectionMark(key);
+    return [[key, child]];
+  });
+}
+
+/** Throws for a key a value path would hold that begins as a section's path does (`prefSectionPath`), which no
+ *  value path may equal. */
+function refuseSectionMark(key: string): void {
+  if (key.startsWith('#')) throw new Error(`[prefs] schema key "${key}" starts with "#", which marks a section's path`);
+}
+
+/** Throws for a field anywhere in `leaf`'s value whose key begins as a section's path does. */
+function refuseMarkedFields(leaf: PrefLeaf): void {
+  if (leaf.kind === 'object') {
+    for (const [, field] of prefSectionLeaves((leaf as PrefObject).children)) refuseMarkedFields(field);
+  } else if (leaf.kind === 'union') {
+    for (const variant of Object.values((leaf as PrefUnion).variants)) refuseMarkedFields(variant);
+  } else if (leaf.kind === 'list' || leaf.kind === 'map') {
+    const { item } = leaf as Partial<PrefList | PrefMap>;
+    if (item !== undefined) refuseMarkedFields(item);
+  }
 }
 
 /**
@@ -228,9 +248,13 @@ export function prefLeaves(schema: PrefGroup): Map<string, PrefLeaf> {
       if (prefix === '' && key === VERSION_RECORD) {
         throw new Error(`[prefs] schema key "${VERSION_RECORD}" is reserved`);
       }
+      refuseSectionMark(key);
       const path = prefix === '' ? key : `${prefix}.${key}`;
-      if (isPrefLeaf(child)) out.set(path, child);
-      else walk(child, path);
+      if (!isPrefLeaf(child)) walk(child, path);
+      else {
+        refuseMarkedFields(child);
+        out.set(path, child);
+      }
     }
   };
   walk(schema, '');

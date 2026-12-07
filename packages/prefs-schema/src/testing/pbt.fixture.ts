@@ -7,9 +7,11 @@ import fc from 'fast-check';
 import { isPaint, tryParseColor } from '@weasel-js/paint';
 import { isPlainObject } from '@weasel-js/registry';
 import type { PrefGroup } from '../groups';
+import { prefSectionLeaves } from '../helpers';
 import type { PrefList } from '../list';
 import type { PrefMap } from '../map';
 import type { PrefBoolean, PrefColor, PrefEnum, PrefField, PrefLeaf, PrefNumber, PrefObject, PrefPaint, PrefString } from '../schema';
+import { prefStringHeld } from '../repair';
 import type { PrefUnion } from '../union';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when set: a deep run on the fleet raises every property's at once. */
@@ -109,7 +111,10 @@ const enumLeaf: fc.Arbitrary<PrefEnum> = fc
 const scalarLeaf: fc.Arbitrary<PrefLeaf> = fc.oneof(
   numberLeaf,
   fc.boolean().map((d): PrefBoolean => ({ kind: 'boolean', ...base, default: d })),
-  fc.string({ maxLength: 4 }).map((d): PrefString => ({ kind: 'string', ...base, default: d })),
+  fc.record({ d: fc.string({ maxLength: 4 }), cap: fc.option(fc.nat(4), { nil: undefined }) }).map(({ d, cap }): PrefString => ({
+    kind: 'string', ...base, default: d,
+    ...(cap === undefined ? {} : { maxLength: Math.max(cap, d.length) }),
+  })),
   fc.constant<PrefColor>({ kind: 'color', ...base, default: '#000000' }),
   fc.constant<PrefField>({ kind: 'field', ...base, default: '' }),
   fc.constant<PrefPaint>({ kind: 'paint', ...base, default: { color: '#000000' } }),
@@ -168,6 +173,7 @@ export function admits(leaf: PrefLeaf, value: unknown): boolean {
     case 'boolean':
       return typeof value === 'boolean';
     case 'string':
+      return typeof value === 'string' && prefStringHeld(leaf as PrefString, value) === value;
     case 'field':
       return typeof value === 'string';
     case 'color':
@@ -196,7 +202,7 @@ export function admits(leaf: PrefLeaf, value: unknown): boolean {
 }
 
 const fieldsAdmit = (leaf: PrefObject, value: Record<string, unknown>): boolean =>
-  Object.entries(leaf.children).every(([k, f]) => !Object.hasOwn(value, k) || value[k] === undefined || admits(f as PrefLeaf, value[k]));
+  prefSectionLeaves(leaf.children).every(([k, f]) => !Object.hasOwn(value, k) || value[k] === undefined || admits(f, value[k]));
 
 /** A value `leaf` admits, other than its default where one is easy to make. */
 export function valueOf(leaf: PrefLeaf): fc.Arbitrary<unknown> {
@@ -206,14 +212,16 @@ export function valueOf(leaf: PrefLeaf): fc.Arbitrary<unknown> {
       const ends: number[] = [];
       if (n.endless === 'max' || n.endless === 'both') ends.push(Infinity);
       if (n.endless === 'min' || n.endless === 'both') ends.push(-Infinity);
-      const lo = n.min ?? -1e6;
-      const hi = n.max ?? 1e6;
+      // An open end lies a million past the other end, or past zero, whichever is further out.
+      const lo = n.min ?? Math.min(0, n.max ?? 0) - 1e6;
+      const hi = n.max ?? Math.max(0, n.min ?? 0) + 1e6;
       const inside = fc.oneof(fc.double({ min: lo, max: hi, noNaN: true, noDefaultInfinity: true }), fc.constantFrom(lo, hi));
       return ends.length ? fc.oneof(inside, fc.constantFrom(...ends)) : inside;
     }
     case 'boolean':
       return fc.boolean();
     case 'string':
+      return fc.string({ maxLength: 6 }).map((text) => prefStringHeld(leaf as PrefString, text));
     case 'field':
       return fc.string({ maxLength: 6 });
     case 'color':
@@ -240,14 +248,15 @@ export function valueOf(leaf: PrefLeaf): fc.Arbitrary<unknown> {
 }
 
 const fieldsOf = (leaf: PrefObject): fc.Arbitrary<Record<string, unknown>> =>
-  fc.tuple(...Object.entries(leaf.children).map(([k, f]) => fc.option(valueOf(f as PrefLeaf), { nil: undefined }).map((v) => [k, v] as const)))
+  fc.tuple(...prefSectionLeaves(leaf.children).map(([k, f]) => fc.option(valueOf(f), { nil: undefined }).map((v) => [k, v] as const)))
     .map((pairs) => own(pairs.filter(([, v]) => v !== undefined)));
 
 /** Equality that reads `-0` as `0`, as JSON storage does. */
 export function sameValue(a: unknown, b: unknown): boolean {
   if (typeof a === 'number' && typeof b === 'number') return a === b || (Number.isNaN(a) && Number.isNaN(b));
   if (Array.isArray(a) || Array.isArray(b)) {
-    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => sameValue(v, b[i]));
+    // Indexed rather than `every`, which skips a hole in `a`.
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && Array.from(a, (v, i) => sameValue(v, b[i])).every(Boolean);
   }
   if (isPlainObject(a) && isPlainObject(b)) {
     const ka = Object.keys(a).filter((k) => a[k] !== undefined);

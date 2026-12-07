@@ -81,6 +81,37 @@ describe("a node's enableIf and the leaves it reads", () => {
   });
 });
 
+describe('a switch under a section', () => {
+  it('is spared as if it sat directly in the object leaf the section is in', () => {
+    const schema: PrefGroup = {
+      name: '',
+      children: {
+        stroke: {
+          kind: 'object', name: 'Stroke', description: '', default: {}, enableIf: { path: 'stroke.on' },
+          children: { edge: { name: 'Edge', members: { on: bool('On'), width: num('Width') } } },
+        } as PrefLeaf,
+      },
+    };
+    const bare = over({ stroke: { on: false } });
+    expect([...applyPrefConditions(schema, bare).disabled].sort()).toEqual(['stroke', 'stroke.width']);
+    expect(prefStatusAt(schema, 'stroke.on', bare).enabled).toBe(true);
+    expect(prefStatusAt(schema, 'stroke.width', bare).enabled).toBe(false);
+  });
+
+  it('is spared through a nested section by the section that reads it', () => {
+    const section: PrefSection = {
+      name: 'Root',
+      members: {
+        look: { name: 'Look', enableIf: { path: 'lit' }, members: { more: { name: 'More', members: { lit: bool('Lit'), gain: num('Gain') } } } },
+      },
+    };
+    const dark = over({ lit: false });
+    expect([...applyPrefConditions(section, dark).disabled].sort()).toEqual(['#look', 'gain']);
+    expect(prefStatusAt(section, 'lit', dark).enabled).toBe(true);
+    expect(prefStatusAt(section, 'gain', dark).enabled).toBe(false);
+  });
+});
+
 describe("an item's enableIf that reads the entry, and the field it reads", () => {
   const obj = (name: string, children: Record<string, PrefLeaf>, extra: Partial<PrefLeaf> = {}): PrefLeaf =>
     ({ kind: 'object', name, description: '', default: {}, children, ...extra }) as PrefLeaf;
@@ -103,6 +134,46 @@ describe("an item's enableIf that reads the entry, and the field it reads", () =
   it('spares a field deeper in the entry only for the owner directly above it', () => {
     expect([...entry({ on: true, sub: { on: false } }).disabled].sort()).toEqual(['phases.2.sub', 'phases.2.sub.size']);
     expect(entry({ on: false, sub: { on: true } }).disabled.has('phases.2.sub.on')).toBe(true);
+  });
+});
+
+describe("an item's enableIf that reads one entry from the root", () => {
+  const item = {
+    kind: 'object', name: 'Row', description: '', default: {}, enableIf: { path: 'rows.0.on' },
+    children: { on: bool('On'), size: num('Size') },
+  } as PrefLeaf;
+  const schema: PrefGroup = { name: '', children: { rows: { kind: 'list', name: 'Rows', description: '', default: [], item } as PrefLeaf } };
+  const holds = over({ rows: [{ on: false }, { on: true }] });
+
+  it('leaves the switch live in every entry of the schema pass, and in only that entry at a point', () => {
+    expect([...applyPrefConditions(schema, holds).disabled].sort()).toEqual(['rows.*', 'rows.*.size']);
+    expect(prefStatusAt(schema, 'rows.0.on', holds).enabled).toBe(true);
+    expect(prefStatusAt(schema, 'rows.1.on', holds).enabled).toBe(false);
+    expect(prefStatusAt(schema, 'rows.0.size', holds).enabled).toBe(false);
+  });
+});
+
+describe("a group's switch inside one entry of a list", () => {
+  const item = { kind: 'object', name: 'Row', description: '', default: {}, children: { on: bool('On'), size: num('Size') } } as PrefLeaf;
+  const schema: PrefGroup = {
+    name: '',
+    children: {
+      g: {
+        name: 'G',
+        enableIf: { path: 'g.rows.0.on' },
+        children: { rows: { kind: 'list', name: 'Rows', description: '', default: [], item } as PrefLeaf, other: num('Other') },
+      },
+    },
+  };
+  const holds = over({ g: { rows: [{ on: false }, { on: true }] } });
+
+  it('spares only the way to the switch, and leaves every other field of the item disabled', () => {
+    expect([...applyPrefConditions(schema, holds).disabled].sort()).toEqual(['g', 'g.other', 'g.rows.*.size']);
+    expect(prefStatusAt(schema, 'g.rows.0.on', holds).enabled).toBe(true);
+    expect(prefStatusAt(schema, 'g.rows.0', holds).enabled).toBe(true);
+    expect(prefStatusAt(schema, 'g.rows.0.size', holds).enabled).toBe(false);
+    expect(prefStatusAt(schema, 'g.rows.1.on', holds).enabled).toBe(false);
+    expect(prefStatusAt(schema, 'g.rows.1', holds).enabled).toBe(false);
   });
 });
 
@@ -132,6 +203,27 @@ describe('a switch that is a field of an object leaf', () => {
     children: { feature: { name: 'Feature', enableIf: { path: 'feature.opts.on' }, children: { opts, other: num('Other') } } },
   };
   const holds = over({ feature: { opts: { on: false } } });
+
+  it("keeps a nearer owner's condition where two switches pass through one object", () => {
+    const inner = { kind: 'object', name: 'Inner', description: '', default: {}, children: { on: bool('On'), ready: bool('Ready') } } as PrefLeaf;
+    const both: PrefGroup = {
+      name: '',
+      children: {
+        feature: {
+          name: 'Feature',
+          enableIf: { path: 'feature.opts.inner.on' },
+          children: {
+            opts: { kind: 'object', name: 'Options', description: '', default: {}, enableIf: { path: 'feature.opts.inner.ready' }, children: { inner, size: num('Size') } } as PrefLeaf,
+          },
+        },
+      },
+    };
+    const off = over({ feature: { opts: { inner: { on: false, ready: false } } } });
+    expect([...applyPrefConditions(both, off).disabled].sort()).toEqual(['feature', 'feature.opts', 'feature.opts.inner.on', 'feature.opts.size']);
+    expect(prefStatusAt(both, 'feature.opts.inner.on', off).enabled).toBe(false);
+    expect(prefStatusAt(both, 'feature.opts.inner.ready', off).enabled).toBe(true);
+    expect(prefStatusAt(both, 'feature.opts.inner', off).enabled).toBe(true);
+  });
 
   it('stays live, with the object leading to it, while the rest of the group is disabled', () => {
     const { disabled } = applyPrefConditions(schema, holds);
