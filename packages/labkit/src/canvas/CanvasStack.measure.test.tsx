@@ -3,7 +3,7 @@
  * it is in, and every size it reaches reported.
  */
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CanvasStack } from './CanvasStack';
 import type { CanvasLayerDescriptor } from './useLayerScheduler';
@@ -99,5 +99,45 @@ describe('<CanvasStack> measurement', () => {
     fireEvent.pointerDown(host, { button: 0, pointerId: 1, clientX: 52, clientY: 52 });
     fireEvent.pointerUp(host, { pointerId: 1, clientX: 52, clientY: 52 });
     expect(onHitTest).toHaveBeenCalledWith({ x: 50, y: 50 });
+  });
+
+  it('watches the density of the window it is in, not the one that rendered it', () => {
+    const iframe = document.createElement('iframe');
+    document.body.appendChild(iframe);
+    const win = iframe.contentWindow as Window & typeof globalThis;
+    let dpr = 1;
+    Object.defineProperty(win, 'devicePixelRatio', { get: () => dpr, configurable: true });
+    const listeners = new Set<() => void>();
+    Object.defineProperty(win, 'matchMedia', {
+      configurable: true,
+      value: (query: string) => ({
+        media: query,
+        matches: true,
+        addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+        removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+      }),
+    });
+    vi.spyOn(win.Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 200, 100) as unknown as DOMRect,
+    );
+    const host = win.document.createElement('div');
+    win.document.body.appendChild(host);
+    const { container, unmount } = render(
+      <CanvasStack
+        layers={LAYERS}
+        view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+        onViewChange={() => {}}
+      />,
+      { container: host },
+    );
+    const canvas = container.querySelector('canvas');
+    expect(canvas?.width).toBe(200);
+    dpr = 2;
+    act(() => {
+      for (const fn of [...listeners]) fn();
+    });
+    expect(canvas?.width).toBe(400);
+    unmount();
+    iframe.remove();
   });
 });

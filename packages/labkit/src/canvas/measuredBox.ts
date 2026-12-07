@@ -70,7 +70,7 @@ export function useMeasuredBox(ref: RefObject<HTMLElement | null>): {
     };
     update();
     // A window moved to a display of another density keeps its CSS box, so no observer fires.
-    const unwatchDensity = watchDevicePixelRatio(() => update());
+    const unwatchDensity = watchDevicePixelRatio(() => update(), win);
     // Nor does a page changing the transform it shows this frame at; it says so with a resize.
     const remeasure = () => update();
     win?.addEventListener('resize', remeasure);
