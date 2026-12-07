@@ -11,7 +11,7 @@ import { metaAttrList, metaAttrsXml, metaElementsXml } from './metaXml';
 import type { SerializeOptions } from './serializeOptions';
 import type {
   SvgGroupNode, SvgInherits,
-  SvgNode, SvgImageNode, SvgPathNode, SvgTextNode,
+  SvgNode, SvgPaint, SvgImageNode, SvgPathNode, SvgTextNode,
 } from './types';
 import { paintOnWhole, pathAsSvgDraws, withoutEndMarkers } from './openSubpathFill';
 import { formatMatrix, trimNumber } from './transform';
@@ -337,7 +337,8 @@ function pathXml(
     : `<path ${attrs.join(' ')}${metaAttrs}/>`;
   // The outline's box is wider than the path's, which a box-relative paint is placed on.
   const onPath = () => ({ ...node.stroke!, paint: paintOnWhole(node.stroke!.paint, node.path) });
-  const after = outlined ? strokeOutlineXml(node.path, node.stroke!, strokePaintAsFillAttrs(onPath(), registry), transform)
+  const headFill = (p: SvgPaint): string[] => paintAttrs(p, 'fill', registry);
+  const after = outlined ? strokeOutlineXml(node.path, node.stroke!, strokePaintAsFillAttrs(onPath(), registry), transform, headFill)
     : midApart ? strokeMarksXml(node.seat!.authored, strokeAttrsFor(withoutEndMarkers(node.stroke!), registry, () => {}), transform)
     : '';
   if (!after) return xml;

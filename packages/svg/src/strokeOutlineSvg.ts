@@ -13,12 +13,15 @@
  * opacity wraps the two in one group holding it, so they composite as one
  * layer.
  */
-import { dashPattern, strokeToPath, vertexHalfWidths, type Stroke, type VertexWidth } from '@weasel-js/core';
+import {
+  dashPattern, isSolidPaint, strokeToPath, vertexHalfWidths, type MarkerPaint, type Paint, type Stroke, type VertexWidth,
+} from '@weasel-js/core';
+import { markerHeads, strokeAtScale } from '@weasel-js/stroke';
 import { pathToD, type Path } from '@weasel-js/geom';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import { corePaint } from './readPaint';
 import { trimNumber } from './transform';
-import type { SvgNode, SvgStroke } from './types';
+import type { SvgNode, SvgPaint, SvgStroke } from './types';
 
 const VERTEX_WIDTHS = 'vertex-widths';
 const NIB = 'nib';
@@ -146,14 +149,40 @@ export function kitStroke(stroke: SvgStroke): Stroke {
   };
 }
 
-/** The outline element drawn for an outlined stroke along `path`.
- *  `fillAttrs` paint it in the stroke's paint; `transform` is the path's own. */
-export function strokeOutlineXml(path: Path, stroke: SvgStroke, fillAttrs: readonly string[], transform: string | null): string {
-  const outline = strokeToPath(path, kitStroke(stroke));
-  const attrs = [`d="${pathToD(outline)}"`, ...fillAttrs, 'stroke="none"'];
-  if (transform) attrs.push(transform);
-  attrs.push(`${WEASEL_NS_PREFIX}:${ROLE}="${OUTLINE}"`);
-  return `<path ${attrs.join(' ')}/>`;
+/** The outline element drawn for an outlined stroke along `path`, its marker heads painted in the line's paint
+ *  unioned into it, and after it each head painted apart, as its own path. `fillAttrs` paint the outline in the
+ *  stroke's paint, `paintFill` a head in its own; `transform` is the path's own. */
+export function strokeOutlineXml(
+  path: Path, stroke: SvgStroke, fillAttrs: readonly string[], transform: string | null, paintFill: (paint: SvgPaint) => string[],
+): string {
+  const kit = kitStroke(stroke);
+  const outline = strokeToPath(path, kit, { markers: 'line' });
+  const xml = (drawn: Path, fills: readonly string[]): string => {
+    const attrs = [`d="${pathToD(drawn)}"`, ...fills, 'stroke="none"'];
+    if (transform) attrs.push(transform);
+    attrs.push(`${WEASEL_NS_PREFIX}:${ROLE}="${OUTLINE}"`);
+    return `<path ${attrs.join(' ')}/>`;
+  };
+  return [xml(outline, fillAttrs), ...ownPaintHeads(path, kit).map((h) => xml(h.path, paintFill(svgPaintOf(h.paint))))].join('');
+}
+
+/** A head's own paint as the serializer writes paints. */
+function svgPaintOf(paint: Paint): SvgPaint {
+  if (!isSolidPaint(paint)) return { kind: 'gradient', paint };
+  return paint.opacity != null ? { kind: 'solid', color: paint.color, opacity: paint.opacity } : { kind: 'solid', color: paint.color };
+}
+
+/** Each marker head's fill and outline that `kit` draws along `path` in a paint of its own, not the line's. */
+function ownPaintHeads(path: Path, kit: Stroke): { path: Path; paint: Paint }[] {
+  const sized = strokeAtScale(kit, 1);
+  const out: { path: Path; paint: Paint }[] = [];
+  const own = (paint: MarkerPaint | undefined): paint is Paint => paint !== undefined && paint !== 'line' && paint !== 'none';
+  for (const { entry, path: head, size } of markerHeads(path, sized, sized.width, undefined)) {
+    if (own(entry.fill)) out.push({ path: head, paint: entry.fill });
+    const ring = entry.outline;
+    if (ring && own(ring.paint)) out.push({ path: strokeToPath(head, { width: ring.width * size, cap: 'round', join: 'round' }), paint: ring.paint });
+  }
+  return out;
 }
 
 /** `pathXml` and its outline in one group carrying `opacity`. */

@@ -35,6 +35,24 @@ describe('an outlined stroke through a round trip', () => {
     expect(back(stroke)?.dash).toEqual([Infinity, 4]);
   });
 
+  it('paints a head registered with its own fill in that fill, apart from the shaft', () => {
+    const tick = pathFromD('M0 0 L-2 1 L-2 -1 Z') as PolygonPath;
+    const dispose = registerMarker({
+      id: 'app-red-head', fill: { kind: 'solid', color: '#ff0000' },
+      path: ({ size }) => ({ ...tick, coords: tick.coords.map((v) => v * size) }),
+    });
+    try {
+      const svg = serializeSvg([node({ paint: { kind: 'solid', color: '#0000ff' }, width: 2, vertexWidths: [2, 4, 2], markerEnd: 'app-red-head' })]);
+      const outlines = (svg.match(/<path [^>]*>/g) ?? []).filter((t) => t.includes('role="stroke-outline"'));
+      expect(outlines.map((t) => /fill="([^"]*)"/.exec(t)?.[1])).toEqual(['#0000ff', '#ff0000']);
+      const { nodes } = parseSvg(svg);
+      expect(nodes).toHaveLength(1);
+      expect((nodes[0] as SvgPathNode).stroke?.markerEnd).toBe('app-red-head');
+    } finally {
+      dispose();
+    }
+  });
+
   it('hands a marker\'s callback the stroke\'s paint', () => {
     const tick = pathFromD('M0 0 L-2 1 L-2 -1 Z') as PolygonPath;
     const seen: (Paint | undefined)[] = [];
@@ -46,7 +64,7 @@ describe('an outlined stroke through a round trip', () => {
       },
     });
     try {
-      strokeOutlineXml(LINE, { paint: { kind: 'solid', color: '#ff0000' }, width: 2, vertexWidths: [2, 4, 2], markerEnd: 'app-paint-probe' }, [], null);
+      strokeOutlineXml(LINE, { paint: { kind: 'solid', color: '#ff0000' }, width: 2, vertexWidths: [2, 4, 2], markerEnd: 'app-paint-probe' }, [], null, () => []);
     } finally {
       dispose();
     }
