@@ -4,7 +4,7 @@ import { loupeInnerView } from '@weasel-js/loupe';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LensSourceRequest } from './lensSource';
 import { RenderSourcePortals } from './renderSource';
-import { createSceneSource, type SceneViewSource } from './sceneSource';
+import { createSceneSource, NO_SCENE, type SceneViewSource } from './sceneSource';
 
 const drawn = vi.hoisted(() => [] as { view: View; width: number; height: number; dpr?: number }[]);
 
@@ -75,6 +75,21 @@ describe('createSceneSource', () => {
     );
     expect(drawn.at(-1)).toMatchObject({ view: expected, width: 80, height: 60 });
     expect(drawn.at(-1)?.view.scale).toEqual({ x: 8, y: 8 });
+  });
+
+  it('is unavailable while its spec has no scene, so a lens falls back', () => {
+    let spec: SceneViewSource<unknown, string, unknown> | null = null;
+    for (const onFrame of [undefined, () => {}]) {
+      const source = createSceneSource<null, unknown, string, unknown>({
+        spec: () => spec,
+        host: () => null,
+        onFrame,
+      });
+      spec = null;
+      expect(source.status()).toBe(NO_SCENE);
+      spec = specOf(outer);
+      expect(source.status()).toBe(true);
+    }
   });
 
   it('renders at the DPR the lens asks for', () => {

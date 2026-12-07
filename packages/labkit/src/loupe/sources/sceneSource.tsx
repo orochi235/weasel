@@ -35,6 +35,9 @@ export interface SceneSourceOptions<TData, TLayer extends string, TPose> {
   onFrame?: (run: () => void) => void;
 }
 
+/** Why a scene source cannot answer: its `spec` has no scene yet. */
+export const NO_SCENE = 'no scene to render';
+
 const viewOf = (view: View | (() => View)): View => (typeof view === 'function' ? view() : view);
 
 /** The zoomed camera a lens of `request` shows `outer` through, centered on the reticle's world point. */
@@ -82,7 +85,9 @@ export function createSceneSource<C, TData, TLayer extends string, TPose>({
       />
     );
   });
-  if (!onFrame) return source;
+  // A spec that is null while the scene loads leaves a lens to fall back to another source.
+  const status = () => (spec() ? true : NO_SCENE);
+  if (!onFrame) return { ...source, status };
   let seen: View | null = null;
   const follow = () => {
     const s = spec();
@@ -96,6 +101,7 @@ export function createSceneSource<C, TData, TLayer extends string, TPose>({
   };
   return {
     ...source,
+    status,
     attach(slot, request) {
       const handle = source.attach(slot, request);
       onFrame(follow);
