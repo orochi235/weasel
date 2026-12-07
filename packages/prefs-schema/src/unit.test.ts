@@ -60,6 +60,12 @@ describe('resolvePrefUnit', () => {
     expect(resolvePrefUnit({ scale: Math.PI / 180 }).fromDisplay(90)).toBe(90 * (Math.PI / 180));
   });
 
+  it('stores the exact decimal where an offset cancels most of a large product', () => {
+    const unit = resolvePrefUnit({ scale: 0.015625, offset: -15625000 });
+    expect(unit.fromDisplay(1000000000.000001)).toBe(0.000000015625);
+    expect(unit.fromDisplay(-2.5)).toBe(-15625000.0390625);
+  });
+
   it('reads a scale written in exponent form as the short decimal it is', () => {
     const micro = resolvePrefUnit({ scale: 1e-7 });
     expect(33.3 * 1e-7).not.toBe(3.33e-6);

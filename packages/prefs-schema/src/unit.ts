@@ -91,7 +91,26 @@ function storedOf(shown: number, scale: number, offset: number): number {
   const raw = shown * scale + offset;
   if (!Number.isFinite(raw)) return raw;
   const places = Math.max(decimalPlaces(shown) + decimalPlaces(scale), decimalPlaces(offset));
-  return places > DECIMAL_PLACES ? raw : Number(raw.toFixed(places));
+  if (places > DECIMAL_PLACES) return raw;
+  // Worked in integers, since the binary product can lose the answer's places to the offset's cancellation.
+  const [s, sAt] = wholeOf(shown);
+  const [k, kAt] = wholeOf(scale);
+  const [o, oAt] = wholeOf(offset);
+  const at = Math.max(sAt + kAt, oAt);
+  const sum = s * k * 10n ** BigInt(at - sAt - kAt) + o * 10n ** BigInt(at - oAt);
+  return Number(`${sum}e-${at}`);
+}
+
+/** A finite `n` as the whole number it is over a power of ten, by the shortest text that reads as it: 1.25 is
+ *  `[125n, 2]`. */
+function wholeOf(n: number): [whole: bigint, places: number] {
+  const text = String(n);
+  const e = text.indexOf('e');
+  const mantissa = e < 0 ? text : text.slice(0, e);
+  const dot = mantissa.indexOf('.');
+  const places = (dot < 0 ? 0 : mantissa.length - dot - 1) - (e < 0 ? 0 : Number(text.slice(e + 1)));
+  const whole = BigInt(dot < 0 ? mantissa : mantissa.slice(0, dot) + mantissa.slice(dot + 1));
+  return places < 0 ? [whole * 10n ** BigInt(-places), 0] : [whole, places];
 }
 
 /** How to convert and format with `unit`, whichever form it was written in. */
