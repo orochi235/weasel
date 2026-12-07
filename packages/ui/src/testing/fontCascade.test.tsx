@@ -29,6 +29,10 @@ const LateStory = () => (
   </Suspense>
 );
 
+const Themed = () => <div data-wzl-theme="dark"><span>themed</span></div>;
+const Preview = () => <span className="wrong" style={{ ['--preview-font-family' as string]: 'x' }}>preview</span>;
+const ThemedStory = () => <><Themed /><Preview /></>;
+
 describe('settle', () => {
   it('waits for markup a story only puts in after its first commit', async () => {
     const host = document.body.appendChild(document.createElement('div'));
@@ -60,8 +64,9 @@ describe('exportedComponents', () => {
 
   it('throws on a name two modules give different components, and keeps one re-exported component once', () => {
     const fn = () => null;
+    const other = () => null;
     expect([...exportedComponents([{ Slider: fn }, { Slider: fn }]).keys()]).toEqual(['Slider']);
-    expect(() => exportedComponents([{ Controls: fn }, { Controls: () => null }])).toThrow(/Controls/);
+    expect(() => exportedComponents([{ Controls: fn }, { Controls: other }])).toThrow(/Controls/);
   });
 });
 
@@ -102,6 +107,17 @@ describe('caseStrays', () => {
     try {
       const found = await caseStrays(LateStory, { kit, mounted: new Set() });
       expect(found).toEqual([expect.stringContaining('"loaded"')]);
+    } finally {
+      sheet.remove();
+    }
+  });
+
+  it('judges text against a theme root above it, and not against a custom property set inline', async () => {
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent = `${WRONG} [data-wzl-theme] { font-family: 'Probe UI'; }`;
+    const kit: Kit = { types: new Set([Themed, Preview]), names: new Set(['Themed', 'Preview']) };
+    try {
+      expect(await caseStrays(ThemedStory, { kit, mounted: new Set() })).toEqual([expect.stringContaining('"preview"')]);
     } finally {
       sheet.remove();
     }

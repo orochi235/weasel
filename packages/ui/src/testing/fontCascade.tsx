@@ -29,14 +29,22 @@ const EXCEPTIONS: Record<string, string> = {
   'ui-sans-serif': "Keycaps' legends",
 };
 
-/** A root sets the face below it: labkit's `.lk-root` sets the UI face for a lab, and a face given inline came
- *  from a prop, which is the consumer's choice. */
-const ROOTS = '.lk-root, [data-font-probe], [style*="font-family"], body';
+/** A root sets the face below it: labkit's `.lk-root` sets the UI face for a lab, a theme root its theme's UI face
+ *  (theme's `fonts.css`), and a face given inline came from a prop, which is the consumer's choice. */
+const ROOTS = '.lk-root, [data-wzl-theme], [data-font-probe], body';
 /** Controls whose text is no text node: the user agent gives them a face of their own. */
 const TEXT_CONTROLS =
   'select, textarea, input:not([type]), input:is([type=text], [type=search], [type=number], [type=email], [type=url], [type=tel], [type=password])';
 
 const firstFace = (el: Element) => fontFamilies(getComputedStyle(el).fontFamily)[0] ?? '';
+
+/** The nearest root at or above `el`: one of {@link ROOTS}, or an element whose own inline style sets a face. */
+function rootOf(el: Element): Element | null {
+  for (let at: Element | null = el; at; at = at.parentElement) {
+    if (at.matches(ROOTS) || ((at as Partial<ElementCSSInlineStyle>).style?.fontFamily ?? '') !== '') return at;
+  }
+  return null;
+}
 
 /**
  * Puts the probe faces in force for the file. A theme's tokens sit on `[data-wzl-theme]` too, so the roles beat both.
@@ -128,7 +136,7 @@ export function strays(root: Node, kit: Kit): string[] {
   const judge = (el: Element, what: string) => {
     if (!kitMade(el, kit) || !shown(el)) return;
     const face = firstFace(el);
-    const home = el.closest(ROOTS);
+    const home = rootOf(el);
     if (!home || face === firstFace(home) || ROLE_FACES.has(face) || Object.hasOwn(EXCEPTIONS, face)) return;
     out.push(`${face}  ${JSON.stringify(what.slice(0, 40))} in <${el.localName} class="${el.getAttribute('class') ?? ''}">`);
   };
