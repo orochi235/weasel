@@ -30,6 +30,19 @@ describe('ActiveToolOptionsBar', () => {
     expect(screen.getByRole('toolbar', { name: 'Brush' })).toBeInTheDocument();
   });
 
+  it('follows no tools given tools={null}, under a canvas with an active tool', () => {
+    const values = createToolOptionValues();
+    const scene = createScene({ systemLayers: [{ id: 'main' }] });
+    renderWithIcons(
+      <WeaselProvider>
+        <ActiveToolOptionsBar tools={null} values={values}><button type="button">Loupe</button></ActiveToolOptionsBar>
+        <SceneCanvas scene={scene} width={64} height={64} tools={{ brush }} defaultActiveTool="brush" toolOptionValues={values} />
+      </WeaselProvider>,
+    );
+    expect(screen.queryByRole('slider', { name: /Size/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Loupe' })).toBeInTheDocument();
+  });
+
   it("draws the tool's options, and writes a change to where the host keeps them", () => {
     const values = createToolOptionValues();
     renderWithIcons(<ActiveToolOptionsBar tool={brush} values={values} />);
