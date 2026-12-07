@@ -7,21 +7,21 @@ import { flushSync } from 'react-dom';
  * every CSS animation or transition it started on the element has finished.
  */
 
-/** True once `ready`, until the entry animation that starts then is done. */
+/** True from mount until `ready` and the entry animation it starts are done. */
 export function useEnterAnimation(ref: RefObject<HTMLElement | null>, ready = true): boolean {
-  const [phase, setPhase] = useState<'waiting' | 'entering' | 'entered'>('waiting');
-  // A transition started before `ready` (while the overlay was still unplaced) would run from the wrong place, so
-  // it is canceled before the entry styles apply, a render ahead of them, and theirs run.
+  const [entering, setEntering] = useState(true);
+  const active = entering && ready;
+  // A transition started before `ready` (while the overlay was still unplaced) would run from the wrong place. Those
+  // are read with `data-entering` lifted, so the transitions the entry styles start are left to run.
   useLayoutEffect(() => {
-    if (phase !== 'waiting' || !ready) return;
     const el = ref.current;
-    if (el && 'getAnimations' in el) {
-      for (const animation of el.getAnimations()) if (animation instanceof CSSTransition) animation.cancel();
-    }
-    setPhase('entering');
-  }, [ref, ready, phase]);
-  const active = phase === 'entering' && ready;
-  useAnimationEnd(ref, active, useCallback(() => setPhase('entered'), []));
+    if (!active || !el || !('getAnimations' in el)) return;
+    const mark = el.getAttribute('data-entering');
+    if (mark !== null) el.removeAttribute('data-entering');
+    for (const animation of el.getAnimations()) if (animation instanceof CSSTransition) animation.cancel();
+    if (mark !== null) el.setAttribute('data-entering', mark);
+  }, [ref, active]);
+  useAnimationEnd(ref, active, useCallback(() => setEntering(false), []));
   return active;
 }
 
