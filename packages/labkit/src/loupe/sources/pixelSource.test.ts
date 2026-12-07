@@ -1,6 +1,7 @@
 import type { CanvasSource } from '@weasel-js/loupe';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { drawSourceLens } from '../sourceLens';
+import { captureRect } from './captureRect';
 import type { LensSourceRequest } from './lensSource';
 import { CAPTURE_HOLD_MS, createPixelSource, NO_CANVAS, NO_FRAME, NOT_SHOWN } from './pixelSource';
 
@@ -8,6 +9,11 @@ vi.mock('../sourceLens', async (original) => ({
   ...(await original<typeof import('../sourceLens')>()),
   drawSourceLens: vi.fn(),
 }));
+
+vi.mock('./captureRect', async (original) => {
+  const real = await original<typeof import('./captureRect')>();
+  return { ...real, captureRect: vi.fn(real.captureRect) };
+});
 
 const request: LensSourceRequest<null> = {
   lensId: 'a',
@@ -204,6 +210,18 @@ describe('createPixelSource', () => {
     const got = await pixels.capture?.({ ...request, reticle: { x: 100, y: 50 } });
     expect(made[0]).toEqual([180, 90, 40, 20]);
     expect(got).toMatchObject({ dpr: 2, box: { width: 20, height: 10 } });
+  });
+
+  it('captures one canvas with no host without reading a document, which a worker lacks', async () => {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({ close() {} })),
+    );
+    const { source } = fakeSource();
+    const pixels = createPixelSource<null>({ source, onFrame: () => {} });
+    vi.mocked(captureRect).mockClear();
+    await pixels.capture?.(request);
+    expect(vi.mocked(captureRect).mock.calls[0]?.[0]).toBeUndefined();
   });
 
   it('holds a captured canvas for a while after a capture, with no cell attached', async () => {
