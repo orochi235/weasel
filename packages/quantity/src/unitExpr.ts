@@ -227,8 +227,11 @@ function resolveNode(expr: UnitExpr, ctx: UnitExprContext, depth = 0): Resolved 
   }
   // A run of terms is a left spine as long as the run, so it is walked in a loop; only the right side recurses.
   const spine: BinaryExpr[] = [];
+  const seen = new Set<UnitExpr>();
   let at: UnitExpr = expr;
   while (at.op !== 'value' && at.op !== 'neg') {
+    if (seen.has(at)) throw new Error('unitExpr: the expression contains itself');
+    seen.add(at);
     spine.push(at);
     at = at.left;
   }

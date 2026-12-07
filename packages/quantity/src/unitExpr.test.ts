@@ -171,6 +171,12 @@ describe('a stored expression nested past the parser\'s limit', () => {
     expect(() => resolveUnitExpr(sum)).toThrow(/nests more than 1000 levels deep/);
   });
 
+  it('throws on one that contains itself down its left side', () => {
+    const node = { op: 'add', left: { op: 'value', value: 1 }, right: { op: 'value', value: 2 } } as { op: 'add'; left: UnitExpr; right: UnitExpr };
+    node.left = node;
+    expect(() => resolveUnitExpr(node)).toThrow(/contains itself/);
+  });
+
   it('resolves one as deep as the parser takes', () => {
     expect(resolveUnitExpr(`${'-('.repeat(500)}1${')'.repeat(500)}`)).toBe(1);
   });
