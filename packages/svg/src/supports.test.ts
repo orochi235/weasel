@@ -21,7 +21,7 @@ describe('isDeclarationHonored', () => {
     ['baseline-shift', 'super'], ['baseline-shift', '20%'], ['baseline-shift', '0.3em'], ['baseline-shift', '1ex'],
     ['stroke-width', '2em'], ['stroke-dasharray', '1em 2ex'], ['letter-spacing', '0.1em'], ['font-size', '1em'], ['font-size', '2ex'],
     ['vector-effect', 'non-scaling-stroke'],
-    ['fill', 'inherit'], ['FILL', 'RED'],
+    ['fill', 'inherit'], ['FILL', 'RED'], ['opacity', 'INITIAL'], ['stroke', 'unset'],
     ['opacity', '50%'], ['fill-opacity', '25%'], ['font-size', '150%'], ['fill', 'context-stroke'],
     ['display', 'none'], ['visibility', 'hidden'],
     ['fill', 'initial'], ['fill', 'unset'], ['opacity', 'initial'], ['opacity', 'unset'],
@@ -66,6 +66,13 @@ describe('evaluateSupports', () => {
     expect(evaluateSupports('(fill: red) (stroke: red)')).toBe(false);
     expect(evaluateSupports('')).toBe(false);
     expect(evaluateSupports('(fill: red) and')).toBe(false);
+    expect(evaluateSupports('not ((fill:red)')).toBe(false);
+    expect(evaluateSupports('not ((fill:red) and (stroke:red)')).toBe(false);
+  });
+  it('applies a reset its declaration test asks about', () => {
+    const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><style>@supports (fill: initial) { rect { fill: initial } }</style>'
+      + '<g fill="red"><rect width="1" height="1"/></g></svg>');
+    expect((nodes[0] as { children: { fill?: unknown }[] }).children[0].fill).toMatchObject({ kind: 'solid', color: '#000000' });
   });
   it('evaluates general-enclosed and unknown functions false, so not of one is true', () => {
     expect(evaluateSupports('(foo bar)')).toBe(false);

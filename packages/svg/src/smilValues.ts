@@ -4,21 +4,26 @@
  */
 import { tryParseColor } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
+import { DEFAULT_FONT_SIZE } from './fontSize';
+import { readDashArray } from './propertyLengths';
 import { PATH_NUMBERS } from './smilPathData';
+
+const quiet = (): void => {};
 
 /** A value a SMIL animation takes, as a clip key holds it. */
 export type SmilValue = number | number[] | string;
 
-/** How an attribute's values are read and whether they interpolate: an `opacity` as a number or a percentage of 1,
+/** How an attribute's values are read and whether they interpolate: an `opacity` (an opacity, or a gradient stop's
+ *  `offset`) as a number or a percentage of 1,
  *  `dashes` as a list where `none` is the empty one, and `display` as 1 where it shows and 0 at `none`, as its clip
  *  target takes it, stepping. */
 export type SmilKind = 'number' | 'opacity' | 'list' | 'dashes' | 'color' | 'path' | 'display' | 'string';
 
-const OPACITIES = new Set(['opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity', 'flood-opacity']);
+const OPACITIES = new Set(['opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity', 'flood-opacity', 'offset']);
 const NUMBERS = new Set([
   'stroke-width', 'stroke-dashoffset',
   'stroke-miterlimit', 'r', 'rx', 'ry', 'cx', 'cy', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'width', 'height', 'font-size',
-  'offset', 'pathLength', 'stdDeviation',
+  'pathLength', 'stdDeviation',
 ]);
 const COLORS = new Set(['fill', 'stroke', 'stop-color', 'color', 'flood-color', 'lighting-color']);
 const LISTS = new Set(['points', 'viewBox']);
@@ -53,7 +58,7 @@ export function numberList(raw: string): number[] | null {
     const run = token.match(PATH_NUMBERS);
     const ns = run?.join('') === token ? run.map(Number) : [];
     if (ns.length === 0 || !ns.every(Number.isFinite)) return null;
-    out.push(...ns);
+    for (const v of ns) out.push(v);
   }
   return out.length > 0 ? out : null;
 }
@@ -69,29 +74,40 @@ export function smilValue(kind: SmilKind, raw: string): SmilValue | null {
       return n !== null && percent ? n / 100 : n;
     }
     case 'list': return numberList(raw);
-    case 'dashes': return raw.trim() === 'none' ? [] : numberList(raw);
+    case 'dashes': return dashesValue(raw, DEFAULT_FONT_SIZE);
     case 'color': {
       if (/^\s*currentcolor\s*$/i.test(raw)) return null;
       const rgba = tryParseColor(raw.trim());
       return rgba ? [...rgba] : null;
     }
-    case 'display': return raw.trim() === 'none' ? 0 : 1;
+    case 'display': return /^\s*none\s*$/i.test(raw) ? 0 : 1;
     default: return raw.trim();
   }
+}
+
+/** A `stroke-dasharray` value as the static reader takes it, lengths in em at `fontSize` included: `none` in any case
+ *  is the empty list, and an odd list is repeated to make the pattern even. Null where it is no dash list. */
+export function dashesValue(raw: string, fontSize: number): number[] | null {
+  const dashes = readDashArray(raw.trim(), quiet, 'stroke-dasharray', fontSize);
+  return dashes === undefined ? null : (dashes ?? []);
 }
 
 /** A dash track's `none`, the empty list, as zeros as long as its longest pattern: a pattern summing to 0 draws solid,
  *  and every key of a track holds one shape. */
 export function withNoneAsZeros(values: SmilValue[], rest: SmilValue | null): { values: SmilValue[]; rest: SmilValue | null } {
-  const n = Math.max(0, ...values.map((v) => (Array.isArray(v) ? v.length : 0)));
+  const n = values.reduce<number>((most, v) => (Array.isArray(v) ? Math.max(most, v.length) : most), 0);
   const fill = (v: SmilValue): SmilValue => (Array.isArray(v) && v.length === 0 && n > 0 ? new Array<number>(n).fill(0) : v);
   return { values: values.map(fill), rest: rest === null ? null : fill(rest) };
 }
 
-/** A value plus `by`, for a `by` animation: numbers and lists of one length add. */
+/** A value plus `by`, for a `by` animation: numbers and lists of one length add. Null where they do not, or where a
+ *  sum leaves the finite range. */
 export function addValues(a: SmilValue, b: SmilValue): SmilValue | null {
-  if (typeof a === 'number' && typeof b === 'number') return a + b;
-  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.map((v, i) => v + b[i]);
+  if (typeof a === 'number' && typeof b === 'number') return Number.isFinite(a + b) ? a + b : null;
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
+    const sum = a.map((v, i) => v + b[i]);
+    return sum.every(Number.isFinite) ? sum : null;
+  }
   return null;
 }
 
@@ -105,8 +121,18 @@ export function addScaled(kind: SmilKind, a: SmilValue, b: SmilValue, k = 1): Sm
 /** How far apart two values are, for `calcMode="paced"`: null where they have no distance. */
 export function distance(a: SmilValue, b: SmilValue): number | null {
   if (typeof a === 'number' && typeof b === 'number') return Math.abs(b - a);
-  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return Math.hypot(...a.map((v, i) => b[i] - v));
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return hypotOf(a.map((v, i) => b[i] - v));
   return null;
+}
+
+/** `Math.hypot` of any number of values, scaled by the largest so it neither overflows nor spreads them as arguments. */
+function hypotOf(ds: readonly number[]): number {
+  let most = 0;
+  for (const d of ds) most = Math.max(most, Math.abs(d));
+  if (most === 0 || !Number.isFinite(most)) return most;
+  let sum = 0;
+  for (const d of ds) sum += (d / most) ** 2;
+  return most * Math.sqrt(sum);
 }
 
 /** Whether every value has the shape of the first, so a track can lerp them. */

@@ -24,14 +24,56 @@ export function skipString(s: string, i: number): number {
   return s.length;
 }
 
-/** Remove `/* … *\/` comments, leaving quoted strings intact. */
-export function stripComments(s: string): string {
-  if (!s.includes('/*')) return s;
+/** The end of the CSS escape whose backslash is at `i`: up to six hex digits and one whitespace, or one character. */
+export function escapeEnd(s: string, i: number): number {
+  let j = i + 1;
+  while (j < s.length && j < i + 7 && /[0-9a-fA-F]/.test(s[j])) j++;
+  if (j === i + 1) return i + 2;
+  if (s[j] === '\r' && s[j + 1] === '\n') return j + 2;
+  return /[ \t\n\r\f]/.test(s[j] ?? '') ? j + 1 : j;
+}
+
+/** `s` with each CSS escape replaced by the character it stands for: `th\65 me` is `theme`. */
+export function unescaped(s: string): string {
+  if (!s.includes('\\')) return s;
+  let out = '';
+  let i = 0;
+  while (i < s.length) {
+    if (s[i] !== '\\') {
+      out += s[i++];
+      continue;
+    }
+    const end = escapeEnd(s, i);
+    const hex = /^[0-9a-fA-F]+/.exec(s.slice(i + 1, end))?.[0];
+    out += hex === undefined ? s.slice(i + 1, end) : codePointOf(parseInt(hex, 16));
+    i = end;
+  }
+  return out;
+}
+
+/** The character a hex escape names; U+FFFD for zero, a surrogate, or past the last code point, as CSS reads them. */
+function codePointOf(code: number): string {
+  return code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff) ? '\ufffd' : String.fromCodePoint(code);
+}
+
+const MARKERS = ['<!--', '-->', '<![CDATA[', ']]>'];
+
+/**
+ * Remove `/* … *\/` comments, leaving quoted strings and escaped characters intact. With `markers`, the XML markers
+ * a `<style>` can carry around its sheet (`<!--`, `-->`, `<![CDATA[`, `]]>`) go too, each where it stands outside a
+ * string, as CSS ignores them there.
+ */
+export function stripComments(s: string, markers = false): string {
+  if (!s.includes('/*') && !(markers && MARKERS.some((m) => s.includes(m)))) return s;
   let out = '';
   let i = 0;
   while (i < s.length) {
     const ch = s[i];
-    if (ch === '"' || ch === "'") {
+    const marker = markers ? MARKERS.find((m) => s.startsWith(m, i)) : undefined;
+    if (ch === '\\') {
+      out += s.slice(i, i + 2);
+      i += 2;
+    } else if (ch === '"' || ch === "'") {
       const end = skipString(s, i);
       out += s.slice(i, end);
       i = end;
@@ -39,6 +81,9 @@ export function stripComments(s: string): string {
       const end = s.indexOf('*/', i + 2);
       i = end < 0 ? s.length : end + 2;
       out += ' ';
+    } else if (marker) {
+      out += ' ';
+      i += marker.length;
     } else {
       out += ch;
       i++;
@@ -59,6 +104,7 @@ export function splitTopLevel(s: string, sep: string, dropBlocks = false): strin
   let i = 0;
   while (i < s.length) {
     const ch = s[i];
+    if (ch === '\\') { i += 2; continue; }
     if (ch === '"' || ch === "'") { i = skipString(s, i); continue; }
     if (ch === '(' || ch === '[') depth++;
     else if ((ch === ')' || ch === ']') && depth > 0) depth--;
@@ -86,6 +132,7 @@ export function closeOfBlock(s: string, i: number): number | null {
   let depth = 0;
   while (i < s.length) {
     const ch = s[i];
+    if (ch === '\\') { i += 2; continue; }
     if (ch === '"' || ch === "'") { i = skipString(s, i); continue; }
     if (ch === '{') depth++;
     else if (ch === '}' && --depth === 0) return i + 1;
@@ -123,16 +170,21 @@ export function parseDeclaration(text: string): Declaration | null {
   return { prop, value, important };
 }
 
-/** Given `s[i] === '('`, return the index just after its matching `)`. */
+/** Given `s[i] === '('`, return the index just after its matching `)`, or the end of `s` when none closes it. */
 export function parenEnd(s: string, i: number): number {
+  return closeOfParen(s, i) ?? s.length;
+}
+
+/** Given `s[i] === '('`, the index just after its matching `)`, or `null` when the group runs to the end of `s`. */
+export function closeOfParen(s: string, i: number): number | null {
   let depth = 0;
   while (i < s.length) {
     const ch = s[i];
+    if (ch === '\\') { i += 2; continue; }
     if (ch === '"' || ch === "'") { i = skipString(s, i); continue; }
     if (ch === '(') depth++;
     else if (ch === ')' && --depth === 0) return i + 1;
     i++;
   }
-  return s.length;
+  return null;
 }
-

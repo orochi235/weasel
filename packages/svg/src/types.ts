@@ -102,7 +102,8 @@ export interface SvgStroke {
   /** The kit stroke's `varyingWidthJoinThreshold`, kept beside `vertexWidths` in the private namespace. */
   varyingWidthJoinThreshold?: number;
   /** The kit stroke's `trim`, measured along the path as written. SVG has no
-   *  trim, so the serializer strokes only the span it draws; `parseSvg` never sets it. */
+   *  trim, so the serializer strokes only the span it draws; `parseSvg` sets it only on an outlined stroke, which
+   *  keeps it in the private namespace. */
   trim?: Stroke['trim'];
   /** `stroke-dashoffset`, the kit stroke's `dashOffset`: how far into its
    *  pattern each subpath starts. A trimmed run that starts mid-pattern is

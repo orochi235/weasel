@@ -24,7 +24,7 @@ import {
   deriveStyle, ownValue, styleValue, type StyleContext,
 } from './cascade';
 import { readStroke, isNonScalingStroke, coreStroke, coreTextFill } from './readPaint';
-import { withOutlinedStroke } from './strokeOutlineSvg';
+import { hasPrivateMarkers, withOutlinedStroke } from './strokeOutlineSvg';
 
 /** Average glyph advance as a fraction of the em. Sans-serif Latin runs
  *  0.5–0.6; erring wide is the safer miss. */
@@ -292,7 +292,7 @@ function readTextPaint(
   // sampled field, with no geometry to stroke. The outline tier gave large
   // text real contours, so a stroke is now a paint like any other — and one
   // that stays in the document even at sizes that render it unstroked.
-  const stroke = coreStroke(withOutlinedStroke(el, readStroke(style, gradients, onWarn, nonScalingStroke)));
+  const stroke = coreStroke(withOutlinedStroke(el, readStroke(style, gradients, onWarn, nonScalingStroke, hasPrivateMarkers(el))));
   if (stroke) out.stroke = stroke;
   return out;
 }

@@ -70,6 +70,7 @@ export function readStroke(
   gradients: GradientTable,
   onWarn: (msg: string) => void,
   nonScaling = false,
+  privatelyMarked = false,
 ): SvgStroke | undefined {
   const markers: Pick<SvgStroke, 'markerStart' | 'markerMid' | 'markerEnd'> = {};
   for (const [attr, field] of [
@@ -83,7 +84,8 @@ export function readStroke(
     if (id) markers[field] = id;
   }
   // SVG draws markers whatever the stroke paints, so a stroke carrying one is kept under `none`.
-  const marked = Object.keys(markers).length > 0;
+  // A marker an outlined stroke keeps in the private namespace counts too: its path is read back with it.
+  const marked = Object.keys(markers).length > 0 || privatelyMarked;
   const inheritedStroke = style['stroke'] ?? null;
   const inheritedWidth = style['stroke-width'] ?? null;
   if (inheritedStroke == null && inheritedWidth == null && !marked) return undefined;
@@ -165,6 +167,7 @@ export function coreStroke(stroke: SvgStroke | undefined): Stroke | undefined {
   if (stroke.dashOffset) out.dashOffset = stroke.dashOffset;
   if (stroke.miterLimit != null) out.miterLimit = stroke.miterLimit;
   if (stroke.align) out.align = stroke.align;
+  if (stroke.nib) out.nib = stroke.nib;
   if (stroke.markerStart) out.markerStart = stroke.markerStart;
   if (stroke.markerMid) out.markerMid = stroke.markerMid;
   if (stroke.markerEnd) out.markerEnd = stroke.markerEnd;

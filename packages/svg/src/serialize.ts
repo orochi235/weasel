@@ -11,7 +11,7 @@ import { metaAttrList, metaAttrsXml, metaElementsXml } from './metaXml';
 import type { SerializeOptions } from './serializeOptions';
 import type {
   SvgGroupNode, SvgInherits,
-  SvgNode, SvgImageNode, SvgPathNode, SvgTextNode,
+  SvgNode, SvgPaint, SvgImageNode, SvgPathNode, SvgTextNode,
 } from './types';
 import { paintOnWhole, pathAsSvgDraws, withoutEndMarkers } from './openSubpathFill';
 import { formatMatrix, trimNumber } from './transform';
@@ -25,6 +25,7 @@ import { exportedHref } from './bitmapHref';
 import { svgBoundsOf, pathBounds } from './serializeBounds';
 import { paintAttrs, strokeAttrsFor, strokePaintAsFillAttrs, type Warn } from './strokeAttrs';
 import { withTrimsDrawn } from './trimmedStroke';
+import { alignedPathCopyXml, drawsAlignedCopy } from './alignedPathStroke';
 import { withDashesResolved, withoutInherited } from './resolvedDashes';
 import { headsEatShaft } from './seatCut';
 import { type SeatedPathNode, withSeatedHeads } from './seatedHeads';
@@ -337,7 +338,17 @@ function pathXml(
     : `<path ${attrs.join(' ')}${metaAttrs}/>`;
   // The outline's box is wider than the path's, which a box-relative paint is placed on.
   const onPath = () => ({ ...node.stroke!, paint: paintOnWhole(node.stroke!.paint, node.path) });
-  const after = outlined ? strokeOutlineXml(node.path, node.stroke!, strokePaintAsFillAttrs(onPath(), registry), transform)
+  const headFill = (p: SvgPaint): string[] => paintAttrs(p, 'fill', registry);
+  const copied = outlined && drawsAlignedCopy(node.stroke);
+  if (outlined && !copied && node.stroke && typeof node.stroke.width === 'object') {
+    warn(`a ${node.stroke.width.px}px stroke with per-vertex widths, a nib, a trim, or a marker is written as its outline, whose width scales with the SVG`);
+  }
+  const evenOdd = node.path.kind === 'polygon' && node.path.fillRule === 'evenodd';
+  const copy = () => alignedPathCopyXml(
+    node.path, node.stroke!, strokeAttrsFor(node.stroke!, registry, () => {}), transform, evenOdd, registry.mintId('strokecut'),
+  );
+  const after = copied ? copy()
+    : outlined ? strokeOutlineXml(node.path, node.stroke!, strokePaintAsFillAttrs(onPath(), registry), transform, headFill)
     : midApart ? strokeMarksXml(node.seat!.authored, strokeAttrsFor(withoutEndMarkers(node.stroke!), registry, () => {}), transform)
     : '';
   if (!after) return xml;

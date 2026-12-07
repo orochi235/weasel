@@ -1,7 +1,7 @@
 /** Stylesheet text read into cascade rules: conditional at-rules, layers and source order. */
 
-import { closeOfBlock, parseDeclarations, skipString, splitTopLevel, stripComments, type Declaration } from './cssScan';
-import { specificity, type Specificity } from './specificity';
+import { closeOfBlock, parseDeclarations, skipString, splitTopLevel, stripComments, unescaped, type Declaration } from './cssScan';
+import { specificityFor, type Specificity } from './specificity';
 import { DEFAULT_MEDIA_ENVIRONMENT, evaluateMediaQuery, type SvgMediaEnvironment } from './media';
 import { evaluateSupports } from './supports';
 
@@ -23,7 +23,9 @@ export interface StyleRule {
 export interface StylesheetContext {
   /** The environment `@media` answers to; {@link DEFAULT_MEDIA_ENVIRONMENT} when omitted. */
   readonly media?: SvgMediaEnvironment;
-  /** Answers `@supports selector(…)`; every selector test is false without it. */
+  /** Answers `@supports selector(…)`, and which selectors are valid: a style rule whose list it rejects is dropped
+   *  whole, and a branch of `:is()` it rejects adds no specificity. Every selector test is false without it, and every
+   *  rule's selectors valid. */
   readonly selector?: (selector: string) => boolean;
   /** Receives a notice for each `@import`, which is never fetched. */
   readonly onWarn?: (message: string) => void;
@@ -40,10 +42,10 @@ export class CascadeLayers {
   private readonly children = new Map<string, string[]>();
   private anonymous = 0;
 
-  /** Declare `name` (possibly dotted) inside `parent`, keeping any earlier position; returns its full name. */
-  declare(parent: string, name: string): string {
+  /** Declare `name` inside `parent`, dotted or as its segments, keeping any earlier position; returns its full name. */
+  declare(parent: string, name: string | readonly string[]): string {
     let full = parent;
-    for (const segment of name.split('.')) {
+    for (const segment of typeof name === 'string' ? name.split('.') : name) {
       const child = full ? `${full}.${segment}` : segment;
       const siblings = this.children.get(full) ?? [];
       if (!siblings.includes(child)) {
@@ -89,20 +91,23 @@ export class CascadeLayers {
 export function parseStylesheet(
   text: string, firstOrder = 0, ctx: StylesheetContext = {}, layers = new CascadeLayers(),
 ): StyleRule[] {
-  const src = stripComments(text).replace(/<!\[CDATA\[|\]\]>|<!--|-->/g, ' ');
+  const src = stripComments(text, true);
   const rules: StyleRule[] = [];
   parseRuleList(src, 0, src.length, '', ctx, rules, { order: firstOrder, importsAllowed: true, layers });
   return rules;
 }
 
-const IDENT = '-?[a-zA-Z_\\u0080-\\uffff][\\w\\u0080-\\uffff-]*';
+const ESCAPE = '\\\\(?:[0-9a-fA-F]{1,6}(?:\\r\\n|[ \\t\\n\\r\\f])?|[^\\n\\r\\f0-9a-fA-F])';
+/** A CSS identifier: `--` or a name-start character, an optional `-` before it, then name characters, any escaped. */
+const IDENT = `(?:--|-?(?:[a-zA-Z_\\u0080-\\uffff]|${ESCAPE}))(?:[\\w\\u0080-\\uffff-]|${ESCAPE})*`;
 const LAYER_NAME = new RegExp(`^${IDENT}(?:\\.${IDENT})*$`);
+const SEGMENT = new RegExp(IDENT, 'g');
 
-/** The names in a `@layer` prelude, or null when any is malformed. */
-function layerNames(prelude: string): string[] | null {
+/** The names in a `@layer` prelude, each as its segments unescaped, or null when any is malformed. */
+function layerNames(prelude: string): string[][] | null {
   if (!prelude.trim()) return [];
   const names = splitTopLevel(prelude, ',').map((n) => n.trim());
-  return names.every((n) => LAYER_NAME.test(n)) ? names : null;
+  return names.every((n) => LAYER_NAME.test(n)) ? names.map((n) => (n.match(SEGMENT) ?? []).map(unescaped)) : null;
 }
 
 const AT_RULE = /^@([\w-]+)\s*([\s\S]*)$/;
@@ -123,6 +128,7 @@ function parseRuleList(
   let preludeStart = from;
   while (i < to) {
     const ch = src[i];
+    if (ch === '\\') { i += 2; continue; }
     if (ch === '"' || ch === "'") { i = skipString(src, i); continue; }
     if (ch === ';') {
       const text = src.slice(preludeStart, i).trim();
@@ -163,14 +169,15 @@ function parseRuleList(
       } else if (conditionHolds(name, at[2], ctx)) {
         parseRuleList(src, i + 1, bodyEnd, layer, ctx, rules, state);
       }
-    } else if (prelude) {
+    } else if (prelude && (!ctx.selector || ctx.selector(prelude))) {
       const declarations = parseDeclarations(src.slice(i + 1, bodyEnd));
+      const isValid = ctx.selector ?? ((): boolean => true);
       for (const raw of splitTopLevel(prelude, ',')) {
         const selector = raw.trim();
         if (selector) {
           const { containers } = state;
           rules.push({
-            selector, declarations, specificity: specificity(selector), order: state.order++, layer,
+            selector, declarations, specificity: specificityFor(selector, isValid), order: state.order++, layer,
             ...(containers ? { containers } : {}),
           });
         }

@@ -94,7 +94,7 @@ export function createTimes(doc: Document, warn: Warn): (el: Element) => Interva
     if (resolved.length > 0 && times.length === 0) return floor;
     if (times.length > 1) warn(`${nameOf(of)} lists several times; it is imported at the earliest, once`);
     if (times.length === 0 && which === 'begins') warn(`${nameOf(of)} has no begin the import can place; it is not imported`);
-    return times.length ? Math.min(...times) : null;
+    return times.length ? times.reduce((a, b) => Math.min(a, b)) : null;
   };
 
   function intervalOf(el: Element): Interval | null {

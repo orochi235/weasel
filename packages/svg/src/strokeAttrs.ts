@@ -6,6 +6,7 @@ import type { ScreenLength, SvgPaint, SvgStroke } from './types';
 import { trimNumber } from './transform';
 import { WEASEL_NS_PREFIX } from './gradients';
 import type { PaintServerRegistry } from './paintServers';
+import { nibAttr } from './strokeOutlineSvg';
 
 export type Warn = (message: string) => void;
 
@@ -86,6 +87,11 @@ export function coreStrokeAttrs(stroke: Stroke | null | undefined, registry: Pai
   attrs.push(...dashAttrs(stroke));
   if (stroke.miterLimit != null) attrs.push(`stroke-miterlimit="${trimNumber(stroke.miterLimit)}"`);
   attrs.push(...markerAttrs(stroke, registry, warn));
+  if (stroke.nib) {
+    registry.usePrivateNamespace();
+    attrs.push(nibAttr(stroke.nib));
+    warn('a text stroke with a nib is written uniform; viewers other than weasel draw it so, and weasel reads the nib back');
+  }
   return attrs;
 }
 
@@ -118,10 +124,9 @@ export function strokeAttrsFor(
   return attrs;
 }
 
-/** `stroke-dasharray` and `stroke-dashoffset`, the offset only beside a dash it moves. */
+/** `stroke-dasharray` and `stroke-dashoffset`; the offset on a solid stroke too, where an animated dash takes it up. */
 function dashAttrs(stroke: { dash?: readonly number[]; dashOffset?: number }): string[] {
-  if (!stroke.dash || stroke.dash.length === 0) return [];
-  const attrs = [`stroke-dasharray="${stroke.dash.map((n) => trimNumber(n)).join(' ')}"`];
+  const attrs = stroke.dash && stroke.dash.length > 0 ? [`stroke-dasharray="${stroke.dash.map((n) => trimNumber(n)).join(' ')}"`] : [];
   if (stroke.dashOffset && Number.isFinite(stroke.dashOffset)) {
     attrs.push(`stroke-dashoffset="${trimNumber(stroke.dashOffset)}"`);
   }
