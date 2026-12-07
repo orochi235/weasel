@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { asNodeId, createScene, RIGID_POSE_COMPOSITION, type RectPose } from '@weasel-js/core';
+import {
+  asNodeId, createScene, RECT_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, worldPoseOf, type NodeId, type RectPose,
+} from '@weasel-js/core';
 import { rectPath } from '@weasel-js/geom';
 import { bakeSymmetry } from './bake';
 import { createSymmetry } from './controller';
@@ -42,5 +44,25 @@ describe('bakeSymmetry, under a singular frame', () => {
     expect(() => bakeSymmetry(scene as never, group)).toThrow(/singular/);
     expect(scene.get(group)).toBeDefined();
     expect(scene.get(mark)).toMatchObject({ parent: group, pose: { x: 0, y: 20 } });
+  });
+});
+
+describe('bakeSymmetry, on a scrolled group', () => {
+  it('keeps the originals and their copies where they showed', () => {
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], registry: symmetryRegistry, composition: RECT_POSE_COMPOSITION,
+    });
+    const group = createSymmetry(scene as never).create({ center: { x: 0, y: 0 }, symmetry: { kind: 'mirror', angle: VERTICAL_AXIS } });
+    scene.add({ kind: 'mark', layer: 'main', parent: group, id: asNodeId('sq'), pose: { x: 20, y: 10, width: 10, height: 10 }, data: {} });
+    scene.scroll.set(group, { x: 0, y: 100 });
+    const shown = (id: NodeId) => {
+      const p = worldPoseOf(scene as never, id, 'shown') as RectPose;
+      return { x: Math.round(p.x), y: Math.round(p.y) };
+    };
+    const before = shown(asNodeId('sq'));
+    const baked = bakeSymmetry(scene as never, group)!.group;
+    const [orig, copy] = scene.childrenOf(baked);
+    expect(shown(orig!)).toEqual(before);
+    expect(shown(copy!)).toEqual({ x: -before.x - 10, y: before.y });
   });
 });
