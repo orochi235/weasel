@@ -46,6 +46,9 @@ export interface Hud extends FocusScope<Widget> {
   /** The size of the space the widgets are laid out in, from the host; zero while unbound, or bound to a host
    *  that does not say. */
   canvasSize(): { width: number; height: number };
+  /** The window the canvas the HUD is bound to is in, where its DOM events arrive: an iframe's or a popout's own;
+   *  null while unbound, or bound to a host that does not say. */
+  canvasWindow(): Window | null;
   /** The widget holding keyboard focus, or null. One per HUD. */
   readonly focused: Widget | null;
   /** Focus `widget`, or blur with `null`. Returns whether `widget` now holds
@@ -155,6 +158,7 @@ export function createHud(): Hud {
     get attached() { return host !== null; },
     toCanvas: (client) => host?.toCanvas?.(client) ?? { x: client.x, y: client.y },
     canvasSize: () => host?.size?.() ?? { width: 0, height: 0 },
+    canvasWindow: () => host?.window?.() ?? null,
     add(widget) { push(widget); },
     remove(widget) {
       if (!drop(widget)) return;

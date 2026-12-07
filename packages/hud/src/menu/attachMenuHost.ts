@@ -11,12 +11,14 @@ export type AttachMenuHostOptions =
   & Partial<Pick<MenuWidgetOptions, 'toCanvas' | 'canvasSize'>>;
 
 /** Draw `host`'s open menu as a widget on `hud`, focused while open. A press
- *  anywhere else takes focus from it, which closes the menu, as do a wheel
- *  outside it, the window losing focus and a resize. Closing any other way
- *  gives focus back to the widget that held it when the menu opened, and so does the detach this returns. */
+ *  outside it closes the menu, as do focus leaving it, a wheel outside it, the
+ *  window losing focus and a resize, all heard on the window of the canvas the
+ *  hud is bound to. Closing any other way gives focus back to the widget that
+ *  held it when the menu opened, and so does the detach this returns. */
 export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHostOptions = {}): () => void {
   const opts = { ...options, toCanvas: options.toCanvas ?? hud.toCanvas, canvasSize: options.canvasSize ?? hud.canvasSize };
   let widget: MenuWidget | null = null;
+  let undismiss: (() => void) | null = null;
   // The menu the widget draws, so a redraw of it (same `seq`) hands over entries rather than rebuilding.
   let seq = -1;
   let entries: readonly MenuEntry[] = [];
@@ -27,6 +29,8 @@ export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHost
   const drop = () => {
     const w = widget;
     widget = null;
+    undismiss?.();
+    undismiss = null;
     if (!w) return;
     hud.remove(w);
     if (!w.disposed) w.dispose();
@@ -37,6 +41,14 @@ export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHost
     returnTo = { widget: null, visible: false };
     if (w) hud.focus(w, { visible });
   };
+
+  const dismissOn = (w: MenuWidget) => attachMenuDismiss<MouseEvent>(hud.canvasWindow() ?? window, {
+    outside: (e) => {
+      const p = opts.toCanvas({ x: e.clientX, y: e.clientY });
+      return !w.hitTest(p.x, p.y);
+    },
+    close: () => { if (widget === w) host.close(); },
+  });
 
   const sync = () => {
     const open = host.current();
@@ -60,27 +72,17 @@ export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHost
     seq = open.seq;
     entries = open.entries;
     hud.add(w);
+    undismiss = dismissOn(w);
     // A menu that cannot take focus could never be dismissed, so it does not open.
     if (!hud.focus(w)) { drop(); host.close(); }
   };
 
   const unsubscribe = host.subscribe(sync);
   const unfocus = hud.subscribeFocus((f) => { if (widget && f !== widget) host.close(); });
-  // The focus subscription above is this host's press-outside.
-  const undismiss = attachMenuDismiss<MouseEvent>(window, {
-    press: false,
-    outside: (e) => {
-      if (!widget) return false;
-      const p = opts.toCanvas({ x: e.clientX, y: e.clientY });
-      return !widget.hitTest(p.x, p.y);
-    },
-    close: () => { if (widget) host.close(); },
-  });
   sync();
   return () => {
     unsubscribe();
     unfocus();
-    undismiss();
     const held = widget !== null && hud.focused === widget;
     drop();
     if (held) giveBack();
