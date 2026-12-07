@@ -198,7 +198,8 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   let armed = false;
   let hoverPanel: number | null = null;
   const typing = createTextEditor(texts, rev.changed);
-  const chips = createChipHold(c, (x, y) => chipUnder(c, panels, metricsIn(tokens), x, y), opts.repeat);
+  const measureRun = (s: string) => measure(s, metricsIn(tokens).font.size, family ?? '');
+  const chips = createChipHold(c, (x, y) => chipUnder(c, panels, metricsIn(tokens), x, y, measureRun), opts.repeat);
   c.subscribe(() => { leaveHidden(c, typing); replace(); rev.changed(); });
 
   /** The pointer is now over `level` (null: no panel). Leaving a panel clears
@@ -231,12 +232,12 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     const index = rowAt(entries, m, evt.y - panels[level]!.y);
     if (!choose) c.hover(level, index, { x: evt.x, y: evt.y });
     else if (index !== null) {
-      pressRow(c, typing, level, index, evt.x - panels[level]!.x, placed[level]!, m, (s) => measure(s, m.font.size, family ?? ''));
+      pressRow(c, typing, level, index, evt.x - panels[level]!.x, placed[level]!, m, measureRun);
     }
   };
 
   const textInput = createMenuTextInput(
-    c, typing, () => placed, () => metricsIn(tokens), (s) => measure(s, metricsIn(tokens).font.size, family ?? ''), edits,
+    c, typing, () => placed, () => metricsIn(tokens), measureRun, edits,
   );
 
   const accessibleTree: HudAccessibleTree = { read: () => accessibleMenu({ ...c, ...texts }, pickers.swatchOf, locale), subscribe: c.subscribe };

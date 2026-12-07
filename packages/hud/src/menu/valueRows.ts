@@ -6,24 +6,41 @@ import type { MenuPanelMetrics } from '@weasel-js/ui-logic';
 import { selectionOf, shownEdit, type HudTextEdit } from './textEdit';
 import { clusterStops } from './segments';
 import { typedLine, type TypedLine } from './typedLine';
+import { ellipsize } from './textWidth';
 import { solidFill } from '@weasel-js/paint';
 
 /** A span across a panel, from its left edge. */
 export interface Span { x: number; width: number }
 
-/**
- * Where a number row's step chips and value sit, at the row's end: a minus chip, the value in a cell of fixed
- * width so a changing value moves nothing, and a plus chip. `width` is all three.
- */
-export function numberChips(panelW: number, m: MenuPanelMetrics): { minus: Span; value: Span; plus: Span; width: number } {
-  const s = m.rowHeight;
-  const end = panelW - m.padX;
-  return { minus: { x: end - 4 * s, width: s }, value: { x: end - 3 * s, width: 2 * s }, plus: { x: end - s, width: s }, width: 4 * s };
+/** The width of a number row's value cell: two rows, or as wide as the widest text the row shows at its value and
+ *  its finite bounds, so stepping moves nothing. `measure` gives the width of a run of the row's text; without it,
+ *  two rows. */
+export function numberCell(e: MenuNumberEntry, m: MenuPanelMetrics, measure?: (text: string) => number): number {
+  const rows = 2 * m.rowHeight;
+  if (!measure) return rows;
+  const shown = [e.value, e.min, e.max].filter((v, i) => i === 0 || (v !== undefined && Number.isFinite(v)));
+  return Math.max(rows, ...shown.map((v) => measure(menuNumberText(v, e))));
 }
 
-/** Which way the chip under panel-local `x` steps a number row: 1, -1, or null off both. */
-export function chipAt(panelW: number, m: MenuPanelMetrics, x: number): 1 | -1 | null {
-  const { minus, plus } = numberChips(panelW, m);
+/**
+ * Where a number row's step chips and value sit, at the row's end: a minus chip, the value in a cell `cell` wide
+ * ({@link numberCell}), and a plus chip. `width` is all three.
+ */
+export function numberChips(
+  panelW: number, m: MenuPanelMetrics, cell = 2 * m.rowHeight,
+): { minus: Span; value: Span; plus: Span; width: number } {
+  const s = m.rowHeight;
+  const end = panelW - m.padX;
+  return {
+    minus: { x: end - 2 * s - cell, width: s }, value: { x: end - s - cell, width: cell }, plus: { x: end - s, width: s },
+    width: 2 * s + cell,
+  };
+}
+
+/** Which way the chip under panel-local `x` steps a number row whose value cell is `cell` wide: 1, -1, or null off
+ *  both. */
+export function chipAt(panelW: number, m: MenuPanelMetrics, x: number, cell?: number): 1 | -1 | null {
+  const { minus, plus } = numberChips(panelW, m, cell);
   const inside = (s: Span) => x >= s.x && x < s.x + s.width;
   return inside(plus) ? 1 : inside(minus) ? -1 : null;
 }
@@ -31,7 +48,7 @@ export function chipAt(panelW: number, m: MenuPanelMetrics, x: number): 1 | -1 |
 /** A value row's trailing column's width, for sizing the panel; undefined for any other row. `measure` gives the
  *  width of a run of the row's text. */
 export function valueRowWidth(e: MenuEntry, m: MenuPanelMetrics, measure: (text: string) => number): number | undefined {
-  if (e.kind === 'number') return numberChips(0, m).width;
+  if (e.kind === 'number') return numberChips(0, m, numberCell(e, m, measure)).width;
   if (e.kind === 'color') return measure(e.value ?? '—');
   // Room to type into, as the DOM menu's 12ch field gives.
   if (e.kind === 'text') return Math.max(measure(e.value ?? '—'), m.font.size * 7);
@@ -45,21 +62,24 @@ const mark = (d: string, color: string): DrawCommand => ({
 /** The colors and font a value row draws in. */
 export interface ValueInk { fg: string; muted: string; border: string; font: { fontFamily: string; fontSize: number } }
 
-/** A number row's chips and value. A chip with nowhere to step to is muted, as is all of a disabled row. */
+/** A number row's chips and value, the value cut short with `…` where it is wider than its cell. A chip with nowhere
+ *  to step to is muted, as is all of a disabled row. `measure` gives the width of a run of the row's text. */
 export function numberCommands(
   b: WidgetBounds, r: { y: number; height: number }, e: MenuNumberEntry, value: number | undefined, m: MenuPanelMetrics, ink: ValueInk,
-  locale?: string,
+  locale?: string, measure?: (text: string) => number,
 ): DrawCommand[] {
-  const { minus, value: cell, plus } = numberChips(b.width, m);
+  const { minus, value: cell, plus } = numberChips(b.width, m, numberCell(e, m, measure));
   const cy = b.y + r.y + r.height / 2;
   const color = (live: boolean) => (live && !e.disabled ? ink.fg : ink.muted);
   const cx = (s: Span) => b.x + s.x + s.width / 2;
   const low = !menuNumberCanStep(e, value, -1);
   const high = !menuNumberCanStep(e, value, 1);
+  const full = menuNumberText(value, e, locale);
+  const text = !measure || measure(full) <= cell.width ? full : ellipsize(full, cell.width, ink.font.fontSize, ink.font.fontFamily);
   return [
     mark(`M ${cx(minus) - 4} ${cy} L ${cx(minus) + 4} ${cy}`, color(!low)),
     textCommandFromRuns(
-      b.x + cell.x, b.y + r.y, [{ text: menuNumberText(value, e, locale), fill: solidFill(color(true)) }],
+      b.x + cell.x, b.y + r.y, [{ text, fill: solidFill(color(true)) }],
       { ...ink.font, align: 'center' }, undefined, r.height, 'center', undefined, cell.width,
     ),
     mark(`M ${cx(plus) - 4} ${cy} L ${cx(plus) + 4} ${cy} M ${cx(plus)} ${cy - 4} L ${cx(plus)} ${cy + 4}`, color(!high)),

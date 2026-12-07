@@ -161,12 +161,13 @@ export function panelCommands(
       ));
     }
     const ink = { fg, muted, border: t['--wzl-border'], font };
-    if (e.kind === 'number') out.push(...numberCommands(b, r, e, values.number(e), m, ink, values.locale));
+    const measureRun = (s: string) => measure(s, m.font.size, ctx.defaultFont);
+    if (e.kind === 'number') out.push(...numberCommands(b, r, e, values.number(e), m, ink, values.locale, measureRun));
     if (e.kind === 'color') out.push(...colorCommands(b, r, e, m, ink));
     if (e.kind === 'text') {
       const edit = values.editing?.entry === e ? values.editing : undefined;
       out.push(...(edit
-        ? typingCommands(b, r, edit, m, ink, selection, (s) => measure(s, m.font.size, ctx.defaultFont), box.trailing?.x)
+        ? typingCommands(b, r, edit, m, ink, selection, measureRun, box.trailing?.x)
         : textCommands(b, r, values.text(e), m, ink, e.disabled ? 'off' : 'live', box.trailing?.x)));
     }
     const end = box.trailing;

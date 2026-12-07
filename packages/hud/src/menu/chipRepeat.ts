@@ -2,7 +2,7 @@ import { createStepRepeat, type StepRepeatOptions } from '@weasel-js/ui-input';
 import { menuNumberCanStep, type MenuController, type MenuNumberEntry, type MenuRect } from '@weasel-js/menu';
 import type { MenuPanelMetrics } from '@weasel-js/ui-logic';
 import { rowAt } from './panelCommands';
-import { chipAt } from './valueRows';
+import { chipAt, numberCell } from './valueRows';
 import { rectContainsPointHalfOpen } from '@weasel-js/geom';
 
 /** A number row's step chip: the row, and which way it steps. */
@@ -17,9 +17,11 @@ export function levelAt(panels: readonly MenuRect[], x: number, y: number): numb
   return -1;
 }
 
-/** The step chip under (x, y) of a number row that takes input, or null. */
+/** The step chip under (x, y) of a number row that takes input, or null. `measure` gives the width of a run of a
+ *  row's text, which sizes a number's value cell. */
 export function chipUnder(
   c: Pick<MenuController, 'entriesAt'>, panels: readonly MenuRect[], m: MenuPanelMetrics, x: number, y: number,
+  measure?: (text: string) => number,
 ): MenuChip | null {
   const level = levelAt(panels, x, y);
   if (level < 0) return null;
@@ -27,7 +29,7 @@ export function chipUnder(
   const index = rowAt(entries, m, y - p.y);
   const entry = index === null ? undefined : entries[index];
   if (entry?.kind !== 'number' || entry.disabled) return null;
-  const dir = chipAt(p.width, m, x - p.x);
+  const dir = chipAt(p.width, m, x - p.x, numberCell(entry, m, measure));
   return dir === null ? null : { entry, dir };
 }
 
