@@ -75,4 +75,12 @@ describe('OpacityRange', () => {
       expect(css).toContain(`.range:is(:disabled, [data-disabled])::${part}`);
     }
   });
+
+  it('takes the accent fill off a dead range, and the bevel off its thumb', () => {
+    const rule = (sel: string): string | undefined => css.split(`${sel} {`)[1]?.split('}')[0];
+    expect(rule('.range:is(:disabled, [data-disabled])')).toContain('--wzl-range-bg: transparent;');
+    for (const part of ['-webkit-slider-thumb', '-moz-range-thumb']) {
+      expect(rule(`.range:is(:disabled, [data-disabled])::${part}`)).toContain('box-shadow: none;');
+    }
+  });
 });
