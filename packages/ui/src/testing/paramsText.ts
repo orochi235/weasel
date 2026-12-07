@@ -154,6 +154,14 @@ export const LEAVES_BY_KIND: Record<PrefKind, Record<string, PrefLeaf>> = {
       default: [0.5, 2],
       item: { kind: 'number', name: 'Phase', description: '', default: 1 },
     },
+    tags: {
+      kind: 'list',
+      name: 'Tags',
+      description: '',
+      default: ['warm', 'matte'],
+      control: 'tokens',
+      item: { kind: 'string', name: 'Tag', description: '', default: '' },
+    },
   },
   map: {
     limits: {
@@ -183,7 +191,10 @@ export const LEAVES_BY_KIND: Record<PrefKind, Record<string, PrefLeaf>> = {
     },
   },
   field: { source: { kind: 'field', name: 'Source', description: '', default: 'count' } },
-  action: { reset: { kind: 'action', name: 'Defaults', description: '', default: undefined, label: 'Reset', run: () => {} } },
+  action: {
+    reset: { kind: 'action', name: 'Defaults', description: '', default: undefined, label: 'Reset', run: () => {} },
+    clear: { kind: 'action', name: 'Clear', icon: icon('reset'), description: '', default: undefined, control: 'icon', run: () => {} },
+  },
   actions: { tools: { kind: 'actions', name: 'Tools', description: '', default: undefined, group: 'tools' } },
   alias: { also: { kind: 'alias', name: 'Also count', description: '', default: undefined, of: 'count' } },
   label: { note: { kind: 'label', name: 'A line of words', description: '', default: undefined } },
