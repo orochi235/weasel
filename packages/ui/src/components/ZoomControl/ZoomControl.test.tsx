@@ -50,4 +50,9 @@ describe('ZoomControl', () => {
     fireEvent.keyDown(screen.getByRole('slider', { name: 'Zoom' }), { key: 'ArrowLeft' });
     expect(onZoomChange.mock.calls.at(-1)?.[0]).toBeCloseTo(0.1, 6);
   });
+
+  it('speaks the zoom as the percentage the field shows', () => {
+    render(<ZoomControl zoom={0.5} onZoomChange={() => {}} />);
+    expect(screen.getByRole('slider', { name: 'Zoom' }).getAttribute('aria-valuetext')).toBe('50%');
+  });
 });

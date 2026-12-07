@@ -1,6 +1,7 @@
 import { clamp, normalizeZoom } from '@weasel-js/geom';
 import { NumberField } from '../NumberField';
 import { Slider } from '../Slider';
+import { useFieldLocale } from '../../useFieldLocale';
 import s from './ZoomControl.module.css';
 
 /** Props for `<ZoomControl>`. */
@@ -22,6 +23,8 @@ export interface ZoomControlProps {
 // the slider runs on log2 and 100% lands mid-track for a symmetric range.
 const toTrack = (zoom: number): number => Math.log2(zoom);
 const fromTrack = (v: number): number => 2 ** v;
+
+const PERCENT: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 0 };
 
 /** Detents at the octaves around actual size, 25/50/100/200/400%, so they are reachable by drag rather than only by
  *  typing, and at the range's ends, so an arrow key from past the outermost octave moves on to the end. */
@@ -45,6 +48,9 @@ export function ZoomControl({
   const min = normalizeZoom(minProp);
   const max = normalizeZoom(maxProp);
   const zoomAt = (track: number): number => clamp(fromTrack(track), min, max);
+  const locale = useFieldLocale();
+  // The track runs on log2, so the slider speaks the percentage the field shows rather than its coordinate.
+  const percent = new Intl.NumberFormat(locale, PERCENT).format(clamp(zoom, min, max));
 
   return (
     <div className={className ? `${s.zoom} ${className}` : s.zoom}>
@@ -57,7 +63,7 @@ export function ZoomControl({
         min={toTrack(min)}
         max={toTrack(max)}
         stops={zoomStops(min, max)}
-        thumbs={[{ value: clamp(toTrack(zoom), toTrack(min), toTrack(max)) }]}
+        thumbs={[{ value: clamp(toTrack(zoom), toTrack(min), toTrack(max)), valueText: percent }]}
         onInput={onZoomInput && ((next) => onZoomInput(zoomAt(next[0].value)))}
         onChange={(next) => onZoomChange(zoomAt(next[0].value))}
         readoutPlacement="none"
@@ -74,7 +80,7 @@ export function ZoomControl({
         step={0.01}
         hideSteppers
         ghost
-        formatOptions={{ style: 'percent', maximumFractionDigits: 0 }}
+        formatOptions={PERCENT}
         onChange={(next) => {
           if (!Number.isFinite(next)) return;
           onZoomChange(clamp(next, min, max));
