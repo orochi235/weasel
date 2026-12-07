@@ -122,19 +122,37 @@ export function frameBoundary(frame: HTMLElement): HTMLElement {
 }
 
 /**
- * Mounts the frame an overlay portaled into `container` should be placed in, and returns it, or null when the
- * overlay's containing block would be the viewport and React Aria's own measurement is right. Created inside the
- * container on first use, and appended again if it has been taken out.
+ * The frame an overlay portaled into `container` should be placed in, or null when the overlay's containing block
+ * would be the viewport and React Aria's own measurement is right. Made on first use and the same after; it is in
+ * the DOM only while {@link holdOverlayFrame} holds it.
  */
-export function mountOverlayFrame(container: Element | null | undefined): HTMLElement | null {
+export function overlayFrameFor(container: Element | null | undefined): HTMLElement | null {
   if (!container || typeof document === 'undefined') return null;
   if (isFrame(container)) return container;
   // A positioned body is a containing block like any other, whose offset React Aria reads as the viewport's; and a
   // zoom above an overlay laid out against the viewport still zooms its offsets.
   if (blockForChildOf(container) === container.ownerDocument.documentElement && zoomOf(container) === 1) return null;
-  const frame = FRAMES(container);
+  return FRAMES(container);
+}
+
+const HOLDS = new WeakMap<HTMLElement, number>();
+
+/**
+ * Puts `frame`, from {@link overlayFrameFor} of `container`, in `container` for an overlay shown in it, and returns
+ * the release. The last release takes the frame out, so no frame outlives the overlays placed in it.
+ */
+export function holdOverlayFrame(container: Element, frame: HTMLElement): () => void {
+  if (frame === container) return () => {};
+  HOLDS.set(frame, (HOLDS.get(frame) ?? 0) + 1);
   if (frame.parentElement !== container) container.appendChild(frame);
-  return frame;
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    const left = HOLDS.get(frame)! - 1;
+    HOLDS.set(frame, left);
+    if (left === 0) frame.remove();
+  };
 }
 
 /**

@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import { readModuleCss } from '../testing/readModuleCss';
-import { mountOverlayFrame } from './overlayFrame';
+import { holdOverlayFrame, overlayFrameFor } from './overlayFrame';
 
 afterEach(() => {
   document.body.removeAttribute('style');
@@ -15,10 +15,13 @@ it('gives the frame the popover rung absolute as well as fixed, so a zoomed host
   expect(frame).toMatch(/z-index:\s*var\(--wzl-z-popover\);/);
 });
 
-it('mounts a frame in a positioned body, which is the overlay\'s containing block, and none in a static one', () => {
-  expect(mountOverlayFrame(document.body)).toBeNull();
+it('gives a positioned body a frame, which is the overlay\'s containing block, and none in a static one', () => {
+  expect(overlayFrameFor(document.body)).toBeNull();
   document.body.style.position = 'relative';
   document.body.style.margin = '24px';
-  const frame = mountOverlayFrame(document.body);
-  expect(frame?.parentElement).toBe(document.body);
+  const frame = overlayFrameFor(document.body)!;
+  const release = holdOverlayFrame(document.body, frame);
+  expect(frame.parentElement).toBe(document.body);
+  release();
+  expect(frame.parentElement).toBeNull();
 });

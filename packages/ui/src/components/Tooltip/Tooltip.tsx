@@ -1,5 +1,5 @@
 import { Children, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { mergeProps, OverlayContainer, useOverlayPosition, useTooltip } from 'react-aria';
+import { mergeProps, mergeRefs, OverlayContainer, useOverlayPosition, useTooltip } from 'react-aria';
 import { filterDOMProps } from 'react-aria/filterDOMProps';
 import {
   TooltipTrigger as RACTooltipTrigger,
@@ -12,7 +12,8 @@ import {
   type TooltipTriggerState,
 } from 'react-aria-components';
 import { targetInBlockUnits } from '../../overlays/blockFrame';
-import { frameBoundary, mountOverlayFrame, targetInFrame } from '../../overlays/overlayFrame';
+import { frameBoundary, targetInFrame } from '../../overlays/overlayFrame';
+import { useOverlayFrame } from '../../overlays/useOverlayFrame';
 import { useEnterAnimation, useExitAnimation } from '../../overlays/overlayAnimation';
 import {
   useOverlayPortal,
@@ -176,22 +177,25 @@ function TooltipOverlay(own: OverlayProps) {
   const exiting = useExitAnimation(ref, state.isOpen);
   const isExiting = props.isExiting || (!state.shouldSkipAnimation && exiting) || false;
   const container = useReactAriaPortalTarget();
-  const frame = useMemo(() => mountOverlayFrame(container), [container]);
+  const { frame, hold } = useOverlayFrame(container);
   if (!state.isOpen && !isExiting) return null;
   return (
     <OverlayContainer portalContainer={frame ?? undefined}>
-      <TooltipBody {...props} state={state} tooltipRef={ref} isExiting={isExiting} frame={frame} />
+      <TooltipBody {...props} state={state} tooltipRef={ref} holdFrame={hold} isExiting={isExiting} frame={frame} />
     </OverlayContainer>
   );
 }
 
-function TooltipBody({ state, tooltipRef, frame, ...props }: OverlayProps & {
+function TooltipBody({ state, tooltipRef, holdFrame, frame, ...props }: OverlayProps & {
   state: TooltipTriggerState;
   tooltipRef: RefObject<HTMLDivElement | null>;
+  /** Set on the tooltip's element, to keep its overlay frame in the DOM while it is. */
+  holdFrame: (el: Element | null) => void;
   /** The overlay frame it is portaled into inside a positioned container, else null. */
   frame: HTMLElement | null;
 }) {
   const arrowRef = useRef<HTMLDivElement>(null);
+  const refs = useMemo(() => mergeRefs(tooltipRef, holdFrame), [tooltipRef, holdFrame]);
   const getTargetRect = useCallback(
     (target: Element) =>
       frame
@@ -231,7 +235,7 @@ function TooltipBody({ state, tooltipRef, frame, ...props }: OverlayProps & {
   return (
     <div
       {...mergeProps(filterDOMProps(merged, { global: true }), renderProps, tooltipProps)}
-      ref={tooltipRef}
+      ref={refs}
       style={style}
       data-weasel-overlay=""
       data-placement={placement ?? undefined}
