@@ -65,9 +65,10 @@ export function spokenSign(text: string): string {
   return text.replace(LEADING_MINUS, 'minus ');
 }
 
-/** `singular` or `plural` for `value`, by the locale's plural rules. */
+/** `singular` or `plural` for `value`, by the locale's plural rules, to every place `value` holds up to quantity's
+ *  cap of 20, so `1.0001` is plural. */
 export function plural(value: number, locale: string, singular: string, pluralForm: string): string {
-  return new Intl.PluralRules(locale).select(value) === 'one' ? singular : pluralForm;
+  return new Intl.PluralRules(locale, { maximumFractionDigits: 20 }).select(value) === 'one' ? singular : pluralForm;
 }
 
 /**
