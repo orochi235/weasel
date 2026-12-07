@@ -36,7 +36,7 @@ export function useTextEdit(
 ): UseTextEditReturn {
   const optsRef = useLatest(opts);
 
-  const [editingId, setEditingId, liveIdRef, session] = useEditingId(optsRef);
+  const [editingId, setEditingId, liveIdRef, session, liveSessionRef] = useEditingId(optsRef);
   // `applyStyleToSelection` needs the node being edited to reach its
   // `TextStyle`, and is called from event handlers rather than from render.
   const editingIdRef = useLatest(editingId);
@@ -50,12 +50,12 @@ export function useTextEdit(
   const { selection, rangeStyle, rangeRuns, selectionRef, publishRange, syncSelection, clearSelection } =
     usePublishedRange(overlayRef, pendingAtRef, dropPending, editingIdRef, inheritedOf);
 
-  const { takeCarry, stashCarry } = useEditCarry({
-    editingIdRef, optsRef, selectionRef, nodeStyleRef, pendingRef, pendingAtRef,
+  const { takeCarry, putCarry, stashCarry } = useEditCarry({
+    liveSessionRef, optsRef, selectionRef, nodeStyleRef, pendingRef, pendingAtRef,
   });
 
   const { commit, cancelEdit } = useEditEnd({
-    liveIdRef, overlayRef, draftRef, nodeStyleRef, optsRef, takeCarry, holdNodeStyle, setEditingId,
+    liveIdRef, liveSessionRef, overlayRef, draftRef, nodeStyleRef, optsRef, takeCarry, putCarry, holdNodeStyle, setEditingId,
   });
 
   const startEdit = useCallback((id: string, opts?: StartEditOptions) => {
@@ -80,7 +80,7 @@ export function useTextEdit(
 
   useEffect(() => {
     const { container, getText, getStyle, getPaint } = optsRef.current;
-    const carried = takeCarry(editingId, container != null);
+    const carried = takeCarry(editingId, session, container != null);
     holdNodeStyle(editingId == null ? null : carried?.held ?? null);
     if (editingId == null || !container) return;
 
@@ -114,15 +114,18 @@ export function useTextEdit(
     });
     historyRef.current = history;
     if (carried?.armed) armPending(carried.armed.patch, carried.armed.at);
+    if (carried) boxes.scroller.seed(carried.scroll);
 
+    // The overlay's own ways out end only the edit it was opened for: a blur can reach it after another has opened.
+    const own = (end: () => void) => () => { if (liveSessionRef.current === session) end(); };
     const stopListening = listenToOverlay(overlay, boxes.scroll, {
-      optsRef, commit, cancel: cancelEdit, history, toggleStyle, typing, syncSelection,
+      optsRef, commit: own(commit), cancel: own(cancelEdit), history, toggleStyle, typing, syncSelection,
     });
 
     const stopFollowing = follow(place);
 
     return () => {
-      stashCarry(editingId, container, overlay, draft, history);
+      stashCarry(editingId, session, container, overlay, draft, history, boxes.scroller.state());
       stopFollowing();
       stopListening();
       placeRef.current = () => {};
@@ -135,7 +138,7 @@ export function useTextEdit(
     };
   }, [editingId, session, opts.container, optsRef, takeCarry, stashCarry, commit, cancelEdit, syncSelection, clearSelection,
       follow, toggleStyle, dropPending, armPending, publishRange, holdNodeStyle, sendDraft, restyleNode, pendingAt,
-      selectionRef, baseRef, nodeStyleRef, placeRef, focusRef, styleOf]);
+      selectionRef, baseRef, nodeStyleRef, placeRef, focusRef, styleOf, liveSessionRef]);
 
   return {
     editingId, startEdit, cancelEdit, commitEdit: commit, isEditing, nodeStyle,

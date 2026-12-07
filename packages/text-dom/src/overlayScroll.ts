@@ -17,6 +17,13 @@ export interface ScrollFrame {
   lineHeight: number;
 }
 
+/** What a controller carries to the one an edit moving to another container opens: the user's scroll from where the
+ *  alignment rests, and whether the user has touched the text, which lets a reveal move it. */
+export interface ScrollState {
+  readonly offset: { readonly x: number; readonly y: number };
+  readonly armed: boolean;
+}
+
 export interface OverlayScroll {
   /**
    * Where the canvas would show the text: `(x, y)` scrolled into the box.
@@ -32,6 +39,10 @@ export interface OverlayScroll {
   reveal(): void;
   /** Focus the overlay, where focusing would scroll its box to the start. */
   focus(): void;
+  /** The scroll to carry to another container's controller. */
+  state(): ScrollState;
+  /** Take up a carried scroll, applying it at once if the box is placed. */
+  seed(carried: ScrollState): void;
   dispose(): void;
 }
 
@@ -84,6 +95,15 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
       else if (bottom > height) box.scrollTop += bottom - (height - inset.bottom);
       if (at.x < 0) box.scrollLeft -= inset.left - at.x;
       else if (at.x > width) box.scrollLeft += at.x - (width - inset.right);
+      read();
+    },
+    state: () => ({ offset, armed }),
+    seed(carried) {
+      offset = { ...carried.offset };
+      armed = carried.armed;
+      if (!frame) return;
+      box.scrollLeft = base.x + offset.x;
+      box.scrollTop = base.y + offset.y;
       read();
     },
     focus() {

@@ -7,13 +7,15 @@ import type { UseTextEditOptions } from './textEditTypes';
 
 /** What ending an edit reads, takes and reports, as `useTextEdit` holds it. */
 export interface EditEndHost {
-  /** The id being edited as of the last call, ahead of the render. */
+  /** The id being edited and the session it was opened in, as of the last call, ahead of the render. */
   readonly liveIdRef: { readonly current: string | null };
+  readonly liveSessionRef: { readonly current: number };
   readonly overlayRef: { readonly current: HTMLElement | null };
   readonly draftRef: { current: EditDraft | null };
   readonly nodeStyleRef: { readonly current: TextStyle | null };
   readonly optsRef: { readonly current: UseTextEditOptions };
-  readonly takeCarry: (id: string | null, hasContainer: boolean) => CarriedEdit | null;
+  readonly takeCarry: (id: string | null, session: number, hasContainer: boolean) => CarriedEdit | null;
+  readonly putCarry: (carried: CarriedEdit | null) => void;
   readonly holdNodeStyle: (style: TextStyle | null) => void;
   readonly setEditingId: (id: string | null) => void;
 }
@@ -21,26 +23,45 @@ export interface EditEndHost {
 /**
  * `commit` and `cancelEdit` for the edit `host` holds. Each drops the draft and any carried edit first: a blur `onEnd`
  * causes reaches `commit` while the overlay is still mounted, and the node reopened before a render would take the
- * carry up again.
+ * carry up again. A commit whose write throws puts both back, so the edit stays open and can be committed again, and
+ * one whose write opened another edit leaves that edit open.
  */
 export function useEditEnd(host: EditEndHost): { commit: () => void; cancelEdit: () => void } {
-  const { liveIdRef, overlayRef, draftRef, nodeStyleRef, optsRef, takeCarry, holdNodeStyle, setEditingId } = host;
+  const {
+    liveIdRef, liveSessionRef, overlayRef, draftRef, nodeStyleRef, optsRef, takeCarry, putCarry, holdNodeStyle,
+    setEditingId,
+  } = host;
 
   const cancelEdit = useCallback(() => {
     draftRef.current = null;
-    takeCarry(null, true);
+    takeCarry(null, 0, true);
     setEditingId(null);
   }, [draftRef, setEditingId, takeCarry]);
 
   const commit = useCallback(() => {
     const id = liveIdRef.current;
-    const open = openEdit(overlayRef.current, draftRef.current, nodeStyleRef.current, takeCarry(id, true));
+    const session = liveSessionRef.current;
+    const draft = draftRef.current;
+    const carried = takeCarry(id, session, true);
+    const open = openEdit(overlayRef.current, draft, nodeStyleRef.current, carried);
     draftRef.current = null;
     if (id == null || !open) return void setEditingId(null);
     const edit = open.draft.finished(open.overlay, open.held);
-    if (edit) { holdNodeStyle(null); writeEdit(optsRef.current, id, edit); }
-    setEditingId(null);
-  }, [liveIdRef, overlayRef, draftRef, nodeStyleRef, optsRef, holdNodeStyle, setEditingId, takeCarry]);
+    if (edit) {
+      holdNodeStyle(null);
+      try {
+        writeEdit(optsRef.current, id, edit);
+      } catch (e) {
+        if (liveSessionRef.current === session) {
+          draftRef.current = draft;
+          putCarry(carried);
+          holdNodeStyle(open.held);
+        }
+        throw e;
+      }
+    }
+    if (liveSessionRef.current === session) setEditingId(null);
+  }, [liveIdRef, liveSessionRef, overlayRef, draftRef, nodeStyleRef, optsRef, holdNodeStyle, setEditingId, takeCarry, putCarry]);
 
   return { commit, cancelEdit };
 }

@@ -110,6 +110,28 @@ describe('useTextEdit — a clipped node scrolls in its box', () => {
     expect(box.scrollTop).toBe(190);
   });
 
+  it('keeps the user\'s scroll when the open edit moves to another container', () => {
+    const spy = stubSizes({ width: 0, height: 300 });
+    const h = makeHarness({ a: 'hi' });
+    h.opts.getScreenPose = () => ({ ...POSE, verticalAlign: 'bottom' });
+    h.opts.getStyle = () => ({ fontSize: 16, wrap: true });
+    const next = document.createElement('div');
+    document.body.appendChild(next);
+    const { result, rerender } = renderHook(
+      ({ container }: { container: HTMLElement }) => useTextEdit({ ...h.opts, container }),
+      { initialProps: { container: h.container } },
+    );
+    act(() => result.current.startEdit('a'));
+    const box = getOverlay(h.container)!.parentElement!;
+    box.dispatchEvent(new Event('wheel'));
+    box.scrollTop = 150;
+    box.dispatchEvent(new Event('scroll'));
+    rerender({ container: next });
+    spy.mockRestore();
+    const moved = getOverlay(next)!.parentElement!;
+    expect(moved.scrollTop).toBe(150);
+  });
+
   it('puts back a scroll the browser makes before the user has touched the text', () => {
     const spy = stubSizes({ width: 0, height: 300 });
     const { box } = open({ ...POSE, verticalAlign: 'bottom' });
