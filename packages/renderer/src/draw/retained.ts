@@ -104,8 +104,9 @@ export function drawRetainedGroup(
       if (!draw) return false;
       // Staged geometry belongs to the buffer underneath.
       flushBatch(ctx);
-      if (draw.target) drawInto(ctx, drawn, clips, draw.target, draw, dispatch);
-      pixels = draw.commit(key);
+      const bitmaps = new Set<ImageBitmap>();
+      if (draw.target) drawInto(ctx, drawn, clips, draw.target, draw, dispatch, bitmaps);
+      pixels = draw.commit(key, bitmaps);
     }
   } finally {
     ctx.state.pop();
@@ -122,11 +123,12 @@ export function drawRetainedGroup(
 
 /** Draw `children` into `draw.rect` of the surface, a tile at a time: each
  *  into the bottom-left of the scratch buffer `scratch`, under the group stack
- *  as it stands and inside `clips`, then resolved into its place. A command
+ *  as it stands and inside `clips`, then resolved into its place, gathering
+ *  the bitmaps drawn into `bitmaps`. A command
  *  whose bounds miss a tile, at any depth, is not dispatched for it. */
 function drawInto(
   ctx: DrawContext, children: readonly DrawCommand[], clips: readonly RetainedClip[],
-  scratch: GpuTarget, draw: RetainedDraw, dispatch: Dispatch,
+  scratch: GpuTarget, draw: RetainedDraw, dispatch: Dispatch, bitmaps: Set<ImageBitmap>,
 ): void {
   const gpu = ctx.gpu;
   const width = ctx.deviceWidth!;
@@ -137,6 +139,8 @@ function drawInto(
   const parentClipStack = ctx.clipStack;
   const parentBatchClip = ctx.drawBatch.clip;
   const parentProjection = ctx.projection;
+  const parentBitmaps = ctx.retainedBitmaps;
+  ctx.retainedBitmaps = bitmaps;
   const scale = width / ctx.widthCss;
   const tree = tiles.length > 1 ? boxTree(children, ctx.state.transform, scale) : null;
 
@@ -179,6 +183,7 @@ function drawInto(
     ctx.drawBatch.clip = parentBatchClip;
     ctx.projection = parentProjection;
     ctx.renderTarget = parentTarget;
+    ctx.retainedBitmaps = parentBitmaps;
     returnToRenderTarget(ctx);
   }
 }

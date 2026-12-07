@@ -128,6 +128,8 @@ export interface DrawContext {
    *  without a renderer behind the context, and then they draw straight
    *  through. */
   retained?: RetainedSurfaces;
+  /** While a retained surface draws: the bitmaps its images and sprites sample, which it is stale without. */
+  retainedBitmaps?: Set<ImageBitmap>;
   /** The renderer's baked tiles, which a `TileDrawCommand` samples. */
   tiles?: { textureOf(tile: TileTexture): GpuTexture | null };
   /** Device-pixel size of the drawing buffer. */

@@ -219,3 +219,20 @@ describe('RetainedSurfaces, the device\'s largest texture', () => {
     expect(made.every((d) => d.width <= 8192)).toBe(true);
   });
 });
+
+describe('RetainedSurfaces, bitmaps a surface was drawn from', () => {
+  it('draws a surface again once a bitmap it was drawn from is closed', () => {
+    const store = new RetainedSurfaces(webglDevice(createGLRecorder().gl), Infinity);
+    const k = key();
+    const bitmap = { width: 8, height: 8 };
+    store.beginFrame([]);
+    store.reserve('a', W, H, { x: 0, y: 0, width: 8, height: 8 })!.commit(k, [bitmap as ImageBitmap]);
+    store.endFrame();
+    store.beginFrame([]);
+    expect(store.lookup('a', W, H, k)).toMatchObject({ kind: 'kept' });
+    store.endFrame();
+    bitmap.width = bitmap.height = 0;
+    store.beginFrame([]);
+    expect(store.lookup('a', W, H, k)).toMatchObject({ kind: 'redraw' });
+  });
+});

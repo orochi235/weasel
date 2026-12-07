@@ -4,6 +4,7 @@ import type { DrawContext } from './drawContext';
 import { enterUncut, leaveUncut, retryUncut } from './clip';
 import { flushBatch } from './flushBatch';
 import { stageImage, stageTexture } from './batch';
+import { closed } from './closedBitmap';
 
 /**
  * Stage one image quad. Nothing reaches the GPU here — `flushBatch` draws the
@@ -35,12 +36,10 @@ const isMinified = (limit: [number, number], sw: number, sh: number, dw: number,
 const drawsWhole = (image: ImageBitmap, src: ImageDrawCommand['source']): boolean =>
   !src || (src.x <= 0 && src.y <= 0 && src.x + src.width >= image.width && src.y + src.height >= image.height);
 
-/** A closed bitmap reads as 0×0, and uploading one throws: the image cache
- *  closes what it drops, and a command kept past that draws nothing. */
-const closed = (image: ImageBitmap): boolean => image.width === 0 || image.height === 0;
 
 export function drawImage(ctx: DrawContext, cmd: ImageDrawCommand): void {
   if (closed(cmd.image)) return;
+  ctx.retainedBitmaps?.add(cmd.image);
   ctx.imageCache.upload(cmd.image, cmd.image);
   const whole = drawsWhole(cmd.image, cmd.source);
   if (whole && ctx.imageCache.lacksMipmaps(cmd.image)
@@ -84,6 +83,7 @@ export function drawSprites(ctx: DrawContext, cmd: SpritesDrawCommand): void {
   const data = cmd.sprites;
   const count = Math.floor(data.length / SPRITE_STRIDE);
   if (count === 0 || closed(cmd.image)) return;
+  ctx.retainedBitmaps?.add(cmd.image);
 
   ctx.imageCache.upload(cmd.image, cmd.image);
   const sampling = cmd.sampling ?? 'linear';

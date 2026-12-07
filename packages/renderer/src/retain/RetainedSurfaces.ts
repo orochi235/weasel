@@ -3,6 +3,7 @@ import { keepKey, keyShift, sameKey, sameStamp, type RetainedKey } from './retai
 import type { GpuDevice, GpuTarget, GpuTexture } from '../gpu/types';
 import type { Rect } from '@weasel-js/geom';
 import { RetainScratches } from './retainScratches';
+import { closed } from '../draw/closedBitmap';
 
 export type { RetainedClip, RetainedKey } from './retainedKey';
 
@@ -32,6 +33,8 @@ interface Surface {
   adrift: boolean;
   /** Its texture was freed to make room while it was adrift. */
   evicted: boolean;
+  /** The bitmaps it was drawn from: one closed since draws nothing now, so neither may the surface. */
+  bitmaps: readonly ImageBitmap[];
 }
 
 /** What `lookup` found: pixels to composite; a surface to draw, covering
@@ -73,7 +76,7 @@ export interface RetainedDraw {
   tiles: readonly Rect[];
   /** Keep what was just drawn in the scratch buffer as `tile` of the surface. */
   resolve(tile: Rect): void;
-  commit(key: RetainedKey): RetainedPixels;
+  commit(key: RetainedKey, bitmaps?: Iterable<ImageBitmap>): RetainedPixels;
 }
 
 /**
@@ -159,7 +162,8 @@ export class RetainedSurfaces {
     this.fitTo(width, height);
     const buffer = { x: 0, y: 0, width, height };
     const surface = this.surfaces.get(id);
-    if (!surface?.key || surface.samples !== (multisample ? this.samples : 0) || !sameStamp(surface.stamp, this.stamp)) {
+    if (!surface?.key || surface.samples !== (multisample ? this.samples : 0) || !sameStamp(surface.stamp, this.stamp)
+      || surface.bitmaps.some(closed)) {
       return { kind: 'redraw', window: buffer };
     }
     const at = [key.transform[6], key.transform[7]] as const;
@@ -242,7 +246,7 @@ export class RetainedSurfaces {
     }
     const surface: Surface = existing ?? {
       target: null, rect, key: null, stamp: [], frame: this.frame, samples, reach: null, panned: false, seen: null,
-      adrift: false, evicted: false,
+      adrift: false, evicted: false, bitmaps: [],
     };
     surface.adrift = false;
     surface.evicted = false;
@@ -265,8 +269,9 @@ export class RetainedSurfaces {
         if (!scratch || !surface.target) return;
         this.gpu.resolve(scratch, surface.target, tile.width, tile.height, tile.x - at.x, at.y + at.height - tile.y - tile.height);
       },
-      commit: (key) => {
+      commit: (key, bitmaps = []) => {
         surface.key = keepKey(key);
+        surface.bitmaps = [...bitmaps];
         surface.stamp = this.stamp;
         surface.reach = reach ? { box: { ...reach.box }, window: { ...reach.window } } : null;
         surface.seen = [key.transform[6], key.transform[7]];
