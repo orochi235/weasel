@@ -33,7 +33,8 @@ export function declaredToolShortcuts(tools: Readonly<Record<string, AnyTool>>):
   for (const [id, tool] of Object.entries(tools)) {
     const b = tool.keybinding;
     if (!b) continue;
-    const keys = (typeof b.key === 'string' ? [b.key] : b.key).filter((k) => k.length > 0);
+    // Each key once, as a canvas's bindings list it.
+    const keys = [...new Set(typeof b.key === 'string' ? [b.key] : b.key)].filter((k) => k.length > 0);
     if (keys.length > 0) setOwn(out, id, keys.map((key) => ({ key, mod: b.mod === true, alt: b.alt === true, shift: b.shift === true })));
   }
   return out;
