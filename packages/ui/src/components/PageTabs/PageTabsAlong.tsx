@@ -39,7 +39,7 @@ export function PageTabsAlong<P extends PageTabItem>(props: PageTabsAlongProps<P
       const length = el.offsetWidth;
       return { start: Number(el.getAttribute('data-run-at')) - length / 2, length };
     },
-    pointer: (client) => positionAt(frame.current ?? root.current!, run, client),
+    pointer: (client, about) => positionAt(frame.current ?? root.current!, run, client, about),
   }), [run]);
   // Where the run heads left on screen, Left moves a tab on along it.
   const backward = useCallback((tab: Element) => {
