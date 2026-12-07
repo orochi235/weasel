@@ -108,7 +108,7 @@ export function measureText(
     for (const t of tabs) if (t >= start && t < k) from = t + 1;
     return measuredWidth(ctx, text.slice(at[from], at[k]) + HYPHEN, style) - flatWidth(from, k + 1);
   };
-  const wrapped = wrapLines(cps, maxWidth, (start, end) => widthOf(start, end), hyphenOf);
+  const wrapped = wrapLines(cps, maxWidth, (start, end) => widthOf(start, end), hyphenOf, () => style.lang);
   const lines: string[] = [];
   const spans: MeasuredSpan[][] = [];
   for (const l of wrapped) {

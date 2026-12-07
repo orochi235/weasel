@@ -18,6 +18,7 @@ import { nodeEms, writeRise } from './runSizeCss';
 import { appendOverlayText } from './overlayBreaks';
 import { walkOverlayNodes } from './overlayLines';
 import { docOf } from './ownDocument';
+import { endsInHolder } from './overlayHolder';
 import { SMALL_CAPS_SCALE_PROPERTY, writeSmallCaps, type OverlayRunBase } from './overlaySmallCaps';
 
 export { charOffsetToDomPosition, domPositionToCharOffset } from './domOffsets';
@@ -25,7 +26,7 @@ export { appendOverlayText, sourceText } from './overlayBreaks';
 export { normalizeSmallCaps, SMALL_CAPS_SCALE_PROPERTY, type OverlayRunBase } from './overlaySmallCaps';
 
 /** A solid paint's color as CSS, its opacity folded into the alpha as the canvas folds it. */
-function solidColor(p: Paint | null | undefined): string | null {
+export function solidColor(p: Paint | null | undefined): string | null {
   if (!p || !isSolidPaint(p)) return null;
   const opacity = p.opacity ?? 1;
   if (opacity >= 1) return p.color;
@@ -78,19 +79,24 @@ export function runsToDom(
   parent.replaceChildren();
   let before = '';
   const all = runs.map((r) => r.text).join('');
+  // The caret holder follows no CR as the LF of a CRLF: it is written apart, and the text before it ends there.
+  const source = endsInHolder(parent, all) ? all.slice(0, -1) : all;
   for (const run of runs) {
     const span = docOf(parent).createElement('span');
     span.setAttribute('data-run', '');
-    const next = all.charCodeAt(before.length + run.text.length);
+    const next = source.charCodeAt(before.length + run.text.length);
+    const holds = before.length + run.text.length > source.length;
+    const text = holds ? run.text.slice(0, -1) : run.text;
     const face = resolveRunFace(run, base);
     if ((run.fontVariantCaps ?? base.fontVariantCaps) === 'small-caps'
       && !hasOwnSmallCaps(face.fontFamily, face.fontWeight, face.fontStyle)) {
       const scale = smallCapsScaleFor(face.fontFamily, face.fontWeight, face.fontStyle);
       span.style.setProperty(SMALL_CAPS_SCALE_PROPERTY, String(scale));
-      writeSmallCaps(span, run.text, run.textTransform ?? base.textTransform, run.lang ?? base.lang, before, next);
+      writeSmallCaps(span, text, run.textTransform ?? base.textTransform, run.lang ?? base.lang, before, next);
     } else {
-      appendOverlayText(span, run.text, next);
+      appendOverlayText(span, text, next);
     }
+    if (holds) span.append('\n');
     before += run.text;
     // CSS as well as the pieces: it is what pasted markup says, and it gives a
     // letter typed outside a piece a small cap until the next normalize.

@@ -56,11 +56,18 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
   let armed = false;
   const arm = () => { armed = true; };
   const read = () => { offset = { x: box.scrollLeft - base.x, y: box.scrollTop - base.y }; };
+  /** Where this module last scrolled the box: the box clamping it there is no scroll of the user's. */
+  let placed: { x: number; y: number } | null = null;
+  const place = (x: number, y: number) => {
+    box.scrollLeft = x;
+    box.scrollTop = y;
+    placed = { x: box.scrollLeft, y: box.scrollTop };
+  };
   const onScroll = () => {
-    if (!frame) return;
+    if (!frame || (placed && box.scrollLeft === placed.x && box.scrollTop === placed.y)) return;
+    placed = null;
     if (armed) return read();
-    box.scrollLeft = base.x + offset.x;
-    box.scrollTop = base.y + offset.y;
+    place(base.x + offset.x, base.y + offset.y);
   };
   box.addEventListener('scroll', onScroll);
   box.addEventListener('wheel', arm, { passive: true });
@@ -72,9 +79,8 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
       frame = next;
       if (!moved) return;
       base = { x, y };
-      box.scrollLeft = x + offset.x;
-      box.scrollTop = y + offset.y;
-      read();
+      // The offset stays the user's even where the box cannot scroll that far, so it comes back when the box can.
+      place(x + offset.x, y + offset.y);
     },
     reset() {
       frame = null;
@@ -88,13 +94,12 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
       const at = caretInBox(box, overlay, frame);
       if (!at) return;
       const { width, height, inset, lineHeight } = frame;
-      const top = at.y - lineHeight / 2, bottom = at.y + lineHeight / 2;
-      // A caret already in the box stays put; one outside it comes in as far
-      // as the text's own inset, so it does not sit on the edge.
-      if (top < 0) box.scrollTop -= inset.top - top;
-      else if (bottom > height) box.scrollTop += bottom - (height - inset.bottom);
+      // The caret's own height where a larger run makes it taller than the node's line.
+      const half = Math.max(lineHeight, at.height) / 2;
+      box.scrollTop += verticalReveal(at.y - half, at.y + half, height, inset);
       if (at.x < 0) box.scrollLeft -= inset.left - at.x;
       else if (at.x > width) box.scrollLeft += at.x - (width - inset.right);
+      placed = { x: box.scrollLeft, y: box.scrollTop };
       read();
     },
     state: () => ({ offset, armed }),
@@ -102,9 +107,7 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
       offset = { ...carried.offset };
       armed = carried.armed;
       if (!frame) return;
-      box.scrollLeft = base.x + offset.x;
-      box.scrollTop = base.y + offset.y;
-      read();
+      place(base.x + offset.x, base.y + offset.y);
     },
     focus() {
       const { scrollLeft, scrollTop } = box;
@@ -125,11 +128,24 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
 }
 
 /**
+ * How far to scroll a box `height` tall for a caret spanning `top` to `bottom` in it. A caret already in the box stays
+ * put; one outside it comes in as far as the text's own inset, so it does not sit on the edge. One too tall to fit
+ * shows its top, unless it already fills the box, so revealing it again leaves it where it is.
+ */
+function verticalReveal(top: number, bottom: number, height: number, inset: ScrollFrame['inset']): number {
+  if (bottom - top > height - inset.top - inset.bottom) return top <= 0 && bottom >= height ? 0 : top - inset.top;
+  if (top < 0) return top - inset.top;
+  return bottom > height ? bottom - (height - inset.bottom) : 0;
+}
+
+/**
  * The selection's focus, in the box's own pre-transform pixels from its
- * visible corner, or `null` when it is not in the overlay or has no box.
+ * visible corner, with the height of the caret there, or `null` when it is not in the overlay or has no box.
  * Taken through the centers of both rects, which a turned frame keeps.
  */
-function caretInBox(box: HTMLElement, overlay: HTMLElement, f: ScrollFrame): { x: number; y: number } | null {
+function caretInBox(
+  box: HTMLElement, overlay: HTMLElement, f: ScrollFrame,
+): { x: number; y: number; height: number } | null {
   const sel = selectionIn(overlay);
   const node = sel?.focusNode;
   if (!sel || !node || !overlay.contains(node)) return null;
@@ -144,19 +160,44 @@ function caretInBox(box: HTMLElement, overlay: HTMLElement, f: ScrollFrame): { x
   return {
     x: f.width / 2 + (d * dx - c * dy) / det,
     y: f.height / 2 + (a * dy - bb * dx) / det,
+    // How far the screen rect's corners reach along the box's vertical.
+    height: (Math.abs(a) * r.height + Math.abs(bb) * r.width) / Math.abs(det),
   };
 }
 
-/** The rect of a collapsed range at `(node, offset)`; at an empty line, where
- *  that has none, the box of the element there. */
-function caretRect(node: Node, offset: number): DOMRect | null {
+/** What a reveal reads of a rect. */
+type Box = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
+
+const hasBox = (r: Box | undefined): r is Box => r !== undefined && (r.width > 0 || r.height > 0);
+
+/** The rect of a collapsed range at `(node, offset)`. Between two children, where that has none, the edge of the
+ *  line the point sits on: the start of the child after it, else the end of the one before; at an empty element, its
+ *  box. */
+function caretRect(node: Node, offset: number): Box | null {
   const range = docOf(node).createRange();
   range.setStart(node, offset);
   range.collapse(true);
   const own = typeof range.getBoundingClientRect === 'function' ? range.getBoundingClientRect() : null;
-  if (own && (own.width > 0 || own.height > 0)) return own;
+  if (own && hasBox(own)) return own;
   if (!isElement(node)) return null;
-  const at = node.childNodes[offset] ?? node.childNodes[offset - 1] ?? node;
-  const r = (isElement(at) ? at : node).getBoundingClientRect();
-  return r && (r.width > 0 || r.height > 0) ? r : null;
+  const after = node.childNodes[offset];
+  const before = node.childNodes[offset - 1];
+  const edge = after ? lineEdge(after, 'start') : before ? lineEdge(before, 'end') : null;
+  if (edge) return edge;
+  const r = node.getBoundingClientRect();
+  return r && hasBox(r) ? r : null;
+}
+
+/** A zero-width rect at `side` of `n`'s first or last line box. */
+function lineEdge(n: Node, side: 'start' | 'end'): Box | null {
+  let rects: ArrayLike<Box> = [];
+  if (isElement(n)) rects = n.getClientRects();
+  else {
+    const range = docOf(n).createRange();
+    range.selectNodeContents(n);
+    if (typeof range.getClientRects === 'function') rects = range.getClientRects();
+  }
+  const r = side === 'start' ? rects[0] : rects[rects.length - 1];
+  if (!hasBox(r)) return null;
+  return { left: side === 'start' ? r.left : r.left + r.width, top: r.top, width: 0, height: r.height };
 }

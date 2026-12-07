@@ -38,6 +38,7 @@ import { directionOfLevel, warnRtlWithoutEngine } from './bidiRegistry';
 import { warnShapingWithoutEngine } from './shaperRegistry';
 import { LayoutColumns } from './layoutColumns';
 import { measureRuns, type Entry } from './layoutEntries';
+import type { LangAt } from './lineBreak/wordBreaks';
 import { mirrorEntries } from './mirrorEntries';
 import { breakLines, placeLine, releaseLines, LAYOUT_SCRATCH_MAX, type Line, type LineOptions } from './layoutLines';
 import { resolveLayoutOpts, type LayoutRunsOptions } from './layoutOpts';
@@ -203,7 +204,12 @@ const CPS: number[] = [];
  *  else can lay out. */
 const OPTS = resolveLayoutOpts({ maxWidth: 0, lineHeight: 0, align: 'left' });
 /** The ones its lines read, set once measuring is done. */
-const LINE_OPTS: LineOptions = { maxWidth: 0.5, alignWidth: 0.5, lineHeight: 0.5, justify: false };
+/** The runs and entries of the layout under way, which `entryLang` reads: module state rather than a closure made on
+ *  every call. */
+let langRuns: readonly ResolvedRun[] = [];
+let langEntries: readonly Entry[] = [];
+const entryLang: LangAt = (k) => langRuns[langEntries[k].run]?.lang;
+const LINE_OPTS: LineOptions = { maxWidth: 0.5, alignWidth: 0.5, lineHeight: 0.5, justify: false, langAt: entryLang };
 
 // Neither closure is built inside `layoutRuns`: one that captured its locals
 // made every call allocate the scope they live in, bidi engine or not.
@@ -251,7 +257,11 @@ export function layoutRuns(
   const lineOpts = LINE_OPTS;
   lineOpts.maxWidth = maxWidth; lineOpts.alignWidth = alignWidth;
   lineOpts.lineHeight = lineHeight; lineOpts.justify = justify;
+  langRuns = runs;
+  langEntries = entries;
   const broken = breakLines(entries, cps, lineOpts);
+  langRuns = [];
+  langEntries = [];
   let size = 0;
   for (let i = 0; i < broken.length; i++) size += broken[i].entries.length;
   const cols = broken.length > 0 ? LayoutColumns.take(size) : null;

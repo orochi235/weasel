@@ -7,7 +7,8 @@ import type { StyledRun } from './runs';
 import type { CanvasMeasureFn, CanvasPositionedRun, CanvasRunsLine, MarkdownFont } from './markdownText';
 import { clustersIn, piecesOf, type Piece, type RunSequence } from './markdownSequence';
 import { hangs, type HyphenWidth } from './layout/lineBreak/wrapLines';
-import { lineBreakOpportunities, NO_BREAK } from './layout/lineBreak/lineBreaks';
+import { NO_BREAK } from './layout/lineBreak/lineBreaks';
+import { wrapOpportunities } from './layout/lineBreak/wordBreaks';
 import { tabAdvance, widthWithTabs, type TabStop } from './layout/tabStops';
 
 /** A run of the sequence with everything resolved that measuring and painting it read. */
@@ -71,7 +72,7 @@ export function createLineSetter(
    *  as `reachOf` finds it on the GL tier: tracking tighter than the glyphs can
    *  carry a line's end back before a word ending earlier on it. */
   const reachOf = (start: number, end: number): number => {
-    breaks ??= lineBreakOpportunities(seq.cps);
+    breaks ??= wrapOpportunities(seq.cps, (k) => placed[seq.runOf[k]].run.lang);
     let reach = 0;
     for (let k = start + 1; k < end; k++) {
       if (breaks[k] === NO_BREAK) continue;

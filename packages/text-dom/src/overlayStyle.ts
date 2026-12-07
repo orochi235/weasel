@@ -1,7 +1,6 @@
-import { isSolidPaint } from '@weasel-js/paint';
 import { cssFontFamily, isCanvasFont } from '@weasel-js/font';
 import { fontString, numericWeight, smallCapsScaleFor, type ResolvedTextStyle } from '@weasel-js/text';
-import { SMALL_CAPS_SCALE_PROPERTY } from './domRuns';
+import { SMALL_CAPS_SCALE_PROPERTY, solidColor } from './domRuns';
 import { applyOverlayDirection } from './overlayDirection';
 
 /** Dress the edit overlay in the node's resolved style, so it looks like the
@@ -17,8 +16,7 @@ export function applyOverlayStyle(el: HTMLDivElement, style: ResolvedTextStyle):
   el.style.background = 'transparent';
   // Unfilled text still edits in black: the overlay has to be legible, and
   // there is no CSS spelling of "no fill" that leaves the glyphs visible.
-  const paint = style.fill?.paint;
-  el.style.color = isSolidPaint(paint) ? paint.color : '#000';
+  el.style.color = solidColor(style.fill?.paint) ?? '#000';
   el.style.caretColor = style.caretColor;
   // The canvas's face, not the browser's reading of the family name.
   const fontFamily = cssFontFamily(style.fontFamily, numericWeight(style.fontWeight), style.fontStyle);
@@ -29,9 +27,9 @@ export function applyOverlayStyle(el: HTMLDivElement, style: ResolvedTextStyle):
   el.style.textRendering = isCanvasFont(style.fontFamily) ? '' : 'geometricPrecision';
   el.style.lineHeight = String(style.lineHeight);
   applyOverlayDirection(el, style);
-  // The browser's CSS `text-transform` and its spell checker read it.
-  if (style.lang) el.lang = style.lang;
-  else el.removeAttribute('lang');
+  // The browser's CSS `text-transform` and its spell checker read it. Untagged text is cased as the canvas cases it,
+  // by no language's rules, so the overlay states an unknown one rather than inheriting the host page's.
+  el.lang = style.lang ?? '';
   const decorations: string[] = [];
   if (style.underline) decorations.push('underline');
   if (style.strikethrough) decorations.push('line-through');

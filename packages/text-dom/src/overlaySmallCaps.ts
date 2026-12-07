@@ -5,12 +5,13 @@
  */
 
 import {
-  DEFAULT_TEXT_STYLE, hasOwnSmallCaps, resolveRunFace, smallCapsScaleFor, smallCapsText, transformRunTexts, SMALL_CAPS_SCALE,
+  DEFAULT_TEXT_STYLE, graphemeEnds, hasOwnSmallCaps, resolveRunFace, smallCapsScaleFor, smallCapsText, transformRunTexts, SMALL_CAPS_SCALE,
   type FontVariantCaps, type ResolvedTextStyle, type TextTransform,
 } from '@weasel-js/text';
 import { appendOverlayText } from './overlayBreaks';
 import { BLOCK_TAGS, BREAK_ATTR, createLineRule, restoreBreak, sourceText } from './overlayLines';
 import { docOf, isHtmlElement, isText } from './ownDocument';
+import { endsInHolder } from './overlayHolder';
 import { cssFontVariant, EMPTY_STYLE, isSmallCapsPiece, styleStateFromElement, toRun, TRANSFORMS, type StyleState } from './runStyle';
 
 /** What a run inherits from its node, for the overlay's small caps: which
@@ -22,25 +23,35 @@ export type OverlayRunBase = Pick<
 /** The custom property carrying a small-caps run's scale down to its pieces. */
 export const SMALL_CAPS_SCALE_PROPERTY = '--weasel-small-caps';
 
+/** The end of `before` from its last white space on: all that decides a word start or a final sigma at the text
+ *  after it, so each run reads a bounded prefix rather than the whole overlay's. */
+function wordContext(before: string): string {
+  let i = before.length;
+  while (i > 0 && !/\s/u.test(before[i - 1])) i--;
+  return before.slice(Math.max(0, i - 1));
+}
+
 /** A run's source text cut where small caps changes size, per `smallCapsText`
  *  over the text as `transform` draws it. `before` is the overlay's text ahead
  *  of the run, which decides whether `capitalize` finds a word starting at it. */
 function smallCapsPieces(
   text: string, transform: TextTransform, lang: string | undefined, before: string,
 ): Array<{ text: string; small: boolean }> {
-  const [, shown] = transformRunTexts([before, text], ['none', transform], [lang, lang]);
+  const [, shown] = transformRunTexts([wordContext(before), text], ['none', transform], [lang, lang]);
   const caps = smallCapsText(shown.text, shown.srcMap, lang);
   const small = new Array<boolean>(text.length).fill(false);
   caps.small?.forEach((s, i) => {
     if (s) small[caps.srcMap ? caps.srcMap.starts[i] : i] = true;
   });
+  // A cluster is sized whole by its first character, so a combining mark stays with the letter it sits on.
   const out: Array<{ text: string; small: boolean }> = [];
   let at = 0;
-  for (const ch of text) {
+  for (const end of graphemeEnds(text)) {
+    const cluster = text.slice(at, end);
     const last = out[out.length - 1];
-    if (last && last.small === small[at]) last.text += ch;
-    else out.push({ text: ch, small: small[at] });
-    at += ch.length;
+    if (last && last.small === small[at]) last.text += cluster;
+    else out.push({ text: cluster, small: small[at] });
+    at = end;
   }
   return out;
 }
@@ -104,6 +115,8 @@ export function normalizeSmallCaps(parent: HTMLElement, base: OverlayRunBase = D
   let before = '';
   const lines = createLineRule<null>(() => { before += '\n'; });
   const all = sourceText(parent);
+  // The caret holder follows no CR as the LF of a CRLF: it is written apart, and the text before it ends there.
+  const source = endsInHolder(parent, all) ? all.slice(0, -1) : all;
   /** Rewrite `nodes`, a stretch of text-only children, as the pieces its face and caps need: in a run span of its
    *  own when they sit outside one, which is where a piece's scale is set. */
   const normalizeText = (
@@ -121,10 +134,13 @@ export function normalizeSmallCaps(parent: HTMLElement, base: OverlayRunBase = D
     }
     const face = resolveRunFace(toRun(text, own), base);
     const synth = v === 'small-caps' && !hasOwnSmallCaps(face.fontFamily, face.fontWeight, face.fontStyle);
-    const next = all.charCodeAt(before.length);
+    const next = source.charCodeAt(before.length);
+    const holds = before.length > source.length;
+    const shown = holds ? text.slice(0, -1) : text;
     let scratch = doc.createElement('span');
-    if (synth) writeSmallCaps(scratch, text, t, lang, prior ?? before, next);
-    else appendOverlayText(scratch, text, next);
+    if (synth) writeSmallCaps(scratch, shown, t, lang, prior ?? before, next);
+    else appendOverlayText(scratch, shown, next);
+    if (holds) scratch.append('\n');
     if (synth && !inRun) {
       const run = doc.createElement('span');
       run.setAttribute('data-run', '');

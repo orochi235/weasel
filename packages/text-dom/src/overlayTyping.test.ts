@@ -15,7 +15,7 @@ function mount(pending: RunStylePatch = {}, armedAt = 2) {
     lastRange: () => null,
     onWritten: vi.fn(),
     onEdited: vi.fn(),
-    history: { before: vi.fn(), after: vi.fn(), seal: vi.fn(), moved: vi.fn(), undo: vi.fn(), redo: vi.fn() },
+    history: { before: vi.fn(), after: vi.fn(), seal: vi.fn(), startCompose: vi.fn(), endCompose: vi.fn(), moved: vi.fn(), undo: vi.fn(), redo: vi.fn() },
   };
   return { overlay, host, ...typingHandlers(overlay, host) };
 }
@@ -211,6 +211,14 @@ describe('typingHandlers: a composition', () => {
     compose(h, h.overlay.firstChild!.firstChild as Text, 1, 'か');
     expect(domToRuns(h.overlay)).toEqual([{ text: 'aかb', italic: true }]);
     expect(h.host.onWritten).not.toHaveBeenCalled();
+  });
+
+  it('gives a composition at the start of a later run the run before it, as typing there gets', () => {
+    const h = mount();
+    runsToDom([{ text: 'a' }, { text: 'b', bold: true }], h.overlay);
+    compose(h, h.overlay.children[1]!.firstChild as Text, 0, 'か');
+    expect(domToRuns(h.overlay)).toEqual([{ text: 'aか' }, { text: 'b', bold: true }]);
+    expect(h.host.onWritten).toHaveBeenCalledWith({ start: 2, end: 2 });
   });
 
   it('puts small-caps letters in their pieces once the composition ends', () => {

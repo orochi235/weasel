@@ -12,6 +12,7 @@
 
 import { isHardLineBreak, runsToPlainText, type StyledRun } from '@weasel-js/text';
 import { appendOverlayText, domToRuns, runsToDom, type OverlayRunBase } from './domRuns';
+import { markHolder } from './overlayHolder';
 
 const endsInBreak = (text: string): boolean =>
   text.length > 0 && isHardLineBreak(text.charCodeAt(text.length - 1));
@@ -55,6 +56,7 @@ export function seedOverlay(
   const own = (shown: string): void => {
     ownBreak = endsInBreak(shown);
     ownText = ownBreak ? shown : null;
+    markHolder(overlay, !ownBreak);
   };
   own(styled ? runsToPlainText(runs) : text);
   return {
@@ -62,11 +64,15 @@ export function seedOverlay(
       const shown = runsToPlainText(domToRuns(el));
       if (shown === ownText) ownBreak = true;
       else if (ownBreak && !endsInBreak(shown)) ownBreak = false;
+      markHolder(el, !ownBreak);
     },
     wrote(el, caret) {
       const shown = runsToPlainText(domToRuns(el));
       if (caret !== shown.length || !endsInBreak(shown)) return;
+      // The text now ends in a holder, so coming back to the seeded text no longer gives the break back.
       ownBreak = false;
+      ownText = null;
+      markHolder(el, true);
       appendOverlayText(el.lastElementChild ?? el, '\n');
     },
     trim: (read) => (ownBreak ? read : trimCaretHolder(read)),

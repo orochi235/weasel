@@ -13,7 +13,7 @@
 
 import { runsToPlainText, supersededKey, type RunStylePatch, type StyledRun } from '@weasel-js/text';
 import { domPositionToCharOffset, domToRuns, normalizeSmallCaps, type OverlayRunBase } from './domRuns';
-import { inBreakStandIn } from './overlayBreaks';
+import { BREAK_ATTR, inBreakStandIn } from './overlayBreaks';
 import { selectionIn } from './ownDocument';
 import { readSelectionOffsets, selectOffsets, writeRunsPreservingSelection } from './overlaySelection';
 import { withArmed } from './armedStyle';
@@ -63,6 +63,12 @@ function styledForRange(
     if (superseded !== undefined) delete styled[superseded];
     return styled as unknown as StyledRun;
   });
+}
+
+/** Whether `range` sits in a break stand-in or takes in any of one, whose line feed the browser would keep. */
+function touchesStandIn(overlay: HTMLElement, range: Range): boolean {
+  if (inBreakStandIn(overlay, range.startContainer) || inBreakStandIn(overlay, range.endContainer)) return true;
+  return !range.collapsed && Array.from(overlay.querySelectorAll(`[${BREAK_ATTR}]`)).some((el) => range.intersectsNode(el));
 }
 
 const NONE: RunStylePatch = Object.freeze({});
@@ -130,12 +136,7 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     if (PASTES.has(ie.inputType)) { onPaste(ie); return; }
     const sel = selectionIn(overlay);
     const caret = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
-    // In a break stand-in a typed line feed could not be told from the one standing in, so it goes through the runs.
-    if (LINE_BREAKS.has(ie.inputType) && caret?.collapsed && inBreakStandIn(overlay, caret.startContainer)) {
-      const at = readSelectionOffsets(overlay);
-      if (at && at.start === at.end) { ie.preventDefault(); typeThrough(at, '\n', armedFor(host, at)); }
-      return;
-    }
+    if (LINE_BREAKS.has(ie.inputType)) { onLineBreak(ie); return; }
     if (ie.inputType !== 'insertText' || !ie.data) return;
     if (caret && namesItsRange(ie, caret)) return;
     if (caret && !caret.collapsed) {
@@ -152,12 +153,28 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     const at = readSelectionOffsets(overlay) ?? host.lastRange();
     if (!at || at.start !== at.end) return;
     const pending = armedFor(host, at);
-    const armed = Object.keys(pending).length > 0;
-    if (!armed && (!caret || !caret.collapsed || !overlay.contains(caret.startContainer))) return;
-    const inText = !armed && caret!.startContainer.nodeType === 3;
-    if (inText && (caret!.startOffset > 0 || at.start === 0)) return;
+    if (Object.keys(pending).length === 0 && !strays(caret, at)) return;
     ie.preventDefault();
     typeThrough(at, ie.data, pending);
+  };
+
+  /** A line break goes through the runs under an armed style, which the browser would not give it, and in a break
+   *  stand-in, where a typed line feed could not be told from the one standing in. */
+  const onLineBreak = (ie: InputEvent): void => {
+    const sel = selectionIn(overlay);
+    const range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+    const at = readSelectionOffsets(overlay);
+    if (!range || !at) return;
+    const pending = armedFor(host, at);
+    if (Object.keys(pending).length === 0 && !touchesStandIn(overlay, range)) return;
+    ie.preventDefault();
+    typeThrough(at, '\n', pending);
+  };
+
+  /** Whether the browser, typing at `caret`, would pick a span other than the run `runStyleAt` names at `at`. */
+  const strays = (caret: Range | null, at: TextEditSelection): boolean => {
+    if (!caret?.collapsed || !overlay.contains(caret.startContainer)) return false;
+    return caret.startContainer.nodeType !== 3 || (caret.startOffset === 0 && at.start > 0);
   };
 
   /** Put `text` over `at` by rewriting the runs, styled for where it lands. */
@@ -171,20 +188,25 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     host.onEdited();
   };
 
-  /** Where a composition opened and the style armed there: the caret moving
-   *  as the input method types abandons what is armed before it commits. */
+  /** Where a composition opened that goes through the runs once it commits, and the style armed there: the caret
+   *  moving as the input method types abandons what is armed before it commits. */
   let composing: { start: number; pending: RunStylePatch } | null = null;
 
+  // A composition lands where typing would: under an armed style, or in the run before a caret the browser would
+  // type elsewhere from.
   const onCompositionStart = (): void => {
-    host.history.seal();
+    host.history.startCompose();
+    const sel = selectionIn(overlay);
+    const caret = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
     const at = readSelectionOffsets(overlay) ?? host.lastRange();
     const pending = armedFor(host, at);
-    composing = at && Object.keys(pending).length > 0 ? { start: at.start, pending } : null;
+    const routed = at !== null && (Object.keys(pending).length > 0 || (at.start === at.end && strays(caret, at)));
+    composing = routed ? { start: at.start, pending } : null;
   };
 
   // Chrome sends the composition's last `input` while it is still composing,
   // so this is the first point the DOM may be rewritten.
-  const onCompositionEnd = (): void => {
+  const commitComposition = (): void => {
     const armed = composing;
     composing = null;
     const end = readSelectionOffsets(overlay)?.end;
@@ -196,6 +218,11 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     writeRunsPreservingSelection(overlay, next, { start: end, end }, host.base());
     host.onWritten({ start: end, end });
     host.onEdited();
+  };
+
+  const onCompositionEnd = (): void => {
+    commitComposition();
+    host.history.endCompose();
   };
 
   return { onBeforeInput, onInput: edited, onCompositionStart, onCompositionEnd };

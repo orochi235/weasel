@@ -16,14 +16,25 @@ export interface OverlayState {
 }
 
 /** How a change joins the one before it: typing and deleting each join a run of their own kind that the caret
- *  has not left, one composition joins itself, and anything else is a step alone. */
-export type ChangeKind = 'type' | 'delete' | 'compose' | 'other';
+ *  has not left, one composition joins itself, a drop joins the drag that took its text out wherever it lands, and
+ *  anything else is a step alone. */
+export type ChangeKind = 'type' | 'delete' | 'compose' | 'drag' | 'drop' | 'other';
 
 /** The kind of change an `InputEvent` of `inputType` makes. A script's plain `beforeinput` `Event` has none. */
 export function changeKind(inputType: string | undefined): ChangeKind {
   if (inputType === 'insertText') return 'type';
   if (inputType === 'insertCompositionText') return 'compose';
+  if (inputType === 'deleteByDrag') return 'drag';
+  if (inputType === 'insertFromDrop') return 'drop';
   return inputType?.startsWith('delete') ? 'delete' : 'other';
+}
+
+/** Whether a change of `kind` from `from` joins the step `open` left. */
+function joins(open: { kind: ChangeKind; caret: TextEditSelection } | null, kind: ChangeKind, from: TextEditSelection): boolean {
+  if (open === null) return false;
+  if (kind === 'drop') return open.kind === 'drag';
+  if (kind !== open.kind) return false;
+  return kind === 'compose' || ((kind === 'type' || kind === 'delete') && caretAt(from, open.caret));
 }
 
 /** The history step an `InputEvent` of `inputType` asks for, or `null`. */
@@ -38,6 +49,11 @@ export interface OverlayHistory {
   after(): void;
   /** The next change starts a step of its own. */
   seal(): void;
+  /** An input method's composition opens: the next change starts a step of its own, and the redo steps are held. */
+  startCompose(): void;
+  /** The composition ended. One that left the content as it opened takes back its step and gives back the redo steps
+   *  its provisional text cleared. */
+  endCompose(): void;
   /** The selection stands at `at`, or outside the overlay at `null`: once the caret has left where the last step
    *  put it, coming back does not join that step. */
   moved(at: TextEditSelection | null): void;
@@ -66,6 +82,8 @@ export function overlayHistory(host: {
   let pending: { kind: ChangeKind; state: OverlayState } | null = null;
   /** The last step's kind and the caret it left, which a change of that kind joins it from. */
   let open: { kind: ChangeKind; caret: TextEditSelection } | null = null;
+  /** The composition under way: the content it opened on, the redo steps it held, and whether it made a step. */
+  let composition: { state: OverlayState; redos: OverlayState[]; stepped: boolean } | null = null;
 
   const step = (from: OverlayState[], to: OverlayState[]): void => {
     const now = host.read();
@@ -87,11 +105,10 @@ export function overlayHistory(host: {
       pending = null;
       const now = p && host.read();
       if (!p || !now || sameContent(p.state, now)) return;
-      const joins = open !== null && open.kind === p.kind && p.kind !== 'other'
-        && (p.kind === 'compose' || caretAt(p.state.selection, open.caret));
-      if (!joins) {
+      if (!joins(open, p.kind, p.state.selection)) {
         undos.push(p.state);
         if (undos.length > DEPTH) undos.shift();
+        if (composition) composition.stepped = true;
       }
       redos.length = 0;
       open = { kind: p.kind, caret: now.selection };
@@ -99,8 +116,23 @@ export function overlayHistory(host: {
     seal() {
       open = null;
     },
+    startCompose() {
+      open = null;
+      const state = host.read();
+      composition = state && { state, redos: [...redos], stepped: false };
+    },
+    endCompose() {
+      const c = composition;
+      composition = null;
+      const now = c && host.read();
+      if (!c || !now || !sameContent(c.state, now)) return;
+      if (c.stepped) undos.pop();
+      redos.splice(0, redos.length, ...c.redos);
+      open = null;
+    },
     moved(at) {
-      if (open && (!at || !caretAt(at, open.caret))) open = null;
+      // A drag's drop lands away from where the drag left the caret.
+      if (open && open.kind !== 'drag' && (!at || !caretAt(at, open.caret))) open = null;
     },
     undo: () => step(undos, redos),
     redo: () => step(redos, undos),

@@ -4,7 +4,8 @@
  * one place.
  */
 
-import { isHardLineBreak, lineBreakOpportunities, lineBreakOpportunitiesInto, NO_BREAK } from './lineBreaks';
+import { isHardLineBreak, lineBreakOpportunitiesInto, NO_BREAK } from './lineBreaks';
+import { tailorWordBreaks, wrapOpportunities, type LangAt } from './wordBreaks';
 
 /** One line of a wrap, as code point indices into the wrapped sequence. */
 export interface WrappedLine {
@@ -45,16 +46,18 @@ export type HyphenWidth = (start: number, k: number) => number;
  *
  * `widthOf(start, end)` is the width of code points `[start, end)` set on a
  * line of their own starting at `start`; `end` is always one past a
- * non-space, non-tab.
+ * non-space, non-tab. `langAt` gives each code point's language, which Thai, Lao,
+ * Khmer, and Burmese are cut into words by (`tailorWordBreaks`).
  */
 export function wrapLines(
   cps: ArrayLike<number>,
   maxWidth: number,
   widthOf: (start: number, end: number) => number,
   hyphenOf: HyphenWidth | null = null,
+  langAt: LangAt | null = null,
 ): WrappedLine[] {
   const lines: WrappedLine[] = [];
-  wrapSpans(cps, { maxWidth }, widthOf, (start, end, wrapped) => { lines.push({ start, end, wrapped }); }, hyphenOf);
+  wrapSpans(cps, { maxWidth }, widthOf, (start, end, wrapped) => { lines.push({ start, end, wrapped }); }, hyphenOf, langAt);
   return lines;
 }
 
@@ -79,17 +82,19 @@ export function wrapSpans(
   widthOf: (start: number, end: number) => number,
   emit: (start: number, end: number, wrapped: boolean) => void,
   hyphenOf: HyphenWidth | null = null,
+  langAt: LangAt | null = null,
 ): void {
   const n = cps.length;
   if (!Number.isFinite(box.maxWidth)) {
     wrapAt(cps, box, widthOf, emit, null, hyphenOf);
   } else if (breakScratchTaken || n >= BREAK_SCRATCH_MAX) {
-    wrapAt(cps, box, widthOf, emit, lineBreakOpportunities(cps), hyphenOf);
+    wrapAt(cps, box, widthOf, emit, wrapOpportunities(cps, langAt), hyphenOf);
   } else {
     if (breakScratch.length < n + 1) breakScratch = new Uint8Array(Math.max(n + 1, breakScratch.length * 2));
     breakScratchTaken = true;
     try {
-      wrapAt(cps, box, widthOf, emit, lineBreakOpportunitiesInto(cps, breakScratch), hyphenOf);
+      const breaks = tailorWordBreaks(cps, lineBreakOpportunitiesInto(cps, breakScratch), langAt);
+      wrapAt(cps, box, widthOf, emit, breaks, hyphenOf);
     } finally {
       breakScratchTaken = false;
     }
