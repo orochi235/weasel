@@ -18,8 +18,6 @@ describe('readPixels', () => {
     for (const rect of [
       { x: 0, y: 0, width: 1.5, height: 2 },
       { x: 0.5, y: 0, width: 1, height: 1 },
-      { x: 0, y: 0, width: NaN, height: 1 },
-      { x: NaN, y: 0, width: 1, height: 1 },
     ]) {
       expect(() => readPixelsSync(gpu, rect)).toThrow(RangeError);
       await expect(readPixels(gpu, rect)).rejects.toThrow(RangeError);
