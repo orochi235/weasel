@@ -100,3 +100,15 @@ describe('Add alias with several prefs selected', () => {
     expect(add()).toBeDisabled();
   });
 });
+
+describe('the unplaced tree under a filter', () => {
+  it('opens a folded group to show a match inside it', () => {
+    const waiting: PrefGroup = { name: '', children: { fx: { name: 'Effects', children: { snap: text('Snap') } } } };
+    renderWithIcons(<PrefSchemaEditor schema={START} onChange={() => {}} unplaced={waiting} />);
+    const group = within(unplaced()).getAllByRole('treeitem').find((row) => rowKey(row) === 'fx')!;
+    fireEvent.click(group.querySelector('[data-tree-twisty]')!);
+    expect(within(unplaced()).getAllByRole('treeitem').map(rowKey)).not.toContain('snap');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Filter structure' }), { target: { value: 'Snap' } });
+    expect(within(unplaced()).getAllByRole('treeitem').map(rowKey)).toContain('snap');
+  });
+});
