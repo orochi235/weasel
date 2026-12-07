@@ -33,34 +33,51 @@ export function chipUnder(
 
 /** A press on a number row's chips: {@link ChipHold.press}, then {@link ChipHold.follow} for each move and the release. */
 export interface ChipHold {
-  /** Step the chip under (x, y), if any, once now and then repeatedly while it is held. */
-  press(x: number, y: number): void;
+  /** Step the chip under (x, y), if any, once now and then repeatedly while it is held, ending any hold before it.
+   *  Returns whether a chip took the press. */
+  press(x: number, y: number): boolean;
   /** The pointer is at (x, y), or released at null: the hold ends unless it is still on the held chip. */
   follow(at: { x: number; y: number } | null): void;
   stop(): void;
 }
 
 /** Hold-to-repeat on number rows' step chips, timed as a `@weasel-js/ui` number field's steppers are by default.
- *  `under` finds the chip at a point. */
+ *  `under` finds the chip at a point. Each repeat steps the chip under the pointer now, so a hold ends once the menu
+ *  changes under a still pointer: its row redrawn away or disabled, or its panel closed. */
 export function createChipHold(
   c: Pick<MenuController, 'spin' | 'numberValue'>, under: (x: number, y: number) => MenuChip | null,
   opts?: StepRepeatOptions,
 ): ChipHold {
+  let at: { x: number; y: number } | null = null;
+  // The held chip as the menu draws it now: the row of the same key, stepping the same way, under the pointer.
+  const live = (held: MenuChip): MenuChip | null => {
+    const chip = at && under(at.x, at.y);
+    return chip && chip.entry.key === held.entry.key && chip.dir === held.dir ? chip : null;
+  };
   const repeat = createStepRepeat<MenuChip>(
-    ({ entry, dir }) => { c.spin(entry, dir > 0 ? 'ArrowUp' : 'ArrowDown'); },
-    ({ entry, dir }) => entry.disabled === true || !menuNumberCanStep(entry, c.numberValue(entry), dir),
+    (held) => {
+      const { entry, dir } = live(held) ?? held;
+      c.spin(entry, dir > 0 ? 'ArrowUp' : 'ArrowDown');
+    },
+    (held) => {
+      const chip = live(held);
+      return chip === null || !menuNumberCanStep(chip.entry, c.numberValue(chip.entry), chip.dir);
+    },
     opts,
   );
   return {
     press(x, y) {
+      repeat.stop();
+      at = { x, y };
       const chip = under(x, y);
       if (chip) repeat.start(chip);
+      return chip !== null;
     },
-    follow(at) {
+    follow(to) {
       const held = repeat.held();
       if (!held) return;
-      const chip = at && under(at.x, at.y);
-      if (chip?.entry !== held.entry || chip.dir !== held.dir) repeat.stop();
+      at = to;
+      if (!live(held)) repeat.stop();
     },
     stop: repeat.stop,
   };
