@@ -1,0 +1,198 @@
+{
+ "run": 340,
+ "area": "routing.tools.reflection",
+ "commit": "b1fa761b2c907c6cd12b6209cede09def54aaa41",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T14:56:24.985Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "b1fa761b2c907c6cd12b6209cede09def54aaa41",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/tools/routing/reflection/conflictKeys.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/tools/routing/reflection/conflictKeys.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/tools/routing/reflection/conflictKeys.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/tools/routing/reflection/registry.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/tools/routing/reflection/registry.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/tools/routing/reflection/registry.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/grammar/routeGrammar.ts",
+      "packages/gestures/src/grammar/routeToSpec.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/grammar/gestures.ts",
+      "packages/gestures/src/grammar/routeGrammar.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/tools/defineTool.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/tools/toolShortcuts.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/actionShortcuts.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/tools/routing/reflection/conflicts.rows.test.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 085fca5b4f (guided)",
+     "sha": "085fca5b4f"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 085fca5b4f (guided)",
+     "sha": "085fca5b4f"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 7ed9659411 (guided)",
+     "sha": "7ed9659411"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed a300dc5f57 (guided)",
+     "sha": "a300dc5f57"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 47cccb4894 (guided)",
+     "sha": "47cccb4894"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed fe31692c85 (guided)",
+     "sha": "fe31692c85"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed a2dc5d18ad (guided)",
+     "sha": "a2dc5d18ad"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed df80a4727c (guided)",
+     "sha": "df80a4727c"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 1672e9352c (guided)",
+     "sha": "1672e9352c"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed a94c7c60c3 (guided)",
+     "sha": "a94c7c60c3"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed b16f1ac2cb (guided)",
+     "sha": "b16f1ac2cb"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed dbba7933e1 (guided)",
+     "sha": "dbba7933e1"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour340-routing.tools.reflection-b1",
+   "verify": {
+    "ok": true,
+    "files": 45,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3988,
+     "total": 3988
+    },
+    "gui": true,
+    "tip": "eeffce3958a4008844308807983072f26b21fce5"
+   },
+   "repairs": 0,
+   "costUsd": 7.799369800000003,
+   "minutes": 29.415466666666667,
+   "guided": true
+  }
+ ]
+}
