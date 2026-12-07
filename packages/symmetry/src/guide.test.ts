@@ -36,9 +36,50 @@ describe('guideHandles', () => {
     const wall = spec({ kind: 'wallpaper', angle: 0, spacing: 30, rowAngle: Math.PI / 2, rowSpacing: 20 });
     expect(guideHandles(wall, C, VIEW, 64)).toEqual([
       { handle: 'center', at: { x: 100, y: 100 } },
-      { handle: 'step', at: { x: 160, y: 100 } },
       { handle: 'row', at: { x: 100, y: 140 } },
+      { handle: 'step', at: { x: 160, y: 100 } },
     ]);
+  });
+
+  it('gives a press on a row handle sitting on the step handle to the row, which a drag can pull off it', () => {
+    const wall = spec({ kind: 'wallpaper', angle: 0, spacing: 30, rowAngle: 0, rowSpacing: 30 });
+    const layer = createSymmetryGuideLayer(source(wall));
+    for (const dx of [0, 2]) {
+      expect((layer.hitTest!(C.x + 30 + dx, C.y, undefined, VIEW, DIMS)!.initialScratch as SymmetryHandlePress).handle).toBe('row');
+    }
+  });
+});
+
+describe('guideHandles, under a zoom that differs by axis', () => {
+  it('keeps the knob\'s hit circle clear of the contents\' reach as drawn', () => {
+    const view: View = { x: 0, y: 0, scale: { x: 1, y: 0.01 } };
+    const angle = Math.acos(0.1);
+    const reach = 1000;
+    const knob = guideHandles(spec({ kind: 'mirror', angle }), { x: 0, y: 0 }, view, 64, reach, 9).find((h) => h.handle === 'angle')!;
+    let nearest = Infinity;
+    for (let k = 0; k < 3600; k++) {
+      const t = (2 * Math.PI * k) / 3600;
+      nearest = Math.min(nearest, Math.hypot(knob.at.x - reach * Math.cos(t), knob.at.y - reach * 0.01 * Math.sin(t)));
+    }
+    expect(nearest).toBeGreaterThanOrEqual(18 - 1e-6);
+    expect(nearest).toBeLessThan(19);
+  });
+});
+
+describe('guideHandles, with a step that is not finite', () => {
+  it('leaves out a step or row handle its spacing puts nowhere, and draws no path through one', () => {
+    for (const s of [
+      spec({ kind: 'repeat', angle: 0, spacing: Infinity }),
+      spec({ kind: 'wallpaper', angle: 0, spacing: Infinity, rowSpacing: Number.NaN }),
+    ]) {
+      expect(guideHandles(s, C, VIEW, 64).map((h) => h.handle)).toEqual(['center']);
+      const draws = createSymmetryGuideLayer(source(s)).draw(undefined, VIEW, DIMS);
+      for (const d of draws) {
+        if (d.kind !== 'path') continue;
+        const b = boundsOfPath(d.path);
+        expect([b.x, b.y, b.width, b.height].every(Number.isFinite)).toBe(true);
+      }
+    }
   });
 });
 
@@ -56,7 +97,7 @@ describe('createSymmetryGuideLayer', () => {
     for (const s of [spec({ kind: 'repeat', spacing: 0 }), spec({ kind: 'wallpaper', spacing: 0, rowSpacing: 0 })]) {
       const layer = createSymmetryGuideLayer(source(s));
       for (const dx of [0, 3]) {
-        expect((layer.hitTest!(C.x + dx, C.y, undefined, VIEW, DIMS)?.initialScratch as SymmetryHandlePress).handle).toBe('center');
+        expect((layer.hitTest!(C.x + dx, C.y, undefined, VIEW, DIMS)!.initialScratch as SymmetryHandlePress).handle).toBe('center');
       }
     }
   });
@@ -65,9 +106,9 @@ describe('createSymmetryGuideLayer', () => {
     // A step shorter than the hit radius puts the step handle 2 px from the center.
     const s = spec({ kind: 'repeat', angle: 0, spacing: 1 });
     const layer = createSymmetryGuideLayer(source(s));
-    expect((layer.hitTest!(C.x, C.y, undefined, VIEW, DIMS)?.initialScratch as SymmetryHandlePress).handle).toBe('center');
-    expect((layer.hitTest!(C.x + 1, C.y, undefined, VIEW, DIMS)?.initialScratch as SymmetryHandlePress).handle).toBe('step');
-    expect((layer.hitTest!(C.x + 0.5, C.y, undefined, VIEW, DIMS)?.initialScratch as SymmetryHandlePress).handle).toBe('center');
+    expect((layer.hitTest!(C.x, C.y, undefined, VIEW, DIMS)!.initialScratch as SymmetryHandlePress).handle).toBe('center');
+    expect((layer.hitTest!(C.x + 1, C.y, undefined, VIEW, DIMS)!.initialScratch as SymmetryHandlePress).handle).toBe('step');
+    expect((layer.hitTest!(C.x + 0.5, C.y, undefined, VIEW, DIMS)!.initialScratch as SymmetryHandlePress).handle).toBe('center');
   });
 
   it('draws the center on top of the step, as a press on a point between them takes it', () => {

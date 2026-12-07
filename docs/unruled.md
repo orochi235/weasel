@@ -5075,3 +5075,13 @@ Calls the lanes made without a ruling:
   representation, such as a spiro, which rebuilds its curve from the anchors and keeps no handle the bridge adds; at
   0 it joins with a straight segment as before. Carrying the tension into the representation's own form was the
   alternative.
+## Audit scour fix 347 (2026-12-07): symmetry
+
+- 2026-12-07 (the fixer's call): where a wallpaper's row handle sits on its step handle, a press takes the row, and
+  the row is drawn on top. Dragging the step keeps the row on it, since the row angle is measured from the step, so
+  only the row can pull a collapsed lattice open; the step is grabbable again once it has. Before, the step took
+  the tie.
+- 2026-12-07 (the fixer's call): baking a scrolled symmetry group stores its originals and copies where they showed,
+  the scroll folded into their stored poses, rather than carrying the scroll offset onto the replacement group as
+  D30's ruling directed: the replacement derives its pose from its children, so it is no frame and a scroll offset on
+  it moves nothing (`definesFrame`).

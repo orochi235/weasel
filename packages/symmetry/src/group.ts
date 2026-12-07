@@ -1,4 +1,4 @@
-import type { Affine, Point, Rect } from '@weasel-js/geom';
+import { invert, multiply, poseFrameOf, translate, type Affine, type Point, type PoseLinear, type Rect } from '@weasel-js/geom';
 import {
   clipNothing, scenePoseFrame, worldPoses, type AddNodeSpec, type CopiesFromPoseFn, type NodeId, type Scene, type SceneRegistry,
 } from '@weasel-js/core';
@@ -62,9 +62,32 @@ export function symmetrySpecOf(data: unknown): SymmetrySpec {
   return out as unknown as SymmetrySpec;
 }
 
-/** A symmetry group's copies: the `copiesFromPose` every group carries. */
-export const symmetryCopies: CopiesFromPoseFn<unknown> = (pose, node) =>
-  symmetryTransforms(symmetrySpecOf(node.data), centerOfPose(pose));
+/** The linear part of the frame `pose` draws in, its turn, mirror, scale or skew, or `null` for none. */
+export function frameOfPose(pose: unknown): PoseLinear | null {
+  const f = poseFrameOf(pose);
+  if (f === null || (f[0] === 1 && f[1] === 0 && f[2] === 0 && f[3] === 1)) return null;
+  return [f[0], f[1], f[2], f[3]];
+}
+
+/**
+ * `ms`, affines made about `center` in a frame whose linear part is `frame`, as world affines: each conjugated by the
+ * frame about the center, so an axis at an angle in the frame lies at that angle turned with it, and a step or a
+ * lattice scales with it. `ms` as they are with no frame, or a singular one, under which everything draws flat.
+ */
+export function inFrame(ms: Affine[], center: Point, frame: PoseLinear | null | undefined): Affine[] {
+  if (!frame) return ms;
+  const about = multiply(translate(center.x, center.y), multiply([...frame, 0, 0], translate(-center.x, -center.y)));
+  const back = invert(about);
+  if (back === null || !back.every(Number.isFinite)) return ms;
+  return ms.map((m) => multiply(about, multiply(m, back)));
+}
+
+/** A symmetry group's copies: the `copiesFromPose` every group carries. They are built in the group's frame, so a
+ *  turn, mirror or scale on the group or a container above it turns, mirrors or scales the whole drawing. */
+export const symmetryCopies: CopiesFromPoseFn<unknown> = (pose, node) => {
+  const center = centerOfPose(pose);
+  return inFrame(symmetryTransforms(symmetrySpecOf(node.data), center), center, frameOfPose(pose));
+};
 
 /** The registry key a group's `copiesFromPose` is saved under. */
 export const SYMMETRY_COPIES_KEY = 'weasel-symmetry:copies';
@@ -128,21 +151,33 @@ export function symmetryGroupOf(scene: Scene<unknown, string, unknown>, id: Node
   return null;
 }
 
-/** The spec and world center of group `id`, or `null` when it is not one.
- *  The center is where its copies turn and reflect about, in a group inside
- *  a frame as well as at the top of the scene. */
-export function symmetryOf(scene: Scene<unknown, string, unknown>, id: NodeId | string | null): { spec: SymmetrySpec; center: Point } | null {
+/** What {@link symmetryOf} reads of a group. */
+export interface SymmetryReading {
+  spec: SymmetrySpec;
+  /** The world point its copies turn and reflect about. */
+  center: Point;
+  /** The linear part of the frame the group draws in, its own turn, mirror or scale and its containers', which its
+   *  spec's angles and distances are measured in; absent for none. */
+  frame?: PoseLinear;
+}
+
+/** The spec, world center and frame of group `id`, or `null` when it is not
+ *  one. The center is where its copies turn and reflect about, in a group
+ *  inside a frame as well as at the top of the scene. */
+export function symmetryOf(scene: Scene<unknown, string, unknown>, id: NodeId | string | null): SymmetryReading | null {
   if (!isSymmetryGroup(scene, id)) return null;
   const node = scene.get(id as NodeId)!;
-  return { spec: symmetrySpecOf(node.data), center: centerOfPose(worldPoses(scene, 'shown')(node.id)) };
+  const pose = worldPoses(scene, 'shown')(node.id);
+  const frame = frameOfPose(pose);
+  return { spec: symmetrySpecOf(node.data), center: centerOfPose(pose), ...(frame ? { frame } : {}) };
 }
 
 /**
  * Every transform a path inside group `id` should stay its own image under
- * while it is edited: its kind's point group. In world coordinates, for the
- * `pathSymmetry` dep.
+ * while it is edited: its kind's point group, in the group's frame. In world
+ * coordinates, for the `pathSymmetry` dep.
  */
 export function editSymmetries(scene: Scene<unknown, string, unknown>, id: NodeId | string | null): Affine[] {
   const g = symmetryOf(scene, id);
-  return g === null ? [] : SYMMETRY_KINDS[g.spec.kind].pointGroup(g.spec, g.center);
+  return g === null ? [] : inFrame(SYMMETRY_KINDS[g.spec.kind].pointGroup(g.spec, g.center), g.center, g.frame);
 }

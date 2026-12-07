@@ -3,7 +3,7 @@ import { ANY_MODS, hitPredicate, type Action, type NodeId, type Scene, type Surf
 import { bakeSymmetry, type BakeResult } from './bake';
 import {
   centerUnder, editSymmetries, isSymmetryGroup, poseAtCenter, symmetryOf, symmetrySpecOf, symmetryGroupOf,
-  symmetryGroupSpec,
+  symmetryGroupSpec, type SymmetryReading,
 } from './group';
 import { keepContentsPut, reachFrom } from './frames';
 import { createSymmetryHandleAction, SYMMETRY_HANDLE_ACTION_ID } from './handleDrag';
@@ -34,8 +34,8 @@ export interface SymmetryController {
    *  Under a singular frame, where every stored center draws flat, it stores
    *  `center` as given. */
   create(opts: { center: Point; symmetry?: Partial<SymmetrySpec>; layer?: string; parent?: NodeId | null }): NodeId;
-  /** Group `id`'s spec and center, or null when it is not a symmetry group. */
-  read(id: NodeId | null): { spec: SymmetrySpec; center: Point } | null;
+  /** Group `id`'s spec, center and frame, or null when it is not a symmetry group. */
+  read(id: NodeId | null): SymmetryReading | null;
   /** Change a group, one undo step. */
   update(id: NodeId, change: SymmetryChange, label?: string): void;
   /** Change a group with no undo step, for the frames of a drag. */
@@ -72,7 +72,8 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
   let activeId: NodeId | null = null;
   const listeners = createEmitter();
   const notify = () => listeners.emit();
-  // While anyone listens, every scene change may be an Undo, a Redo or another edit of the active group.
+  // While anyone listens, every scene change may be an Undo, a Redo or another edit of the active group, and a scroll
+  // moves the shown center `read` answers.
   let offScene: (() => void) | null = null;
   let heard: NodeId | null = null;
   const onScene = () => {
@@ -85,7 +86,12 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
     const off = listeners.subscribe(listener);
     if (offScene === null) {
       heard = ctrl.active();
-      offScene = scene.subscribe(onScene);
+      const offDoc = scene.subscribe(onScene);
+      const offScroll = scene.scroll.subscribe(onScene);
+      offScene = () => {
+        offDoc();
+        offScroll();
+      };
     }
     return () => {
       off();
@@ -149,11 +155,20 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
     contribution: undefined as unknown as SurfaceContribution,
   };
 
+  (ctrl as { contribution: SurfaceContribution }).contribution = symmetryContribution(ctrl, opts);
+  return ctrl;
+}
+
+/** The canvas entry for `ctrl`: see {@link SymmetryController.contribution}. */
+function symmetryContribution(ctrl: SymmetryController, opts: CreateSymmetryOptions): SurfaceContribution {
+  const { scene } = ctrl;
   const guide = createSymmetryGuideLayer({
     current() {
       const id = ctrl.active();
       const g = symmetryOf(scene, id);
       if (g === null || id === null) return null;
+      // A locked group takes no edit, so its guide offers no handle.
+      if (scene.isLocked(id)) return { group: id, ...g, locked: true };
       // Only the angle knob reads the reach, and only a kind with an axis shows one.
       return hasAxis(g.spec) ? { group: id, ...g, reach: reachFrom(scene, id, g.center) } : { group: id, ...g };
     },
@@ -161,12 +176,18 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
   }, opts.guide);
 
   const action = createSymmetryHandleAction(ctrl);
-  (ctrl as { contribution: SurfaceContribution }).contribution = {
+  return {
     id: 'weasel-symmetry',
     eligibility: { claimed: [SYMMETRY_GUIDE_ID] },
     deps: {
       insertInto: (below) => ({ get: () => ctrl.active() ?? below()?.get() ?? null }),
-      pathSymmetry: () => ({ transforms: (pathId: string) => editSymmetries(scene, symmetryGroupOf(scene, pathId)) }),
+      // A path in no symmetry group is left to whatever answered for it before.
+      pathSymmetry: (below) => ({
+        transforms: (pathId: string) => {
+          const g = symmetryGroupOf(scene, pathId);
+          return g === null ? below()?.transforms(pathId) ?? [] : editSymmetries(scene, g);
+        },
+      }),
     },
     actions: [action, grabHandle],
     bindings: [
@@ -182,6 +203,4 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
       return off;
     },
   };
-  return ctrl;
 }
-
