@@ -260,6 +260,15 @@ describe('toolOptionsPrefs: a shared option that is not a number', () => {
     expect(() => toolOptionsPrefs([tool('a', list('Fill', 2)), tool('b', list('Fills', 2))])).not.toThrow();
   });
 
+  it('throws where two tools declare an object field differently, even one named like a presentation key', () => {
+    const object = (maxLength: number) => ({
+      kind: 'object', name: 'Fill', description: '', default: {},
+      children: { name: { kind: 'string', name: 'Name', description: '', default: '', maxLength } },
+    });
+    expect(() => toolOptionsPrefs([tool('a', object(10)), tool('b', object(50))])).toThrow(/"fill" is a object declared differently/);
+    expect(() => toolOptionsPrefs([tool('a', object(10)), tool('b', object(10))])).not.toThrow();
+  });
+
   it('throws where two tools name it as different kinds', () => {
     expect(() => toolOptionsPrefs([tool('a', choice('solid')), tool('b', text())])).toThrow(/"fill" is of kind "enum" for one tool and "string"/);
   });

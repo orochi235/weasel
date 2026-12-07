@@ -64,11 +64,20 @@ const PRESENTATION = new Set([
   'icon', 'pair', 'short', 'control', 'placeholder',
 ]);
 
+// Keys of a node whose own keys are names a schema author chose (a field called `name`), never presentation.
+const NAMED = new Set(['children', 'members', 'variants']);
+
 /** `node` less what only presents it, down through every child it holds. */
 function repairShape(node: unknown): unknown {
   if (Array.isArray(node)) return node.map(repairShape);
   if (!node || typeof node !== 'object') return node;
-  return Object.fromEntries(Object.entries(node).filter(([k]) => !PRESENTATION.has(k)).map(([k, v]) => [k, repairShape(v)]));
+  return Object.fromEntries(Object.entries(node).filter(([k]) => !PRESENTATION.has(k)).map(([k, v]) => [k, NAMED.has(k) ? namedShape(v) : repairShape(v)]));
+}
+
+/** A map of named nodes, each name kept and each node less what only presents it. */
+function namedShape(map: unknown): unknown {
+  if (!map || typeof map !== 'object' || Array.isArray(map)) return repairShape(map);
+  return Object.fromEntries(Object.entries(map).map(([k, v]) => [k, repairShape(v)]));
 }
 
 function widenedNumber(held: PrefNumber, next: PrefNumber): PrefNumber {
