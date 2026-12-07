@@ -107,10 +107,16 @@ function writeTrialChanges(
       wrote = true;
     }
   } else {
-    // A reorder, or a trial inserted mid-list: renumber them all.
-    for (const [i, t] of now.entries()) orderOf.set(t.id, i);
-    for (const t of now) writeTrial(t);
-    wrote = true;
+    // A reorder, or a trial inserted mid-list: renumber them all, but rewrite only those it moved or that
+    // changed, since this tab's copy of the rest may be older than another tab's.
+    for (const [i, t] of now.entries()) {
+      const old = before.get(t.id);
+      const moved = orderOf.get(t.id) !== i;
+      orderOf.set(t.id, i);
+      if (!moved && old && !persistedFieldsDiffer(old, t)) continue;
+      writeTrial(t);
+      wrote = true;
+    }
   }
   return wrote;
 }

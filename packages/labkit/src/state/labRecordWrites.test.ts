@@ -47,4 +47,27 @@ describe('writeStoreChanges', () => {
     expect(cache.has(trialRecord('bad'))).toBe(false);
     expect([...orderOf.keys()]).toEqual(['a']);
   });
+
+  it('rewrites only the trials a reorder moved, leaving one it kept in place alone', () => {
+    const [a, b, c] = [trial('a'), trial('b'), trial('c')];
+    const orderOf = new Map([
+      ['a', 0],
+      ['b', 1],
+      ['c', 2],
+    ]);
+    const written: string[] = [];
+    writeStoreChanges(
+      records(),
+      persisted({ trials: [b, a, c] }),
+      persisted({ trials: [a, b, c] }),
+      orderOf,
+      (t) => written.push(t.id),
+    );
+    expect(written).toEqual(['b', 'a']);
+    expect([...orderOf]).toEqual([
+      ['a', 1],
+      ['b', 0],
+      ['c', 2],
+    ]);
+  });
 });
