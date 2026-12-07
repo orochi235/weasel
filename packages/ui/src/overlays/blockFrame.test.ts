@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { blockFrame, clientToBlock, containingBlock, holdsPositioned } from './blockFrame';
 
 afterEach(() => { document.body.replaceChildren(); });
@@ -65,5 +65,20 @@ describe('blockFrame', () => {
     expect([frame.scaleX, frame.scaleY]).toEqual([1, 1]);
     const at = clientToBlock({ x: 10, y: 20 }, frame);
     expect(Number.isFinite(at.x) && Number.isFinite(at.y)).toBe(true);
+  });
+
+  it("reads the scale of a host in a same-origin iframe, whose elements are another window's", () => {
+    const iframe = document.createElement('iframe');
+    document.body.append(iframe);
+    const host = iframe.contentDocument!.createElement('div');
+    iframe.contentDocument!.body.append(host);
+    Object.defineProperty(host, 'offsetWidth', { value: 100 });
+    Object.defineProperty(host, 'offsetHeight', { value: 50 });
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 20, 200, 100));
+    try {
+      expect(blockFrame(host)).toMatchObject({ left: 10, top: 20, scaleX: 2, scaleY: 2 });
+    } finally {
+      rect.mockRestore();
+    }
   });
 });

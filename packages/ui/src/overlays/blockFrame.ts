@@ -1,3 +1,5 @@
+import { isHtmlElement } from '../isHtmlElement';
+
 /**
  * Where an absolutely or fixed positioned element's own px land on screen.
  *
@@ -76,7 +78,7 @@ export const realRect = (el: Element): DOMRect => Element.prototype.getBoundingC
 
 /** How `block`'s own px map to client px. The root element, standing for the viewport, maps one to one. */
 export function blockFrame(block: Element): BlockFrame {
-  if (block === block.ownerDocument.documentElement || !(block instanceof HTMLElement)) return UNSCALED;
+  if (block === block.ownerDocument.documentElement || !isHtmlElement(block)) return UNSCALED;
   const rect = realRect(block);
   return {
     left: rect.left,

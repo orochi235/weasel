@@ -1,4 +1,5 @@
 import { createPart } from '@weasel-js/registry';
+import { isHtmlElement } from '../isHtmlElement';
 import { blockFrame, clientToBlock, containingBlock, holdsPositioned, isScaled, realRect } from './blockFrame';
 import s from './overlayFrame.module.css';
 
@@ -21,7 +22,7 @@ const FRAMES = createPart((container: Element) => createFrame(container.ownerDoc
 const SIZES = new WeakMap<HTMLElement, { width: number; height: number }>();
 const BOUNDARIES = new WeakMap<HTMLElement, HTMLElement>();
 
-const isFrame = (el: Element): el is HTMLElement => el instanceof HTMLElement && SIZES.has(el);
+const isFrame = (el: Element): el is HTMLElement => isHtmlElement(el) && SIZES.has(el);
 
 /** The containing block an absolutely positioned child of `el` would have. */
 function blockForChildOf(el: Element): Element {
@@ -55,7 +56,7 @@ function visibleRegion(block: Element): Region {
     const paint = /paint|strict|content/.test(style.contain ?? '') || (visibility !== '' && visibility !== 'visible');
     const clipX = paint || style.overflowX !== 'visible';
     const clipY = paint || style.overflowY !== 'visible';
-    if ((clipX || clipY) && at instanceof HTMLElement && at.offsetWidth > 0 && at.offsetHeight > 0) {
+    if ((clipX || clipY) && isHtmlElement(at) && at.offsetWidth > 0 && at.offsetHeight > 0) {
       const rect = realRect(at);
       const sx = rect.width / at.offsetWidth;
       const sy = rect.height / at.offsetHeight;
