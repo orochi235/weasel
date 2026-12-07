@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { TrialClockContext } from './contexts';
 import { createTrialClock, type TrialClockHandle } from './trialClock';
+import { transportHoldOf } from './transportHold';
 import { useTransportControl } from './useTransportControl';
 
 const within = (handle: TrialClockHandle) =>
@@ -24,4 +25,12 @@ describe('useTransportControl', () => {
     expect(handle.clock.rate).toBe(2);
   });
 
+  it('marks the clock worked by hand when a pause cancels a ramp from rest', () => {
+    const handle = createTrialClock({ duration: 1000 });
+    const { result } = renderHook(() => useTransportControl(), { wrapper: within(handle) });
+    act(() => handle.clock.ramp(1, 500));
+    act(() => result.current?.pause());
+    expect(handle.clock.ramping).toBe(false);
+    expect(transportHoldOf(handle.clock).get().touched).toBe(true);
+  });
 });
