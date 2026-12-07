@@ -509,9 +509,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 - **(P3) [agent] ui: clear biome's errors in Segmented** (2026-12-07). `npx biome lint packages/ui/src/components/Segmented`
   reports errors predating guided fix 333: `noStaticElementInteractions` in `segmentedRow` and `segmentsAlong`,
   `noArrayIndexKey`, `useExhaustiveDependencies`, and `noVoidTypeReturn`.
-- **(P3) [agent] ui: Popover mounts its overlay frame during render** (2026-12-07). `Popover.tsx` calls
-  `mountOverlayFrame` (`packages/ui/src/overlays/overlayFrame.ts`) in render, appending to the DOM, found by guided fix
-  332 outside its area. Closes when the frame mounts in an effect or layout effect.
 - **(P3) [agent] ui: clear biome's `useExhaustiveDependencies` on `useTimelinePlayback`'s `[handle, raf]` effect**
   (2026-12-07). In `packages/ui/src/components/Transport/useTimelinePlayback.ts`, predating guided fix 332.
 - **(P3) [agent] ui, gestures: one answer to whether an element holds fixed descendants** (2026-12-07).
