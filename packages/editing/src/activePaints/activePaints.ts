@@ -104,7 +104,7 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
   };
   // A write of both paints is two sets on `values`; a subscriber here hears it once, after the second.
   let writing = false;
-  const held = new Set<() => void>();
+  const wrote = createEmitter();
   const write = (next: ActivePaintPair): ActivePaintPair => {
     const cur = paints();
     writing = true;
@@ -114,9 +114,7 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
     } finally {
       writing = false;
     }
-    const due = [...held];
-    held.clear();
-    for (const listener of due) listener();
+    wrote.emit();
     return next;
   };
   const setSlot = (slot: PaintSlot, paint: ActivePaint): ActivePaint => {
@@ -155,9 +153,15 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
   return {
     get,
     subscribe(listener) {
-      const offValues = values.subscribe(() => { if (writing) held.add(listener); else listener(); });
+      let missed = false;
+      const offValues = values.subscribe(() => { if (writing) missed = true; else listener(); });
+      const offWrote = wrote.subscribe(() => {
+        if (!missed) return;
+        missed = false;
+        listener();
+      });
       const offFocus = focusChanged.subscribe(listener);
-      return () => { offValues(); offFocus(); held.delete(listener); };
+      return () => { offValues(); offWrote(); offFocus(); };
     },
     setFill: (paint) => { setSlot('fill', spelled(paint)); },
     setStroke: (paint) => { setSlot('stroke', spelled(paint)); },
