@@ -112,6 +112,26 @@ describe('svgClipBinder on several animateTransforms of one element', () => {
   });
 });
 
+describe('svgClipBinder on a transform whose leaf is edited after binding', () => {
+  it('keeps the edit under every change it commits after', () => {
+    const parsed = parseSvg(doc('<rect id="r" width="10" height="10"><animateTransform attributeName="transform" type="translate" from="0" to="10" dur="1s"/></rect>'));
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    let n = 0;
+    const drafts = svgNodesToKitDrafts(parsed, () => `n${++n}`);
+    for (const spec of svgDraftSpecs(drafts, { layer: 'main', composition: scene.composition as PoseComposition<SvgDraftPose> })) scene.add(spec as never);
+    const target = svgClipBinder(scene, parsed, drafts).target!('r.transform.translate')!;
+    const id = drafts.find((d) => d.source === 'r')!.id as NodeId;
+    const { x } = scene.get(id)!.pose;
+    scene.setPose(id, { ...scene.get(id)!.pose, width: 30 });
+    target.commit([5, 0]);
+    expect(scene.get(id)!.pose).toMatchObject({ width: 30 });
+    scene.setPose(id, { ...scene.get(id)!.pose, height: 40 });
+    target.commit([8, 0]);
+    expect(scene.get(id)!.pose).toMatchObject({ width: 30, height: 40 });
+    expect(scene.get(id)!.pose.x).toBeCloseTo(x + 8, 5);
+  });
+});
+
 describe('svgClipBinder on a transform whose leaves are deleted', () => {
   it('commits to the leaves still in the scene, past a deleted one', () => {
     const parsed = parseSvg(doc('<g id="g"><rect id="a" width="10" height="10"/><rect id="b" width="10" height="10"/>'
