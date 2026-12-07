@@ -58,7 +58,11 @@ export function pathMotion3<TNode = unknown>(table: LengthTable, opts: PathMotio
     let y = across(up);
     // Running along `up`, any up across the path will do: keep the one the pose had.
     if (len(y) < 1e-9) y = across(quatRotate(fallback, { x: 0, y: 1, z: 0 }));
-    if (len(y) < 1e-9) return fallback;
+    // Running along the pose's own +y too, turn +x onto the path the short way, which takes +y to -x or +x.
+    if (len(y) < 1e-9) {
+      const poseY = quatRotate(fallback, { x: 0, y: 1, z: 0 });
+      y = across(scale(quatRotate(fallback, { x: 1, y: 0, z: 0 }), dot(poseY, x) > 0 ? -1 : 1));
+    }
     y = normalize(y);
     const turn = quatFromBasis(x, y, cross(x, y));
     return opts.rotationOffset ? quatMultiply(turn, opts.rotationOffset) : turn;

@@ -56,6 +56,20 @@ describe('pathMotion3', () => {
     near(p.position, { x: 4, y: 0, z: 0 });
   });
 
+  it('faces an identity pose up a vertical path, turning +x onto it the short way', () => {
+    const up = lengthTable3([{ x: 0, y: 0, z: 0 }, { x: 0, y: 10, z: 0 }]);
+    const p = pathMotion3(up, { descriptor: STUB, orient: true }).lerp(POSE, POSE, 0.5);
+    near(quatRotate(p.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 });
+    near(quatRotate(p.rotation, { x: 0, y: 1, z: 0 }), { x: -1, y: 0, z: 0 });
+  });
+
+  it('applies the offset on a vertical path as well', () => {
+    const up = lengthTable3([{ x: 0, y: 0, z: 0 }, { x: 0, y: 10, z: 0 }]);
+    const offset = quatFromAxisAngle({ x: 0, y: 1, z: 0 }, Math.PI / 2);
+    const p = pathMotion3(up, { descriptor: STUB, orient: true, rotationOffset: offset }).lerp(POSE, POSE, 0.5);
+    near(quatRotate(p.rotation, { x: 0, y: 0, z: 1 }), { x: 0, y: 1, z: 0 });
+  });
+
   it('refuses a 2D table', () => {
     expect(() => pathMotion3({ ...PATH, dim: 2 }, { descriptor: STUB })).toThrow(/pathMotion/);
   });
