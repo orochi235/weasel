@@ -70,13 +70,18 @@ interface WalkOptions {
   aliasHolds?: PrefConditionJudge;
   /** Whether `holds` gives `condition` its real answer, rather than one deferred to another pass. */
   answers: (condition: PrefCondition, holds: PrefConditionJudge) => boolean;
+  /** Asked inside the variant a union holds where this pass reads its tag from an entry: every condition there, since
+   *  the schema's pass leaves what only one variant decides to the entry's. Default: what is asked around it. */
+  inVariant?: PrefConditionJudge;
 }
 
 /** The walk over leaves and what is inside them, which the schema's pass and an entry's share. */
-function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answers }: WalkOptions) {
+function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answers, inVariant }: WalkOptions) {
   const disabled = new Set<string>();
   const hidden = new Set<string>();
   const active = new Set<string>();
+  /** The path of every leaf, field, and section walked, so a union can tell which of its variants has one. */
+  const seen = new Set<string>();
 
   const leaf = (
     node: PrefLeaf, path: string, above: PrefStatus, holds: PrefConditionJudge, entry?: string, switchOf?: PrefOwner,
@@ -92,6 +97,7 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
     node: PrefLeaf, path: string, status: PrefStatus, holds: PrefConditionJudge, above = status, entry?: string, asItem = false,
     switchOf?: PrefOwner,
   ): PrefLeaf => {
+    seen.add(path);
     if (!status.shown) hidden.add(path);
     if (!status.enabled) disabled.add(path);
     const { activeIf } = node as Partial<PrefAction>;
@@ -114,26 +120,40 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
       const entry = inside(item, at, prefStatusUnder(sits, { enableIf: item.enableIf }, inItem), inItem, sits, at, true, prefSwitchOf(owner, at));
       return entry === item ? node : ({ ...node, item: entry } as PrefLeaf);
     }
-    if (node.kind !== 'union') return node;
-    const { variants } = node as PrefUnion;
-    // Variants name their fields by the same paths, so only those of a variant the value holds are marked.
-    const holding = prefHeldVariants(node as PrefUnion, path, holds, entry);
-    const marks = [disabled, hidden, active];
-    const kept: string[][] = marks.map(() => []);
+    return node.kind === 'union' ? union(node as PrefUnion, path, owner, holds, entry) : node;
+  };
+
+  /** A union leaf's variants, held by `owner`. Variants name their fields by the same paths, so only those of a
+   *  variant the value holds are marked. Inside an entry this pass cannot read the tag of, every variant is held,
+   *  and a path is marked only where every variant that has it marks it: the entry's pass marks the rest. */
+  const union = (node: PrefUnion, path: string, owner: PrefOwner, holds: PrefConditionJudge, entry?: string): PrefLeaf => {
+    const holding = prefHeldVariants(node, path, holds, entry);
+    const unread = holds === inItem && entry !== undefined;
+    const within = inVariant !== undefined && holds !== inItem ? inVariant : holds;
+    const marks = [disabled, hidden, active, seen];
+    const added = new Map<string, Set<string>[]>();
     let changed = false;
     const next: PrefUnion['variants'] = {};
-    for (const [key, variant] of Object.entries(variants)) {
+    for (const [key, variant] of Object.entries(node.variants)) {
       const sizes = marks.map((set) => set.size);
-      const children = members(variant.children, path, prefSectionOwner(owner, variant, prefLeafPathsIn(variant.children, path), holds), holds);
-      marks.forEach((set, i) => {
-        const added = [...set].slice(sizes[i]);
-        for (const each of added) set.delete(each);
-        if (holding.includes(key)) kept[i]!.push(...added);
-      });
+      const parts = prefSectionOwner(owner, variant, prefLeafPathsIn(variant.children, path), within);
+      const children = members(variant.children, path, parts, within);
+      added.set(key, marks.map((set, i) => {
+        const each = [...set].slice(sizes[i]);
+        for (const one of each) set.delete(one);
+        return new Set(each);
+      }));
       changed ||= children !== variant.children;
       setOwnPrefValue(next, key, children === variant.children ? variant : { ...variant, children });
     }
-    marks.forEach((set, i) => kept[i]!.forEach((each) => set.add(each)));
+    const byVariant = [...added].filter(([key]) => holding.includes(key)).map(([, sets]) => sets);
+    marks.forEach((set, i) => {
+      for (const sets of byVariant) {
+        for (const one of sets[i]!) {
+          if (!unread || set === seen || byVariant.every((other) => !other[3]!.has(one) || other[i]!.has(one))) set.add(one);
+        }
+      }
+    });
     return changed ? ({ ...node, variants: next } as PrefLeaf) : node;
   };
 
@@ -158,6 +178,7 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
   const section = (node: PrefSection, prefix: string, path: string, outer: PrefOwner, holds: PrefConditionJudge): PrefSection | null => {
     const owner = prefSectionOwner(outer, node, prefLeafPathsIn(node.members, prefix), holds);
     const { status } = owner;
+    seen.add(path);
     if (!status.shown && !keepHidden) return null;
     if (!status.shown) hidden.add(path);
     if (!status.enabled) disabled.add(path);
@@ -186,7 +207,8 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
  * disable by their conditions, and its own `enableIf` disables every entry.
  * A condition there that reads the entry (`from: 'item'`) has no one answer
  * for every entry and is left holding: {@link applyPrefEntryConditions}
- * answers it for each.
+ * answers it for each. Nor has a union's variant there, so a field of one
+ * is marked only where every variant with that field marks it.
  * An alias is shown only while it and the leaf it shows both are, and enabled
  * only while both are, with everything above that leaf counted. That leaf is
  * looked for in `aliasOver`, and its side is asked of `aliasHolds`.
@@ -248,8 +270,10 @@ const ALWAYS: PrefConditionJudge = () => true;
  * one entry: `item`, as that pass left it, drawn for the entry at `path`
  * (`'phases.2'`) while `holds` says which conditions hold. `holds` reads the
  * entry: `prefJudge` given it. Only a condition that reads the entry is
- * asked, the rest being applied already, and one inside a list or a map
- * within the entry is left for that one's own entries.
+ * asked, the rest being applied already, but inside the variant a union of
+ * the entry holds every condition is, the schema's pass not knowing which
+ * variant that is. One inside a list or a map within the entry is left for
+ * that one's own entries.
  */
 export function applyPrefEntryConditions(
   item: PrefLeaf,
@@ -258,8 +282,8 @@ export function applyPrefEntryConditions(
   { keepEmpty = false, keepHidden = false }: Pick<PrefConditionsOptions, 'keepEmpty' | 'keepHidden'> = {},
 ): PrefEntryApplied {
   const asked: PrefConditionJudge = (condition, field) => !prefConditionReadsItem(condition) || holds(condition, field);
-  const answers = (condition: PrefCondition, by: PrefConditionJudge): boolean => by === asked && prefConditionReadsItem(condition);
-  const walk = leafWalk({ keepEmpty, keepHidden, inItem: ALWAYS, answers });
+  const answers = (condition: PrefCondition, by: PrefConditionJudge): boolean => by === holds || (by === asked && prefConditionReadsItem(condition));
+  const walk = leafWalk({ keepEmpty, keepHidden, inItem: ALWAYS, answers, inVariant: holds });
   const status = prefStatusUnder(ROOT_PREF_STATUS, { enableIf: item.enableIf }, asked);
   return { item: walk.inside(item, path, status, asked, ROOT_PREF_STATUS, path, true), disabled: walk.disabled, hidden: walk.hidden, active: walk.active };
 }

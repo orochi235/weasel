@@ -76,6 +76,43 @@ describe('a field two variants of a union both hold', () => {
   });
 });
 
+describe('a union as the item of a list, with a field only one variant conditions on the root', () => {
+  const go = (extra: Partial<PrefLeaf> = {}) => ({ kind: 'action', name: 'Go', description: '', default: undefined, ...extra }) as PrefLeaf;
+  const item: PrefUnion = {
+    ...fill,
+    variants: {
+      linear: variant({ angle: num('Angle', { enableIf: locked }), go: go({ activeIf: { path: 'lock' } }) }),
+      radial: variant({ angle: num('Angle'), go: go() }),
+    },
+  };
+  const fills = { kind: 'list', name: 'Fills', description: '', default: [], item } as PrefLeaf;
+  const listed: PrefGroup = { name: '', children: { lock, fills } };
+  const root = { lock: true };
+  const holds = prefJudge(listed, prefReader(listed, root));
+  const entry = (value: unknown) => applyPrefEntryConditions(item, 'fills.0', prefJudge(listed, prefReader(listed, root), { item, value }));
+
+  it('leaves the field unmarked in the schema pass, which cannot tell the variants apart', () => {
+    const applied = applyPrefConditions(listed, holds);
+    expect(applied.disabled.has('fills.*.angle')).toBe(false);
+    expect(applied.active.has('fills.*.go')).toBe(false);
+  });
+
+  it("marks it in the entry's pass for the variant the entry holds", () => {
+    const linear = entry({ type: 'linear', angle: 0 });
+    expect([...linear.disabled]).toEqual(['fills.0.angle']);
+    expect([...linear.active]).toEqual(['fills.0.go']);
+    const radial = entry({ type: 'radial', angle: 0 });
+    expect([...radial.disabled]).toEqual([]);
+    expect([...radial.active]).toEqual([]);
+  });
+
+  it('still marks a field every variant marks in the schema pass', () => {
+    const both: PrefUnion = { ...item, variants: { linear: variant({ angle: num('Angle', { enableIf: locked }) }), radial: variant({ angle: num('Angle', { enableIf: locked }) }) } };
+    const schema: PrefGroup = { name: '', children: { lock, fills: { ...fills, item: both } as PrefLeaf } };
+    expect(applyPrefConditions(schema, prefJudge(schema, prefReader(schema, root))).disabled.has('fills.*.angle')).toBe(true);
+  });
+});
+
 describe('a union in an entry that holds nothing', () => {
   it('answers for the variant the item holds unset, read by the entry’s path from the root', () => {
     const x = (extra: object) => ({ kind: 'number', name: 'X', description: '', default: 0, ...extra }) as PrefLeaf;
