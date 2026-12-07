@@ -135,7 +135,8 @@ function markdownRuns(children: ReactNode): ReactNode[] {
   return out;
 }
 
-type OverlayProps = Omit<WithoutPortalTarget<RACTooltipProps>, 'children'> & { children: ReactNode };
+/** `id` arrives from the trigger, through `TooltipContext`. */
+type OverlayProps = Omit<WithoutPortalTarget<RACTooltipProps>, 'children'> & { children: ReactNode; id?: string };
 
 /** The open state a tooltip reads: its trigger's, unless it is given one of its own. */
 function useTooltipState(props: OverlayProps): TooltipTriggerState {
