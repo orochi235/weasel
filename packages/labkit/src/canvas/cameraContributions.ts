@@ -25,6 +25,22 @@ export interface CameraContributionRouting {
   affordanceAt?: (world: { x: number; y: number }) => AffordanceHit | null;
 }
 
+/** Run each registration and return a release of them all. One that throws releases those before it, then throws:
+ *  an effect that throws never returns its cleanup. */
+function registerAll(registrations: readonly (() => () => void)[]): () => void {
+  const offs: (() => void)[] = [];
+  const release = () => {
+    for (const off of offs.splice(0)) off();
+  };
+  try {
+    for (const register of registrations) offs.push(register());
+  } catch (err) {
+    release();
+    throw err;
+  }
+  return release;
+}
+
 /**
  * Install the input roles of `own` and of {@link CameraContributionsContext}'s contributions on a camera: each one's actions in `registry`, its deps in the dep registry
  * in scope, its bindings in the dispatcher's entries, and its layers' `hitTest`s as the affordances those bindings
@@ -46,22 +62,19 @@ export function useCameraContributions(
 
   useEffect(() => {
     if (!contributions) return;
-    const offs = contributions.flatMap((c) => (c.actions ?? []).map((a) => registry.register(a)));
-    return () => {
-      for (const off of offs) off();
-    };
+    return registerAll(contributions.flatMap((c) => (c.actions ?? []).map((a) => () => registry.register(a))));
   }, [contributions, registry]);
 
   useEffect(() => {
     if (!contributions || !depRegistry) return;
-    const offs = contributions.flatMap((c) =>
-      Object.entries(c.deps ?? {}).map(([name, source]) =>
-        depRegistry.register(name as DepName, source as DepSource<DepName>),
+    return registerAll(
+      contributions.flatMap((c) =>
+        Object.entries(c.deps ?? {}).map(
+          ([name, source]) =>
+            () => depRegistry.register(name as DepName, source as DepSource<DepName>),
+        ),
       ),
     );
-    return () => {
-      for (const off of offs) off();
-    };
   }, [contributions, depRegistry]);
 
   return useMemo(() => {
