@@ -193,6 +193,13 @@ describe('syntheticBoldOffset — per tier', () => {
     }
   });
 
+  it('keeps an acute atlas tip pointed, as the MSDF shift does', () => {
+    const half = Math.tan((10 * Math.PI) / 180);
+    const chevron = pathFromD(`M0 -1L${half} 0L${-half} 0Z`) as PolygonPath;
+    const grown = boundsOfPath(emboldenGlyph(chevron, 'chevron-20deg', resolvedAs('atlas', true)));
+    expect(grown.y).toBeCloseTo(-1 - ATLAS_GROWTH / Math.sin((10 * Math.PI) / 180), 4);
+  });
+
   it('keeps each winding of one glyph apart in the cache', () => {
     const ring = pathFromD('M0 0H0.6V0.7H0ZM0.15 0.15V0.55H0.45V0.15Z') as PolygonPath;
     const bold = resolvedAs('atlas', true);
