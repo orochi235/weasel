@@ -12,39 +12,30 @@ import {
   type ReactNode,
 } from 'react';
 import type { Action } from './action';
-import { checkEnabled } from './actionEnabled';
 import { isDev, useLatest } from '@weasel-js/react';
 import { createReflectable } from '@weasel-js/registry';
 import {
   useOptionalDepRegistry,
   type DepRegistry,
-  type DepName,
 } from './depRegistry';
-import { createActionDeps } from './buildDeps';
-import type { ActionDeps, WorldPoint } from './invoker';
+import type { ActionDeps } from './invoker';
 import { dynamicActionId, type ActionParamsOf, type InvokeParams } from './actionIds';
-import type { ImmediateParams } from '../dispatcher/inputFacts';
 import type { Dispatcher } from '../dispatcher/dispatcher';
 import { validateActionBindings, validateActionId, validateActionDefaultBinding, type ActionsRegistry, type UiOngoingControl } from './registry';
 import { createMenuHost, menuHostView, sameMenuHost, type MenuHost } from '../../menus/menuHost';
 import { MenuHostContext } from '../../menus/MenuHostContext';
 import { pushOwner, ScopeNode } from './scopeNode';
 import { dropKeysOf, holdsKeysNow, takeKeys } from './keyOrder';
-import { bindKeeps, keepParams, keepsParams, tuneAction, tunedParams, underFirst, type ActionTuning } from './tuning';
+import { keepsParams, tuneAction, tunedParams, underFirst, type ActionTuning } from './tuning';
 import { overrideActionBindings, resolveBindingOverrides, withoutOwnerChannel, type BindingOverrides, type ResolvedBindingOverrides } from './bindingOverrides';
 import { LastOperationKeeper, type LastOperationHost } from './lastOperation';
 import { showPreview } from './showPreview';
 import { heldActionId, holdingLive } from './holdPreview';
 import { eligibleNow } from '../dispatcher/ranking';
-import type { History } from '@weasel-js/history';
+import { createScopeOperationHost, depsFor, enabledFor, pointOf, viewOf } from './scopeOperationHost';
 
 /** @internal Provided by `<ActionsProvider>`, `<InputScope>` and `<Yoke>`. */
 export const ActionsContext = createContext<ActionsRegistry | null>(null);
-
-/** The deps an action is invoked with: its declared `requires`, as the dispatcher builds them. */
-function depsFor(a: Action, r: DepRegistry | null): ActionDeps {
-  return r ? createActionDeps(a, r) : {};
-}
 
 /**
  * One node of the actions tree: the actions registered at it, over its
@@ -125,26 +116,13 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     return this.lastOperation.wrap(tuned, this.opHost ??= this.lastOperationHost());
   }
 
-  /** How the last operation reads and reruns what ran in this scope. */
+  /** How the last operation reads and reruns what ran here: from the active scope, as `trigger` does. */
   private lastOperationHost(): LastOperationHost {
-    return {
-      history: () => (this.deps()?.get('history' as DepName) as History | undefined) ?? null,
-      takeSelection: () => this.deps()?.get('selectionSnapshot')?.take() ?? null,
-      paramsOf: (id, given) => tunedParams(this.tuningsOf(id), given),
-      admits: (id, params) => {
-        const a = this.resolve(id);
-        if (!a?.invoker) return false;
-        const r = this.deps();
-        return eligibleNow(a, r?.get('ruleCtx')) && enabledFor(a, depsFor(a, r), params);
-      },
-      rerun: (id, params) => {
-        const a = this.resolve(id);
-        if (a?.invoker?.timing !== 'immediate' || !this.opHost?.admits(id, params)) return false;
-        return a.invoker.run(depsFor(a, this.deps()), params) !== 'pass';
-      },
-      keep: (id, params) => keepParams(this.tuningsOf(id), params),
-      bindKeep: (id) => bindKeeps(this.tuningsOf(id)),
-    };
+    return createScopeOperationHost({
+      deps: () => this.start().deps(),
+      resolve: (id) => this.start().resolve(id),
+      tuningsOf: (id) => this.tuningsOf(id),
+    });
   }
 
   /** Every binding override from the root down to here, read into specs. */
@@ -341,21 +319,6 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     reflection: this.actions.reflection,
     outer: this.parent?.registry ?? null,
   };
-}
-
-/** The world point a trigger's params carry, if any. */
-function pointOf(params: Record<string, unknown> | undefined): WorldPoint | undefined {
-  return (params as ImmediateParams | undefined)?.world;
-}
-
-/** The view a trigger's params name, if any. */
-function viewOf(params: Record<string, unknown> | undefined): string | null | undefined {
-  return (params as ImmediateParams | undefined)?.viewId;
-}
-
-/** Whether `a`'s `enabled` allows a run with `params`, at the point and in the view they carry, as the dispatcher asks it. */
-function enabledFor(a: Action, deps: ActionDeps, params: Record<string, unknown> | undefined): boolean {
-  return checkEnabled(a, deps, pointOf(params), params, viewOf(params)).enabled;
 }
 
 const NODES = new WeakMap<ActionsRegistry, ActionsNode>();
