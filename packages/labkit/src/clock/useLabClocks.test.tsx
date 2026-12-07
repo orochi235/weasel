@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import type { RecordCache } from '@weasel-js/storage';
+import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { valueRecord } from '../state/labRecords';
 import type { ClockCapability } from './trialClock';
@@ -40,6 +41,37 @@ describe('useLabClocks', () => {
     expect(clock.elapsed).toBe(6000);
   });
 
+  it('lets the span move the clock once it has come back to its record', () => {
+    const records = memoryRecords();
+    records.values.set(valueRecord(null, 'lk-lab-clock'), { elapsed: 3000, rate: 0 });
+    const { result } = renderHook(() => useLabClocks({ duration: 1000 }, records));
+    const clock = result.current.shared?.clock;
+    if (!clock) throw new Error('the lab made no clock');
+    act(() => {
+      clock.duration = 6000;
+    });
+    expect(clock.elapsed).toBe(3000);
+    act(() => {
+      clock.duration = 12_000;
+    });
+    expect(clock.elapsed).toBe(6000);
+  });
+
+  it('keeps its record of a position it waits for while a longer span still falls short', () => {
+    const records = memoryRecords();
+    const key = valueRecord(null, 'lk-lab-clock');
+    records.values.set(key, { elapsed: 3000, rate: 0 });
+    const { result } = renderHook(() => useLabClocks({ duration: 1000 }, records));
+    const clock = result.current.shared?.clock;
+    if (!clock) throw new Error('the lab made no clock');
+    act(() => {
+      clock.duration = 2000;
+    });
+    expect(records.values.get(key)).toEqual({ elapsed: 3000, rate: 0 });
+    act(() => clock.seek(500));
+    expect(records.values.get(key)).toMatchObject({ elapsed: 500 });
+  });
+
   it('opens fresh from a stored position its declaration refuses', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const records = memoryRecords();
@@ -49,6 +81,27 @@ describe('useLabClocks', () => {
     expect(result.current.shared?.clock.rate).toBe(0);
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
+  });
+
+  it('stays usable after a stored position it refuses for a missing elapsed', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const records = memoryRecords();
+    records.values.set(valueRecord(null, 'lk-lab-clock'), { rate: 0 });
+    const { result } = renderHook(() => useLabClocks({ duration: 1000 }, records));
+    const clock = result.current.shared?.clock;
+    expect(clock?.elapsed).toBe(0);
+    expect(records.values.get(valueRecord(null, 'lk-lab-clock'))).toMatchObject({ elapsed: 0 });
+    act(() => clock?.seek(500));
+    expect(clock?.elapsed).toBe(500);
+    warn.mockRestore();
+  });
+
+  it('calls its mix factory once under StrictMode', () => {
+    const mix = vi.fn(() => ({ sync() {}, seek() {}, now: 0 }));
+    renderHook(() => useLabClocks({ duration: 1000, mix }, memoryRecords()), {
+      wrapper: StrictMode,
+    });
+    expect(mix).toHaveBeenCalledTimes(1);
   });
 
   it('records where a playing clock stands as the page goes', () => {

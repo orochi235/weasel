@@ -4,6 +4,7 @@ import {
   type ActionsRegistry,
   useLatest,
 } from '@weasel-js/core';
+import { focusedElementOf } from '@weasel-js/gestures';
 import { createContext, type RefObject, useContext, useEffect, useState } from 'react';
 import { createKeyClaims, type KeyClaims, useClaimed } from '../lab/keyClaims';
 import { useLabCommandsOptional } from '../lab/LabContext';
@@ -42,6 +43,20 @@ function focusOwnsKey(at: Element | null, key: string): boolean {
   );
 }
 
+/** The element focus is on in the document a key comes from: of the documents `transports` sit in, the one that
+ *  has focus, else the first. Followed into open shadow roots, where `activeElement` names the host. */
+function focusAmong(transports: Iterable<KeyedTransport>): Element | null {
+  const docs = new Set<Document>();
+  for (const t of transports) {
+    const doc = t.anchor()?.ownerDocument;
+    if (doc) docs.add(doc);
+  }
+  if (docs.size === 0 && typeof document !== 'undefined') docs.add(document);
+  const all = [...docs];
+  const doc = all.find((d) => d.hasFocus()) ?? all[0];
+  return doc ? focusedElementOf(doc.activeElement) : null;
+}
+
 /** The share of a pass an arrow key moves the playhead. */
 const ARROW_STEP = 0.05;
 
@@ -56,6 +71,9 @@ const KEYS = [
   { id: 'lab.transport.end', label: 'Go to end', key: 'End' },
   { id: 'lab.transport.reverse', label: 'Reverse', key: 'r' },
 ] as const;
+
+/** Keys that flip a state, which a held key's autorepeat would flip back and forth. */
+const TOGGLES = new Set<string>([' ', 'r']);
 
 /** One keyed transport: where it sits, and the control it works. */
 interface KeyedTransport {
@@ -84,10 +102,11 @@ export function useTransportKeyActions(
   useEffect(() => {
     if (!keyed) return;
     const act = (key: string): (() => void) | null => {
-      const at = document.activeElement;
+      const all = [...keys.all];
+      const at = focusAmong(all);
       if (focusOwnsKey(at, key)) return null;
       const owner = owningTrial(at, owns.current) ?? focused.current;
-      for (const t of ranked([...keys.all], owner, owns.current)) {
+      for (const t of ranked(all, owner, owns.current)) {
         const c = t.control();
         const run = c && keyAction(key, c);
         if (run) return run;
@@ -99,7 +118,13 @@ export function useTransportKeyActions(
       label,
       defaultBinding: [{ spec: { kind: 'key', key, mods: { shift: 'optional' } } }],
       enabled: () => (act(key) ? true : ActionDisabledReason.NotApplicable),
-      invoker: { timing: 'immediate', run: () => act(key)?.() },
+      invoker: {
+        timing: 'immediate',
+        run: (_deps, params) => {
+          if (TOGGLES.has(key) && params?.repeat === true) return;
+          act(key)?.();
+        },
+      },
     }));
     const offs = actions.map((a) => registry.register(a));
     return () => {

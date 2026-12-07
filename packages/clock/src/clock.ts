@@ -239,7 +239,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   const duration = at?.duration ?? spec.duration ?? Number.POSITIVE_INFINITY;
   checkDuration(duration);
   const seekable = spec.seekable ?? true;
-  const openRate = spec.rate ?? 0;
+  let openRate = spec.rate ?? 0;
   checkRate(openRate, seekable);
   if (at) checkRate(at.rate, seekable);
   if (at?.ramp) {
@@ -340,10 +340,13 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
       const end = taken.duration * passesOf(taken.loop);
       if (spec.start === 'end' && !Number.isFinite(end))
         throw new RangeError("a clock that opens at its 'end' is declared a run that ends");
+      const rate = next.rate ?? 0;
+      checkRate(rate, seekable);
       // A declaration that keeps its loop leaves one set since, as a transport's toggle.
       applyRun(run, hub, { ...taken, loop: taken.loop !== declared.loop ? taken.loop : run.loop }, override);
       declared = taken;
       declaredEnd = end;
+      openRate = rate;
     },
     override(next) {
       const taken = next ? { ...next } : null;

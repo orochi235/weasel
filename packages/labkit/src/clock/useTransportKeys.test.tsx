@@ -37,7 +37,8 @@ const toggle = () => {
   const a = registered.get('lab.transport.toggle');
   return {
     enabled: () => (a?.enabled as (() => unknown) | undefined)?.(),
-    run: () => (a?.invoker as { run: () => void } | undefined)?.run(),
+    run: (params?: { repeat?: boolean }) =>
+      (a?.invoker as { run: (deps: unknown, p?: unknown) => void } | undefined)?.run({}, params),
   };
 };
 
@@ -105,5 +106,59 @@ describe('useTransportKeyActions', () => {
     });
     expect(enabledOf('lab.transport.faster')).not.toBe(true);
     expect(enabledOf('lab.transport.slower')).not.toBe(true);
+  });
+
+  it('toggles once for a held Space, ignoring its autorepeat', () => {
+    const toggled: string[] = [];
+    const { result } = renderHook(() => useTransportKeyActions(registry, null));
+    const lab = trial(null);
+    act(() => {
+      result.current.claim({
+        anchor: () => lab.firstElementChild,
+        control: () => control(toggled, 'lab'),
+      });
+    });
+    toggle().run();
+    toggle().run({ repeat: true });
+    toggle().run({ repeat: true });
+    expect(toggled).toEqual(['lab']);
+  });
+
+  it('reads focus from the document its transports sit in when that one has it', () => {
+    const { result } = renderHook(() => useTransportKeyActions(registry, null));
+    const other = document.implementation.createHTMLDocument('popout');
+    other.hasFocus = () => true;
+    const anchor = other.createElement('div');
+    const slider = other.createElement('div');
+    slider.setAttribute('role', 'slider');
+    slider.tabIndex = 0;
+    other.body.append(anchor, slider);
+    act(() => {
+      result.current.claim({ anchor: () => anchor, control: () => control([], 'popout') });
+    });
+    expect(enabledOf('lab.transport.forward')).toBe(true);
+    // A document with no window of its own takes no focus in jsdom.
+    Object.defineProperty(other, 'activeElement', { get: () => slider });
+    expect(enabledOf('lab.transport.forward')).not.toBe(true);
+  });
+
+  it('leaves an arrow to a slider focused inside a shadow root', () => {
+    const { result } = renderHook(() => useTransportKeyActions(registry, null));
+    const lab = trial(null);
+    act(() => {
+      result.current.claim({
+        anchor: () => lab.firstElementChild,
+        control: () => ({ ...control([], 'lab'), seek: () => {} }) as TransportControl,
+      });
+    });
+    expect(enabledOf('lab.transport.forward')).toBe(true);
+    const host = document.createElement('div');
+    lab.append(host);
+    const slider = document.createElement('div');
+    slider.setAttribute('role', 'slider');
+    slider.tabIndex = 0;
+    host.attachShadow({ mode: 'open' }).append(slider);
+    slider.focus();
+    expect(enabledOf('lab.transport.forward')).not.toBe(true);
   });
 });

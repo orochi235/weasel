@@ -13,16 +13,26 @@ export interface TransportHold {
 /** One clock's {@link TransportHold}. Shaped for `useSyncExternalStore`. */
 export interface TransportHoldStore {
   get(): TransportHold;
-  set(next: { speed: number; backward: boolean }): void;
+  /** `chosen`: a transport picked this speed, so the hold stops following declared ones, whatever the value. */
+  set(next: { speed: number; backward: boolean }, chosen?: boolean): void;
   touch(): void;
+  /** Whether a transport has picked a speed, so the hold no longer follows declared ones. */
+  chosen(): boolean;
+  /** Takes over `from`'s direction, whether it was worked by hand, and a speed a transport picked on it: `from` is
+   *  the hold of a clock this one's replaces. */
+  adopt(from: TransportHoldStore): void;
   subscribe(listener: () => void): () => void;
 }
+
+/** The clocks {@link transportHoldOf} has made a hold for. */
+const holding = new WeakSet<TrialClock>();
 
 /** The hold every transport over `clock` shares, opened on the rate the clock
  *  runs at, or at its `speed` forward for one that is paused, and taking the rate of a playing clock whenever it
  *  changes. Until a transport sets a speed, it takes the clock's `speed` each time a declaration changes it, and
  *  plays a playing clock at that speed. */
 export const transportHoldOf = createPart((clock: TrialClock): TransportHoldStore => {
+  holding.add(clock);
   let hold: TransportHold = {
     speed: Math.abs(clock.rate) || clock.speed,
     backward: clock.rate < 0,
@@ -34,9 +44,11 @@ export const transportHoldOf = createPart((clock: TrialClock): TransportHoldStor
   clock.subscribe(() => {
     if (!Object.is(clock.speed, declared)) {
       declared = clock.speed;
-      if (!chosen && !Object.is(declared, hold.speed)) {
-        replace({ ...hold, speed: declared });
-        if (clock.rate !== 0) clock.rate = Math.sign(clock.rate) * declared;
+      if (!chosen) {
+        if (!Object.is(declared, hold.speed)) replace({ ...hold, speed: declared });
+        // Against the live rate, which a ramp moves between notifications.
+        if (clock.rate !== 0 && (clock.ramping || !Object.is(Math.abs(clock.rate), declared)))
+          clock.rate = Math.sign(clock.rate) * declared;
       }
     }
     const rate = clock.rate;
@@ -49,15 +61,30 @@ export const transportHoldOf = createPart((clock: TrialClock): TransportHoldStor
   };
   const store: TransportHoldStore = {
     get: () => hold,
-    set: ({ speed, backward }) => {
-      if (!Object.is(speed, hold.speed)) chosen = true;
+    set: ({ speed, backward }, chose = false) => {
+      if (chose) chosen = true;
       if (!Object.is(speed, hold.speed) || backward !== hold.backward)
         replace({ ...hold, speed, backward });
     },
     touch: () => {
       if (!hold.touched) replace({ ...hold, touched: true });
     },
+    chosen: () => chosen,
+    adopt: (from) => {
+      const was = from.get();
+      if (from.chosen()) chosen = true;
+      replace({
+        speed: from.chosen() ? was.speed : hold.speed,
+        backward: was.backward,
+        touched: hold.touched || was.touched,
+      });
+    },
     subscribe: changed.subscribe,
   };
   return store;
 });
+
+/** Carries what transports held over `from` to `to`, a clock opened in its place; nothing when none held any. */
+export function carryTransportHold(from: TrialClock, to: TrialClock): void {
+  if (holding.has(from)) transportHoldOf(to).adopt(transportHoldOf(from));
+}

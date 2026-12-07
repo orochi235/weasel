@@ -26,6 +26,7 @@ export interface TransportControl {
   play(): void;
   pause(): void;
   toggle(): void;
+  /** Throws a `RangeError` for a speed that is not finite and positive, leaving the hold as it was. */
   setSpeed(speed: number): void;
   /** The offered speed one step faster (`1`) or slower (`-1`); undefined at that end of the list. */
   speedStep(direction: 1 | -1): number | undefined;
@@ -49,7 +50,7 @@ export function playedOut(clock: TrialClock, backward: boolean): boolean {
 export function transportControl(
   clock: TrialClock,
   held: { speed: number; backward: boolean; touched?: boolean },
-  hold: (next: { speed: number; backward: boolean }) => void,
+  hold: (next: { speed: number; backward: boolean }, chosen?: boolean) => void,
   touch: () => void = () => {},
   reset?: () => void,
 ): TransportControl {
@@ -63,9 +64,9 @@ export function transportControl(
   // Read live, so calls made before a fresh control is made build on each other.
   const playingNow = (): boolean => clock.rate !== 0;
   let kept = { speed: held.speed, backward: held.backward };
-  const keep = (next: { speed: number; backward: boolean }): void => {
+  const keep = (next: { speed: number; backward: boolean }, chosen = false): void => {
     kept = next;
-    hold(next);
+    hold(next, chosen);
   };
   const control: TransportControl = {
     playing: playingNow(),
@@ -100,7 +101,9 @@ export function transportControl(
       else control.play();
     },
     setSpeed(speed) {
-      keep({ ...kept, speed });
+      if (!(speed > 0) || !Number.isFinite(speed))
+        throw new RangeError(`a transport's speed is finite and positive, not ${speed}`);
+      keep({ ...kept, speed }, true);
       if (playingNow()) clock.rate = signed(speed, kept.backward);
     },
     speedStep(direction) {

@@ -20,6 +20,16 @@ describe('clock origin, speed and declare', () => {
     h.declare({ duration: 1000 });
     expect(h.clock.elapsed).toBe(1000);
   });
+  it('declare sets the rate a reset opens at, and leaves the live rate alone', () => {
+    const h = createClock({ duration: 3000, rate: 1 });
+    h.declare({ duration: 3000, rate: 0 });
+    expect(h.clock.rate).toBe(1);
+    h.reset();
+    expect(h.clock.rate).toBe(0);
+    expect(() => createClock({ duration: 3000, seekable: false }).declare({ duration: 3000, rate: -1 })).toThrow(
+      RangeError,
+    );
+  });
   it('declare leaves a playing clock playing', () => {
     const h = createClock({ duration: 3000, rate: 1 });
     h.declare({ duration: 4000 });
