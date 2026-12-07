@@ -1,4 +1,4 @@
-import { type PrefLeaf, prefAutoValue, prefStartsAuto } from '@weasel-js/prefs';
+import { type PrefLeaf, prefAutoValue, prefCanAuto, prefStartsAuto } from '@weasel-js/prefs';
 import { isAuto } from './auto';
 import { configLeaves } from './leaves';
 import { configValueAt, isRecord, ownAt, setOwn, withConfigValueAt } from './path';
@@ -54,7 +54,8 @@ export function resolveAutoConfig<TC>(
   const resolvers = new Map<string, Resolver | undefined>();
   const leaves = new Map<string, PrefLeaf>();
   for (const [path, leaf] of configLeaves(resolved.group)) {
-    if (!autoPaths.has(path)) continue;
+    // A mark on a leaf that never opted into auto is stale: it stays pinned.
+    if (!autoPaths.has(path) || !prefCanAuto(leaf)) continue;
     resolvers.set(path, autoResolverOf(leaf));
     leaves.set(path, leaf);
   }

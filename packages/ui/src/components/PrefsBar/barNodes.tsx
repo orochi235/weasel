@@ -54,29 +54,35 @@ export function shownBarNodes(nodes: readonly BarNode[], shown: (node: BarLeafNo
  * A group's children as a bar holds them. A leaf is a cell. A `section`, a nested `bar`, a `fragment`, and a group
  * that says nothing are runs. A `page`, a `tab`, and a `panel` are too much for a line, and open from a button
  * through `open`. A `menu` opens from a button as a menu reading and writing through `menu`, or as `open` does where
- * a surface has no values to hand one.
+ * a surface has no values to hand one. `shows` says which children the bar holds, a group's included; by default
+ * every one but a leaf marked `hidden`.
  */
 export function groupBarNodes(
   group: PrefGroup,
   path: string,
   open: (group: PrefGroup, path: string) => ReactNode,
   menu?: BarMenuSources,
+  shows: (path: string, node: PrefLeaf | PrefGroup) => boolean = shownByDefault,
 ): BarNode[] {
   const out: BarNode[] = [];
   for (const [key, child] of Object.entries(group.children)) {
     const at = path === '' ? key : `${path}.${key}`;
+    if (!shows(at, child)) continue;
     if (isPrefLeaf(child)) {
-      if (child.hidden !== true) out.push({ kind: 'leaf', path: at, leaf: child });
+      out.push({ kind: 'leaf', path: at, leaf: child });
     } else if (child.as === 'menu' && menu) {
       out.push({ kind: 'menu', path: at, name: child.name, group: child, sources: menu });
     } else if (opensFromBar(child.as)) {
       out.push({ kind: 'opens', path: at, name: child.name, ...(child.icon ? { icon: child.icon } : {}), body: () => open(child, at) });
     } else {
-      out.push({ kind: 'run', path: at, nodes: groupBarNodes(child, at, open, menu) });
+      out.push({ kind: 'run', path: at, nodes: groupBarNodes(child, at, open, menu, shows) });
     }
   }
   return out;
 }
+
+const shownByDefault = (_path: string, node: PrefLeaf | PrefGroup): boolean =>
+  !isPrefLeaf(node) || node.hidden !== true;
 
 /** True for a group form a bar opens from a button, having no line to draw it on. */
 export function opensFromBar(as: string | undefined): boolean {

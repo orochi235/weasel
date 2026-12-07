@@ -1,4 +1,4 @@
-import type { PrefBoundReader, PrefGroup, PrefLeaf } from '@weasel-js/prefs';
+import { isPrefLeaf, type PrefBoundReader, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { Bar, renderBarLeaf } from '@weasel-js/ui/components/Bar';
 import {
   type BarLeafNode,
@@ -32,6 +32,8 @@ export interface ControlBarProps {
   bind: (leaf: PrefLeaf) => PrefLeaf;
   /** Where the values an edit passes through go — see `ControlRow`'s `draftConfig`. */
   draft?: (path: string, value: unknown) => void;
+  /** Puts back what an edit's drafts at a path wrote over, run when the edit ends in a cancel. */
+  cancel?: (path: string) => void;
   /** Whether the lab draws the leaf's control itself, which then keeps its row form. */
   custom: (path: string, leaf: PrefLeaf) => boolean;
   /** The leaf at a path as one of the panel's rows. */
@@ -58,6 +60,7 @@ export function ControlBar(props: ControlBarProps) {
     write,
     bind,
     draft,
+    cancel,
     custom,
     row,
     open,
@@ -80,6 +83,7 @@ export function ControlBar(props: ControlBarProps) {
             siblings={siblings?.(at)}
             write={(v) => write(at, v)}
             draft={draft && ((v) => draft(at, v))}
+            cancel={cancel && (() => cancel(at))}
             read={read}
             disabled={!enabled(at)}
             active={active?.(at) === true}
@@ -88,6 +92,10 @@ export function ControlBar(props: ControlBarProps) {
         ),
     };
   };
+  // The panel's conditions decide what the bar holds, `showHidden` included: a group only while a leaf in it shows.
+  const drawn = (at: string, node: PrefLeaf | PrefGroup): boolean =>
+    visible(at) &&
+    (isPrefLeaf(node) || Object.entries(node.children).some(([k, c]) => drawn(`${at}.${k}`, c)));
   // A leaf the lab draws itself keeps its own control, so it never fuses into a run of paired flags.
   const own = (leaves: readonly BarLeafNode[]) =>
     Object.fromEntries(
@@ -105,11 +113,8 @@ export function ControlBar(props: ControlBarProps) {
         off={!enabled(path)}
         label={group.name === '' ? undefined : group.name}
       >
-        {barNodeChildren(groupBarNodes(group, path, open), {
-          cells: (leaves) => {
-            const shown = leaves.filter((node) => visible(node.path));
-            return barCells(shown, cell, own(shown));
-          },
+        {barNodeChildren(groupBarNodes(group, path, open, undefined, drawn), {
+          cells: (leaves) => barCells(leaves, cell, own(leaves)),
         })}
       </Bar>
     </PropertySpan>
@@ -123,6 +128,7 @@ function Cell({
   siblings,
   write,
   draft,
+  cancel,
   read,
   disabled,
   active,
@@ -134,12 +140,22 @@ function Cell({
   siblings: Record<string, unknown> | undefined;
   write: (value: unknown) => void;
   draft: ((value: unknown) => void) | undefined;
+  cancel: (() => void) | undefined;
   read: PrefBoundReader;
   disabled: boolean;
   active: boolean;
   row: () => ReactNode;
 }) {
   const setting = useLabFieldSetting(leaf);
-  const field = labField(leaf, { ...setting, value, siblings, write, disabled, draft, read });
+  const field = labField(leaf, {
+    ...setting,
+    value,
+    siblings,
+    write,
+    disabled,
+    draft,
+    cancel,
+    read,
+  });
   return <>{renderBarLeaf({ leaf, path, name: leaf.name, field, disabled, active, row })}</>;
 }

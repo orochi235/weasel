@@ -44,6 +44,8 @@ export interface PanelRowsSource<TC extends Record<string, unknown>> {
   shown: TC;
   setConfig: (path: string, value: unknown) => void;
   draftConfig: ((path: string, value: unknown) => void) | undefined;
+  /** Puts back what an edit's drafts at a path wrote over, run when the edit ends in a cancel. */
+  cancelDraft?: (path: string) => void;
   errors: Readonly<Record<string, ReactNode>> | undefined;
   renderers: Record<string, LeafRenderer> | undefined;
   /** The schema the panel's aliases point into, where that is not `resolved`'s. */
@@ -63,14 +65,15 @@ export interface PanelRowsSource<TC extends Record<string, unknown>> {
   fold: (key: string, declared: boolean | undefined, grid: PropertyListPack) => FoldProps;
 }
 
-/** What the panel's conditions say of the node at a path: whether it takes input, is drawn, and is drawn pressed. */
+/** What the panel's conditions say of the node at a path: whether it takes input, is drawn, and is drawn pressed.
+ *  They read the values in effect, an auto setting's resolved one rather than the one pinned under it. */
 function conditionsAt<TC extends Record<string, unknown>>({
   resolved,
-  config,
+  shown,
   showHidden,
   over,
 }: PanelRowsSource<TC>) {
-  const values = config as Record<string, unknown>;
+  const values = shown as Record<string, unknown>;
   return {
     enabled: (path: string): boolean => isRowEnabled(resolved, path, values, over),
     visible: (path: string): boolean => isRowVisible(resolved, path, values, showHidden, over),

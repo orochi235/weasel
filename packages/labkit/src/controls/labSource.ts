@@ -18,6 +18,7 @@ import {
 import { type LeafContext, sourceLeafContext } from '@weasel-js/ui/components/PrefsSource';
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
+import { applyConfigWrite, resolveAutoConfig } from '../config/autoConfig';
 import { configValueAt, withConfigValueAt } from '../config/path';
 import { isEncodedLeaf } from '../config/storedDefault';
 import type { ResolvedConfig } from '../config/types';
@@ -30,6 +31,14 @@ export function shownAt(config: Record<string, unknown>, path: string, leaf: Pre
   return prefDecodedValue(leaf, configValueAt(config, path), siblingsAt(config, path));
 }
 
+/** What the row at `path` shows of `shown` while auto: the value in effect, an encoded leaf's read through its
+ *  encoding, absent included. */
+function autoShownAt(shown: Record<string, unknown>, path: string, leaf: PrefLeaf): unknown {
+  const held = prefAutoValue(leaf, configValueAt(shown, path));
+  if (!isEncodedLeaf(leaf)) return prefValueOrDefault(leaf, held);
+  return prefDecodedValue(leaf, held, siblingsAt(shown, path));
+}
+
 /** What a lab's config source reads and writes. */
 export interface LabConfigInput {
   resolved: ResolvedConfig;
@@ -40,6 +49,8 @@ export interface LabConfigInput {
   setConfig: (path: string, value: unknown) => void;
   /** Where the values an edit passes through go. Absent, a draft is written as `setConfig` writes. */
   draftConfig?: (path: string, value: unknown) => void;
+  /** Puts back what an edit's drafts at `path` wrote over, run when the edit ends in a cancel. */
+  cancelDraft?: (path: string) => void;
   /** The paths now unpinned. */
   auto?: ReadonlySet<string>;
   /** Unpins a leaf or pins it at `value`. Without it no leaf is auto here. */
@@ -73,9 +84,7 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
       const value = configValueAt(config, path);
       return { value, mixed: false, each: [value], ...at };
     }
-    const value = unpinned
-      ? prefValueOrDefault(leaf, prefAutoValue(leaf, configValueAt(shown, path)))
-      : shownAt(config, path, leaf);
+    const value = unpinned ? autoShownAt(shown, path, leaf) : shownAt(config, path, leaf);
     return { value, mixed: false, each: [value], ...at };
   };
   const write = (path: string, value: unknown, options?: { draft?: boolean }): void =>
@@ -90,10 +99,11 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
     setAuto: (path, next) => {
       if (autoAt(path) !== undefined) setRowAuto?.(path, next, valueAt(path).value);
     },
+    // Conditions read the values in effect, an auto setting's resolved one.
     stateAt: (path): PrefLeafStatus => ({
-      enabled: isRowEnabled(resolved, path, config, over),
-      shown: isRowVisible(resolved, path, config, true, over),
-      active: isRowActive(resolved, path, config, over),
+      enabled: isRowEnabled(resolved, path, shown, over),
+      shown: isRowVisible(resolved, path, shown, true, over),
+      active: isRowActive(resolved, path, shown, over),
     }),
     reset: (paths) => {
       for (const path of paths) {
@@ -123,9 +133,27 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
   return source;
 }
 
+/** Whether resetting `paths` would leave auto leaves whose resolvers read each other in a cycle, so resolving
+ *  the config would throw out of the panel's render: the same check that withholds a row's auto toggle. */
+export function resetCloses(input: LabConfigInput, paths: readonly string[]): boolean {
+  let config = input.config;
+  let autoPaths: readonly string[] = [...(input.auto ?? [])];
+  const setConfig = (path: string, value: unknown): void => {
+    ({ config, autoPaths } = applyConfigWrite(config, autoPaths, path, value));
+  };
+  createLabConfigSource({ ...input, setConfig }).reset(paths);
+  try {
+    resolveAutoConfig(input.resolved, config, new Set(autoPaths));
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 /** {@link createLabConfigSource}, rebuilt only when what it reads changes. */
 export function useLabConfigSource(input: LabConfigInput): PrefsSource {
-  const { resolved, config, shown, setConfig, draftConfig, auto, setRowAuto, over } = input;
+  const { resolved, config, shown, setConfig, draftConfig, cancelDraft, auto, setRowAuto, over } =
+    input;
   return useMemo(
     () =>
       createLabConfigSource({
@@ -134,11 +162,12 @@ export function useLabConfigSource(input: LabConfigInput): PrefsSource {
         shown,
         setConfig,
         draftConfig,
+        cancelDraft,
         auto,
         setRowAuto,
         over,
       }),
-    [resolved, config, shown, setConfig, draftConfig, auto, setRowAuto, over],
+    [resolved, config, shown, setConfig, draftConfig, cancelDraft, auto, setRowAuto, over],
   );
 }
 
@@ -159,6 +188,7 @@ export function labRowContext(
   setAuto: ((next: boolean) => void) | undefined,
 ): LeafContext {
   const { value, draft } = row;
+  const cancel = input.cancelDraft && (() => input.cancelDraft?.(path));
   // Two updates in one event fold: the second reads what the first wrote, not this render's value.
   let latest = value;
   const write = (next: unknown): void => {
@@ -179,8 +209,8 @@ export function labRowContext(
     changed: row.changed,
     setValue: write,
     update: (fn) => write(fn(latest)),
-    ...(send ? { drafts: { setValue: send, update: (fn) => send(fn(latest)) } } : {}),
-    auto: input.auto?.has(path) ?? false,
+    ...(send ? { drafts: { setValue: send, update: (fn) => send(fn(latest)), cancel } } : {}),
+    auto: (input.auto?.has(path) ?? false) && prefCanAuto(pref),
     setAuto: setAuto ?? (() => {}),
     fields: row.fields,
     disabled: row.disabled,

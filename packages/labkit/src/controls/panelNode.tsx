@@ -1,6 +1,6 @@
 import { isPrefLeaf, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { getOwn } from '@weasel-js/registry';
-import { PropertyGroup, Subpanel } from '@weasel-js/ui/components/Properties';
+import { PropertyGroup, ResetControl, Subpanel } from '@weasel-js/ui/components/Properties';
 import { Fragment, type ReactNode } from 'react';
 import { drawsOwn } from '../config/drawsOwn';
 import { configValueAt, schemaNodeAt } from '../config/path';
@@ -8,10 +8,12 @@ import { boundAction } from './boundAction';
 import { ControlBar } from './ControlBar';
 import { ControlRow } from './ControlRow';
 import type { Rows } from './controlPack';
-import { bareSpans, leafValueAt, siblingsAt } from './fields';
+import { bareSpans } from './fields';
+import { resetCloses } from './labSource';
 import { headingActions, type liftedControl } from './panelHeadings';
 import type { PanelRowsSource } from './panelRows';
 import { ResetGroup } from './ResetGroup';
+import { controlReadingAt, rowReset } from './rowAuto';
 import { PairedRow } from './rows';
 
 /** A panel's source with what its conditions say of each path, fixed for one draw of its rows. */
@@ -51,6 +53,7 @@ function leafRow<TC extends Record<string, unknown>>(
       shown={s.shown}
       setConfig={s.setConfig}
       draftConfig={s.draftConfig}
+      cancelDraft={s.cancelDraft}
       error={s.errors && getOwn(s.errors, path)}
       renderers={s.renderers}
       pack={rows.pack}
@@ -80,12 +83,16 @@ function barRow<TC extends Record<string, unknown>>(
       visible={s.visible}
       enabled={s.enabled}
       active={s.active}
-      value={(p, leaf) => leafValueAt(s.shown, p, leaf)}
-      siblings={(p) => siblingsAt(s.shown, p)}
+      value={(p, leaf) => controlReadingAt(s, p, leaf).value}
+      siblings={(p) => {
+        const leaf = schemaNodeAt(s.resolved.group, p);
+        return leaf && isPrefLeaf(leaf) ? controlReadingAt(s, p, leaf).siblings : undefined;
+      }}
       read={(p) => configValueAt(s.shown, p)}
       write={s.setConfig}
       bind={(leaf) => boundAction(leaf, s.config as Record<string, unknown>, s.setConfig)}
       draft={s.draftConfig}
+      cancel={s.cancelDraft}
       custom={(p, leaf) => drawsOwn(s.resolved, s.renderers, p, leaf)}
       row={(p) => draw.list(rows, draw.node(p, rows))}
       open={(inner, at) => draw.list(rows, draw.body(inner, at, rows))}
@@ -103,15 +110,16 @@ function groupRow<TC extends Record<string, unknown>>(
 ): ReactNode {
   const lifted = draw.lift(group.name, draw.loosePaths(group, path));
   const reset = group.resettable ? (
-    <ResetGroup group={group} path={path} source={s.prefs} />
+    <ResetGroup group={group} path={path} source={s.prefs} closes={resetCloses(s, [path])} />
   ) : undefined;
   // `as: 'section'` is a heading over the rows, unframed: the panel's motif doesn't reach it.
   if (group.as === 'section') {
-    const { pack: _pack, ...folds } = s.fold(path, undefined, rows.grid);
+    const folds = s.fold(path, undefined, rows.grid);
     return (
       <Subpanel
         key={path}
         title={group.name}
+        description={group.description}
         motif={s.resolved.motifs?.get(path)}
         disabled={!s.enabled(path)}
         actions={headingActions(lifted.control, reset)}
@@ -167,11 +175,17 @@ export function pairedRow<TC extends Record<string, unknown>>(
   label: string,
   rows: Rows,
 ): ReactNode {
-  const cells = items.map((path) => ({
-    path,
-    leaf: schemaNodeAt(s.resolved.group, path) as PrefLeaf,
-    disabled: !s.enabled(path),
-  }));
+  const cells = items.map((path) => {
+    const leaf = schemaNodeAt(s.resolved.group, path) as PrefLeaf;
+    const reset = rowReset({ ...s, path, leaf });
+    return {
+      path,
+      leaf,
+      disabled: !s.enabled(path),
+      ...controlReadingAt(s, path, leaf),
+      reset: reset && <ResetControl name={leaf.name} onReset={reset} />,
+    };
+  });
   return (
     <PairedRow
       key={items[0]}
@@ -180,6 +194,7 @@ export function pairedRow<TC extends Record<string, unknown>>(
       shown={s.shown}
       setConfig={s.setConfig}
       draftConfig={s.draftConfig}
+      cancelDraft={s.cancelDraft}
       errors={s.errors}
       layout={rows.layout}
       changed={items.some((path) => s.changed?.has(path) === true)}

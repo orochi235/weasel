@@ -3,15 +3,19 @@ import type { ReactNode } from 'react';
 import { headingLeaf } from '../config/headingLeaf';
 import { configValueAt } from '../config/path';
 import type { LeafRenderer, ResolvedConfig, SectionSpec } from '../config/types';
-import { BareControl, leafValueAt, siblingsAt } from './fields';
+import { BareControl } from './fields';
+import { controlReadingAt } from './rowAuto';
 
 /** What a lifted heading control reads and writes through. */
 export interface LiftScope<TC extends Record<string, unknown>> {
   resolved: ResolvedConfig;
   renderers: Record<string, LeafRenderer> | undefined;
+  config: TC;
   shown: TC;
+  auto: ReadonlySet<string> | undefined;
   setConfig: (path: string, value: unknown) => void;
   draftConfig: ((path: string, value: unknown) => void) | undefined;
+  cancelDraft?: (path: string) => void;
   visible: (path: string) => boolean;
   enabled: (path: string) => boolean;
 }
@@ -23,7 +27,8 @@ export function liftedControl<TC extends Record<string, unknown>>(
   paths: readonly string[],
   scope: LiftScope<TC>,
 ) {
-  const { resolved, renderers, shown, setConfig, draftConfig, visible, enabled } = scope;
+  const { resolved, renderers, shown, setConfig, draftConfig, cancelDraft, visible, enabled } =
+    scope;
   const found = headingLeaf(resolved, heading, paths, renderers);
   if (!found) return { path: undefined, control: undefined };
   const { path, leaf } = found;
@@ -32,10 +37,10 @@ export function liftedControl<TC extends Record<string, unknown>>(
     control: visible(path) ? (
       <BareControl
         leaf={leaf}
-        value={leafValueAt(shown, path, leaf)}
-        siblings={siblingsAt(shown, path)}
+        {...controlReadingAt(scope, path, leaf)}
         write={(value) => setConfig(path, value)}
         draft={draftConfig && ((value) => draftConfig(path, value))}
+        cancel={cancelDraft && (() => cancelDraft(path))}
         name={typeof heading === 'string' ? heading : undefined}
         disabled={!enabled(path)}
         read={(p) => configValueAt(shown, p)}

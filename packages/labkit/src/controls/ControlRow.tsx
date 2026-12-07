@@ -50,6 +50,8 @@ export interface ControlRowProps<TC extends Record<string, unknown>> {
   /** Where the values an edit passes through go, a typed number's keystrokes or a slider's drag, while
    *  `setConfig` hears the one it settles on. Without it a typed field writes only that settled value. */
   draftConfig?: (path: string, value: unknown) => void;
+  /** Puts back what an edit's drafts at a path wrote over, run when the edit ends in a cancel. */
+  cancelDraft?: (path: string) => void;
   /** What is wrong with the row's value, shown under it. */
   error?: ReactNode;
   renderers?: Record<string, LeafRenderer>;
@@ -78,7 +80,7 @@ export function ControlRow<TC extends Record<string, unknown>>(props: ControlRow
   if (leaf.kind !== 'alias' || drawsOwn(resolved, renderers, props.path, leaf))
     return <TargetRow {...props} />;
   const alias = leaf as PrefAlias;
-  const targets = aliasTargetsOf(resolved, props.config, props.over);
+  const targets = aliasTargetsOf(resolved, props.shown, props.over);
   const target = targets.shown(alias);
   if (target) return <TargetRow {...props} {...target} inside={props.over && targets} />;
   // An alias of nothing is a wiring fault, shown where it sits and not dropped from the panel.
@@ -130,7 +132,7 @@ function TargetRow<TC extends Record<string, unknown>>(
             path={props.path}
             form="row"
             disabled={props.disabled}
-            active={activeAt(resolved, props.path, props.config, props.over, props.inside)}
+            active={activeAt(resolved, props.path, props.shown, props.over, props.inside)}
           />
         )}
       </PropertySpan>
@@ -174,6 +176,7 @@ function ActionRow({
   leaf,
   resolved,
   config,
+  shown,
   setConfig,
   layout,
   disabled,
@@ -184,7 +187,7 @@ function ActionRow({
   description,
 }: Pick<
   ControlRowProps<Record<string, unknown>>,
-  'path' | 'leaf' | 'resolved' | 'config' | 'setConfig' | 'layout' | 'error' | 'over'
+  'path' | 'leaf' | 'resolved' | 'config' | 'shown' | 'setConfig' | 'layout' | 'error' | 'over'
 > & {
   disabled: boolean;
   label: string;
@@ -206,7 +209,7 @@ function ActionRow({
           path={path}
           form="row"
           disabled={disabled}
-          active={activeAt(resolved, path, config, over, inside)}
+          active={activeAt(resolved, path, shown, over, inside)}
         />
       </PropertyRow>
     </RowScope>
@@ -221,6 +224,7 @@ function LeafRow<TC extends Record<string, unknown>>({
   shown,
   setConfig,
   draftConfig,
+  cancelDraft,
   error,
   renderers,
   pack,
@@ -234,6 +238,7 @@ function LeafRow<TC extends Record<string, unknown>>({
 }: ControlRowProps<TC> & { inside?: PrefAliasTargets }) {
   const write = (value: unknown): void => setConfig(path, value);
   const draft = draftConfig && ((value: unknown): void => draftConfig(path, value));
+  const cancel = cancelDraft && ((): void => cancelDraft(path));
   const setting = useLabFieldSetting(leaf);
   const at = { path, leaf, resolved, config, shown, auto, over };
   const rowAuto = useRowAuto({ ...at, setRowAuto, setConfig });
@@ -249,7 +254,17 @@ function LeafRow<TC extends Record<string, unknown>>({
     return spanned(
       custom(
         labRowContext(
-          { resolved, config, shown, setConfig, draftConfig, auto, setRowAuto, over },
+          {
+            resolved,
+            config,
+            shown,
+            setConfig,
+            draftConfig,
+            cancelDraft,
+            auto,
+            setRowAuto,
+            over,
+          },
           path,
           offered ? bound : withoutAuto(bound),
           { value, changed, draft, error, disabled, fields: setting.fields },
@@ -267,7 +282,8 @@ function LeafRow<TC extends Record<string, unknown>>({
   if (leaf.kind === 'action')
     return (
       <ActionRow
-        {...{ path, leaf, resolved, config, setConfig, layout, disabled, error, over, inside }}
+        {...{ path, leaf, resolved, config, shown, setConfig, layout, disabled, error, over }}
+        inside={inside}
         label={label}
         description={description}
       />
@@ -314,7 +330,16 @@ function LeafRow<TC extends Record<string, unknown>>({
 
   const read = (p: string): unknown => configValueAt(shown, p);
   const siblings = siblingsAt(rowAuto.isAutoRow ? shown : config, path);
-  const field = labField(leaf, { ...setting, value, siblings, write, disabled, draft, read });
+  const field = labField(leaf, {
+    ...setting,
+    value,
+    siblings,
+    write,
+    disabled,
+    draft,
+    cancel,
+    read,
+  });
   if (field === null)
     return <UnwiredRow label={label} kind={leaf.kind} description={description} />;
   switch (field.kind) {
