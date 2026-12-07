@@ -135,4 +135,12 @@ describe('cornerShapePieces', () => {
     expect(a.x + b.x).toBeCloseTo(FRAME.start.x + FRAME.end.x, 9);
     expect(a.y + b.y).toBeCloseTo(FRAME.start.y + FRAME.end.y, 9);
   });
+
+  it.each([10, -10, 30])('starts and ends exactly on the frame at k = %s', (k) => {
+    const a = cornerShapePoint(k, FRAME, 0), b = cornerShapePoint(k, FRAME, 1);
+    expect(a.x).toBeCloseTo(FRAME.start.x, 9);
+    expect(a.y).toBeCloseTo(FRAME.start.y, 9);
+    expect(b.x).toBeCloseTo(FRAME.end.x, 9);
+    expect(b.y).toBeCloseTo(FRAME.end.y, 9);
+  });
 });
