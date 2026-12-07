@@ -59,11 +59,19 @@ const rowOf = (panel: HTMLElement, label: string) =>
 describe('describeBinding', () => {
   it('words a gesture that is not a keystroke', () => {
     const word = (spec: unknown) => describeBinding(spec as GestureSpec);
-    expect(word({ kind: 'wheel' })).toBe('Wheel');
+    expect(word({ kind: 'wheel' })).toBe('Scroll');
     expect(word({ kind: 'hover' })).toBe('Hover');
     expect(word({ kind: 'drag' })).toBe('Drag');
     expect(word({ kind: 'click' })).toBe('Click');
     expect(word({ kind: 'keyHeld', key: 'Space' })).toMatch(/^Hold /);
+  });
+
+  it('words a pointer gesture with the modifiers it needs and the direction it takes', () => {
+    const word = (spec: unknown) => describeBinding(spec as GestureSpec);
+    expect(word({ kind: 'click', mods: { shift: true } })).toBe('Shift-click');
+    expect(word({ kind: 'wheel', mods: { alt: true } })).not.toBe(word({ kind: 'wheel' }));
+    expect(word({ kind: 'wheel', direction: 'up' })).toBe('Scroll up');
+    expect(word({ kind: 'wheel', direction: 'down' })).toBe('Scroll down');
   });
 });
 

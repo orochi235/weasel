@@ -63,7 +63,14 @@ function keyWords(spec: GestureSpec & { key: string | string[] }, platform: Plat
   return [...modWords(spec, platform), formatShortcut({ key }, { platform })].join('-');
 }
 
-/** A pointer gesture in words, modifiers first and named as `platform`'s keyboard prints them: `Cmd-click`. */
+/**
+ * A gesture in words, modifiers first and named as `platform`'s keyboard prints them: `Cmd-click`, `Scroll up`,
+ * `Ctrl-1`; undefined for a kind with no word, such as hover. A key a chip can draw is better shown as one.
+ */
+export function describeGesture(spec: GestureSpec, opts: DescribeKeymapOptions = {}): string | undefined {
+  return gestureWords(spec, opts.platform ?? detectPlatform());
+}
+
 function gestureWords(spec: GestureSpec, platform: Platform): string | undefined {
   if (spec.kind === 'key') return keyWords(spec, platform);
   if (spec.kind === 'keyHeld') {
