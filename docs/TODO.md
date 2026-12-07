@@ -975,6 +975,7 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   `bindRowPointer` (`treeRowPointer.ts`), and `useTreeFold` (`treeUtils.ts`). Closes when the keys are confirmed and
   it lands.
 - **(P3) [agent] theme: an Auto alias shows a stale value when its target's CSS outgrows the alias's leaf** (2026-12-06, scour `theme.prefs` D22). `themePrefsValues` (`packages/theme/src/prefs/pins.ts`) skips a value its leaf cannot hold, so a dimension alias built as a px number keeps showing `8` after the token it follows is set to `calc(1rem + 2px)`, while the preview uses the calc. The leaf kind comes from the base theme (`tokenLeafKind`). Needs the form to rebuild that row's leaf as text, or a leaf holding a number or CSS text. Closes when such an alias shows the CSS it resolves to.
+- **(P3) [agent] `useNearViewport` misses a clipped element moved by layout** (2026-12-06). `observeNear` (`packages/react/src/useNearViewport.ts`) rechecks an element its tile clips away only on scroll and window resize, so a sibling growing above the tile can push it out of the margin with `near` left true, and the content stays mounted. Scour react.hooks D5. Needs a signal for a layout move that stays cheap across many tiles: `watchElementMove` while clipped, a ResizeObserver on the clipping ancestor, or a slow recheck. Closes when the scour scenario turns `near` false, with a browser test.
 
 ## forge
 
