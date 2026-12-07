@@ -211,4 +211,19 @@ describe('<Orbit>', () => {
       expect(seen).toEqual([]);
     }
   });
+
+  it("puts back the touch policy a caller's viewport had when it leaves", () => {
+    const pane = document.createElement('div');
+    pane.setAttribute('data-lk-touch', 'pan-y');
+    document.body.append(pane);
+    const { unmount } = render(
+      <Orbit view={OPEN} onViewChange={() => {}} viewport={pane}>
+        <div />
+      </Orbit>,
+    );
+    expect(pane.dataset.lkTouch).toBe('none');
+    unmount();
+    expect(pane.dataset.lkTouch).toBe('pan-y');
+    pane.remove();
+  });
 });

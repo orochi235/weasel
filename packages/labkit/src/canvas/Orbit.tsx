@@ -108,8 +108,13 @@ export function Orbit({
   const touch = touchMode(resolveGestures(gestures, { home: true }));
   useEffect(() => {
     if (!areaEl) return;
+    // A caller's viewport may carry a touch policy of its own, which it gets back.
+    const before = areaEl.getAttribute('data-lk-touch');
     areaEl.setAttribute('data-lk-touch', touch);
-    return () => areaEl.removeAttribute('data-lk-touch');
+    return () => {
+      if (before === null) areaEl.removeAttribute('data-lk-touch');
+      else areaEl.setAttribute('data-lk-touch', before);
+    };
   }, [areaEl, touch]);
 
   const surface = useSurfaceOptional();
