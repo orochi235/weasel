@@ -1,0 +1,363 @@
+{
+ "run": 309,
+ "area": "labkit.canvas.stack",
+ "commit": "ee1c56ae7ff6c6cf0b7849dbce86227f13fbd4a2",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 24,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T00:44:00.564Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ee1c56ae7ff6c6cf0b7849dbce86227f13fbd4a2",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/cameraScope.tsx",
+      "packages/labkit/src/canvas/Stage.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/CameraInput.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/LinkedCursor.tsx",
+      "packages/labkit/src/canvas/cameraScope.tsx",
+      "packages/labkit/src/overview/TrialOverview.tsx",
+      "packages/labkit/src/canvas/CanvasStack.tsx",
+      "packages/labkit/src/canvas/Stage.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/CanvasStack.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/CameraInput.tsx",
+      "packages/labkit/src/canvas/hostBox.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/CanvasStack.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/Stage.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/CanvasStack.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/CameraInput.tsx",
+      "packages/labkit/src/canvas/CanvasStack.tsx",
+      "packages/labkit/src/canvas/Stage.tsx",
+      "packages/labkit/src/canvas/cameraScope.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/HostActions.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/HostActions.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/HostActions.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/HostActions.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/HostActions.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/HostActions.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/HostActions.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/labkit/src/canvas/Orbit.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/Orbit.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/Orbit.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/Orbit.tsx"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/CameraWheelContext.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/CameraWheelContext.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/CameraWheelContext.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/canvas/CanvasStack.stories.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 459ce190a1 (guided)",
+     "sha": "459ce190a1"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed abd711b3f4 (guided)",
+     "sha": "abd711b3f4"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed ecafa6257c (guided)",
+     "sha": "ecafa6257c"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 993ff3759c (guided)",
+     "sha": "993ff3759c"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed cb26a12895 (guided)",
+     "sha": "cb26a12895"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 1de818fa7c (guided)",
+     "sha": "1de818fa7c"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 63a64a820f (guided)",
+     "sha": "63a64a820f"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed ca9c49919d (guided)",
+     "sha": "ca9c49919d"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 2f8fe9ad38 (guided)",
+     "sha": "2f8fe9ad38"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 956e99a0d8 (guided)",
+     "sha": "956e99a0d8"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 956e99a0d8 (guided)",
+     "sha": "956e99a0d8"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 0c9c5fe9b2 (guided)",
+     "sha": "0c9c5fe9b2"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 956e99a0d8 (guided)",
+     "sha": "956e99a0d8"
+    },
+    {
+     "id": "D24",
+     "verdict": "not fixed",
+     "line": "[D24] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed a3644c862a (guided)",
+     "sha": "a3644c862a"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed a3644c862a (guided)",
+     "sha": "a3644c862a"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 014a2dc667 (guided)",
+     "sha": "014a2dc667"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 1c1928ce6c (guided)",
+     "sha": "1c1928ce6c"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 8e5ae32d84 (guided)",
+     "sha": "8e5ae32d84"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 0ff6d7edae (guided)",
+     "sha": "0ff6d7edae"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 37c0782240 (guided)",
+     "sha": "37c0782240"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed c4c7784b6b (guided)",
+     "sha": "c4c7784b6b"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 224ad24896 (guided)",
+     "sha": "224ad24896"
+    }
+   ],
+   "commits": 27,
+   "branch": "scour309-labkit.canvas.stack-b1",
+   "verify": {
+    "ok": true,
+    "files": 43,
+    "testFiles": {
+     "failed": 0,
+     "passed": 556,
+     "total": 556
+    },
+    "gui": true,
+    "tip": "6030ec7e03dc7d378a2d5f977d84367243b595df"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 57.995266666666666,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T01:40:25.185Z",
+ "relanded": "2026-12-07T01:42:10.967Z"
+}
