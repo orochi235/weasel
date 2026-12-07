@@ -172,8 +172,9 @@ function defaultSelectionBackground(textColor: string): string {
   return mixed;
 }
 
-/** Default resolved style used when a `TextPose` omits `style`. */
-export const DEFAULT_TEXT_STYLE: ResolvedTextStyle = {
+/** Default resolved style used when a `TextPose` omits `style`. Frozen: it is
+ *  shared, so resolve into a copy of it (`{ ...DEFAULT_TEXT_STYLE }`). */
+export const DEFAULT_TEXT_STYLE: Readonly<ResolvedTextStyle> = Object.freeze({
   fontSize: 16,
   fontFamily: 'sans-serif',
   fontWeight: 400,
@@ -193,7 +194,7 @@ export const DEFAULT_TEXT_STYLE: ResolvedTextStyle = {
   overline: false,
   textTransform: 'none',
   fontVariantCaps: 'normal',
-};
+} satisfies ResolvedTextStyle);
 
 /** The paint a text node hands its glyphs — `data.fill` and `data.stroke`. Runs inherit these when they name none of their own. */
 export interface TextPaint {
@@ -221,6 +222,9 @@ export interface TextPaint {
  *
  * `scale` is the view scale any `{ px }` size resolves against — the same
  * mean-of-the-axes factor `resolveScreenLength` takes.
+ *
+ * With no style and no paint it returns {@link DEFAULT_TEXT_STYLE} itself,
+ * which is frozen: copy it before writing to it.
  */
 export function resolveTextStyle(
   style?: TextStyle,
@@ -237,6 +241,10 @@ export function resolveTextStyle(
  * {@link resolveTextStyle}, written into `out` and returned. A field `out`
  * holds that this resolution leaves out — `script`, `lang`, `stroke` — is set
  * to `undefined`, so one object can take resolution after resolution.
+ *
+ * Throws a `TypeError` for a frozen `out`, such as {@link DEFAULT_TEXT_STYLE}
+ * or what `resolveTextStyle` returned for no style: writing into the shared
+ * defaults would restyle every node that omits its style.
  */
 export function resolveTextStyleInto(
   out: ResolvedTextStyle,
@@ -244,6 +252,9 @@ export function resolveTextStyleInto(
   paint?: TextPaint,
   scale = 1,
 ): ResolvedTextStyle {
+  if (Object.isFrozen(out)) {
+    throw new TypeError('resolveTextStyleInto: `out` is frozen, as DEFAULT_TEXT_STYLE is; resolve into a copy of it.');
+  }
   const s = style ?? NO_STYLE;
   const fill = resolveFill(paint?.fill);
   const stroke = paint?.stroke ?? undefined;

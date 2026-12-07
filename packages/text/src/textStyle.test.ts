@@ -190,6 +190,13 @@ describe('resolveTextStyleInto', () => {
     expect(out).toEqual(resolveTextStyle(style, paint, 2));
   });
 
+  it('refuses to write into the shared defaults resolveTextStyle hands back for no style', () => {
+    const scratch = resolveTextStyle();
+    expect(() => resolveTextStyleInto(scratch, { fontSize: 28, fontFamily: 'custom' })).toThrow(TypeError);
+    expect(DEFAULT_TEXT_STYLE.fontSize).toBe(16);
+    expect(resolveTextStyle().fontFamily).toBe('sans-serif');
+  });
+
   it('clears the optional fields a previous resolution set', () => {
     const out = { ...DEFAULT_TEXT_STYLE };
     resolveTextStyleInto(out, { script: 'sub', lang: 'de' }, { stroke: STROKE });
