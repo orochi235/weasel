@@ -110,10 +110,14 @@ describe('gesture stickiness', () => {
     expect(r.at(2, ...client(50, 50)).id).toBe('b');
   });
 
-  it('resolves fresh when the pinned view is gone', () => {
+  it('routes the rest of the gesture to the root once the pinned view is gone', () => {
     const { r, setViews } = resolver();
     r.begin(1, ...client(50, 50));
     setViews([viewAt('b', 200, 0)]);
+    expect(r.at(1, ...client(250, 50)).id).toBeNull();
+    setViews([viewAt('a', 0, 0), viewAt('b', 200, 0)]);
+    expect(r.at(1, ...client(50, 50)).id).toBeNull();
+    r.end(1);
     expect(r.at(1, ...client(250, 50)).id).toBe('b');
   });
 

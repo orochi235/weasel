@@ -51,7 +51,8 @@ export interface ViewResolver {
   begin(pointerId: number, clientX: number, clientY: number): ViewTarget;
   /**
    * The view for a point. A pinned `pointerId` gets its pinned view, looked
-   * up fresh so a rect that moved mid-gesture is honored. Pass `null` for
+   * up fresh so a rect that moved mid-gesture is honored, or the root once
+   * that view is gone. Pass `null` for
    * input with no pointer to capture — wheel, hover, keys.
    */
   at(pointerId: number | null, clientX: number, clientY: number): ViewTarget;
@@ -129,7 +130,9 @@ export function createViewResolver(opts: CreateViewResolverOptions): ViewResolve
         if (id === null) return rootTarget(at);
         const v = views().find((c) => c.id === id);
         if (v) return target(v, at);
-        pinned.delete(pointerId);
+        // Its view is gone: the rest of the gesture goes to the root, never to a view it did not begin in.
+        pinned.set(pointerId, null);
+        return rootTarget(at);
       }
       return fresh(at);
     },

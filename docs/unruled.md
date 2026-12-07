@@ -20,6 +20,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - Ruled 2026-11-10: `keySpecRoute` writes a spec's phase in the route's phase slot, and gives `null` for a
   spec with a physical key `code` or more than one key, which the route grammar has no form for.
 
+- 2026-12-07 (my call, scour fix 346): a pointer pinned to a view that unmounts mid-gesture is routed to the root for
+  the rest of that gesture (`createViewResolver`'s `at`), as the dispatcher's `views` option says, rather than hit-tested
+  afresh, which sent its release to whatever view lay under it.
 - 2026-12-07 (my call, scour fix 339): `withRoleMods` reads a binding that sets `mod` as naming both Meta and Ctrl, so
   moving a role to any of them never makes either optional there, and counts a declared `mod` role as admitted when the
   binding admits `mod`, Meta, or Ctrl, whichever platform that is.
