@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { polygonFromPoints, type PolygonPath } from '@weasel-js/geom';
-import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core';
+import { PathBuilder, polygonFromPoints, type PolygonPath } from '@weasel-js/geom';
+import { IDENTITY_POSE_COMPOSITION, createScene, type RectPose } from '@weasel-js/core';
 import { brokenConstraintLinks, constraintLinkNode } from './constraintLinks';
 import { constraintLinkMarks, createConstraintLinkMarks } from './constraintLinkMarks';
 import type { CanvasExtensionApi, ContributionDepReader, RenderLayer } from '@weasel-js/core';
 
 const poly = (...pts: [number, number][]) => polygonFromPoints(pts.map(([x, y]) => ({ x, y }))) as PolygonPath;
 const STYLE = { stroke: '#0e9f8e', conflictStroke: '#e5484d' };
+const line = (x0: number, y0: number, x1: number, y1: number): PolygonPath =>
+  new PathBuilder().moveTo(x0, y0).lineTo(x1, y1).build() as PolygonPath;
 
 /** A square and a triangle whose anchor 0 is held on the square's bottom edge, at `y` below it. */
 function setup(y: number) {
@@ -74,6 +76,24 @@ describe('broken constraint link marks', () => {
     expect(draw(layers[0], { viewId: 'v' })).toEqual([]);
     detach();
     expect(layers).toEqual([]);
+  });
+
+  it('draws a link again once a scrolled container moves its node, with no new scene version', () => {
+    const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    // A segment drawn from world (100, 0) to (100, 100), stored in a group at (90, 0), and a root segment whose
+    // anchor 0 sits on it at world (100, 50).
+    const group = scene.add({ kind: 'group', layer: 'main', data: {}, pose: { x: 90, y: 0, width: 20, height: 100 } });
+    const inner = scene.add({ kind: 'mark', parent: group, layer: 'main', data: { path: line(0, 0, 0, 100) }, pose: { x: 10, y: 0, width: 0, height: 100 } });
+    const root = scene.add({ kind: 'mark', layer: 'main', data: { path: line(0, 0, 50, 0) }, pose: { x: 100, y: 50, width: 50, height: 0 } });
+    scene.add(constraintLinkNode<RectPose>({
+      layer: 'main', nodes: [root, inner], constraint: { kind: 'onPath', anchor: 0, segment: [2, 3] },
+    }) as never);
+    const { layers } = attachTo(createConstraintLinkMarks(STYLE), scene);
+    expect(draw(layers[0])).toEqual([]);
+    const version = scene.getVersion();
+    scene.scroll.set(group, { x: 10, y: 0 });
+    expect(scene.getVersion()).toBe(version);
+    expect(draw(layers[0])).toHaveLength(2);
   });
 
   it('draws each canvas its own scene\'s links when one entry is installed in two', () => {

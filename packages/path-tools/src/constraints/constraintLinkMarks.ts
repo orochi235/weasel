@@ -70,10 +70,11 @@ const toScreenIn = (view: View) => (p: Point): Point => viewWorldToScreen(view, 
 
 /** The layer drawing the broken links of `scene`, with a cache of its own. */
 function linkMarksLayer(scene: AnyScene, style: ConstraintGlyphStyle): RenderLayer<unknown> {
-  let cache: { version: number; links: BrokenConstraintLink[] } | null = null;
+  let cache: { key: string; links: BrokenConstraintLink[] } | null = null;
   const broken = () => {
-    const version = scene.getVersion();
-    if (cache?.version !== version) cache = { version, links: brokenConstraintLinks(scene) };
+    // Links are read through the shown frames, which overrides and scrolled containers move without a new version.
+    const key = `${scene.getVersion()}:${scene.overrides.getGeneration()}:${scene.scroll?.getGeneration() ?? 0}`;
+    if (cache?.key !== key) cache = { key, links: brokenConstraintLinks(scene) };
     return cache.links;
   };
   return {
