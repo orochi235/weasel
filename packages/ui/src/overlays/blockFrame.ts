@@ -23,7 +23,8 @@ const UNSCALED: BlockFrame = { left: 0, top: 0, scaleX: 1, scaleY: 1, insetLeft:
 // Set to anything but its initial value, each makes the element a containing block, and so does naming it in
 // `will-change`.
 const HOLDING_PROPERTIES = new Set([
-  'transform', 'scale', 'translate', 'rotate', 'perspective', 'filter', 'backdrop-filter', 'contain',
+  'transform', 'scale', 'translate', 'rotate', 'perspective', 'filter', 'backdrop-filter', 'contain', 'offset-path',
+  'transform-style',
 ]);
 
 const willHold = (willChange: string): boolean =>
@@ -41,6 +42,8 @@ export function holdsPositioned(el: Element): boolean {
     set(style.perspective) ||
     set(style.filter) ||
     set(style.backdropFilter) ||
+    set(style.getPropertyValue('offset-path')) ||
+    style.getPropertyValue('transform-style') === 'preserve-3d' ||
     willHold(style.getPropertyValue('will-change')) ||
     /paint|layout|strict|content/.test(style.contain ?? '') ||
     // Each applies layout containment: a size container, and content-visibility at any value but visible.

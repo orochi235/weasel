@@ -19,13 +19,20 @@ describe('containingBlock', () => {
     'container-type: size',
     'content-visibility: auto',
     'content-visibility: hidden',
+    'transform-style: preserve-3d',
+    'offset-path: path("M 0 0 L 10 10")',
   ])('takes an ancestor with %s as a fixed overlay\'s block', (style) => {
     const { host, overlay } = fixedUnder(style);
     expect(holdsPositioned(host)).toBe(true);
     expect(containingBlock(overlay)).toBe(host);
   });
 
-  it.each(['container-type: normal', 'content-visibility: visible'])('passes over an ancestor with %s', (style) => {
+  it.each([
+    'container-type: normal',
+    'content-visibility: visible',
+    'transform-style: flat',
+    'offset-path: none',
+  ])('passes over an ancestor with %s', (style) => {
     const { host, overlay } = fixedUnder(style);
     expect(holdsPositioned(host)).toBe(false);
     expect(containingBlock(overlay)).toBe(document.documentElement);
