@@ -78,15 +78,17 @@ export function containingBlock(el: HTMLElement): Element {
 export const realRect = (el: Element): DOMRect => Element.prototype.getBoundingClientRect.call(el);
 
 /**
- * How `block`'s own px map to client px. The root element, standing for the viewport, maps one to one, unless
- * `zoomed`, a positioned element in it, is drawn larger by a `zoom` on it or above it: its offsets are zoomed too.
+ * How `block`'s own px map to client px. The root element, standing for the viewport, maps one to one. A `zoom`
+ * between `block` and `zoomed`, a positioned element in it, zooms `zoomed`'s offsets too, and is taken in.
  */
 export function blockFrame(block: Element, zoomed?: Element): BlockFrame {
-  if (block === block.ownerDocument.documentElement) {
-    const zoom = zoomed ? zoomOf(zoomed) : 1;
-    return zoom === 1 ? UNSCALED : { ...UNSCALED, scaleX: zoom, scaleY: zoom };
-  }
-  if (!isHtmlElement(block)) return UNSCALED;
+  const root = block === block.ownerDocument.documentElement;
+  const own = root || !isHtmlElement(block) ? UNSCALED : drawnFrame(block);
+  const between = zoomed ? cssZoomOf(zoomed) / (root ? 1 : cssZoomOf(block)) : 1;
+  return between === 1 ? own : { ...own, scaleX: own.scaleX * between, scaleY: own.scaleY * between };
+}
+
+function drawnFrame(block: HTMLElement): BlockFrame {
   const rect = realRect(block);
   return {
     left: rect.left,
@@ -96,6 +98,12 @@ export function blockFrame(block: Element, zoomed?: Element): BlockFrame {
     insetLeft: block.clientLeft - block.scrollLeft,
     insetTop: block.clientTop - block.scrollTop,
   };
+}
+
+/** The `zoom` the browser reports `el` drawn at, its own and its ancestors' together, or 1 where it reports none. */
+function cssZoomOf(el: Element): number {
+  const reported = 'currentCSSZoom' in el ? el.currentCSSZoom : undefined;
+  return typeof reported === 'number' && reported > 0 ? reported : 1;
 }
 
 // offsetWidth is rounded to a whole px, so an unscaled box 300.4px wide reads as drawn at 0.9987. A box drawn at no
@@ -109,8 +117,7 @@ function scaleOf(drawn: number, own: number): number {
  * it, `el`'s drawn size over its own stands in, which is the zoom alone where no transform lies above `el`.
  */
 export function zoomOf(el: Element): number {
-  const reported = 'currentCSSZoom' in el ? el.currentCSSZoom : undefined;
-  if (typeof reported === 'number') return reported > 0 ? reported : 1;
+  if ('currentCSSZoom' in el && typeof el.currentCSSZoom === 'number') return cssZoomOf(el);
   return isHtmlElement(el) ? scaleOf(realRect(el).width, el.offsetWidth) : 1;
 }
 
