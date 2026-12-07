@@ -105,7 +105,27 @@ export function constraintsForAnchors(
   }
 }
 
-const sameConstraint = (a: PathConstraint, b: PathConstraint) => deepEqual(a, b, { undefinedAsAbsent: true });
+const sortedPair = ([a, b]: AnchorPair): AnchorPair => (a <= b ? [a, b] : [b, a]);
+
+/** `c` as it reads whichever order its anchors were selected in: each pair low anchor first, a kind's two segments in order. */
+function canonicalConstraint(c: PathConstraint): PathConstraint {
+  switch (c.kind) {
+    case 'horizontal':
+    case 'vertical':
+    case 'length': return { ...c, segment: sortedPair(c.segment) };
+    case 'coincident': return { ...c, anchors: sortedPair(c.anchors) };
+    case 'parallel':
+    case 'perpendicular':
+    case 'equalLength': {
+      const [s, t] = c.segments.map(sortedPair);
+      return { ...c, segments: s[0] < t[0] || (s[0] === t[0] && s[1] <= t[1]) ? [s, t] : [t, s] };
+    }
+    default: return c;
+  }
+}
+
+const sameConstraint = (a: PathConstraint, b: PathConstraint) =>
+  deepEqual(canonicalConstraint(a), canonicalConstraint(b), { undefinedAsAbsent: true });
 
 /** The constraints adding `params` to the edited path's would leave it with, or null for no change. */
 function withAdded(dep: EditAnchorsDep, params: Readonly<Partial<ConstrainAnchorsParams>> | undefined): PathConstraint[] | null {

@@ -176,6 +176,23 @@ describe('constrainAnchors and unconstrainAnchors', () => {
     expect(t.points()[2]).toEqual({ x: 100, y: 100 });
   });
 
+  it('adds nothing that holds already with its anchors selected in the other order', () => {
+    const held: PathConstraint[] = [
+      { kind: 'horizontal', segment: [0, 1] },
+      { kind: 'coincident', anchors: [1, 2] },
+      { kind: 'parallel', segments: [[0, 1], [3, 2]] },
+    ];
+    const t = setup(held);
+    t.select(1, 0);
+    expect(constrainAnchorsAction.enabled!(t.deps(), undefined, undefined, { kind: 'horizontal' })).not.toBe(true);
+    t.run(constrainAnchorsAction, { kind: 'horizontal' });
+    t.select(2, 1);
+    t.run(constrainAnchorsAction, { kind: 'coincident' });
+    t.select(2, 3, 1, 0);
+    t.run(constrainAnchorsAction, { kind: 'parallel' });
+    expect(t.constraints()).toEqual(held);
+  });
+
   it('keeps a conflicting constraint unsolved and reports it, leaving the path as it was', () => {
     const held: PathConstraint[] = [
       { kind: 'fixed', anchor: 0 },
