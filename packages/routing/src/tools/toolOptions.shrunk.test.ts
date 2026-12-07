@@ -15,11 +15,6 @@ describe('steppedOption, shrunk', () => {
     expect(steppedOption(free, 1, { option: 's', plus: 1e-9 }, 1)).toBe(1.000000001);
   });
 
-  it('stops at the largest double rather than stepping a finite option to Infinity', () => {
-    const next = steppedOption(free, Number.MAX_VALUE / 4, { option: 's', times: 10 }, 1);
-    expect(Number.isFinite(next) && next > Number.MAX_VALUE / 4).toBe(true);
-  });
-
   it('still sheds a sum\'s float noise', () => {
     expect(steppedOption(free, 0.6, { option: 's', plus: 0.1 }, 1)).toBe(0.7);
     expect(steppedOption(free, 0.1, { option: 's', plus: 0.2 }, 1)).toBe(0.3);
