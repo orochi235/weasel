@@ -461,6 +461,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 - **(P3) [maintainer] Should a paused svgClipBinder timeline at its end commit its end state?** Spot fix batch 1
   (`38a0f22e70`, 2026-11-30, scour D11) holds a paused timeline at its end until it plays, and changed three
   svgClipBinder tests to resume first. Closes on a ruling, with another fix of D11 if it should commit.
+- **(P3) [agent] A target tween with no `from` still cancels its key before its interpolator factory runs.**
+  `startOffsetTween` (`packages/animator/src/engine/offsetTween.ts`) builds the path first only when `from` is given
+  (`163d03e6ae`, scour D13 of `animator.engine.offsets`); without one, `from` is the value the interrupt commits, so a
+  factory that throws leaves the prior animation canceled and nothing started. Closes when that case reads the
+  would-be committed value without interrupting, or restores the canceled animation on a throw.
 
 ## Timing on blits
 
