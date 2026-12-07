@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest';
+import { ownProp } from './cascade';
+
+/** The fill the cascade gives `<rect id="r">` under `css`, its other attributes `attrs`. */
+const fill = (css: string, attrs = ''): string | null => {
+  const doc = new DOMParser().parseFromString(
+    `<svg xmlns="http://www.w3.org/2000/svg"><style>${css}</style><rect id="r" ${attrs}/></svg>`, 'image/svg+xml',
+  );
+  return ownProp(doc.getElementById('r')!, 'fill');
+};
+
+describe('stylesheet scanning', () => {
+  it('reads an escaped semicolon or comma as part of its selector', () => {
+    expect(fill('.a\\;b { fill: #f00 }', 'class="a;b"')).toBe('#f00');
+    expect(fill('.icon\\,large { fill: #f00 }', 'class="icon,large"')).toBe('#f00');
+  });
+
+  it('leaves comment and CDATA markers inside a string alone', () => {
+    expect(fill('[data-k="a&lt;!--b"] { fill: #f00 }', 'data-k="a&lt;!--b"')).toBe('#f00');
+    expect(fill('[data-k="a]]&gt;b"] { fill: #f00 }', 'data-k="a]]&gt;b"')).toBe('#f00');
+    expect(fill('&lt;!-- rect { fill: #0f0 } --&gt;')).toBe('#0f0');
+  });
+});

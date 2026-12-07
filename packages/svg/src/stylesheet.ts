@@ -89,7 +89,7 @@ export class CascadeLayers {
 export function parseStylesheet(
   text: string, firstOrder = 0, ctx: StylesheetContext = {}, layers = new CascadeLayers(),
 ): StyleRule[] {
-  const src = stripComments(text).replace(/<!\[CDATA\[|\]\]>|<!--|-->/g, ' ');
+  const src = stripComments(text, true);
   const rules: StyleRule[] = [];
   parseRuleList(src, 0, src.length, '', ctx, rules, { order: firstOrder, importsAllowed: true, layers });
   return rules;
@@ -123,6 +123,7 @@ function parseRuleList(
   let preludeStart = from;
   while (i < to) {
     const ch = src[i];
+    if (ch === '\\') { i += 2; continue; }
     if (ch === '"' || ch === "'") { i = skipString(src, i); continue; }
     if (ch === ';') {
       const text = src.slice(preludeStart, i).trim();

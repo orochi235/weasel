@@ -24,14 +24,24 @@ export function skipString(s: string, i: number): number {
   return s.length;
 }
 
-/** Remove `/* … *\/` comments, leaving quoted strings intact. */
-export function stripComments(s: string): string {
-  if (!s.includes('/*')) return s;
+const MARKERS = ['<!--', '-->', '<![CDATA[', ']]>'];
+
+/**
+ * Remove `/* … *\/` comments, leaving quoted strings and escaped characters intact. With `markers`, the XML markers
+ * a `<style>` can carry around its sheet (`<!--`, `-->`, `<![CDATA[`, `]]>`) go too, each where it stands outside a
+ * string, as CSS ignores them there.
+ */
+export function stripComments(s: string, markers = false): string {
+  if (!s.includes('/*') && !(markers && MARKERS.some((m) => s.includes(m)))) return s;
   let out = '';
   let i = 0;
   while (i < s.length) {
     const ch = s[i];
-    if (ch === '"' || ch === "'") {
+    const marker = markers ? MARKERS.find((m) => s.startsWith(m, i)) : undefined;
+    if (ch === '\\') {
+      out += s.slice(i, i + 2);
+      i += 2;
+    } else if (ch === '"' || ch === "'") {
       const end = skipString(s, i);
       out += s.slice(i, end);
       i = end;
@@ -39,6 +49,9 @@ export function stripComments(s: string): string {
       const end = s.indexOf('*/', i + 2);
       i = end < 0 ? s.length : end + 2;
       out += ' ';
+    } else if (marker) {
+      out += ' ';
+      i += marker.length;
     } else {
       out += ch;
       i++;
@@ -59,6 +72,7 @@ export function splitTopLevel(s: string, sep: string, dropBlocks = false): strin
   let i = 0;
   while (i < s.length) {
     const ch = s[i];
+    if (ch === '\\') { i += 2; continue; }
     if (ch === '"' || ch === "'") { i = skipString(s, i); continue; }
     if (ch === '(' || ch === '[') depth++;
     else if ((ch === ')' || ch === ']') && depth > 0) depth--;
@@ -86,6 +100,7 @@ export function closeOfBlock(s: string, i: number): number | null {
   let depth = 0;
   while (i < s.length) {
     const ch = s[i];
+    if (ch === '\\') { i += 2; continue; }
     if (ch === '"' || ch === "'") { i = skipString(s, i); continue; }
     if (ch === '{') depth++;
     else if (ch === '}' && --depth === 0) return i + 1;
