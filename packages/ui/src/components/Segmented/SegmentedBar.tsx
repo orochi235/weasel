@@ -129,6 +129,9 @@ function useWarnCapped(capped: boolean, label: string | undefined): void {
   });
 }
 
+/** A segment's key, its value's type and text, so `1` and `'1'` stay two segments. */
+const segmentKeyOf = (value: string | number): string => `${typeof value}:${value}`;
+
 /** How a bar's mode reads in its markup and its keys. */
 interface Behavior {
   role: string;
@@ -222,7 +225,7 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
       segments={items.map((item, i) => {
         const state = behavior.model?.stateOf(i) ?? 'off';
         return {
-          key: String(item.value),
+          key: segmentKeyOf(item.value),
           state,
           draw: (place) => {
             const button = (
