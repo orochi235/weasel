@@ -92,8 +92,8 @@ function bendSide(
 
 /**
  * Rotate a joint chain so its tip reaches `target`, returning the result as an
- * ordinary {@link SkeletonPose}. Weighting the IK against an animated pose is
- * `animator.hold({ target: rig.target, value: solved, weight: w })` beside the
+ * ordinary {@link SkeletonPose}, its `pose`. Weighting the IK against an animated pose is
+ * `animator.hold({ target: rig.target, value: solveIk(...).pose, weight: w })` beside the
  * clip at weight `1 - w`; with `axes: jointAxes(skeleton, joints)` on both, the
  * rest of the body is left to whatever else holds it.
  *
