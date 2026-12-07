@@ -213,6 +213,14 @@ describe('typingHandlers: a composition', () => {
     expect(h.host.onWritten).not.toHaveBeenCalled();
   });
 
+  it('gives a composition at the start of a later run the run before it, as typing there gets', () => {
+    const h = mount();
+    runsToDom([{ text: 'a' }, { text: 'b', bold: true }], h.overlay);
+    compose(h, h.overlay.children[1]!.firstChild as Text, 0, 'か');
+    expect(domToRuns(h.overlay)).toEqual([{ text: 'aか' }, { text: 'b', bold: true }]);
+    expect(h.host.onWritten).toHaveBeenCalledWith({ start: 2, end: 2 });
+  });
+
   it('puts small-caps letters in their pieces once the composition ends', () => {
     const h = mount();
     runsToDom([{ text: 'A', fontVariantCaps: 'small-caps' }], h.overlay);

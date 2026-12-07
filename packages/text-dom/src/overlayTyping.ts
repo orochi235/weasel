@@ -153,10 +153,7 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     const at = readSelectionOffsets(overlay) ?? host.lastRange();
     if (!at || at.start !== at.end) return;
     const pending = armedFor(host, at);
-    const armed = Object.keys(pending).length > 0;
-    if (!armed && (!caret || !caret.collapsed || !overlay.contains(caret.startContainer))) return;
-    const inText = !armed && caret!.startContainer.nodeType === 3;
-    if (inText && (caret!.startOffset > 0 || at.start === 0)) return;
+    if (Object.keys(pending).length === 0 && !strays(caret, at)) return;
     ie.preventDefault();
     typeThrough(at, ie.data, pending);
   };
@@ -174,6 +171,12 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     typeThrough(at, '\n', pending);
   };
 
+  /** Whether the browser, typing at `caret`, would pick a span other than the run `runStyleAt` names at `at`. */
+  const strays = (caret: Range | null, at: TextEditSelection): boolean => {
+    if (!caret?.collapsed || !overlay.contains(caret.startContainer)) return false;
+    return caret.startContainer.nodeType !== 3 || (caret.startOffset === 0 && at.start > 0);
+  };
+
   /** Put `text` over `at` by rewriting the runs, styled for where it lands. */
   const typeThrough = (at: TextEditSelection, text: string, pending: RunStylePatch): void => {
     const runs = domToRuns(overlay);
@@ -185,15 +188,20 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     host.onEdited();
   };
 
-  /** Where a composition opened and the style armed there: the caret moving
-   *  as the input method types abandons what is armed before it commits. */
+  /** Where a composition opened that goes through the runs once it commits, and the style armed there: the caret
+   *  moving as the input method types abandons what is armed before it commits. */
   let composing: { start: number; pending: RunStylePatch } | null = null;
 
+  // A composition lands where typing would: under an armed style, or in the run before a caret the browser would
+  // type elsewhere from.
   const onCompositionStart = (): void => {
     host.history.seal();
+    const sel = selectionIn(overlay);
+    const caret = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
     const at = readSelectionOffsets(overlay) ?? host.lastRange();
     const pending = armedFor(host, at);
-    composing = at && Object.keys(pending).length > 0 ? { start: at.start, pending } : null;
+    const routed = at !== null && (Object.keys(pending).length > 0 || (at.start === at.end && strays(caret, at)));
+    composing = routed ? { start: at.start, pending } : null;
   };
 
   // Chrome sends the composition's last `input` while it is still composing,
