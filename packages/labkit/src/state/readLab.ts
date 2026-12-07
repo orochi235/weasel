@@ -48,7 +48,15 @@ export async function readLab(
 
   const joined = documentOfRecords(records.entries());
   if (!joined) return foldOldStorage(options, records);
+  return labOfJoined(joined, mode, records);
+}
 
+/** The lab records joined into `joined` hold, migrated; empty, with writing stopped, when they will not migrate. */
+function labOfJoined(
+  joined: NonNullable<ReturnType<typeof documentOfRecords>>,
+  mode: LabMode,
+  records: OwnedRecordCache,
+): ReadLab {
   const outcome = runMigrations(joined.doc, MIGRATIONS, CURRENT_DOCUMENT_VERSION);
   if (outcome.ok) {
     return { doc: normalizeDocument(outcome.doc, mode), orders: joined.orders };
@@ -136,6 +144,8 @@ async function foldOldStorage(
     return setAside(parsed, 'lab document failed to migrate', outcome.error);
   }
 
+  const done = await foldedElsewhere(storage, records, mode);
+  if (done) return done;
   const doc = normalizeDocument(outcome.doc, mode);
   const entries = recordsOfDocument(doc);
   records.seed(entries);
@@ -156,6 +166,29 @@ async function foldOldStorage(
     records.stopWriting();
   }
   return { doc, orders: ordersOf(doc) };
+}
+
+/** The lab another open folded while this one read the old storage, which it wrote meta for last:
+ *  what it wrote, and what was edited since, stands. Null while there is no meta. */
+async function foldedElsewhere(
+  storage: StorageAdapter,
+  records: OwnedRecordCache,
+  mode: LabMode,
+): Promise<ReadLab | null> {
+  const { prefix } = records;
+  try {
+    if ((await storage.get(prefix + META_RECORD)) === undefined) return null;
+    const entries = (await storage.list(prefix)).map(([key, value]): [string, unknown] => [
+      key.slice(prefix.length),
+      value,
+    ]);
+    const joined = documentOfRecords(entries);
+    if (!joined) return null;
+    records.seed(entries);
+    return labOfJoined(joined, mode, records);
+  } catch {
+    return null;
+  }
 }
 
 /** Which of `keys`, a lab's keys from before records, are another lab's live records: `lk:<E>:<name>`,

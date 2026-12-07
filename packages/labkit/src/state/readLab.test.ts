@@ -86,3 +86,32 @@ describe("folding old storage — keys that are another lab's records", () => {
     expect(backing.get(key)).toEqual({ x: { h: 2 } });
   });
 });
+
+describe('folding old storage — two opens at once', () => {
+  it('keeps an edit made after the first fold finished, rather than folding the old document over it', async () => {
+    const backing = new Map<string, unknown>();
+    storeV3(backing, { trials: [trial('w1', { state: { n: 1 } })], mode: 'auto' });
+    const memory = createMemoryAdapter(backing);
+    let first: Promise<void> | null = null;
+    const foldFirst = async () => {
+      const a = await open(backing);
+      a.store.getState().updateTrialState('w1', { n: 7 });
+      await a.close();
+    };
+    const slow: StorageAdapter = {
+      ...memory,
+      get: async (key) => {
+        const value = await memory.get(key);
+        if (key === labDocumentKey('test')) {
+          first ??= foldFirst();
+          await first;
+        }
+        return value;
+      },
+    };
+    const b = await openLabStore({ storageKey: 'test', storage: slow });
+    expect(b.store.getState().trials[0]?.state).toEqual({ n: 7 });
+    await b.close();
+    expect(backing.get(P + trialRecord('w1'))).toMatchObject({ state: { n: 7 } });
+  });
+});
