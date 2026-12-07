@@ -1,7 +1,7 @@
 /** A document's page list in the scene vocabulary, as `svgDocumentPages` reads it. */
 import { describe, expect, it } from 'vitest';
 import type { ParseResult } from './types';
-import { svgDocumentPages } from './sceneMetaPages';
+import { pageElements, svgDocumentPages } from './sceneMetaPages';
 import { parseSvg } from './parse';
 import { svgNodesToKitDrafts } from './unpack';
 
@@ -16,6 +16,16 @@ describe('svgDocumentPages', () => {
 
   it.each([['Infinity', '50'], ['50', 'Infinity'], ['0', '50'], ['-5', '50']])('reads no pages from a page %s by %s', (width, height) => {
     expect(svgDocumentPages(listing({ id: 'p', width: '100', height: '50' }, { id: 'q', width, height }))).toBeUndefined();
+  });
+
+  it("keeps each page's meta through a write and a read", () => {
+    const pages = [{ id: 'p', width: 10, height: 20, meta: { 'diagram:graph': { nodes: ['a'] } } }, { id: 'q', width: 1, height: 1 }];
+    expect(svgDocumentPages(listing(...pageElements(pages).map((e) => e.attrs)))).toEqual(pages);
+  });
+
+  it('reads a page whose meta is not a JSON object without it', () => {
+    expect(svgDocumentPages(listing({ id: 'p', width: '1', height: '1', meta: '[1' })))
+      .toEqual([{ id: 'p', width: 1, height: 1 }]);
   });
 
   it('reads no pages from a list naming one page twice, or one with no id', () => {
