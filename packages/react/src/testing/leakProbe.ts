@@ -369,14 +369,21 @@ export function installLeakProbe(): LeakProbe {
   };
 }
 
-/** The difference in live registrations of each kind between `before` and `after`, as a line per kind that grew. */
+/** Kinds that re-arm under a new registration each time they fire, so a chain kept for good is told by its count. */
+const REARMED: ReadonlySet<LeakKind> = new Set(['timeout', 'frame']);
+
+/**
+ * The registrations live in `after` that `before` did not hold, as a line per kind: any new one, or for a timeout or a
+ * frame, only a count that grew. A new listener standing in for one taken down is still a new one left behind.
+ */
 export function grownSince(before: readonly Live[], after: readonly Live[]): string[] {
   const out: string[] = [];
+  const held = new Set(before);
   for (const kind of LEAK_KINDS) {
     const was = before.filter((r) => r.kind === kind).length;
     const now = after.filter((r) => r.kind === kind);
-    if (now.length <= was) continue;
-    const added = now.filter((r) => !before.includes(r));
+    const added = now.filter((r) => !held.has(r));
+    if (REARMED.has(kind) ? now.length <= was : added.length === 0) continue;
     out.push(`${kind} ${was} → ${now.length}: ${added.map((r) => `${r.what}\n${r.stack()}`).join('\n')}`);
   }
   return out;

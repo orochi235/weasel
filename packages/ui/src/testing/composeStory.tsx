@@ -64,10 +64,14 @@ function csf(meta: Csf, spec: Csf, exportName: string): ComponentType {
   const ctx = { args, globals, parameters, title: meta.title ?? '', name, id: storyId(meta.id ?? meta.title ?? '', exportName), viewMode: 'story' };
   const component = meta.component;
   const draw = spec.render ?? meta.render ?? (component ? (a: Ctx) => createElement(component, a) : () => null);
+  // Each layer is a component of its own, and `Story()` hands back an element of the one inside, so a decorator that
+  // calls it, conditionally or not, never runs the story's hooks in its own.
   let inner: ComponentType = () => draw(args, ctx);
   for (const decorate of [...asArray(spec.decorators), ...asArray(meta.decorators)]) {
     const wrapped = inner;
-    inner = (): ReactNode => decorate(wrapped, ctx);
+    // biome-ignore lint/correctness/noComponentHookFactories: one per decorator, made once per story as forge's loader does
+    const Story = (): ReactNode => createElement(wrapped);
+    inner = (): ReactNode => decorate(Story, ctx);
   }
   return inner;
 }
@@ -77,6 +81,12 @@ function withValueAt(config: unknown, [key, ...rest]: string[], value: unknown):
   const out: Ctx = isPlainObject(config) ? { ...config } : {};
   setOwn(out, key!, rest.length ? withValueAt(getOwn(out, key!), rest, value) : value);
   return out;
+}
+
+/** A native story's render as a component of its own, as forge's frame draws it: below its decorators' providers,
+ *  with hooks apart from theirs. */
+function RenderStory({ render, ctx }: { render: Native['render']; ctx: Ctx }): ReactNode {
+  return render(ctx);
 }
 
 /** A native story on its config's defaults, holding its config and state as a trial would. */
@@ -89,7 +99,7 @@ function native(meta: { title?: string; decorators?: NativeDecorator[] }, spec: 
     const [state, setState] = useState(() => spec.initialState?.(config) ?? null);
     const setConfig = (path: string, value: unknown) => setWhole((prev) => withValueAt(prev, path.split('.'), value));
     const ctx = { config, setConfig, state, setState, globals: {}, title, name };
-    let inner: () => ReactNode = () => spec.render(ctx);
+    let inner: () => ReactNode = () => createElement(RenderStory, { render: spec.render, ctx });
     for (const decorate of [...(spec.decorators ?? []), ...(meta.decorators ?? [])]) {
       const wrapped = inner;
       inner = () => decorate(wrapped, ctx);

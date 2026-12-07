@@ -1,5 +1,5 @@
-import { createElement, type ComponentType, type ReactNode } from 'react';
-import { fireEvent, render } from '@testing-library/react';
+import { createContext, createElement, useContext, useState, type ComponentType, type ReactNode } from 'react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { storiesOf } from './composeStory';
 
@@ -121,6 +121,53 @@ describe('storiesOf', () => {
     const frame = (Story: ComponentType): ReactNode => createElement('i', null, 'fixture', createElement(Story));
     const [[, story]] = storiesOf({ default: {}, Bare: { decorators: [frame] } });
     expect(text(story)).toBe('fixture');
+  });
+
+  describe('a story revealed or provided for by its decorator', () => {
+    function Counter(): ReactNode {
+      const [n] = useState(7);
+      return `count ${n}`;
+    }
+    const Theme = createContext('default');
+
+    it('mounts a CSF story a decorator starts calling, with hooks of its own', () => {
+      function Toggle({ Story }: { Story: () => ReactNode }): ReactNode {
+        const [on, setOn] = useState(false);
+        return createElement('button', { type: 'button', onClick: () => setOn(true) }, on ? Story() : 'off');
+      }
+      const decorate = (Story: ComponentType) => createElement(Toggle, { Story: Story as () => ReactNode });
+      const [[, story]] = storiesOf({ default: {}, S: { render: Counter, decorators: [decorate] } });
+      const view = render(createElement(story));
+      fireEvent.click(view.getByRole('button'));
+      expect(view.getByRole('button').textContent).toBe('count 7');
+    });
+
+    it('mounts a native story a decorator starts calling, with hooks of its own', () => {
+      let reveal = () => {};
+      function Decorate(inner: () => ReactNode): ReactNode {
+        const [on, setOn] = useState(false);
+        reveal = () => setOn(true);
+        return on ? inner() : 'off';
+      }
+      const mod = {
+        default: { [NATIVE]: 'meta' },
+        S: { [NATIVE]: 'story', render: function Count() { return `count ${useState(7)[0]}`; }, decorators: [Decorate] },
+      };
+      const [[, story]] = storiesOf(mod);
+      const view = render(createElement(story));
+      act(() => reveal());
+      expect(view.container.textContent).toBe('count 7');
+    });
+
+    it('renders a native story below the providers its decorator supplies', () => {
+      const decorate = (inner: () => ReactNode) => createElement(Theme.Provider, { value: 'dark' }, inner());
+      const mod = {
+        default: { [NATIVE]: 'meta' },
+        S: { [NATIVE]: 'story', render: function Themed() { return useContext(Theme); }, decorators: [decorate] },
+      };
+      const [[, story]] = storiesOf(mod);
+      expect(text(story)).toBe('dark');
+    });
   });
 
   describe('parameters', () => {

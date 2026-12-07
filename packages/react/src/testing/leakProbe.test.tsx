@@ -101,6 +101,24 @@ describe('installLeakProbe', () => {
     })).toEqual([]);
   });
 
+  it('names a listener that replaced one from the mount before and was left behind in its turn', () => {
+    let held: (() => void) | null = null;
+    const replace = () => {
+      if (held) window.removeEventListener('resize', held);
+      held = () => {};
+      window.addEventListener('resize', held);
+    };
+    function Host() {
+      useEffect(replace, []);
+      return <div />;
+    }
+    mountAndUnmount(<Host />);
+    const before = probe.live();
+    mountAndUnmount(<Host />);
+    expect(grownSince(before, probe.live())).toEqual([expect.stringMatching(/^listener 1 → 1/)]);
+    if (held) window.removeEventListener('resize', held);
+  });
+
   it('passes a listener on an element the unmount took out of the document', () => {
     function Host() {
       return <div ref={(el) => el?.addEventListener('click', noop)} />;

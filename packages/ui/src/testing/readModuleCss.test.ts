@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readModuleCss } from './readModuleCss';
 
@@ -58,8 +58,42 @@ describe('readModuleCss', () => {
     expect(readModuleCss(join(root, 'mod/main.css'))).toBe(`/* @import './gone.css'; */\n@import 'pkg/x.css';\n`);
   });
 
+  it('reads an import past comments, in any case, and with spaces inside url()', () => {
+    const root = sheets({
+      'mod/a.css': '.a{}',
+      'mod/main.css': `@IMPORT './a.css';\n@import /* shared */ url( ./a.css ) print;\n@import './a.css' /* why */ screen;\n@import "./a.css" /* bare */;`,
+    });
+    expect(readModuleCss(join(root, 'mod/main.css'))).toBe('.a{}@media print {\n.a{}\n}\n@media screen {\n.a{}\n}\n');
+  });
+
+  it('leaves an import written in a string alone, and keeps quoted text in a condition whole', () => {
+    const root = sheets({
+      'mod/a.css': '.a{}',
+      'mod/main.css': `.q::before { content: "@import './gone.css';"; }\n@import './a.css' supports(selector([data-kind="a;b)"]));`,
+    });
+    expect(readModuleCss(join(root, 'mod/main.css'))).toBe(
+      `.q::before { content: "@import './gone.css';"; }\n@supports (selector([data-kind="a;b)"])) {\n.a{}\n}\n`,
+    );
+  });
+
+  it('inlines a sheet once whether imported directly or through another, and anew in each anonymous layer', () => {
+    const root = sheets({
+      'shared/d.css': '.d{}',
+      'mod/b.css': `@import '../shared/d.css';\n.b{}`,
+      'mod/o.css': '.o{}',
+      'mod/main.css': `@import '../shared/d.css';\n@import './b.css';\n@import '../shared/d.css' layer;\n@import './o.css' layer;\n@import '../shared/d.css' layer;\n`,
+    });
+    expect(readModuleCss(join(root, 'mod/main.css'))).toBe('.d{}.b{}@layer {\n.d{}\n}\n@layer {\n.o{}\n}\n@layer {\n.d{}\n}\n');
+  });
+
   it('throws on sheets that import each other', () => {
     const root = sheets({ 'mod/a.css': `@import './b.css';`, 'mod/b.css': `@import './a.css';` });
     expect(() => readModuleCss(join(root, 'mod/a.css'))).toThrow(/imports itself/);
+  });
+
+  it('throws on a cycle reached from a relative entry path', () => {
+    const root = sheets({ 'mod/a.css': `@import './b.css';`, 'mod/b.css': `@import './a.css';` });
+    const entry = relative(process.cwd(), join(root, 'mod/a.css'));
+    expect(() => readModuleCss(entry)).toThrow(/imports itself/);
   });
 });

@@ -1,7 +1,8 @@
 import type { ComponentType, ReactNode } from 'react';
-import { act, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fontFamilies } from '@weasel-js/font';
+import { actSettled } from '@weasel-js/react/testing/renderSettled';
 import { shown } from './shown';
 import { withIcons } from './withIcons';
 
@@ -29,14 +30,23 @@ const EXCEPTIONS: Record<string, string> = {
   'ui-sans-serif': "Keycaps' legends",
 };
 
-/** A root sets the face below it: labkit's `.lk-root` sets the UI face for a lab, and a face given inline came
- *  from a prop, which is the consumer's choice. */
-const ROOTS = '.lk-root, [data-font-probe], [style*="font-family"], body';
-/** Controls whose text is no text node: the user agent gives them a face of their own. */
+/** A root sets the face below it: labkit's `.lk-root` sets the UI face for a lab, a theme root its theme's UI face
+ *  (theme's `fonts.css`), and a face given inline came from a prop, which is the consumer's choice. */
+const ROOTS = '.lk-root, [data-wzl-theme], [data-font-probe], body';
+/** Controls whose text is no text node, a typed value or a button's caption: the user agent gives them a face of
+ *  their own. */
 const TEXT_CONTROLS =
-  'select, textarea, input:not([type]), input:is([type=text], [type=search], [type=number], [type=email], [type=url], [type=tel], [type=password])';
+  'select, textarea, input:not([type]), input:is([type=text], [type=search], [type=number], [type=email], [type=url], [type=tel], [type=password], [type=submit], [type=reset], [type=button])';
 
-const firstFace = (el: Element) => fontFamilies(getComputedStyle(el).fontFamily)[0] ?? '';
+const facesOf = (el: Element) => fontFamilies(getComputedStyle(el).fontFamily);
+
+/** The nearest root at or above `el`: one of {@link ROOTS}, or an element whose own inline style sets a face. */
+function rootOf(el: Element): Element | null {
+  for (let at: Element | null = el; at; at = at.parentElement) {
+    if (at.matches(ROOTS) || ((at as Partial<ElementCSSInlineStyle>).style?.fontFamily ?? '') !== '') return at;
+  }
+  return null;
+}
 
 /**
  * Puts the probe faces in force for the file. A theme's tokens sit on `[data-wzl-theme]` too, so the roles beat both.
@@ -64,14 +74,22 @@ function nameOf(type: unknown): string | undefined {
 
 const isClass = (value: unknown) => typeof value === 'function' && /^class\b/.test(Function.prototype.toString.call(value));
 
-/** The components a set of modules exports, by name: PascalCase functions, and memo or forwardRef wrappers. */
+/**
+ * The components a set of modules exports, by name: PascalCase functions, and memo or forwardRef wrappers. Throws on a
+ * name two modules give different components, which coverage could not tell apart; one module re-exporting another's
+ * component is one entry.
+ */
 export function exportedComponents(modules: readonly Record<string, unknown>[], leaveOut: ReadonlySet<string> = new Set()): Map<string, unknown> {
   const out = new Map<string, unknown>();
   for (const mod of modules) {
     for (const [name, value] of Object.entries(mod)) {
       if (!/^[A-Z]/.test(name) || !/[a-z]/.test(name) || leaveOut.has(name) || isClass(value)) continue;
       const tag = value && typeof value === 'object' ? (value as { $$typeof?: symbol }).$$typeof : undefined;
-      if (typeof value === 'function' || tag === REACT_MEMO || tag === REACT_FORWARD_REF) out.set(name, value);
+      if (typeof value !== 'function' && tag !== REACT_MEMO && tag !== REACT_FORWARD_REF) continue;
+      if (out.has(name) && out.get(name) !== value) {
+        throw new Error(`exportedComponents: two modules export different components named ${name}; rename one, or leave it out`);
+      }
+      out.set(name, value);
     }
   }
   return out;
@@ -83,6 +101,7 @@ interface Fiber {
   elementType: unknown;
   child: Fiber | null;
   sibling: Fiber | null;
+  return: Fiber | null;
   stateNode: unknown;
   memoizedState?: unknown;
   _debugOwner?: Fiber | null;
@@ -97,12 +116,25 @@ export interface Kit {
   readonly names: ReadonlySet<string>;
 }
 
-/** Whether a kit component made `el`: some owner up its chain is one. Markup a story writes itself is the consumer's. */
-function kitMade(el: Element, kit: Kit): boolean {
-  const key = Object.keys(el).find((k) => k.startsWith('__reactFiber$'));
-  let owner = key ? (el as unknown as Record<string, Fiber>)[key]!._debugOwner : null;
-  for (; owner; owner = owner._debugOwner) if (isKit(kit, owner.type)) return true;
+function fiberOf(node: Node): Fiber | undefined {
+  const key = Object.keys(node).find((k) => k.startsWith('__reactFiber$'));
+  return key ? (node as unknown as Record<string, Fiber>)[key] : undefined;
+}
+
+/** Whether `fiber` or some owner up its chain is a kit component. */
+function ownedByKit(fiber: Fiber | null | undefined, kit: Kit): boolean {
+  for (let at = fiber; at; at = at._debugOwner) if (isKit(kit, at.type)) return true;
   return false;
+}
+
+/** Whether a kit component made `el`: some owner up its chain is one. Markup a story writes itself is the consumer's. */
+const kitMade = (el: Element, kit: Kit) => ownedByKit(fiberOf(el)?._debugOwner, kit);
+
+/** Whether `text` is one a kit component portaled straight into a container: its DOM parent is no element of the
+ *  tree, so the portal's place in the tree says who made it. */
+function portaledByKit(text: Text, kit: Kit): boolean {
+  const portal = fiberOf(text)?.return;
+  return portal?.tag === HOST_PORTAL && ownedByKit(portal.return, kit);
 }
 
 /** The text nodes in `root`, itself included. */
@@ -117,17 +149,19 @@ function textsUnder(root: Node): Text[] {
 /** What under `root` that a kit component made is not in the face its nearest root set, or a role's. */
 export function strays(root: Node, kit: Kit): string[] {
   const out: string[] = [];
-  const judge = (el: Element, what: string) => {
-    if (!kitMade(el, kit) || !shown(el)) return;
-    const face = firstFace(el);
-    const home = el.closest(ROOTS);
-    if (!home || face === firstFace(home) || ROLE_FACES.has(face) || Object.hasOwn(EXCEPTIONS, face)) return;
-    out.push(`${face}  ${JSON.stringify(what.slice(0, 40))} in <${el.localName} class="${el.getAttribute('class') ?? ''}">`);
+  const judge = (el: Element, what: string, made = kitMade(el, kit)) => {
+    if (!made || !shown(el)) return;
+    const faces = facesOf(el);
+    const face = faces[0] ?? '';
+    const home = rootOf(el);
+    // The whole stack, not its first face: the probe faces are never installed, so a fallback is what draws.
+    if (!home || faces.join(',') === facesOf(home).join(',') || ROLE_FACES.has(face) || Object.hasOwn(EXCEPTIONS, face)) return;
+    out.push(`${faces.join(', ')}  ${JSON.stringify(what.slice(0, 40))} in <${el.localName} class="${el.getAttribute('class') ?? ''}">`);
   };
   for (const node of textsUnder(root)) {
     const el = node.parentElement;
     if (!el || !node.textContent?.trim() || el.closest('style, script, template, noscript')) continue;
-    judge(el, node.textContent.trim());
+    judge(el, node.textContent.trim(), kitMade(el, kit) || portaledByKit(node, kit));
   }
   if (root instanceof Element) {
     for (const el of [root, ...root.querySelectorAll(TEXT_CONTROLS)]) if (el.matches(TEXT_CONTROLS)) judge(el, `<${el.localName}>`);
@@ -207,7 +241,9 @@ export interface FontCascadeSuite {
 
 const Bare = ({ children }: { children: ReactNode }) => <>{children}</>;
 
-const wait = () => act(() => new Promise<void>((done) => setTimeout(done, 50)));
+const WAIT_MS = 50;
+// Frames held while it runs: an async act never returns while a story re-renders every frame (docs/traps/testing.md).
+const wait = () => actSettled(() => new Promise<void>((done) => setTimeout(done, WAIT_MS)));
 
 /** Whether a Suspense boundary under the React root in `container`, portals included, shows its fallback. */
 const suspended = (container: Element | undefined): boolean =>
@@ -215,16 +251,20 @@ const suspended = (container: Element | undefined): boolean =>
 
 /** Lets effects, a lazy load and a first persisted read settle before the page is read: until no Suspense boundary
  *  under `container` shows its fallback and the page's markup, portals included, holds still across two consecutive
- *  waits, or half a second has gone. */
-export async function settle(container?: Element): Promise<void> {
+ *  waits, or half a second has gone. Throws when a boundary still shows its fallback after `patienceMs`. */
+export async function settle(container?: Element, patienceMs = 5000): Promise<void> {
   let last: string | null = null;
   let still = 0;
-  for (let tries = 0; tries < 10; tries += 1) {
+  for (let tries = 1; ; tries += 1) {
     await wait();
     const now = document.body.innerHTML;
     still = now === last ? still + 1 : 0;
     last = now;
-    if (still >= 2 && !suspended(container)) return;
+    const waiting = suspended(container);
+    if (!waiting && (still >= 2 || tries >= 10)) return;
+    if (waiting && tries * WAIT_MS >= patienceMs) {
+      throw new Error(`settle: a Suspense boundary still shows its fallback after ${patienceMs} ms`);
+    }
   }
 }
 
