@@ -56,11 +56,18 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
   let armed = false;
   const arm = () => { armed = true; };
   const read = () => { offset = { x: box.scrollLeft - base.x, y: box.scrollTop - base.y }; };
+  /** Where this module last scrolled the box: the box clamping it there is no scroll of the user's. */
+  let placed: { x: number; y: number } | null = null;
+  const place = (x: number, y: number) => {
+    box.scrollLeft = x;
+    box.scrollTop = y;
+    placed = { x: box.scrollLeft, y: box.scrollTop };
+  };
   const onScroll = () => {
-    if (!frame) return;
+    if (!frame || (placed && box.scrollLeft === placed.x && box.scrollTop === placed.y)) return;
+    placed = null;
     if (armed) return read();
-    box.scrollLeft = base.x + offset.x;
-    box.scrollTop = base.y + offset.y;
+    place(base.x + offset.x, base.y + offset.y);
   };
   box.addEventListener('scroll', onScroll);
   box.addEventListener('wheel', arm, { passive: true });
@@ -72,9 +79,8 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
       frame = next;
       if (!moved) return;
       base = { x, y };
-      box.scrollLeft = x + offset.x;
-      box.scrollTop = y + offset.y;
-      read();
+      // The offset stays the user's even where the box cannot scroll that far, so it comes back when the box can.
+      place(x + offset.x, y + offset.y);
     },
     reset() {
       frame = null;
@@ -95,6 +101,7 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
       else if (bottom > height) box.scrollTop += bottom - (height - inset.bottom);
       if (at.x < 0) box.scrollLeft -= inset.left - at.x;
       else if (at.x > width) box.scrollLeft += at.x - (width - inset.right);
+      placed = { x: box.scrollLeft, y: box.scrollTop };
       read();
     },
     state: () => ({ offset, armed }),
@@ -102,9 +109,7 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
       offset = { ...carried.offset };
       armed = carried.armed;
       if (!frame) return;
-      box.scrollLeft = base.x + offset.x;
-      box.scrollTop = base.y + offset.y;
-      read();
+      place(base.x + offset.x, base.y + offset.y);
     },
     focus() {
       const { scrollLeft, scrollTop } = box;
