@@ -90,7 +90,8 @@ describe('useCommand', () => {
     const register = vi.spyOn(registry, 'register');
     rerender({ label: 'A', run: () => {}, options: options() });
     expect(register).not.toHaveBeenCalled();
-    const node = (actionBindings(found()!)[0]!.opts?.params as { node: Record<string, unknown> }).node;
+    const params = actionBindings(found()!)[0]!.opts!.params as { node: Record<string, unknown> };
+    const node = params.node;
     expect((node.child as { parent: unknown }).parent).toBe(node);
   });
 

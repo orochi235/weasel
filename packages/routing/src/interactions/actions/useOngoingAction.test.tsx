@@ -22,20 +22,22 @@ function fakeRegistry(name: string, log: string[]): ActionsRegistry {
   } as unknown as ActionsRegistry;
 }
 
+function Control({ grab }: { grab: (edit: OngoingAction) => void }): null {
+  const edit = useOngoingAction('fill');
+  useLayoutEffect(() => { grab(edit); });
+  return null;
+}
+
 describe('useOngoingAction', () => {
   it('commits an edit open in a registry the control left, and opens the next input in the new one', () => {
     const log: string[] = [];
     const a = fakeRegistry('a', log);
     const b = fakeRegistry('b', log);
     let edit!: OngoingAction;
-    function Control(): null {
-      const e = useOngoingAction('fill');
-      useLayoutEffect(() => { edit = e; });
-      return null;
-    }
-    const view = render(<ActionsContext.Provider value={a}><Control /></ActionsContext.Provider>);
+    const grab = (e: OngoingAction) => { edit = e; };
+    const view = render(<ActionsContext.Provider value={a}><Control grab={grab} /></ActionsContext.Provider>);
     act(() => { edit.input({}); });
-    view.rerender(<ActionsContext.Provider value={b}><Control /></ActionsContext.Provider>);
+    view.rerender(<ActionsContext.Provider value={b}><Control grab={grab} /></ActionsContext.Provider>);
     act(() => { edit.input({}); });
     expect(log).toEqual(['a:begin fill', 'a:commit', 'b:begin fill']);
   });
