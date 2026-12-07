@@ -58,7 +58,7 @@ function Glyph() {
 
 test('an icon segment keeps its compact padding once a slot makes the row cells', () => {
   render(
-    <SegmentedBar mode="multiple" aria-label="Align" value={[]} onChange={() => {}}
+    <SegmentedBar<string> mode="multiple" aria-label="Align" value={[]} onChange={() => {}}
       items={[{ value: 'l', ariaLabel: 'L', label: <Glyph />, after: <span>1</span> }, { value: 'r', ariaLabel: 'R', label: <Glyph /> }]} />,
   );
   for (const b of screen.getAllByRole('button')) {
