@@ -65,7 +65,11 @@ export function useMenuTrigger(portalContainer?: Element | null): MenuTrigger {
   const isOpen = useLatest(open !== null);
 
   // A press that lands elsewhere will not click the button, so it cancels what an earlier one left.
-  useViewEvent(() => button.current, 'pointerdown', (e) => { if (!inside(pressedElementOf(e))) closedByPress.current = false; }, true);
+  useViewEvent(() => button.current, 'pointerdown', (e) => { if (!inside(pressedElementOf(e))) closedByPress.current = false; }, { capture: true });
+  // An open menu follows its button as anything scrolls it.
+  useViewEvent(() => button.current, 'scroll', () => setOpen((was) => (was ? remeasured(was, button.current) : was)), {
+    capture: true, passive: true, enabled: open !== null,
+  });
 
   const press = useCallback((e: PointerEvent) => {
     // Only a primary press toggles, as a menu bar title's does; a secondary one is the browser's.
@@ -84,6 +88,14 @@ export function useMenuTrigger(portalContainer?: Element | null): MenuTrigger {
     ? createPortal(<OpenPanels key={open.seq} open={open} close={close} takeFocus={!quiet} labelledBy={id} inside={inside} />, target)
     : null;
   return { button, id, open: open !== null, show, close, press, click, anchor, portal };
+}
+
+/** `menu` placed against where `el` is now, or `menu` itself when `el` has not moved. */
+function remeasured(menu: OpenMenu, el: Element | null): OpenMenu {
+  if (!el) return menu;
+  const next = menuUnder(el, menu.entries, menu.source, menu.seq, menu.side);
+  const [a, b] = [menu.under, next.under];
+  return a && b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height ? menu : next;
 }
 
 /** Whether `el` is inside the menu `labelId` names, directly, through the rows its submenus hang from, or through

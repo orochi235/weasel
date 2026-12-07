@@ -58,3 +58,23 @@ it('leaves the menu open on a secondary press of its button, and closes it on a 
   fireEvent.pointerDown(button, { button: 0 });
   expect(screen.queryByRole('menu')).toBeNull();
 });
+
+it('moves an open menu with its button when an ancestor scrolls', () => {
+  const entries: MenuEntry[] = [{ kind: 'item', key: 'a', label: 'A', run: () => {} }];
+  let trigger: MenuTrigger | null = null;
+  function Bar() {
+    const t = useMenuTrigger();
+    trigger = t;
+    return <div data-testid="strip"><button ref={t.button} id={t.id}>Format</button>{t.anchor}{t.portal}</div>;
+  }
+  render(<Bar />);
+  const button = screen.getByRole('button', { name: 'Format' });
+  button.getBoundingClientRect = () => DOMRect.fromRect({ x: 40, y: 100, width: 60, height: 20 });
+  act(() => { trigger!.show(entries, 'pointer'); });
+  const top = () => screen.getByRole('menu').style.top;
+  const before = top();
+  button.getBoundingClientRect = () => DOMRect.fromRect({ x: 40, y: 60, width: 60, height: 20 });
+  act(() => { fireEvent.scroll(screen.getByTestId('strip')); });
+  expect(top()).not.toBe(before);
+  expect(top()).toBe('80px');
+});

@@ -144,9 +144,9 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
   // The first release anywhere disarms: one outside the menu as it starts, so a surface that consumes it still does,
   // and one over a row once the row has read it.
   const disarm = () => { release.current = false; };
-  useViewEvent(firstPanel, 'pointerup', (e) => { if (!inMenu(pressedElementOf(e))) disarm(); }, true);
+  useViewEvent(firstPanel, 'pointerup', (e) => { if (!inMenu(pressedElementOf(e))) disarm(); }, { capture: true });
   useViewEvent(firstPanel, 'pointerup', disarm);
-  useViewEvent(firstPanel, 'pointercancel', disarm, true);
+  useViewEvent(firstPanel, 'pointercancel', disarm, { capture: true });
 
   const root = useMemo(() => (open.under ? { client: open.client, under: open.under, ...(open.side ? { side: open.side } : {}) } : { client: open.client }), [open]);
   // Focus on a panel moves on to the deepest one; focus in a row's field or picker stays put, so an edit survives,

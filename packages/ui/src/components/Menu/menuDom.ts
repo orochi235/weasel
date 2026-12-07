@@ -34,15 +34,17 @@ export function viewOf(el: Node | null | undefined): Window {
   return el?.ownerDocument?.defaultView ?? window;
 }
 
-/** Listen for `type` on the window the node `nodeOf` names is drawn in, read once mounted. */
+/** Listen for `type` on the window the node `nodeOf` names is drawn in, read once mounted, while `enabled`. */
 export function useViewEvent<K extends keyof WindowEventMap>(
-  nodeOf: () => Node | null | undefined, type: K, handler: (e: WindowEventMap[K]) => void, capture = false,
+  nodeOf: () => Node | null | undefined, type: K, handler: (e: WindowEventMap[K]) => void,
+  { capture = false, passive, enabled = true }: { capture?: boolean; passive?: boolean; enabled?: boolean } = {},
 ): void {
   const latest = useLatest({ nodeOf, handler });
   useEffect(() => {
+    if (!enabled) return;
     const view = viewOf(latest.current.nodeOf());
     const listener = (e: WindowEventMap[K]) => latest.current.handler(e);
-    view.addEventListener(type, listener, capture);
-    return () => view.removeEventListener(type, listener, capture);
-  }, [latest, type, capture]);
+    view.addEventListener(type, listener, { capture, passive });
+    return () => view.removeEventListener(type, listener, { capture });
+  }, [latest, type, capture, passive, enabled]);
 }
