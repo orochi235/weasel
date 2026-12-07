@@ -45,11 +45,12 @@ export function HistoryList({
     rowProps: { 'data-row-index': i },
   }));
   const scroller = useRef<HTMLDivElement>(null);
+  const ids = entries.map((entry) => entry.id).join('\n');
   useLayoutEffect(() => {
     const box = scroller.current;
     const row = box && rowAt(box, current);
     if (box && row) revealInBox(row, box);
-  }, [current, entries.length]);
+  }, [current, ids]);
   return (
     <div ref={scroller} className={className ? `${s.scroller} ${className}` : s.scroller}>
       <ItemList

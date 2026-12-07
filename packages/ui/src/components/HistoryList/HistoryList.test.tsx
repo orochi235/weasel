@@ -2,7 +2,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { HistoryList } from './HistoryList';
 
-afterEach(() => { cleanup(); });
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+/** Gives `box` a 50px window at the top of the page and puts every row 2 it will hold at 100px, below it. */
+function placeRowTwoBelow(box: HTMLElement): void {
+  for (const [k, v] of Object.entries({ offsetWidth: 100, offsetHeight: 50, clientHeight: 50 })) Object.defineProperty(box, k, { value: v });
+  box.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 100, height: 50 });
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return DOMRect.fromRect({ x: 0, y: this.dataset.rowIndex === '2' ? 100 : 0, width: 100, height: 20 });
+  });
+}
 
 const ENTRIES = [
   { id: '__initial__', label: 'Initial' },
@@ -72,6 +85,15 @@ describe('HistoryList', () => {
       el.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: own ? 100 : 0, width: 100, height: 20 });
     }
     view.rerender(<HistoryList entries={entries} current={2} onJump={() => {}} />);
+    expect(box.scrollTop).toBe(70);
+  });
+
+  it('scrolls the current row back into view when the entries are replaced by as many others', () => {
+    const view = render(<HistoryList entries={ENTRIES} current={2} onJump={() => {}} />);
+    const box = view.container.firstElementChild as HTMLElement;
+    placeRowTwoBelow(box);
+    const other = ENTRIES.map((e) => ({ ...e, id: `other-${e.id}` }));
+    view.rerender(<HistoryList entries={other} current={2} onJump={() => {}} />);
     expect(box.scrollTop).toBe(70);
   });
 
