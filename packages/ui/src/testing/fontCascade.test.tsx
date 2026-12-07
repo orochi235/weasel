@@ -57,6 +57,12 @@ describe('exportedComponents', () => {
     const found = exportedComponents([{ XYPad: fn, A11yPanel: fn, Slider: fn, SHAPE_TOOLS: fn, X: fn, useThing: fn }]);
     expect([...found.keys()]).toEqual(['XYPad', 'A11yPanel', 'Slider']);
   });
+
+  it('throws on a name two modules give different components, and keeps one re-exported component once', () => {
+    const fn = () => null;
+    expect([...exportedComponents([{ Slider: fn }, { Slider: fn }]).keys()]).toEqual(['Slider']);
+    expect(() => exportedComponents([{ Controls: fn }, { Controls: () => null }])).toThrow(/Controls/);
+  });
 });
 
 describe('staleUnmounted', () => {

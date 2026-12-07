@@ -64,14 +64,22 @@ function nameOf(type: unknown): string | undefined {
 
 const isClass = (value: unknown) => typeof value === 'function' && /^class\b/.test(Function.prototype.toString.call(value));
 
-/** The components a set of modules exports, by name: PascalCase functions, and memo or forwardRef wrappers. */
+/**
+ * The components a set of modules exports, by name: PascalCase functions, and memo or forwardRef wrappers. Throws on a
+ * name two modules give different components, which coverage could not tell apart; one module re-exporting another's
+ * component is one entry.
+ */
 export function exportedComponents(modules: readonly Record<string, unknown>[], leaveOut: ReadonlySet<string> = new Set()): Map<string, unknown> {
   const out = new Map<string, unknown>();
   for (const mod of modules) {
     for (const [name, value] of Object.entries(mod)) {
       if (!/^[A-Z]/.test(name) || !/[a-z]/.test(name) || leaveOut.has(name) || isClass(value)) continue;
       const tag = value && typeof value === 'object' ? (value as { $$typeof?: symbol }).$$typeof : undefined;
-      if (typeof value === 'function' || tag === REACT_MEMO || tag === REACT_FORWARD_REF) out.set(name, value);
+      if (typeof value !== 'function' && tag !== REACT_MEMO && tag !== REACT_FORWARD_REF) continue;
+      if (out.has(name) && out.get(name) !== value) {
+        throw new Error(`exportedComponents: two modules export different components named ${name}; rename one, or leave it out`);
+      }
+      out.set(name, value);
     }
   }
   return out;
