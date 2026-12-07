@@ -126,12 +126,14 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
     setDraft(null);
   };
   const key = (e: KeyboardEvent<HTMLInputElement>) => fieldKey(e, canceled, spin);
+  /** Settle typing still held as blur would; nothing once it has settled. */
+  const settle = () => {
+    if (typing.current !== null) leave();
+  };
   // React sends no blur for an input it removes, so typing still held at unmount settles as blur would settle it.
-  const left = useLatest(leave);
-  useEffect(() => () => {
-    if (typing.current !== null) left.current();
-  }, [left]);
-  return { draft, spin, spent, type, focus, leave, key };
+  const settleNow = useLatest(settle);
+  useEffect(() => () => settleNow.current(), [settleNow]);
+  return { draft, spin, spent, type, focus, leave, settle, key };
 }
 
 /** Commit a typed `n`, or give back the value typing began from when `n` is no number. */

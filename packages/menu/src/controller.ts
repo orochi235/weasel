@@ -23,6 +23,9 @@ export interface MenuControllerOptions {
   highlightFirst?: boolean;
   /** The menu is done: an item was chosen, or it was dismissed. */
   onClose(): void;
+  /** The menu is about to close, before the chosen item runs, while value rows still take a write: where a host
+   *  commits what is typed into its fields. */
+  beforeClose?(): void;
   /** An arrow key ran off the menu: back from the first level (-1), or forward from a row with no submenu (1). */
   onEdge?(dir: -1 | 1): void;
   /** Clock and timer, injected so tests and headless hosts control time. */
@@ -110,7 +113,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     const e = entryAt(level, index);
     return e !== undefined && isRow(e);
   };
-  const finish = () => { closed = true; cancel(); onClose(); };
+  const finish = () => { opts.beforeClose?.(); closed = true; cancel(); onClose(); };
   const choose = (level: number, index: number) => {
     const e = entryAt(level, index);
     if (e?.kind !== 'item' || e.disabled) return;

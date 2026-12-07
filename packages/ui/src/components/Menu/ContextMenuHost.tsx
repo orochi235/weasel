@@ -88,6 +88,7 @@ export function OpenPanels({ open, close, takeFocus = true, labelledBy, inside, 
     const c = createMenuController({
       entries: linked(first.entries),
       highlightFirst: first.source === 'keyboard',
+      beforeClose: () => drafts.emit(),
       onClose: () => latest.current.close(),
       onEdge: (dir) => edge.current?.(dir),
     });

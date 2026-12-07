@@ -20,15 +20,20 @@ export function useMenuPart(): RegisterPart {
 
 const noop: RegisterPart = () => {};
 
-/** The drafts of an open menu's fields, each committed when the menu goes: a removed field fires no blur React hears. */
+/** The drafts of an open menu's fields, each committed as the menu closes: a removed field fires no blur React hears. */
 export const MenuDraftsContext = createContext<Emitter | null>(null);
 
-/** Have the open menu call `flush` as it closes, while its controller still takes a write. */
+/** Have the open menu call `flush` as it closes, while its controller still takes a write; and call it when the
+ *  field goes while the menu stays open, as a submenu closing takes it. */
 export function useMenuDraft(flush: () => void): void {
   const drafts = useContext(MenuDraftsContext);
   const latest = useRef(flush);
   useLayoutEffect(() => { latest.current = flush; });
   useLayoutEffect(() => {
-    return drafts?.subscribe(() => latest.current());
+    const stop = drafts?.subscribe(() => latest.current());
+    return () => {
+      stop?.();
+      latest.current();
+    };
   }, [drafts]);
 }
