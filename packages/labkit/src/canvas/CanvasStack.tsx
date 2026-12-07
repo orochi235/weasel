@@ -140,8 +140,11 @@ export function CanvasStack({
   };
 
   const onResizeRef = useLatest(onResize);
+  // The zero size before the first measurement is not one; a collapse after it is.
+  const measuredRef = useRef(false);
   useEffect(() => {
-    if (size.width === 0 && size.height === 0) return;
+    if (size.width === 0 && size.height === 0 && !measuredRef.current) return;
+    measuredRef.current = true;
     onResizeRef.current?.({ width: size.width, height: size.height });
   }, [size.width, size.height, onResizeRef]);
 

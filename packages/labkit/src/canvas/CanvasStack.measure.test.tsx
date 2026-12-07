@@ -140,4 +140,15 @@ describe('<CanvasStack> measurement', () => {
     unmount();
     iframe.remove();
   });
+
+  it('reports a collapse to zero by zero once it has reported a size', () => {
+    clientRect(300, 200);
+    const observer = stubObserver({ contentRect: new DOMRect(0, 0, 300, 200) });
+    const onResize = vi.fn();
+    stack({ onResize });
+    expect(onResize).toHaveBeenLastCalledWith({ width: 300, height: 200 });
+    clientRect(0, 0);
+    act(() => observer.report({ contentRect: new DOMRect(0, 0, 0, 0) }));
+    expect(onResize).toHaveBeenLastCalledWith({ width: 0, height: 0 });
+  });
 });
