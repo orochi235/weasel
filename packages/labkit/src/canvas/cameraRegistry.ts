@@ -3,16 +3,16 @@ import { createReflectable, type Reflection } from '@weasel-js/registry';
 import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
 import type { CameraView } from './CameraInput';
 
-/**
- * Cameras by key, for chrome that acts on a camera it does not contain — the
- * lab's zoom controls, which drive whichever trial has the focus.
- */
 /** Options for `CameraRegistry.register`. */
 export interface CameraPublishOptions {
   /** A camera nobody has used yet: it goes live over other idle ones, never over one published without this. */
   idle?: boolean;
 }
 
+/**
+ * Cameras by key, for chrome that acts on a camera it does not contain — the
+ * lab's zoom controls, which drive whichever trial has the focus.
+ */
 export interface CameraRegistry {
   /** Publish `camera` under `key` and return its release. Registrants for one
    *  key stack, newest live, an idle one under every one that is not. */
