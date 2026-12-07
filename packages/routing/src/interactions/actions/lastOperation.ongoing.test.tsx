@@ -338,8 +338,8 @@ describe('the last operation inside a journal', () => {
     const journal = history.beginJournal({ label: 'Edit' });
     drag(4);
     act(() => { journal.suspend(); });
-    expect(store.adjust({ factor: 3 })).toBe(false);
     expect(store.get()).toBeNull();
+    expect(store.adjust({ factor: 3 })).toBe(false);
   });
 });
 

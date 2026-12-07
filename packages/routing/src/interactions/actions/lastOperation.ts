@@ -279,7 +279,11 @@ export class LastOperationKeeper implements LastOperationStore {
       if (!this.busy) this.dismiss();
     };
     const offs = [held.stack.observe(ended)];
-    if (held.stack !== held.history) offs.push(held.history.observe(ended));
+    if (held.stack !== held.history) {
+      offs.push(held.history.observe(ended));
+      // A journal suspended, committed, or canceled reports no step, only that it changed.
+      offs.push(held.stack.subscribe(() => { if (editStackOf(held.history) !== held.stack) ended(); }));
+    }
     const unobserve = () => { for (const off of offs) off(); };
     this.held = { ...held, unobserve };
     this.listeners.emit();
