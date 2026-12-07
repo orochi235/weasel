@@ -72,12 +72,15 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     if (v === moving) bumpOn(s, o.behind, delta, sign);
     else bump(s, delta, sign);
   };
+  /** A coast settles on its speed alone and never runs beside a move, so it takes the whole
+   *  threshold; a voice landing on a destination takes half, so the two together land within it. */
+  const settleFor = (to: number[] | null): number => (to == null ? o.threshold : o.threshold / 2);
   const cue = (
     v: { id: number }, from: readonly number[], velocity: readonly number[], to: number[] | null, replaces?: string,
   ): void => {
     if (v.id >= 0) {
       const was = codec.own(v.id)!.value;
-      codec.recue(v.id, from.slice(), velocity.slice(), to);
+      codec.recue(v.id, from.slice(), velocity.slice(), to, settleFor(to));
       // Taken out as it was and counted in as it is now.
       adjust(v, was, -1);
       adjust(v, from, 1);
@@ -88,8 +91,7 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     const on = v === moving ? runsOn(s, o.behind) : s;
     seat(s, on, codec.spring({
       id: v.id, on, clock: o.id, axes: n, from: from.slice(), to, velocity: velocity.slice(),
-      // Half the threshold each, so the two voices together land within it.
-      stiffness: o.stiffness, damping: o.damping, mass: o.mass, settle: o.threshold / 2, tag: o.tag, replaces, angles: ax.angles, rotations: ax.rotations,
+      stiffness: o.stiffness, damping: o.damping, mass: o.mass, settle: settleFor(to), tag: o.tag, replaces, angles: ax.angles, rotations: ax.rotations,
     }));
     adjust(v, from, 1);
   };
