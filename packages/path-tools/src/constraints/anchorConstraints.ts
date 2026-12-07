@@ -68,8 +68,9 @@ function segmentPair(anchors: readonly number[]): readonly [AnchorPair, AnchorPa
  * other two end; each consecutive pair for `horizontal`,
  * `vertical`, `length`, and `coincident`; and for the kinds relating two
  * segments, three anchors as two segments sharing the middle one or four as
- * two pairs. Empty when the anchors cannot make that kind. A `length` that is
- * not a finite number at or above zero is ignored for the pair's measured one.
+ * two pairs. Empty when the anchors cannot make that kind, or when one is not
+ * an anchor of `path`. A `length` that is not a finite number at or above zero
+ * is ignored for the pair's measured one.
  */
 export function constraintsForAnchors(
   kind: PathConstraintKind,
@@ -77,21 +78,19 @@ export function constraintsForAnchors(
   path: PolygonPath,
   length?: number,
 ): PathConstraint[] {
+  const points = pathAnchorPoints(path);
+  if (!anchors.every((a) => Number.isInteger(a) && a >= 0 && a < points.length)) return [];
   switch (kind) {
     case 'fixed': return anchors.map((anchor) => ({ kind, anchor }));
     case 'onPath': {
       const segment = anchors.length === 3 ? segmentBetween(path, anchors[1], anchors[2]) : null;
       return segment ? [{ kind, anchor: anchors[0], segment }] : [];
     }
-    case 'tangent': {
-      const points = pathAnchorPoints(path);
-      return anchors.filter((a) => points[a]?.inHandle && points[a]?.outHandle).map((anchor) => ({ kind, anchor }));
-    }
+    case 'tangent': return anchors.filter((a) => points[a].inHandle && points[a].outHandle).map((anchor) => ({ kind, anchor }));
     case 'horizontal':
     case 'vertical': return pairsOf(anchors).map((segment) => ({ kind, segment }));
     case 'coincident': return pairsOf(anchors).map((pair) => ({ kind, anchors: pair }));
     case 'length': {
-      const points = pathAnchorPoints(path);
       const given = isFiniteNumber(length) && length >= 0 ? length : undefined;
       return pairsOf(anchors).map((segment) => ({
         kind,
@@ -106,7 +105,27 @@ export function constraintsForAnchors(
   }
 }
 
-const sameConstraint = (a: PathConstraint, b: PathConstraint) => deepEqual(a, b, { undefinedAsAbsent: true });
+const sortedPair = ([a, b]: AnchorPair): AnchorPair => (a <= b ? [a, b] : [b, a]);
+
+/** `c` as it reads whichever order its anchors were selected in: each pair low anchor first, a kind's two segments in order. */
+function canonicalConstraint(c: PathConstraint): PathConstraint {
+  switch (c.kind) {
+    case 'horizontal':
+    case 'vertical':
+    case 'length': return { ...c, segment: sortedPair(c.segment) };
+    case 'coincident': return { ...c, anchors: sortedPair(c.anchors) };
+    case 'parallel':
+    case 'perpendicular':
+    case 'equalLength': {
+      const [s, t] = c.segments.map(sortedPair);
+      return { ...c, segments: s[0] < t[0] || (s[0] === t[0] && s[1] <= t[1]) ? [s, t] : [t, s] };
+    }
+    default: return c;
+  }
+}
+
+const sameConstraint = (a: PathConstraint, b: PathConstraint) =>
+  deepEqual(canonicalConstraint(a), canonicalConstraint(b), { undefinedAsAbsent: true });
 
 /** The constraints adding `params` to the edited path's would leave it with, or null for no change. */
 function withAdded(dep: EditAnchorsDep, params: Readonly<Partial<ConstrainAnchorsParams>> | undefined): PathConstraint[] | null {

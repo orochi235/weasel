@@ -135,13 +135,16 @@ export interface LinkedEdit {
 /**
  * `worldPath`, an edit of `ctx.id`, finished with every node links reach from
  * it solved alongside: its path, its own constraints renumbered, and the
- * other nodes and links that change with it. Undefined when no link reaches
- * it; null when the constraints cannot hold.
+ * other nodes and links that change with it. `own`, when given, stands in for
+ * the edited node's constraints, and the other nodes give way to the edit as
+ * they do to a whole-node transform. Undefined when no link reaches it; null
+ * when the constraints cannot hold.
  */
 export function finishLinkedEdit(
   ctx: PathEditFinishCtx,
   worldPath: PolygonPath,
   origins?: readonly (PointOrigin | null)[],
+  own?: readonly PathConstraint[],
 ): LinkedEdit | null | undefined {
   const { nodes, links } = linkedFrom(ctx, [ctx.id]);
   if (links.length === 0) return undefined;
@@ -153,9 +156,9 @@ export function finishLinkedEdit(
     items.push({
       before,
       after: k === 0 ? worldPath : before,
-      constraints: constraintsOf(node.data),
+      constraints: k === 0 && own ? own : constraintsOf(node.data),
       axisAngle: constraintAxisOf(node),
-      ...(k === 0 ? { origins } : {}),
+      ...(k === 0 ? { origins } : own ? { yields: true } : {}),
     });
   }
   const pathLinks: PathLink[] = links.map((l) => ({ constraint: l.constraint, paths: l.nodes.map((n) => nodes.indexOf(n)) }));
@@ -177,9 +180,9 @@ export function finishLinkedEdit(
       others.push({ id: link.id, data: { constraintLink: l.constraint } });
     }
   });
-  const own = constraintsOf(ctx.node(ctx.id)?.data);
+  const had = own ?? constraintsOf(ctx.node(ctx.id)?.data);
   const [first] = done.items;
-  return { path: first.path, constraints: deepEqual(own, first.constraints) ? own : first.constraints, others };
+  return { path: first.path, constraints: deepEqual(had, first.constraints) ? had : first.constraints, others };
 }
 
 /**

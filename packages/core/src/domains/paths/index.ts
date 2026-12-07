@@ -196,6 +196,7 @@ export {
   type PathEditMarksCtx,
   type PathEditOther,
   type PathEditPart,
+  type PathEditCommit,
   type PathEditStore,
   type PathEditTarget,
 } from './pathEditExtension';

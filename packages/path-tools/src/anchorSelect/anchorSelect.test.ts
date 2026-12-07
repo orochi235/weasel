@@ -11,11 +11,11 @@ import {
 /** An open path of six anchors: corner, smooth, smooth, then three corners. */
 const PATH = pathFromD('M 0 0 C 10 -10 20 -10 30 0 C 40 10 50 10 60 0 C 70 -10 80 -10 90 0 L 120 0 L 150 30') as PolygonPath;
 
-function setup(selected: number[], editingId = 'p1') {
+function setup(selected: number[], editingId = 'p1', path: unknown = PATH) {
   let commits = 0;
   const dep = makeEditAnchorsDep({
     editingId,
-    getEditablePath: () => PATH,
+    getEditablePath: () => path as PolygonPath,
     applyEdit: () => { commits++; },
   });
   dep.setSelectedAnchors(selected);
@@ -55,5 +55,12 @@ describe('anchor selection along the path', () => {
     expect(selectCornerAnchorsAction.enabled!(setup([], '').deps)).toBe(ActionDisabledReason.SelectionRequired);
     expect(growAnchorSelectionAction.enabled!(setup([]).deps)).toBe(ActionDisabledReason.SelectionRequired);
     expect(selectCornerAnchorsAction.enabled!(setup([]).deps)).toBe(true);
+  });
+
+  it('is disabled while the edited node has no polygon, and grow/shrink while no selected anchor is on the path', () => {
+    for (const action of [invertAnchorSelectionAction, selectEveryNthAnchorAction, selectCornerAnchorsAction]) {
+      expect(action.enabled!(setup([1], 'p1', null).deps)).toBe(ActionDisabledReason.SelectionRequired);
+    }
+    expect(growAnchorSelectionAction.enabled!(setup([9]).deps)).toBe(ActionDisabledReason.SelectionRequired);
   });
 });

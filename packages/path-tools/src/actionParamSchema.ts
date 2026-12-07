@@ -2,7 +2,7 @@
  * The params this package's actions read, merged into routing's
  * `ActionParamSchema` so `<SceneCanvas tune>` types them.
  */
-import type { CornerShape, PathConstraintKind, SegmentType, SpiroKind } from '@weasel-js/geom';
+import type { AverageAxis, CornerShape, PathConstraintKind, SegmentType, SpiroKind } from '@weasel-js/geom';
 import type { AffordanceHit, ImmediateParams } from '@weasel-js/routing';
 import type { OffsetPathOptions } from '@weasel-js/stroke';
 import type {
@@ -23,16 +23,21 @@ import type { LinkAnchorParams } from './constraints/linkAnchor';
 import type { EditFilletParams } from './fillet/editFillet';
 import type { CycleFilletParams } from './fillet/filletCommands';
 
-/** A path effect's settings as params: every field but `kind`, each optional. */
-export type PathEffectParams<E> = { [K in Exclude<keyof E, 'kind'>]?: E[K] };
+/** A new path effect's settings as params: every field but `kind` and `foundHidden`, which the action records, each optional. */
+export type PathEffectParams<E> = { [K in Exclude<keyof E, 'kind' | 'foundHidden'>]?: E[K] };
 /** The `tween` action's params; its `reverse` also takes `'auto'`, handing the direction back to `autoAlign`. */
 export type TweenParams = Omit<PathEffectParams<TweenEffect>, 'reverse'> & { reverse?: boolean | 'auto' };
 /** The `setFillets` action's params. Either field left out keeps that part of each selected corner. */
 export type SetFilletsParams = { shape?: CornerShape; radius?: number };
-/** The `editPathEffect` action's params: the effects' settings, and which nodes and effect kind they edit. */
-export type EditPathEffectParams = TweenParams & PathEffectParams<BendAlongEffect> & PathEffectParams<RepeatAlongEffect>
-  & PathEffectParams<TextAlongEffect> & PathEffectParams<RoughenEffect> & PathEffectParams<ZigzagEffect>
-  & PathEffectParams<PuckerBloatEffect> & { ids?: readonly string[]; kind?: PathEffect['kind'] };
+/**
+ * The `editPathEffect` action's params: the effects' settings, and which nodes and effect kind they edit. Not
+ * `hideSources`, which only a new effect takes.
+ */
+export type EditPathEffectParams = Omit<
+  TweenParams & PathEffectParams<BendAlongEffect> & PathEffectParams<RepeatAlongEffect> & PathEffectParams<TextAlongEffect>
+    & PathEffectParams<RoughenEffect> & PathEffectParams<ZigzagEffect> & PathEffectParams<PuckerBloatEffect>,
+  'hideSources'
+> & { ids?: readonly string[]; kind?: PathEffect['kind'] };
 
 /** `offsetPath`'s params: how far to grow each outline (a negative distance shrinks it), and how its corners join. */
 export type OffsetPathParams = { distance?: number; join?: OffsetPathOptions['join']; miterLimit?: number };
@@ -72,10 +77,16 @@ declare module '@weasel-js/routing' {
     'cloth.drag': WarpSettings;
     'pin.drag': WarpSettings;
     'pin.addPin': WarpSettings & Pick<ImmediateParams, 'press' | 'world'>;
+    'pin.removePin': { affordance?: AffordanceHit };
     configureWarp: ConfigureWarpParams;
     convertSegments: { to?: SegmentType };
     convertSegmentAt: { to?: SegmentType } & Pick<ImmediateParams, 'world'>;
     selectEveryNthAnchor: { n?: number };
+    averageAnchors: { axis?: AverageAxis };
+    'nudgeAnchors.up': { magnitude?: 'small' | 'big' };
+    'nudgeAnchors.down': { magnitude?: 'small' | 'big' };
+    'nudgeAnchors.left': { magnitude?: 'small' | 'big' };
+    'nudgeAnchors.right': { magnitude?: 'small' | 'big' };
     resamplePath: ResamplePathParams;
     addExtremeAnchors: AddExtremesParams;
     reachToMeet: ReachToMeetParams;

@@ -5062,3 +5062,9 @@ Calls the lanes made without a ruling:
   path's anchors: not a whole number, negative, or past the last. `Infinity` padded the corner list until memory ran
   out, and a finite index past the end stored a spec no anchor reads. Returning the path unchanged was the
   alternative.
+## Audit scour fix 343 (2026-12-07): path-tools' constraints, anchor commands, bridge, and comb
+
+- 2026-12-07 (the fixer's call): Bridge Anchors is unavailable above a tension of 0 on a node drawn through a path
+  representation, such as a spiro, which rebuilds its curve from the anchors and keeps no handle the bridge adds; at
+  0 it joins with a straight segment as before. Carrying the tension into the representation's own form was the
+  alternative.

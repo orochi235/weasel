@@ -10,12 +10,13 @@ import {
 import type { Action, ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import {
-  anchorsToPath, nearestOpenEnds, editAnchorSetTracked, forEachSegment, joinSubpathEnds, PATH_C, PATH_M, PATH_Q, PATH_Z,
-  pathToAnchors, type AnchorSet, type JoinOptions, type PointOrigin, type PolygonPath,
+  anchorsToPath, nearestOpenEnds, editAnchorSetTracked, joinSubpathEnds, pathToAnchors, type AnchorSet, type JoinOptions,
+  type PolygonPath,
 } from '@weasel-js/geom';
 import { snipPathsAtCrossings } from '@weasel-js/geom/booleans';
 import type { Op } from '@weasel-js/core';
 import { pieceOrigins } from './pieceOrigins';
+import { turnedOrigins, turnedSubpathsFor } from './turnedOrigins';
 import { joinedAnchorData } from './joinAnchorData';
 import { icon } from '../icons.gen';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
@@ -62,7 +63,9 @@ export const snipAtCrossingsAction: Action & { requires: string[] } = {
       for (const { node, pieces: runs, at } of cut) {
         ops.push(coreOps.deleteNode(scene, node.node, CUT_LABEL));
         const copies = runs.flatMap((p) => pathCopy(scene, node, p, pieceOrigins(node.path, p)) ?? []);
-        copies.forEach((copy, k) => ops.push(coreOps.insertNode(copy, at < 0 ? at : at + k, CUT_LABEL)));
+        copies.forEach((copy, k) => {
+          ops.push(coreOps.insertNode(copy, at < 0 ? at : at + k, CUT_LABEL));
+        });
         made.set(node.id, copies.map((c) => c.id));
       }
       const selected = deps.operands?.get() ?? [];
@@ -112,8 +115,7 @@ export function planJoin(nodes: readonly PathNode[], options: JoinOptions = {}):
     }
     const ends = nearestOpenEnds(set, (p, q) => !drop || (p.sub < fromKeep) !== (q.sub < fromKeep));
     if (ends === null) return false;
-    if (ends[0].end === 'first') turned.add(ends[0].sub);
-    if (ends[1].end === 'last') turned.add(ends[1].sub);
+    for (const s of turnedSubpathsFor(ends[0], ends[1])) turned.add(s);
     return joinSubpathEnds(set, ends[0], ends[1], options);
   });
   if (!made) return null;
@@ -121,27 +123,6 @@ export function planJoin(nodes: readonly PathNode[], options: JoinOptions = {}):
   return { keep, drop, path: made.path, anchorData: joinedAnchorData(keep, drop, before, made.path, origins) };
 }
 
-
-/**
- * `origins` with each point from a subpath in `turned` marked reversed. Tracking reads a direction off two
- * neighbors from one subpath, which a join leaves none of when it merges a two-anchor path's end away.
- */
-function turnedOrigins(
-  before: PolygonPath,
-  origins: readonly (PointOrigin | null)[],
-  turned: ReadonlySet<number>,
-): (PointOrigin | null)[] {
-  if (turned.size === 0) return [...origins];
-  const subOf = new Int32Array(before.coords.length >> 1);
-  let sub = -1;
-  forEachSegment(before.commands, before.coords, (cmd, ci) => {
-    if (cmd === PATH_M) sub++;
-    if (cmd === PATH_Z) return;
-    const n = cmd === PATH_C ? 6 : cmd === PATH_Q ? 4 : 2;
-    for (let k = 0; k < n; k += 2) subOf[(ci + k) >> 1] = sub;
-  });
-  return origins.map((o) => (o && turned.has(subOf[o.a]!) ? { ...o, reversed: true as const } : o));
-}
 
 /** A command joining the selected paths by {@link planJoin} as one undo step,
  *  spanning gaps as `options` reads from its params. Disabled in path edit,

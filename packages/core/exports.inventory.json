@@ -782,6 +782,7 @@
     "PathCrossing": "type",
     "PathDerivingNode": "type",
     "PathDrawCommand": "type",
+    "PathEditCommit": "type",
     "PathEditDrag": "type",
     "PathEditDragStart": "type",
     "PathEditExtension": "type",

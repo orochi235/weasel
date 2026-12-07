@@ -163,6 +163,15 @@ describe('joinSubpathEnds with a tension', () => {
     expect(run[2].inHandle!.y).toBeCloseTo(5, 9);
   });
 
+  it('changes nothing for a tension that is not a number or makes a handle no finite coordinate holds', () => {
+    for (const tension of [1e308, Infinity, NaN]) {
+      const set = twoLines();
+      const before = JSON.stringify(set);
+      expect(joinSubpathEnds(set, { sub: 0, end: 'last' }, { sub: 1, end: 'first' }, { tension })).toBe(false);
+      expect(JSON.stringify(set)).toBe(before);
+    }
+  });
+
   it('closes one path with a curve, and with no tension bridges straight', () => {
     const arc: AnchorSet = { anchors: [[pt(0, 0), pt(10, 10), pt(20, 0)]], closed: [false] };
     joinSubpathEnds(arc, { sub: 0, end: 'last' }, { sub: 0, end: 'first' }, { tension: 0.4 });

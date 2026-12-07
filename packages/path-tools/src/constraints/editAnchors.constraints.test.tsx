@@ -7,8 +7,8 @@ import {
 import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
 import {
-  IDENTITY_POSE_COMPOSITION, createScene, defaultCommitAdapter, type EditAnchorsDep, type NodeId, type PathEditMark,
-  type SelectionApi, type AnyScene,
+  IDENTITY_POSE_COMPOSITION, createScene, defaultCommitAdapter, type EditAnchorsDep, type NodeId, type PathEditExtension,
+  type PathEditMark, type SelectionApi, type AnyScene,
 } from '@weasel-js/core';
 import { deleteAnchorsAction, selectAnchorAction } from '../pathEdit/anchorEditing';
 import { editAnchorsAction } from '../pathEdit/editAnchors/editAnchors';
@@ -19,6 +19,9 @@ import {
 import { constrainAnchorsAction, deleteConstraintAction, unconstrainAnchorsAction } from './anchorConstraints';
 import { createConstraintsExtension, selectedConstraintOf, setConstraints } from './constraintsExtension';
 import { constraintConflictsOf } from './pathConstraints';
+import { constraintLinkNode } from './constraintLinks';
+import { spiroExtension } from '../spiro/spiroRepresentation';
+import { spiroNodeData, spiroOf } from '../spiro/spiroShape';
 
 type Data = { constraints?: PathConstraint[] };
 
@@ -33,16 +36,20 @@ const cross = (p: { x: number; y: number }[], [a, b]: number[], [c, d]: number[]
 const SQUARE = polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]) as PolygonPath;
 
 /** `pose`, a 100-unit square at the origin by default, as a polygon pose in edit mode, carrying `constraints`. */
-function setup(constraints: PathConstraint[] = PARALLELOGRAM, pose: PolygonPath = SQUARE) {
+function setup(
+  constraints: PathConstraint[] = PARALLELOGRAM,
+  pose: PolygonPath = SQUARE,
+  more: { extensions?: PathEditExtension[]; data?: object } = {},
+) {
   const scene = createScene<Data, 'main', PolygonPath>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
   const id = scene.add({
     kind: 'mark', layer: 'main',
     pose,
-    data: { constraints },
+    data: { ...more.data, constraints },
   });
   let selected: ReadonlySet<number> = new Set();
   let selectedMark: PathEditMark | null = null;
-  const extensions = [createConstraintsExtension()];
+  const extensions = [createConstraintsExtension(), ...(more.extensions ?? [])];
   const state: EditAnchorsStateRef = {
     getEditingId: () => id,
     setEditingId: () => {},
@@ -176,6 +183,60 @@ describe('constrainAnchors and unconstrainAnchors', () => {
     expect(t.points()[2]).toEqual({ x: 100, y: 100 });
   });
 
+  it('adds nothing that holds already with its anchors selected in the other order', () => {
+    const held: PathConstraint[] = [
+      { kind: 'horizontal', segment: [0, 1] },
+      { kind: 'coincident', anchors: [1, 2] },
+      { kind: 'parallel', segments: [[0, 1], [3, 2]] },
+    ];
+    const t = setup(held);
+    t.select(1, 0);
+    expect(constrainAnchorsAction.enabled!(t.deps(), undefined, undefined, { kind: 'horizontal' })).not.toBe(true);
+    t.run(constrainAnchorsAction, { kind: 'horizontal' });
+    t.select(2, 1);
+    t.run(constrainAnchorsAction, { kind: 'coincident' });
+    t.select(2, 3, 1, 0);
+    t.run(constrainAnchorsAction, { kind: 'parallel' });
+    expect(t.constraints()).toEqual(held);
+  });
+
+  it('constrains a spiro\'s selected control points, not the drawn curve\'s anchors of the same numbers', () => {
+    const { path, representation } = spiroNodeData([{
+      points: [{ x: 0, y: 0, kind: 'smooth' }, { x: 60, y: 40, kind: 'smooth' }, { x: 120, y: 0, kind: 'smooth' }],
+      closed: false,
+    }]);
+    const t = setup([], path, { extensions: [spiroExtension], data: { representation } });
+    expect(pathAnchorPoints(path).length).toBeGreaterThan(3);
+    t.select(0, 1);
+    t.run(constrainAnchorsAction, { kind: 'horizontal' });
+    expect(t.constraints()).toEqual([{ kind: 'horizontal', segment: [0, 1] }]);
+    const controls = pathAnchorPoints(t.dep().getEditablePath(t.id) as PolygonPath);
+    expect(controls).toHaveLength(3);
+    expect(controls[0].y).toBeCloseTo(controls[1].y, 3);
+    expect(spiroOf(t.scene.get(t.id)!.data)).not.toBeNull();
+  });
+
+  it('moves a node a link ties to the constrained one along with it, in the same undo step', () => {
+    const sloped = new PathBuilder().moveTo(0, 0).lineTo(100, 50).build() as PolygonPath;
+    const t = setup([], sloped);
+    const other = t.scene.add({
+      kind: 'mark', layer: 'main', pose: new PathBuilder().moveTo(100, 50).lineTo(150, 100).build() as PolygonPath, data: {},
+    });
+    t.scene.add(constraintLinkNode<unknown>({
+      layer: 'main', nodes: [t.id, other], constraint: { kind: 'coincident', anchors: [1, 2] },
+    }) as never);
+    t.select(0, 1);
+    t.run(constrainAnchorsAction, { kind: 'horizontal' });
+    const p = t.points();
+    expect(p[0].y).toBeCloseTo(p[1].y, 3);
+    const follower = pathAnchorPoints(t.scene.get(other)!.pose)[0];
+    expect(follower.x).toBeCloseTo(p[1].x, 3);
+    expect(follower.y).toBeCloseTo(p[1].y, 3);
+    t.scene.undo();
+    expect(pathAnchorPoints(t.scene.get(other)!.pose)[0]).toEqual({ x: 100, y: 50 });
+    expect(t.constraints()).toEqual([]);
+  });
+
   it('keeps a conflicting constraint unsolved and reports it, leaving the path as it was', () => {
     const held: PathConstraint[] = [
       { kind: 'fixed', anchor: 0 },
@@ -232,6 +293,18 @@ describe('constrainAnchors and unconstrainAnchors', () => {
     expect(selectedConstraintOf(t.dep())).toBeNull();
     t.scene.undo();
     expect(t.constraints()).toHaveLength(2);
+  });
+
+  it('disables Delete Constraint once an undo takes the selected constraint away', () => {
+    const t = setup([]);
+    t.select(0, 1);
+    t.run(constrainAnchorsAction, { kind: 'horizontal' });
+    t.run(selectAnchorAction, { world: { x: 50, y: 12 } });
+    expect(deleteConstraintAction.enabled!(t.deps())).toBe(true);
+    t.scene.undo();
+    expect(t.constraints()).toEqual([]);
+    expect(selectedConstraintOf(t.dep())).toBeNull();
+    expect(deleteConstraintAction.enabled!(t.deps())).not.toBe(true);
   });
 
   it('reads three selected anchors as two segments meeting at the middle one', () => {

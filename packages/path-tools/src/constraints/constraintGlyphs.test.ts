@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PathConstraint } from '@weasel-js/geom';
+import { pathContainsPoint, polygonFromPoints, type PathConstraint, type PolygonPath } from '@weasel-js/geom';
 import { constraintGlyphs, constraintMarkAt } from './constraintGlyphs';
 
 const STYLE = { stroke: 'ok', conflictStroke: 'bad' };
@@ -43,6 +43,42 @@ describe('constraintGlyphs', () => {
     expect(mark).toBeDefined();
     const inward = 13 / Math.SQRT2;
     expect(constraintMarkAt(SQUARE, [{ kind: 'tangent', anchor: 2 }], { x: 100 - inward, y: 100 - inward }, 8)).toBe(0);
+  });
+
+  it('finds a mark by a click on any of its drawn strokes, a length\'s tick tips and a pin\'s bar ends included', () => {
+    // The bottom edge's length bar sits 12 inside it, its ticks 8 to each side and 3 across.
+    expect(constraintMarkAt(SQUARE, [{ kind: 'length', segment: [0, 1], length: 100 }], { x: 58, y: 15 }, 8)).toBe(0);
+    // A pin on anchor 0 points in along the diagonal; its bar is 17 in and 7 to each side.
+    const d = Math.SQRT1_2;
+    const barEnd = { x: 17 * d - 7 * d, y: 17 * d + 7 * d };
+    expect(constraintMarkAt(SQUARE, [{ kind: 'fixed', anchor: 0 }], barEnd, 8)).toBe(0);
+  });
+
+  it('sets each later mark on one segment or anchor a step along, so each is found on its own', () => {
+    const onEdge: PathConstraint[] = [
+      { kind: 'horizontal', segment: [0, 1] },
+      { kind: 'length', segment: [1, 0], length: 100 },
+    ];
+    // The H keeps its place 12 inside the bottom edge's middle; the length bar sits 20 along the edge from it.
+    expect(constraintMarkAt(SQUARE, onEdge, { x: 50, y: 12 }, 8)).toBe(0);
+    expect(constraintMarkAt(SQUARE, onEdge, { x: 50, y: 14 }, 8)).toBe(0);
+    expect(constraintMarkAt(SQUARE, onEdge, { x: 70, y: 12 }, 8)).toBe(1);
+    const onAnchor: PathConstraint[] = [{ kind: 'fixed', anchor: 0 }, { kind: 'coincident', anchors: [0, 1] }];
+    const d = Math.SQRT1_2;
+    expect(constraintMarkAt(SQUARE, onAnchor, { x: 11 * d, y: 11 * d }, 8)).toBe(0);
+    // The ring turns a quarter round the anchor from the pin, 13 out.
+    expect(constraintMarkAt(SQUARE, onAnchor, { x: -13 * d, y: 13 * d }, 8)).toBe(1);
+  });
+
+  it('sets a mark on the side of its segment the shape\'s fill takes, where the anchors\' centroid is in a notch', () => {
+    const u = [[0, 0], [100, 0], [100, 100], [70, 100], [70, 30], [30, 30], [30, 100], [0, 100]].map(([x, y]) => ({ x, y }));
+    const shape = polygonFromPoints(u) as PolygonPath;
+    const contains = (p: { x: number; y: number }) => pathContainsPoint(shape, p.x, p.y);
+    const notchTop: PathConstraint[] = [{ kind: 'horizontal', segment: [4, 5] }];
+    expect(constraintMarkAt(u, notchTop, { x: 50, y: 18 }, 8, contains)).toBe(0);
+    expect(constraintMarkAt(u, notchTop, { x: 50, y: 42 }, 8, contains)).toBe(-1);
+    // An open path, with no fill to test, still goes by the centroid.
+    expect(constraintMarkAt(u, notchTop, { x: 50, y: 42 }, 8)).toBe(0);
   });
 
   it('draws nothing for a constraint naming an anchor the path lacks', () => {

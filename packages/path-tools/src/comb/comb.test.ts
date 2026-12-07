@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { pathFromD, type View } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { createPathEditingOverlayLayer } from '@weasel-js/core';
-import { createCombExtension } from './comb';
+import { createCombExtension, type PathEditCombOptions } from './comb';
 
 const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 // One curved segment, with both handles off their anchors, and one straight.
 const PATH = pathFromD('M0 0 C20 20 60 40 100 0 L200 0');
 
-function draw(shown: readonly string[], comb?: { scale: number; samplesPerSegment: number }) {
+function draw(shown: readonly string[], comb?: PathEditCombOptions) {
   const extensions = [createCombExtension(() => comb)];
   const layer = createPathEditingOverlayLayer({
     getEditingId: () => 'p',
@@ -37,5 +37,15 @@ describe('path-edit overlay curvature comb', () => {
     if (longer.kind !== 'path' || longer.path.kind !== 'polygon') throw new Error('expected a tooth path');
     const [a0, b0, a1, b1] = longer.path.coords;
     expect(Math.hypot(a1 - a0, b1 - b0)).toBeCloseTo(2 * Math.hypot(x1 - x0, y1 - y0), 3);
+  });
+
+  it('takes the default for a setting given as undefined or a count that is not finite, and bounds a huge count', () => {
+    const plain = draw([]).length;
+    const shown = draw(['path-edit.comb'], { scale: undefined, samplesPerSegment: 5 });
+    for (const cmd of shown) {
+      if (cmd.kind === 'path' && cmd.path.kind === 'polygon') expect(Array.from(cmd.path.coords).every(Number.isFinite)).toBe(true);
+    }
+    expect(draw(['path-edit.comb'], { samplesPerSegment: Infinity }).length).toBe(plain + 25);
+    expect(draw(['path-edit.comb'], { samplesPerSegment: 1e9 }).length).toBe(plain + 257);
   });
 });

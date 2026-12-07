@@ -165,8 +165,9 @@ export interface PathEditExtension {
    *  every anchor. */
   markAt?(target: PathEditTarget, toScreen: PathEditMarksCtx['toScreen'], screen: { x: number; y: number }): number;
   /** Remove mark `index` of the node `target` names, committing through
-   *  `store`. Delete in path edit calls it on the selected mark. */
-  deleteMark?(target: PathEditTarget, index: number, store: PathEditStore): void;
+   *  `store`, or through `edit` where the change has to be finished by every
+   *  extension as a path edit is. Delete in path edit calls it on the selected mark. */
+  deleteMark?(target: PathEditTarget, index: number, store: PathEditStore, edit?: PathEditCommit): void;
   /** Its share of an anchor or handle drag starting on the open path, or
    *  null to sit it out. Asked once, at the press. */
   drag?(start: PathEditDragStart): PathEditDrag | null;
@@ -200,6 +201,10 @@ export interface PathEditExtension {
 /** Commits a node's new path and data as one history entry, with no
  *  extension finishing it. */
 export type PathEditStore = (id: string, worldPath: PolygonPath, label: string, data?: Record<string, unknown>) => void;
+
+/** Commits `worldPath` as an edit of the node in path edit, in world space, finished by every extension as a
+ *  path edit is: the data they set and the other nodes they move go in the same history entry. */
+export type PathEditCommit = (worldPath: PolygonPath, label: string) => void;
 
 /**
  * Data fields that describe how a node's geometry was made, or name its

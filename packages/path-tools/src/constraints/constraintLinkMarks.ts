@@ -54,10 +54,12 @@ export function constraintLinkMarks(
       ...(p.outHandle ? { outHandle: toScreen(p.outHandle) } : {}),
     }));
     const out = constraintGlyphs(screen, [link.constraint], conflict, style);
-    const want = wanted(link, screen);
+    // Where the link wants its anchor is a world-space question: a stretched view would move a nearest point.
+    const want = wanted(link, link.points);
     if (want) {
       const from = screen[want.from];
-      const path = new PathBuilder().moveTo(from.x, from.y).lineTo(want.to.x, want.to.y).build();
+      const to = toScreen(want.to);
+      const path = new PathBuilder().moveTo(from.x, from.y).lineTo(to.x, to.y).build();
       out.push({ kind: 'path', path, stroke: { paint: { kind: 'solid', color: style.conflictStroke }, width: 1.5, dash: DASH } });
     }
     return out;
@@ -68,10 +70,11 @@ const toScreenIn = (view: View) => (p: Point): Point => viewWorldToScreen(view, 
 
 /** The layer drawing the broken links of `scene`, with a cache of its own. */
 function linkMarksLayer(scene: AnyScene, style: ConstraintGlyphStyle): RenderLayer<unknown> {
-  let cache: { version: number; links: BrokenConstraintLink[] } | null = null;
+  let cache: { key: string; links: BrokenConstraintLink[] } | null = null;
   const broken = () => {
-    const version = scene.getVersion();
-    if (cache?.version !== version) cache = { version, links: brokenConstraintLinks(scene) };
+    // Links are read through the shown frames, which overrides and scrolled containers move without a new version.
+    const key = `${scene.getVersion()}:${scene.overrides.getGeneration()}:${scene.scroll?.getGeneration() ?? 0}`;
+    if (cache?.key !== key) cache = { key, links: brokenConstraintLinks(scene) };
     return cache.links;
   };
   return {

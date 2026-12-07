@@ -42,9 +42,6 @@ export const ACTION_LITERALS: Readonly<Record<string, Readonly<Record<string, st
   'packages/loupe/src/actions.ts': { 0.002: 'view: magnification per wheel delta' },
   'packages/measure/src/measureActions.ts': { 6: 'reach: how near a press must land to a measurement' },
   'packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts': { 10: RADIX },
-  'packages/path-tools/src/pathCommands/cutJoin.ts': {
-    6: 'count: the coordinates a cubic command carries', 4: 'count: the coordinates a quadratic command carries',
-  },
   'packages/path-tools/src/slice/slicePendingCut.ts': { 3: 'count: the fewest points a closed cut has' },
   'packages/path-tools/src/poise/poiseHandles.ts': { 10: RADIX },
   'packages/path-tools/src/constraints/anchorConstraints.ts': {

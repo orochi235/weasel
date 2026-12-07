@@ -34,7 +34,7 @@ function selectedMarkDelete(dep: EditAnchorsDep): (() => void) | null {
   const owner = mark ? dep.extensions?.find((e) => e.id === mark.owner) : undefined;
   const target = owner?.deleteMark && dep.store ? editTargetOf(dep) : null;
   if (!mark || !target) return null;
-  return () => owner!.deleteMark!(target, mark.index, dep.store!);
+  return () => owner!.deleteMark!(target, mark.index, dep.store!, (path, label) => dep.applyEdit(target.id, path, label));
 }
 
 /** Whether {@link deleteSelectedMark} would delete a mark. */
