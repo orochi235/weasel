@@ -1,0 +1,27 @@
+import { act, renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { describe, expect, it } from 'vitest';
+import { TrialClockContext } from './contexts';
+import { createTrialClock, type TrialClockHandle } from './trialClock';
+import { useTransportControl } from './useTransportControl';
+
+const within = (handle: TrialClockHandle) =>
+  function Wrapper({ children }: { children: ReactNode }) {
+    return <TrialClockContext.Provider value={handle}>{children}</TrialClockContext.Provider>;
+  };
+
+describe('useTransportControl', () => {
+  it("plays at a speed another transport set since this one's render", () => {
+    const handle = createTrialClock({ duration: 1000 });
+    const wrapper = within(handle);
+    const first = renderHook(() => useTransportControl(), { wrapper });
+    const second = renderHook(() => useTransportControl(), { wrapper });
+    const [a, b] = [first.result.current, second.result.current];
+    act(() => {
+      a?.setSpeed(2);
+      b?.play();
+    });
+    expect(handle.clock.rate).toBe(2);
+  });
+
+});
