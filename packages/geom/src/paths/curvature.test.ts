@@ -82,4 +82,10 @@ describe('curvatureComb', () => {
     };
     expect(curvatureComb(set, { scale: 1 }).map((c) => c.segIdx)).toEqual([0, 1]);
   });
+
+  it('refuses a tooth count that is not a finite number', () => {
+    for (const samplesPerSegment of [NaN, Infinity]) {
+      expect(() => curvatureComb(circleish, { scale: 1, samplesPerSegment })).toThrow(RangeError);
+    }
+  });
 });

@@ -76,7 +76,8 @@ export interface CurvatureCombOptions {
    *  `scale / r` long, in the curve's own units. */
   scale: number;
   /** Teeth per segment for {@link curvatureComb}, or along the whole source
-   *  for {@link combTeeth}; ends included. Default 24; at least 2. */
+   *  for {@link combTeeth}; ends included. Default 24; at least 2. A count that is not a finite number throws a
+   *  `RangeError`. */
   samplesPerSegment?: number;
 }
 
@@ -100,6 +101,9 @@ export interface CurvatureSource {
 const END_NUDGE = 1e-3;
 
 function sampleCount(opts: CurvatureCombOptions): number {
+  if (opts.samplesPerSegment !== undefined && !Number.isFinite(opts.samplesPerSegment)) {
+    throw new RangeError(`curvature comb: samplesPerSegment must be a finite number, got ${opts.samplesPerSegment}`);
+  }
   return Math.max(2, Math.round(opts.samplesPerSegment ?? 24));
 }
 

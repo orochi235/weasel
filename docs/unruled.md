@@ -5018,3 +5018,6 @@ Calls the lanes made without a ruling:
 - 2026-12-07 (the fixer's call): geom's `measureAnchorPath` throws a `RangeError` for a `samples` count that is not a
   finite number. `NaN` measured every curve as length zero and `Infinity` failed allocating; falling back to the
   default count was the alternative.
+- 2026-12-07 (the fixer's call): `curvatureComb` and `combTeeth` throw a `RangeError` for a `samplesPerSegment` that is
+  not a finite number, as `measureAnchorPath` does for its `samples`. `Infinity` stood teeth until memory ran out, and
+  `NaN` gave none.
