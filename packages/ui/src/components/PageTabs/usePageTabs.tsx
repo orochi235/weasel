@@ -14,7 +14,7 @@ import s from './PageTabs.module.css';
 
 /** Lit when no page is current: a key no tab has, so React Aria does not light the first. */
 const isActivation = (e: KeyboardEvent): boolean =>
-  (e.key === 'Enter' || e.key === ' ') && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
+  (e.key === 'Enter' || e.key === ' ') && !e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
 
 export const NONE = '\u0000none';
 

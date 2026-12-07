@@ -65,6 +65,14 @@ describe('PageTabs', () => {
     expect(onSelect.mock.calls).toEqual([['a'], ['a']]);
   });
 
+  it('reports a held Enter on the lit tab once, not once per auto-repeat', () => {
+    const { onSelect } = setup();
+    fireEvent.keyDown(tab('Cover'), { key: 'Enter' });
+    fireEvent.keyDown(tab('Cover'), { key: 'Enter', repeat: true });
+    fireEvent.keyDown(tab('Cover'), { key: 'Enter', repeat: true });
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
   it('reports a press on a tab, the lit one included, once per press', () => {
     const { onSelect } = setup();
     press(tab('Cover'));
