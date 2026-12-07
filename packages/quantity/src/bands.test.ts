@@ -190,4 +190,8 @@ describe('scaleEdges', () => {
     expect(scaleEdges(edges, [true, true, true], 'max', 3)).toBe(edges);
     expect(scaleEdges(edges, [false, false, false], 'max', -1)).toBeNull();
   });
+
+  it('moves an end whose new span rounds to the old one', () => {
+    expect(scaleEdges([0, 100], [false], 'min', 1e-15)).toEqual([1e-15, 100]);
+  });
 });

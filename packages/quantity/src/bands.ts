@@ -150,9 +150,8 @@ export function scaleEdges(
   const [lo, hi] = edgeReach(edges, locked, edge, limits, minSpan);
   const at = Math.max(lo, Math.min(hi, to));
   const total = edge === 'min' ? edges[n] - at : at - edges[0];
-  const current = edges[n] - edges[0];
   if (!(total > 0)) return null;
-  if (total === current) return edges;
+  if (at === (edge === 'min' ? edges[0] : edges[n])) return edges;
   let lockedSpan = 0;
   let freeSpan = 0;
   let freeCount = 0;
