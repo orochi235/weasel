@@ -65,7 +65,7 @@ function shown(action: Action, v?: ActionVariant): Pick<ActionItem, 'description
  *  as whole words ("Zoom In", "Reset Zoom"). */
 export function actionItemTitle(item: ActionItem): string {
   if (item.key === item.action.id) return item.label;
-  const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const words = (s: string) => s.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
   const head = words(item.action.label);
   const label = words(item.label);
   for (let i = 0; i + head.length <= label.length; i++) {
