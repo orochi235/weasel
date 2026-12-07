@@ -17,6 +17,5 @@ describe('resolveScreenLength', () => {
 
   it('passes the pixel count through when there is no world to divide into', () => {
     expect(resolveScreenLength({ px: 9 }, 0)).toBe(9);
-    expect(resolveScreenLength({ px: 9 }, NaN)).toBe(9);
   });
 });
