@@ -4,6 +4,7 @@ import { textOf } from './kind';
 import { decimal } from './kinds/plain';
 import { fraction, percent } from './kinds/proportion';
 import { duration, unit } from './kinds/measure';
+import { registerDisplayKind } from './present';
 import { tag } from './quantity';
 
 describe('presentRange', () => {
@@ -52,6 +53,24 @@ describe('presentRange', () => {
         '<span data-part="separator">–</span>' +
         '<data value="2"><span data-part="number">2</span></data></span>',
     );
+  });
+
+  it('keeps a closing delimiter after a shared unit on both ends', () => {
+    const release = registerDisplayKind({
+      kind: 'parenthesized',
+      format: (v) => [
+        { type: 'literal', value: '(' },
+        { type: 'number', value: String(v) },
+        { type: 'literal', value: ' ' },
+        { type: 'unit', value: 'm' },
+        { type: 'literal', value: ')' },
+      ],
+    });
+    try {
+      expect(presentRange(2, 5, { kind: 'parenthesized' }).text).toBe('(2 m)–(5 m)');
+    } finally {
+      release();
+    }
   });
 
   it('takes another separator and its spoken form', () => {
