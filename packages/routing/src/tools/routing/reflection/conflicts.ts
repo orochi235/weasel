@@ -7,8 +7,10 @@ import { formatRoute } from '../routeGrammar';
 import { activeModeOf, DEFAULT_MODES, type ActiveMode } from '@weasel-js/modes';
 import { ALWAYS, type Rule } from '../../../eligibility';
 import { rulesCanHoldTogether } from './conflictKeys';
-import { bindingKeyOf, findConflictsKeyed, type Conflict, type Keyed } from './conflictTies';
+import { bindingKeyOf, bindingRuleFor, findConflictsKeyed, type Conflict, type Keyed } from './conflictTies';
+import type { RegistryEntry } from './registry';
 import { shadowsOf } from './shadows';
+import { routeArgShown } from './registry';
 import { heldModifierOf } from '../../../contributions/heldModifier';
 import type { HotkeyTrigger } from '../../../contributions/types';
 import { ownsAffordance } from '../../../contributions/eligibility';
@@ -116,6 +118,7 @@ function scopeGroups(scopes: ToolScopes) {
     : Object.values(scopes.registry as Readonly<Record<string, Contribution<unknown>>>)).map(asBound);
   const declaredAmbient = (scopes.ambient ?? []).map(asBound);
   const rules = new Map<Contribution<unknown>, Rule>();
+  const actionRules = new Map<string, Rule>();
   const gatedActions: Contribution<unknown>[] = [];
   const ungated: Contribution<unknown>[] = [];
   const gatedHotkey: Contribution<unknown>[] = [];
@@ -127,6 +130,7 @@ function scopeGroups(scopes: ToolScopes) {
     if (rule) rules.set(entry, rule);
     const hotkey = a.scope === 'hotkey';
     const gated = a.eligible !== undefined;
+    if (gated) actionRules.set(a.id, rule ?? ALWAYS);
     (hotkey ? (gated ? gatedHotkey : hotkeyActions) : (gated ? gatedActions : ungated)).push(entry);
   }
   // With no modes given there is no mode system, and the dispatcher lets every entry in.
@@ -140,7 +144,7 @@ function scopeGroups(scopes: ToolScopes) {
   const isKeymap = (e: Contribution<unknown>): boolean => e.eligibility?.keymap !== undefined;
   const keymaps = declaredAmbient.filter(isKeymap);
   const ambient = [...declaredAmbient.filter((e) => !isKeymap(e)), ...ungated];
-  return { registry, ambient, keymaps, gatedActions, gatedHotkey, hotkeyActions, rules, modes: scopes.modes ?? KIT_MODES };
+  return { registry, ambient, keymaps, gatedActions, gatedHotkey, hotkeyActions, rules, actionRules, modes: scopes.modes ?? KIT_MODES };
 }
 
 /**
@@ -159,14 +163,15 @@ function scopeGroups(scopes: ToolScopes) {
  *  - a **hotkey-tier action** over a registry tool or an ambient entry, flagged
  *    `shadows`: the lower binding fires only when the action declines.
  *
- * Registered actions join the ambient and hotkey groups. An action gated by
- * an `eligible` rule outranks every ungated binding of its tier when its rule
- * holds, so it is compared only with other gated actions of that tier. Two actions whose
- * `eligible` rules can never hold together, in any of `scopes.modes`, don't
- * collide.
+ * Registered actions join the ambient and hotkey groups. Dispatch reads each
+ * binding by the action its `actionId` names, whoever declares it: a binding
+ * firing an action gated by an `eligible` rule is live only under that rule,
+ * and outranks every ungated binding of its tier while it holds, so it is
+ * compared only with other gated bindings of that tier. Two bindings whose
+ * rules can never hold together, in any of `scopes.modes`, don't collide.
  */
 export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
-  const { registry, ambient, keymaps, gatedActions, gatedHotkey, hotkeyActions, rules, modes } = scopeGroups(scopes);
+  const { registry, ambient, keymaps, gatedActions, gatedHotkey, hotkeyActions, rules, actionRules, modes } = scopeGroups(scopes);
 
   // A pass that finds bindings another pass reported, with more beside them, reports them once with the rest.
   let reported: { ids: ReadonlySet<string>; conflict: Conflict }[] = [];
@@ -184,24 +189,24 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
   // Self-collisions: every entry, actions included. The group passes below
   // need more than one member, so a lone action is checked by nothing else.
   for (const tool of [...registry, ...ambient, ...keymaps, ...gatedActions, ...hotkeyActions, ...gatedHotkey]) {
-    add(findConflictsKeyed([tool], { rules, modes }));
+    add(findConflictsKeyed([tool], { rules, actionRules, modes }));
   }
-  // Ambient tools and ungated ambient actions are all live together.
-  if (ambient.length > 1) add(findConflictsKeyed(ambient, { rules, modes, together: claimsMeet }));
-  if (gatedActions.length > 1) add(findConflictsKeyed(gatedActions, { rules, modes }));
-  if (gatedHotkey.length > 1) add(findConflictsKeyed(gatedHotkey, { rules, modes }));
+  // Ambient tools and ambient actions are all live together. A binding firing a gated action, an action's own or an
+  // entry's, ties only with another such binding (`actionRules`).
+  const ambientTier = [...ambient, ...gatedActions];
+  if (ambientTier.length > 1) add(findConflictsKeyed(ambientTier, { rules, actionRules, modes, together: claimsMeet }));
   // Hotkey-capable tools can stack on each other. An entry declares the
   // trigger as `eligibility.offhand`; a tool handed to `useTools` without
   // going through `defineTool` carries it only on its authored `def`.
   const held = registry.filter((t) => t.eligibility?.offhand !== undefined
     || (t as { def?: { hotkey?: unknown } }).def?.hotkey !== undefined);
-  const hotkey = [...held, ...hotkeyActions];
+  const hotkey = [...held, ...hotkeyActions, ...gatedHotkey];
   // Held tools are walked newest hold first, so neither of two comes first for certain; hotkey actions follow them.
   const heldOn = new Map(held.flatMap((t) => {
     const key = heldModifierOf(t.eligibility?.offhand ?? (t as { def?: { hotkey?: HotkeyTrigger } }).def?.hotkey);
     return key ? [[t, key] as const] : [];
   }));
-  if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, modes, reorderable: new Set(held), heldOn }));
+  if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, actionRules, modes, reorderable: new Set(held), heldOn }));
   // A hotkey-tier action outranks whichever tool holds the active slot and every ambient entry. A pair of bindings
   // already reported as a tie, a held tool's, is not reported again.
   const tied = (a: string, b: string): boolean => reported.some(({ ids }) => ids.has(a) && ids.has(b));
@@ -211,7 +216,9 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
     // An entry in registry and ambient both takes one tier per input, so it is shadowed once.
     for (const lower of new Set([...registry, ...ambient, ...gatedActions])) {
       if (!rulesCanHoldTogether(ruleOf(action), ruleOf(lower), modes)) continue;
-      shadows.push(...shadowsOf(action, lower, (i, j) => tied(bindingKeyOf(action, i), bindingKeyOf(lower, j))));
+      const apart = (a: RegistryEntry, b: RegistryEntry): boolean => !rulesCanHoldTogether(
+        bindingRuleFor(ruleOf(action), actionRules.get(a.actionId)), bindingRuleFor(ruleOf(lower), actionRules.get(b.actionId)), modes);
+      shadows.push(...shadowsOf(action, lower, (i, j, a, b) => tied(bindingKeyOf(action, i), bindingKeyOf(lower, j)) || apart(a, b)));
     }
   }
 
@@ -220,16 +227,16 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
 
 /**
  * Render a conflict as one line of text, in the route grammar the binding was
- * written in — except the phase slot: a single phase prints as a bare
- * `'&'`-channel atom, and `'any'` prints as `*:*`.
+ * written in. A conflict without `phaseAtoms` prints its single phase as a bare
+ * `'&'`-channel atom, and `'any'` as `*:*`.
  */
 export function formatConflict(conflict: Conflict): string {
   const route = formatRoute({
-    phases: [conflict.phase === 'any'
+    phases: conflict.phaseAtoms ?? [conflict.phase === 'any'
       ? { channel: '*', phase: '*' }
       : { channel: '&', phase: conflict.phase }],
     gesture: conflict.gesture,
-    arg: conflict.arg,
+    arg: routeArgShown(conflict.gesture, conflict.arg),
     target: conflict.target,
     modifiers: conflict.modifiers,
   });

@@ -1,10 +1,10 @@
 import type { Contribution } from '../../../contributions/types';
-import type { ParsedModifiers } from '../routeGrammar';
+import type { ParsedModifiers, PhaseAtom } from '../routeGrammar';
 import type { ActiveMode } from '@weasel-js/modes';
 import { specificity } from '@weasel-js/gestures';
 import { ALWAYS, type Rule } from '../../../eligibility';
-import { buildRouteRegistry, type RegistryEntry, type GestureName } from './registry';
-import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, rulesCanHoldTogether, sameOutcome, targetKey, typesMeet, viewsTie, type Platform } from './conflictKeys';
+import { buildRouteRegistry, phaseAtomsOf, type RegistryEntry, type GestureName } from './registry';
+import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, rulesCanHoldTogether, modifiersOf, sameOutcome, shiftArgsOf, targetKey, viewsTie, type Platform } from './conflictKeys';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import { heldModifierOf, withHeldModifier } from '../../../contributions/heldModifier';
 
@@ -12,6 +12,9 @@ import { heldModifierOf, withHeldModifier } from '../../../contributions/heldMod
  *  modifiers) tuple, so slot order alone picks one. */
 export interface Conflict {
   phase: 'initial' | 'engaged' | 'any';
+  /** The first binding's phase as it was written, channels included (`[pen:engaged]`, `[*:engaged]`), which
+   *  `phase` collapses. */
+  phaseAtoms?: readonly PhaseAtom[];
   gesture: GestureName;
   arg: string | undefined;
   target: string | undefined;
@@ -30,8 +33,7 @@ export interface Conflict {
  * predicate target prints as one token), so `findScopedConflicts` dedupes on the bindings.
  */
 export function findConflictsKeyed(entries: readonly Contribution<unknown>[], opts: TieOptions): Keyed[] {
-  const { rules, modes, reorderable, heldOn, together } = opts;
-  // Only actions carry a rule, so a tool's or contribution's bindings count as eligible always.
+  const { rules, actionRules, modes, reorderable, heldOn, together } = opts;
   const rows: RegistryEntry[] = [];
   const rowRules = new Map<RegistryEntry, Rule>();
   // A binding's id is the same in every pass `findScopedConflicts` makes over its owner.
@@ -44,7 +46,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
       rows.push(row);
       rowOwners.set(row, owner);
       if (held) rowHeld.set(row, held);
-      rowRules.set(row, rules?.get(owner) ?? ALWAYS);
+      rowRules.set(row, bindingRuleFor(rules?.get(owner), actionRules?.get(row.actionId)));
       rowIds.set(row, bindingKeyOf(owner, i));
     });
   }
@@ -53,16 +55,22 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
     if (entry.gesture === 'hover') continue;
     // One bucket per arg the binding answers to, not one per display token:
     // `key: ['h','H']` and `key: 'H'` really do collide. Modifiers bucket the same
-    // way, one per state the spec accepts, so an optional Shift meets a forbidden one. MIME globs share
-    // one arg and are compared pair by pair (`typesMeet`), since `image/*` meets `image/png`.
+    // way, one per state the spec accepts, so an optional Shift meets a forbidden one. MIME filters share
+    // one arg, since one drop or paste can carry an item for each.
     // The matcher ranks by specificity before declaration order, so only equal ranks tie. Phases are
     // compared pair by pair (`phasesTie`), since whether two meet depends on whose channel each reads.
-    const args = [...argKeysOf(entry).map((arg) => ({ arg, chord: false })), ...chordArgsOf(entry).map((arg) => ({ arg, chord: true }))];
-    for (const { arg, chord } of args) {
+    // A code's typed character meets a key spec only in the states with Shift as it needs (`shiftArgsOf`).
+    const args: { arg: string; chord: boolean; shift?: boolean }[] = [
+      ...argKeysOf(entry).map((arg) => ({ arg, chord: false })),
+      ...chordArgsOf(entry).map((arg) => ({ arg, chord: true })),
+      ...shiftArgsOf(entry).map(({ arg, shift }) => ({ arg, chord: false, shift })),
+    ];
+    for (const { arg, chord, shift } of args) {
       for (const platform of PLATFORMS) {
         const rank = specificity(entry.spec, platform === 'mac').join();
         for (const state of modifierTieKeys(entry, platform, chord)) {
           if (!holds(state, rowHeld.get(entry))) continue;
+          if (shift !== undefined && modifiersOf(state).includes('shift') !== shift) continue;
           const key = compositeKey([platform, entry.gesture, arg, targetKey(entry), state, rank]);
           const bucket = groups.get(key);
           if (bucket) { if (!bucket.members.includes(entry)) bucket.members.push(entry); }
@@ -77,8 +85,10 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
     const b = rowOwners.get(f)!;
     return a === b || together === undefined || together(a, b);
   };
+  // A binding of a gated action outranks every ungated one of its tier while its rule holds (`preferContextual`).
+  const gated = (e: RegistryEntry): boolean => actionRules?.has(e.actionId) === true;
   const tie = (e: RegistryEntry, f: RegistryEntry): boolean => viewsTie(e.views, f.views) && phasesTie(e, f)
-    && typesMeet(e, f) && rulesCanHoldTogether(ruleOf(e), ruleOf(f), modes) && ownersLive(e, f);
+    && gated(e) === gated(f) && rulesCanHoldTogether(ruleOf(e), ruleOf(f), modes) && ownersLive(e, f);
   // Members are in declaration order, and a pair led by a binding that yields is ordered on purpose, unless the
   // dispatcher can walk the two owners either way round: then only a pair that both yield is.
   const swappable = (e: RegistryEntry, f: RegistryEntry): boolean => {
@@ -102,6 +112,13 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
     .map(([, { ids, conflict }]) => ({ ids, conflict }));
 }
 
+/** The rule a binding is live under: its owner's, and the `eligible` rule of the action it fires, as dispatch filters
+ *  and ranks each binding by the action its `actionId` names. Always, with neither. */
+export function bindingRuleFor(ownerRule: Rule | undefined, actionRule: Rule | undefined): Rule {
+  if (ownerRule === undefined || ownerRule === actionRule) return actionRule ?? ownerRule ?? ALWAYS;
+  return actionRule === undefined ? ownerRule : { all: [ownerRule, actionRule] };
+}
+
 /** The id a conflict keys `owner`'s `i`th route-registry row by, the same in every pass. */
 export function bindingKeyOf(owner: Contribution<unknown>, i: number): string {
   return `${identityKeyOf(owner)}.${i}`;
@@ -117,7 +134,7 @@ function heldAs(owner: Contribution<unknown>, modifier: HeldModifier): Contribut
 
 /** Whether a `modifierTieKeys` state has `modifier` down, or there is none to need. */
 function holds(state: string, modifier: HeldModifier | undefined): boolean {
-  return modifier === undefined || state.slice(0, state.lastIndexOf(':')).split('+').includes(modifier);
+  return modifier === undefined || modifiersOf(state).includes(modifier);
 }
 
 /** What decides whether two bindings of a pass can be live together. */
@@ -126,6 +143,9 @@ export interface TieOptions {
   modes: readonly ActiveMode[];
   /** Each entry's eligibility rule; absent, it is always eligible. */
   rules?: ReadonlyMap<Contribution<unknown>, Rule>;
+  /** The `eligible` rule of each gated action, by id. A binding firing one is live only under it as well, and ties
+   *  only with other such bindings. */
+  actionRules?: ReadonlyMap<string, Rule>;
   /** Entries held on a modifier key, by the key: their bindings take it as the dispatcher reads them while held
    *  (`withHeldModifier`), and only a press with it down reaches them. */
   heldOn?: ReadonlyMap<Contribution<unknown>, HeldModifier>;
@@ -157,6 +177,7 @@ function addConflict(
   conflicts.set(key, {
     conflict: {
       phase: first.phase,
+      phaseAtoms: phaseAtomsOf(first),
       gesture: first.gesture,
       arg: first.argAlternatives?.find((a) => a.toLowerCase() === arg) ?? first.arg,
       target: first.target,

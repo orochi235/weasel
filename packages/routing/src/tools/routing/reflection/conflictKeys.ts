@@ -1,4 +1,4 @@
-import { CHORD_MODIFIERS, chordCodesFor, codeLetter, mimeMatchesGlob, parseTargetSpec, type PhaseSpec, type TargetSpec } from '@weasel-js/gestures';
+import { CHORD_MODIFIERS, chordCodesFor, codeLetter, parseTargetSpec, usLayoutCharsOf, type PhaseSpec, type TargetSpec } from '@weasel-js/gestures';
 import { identityKeyOf } from '@weasel-js/registry';
 import type { ParsedModifiers } from '../routeGrammar';
 import { VALID_MOD_NAMES } from '../routeGrammar';
@@ -64,7 +64,7 @@ export function viewsTie(
  *  `code` a key spec names, which fires it whatever key that press types, with the letter or digit that key bears,
  *  which a press of it types on a Latin layout and so meets a spec naming that key. */
 export function argKeysOf(entry: RegistryEntry): readonly string[] {
-  // MIME globs meet by overlap, not by name (`typesMeet`), so every ingest spec shares one arg.
+  // Any two MIME filters meet: an ingest fires on any one item passing, so one drop of an item for each passes both.
   if ('types' in entry.spec) return [''];
   const alts = entry.argAlternatives;
   const args = alts && alts.length > 0 ? [...new Set(alts.map((a) => a.toLowerCase()))] : [(entry.arg ?? '').toLowerCase()];
@@ -75,6 +75,30 @@ export function argKeysOf(entry: RegistryEntry): readonly string[] {
   return [...new Set([...args, ...typed])].concat(codes.map((c) => `code:${c}`));
 }
 
+/** An arg an entry takes only with Shift down, or only with it up. */
+export interface ShiftArg {
+  arg: string;
+  shift: boolean;
+}
+
+/** The characters a US layout types on each digit or punctuation key `code` an entry names, each in the modifier
+ *  states with Shift as it has it (`BracketRight` types `]` bare and `}` with Shift), so a spec naming the code meets
+ *  one naming the character it types. */
+export function shiftArgsOf(entry: RegistryEntry): readonly ShiftArg[] {
+  const code = 'code' in entry.spec ? entry.spec.code : undefined;
+  if (code === undefined) return [];
+  const own = argKeysOf(entry);
+  return [code].flat().flatMap((c): ShiftArg[] => {
+    const chars = usLayoutCharsOf(c);
+    return chars ? [{ arg: chars[0], shift: false }, { arg: chars[1], shift: true }] : [];
+  }).filter((a) => !own.includes(a.arg));
+}
+
+/** The modifiers a `modifierTieKeys` state has down. */
+export function modifiersOf(state: string): readonly string[] {
+  return state.slice(0, state.lastIndexOf(':')).split('+');
+}
+
 /** The `code` args a key spec meets only as a chord: the physical keys bearing its letters or
  *  digits, which match it when a chord types no Latin character (Ctrl+я is Ctrl+Z). Read with
  *  `modifierTieKeys(…, true)`. */
@@ -82,21 +106,6 @@ export function chordArgsOf(entry: RegistryEntry): readonly string[] {
   if (entry.spec.kind !== 'key' && entry.spec.kind !== 'keyHeld') return [];
   const own = argKeysOf(entry);
   return [...new Set([entry.spec.key].flat().flatMap(chordCodesFor).map((c) => `code:${c}`))].filter((a) => !own.includes(a));
-}
-
-const typesOf = (e: RegistryEntry): readonly string[] =>
-  ('types' in e.spec && e.spec.types?.length ? e.spec.types : ['*']);
-
-/** Whether some MIME passes both entries' `types` globs, as `matchIngestTypes` reads them. True for
- *  any spec without `types`. */
-export function typesMeet(e: RegistryEntry, f: RegistryEntry): boolean {
-  return typesOf(e).some((g) => typesOf(f).some((h) => globsMeet(g.toLowerCase(), h.toLowerCase())));
-}
-
-function globsMeet(g: string, h: string): boolean {
-  if (mimeMatchesGlob('', g) || mimeMatchesGlob('', h)) return true;
-  const major = (x: string): string => x.slice(0, x.indexOf('/') + 1);
-  return g.endsWith('/*') || h.endsWith('/*') ? major(g) === major(h) : g === h;
 }
 
 const phaseOf = (e: RegistryEntry): PhaseSpec | undefined => ('phase' in e.spec ? e.spec.phase : undefined);

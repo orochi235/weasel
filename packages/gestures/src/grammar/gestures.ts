@@ -65,6 +65,9 @@ export interface GestureDescriptor {
   arg?: GestureArgSpec;
 }
 
+/** The finger counts a multi-touch route names: two hands' worth, as many as a touch screen reports. */
+const FINGER_COUNTS: readonly string[] = ['2', '3', '4', '5', '6', '7', '8', '9', '10'];
+
 /** The gesture taxonomy: one descriptor per gesture the grammar recognizes.
  *  Adding a gesture here is what makes it parseable, matchable and
  *  inspectable. */
@@ -81,8 +84,8 @@ export const GESTURE_DESCRIPTORS: readonly GestureDescriptor[] = [
   { name: 'keyHeld',       hasTarget: false, arg: { name: 'key',       values: 'free' } },
   { name: 'contextMenu',   hasTarget: true  },
   { name: 'longPress',     hasTarget: true  },
-  { name: 'multiTouch',    hasTarget: false, arg: { name: 'fingers',   values: ['2', '3', '4'] } },
-  { name: 'multiTouchTap', hasTarget: false, arg: { name: 'fingers',   values: ['2', '3', '4'] } },
+  { name: 'multiTouch',    hasTarget: false, arg: { name: 'fingers',   values: FINGER_COUNTS } },
+  { name: 'multiTouchTap', hasTarget: false, arg: { name: 'fingers',   values: FINGER_COUNTS } },
   // The arg is the MIME-glob filter. No default: a spec with no `types`
   // matches any payload, which is what an omitted arg slot means for a
   // `'free'` arg.

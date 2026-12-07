@@ -77,12 +77,23 @@ export function resolveParams<P = Record<string, unknown>>(
   return typeof params === 'function' ? (params as () => P)() : params;
 }
 
-/** Whether two bindings' params are equal, compared deeply, so they run their action as the same variant. */
-export function sameParams(a: unknown, b: unknown): boolean {
+/** Whether two bindings' params are equal, so they run their action as the same variant. Params compare by structure
+ *  only where they are plain data, plain objects and arrays, and by identity otherwise: a `Date`, a `Map`, or a model
+ *  object has state no own key shows. A pair already under comparison counts as equal, so cyclic params end. */
+export function sameParams(a: unknown, b: unknown, open: Map<object, Set<object>> = new Map()): boolean {
   if (a === b) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (!isPlainData(a) || !isPlainData(b) || Array.isArray(a) !== Array.isArray(b)) return false;
+  const pending = open.get(a);
+  if (pending?.has(b)) return true;
+  if (pending) pending.add(b);
+  else open.set(a, new Set([b]));
   const entries = Object.entries(a);
   return entries.length === Object.keys(b).length
-    && entries.every(([k, v]) => Object.hasOwn(b, k) && sameParams(v, getOwn(b as Record<string, unknown>, k)));
+    && entries.every(([k, v]) => Object.hasOwn(b, k) && sameParams(v, getOwn(b as Record<string, unknown>, k), open));
+}
+
+function isPlainData(x: unknown): x is object {
+  if (typeof x !== 'object' || x === null) return false;
+  const proto: unknown = Object.getPrototypeOf(x);
+  return proto === Object.prototype || proto === null || Array.isArray(x);
 }

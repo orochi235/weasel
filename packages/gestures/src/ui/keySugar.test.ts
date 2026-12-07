@@ -63,8 +63,9 @@ describe('keySpecRoute', () => {
     expect(bindingSpec(keySpecRoute(key(s))!)).toEqual(key(s));
   });
 
-  it.each(['*'])('gives null for %s, which a route cannot spell', (k) => {
-    expect(keySpecRoute(key(k))).toBeNull();
+  it('writes a literal asterisk by name, since a bare `*` is the wildcard', () => {
+    expect(keySpecRoute(key('*'))).toBe('[*:*] keyDown(Asterisk)');
+    expect(bindingSpec('[*:*] keyDown(Asterisk)')).toEqual(key('*'));
   });
 
   it('writes the space bar by name', () => {

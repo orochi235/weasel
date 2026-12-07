@@ -44,6 +44,10 @@ describe('actionShortcuts', () => {
       .toEqual([{ key: '[', mod: true, alt: false, shift: true }]);
   });
 
+  it('lists each distinct key of a key list', () => {
+    expect(of([{ spec: { kind: 'key', key: ['Delete', 'Backspace'] }, opts: {} }]).map((s) => s.key)).toEqual(['Delete', 'Backspace']);
+  });
+
   it('treats an optional modifier as not required', () => {
     expect(of([{ spec: { kind: 'key', key: 'z', mods: { mod: true, shift: 'optional' } }, opts: {} }]))
       .toEqual([{ key: 'z', mod: true, alt: false, shift: false }]);

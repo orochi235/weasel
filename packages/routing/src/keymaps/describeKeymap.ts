@@ -5,7 +5,7 @@
 import { detectPlatform, formatShortcut, keyLegendsFromMods, type GestureSpec, type ModifierKey, type Platform, type ShortcutInput } from '@weasel-js/gestures';
 import type { Action } from '../interactions/actions/action';
 import { actionBindings, type GestureBinding } from '../interactions/actions/binding';
-import { bindingShortcuts, boundVariant, keySpecShortcut } from '../interactions/actions/actionShortcuts';
+import { bindingShortcuts, boundVariant, keySpecShortcut, keySpecShortcuts } from '../interactions/actions/actionShortcuts';
 import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { keymapLeaderId, leaderBindings, type KeymapDef } from './createKeymapContribution';
 import type { OpenKeymap } from './keymapStack';
@@ -135,9 +135,8 @@ export function keymapShortcuts(
   const out = new Map<string, ShortcutInput[]>();
   for (const b of overriddenBindings(def.bindings, def.id, overrides)) {
     if (b.spec.kind !== 'key') continue;
-    const chip = keySpecShortcut(b.spec);
-    if (!chip) continue;
-    out.set(b.actionId, [...(out.get(b.actionId) ?? []), throughLeader(def, chip, leaderChip)]);
+    const chips = keySpecShortcuts(b.spec).map((chip) => throughLeader(def, chip, leaderChip));
+    if (chips.length > 0) out.set(b.actionId, [...(out.get(b.actionId) ?? []), ...chips]);
   }
   return out;
 }

@@ -202,6 +202,22 @@ describe('routesForSpec', () => {
       .toEqual(['[*:*] drop(image/png)']);
   });
 
+  it('routes a five-finger gesture as a route parseRoute reads back', () => {
+    const [route] = routesForSpec({ kind: 'multiTouch', fingers: 5 } as GestureSpec);
+    expect(route).toBe('[*:*] multiTouch(5)');
+    expect(parseRoute(route!).arg).toBe('5');
+  });
+
+  it('names a literal asterisk key, which the grammar would read as no key, so the route rebuilds it', () => {
+    const [route] = routesForSpec({ kind: 'key', key: '*' } as GestureSpec);
+    expect(route).toBe('[*:*] keyDown(Asterisk)');
+    expect(routeToSpec(parseRoute(route!))).toMatchObject({ kind: 'key', key: '*' });
+  });
+
+  it('routes an empty phase list as the unrestricted phase, as the matcher reads it', () => {
+    expect(routesForSpec({ kind: 'click', phase: [] } as GestureSpec)).toEqual(['[*:*] click']);
+  });
+
   it('routes a hover that keeps reporting while a button is held', () => {
     expect(routesForSpec({ kind: 'hover', held: 'optional' })).toEqual(['[*:*] hover ?held']);
     expect(routesForSpec({ kind: 'hover', motion: 'leave', held: true })).toEqual(['[*:*] hover(leave) +held']);

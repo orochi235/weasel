@@ -1,5 +1,5 @@
 import type { Contribution } from '../../../contributions/types';
-import { routeGestureForSpecKind, specKindForRouteGesture } from '@weasel-js/gestures';
+import { keyRouteName, routeGestureForSpecKind, specKindForRouteGesture } from '@weasel-js/gestures';
 import type { GestureSpec, ModSpec, TargetSpec, PhaseSpec } from '@weasel-js/gestures';
 import type { ParsedModifiers, ModifierKey, PhaseAtom } from '../routeGrammar';
 import { formatRoute } from '../routeGrammar';
@@ -125,7 +125,13 @@ export function routesForSpec(spec: GestureSpec): readonly string[] {
   const held = spec.kind === 'hover' && spec.held !== undefined
     ? { held: spec.held === true ? ('required' as const) : ('optional' as const) }
     : {};
-  return args.map((arg) => formatRoute({ phases, gesture, arg, target, modifiers, ...held }));
+  return args.map((arg) => formatRoute({ phases, gesture, arg: routeArgShown(gesture, arg), target, modifiers, ...held }));
+}
+
+/** A row's `arg` as a route writes it: a key gesture's key by the name the grammar reads back (`Space`, `Asterisk`). */
+export function routeArgShown(gesture: GestureName, arg: string | undefined): string | undefined {
+  const key = gesture === 'keyDown' || gesture === 'keyUp' || gesture === 'keyHeld';
+  return key && arg !== undefined ? keyRouteName(arg) : arg;
 }
 
 function entryFor(
@@ -179,13 +185,18 @@ function parseModSpec(mods: ModSpec | undefined): ParsedModifiers {
 }
 
 /** Expand a `PhaseSpec` to the atoms `formatRoute` renders. A spec with no
- *  `phase` matches in either phase, which the grammar spells `[*]`. */
-function phaseAtomsForSpec(phase: PhaseSpec | undefined): readonly PhaseAtom[] {
-  if (phase === undefined) return [{ channel: '*', phase: '*' }];
+ *  `phase`, or an empty atom list, matches in either phase, which the grammar spells `[*]`. */
+export function phaseAtomsForSpec(phase: PhaseSpec | undefined): readonly PhaseAtom[] {
+  if (phase === undefined || (Array.isArray(phase) && phase.length === 0)) return [{ channel: '*', phase: '*' }];
   if (phase === 'initial' || phase === 'engaged' || phase === '*') {
     return [{ channel: '&', phase }];
   }
   return phase;
+}
+
+/** The phase atoms a row's spec was written with. */
+export function phaseAtomsOf(entry: RegistryEntry): readonly PhaseAtom[] {
+  return phaseAtomsForSpec('phase' in entry.spec ? entry.spec.phase : undefined);
 }
 
 function routeTargetForSpec(target: TargetSpec | undefined): string | undefined {
@@ -214,8 +225,7 @@ function argOf(spec: GestureSpec, fallback: string | undefined): string | undefi
 }
 
 /** The alternatives a spec answers to, when there is more than one. A MIME
- *  list is one too: `matchIngestTypes` accepts any member, so two `drop` specs
- *  whose type sets overlap collide even though neither set contains the other. */
+ *  list is one too: `matchIngestTypes` accepts any member. */
 function argAlternativesOf(
   spec: GestureSpec,
   fallback: string | undefined,

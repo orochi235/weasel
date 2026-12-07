@@ -45,7 +45,7 @@ export type {
 } from './grammar/routeGrammar';
 
 // Key-route grammar
-export { parseKeyRoute, formatKeyRoute, keyRouteToSpec } from './grammar/keyRouteGrammar';
+export { parseKeyRoute, formatKeyRoute, keyRouteName, keyRouteToSpec } from './grammar/keyRouteGrammar';
 export type { ParsedKeyRoute, OptionalMod } from './grammar/keyRouteGrammar';
 
 // Route → GestureSpec
@@ -122,6 +122,7 @@ export type {
 } from './ui/keyLegendsFromMods';
 export { keyLegendsFromShortcut } from './ui/keyLegendsFromShortcut';
 export { keyLegendFromCode } from './ui/keyLegendFromCode';
+export { usKeycapOf, usLayoutCharsOf } from './ui/usLayout';
 export { formatShortcut, formatShortcutParts, SHORTCUT_LEADER_SEPARATOR } from './ui/formatShortcut';
 export { bindingSpec, held, key, keySpecRoute, unbound } from './ui/keySugar';
 export type { BindingOverrideInput } from './ui/keySugar';

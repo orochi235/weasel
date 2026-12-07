@@ -23,14 +23,20 @@ describe('findConflicts — duplicated `mod` bindings', () => {
   });
 });
 
-describe('findConflicts — drops whose MIME globs overlap', () => {
+describe('findConflicts — drops one event can pass both of', () => {
   it('flags `image/*` against `image/png`', () => {
     const c = findConflicts([tool('a', [bind({ kind: 'drop', types: ['image/*'] })]), tool('b', [bind({ kind: 'drop', types: ['image/png'] })])]);
     expect(c.map((x) => x.ownerIds.join(','))).toEqual(['a,b']);
   });
 
-  it('does not flag `image/*` against `text/plain`', () => {
-    expect(findConflicts([tool('a', [bind({ kind: 'drop', types: ['image/*'] })]), tool('b', [bind({ kind: 'drop', types: ['text/plain'] })])])).toEqual([]);
+  it('flags `image/png` against `image/jpeg`, which a drop of one of each passes', () => {
+    const c = findConflicts([tool('a', [bind({ kind: 'drop', types: ['image/png'] })]), tool('b', [bind({ kind: 'drop', types: ['image/jpeg'] })])]);
+    expect(c.map((x) => x.ownerIds.join(','))).toEqual(['a,b']);
+  });
+
+  it('flags pastes of disjoint types, which a clipboard holding both passes', () => {
+    const c = findConflicts([tool('a', [bind({ kind: 'paste', types: ['image/*'] })]), tool('b', [bind({ kind: 'paste', types: ['text/plain'] })])]);
+    expect(c).toHaveLength(1);
   });
 
   it('flags a `*` glob against an untyped drop', () => {
@@ -48,6 +54,34 @@ describe('findScopedConflicts — rules belong to actions, not ids', () => {
       modes: [activeModeOf(mode('focus'))],
     });
     expect(c.map((x) => x.ownerIds.join(','))).toEqual(['text,b']);
+  });
+});
+
+describe('findScopedConflicts — a binding is ruled by the action it fires', () => {
+  const esc = { kind: 'key', key: 'Escape' };
+  const modes = [activeModeOf(mode('m1')), activeModeOf(mode('m2'))];
+  const actions = [action('m1.exit', { kind: 'key', key: 'F1' }, { mode: 'm1' }), action('m2.exit', { kind: 'key', key: 'F2' }, { mode: 'm2' })];
+
+  it('does not flag a tool binding one key to two actions no mode lets hold together', () => {
+    const t = tool('t', [bind(esc, 'm1.exit'), bind(esc, 'm2.exit')]);
+    expect(findScopedConflicts({ registry: [t], actions, modes })).toEqual([]);
+  });
+
+  it('flags a tool binding one key to two actions one mode lets hold together', () => {
+    const both = [action('a.exit', { kind: 'key', key: 'F1' }, { mode: 'm1' }), action('b.exit', { kind: 'key', key: 'F2' }, { mode: 'm1' })];
+    const t = tool('t', [bind(esc, 'a.exit'), bind(esc, 'b.exit')]);
+    expect(findScopedConflicts({ registry: [t], actions: both, modes }).map((x) => x.ownerIds.join(','))).toEqual(['t,t']);
+  });
+
+  it('does not flag a gated action\'s binding against an ungated one of its tier, which it outranks', () => {
+    const t = tool('t', [bind(esc, 'm1.exit'), bind(esc, 'plain')]);
+    expect(findScopedConflicts({ registry: [t], actions, modes })).toEqual([]);
+  });
+
+  it('flags an ambient tool\'s binding of a gated action against that action\'s own', () => {
+    const own = [action('a.exit', esc, { mode: 'm1' })];
+    const c = findScopedConflicts({ registry: [], ambient: [tool('t', [bind(esc, 'b.exit')])], actions: [...own, action('b.exit', { kind: 'key', key: 'F2' }, { mode: 'm1' })], modes });
+    expect(c.map((x) => x.ownerIds.join(','))).toEqual(['t,a.exit']);
   });
 });
 

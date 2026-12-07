@@ -2,7 +2,7 @@
  * Project an action's keyboard bindings into the shape a shortcut chip
  * renders from (`formatShortcut` / `formatShortcutParts` in `@weasel-js/ui`).
  */
-import type { GestureSpec, ShortcutInput } from '@weasel-js/gestures';
+import { usKeycapOf, type GestureSpec, type ShortcutInput } from '@weasel-js/gestures';
 import { getOwn } from '@weasel-js/registry';
 import type { Action, ActionVariant } from './action';
 import type { ActionItem } from './actionItems';
@@ -19,7 +19,8 @@ export type ActionShortcut = ShortcutInput;
  * none.
  *
  * - A spec's `key` may list spellings of one keycap (`['[', '{']` — the
- *   shifted bracket reports as `'{'`). The first is the shortcut's name.
+ *   shifted bracket reports as `'{'`). The first is the shortcut's name;
+ *   {@link keySpecShortcuts} gives one per keycap a list names.
  * - A modifier declared `'optional'` matches held or unheld, so it isn't
  *   part of what the user has to press.
  *
@@ -28,18 +29,26 @@ export type ActionShortcut = ShortcutInput;
  * carries only `mod`.
  */
 export function keySpecShortcut(spec: GestureSpec): ActionShortcut | undefined {
-  if (spec.kind !== 'key' && spec.kind !== 'keyHeld') return undefined;
-  const key = Array.isArray(spec.key) ? spec.key[0] : spec.key;
-  if (typeof key !== 'string' || key.length === 0) return undefined;
+  return keySpecShortcuts(spec)[0];
+}
+
+/** The chip forms of a gesture spec, one per keycap its `key` names: `['Delete', 'Backspace']` is two keys and two
+ *  chips, `['[', '{']` one keycap, a US keyboard's, and one chip named for its first spelling. A lone non-ASCII
+ *  character after the first key (`[']', '‘']`) is that key's Option or AltGr spelling. */
+export function keySpecShortcuts(spec: GestureSpec): readonly ActionShortcut[] {
+  if (spec.kind !== 'key' && spec.kind !== 'keyHeld') return [];
   const mods = 'mods' in spec ? spec.mods : undefined;
   // Beside `mod` too: the matcher reads each from its own field.
-  if (mods?.ctrl === true || mods?.meta === true) return undefined;
-  return {
-    key,
-    mod: mods?.mod === true,
-    alt: mods?.alt === true,
-    shift: mods?.shift === true,
-  };
+  if (mods?.ctrl === true || mods?.meta === true) return [];
+  const keycaps = new Set<string>();
+  const out: ActionShortcut[] = [];
+  for (const key of [spec.key].flat()) {
+    if (typeof key !== 'string' || key.length === 0 || keycaps.has(usKeycapOf(key))) continue;
+    if (out.length > 0 && /^[^\x00-\x7f]$/u.test(key)) continue;
+    keycaps.add(usKeycapOf(key));
+    out.push({ key, mod: mods?.mod === true, alt: mods?.alt === true, shift: mods?.shift === true });
+  }
+  return out;
 }
 
 /**
@@ -73,13 +82,15 @@ export function bindingShortcuts(
   const seen = new Set<string>();
   for (const { spec, opts } of bindings) {
     if (kind && spec.kind !== kind) continue;
-    const shortcut = keySpecShortcut(spec);
-    if (!shortcut) continue;
+    const shortcuts = keySpecShortcuts(spec);
+    if (shortcuts.length === 0) continue;
     if (params && !paramsMatch(boundParams(action, opts), params)) continue;
-    const token = `${shortcut.key}|${shortcut.mod}|${shortcut.alt}|${shortcut.shift}`;
-    if (seen.has(token)) continue;
-    seen.add(token);
-    out.push(shortcut);
+    for (const shortcut of shortcuts) {
+      const token = `${shortcut.key}|${shortcut.mod}|${shortcut.alt}|${shortcut.shift}`;
+      if (seen.has(token)) continue;
+      seen.add(token);
+      out.push(shortcut);
+    }
   }
   return out;
 }

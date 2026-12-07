@@ -6,7 +6,7 @@
  */
 import { formatPhaseAtom, parseRoute, type PhaseAtom } from '../grammar/routeGrammar';
 import { routeToSpec } from '../grammar/routeToSpec';
-import { eventKeyName } from '../grammar/keyRouteGrammar';
+import { eventKeyName, keyRouteName } from '../grammar/keyRouteGrammar';
 import type { GestureSpec, KeyHeldSpec, KeySpec, ModSpec, PhaseSpec } from './spec';
 import { getOwn } from '@weasel-js/registry';
 
@@ -70,7 +70,7 @@ const phaseAtoms = (phase: PhaseSpec | undefined): readonly PhaseAtom[] =>
 /** A key spec as its route string — what `bindingSpec` reads back to a spec
  *  matching the same keystrokes in the same phases — or `null` for one the
  *  route grammar cannot spell: a physical key `code`, more than one key, an
- *  empty phase list, or a key such as `*`. A spec is plain JSON, so store that
+ *  empty phase list, or a key the grammar cannot read back. A spec is plain JSON, so store that
  *  one as it is. */
 export function keySpecRoute(spec: KeySpec | KeyHeldSpec): string | null {
   if (spec.code !== undefined) return null;
@@ -81,7 +81,7 @@ export function keySpecRoute(spec: KeySpec | KeyHeldSpec): string | null {
   if (phases.length === 0) return null;
   const optional = MOD_ORDER.filter((m) => spec.mods?.[m] === 'optional');
   const required = MOD_ORDER.filter((m) => spec.mods?.[m] === true);
-  const arg = [k === ' ' ? 'Space' : k, ...optional].join('?');
+  const arg = [keyRouteName(k), ...optional].join('?');
   const gesture = spec.kind === 'key' ? 'keyDown' : 'keyHeld';
   const route = [`[${phases.map(formatPhaseAtom).join(',')}] ${gesture}(${arg})`, ...required.map((m) => `+${m}`)].join(' ');
   return readsBack(route, k, phases) ? route : null;

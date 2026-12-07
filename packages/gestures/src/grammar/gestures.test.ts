@@ -46,7 +46,7 @@ describe('GESTURE_DESCRIPTORS', () => {
     const d = getGestureDescriptor('multiTouchTap');
     expect(d.hasTarget).toBe(false);
     expect(d.arg?.name).toBe('fingers');
-    expect(d.arg?.values).toEqual(['2', '3', '4']);
+    expect(d.arg?.values).toEqual(['2', '3', '4', '5', '6', '7', '8', '9', '10']);
   });
 
   it('drag has a target slot and a button arg defaulting to primary', () => {

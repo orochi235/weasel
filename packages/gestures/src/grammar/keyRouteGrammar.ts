@@ -47,14 +47,23 @@ export function formatKeyRoute(r: ParsedKeyRoute): string {
   return r.optionalMods.length === 0 ? r.key : `${r.key}?${r.optionalMods.join('?')}`;
 }
 
-/** Key names whose `KeyboardEvent.key` is spelled otherwise, by lowercase name. */
-const KEY_NAMES: Readonly<Record<string, string>> = { space: ' ', esc: 'Escape' };
+/** Key names whose `KeyboardEvent.key` is spelled otherwise, by lowercase name. `*` is the route grammar's
+ *  omitted-arg wildcard, so a literal asterisk key is named. */
+const KEY_NAMES: Readonly<Record<string, string>> = { space: ' ', esc: 'Escape', asterisk: '*' };
 
 /** The `KeyboardEvent.key` a key name in a route or a shortcut stands for:
- *  `Space` is `' '` and `Esc` is `Escape`, in any case. Other names pass through. */
+ *  `Space` is `' '`, `Esc` is `Escape`, and `Asterisk` is `'*'`, in any case. Other names pass through. */
 export function eventKeyName(name: string): string {
   const lower = name.toLowerCase();
   return Object.hasOwn(KEY_NAMES, lower) ? KEY_NAMES[lower]! : name;
+}
+
+/** The name a route writes for the key `KeyboardEvent.key` reports as `key`: `Space` for `' '` and `Asterisk` for
+ *  `'*'`, which the grammar would read as blank or as the wildcard; any other key as it is. */
+export function keyRouteName(key: string): string {
+  if (key === ' ') return 'Space';
+  if (key === '*') return 'Asterisk';
+  return key;
 }
 
 /** Build a runtime KeySpec from a parsed key route. Each optional modifier

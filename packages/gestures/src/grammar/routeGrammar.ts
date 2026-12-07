@@ -233,12 +233,10 @@ function parsePhaseList(raw: string, input: string): readonly PhaseAtom[] {
 const VALID_PHASES: ReadonlySet<string> = new Set(['initial', 'engaged', '*']);
 
 function parsePhaseAtom(raw: string, input: string): PhaseAtom {
-  // Split on the channel/phase separator. `parts.length === 1` is the
-  // bare-phase shorthand (channel defaults to '&').
-  const parts = raw.split(':');
-  if (parts.length > 2) {
-    throw new Error(`invalid route (phase atom "${raw}" has multiple ":"): ${input}`);
-  }
+  // Split on the last channel/phase separator: a phase holds no ':', and a tool id may (`stencil:box`).
+  // `parts.length === 1` is the bare-phase shorthand (channel defaults to '&').
+  const at = raw.lastIndexOf(':');
+  const parts = at === -1 ? [raw] : [raw.slice(0, at), raw.slice(at + 1)];
   if (parts.length === 1) {
     const phase = parts[0]!;
     if (!VALID_PHASES.has(phase)) {
