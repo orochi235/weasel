@@ -159,6 +159,18 @@ describe('tones through a unit conversion', () => {
     expect(qty(tag(30, withTones(unit(), { stops }), 'degC')).to('degF', TEMPERATURE).tone?.name).toBe('hot');
   });
 
+  it('keeps every amount\'s tone through a conversion that reverses the axis', () => {
+    const AXIS = { base: 'up', units: { up: 1, down: -1 } };
+    const steps = [{ from: 0, data: { color: 'blue', name: 'low' } }, { from: 10, data: { color: 'red', name: 'high' } }];
+    for (const n of [-5, 5, 20]) {
+      const before = qty(tag(n, withTones(unit(), { stops: steps }), 'up'));
+      expect(before.to('down', AXIS).tone?.name).toBe(before.tone?.name);
+    }
+    const hex = [{ from: 0, data: { color: '#0000ff' } }, { from: 10, data: { color: '#ff0000' } }];
+    const blended = qty(tag(2.5, withTones(unit(), { stops: hex, blend: true }), 'up'));
+    expect(blended.to('down', AXIS).tone?.color).toBe(blended.tone?.color);
+  });
+
   it('rescales the range a ramp is placed over', () => {
     const over: Tones = { over: [0, 100], stops: [{ from: 0, data: { color: 'blue' } }, { from: 0.5, data: { color: 'red' } }] };
     expect(qty(tag(40, undefined, 'degC'), withTones(decimal(), over)).to('degF', TEMPERATURE).tone?.index).toBe(0);

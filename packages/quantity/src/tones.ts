@@ -37,12 +37,18 @@ export function withTones<D extends Display>(display: D, tones: Tones): D {
   return { ...display, tones };
 }
 
-/** `tones` for values carried through `map`, an increasing affine map such as a unit conversion: the range its
- *  stops are placed over moved with them, or the stops themselves when they are values. */
-export function rescaledTones(tones: Tones, map: (n: number) => number): Tones {
-  const { over } = tones;
+/** `tones` for values carried through `map`, an affine map such as a unit conversion, `decreasing` when it reverses
+ *  order: the range its stops are placed over moved with them, or the stops themselves when they are values, so
+ *  every amount keeps its tone. Reversed, a stepped color starts at its band's mapped far end, and a blended one
+ *  stays on its own mapped stop. */
+export function rescaledTones(tones: Tones, map: (n: number) => number, decreasing: boolean): Tones {
+  const { over, stops } = tones;
   if (over !== undefined) return { ...tones, over: [map(over[0]), map(over[1])] };
-  return { ...tones, stops: tones.stops.map((stop) => ({ ...stop, from: map(stop.from) })) };
+  const mapped = stops.map((stop) => ({ ...stop, from: map(stop.from) }));
+  if (!decreasing) return { ...tones, stops: mapped };
+  if (tones.blend) return { ...tones, stops: mapped.reverse() };
+  const last = mapped.length - 1;
+  return { ...tones, stops: mapped.map((stop, i) => ({ ...stop, from: mapped[Math.min(i + 1, last)]!.from })).reverse() };
 }
 
 const warn = createWarnOnce();

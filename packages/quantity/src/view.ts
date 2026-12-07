@@ -73,7 +73,7 @@ export class QuantityView<Q extends Quantity = Quantity> {
     const convert = (n: number): number => (n * from.factor) / to.factor + offset;
     const value = convert(this.value);
     const shown = (d: Display | undefined): Display | undefined => {
-      if (d?.tones !== undefined) d = { ...d, tones: rescaledTones(d.tones, convert) };
+      if (d?.tones !== undefined) d = { ...d, tones: rescaledTones(d.tones, convert, from.factor / to.factor < 0) };
       if (d?.kind !== 'unit') return d;
       const accepts = d['accepts'] as UnitTable | undefined;
       // Spoken names belong to the unit they name.
