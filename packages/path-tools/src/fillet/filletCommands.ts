@@ -5,18 +5,18 @@
 import { type ActionDeps, ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import {
   cornerFrames,
-  cornerSpecAt,
   isCornerShape,
   nextCornerShape,
   type CornerFrame,
   type CornerShape,
+  type CornerSpec,
   type PolygonPath,
 } from '@weasel-js/geom';
 import { pref } from '@weasel-js/prefs-schema';
 import { pathOperationTags, type EditAnchorsDep } from '@weasel-js/core';
 import { openPathEditOf, requiresAnchorSelection } from '../pathEdit/anchorEditing';
 import { DEFAULT_FILLET_SHAPE, editedPath } from './editFillet';
-import { withCornerRadii } from './cornerRadii';
+import { framesByIndex, isFrameSelected, withCornerRadii } from './cornerRadii';
 import { icon } from '../icons.gen';
 import type { SetFilletsParams } from '../actionParamSchema';
 import { isFiniteNumber } from '@weasel-js/registry';
@@ -48,7 +48,7 @@ const shareOf = (params: Readonly<CycleFilletParams> | undefined): number => {
 
 /** The selected anchors of the edited path that can take a corner. */
 function selectedCorners(dep: EditAnchorsDep, path: PolygonPath): CornerFrame[] {
-  return cornerFrames(path).filter((f) => dep.selectedAnchors.has(f.index));
+  return cornerFrames(path).filter((f) => isFrameSelected(f, dep.selectedAnchors));
 }
 
 /** What a corner command changes; a field left out is kept. */
@@ -67,7 +67,7 @@ interface CornerChange {
  */
 function changeCorners(path: PolygonPath, frames: readonly CornerFrame[], change: CornerChange): PolygonPath {
   return withCornerRadii(path, frames.map((f) => {
-    const spec = cornerSpecAt(path, f.index);
+    const { spec } = f;
     const shape = change.shape ?? spec?.shape ?? DEFAULT_FILLET_SHAPE;
     let radius = Math.max(0, change.radius ?? spec?.radius ?? 0);
     if (change.shape !== undefined && change.radius === undefined && radius <= 0) {
@@ -137,10 +137,11 @@ function setFilletsEdit(
   const frames = selectedCorners(dep, path);
   if (frames.length === 0) return null;
   const next = changeCorners(path, frames, { ...(shape !== undefined ? { shape } : {}), ...(radius !== undefined ? { radius } : {}) });
-  return frames.some((f) => !sameCorner(cornerSpecAt(path, f.index), cornerSpecAt(next, f.index))) ? { dep, path: next } : null;
+  const after = framesByIndex(cornerFrames(next));
+  return frames.some((f) => !sameCorner(f.spec, after.get(f.index)?.spec ?? null)) ? { dep, path: next } : null;
 }
 
-function sameCorner(a: ReturnType<typeof cornerSpecAt>, b: ReturnType<typeof cornerSpecAt>): boolean {
+function sameCorner(a: CornerSpec | null, b: CornerSpec | null): boolean {
   return (a?.shape ?? null) === (b?.shape ?? null) && (a?.radius ?? 0) === (b?.radius ?? 0);
 }
 
@@ -163,7 +164,7 @@ export const cycleFilletAction = defineAction({
   invoker: {
     timing: 'immediate',
     run: (deps, params) => commitChange(deps, CYCLE_LABEL, (frames, path) => ({
-      shape: nextCornerShape(cornerSpecAt(path, frames[0].index)?.shape ?? DEFAULT_FILLET_SHAPE),
+      shape: nextCornerShape(frames[0].spec?.shape ?? DEFAULT_FILLET_SHAPE),
       share: shareOf(params),
     })),
   },

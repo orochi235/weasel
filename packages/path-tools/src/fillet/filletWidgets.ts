@@ -6,7 +6,7 @@
  * placement.
  */
 import {
-  cornerFrames, cornerShapeK, cornerShapePieces, cornerSpecAt, PathBuilder, standoff, viewWorldToScreen,
+  cornerFrames, cornerShapeK, cornerShapePieces, PathBuilder, standoff, viewWorldToScreen,
   type CornerFrame, type PolygonPath, type Scale2, type View,
 } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
@@ -96,7 +96,7 @@ export function filletWidgetCommands(path: PolygonPath, view: View, style: Fille
     // On screen, the anchor lies back along the bisector.
     const bx = -frame.bisector.x * view.scale.x, by = -frame.bisector.y * view.scale.y;
     const bl = Math.hypot(bx, by) || 1;
-    const k = cornerShapeK(cornerSpecAt(path, frame.index)?.shape ?? DEFAULT_FILLET_SHAPE);
+    const k = cornerShapeK(frame.spec?.shape ?? DEFAULT_FILLET_SHAPE);
     out.push({ kind: 'path', path: cornerGlyph(at, { x: bx / bl, y: by / bl }, k), fill, stroke });
   }
   return out;

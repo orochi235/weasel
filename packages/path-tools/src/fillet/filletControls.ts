@@ -8,13 +8,13 @@ import {
   cornerFrames,
   cornerKeywordOf,
   cornerShapeK,
-  cornerSpecAt,
   type CornerKeyword,
   type CornerShape,
   type PolygonPath, clamp,
 } from '@weasel-js/geom';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
 import { FILLET_SHAPE_OPTIONS } from './editFillet';
+import { isFrameSelected } from './cornerRadii';
 import { isFiniteNumber } from '@weasel-js/registry';
 
 /** How far the parameter slider reaches either side of the bevel; the
@@ -75,7 +75,7 @@ function agreed<T>(values: readonly (T | typeof SHARP)[]): { value?: T; mixed: b
  *  corner shows no shape and no parameter. */
 export function filletControlsState(path: PolygonPath | null, selected: ReadonlySet<number>): FilletControlsState {
   if (!path) return { values: { count: 0, shape: 'none' }, mixed: new Set() };
-  const specs = cornerFrames(path).filter((f) => selected.has(f.index)).map((f) => cornerSpecAt(path, f.index));
+  const specs = cornerFrames(path).filter((f) => isFrameSelected(f, selected)).map((f) => f.spec);
   const cut = specs.map((c) => (c && c.radius > 0 ? c : SHARP));
   const shape = agreed(cut.map((c) => (c === SHARP ? SHARP : keywordOf(c.shape))));
   const k = agreed(cut.map((c) => (c === SHARP ? SHARP : clampK(cornerShapeK(c.shape)))));

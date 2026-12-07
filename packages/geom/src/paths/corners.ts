@@ -20,6 +20,10 @@ const MIN_TURN = 1e-3;
 export interface CornerFrame {
   /** Flat anchor index. */
   index: number;
+  /** Flat index of the end of a line closing the subpath back onto this anchor, which names the same corner. */
+  alias?: number;
+  /** The spec this corner is drawn by, a zero radius included: the anchor's own, or else its alias's. */
+  spec: CornerSpec | null;
   /** The anchor. */
   x: number;
   y: number;
@@ -35,6 +39,7 @@ export interface CornerFrame {
 
 interface AnchorCut {
   frame: Omit<CornerFrame, 'trim' | 'maxTrim'>;
+  /** The frame's spec when it cuts, or null. */
   spec: CornerSpec | null;
   want: number;
   trim: number;
@@ -59,12 +64,16 @@ function contourCuts(path: PolygonPath, c: Contour): (AnchorCut | null)[] {
     const bx = tOut.x - tIn.x, by = tOut.y - tIn.y;
     const bl = Math.hypot(bx, by);
     const halfAngle = (Math.PI - turn) / 2;
-    // A spec stored on the anchor itself, a zero radius included, wins over the twin's.
-    const stored = cornerSpecAt(path, index) ?? (i === 0 && c.twin !== undefined ? cornerSpecAt(path, c.twin) : null);
+    // A spec stored on the anchor itself, a zero radius included, wins over its alias's.
+    const alias = i === 0 && c.twin !== undefined && c.twin !== index ? c.twin : undefined;
+    const stored = cornerSpecAt(path, index) ?? (alias === undefined ? null : cornerSpecAt(path, alias));
     const spec = stored && stored.radius > 0 ? stored : null;
     const want = spec ? spec.radius : 0;
     return {
-      frame: { index, x: a.x, y: a.y, bisector: { x: bx / bl, y: by / bl }, halfAngle },
+      frame: {
+        index, ...(alias === undefined ? {} : { alias }), spec: stored,
+        x: a.x, y: a.y, bisector: { x: bx / bl, y: by / bl }, halfAngle,
+      },
       spec,
       want,
       trim: want,
@@ -109,9 +118,9 @@ export function cornerFrames(path: PolygonPath): CornerFrame[] {
 }
 
 /** The frame of the corner at flat anchor `index`, or null when that anchor
- *  cannot take one. */
+ *  cannot take one. A closing line's end finds its start's frame. */
 export function cornerFrameAt(path: PolygonPath, index: number): CornerFrame | null {
-  return cornerFrames(path).find((f) => f.index === index) ?? null;
+  return cornerFrames(path).find((f) => f.index === index || f.alias === index) ?? null;
 }
 
 /** A path with its corners expanded, and where its anchors came from. */

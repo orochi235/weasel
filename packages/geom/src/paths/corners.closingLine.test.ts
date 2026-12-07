@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PATH_C } from '../commands';
 import type { PolygonPath } from '../path';
-import { cornerCuts, resolveCorners } from './corners';
+import { cornerCuts, cornerFrameAt, resolveCorners } from './corners';
 import { withCorner } from './cornerSpec';
 import { pathFromD } from './pathFromD';
 
@@ -13,5 +13,12 @@ describe('a subpath closed by a line back to its start', () => {
     const p = withCorner(withCorner(closedByLine(), 4, { shape: 'round', radius: 10 }), 0, { shape: 'round', radius: 0 });
     expect(cornerCuts(p)).toEqual([]);
     expect([...resolveCorners(p).commands]).not.toContain(PATH_C);
+  });
+
+  it('finds the start\'s frame from the closing line\'s end', () => {
+    const p = withCorner(closedByLine(), 4, { shape: 'round', radius: 10 });
+    const f = cornerFrameAt(p, 4);
+    expect(f).toMatchObject({ index: 0, alias: 4, trim: 10, spec: { shape: 'round', radius: 10 } });
+    expect(cornerFrameAt(p, 0)).toEqual(f);
   });
 });
