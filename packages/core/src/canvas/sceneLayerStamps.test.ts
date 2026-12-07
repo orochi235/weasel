@@ -47,7 +47,7 @@ describe("a cached scene layer's stamp", () => {
     const colorOverrides = createColorOverrideRegistry();
     const stampOf = createSceneLayerStamps(scene, { colorOverrides });
     const back = stampOf('back');
-    colorOverrides.set(front, 'fill', (base) => base);
+    colorOverrides.set(front, 'fill', [1, 0, 0, 1]);
     expect(same(stampOf('back'), back)).toBe(false);
     const held = stampOf('back');
     expect(same(stampOf('back'), held)).toBe(true);
