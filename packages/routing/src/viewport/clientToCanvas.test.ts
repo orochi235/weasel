@@ -32,6 +32,25 @@ describe('clientToCanvas under an ancestor transform', () => {
     expect(layoutBoxOf(shown(1, { width: 200.4, height: 100 })).width).toBe(200.4);
   });
 
+  it('keeps a fractional width that offsetWidth rounds under a transform', () => {
+    const el = shown(2, { width: 100.4, height: 50 });
+    el.style.boxSizing = 'border-box';
+    el.style.width = '100.4px';
+    document.body.append(el);
+    try {
+      const box = layoutBoxOf(el);
+      expect(box.width).toBeCloseTo(100.4, 9);
+      expect(box.scale.x).toBeCloseTo(2, 9);
+    } finally {
+      el.remove();
+    }
+  });
+
+  it('keeps the layout size of an element a transform flattens to nothing', () => {
+    const box = layoutBoxOf(shown(0, { width: 300, height: 100 }));
+    expect(box).toMatchObject({ width: 300, height: 100, scale: { x: 0, y: 0 } });
+  });
+
   it('reads an element with no layout size (jsdom) as unscaled', () => {
     const el = document.createElement('div');
     el.getBoundingClientRect = () => ({ left: 5, top: 5, width: 50, height: 50 }) as DOMRect;

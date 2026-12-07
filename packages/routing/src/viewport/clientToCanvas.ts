@@ -21,7 +21,12 @@ export interface LayoutBox {
 export function layoutBoxOf(el: ShownElement): LayoutBox {
   const r = el.getBoundingClientRect();
   const scale = clientScaleOf(el, r);
-  return { left: r.left, top: r.top, width: (r.width ?? 0) / scale.x, height: (r.height ?? 0) / scale.y, scale };
+  // A transform that flattens an axis leaves its layout size where layout put it.
+  const along = (client: number, by: number, offset: number | undefined) => (by > 0 ? client / by : offset ?? 0);
+  return {
+    left: r.left, top: r.top, scale,
+    width: along(r.width ?? 0, scale.x, el.offsetWidth), height: along(r.height ?? 0, scale.y, el.offsetHeight),
+  };
 }
 
 const NO_INSET = { left: 0, top: 0, right: 0, bottom: 0 };
