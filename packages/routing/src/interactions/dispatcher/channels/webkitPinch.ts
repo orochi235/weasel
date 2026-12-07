@@ -10,11 +10,15 @@ import { underPointer } from '../underPointer';
 // all hear it, and one gesture runs on one of them.
 let gestureOwner: object | null = null;
 
+/** How long after a halted pinch's last change its ctrl-wheel copies are still held from the wheel bindings. */
+const HALTED_STREAM_MS = 250;
+
 export function webkitPinchInput(core: DispatchCore): {
   onGestureStart: (e: Event) => void;
   onGestureChange: (e: Event) => void;
   onGestureEnd: (e: Event) => void;
-  /** Whether a claimed pinch is live, or was halted and its WebKit gesture has not ended: either way it is the only driver. */
+  /** Whether a claimed pinch is live, or was halted and its WebKit gesture is still sending changes: either way it is the
+   *  only driver. */
   live: () => boolean;
   /** End the dispatched pinch; the rest of its WebKit gesture, up to the next start, dispatches nothing. */
   end: () => void;
@@ -28,8 +32,9 @@ export function webkitPinchInput(core: DispatchCore): {
   let pinchLive = false;
   let pinchScale = 1;
   let pinchRotation = 0;
-  // Set by `end` mid-gesture: the stream's cumulative scale outlives the reset baseline.
-  let halted: { claimed: boolean } | null = null;
+  // Set by `end` mid-gesture: the stream's cumulative scale outlives the reset baseline. `heardAt` is when the halted
+  // stream last sent a change, which shows it is still running: its `gestureend` may never come.
+  let halted: { claimed: boolean; heardAt?: number } | null = null;
   // The view the pinch began over, which its every step runs on, as a held pointer's moves do.
   let pinView: string | null | undefined;
 
@@ -75,6 +80,10 @@ export function webkitPinchInput(core: DispatchCore): {
     };
   };
 
+  // A halted pinch whose stream sent a change this recently is taken to be still running.
+  const haltedStreaming = (): boolean =>
+    halted?.claimed === true && halted.heardAt !== undefined && performance.now() - halted.heardAt < HALTED_STREAM_MS;
+
   const halt = (): void => {
     halted = { claimed: pinchLive };
     endPinch();
@@ -109,7 +118,11 @@ export function webkitPinchInput(core: DispatchCore): {
     pinchRotation = rotation;
     if (eventTaken(e)) return;
     if (halted) {
-      if (halted.claimed) { takeEvent(e); e.preventDefault(); }
+      if (halted.claimed) {
+        halted.heardAt = performance.now();
+        takeEvent(e);
+        e.preventDefault();
+      }
       return;
     }
     if (gestureOwner !== null && gestureOwner !== self) return;
@@ -134,5 +147,5 @@ export function webkitPinchInput(core: DispatchCore): {
     pinView = undefined;
   };
 
-  return { onGestureStart, onGestureChange, onGestureEnd, live: () => pinchLive || halted?.claimed === true, end: halt };
+  return { onGestureStart, onGestureChange, onGestureEnd, live: () => pinchLive || haltedStreaming(), end: halt };
 }

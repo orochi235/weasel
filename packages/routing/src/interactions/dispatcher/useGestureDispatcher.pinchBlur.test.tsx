@@ -77,7 +77,7 @@ function WheelToo({ run }: { run: () => void }): null {
 }
 
 describe('Safari\'s ctrl-wheel copy of a WebKit pinch a window blur halted', () => {
-  it('runs no wheel binding before the gesture ends', () => {
+  it('runs no wheel binding while the halted gesture still sends changes', () => {
     const wheelRun = vi.fn();
     render(
       <DepRegistryProvider><ActionsProvider><ActiveToolContextProvider>
@@ -89,6 +89,7 @@ describe('Safari\'s ctrl-wheel copy of a WebKit pinch a window blur halted', () 
     act(() => {
       c.dispatchEvent(gesture('gesturestart', 1));
       window.dispatchEvent(new Event('blur'));
+      c.dispatchEvent(gesture('gesturechange', 1.1));
       c.dispatchEvent(late);
     });
     expect(wheelRun).not.toHaveBeenCalled();
