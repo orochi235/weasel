@@ -25,11 +25,14 @@ export function OpacityRange(props: OpacityRangeProps): ReactElement {
   const { value, disabled, disabledReason, readOnly, readOnlyReason, onInput, onChange, onCancel } = props;
   const label = props['aria-label'];
   // The exact alpha an edit began from and the last one sent. Its whole percent comes back as that alpha, so Escape's
-  // restore, or a drag back to where it began, does not round it. A value that is neither is a new edit's start.
+  // restore, or a drag back to where it began, does not round it. A value at the last-sent alpha's percent is its echo,
+  // though a caller may have rounded it (to 8-bit alpha, say); any other is a new edit's start.
   const start = useRef<{ pct: number; value: number; sent: number } | null>(null);
+  const echoes = (at: { value: number; sent: number }): boolean =>
+    Object.is(value, at.value) || Object.is(value, at.sent) || Math.round(value * 100) === Math.round(at.sent * 100);
   const alphaAt = (pct: number): number => {
     let at = start.current;
-    if (at === null || (!Object.is(value, at.value) && !Object.is(value, at.sent)))
+    if (at === null || !echoes(at))
       at = start.current = { pct: Math.round(value * 100), value, sent: value };
     at.sent = pct === at.pct ? at.value : pct / 100;
     return at.sent;

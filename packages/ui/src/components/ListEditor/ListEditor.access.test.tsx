@@ -16,13 +16,13 @@ describe('ListEditor access', () => {
     expect(onChange).toHaveBeenLastCalledWith(['a', 'b', 'cue']);
   });
 
-  it('declines an add from a menu opened before the list filled', () => {
+  it('closes a menu opened before the list filled, adding nothing', () => {
     const onChange = vi.fn();
     const props = { 'aria-label': 'Marks', addLabel: 'Add mark', newEntry: kinds, maxItems: 2, onChange };
     const { rerender } = renderWithIcons(<ListEditor {...props} value={['a']} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add mark' }));
     rerender(<ListEditor {...props} value={['a', 'b']} />);
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Cue' }));
+    expect(screen.queryByRole('menuitem', { name: 'Cue' })).toBeNull();
     expect(onChange).not.toHaveBeenCalled();
   });
 

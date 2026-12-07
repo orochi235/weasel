@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { pageName } from '@weasel-js/core';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { Disabled, ReadOnly } from '../Disabled';
 import { PageTabs, type PageTabsProps } from './PageTabs';
+import styles from './PageTabs.module.css';
 
 const PAGES = [{ id: 'a', name: 'Cover' }, { id: 'b' }, { id: 'c' }];
 
@@ -94,5 +95,28 @@ describe('PageTabs held', () => {
     view.rerender(<PageTabs aria-label="Pages" pages={PAGES} current="a" labelOf={pageName} {...calls} />);
     expect(screen.queryByLabelText('Page name')).toBeNull();
     expect(calls.onRename).not.toHaveBeenCalled();
+  });
+
+  it('ends a drag the hold cuts into, and does not resume it when the hold lifts before the release', () => {
+    const calls = { onSelect: vi.fn(), onMove: vi.fn() };
+    const view = render(<PageTabs aria-label="Pages" pages={PAGES} current="a" labelOf={pageName} {...calls} />);
+    const list = screen.getByRole('tablist');
+    list.setPointerCapture = vi.fn();
+    list.releasePointerCapture = vi.fn();
+    const tabs = screen.getAllByRole('tab');
+    tabs.forEach((el, i) => {
+      Object.defineProperty(el, 'getBoundingClientRect', {
+        configurable: true,
+        value: () => ({ x: i * 80, y: 0, top: 0, left: i * 80, right: (i + 1) * 80, bottom: 30, width: 80, height: 30 } as DOMRect),
+      });
+    });
+    fireEvent.pointerDown(tabs[0]!, { pointerId: 1, button: 0, clientX: 40, clientY: 15 });
+    act(() => { fireEvent.pointerMove(document, { pointerId: 1, clientX: 210, clientY: 15 }); });
+    view.rerender(<PageTabs aria-label="Pages" pages={PAGES} current="a" labelOf={pageName} {...calls} readOnly />);
+    expect(tabs.some((el) => el.classList.contains(styles.dropAfter!) || el.classList.contains(styles.dragging!))).toBe(false);
+    view.rerender(<PageTabs aria-label="Pages" pages={PAGES} current="a" labelOf={pageName} {...calls} />);
+    act(() => { fireEvent.pointerMove(document, { pointerId: 1, clientX: 215, clientY: 15 }); });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 215, clientY: 15 });
+    expect(calls.onMove).not.toHaveBeenCalled();
   });
 });

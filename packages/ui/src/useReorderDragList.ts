@@ -53,7 +53,9 @@ export interface UseReorderDragListOptions {
 /** A line rows are laid along, measured as {@link UseReorderDragListOptions.line} reads it. */
 export interface ReorderLine {
   row(el: HTMLElement): { start: number; length: number };
-  pointer(client: { clientX: number; clientY: number }): number;
+  /** `about` is where the drag's last reading put the pointer, absent on its first: a closed line unwraps about it, so
+   *  a drag across its seam reads on past the end rather than back at the start. */
+  pointer(client: { clientX: number; clientY: number }, about?: number): number;
 }
 
 /** The modifiers an event carries, as a press reports them. */
@@ -221,8 +223,11 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
 
   useEffect(() => () => { dragRef.current?.cancel(); }, []);
 
-  const computeTargetIndex = useCallback((client: { clientX: number; clientY: number }, sourceIndex: number): number => {
-    const line = optsRef.current.line ?? screenLine(optsRef.current.axis === 'x');
+  const lineOf = useCallback((): ReorderLine => optsRef.current.line ?? screenLine(optsRef.current.axis === 'x'), [optsRef]);
+
+  /** The drop index for a pointer `at` along the line. */
+  const computeTargetIndex = useCallback((at: number, sourceIndex: number): number => {
+    const line = lineOf();
     const [lo, hi] = unlockedSegment(optsRef.current.items, sourceIndex);
     const c = containerRef.current;
     if (!c) return lo;
@@ -230,9 +235,9 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
       const { start, length } = line.row(row);
       return start + length / 2;
     });
-    const raw = gapByMidpoint(mids, line.pointer(client));
+    const raw = gapByMidpoint(mids, at);
     return Math.max(lo, Math.min(raw, hi));
-  }, [optsRef]);
+  }, [optsRef, lineOf]);
 
   const refCb = useCallback<RefCallback<HTMLElement>>((el) => {
     containerRef.current = el;
@@ -257,8 +262,11 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
       const at = optsRef.current.items.findIndex((it) => it.id === id);
       return at < 0 ? index : at;
     };
+    // Read from the press on, so each reading of a closed line unwraps about the one before.
+    let along = lineOf().pointer(e);
+    const pointerAt = (ev: { clientX: number; clientY: number }): number => (along = lineOf().pointer(ev, along));
     const liveTarget = (ev: { clientX: number; clientY: number }): number | null => {
-      const t = computeTargetIndex(ev, sourceIndex());
+      const t = computeTargetIndex(pointerAt(ev), sourceIndex());
       const { items } = optsRef.current;
       return isNoopDrop(indicesOf(items, draggedIds), t, items.length) ? null : t;
     };
@@ -285,7 +293,7 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
         const at = indicesOf(items, draggedIds);
         // A dragged row the list dropped mid-drag leaves the drop aimed at rows that are no longer the ones grabbed.
         const gone = at.length === 0 || at.length < draggedIds.length;
-        const drop = computeTargetIndex(ev, sourceIndex());
+        const drop = computeTargetIndex(pointerAt(ev), sourceIndex());
         if (!gone && !isNoopDrop(at, drop, items.length)) optsRef.current.onReorder(draggedIds, drop);
         reset();
       },
@@ -304,7 +312,7 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
       // where they were.
       onCancel: reset,
     });
-  }, [computeTargetIndex, reset, optsRef]);
+  }, [computeTargetIndex, lineOf, reset, optsRef]);
 
   const nudge = useCallback((id: string, index: number, delta: -1 | 1): boolean => {
     const { items, selectedIds, onReorder } = optsRef.current;

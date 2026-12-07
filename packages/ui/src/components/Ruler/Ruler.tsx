@@ -9,7 +9,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { assignRef, watchResize } from '@weasel-js/react';
+import { assignRef, attachRef, watchResize } from '@weasel-js/react';
 import { sameList } from '@weasel-js/registry';
 import { useElementSize } from '@weasel-js/routing/react';
 import { formatNumber, linearScale, type ContinuousScale, type TickSet } from '@weasel-js/scale';
@@ -135,13 +135,10 @@ export const Ruler = forwardRef<HTMLDivElement, RulerProps>(function Ruler(props
   const setRoot = useCallback((el: HTMLDivElement | null) => {
     rootRef.current = el;
     if (!el) { assignRef(ref, null); return undefined; }
-    let release: unknown;
-    if (typeof ref === 'function') release = ref(el);
-    else assignRef(ref, el);
+    const detach = attachRef(ref, el);
     return () => {
       rootRef.current = null;
-      if (typeof release === 'function') release();
-      else assignRef(ref, null);
+      detach();
     };
   }, [ref]);
   const { width } = useElementSize(rootRef);

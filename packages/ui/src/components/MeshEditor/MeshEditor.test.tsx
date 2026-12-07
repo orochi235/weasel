@@ -1,13 +1,25 @@
 import { describe, it, expect, vi } from 'vitest';
+import { useState } from 'react';
 import { screen, fireEvent } from '@testing-library/react';
 import type { Paint } from '@weasel-js/paint';
 import { seedMeshPatch, type MeshGradientPaint } from '@weasel-js/renderer/mesh';
 import { MeshEditor } from './MeshEditor';
+import s from './MeshEditor.module.css';
 import { PaintInput } from '../PaintInput';
 import { renderWithIcons } from '../../testing/withIcons';
 import '@weasel-js/paint-kinds/mesh';
 
 const MESH = seedMeshPatch('#ff0000ff') as MeshGradientPaint;
+
+/** A caller that writes each preview back, noting each one in `seen`. */
+function Echo({ start, seen }: { start: MeshGradientPaint; seen: MeshGradientPaint[] }) {
+  const [paint, setPaint] = useState(start);
+  const take = (next: Paint) => {
+    seen.push(next as unknown as MeshGradientPaint);
+    setPaint(next as unknown as MeshGradientPaint);
+  };
+  return <MeshEditor value={paint} onInput={take} onChange={() => {}} />;
+}
 
 describe('MeshEditor', () => {
   it('renders one swatch per corner, numbered in the patch walk order', () => {
@@ -29,6 +41,30 @@ describe('MeshEditor', () => {
     expect(next.patches[0].colors[1]).toBe('#00ff00ff');
     expect(next.patches[0].colors[0]).toBe(MESH.patches[0].colors[0]);
     expect(next.patches[0].points).toEqual(MESH.patches[0].points);
+  });
+
+  it('draws a commit-only caller\'s opacity drag in the patch swatch until the release', () => {
+    const onChange = vi.fn();
+    const { container } = renderWithIcons(<MeshEditor value={MESH} onChange={onChange} />);
+    const swatch = () => container.querySelector<HTMLElement>(`.${s.preview}`)!.style.background;
+    const before = swatch();
+    const slider = screen.getByLabelText('Patch 1 corner 1 opacity');
+    fireEvent.pointerDown(slider);
+    fireEvent.input(slider, { target: { value: '20' } });
+    expect(swatch()).not.toBe(before);
+    fireEvent.pointerUp(slider);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives back the corner\'s color as it was stored when an opacity drag is canceled', () => {
+    const start: MeshGradientPaint = { ...MESH, patches: [{ ...MESH.patches[0]!, colors: ['#f00', '#f00', '#f00', '#f00'] }] };
+    const seen: MeshGradientPaint[] = [];
+    renderWithIcons(<Echo start={start} seen={seen} />);
+    const slider = screen.getByLabelText('Patch 1 corner 1 opacity');
+    fireEvent.pointerDown(slider);
+    fireEvent.input(slider, { target: { value: '40' } });
+    fireEvent.keyDown(slider, { key: 'Escape' });
+    expect(seen.at(-1)!.patches[0]!.colors[0]).toBe('#f00');
   });
 
   it('commits the blend space', () => {

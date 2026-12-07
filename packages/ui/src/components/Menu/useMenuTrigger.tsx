@@ -34,9 +34,11 @@ export interface MenuTrigger {
 }
 
 /** The opening logic of a button that opens a DOM menu: placement under the button, a press on the open button
- *  closing it for good, and focus coming back to the button when it closes. */
-export function useMenuTrigger(portalContainer?: Element | null): MenuTrigger {
+ *  closing it for good, and focus coming back to the button when it closes. While `held`, as when the button is
+ *  disabled, an open menu closes and none opens. */
+export function useMenuTrigger(portalContainer?: Element | null, held = false): MenuTrigger {
   const [open, setOpen] = useState<OpenMenu | null>(null);
+  if (held && open !== null) setOpen(null);
   // Opened silently: it takes focus only once the reader moves focus into it.
   const [quiet, setQuiet] = useState(false);
   const quietNow = useRef(false);
@@ -53,13 +55,14 @@ export function useMenuTrigger(portalContainer?: Element | null): MenuTrigger {
     if (!quietNow.current || inMenuOf(activeNear(portalAt.current), id)) button.current?.focus();
   }, [id, portalAt]);
 
+  const heldNow = useLatest(held);
   const show = useCallback((entries: ReadonlyArray<MenuEntry>, source: OpenMenu['source'], silent = false, side?: MenuSide): boolean => {
-    if (entries.length === 0) return false;
+    if (entries.length === 0 || heldNow.current) return false;
     setOpen(menuUnder(button.current!, entries, source, ++seq.current, side));
     quietNow.current = silent;
     setQuiet(silent);
     return true;
-  }, []);
+  }, [heldNow]);
 
   const inside = useCallback((t: EventTarget | null) => isNode(t) && button.current?.contains(t) === true, []);
   const isOpen = useLatest(open !== null);

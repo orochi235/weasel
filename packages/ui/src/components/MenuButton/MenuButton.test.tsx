@@ -125,6 +125,17 @@ describe('MenuButton', () => {
     expect(document.activeElement).toBe(trigger(/Add trial…/));
   });
 
+  it('detaches a callback ref through the cleanup it returned', () => {
+    const cleanup = vi.fn();
+    const ref = vi.fn((_el: HTMLButtonElement | null) => cleanup);
+    const view = render(<MenuButton label="Add trial…" items={ITEMS} onAction={() => {}} ref={ref} />);
+    expect(ref).toHaveBeenCalledWith(trigger(/Add trial…/));
+    view.unmount();
+    // The tooltip's merged ref may attach it more than once; each attach is torn down by its own cleanup.
+    expect(cleanup).toHaveBeenCalledTimes(ref.mock.calls.length);
+    expect(ref).not.toHaveBeenCalledWith(null);
+  });
+
   it('does not open when disabled', () => {
     render(<MenuButton label="Add trial…" items={ITEMS} onAction={() => {}} disabled />);
     press(trigger(/Add trial…/));

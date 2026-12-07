@@ -45,11 +45,15 @@ export const NoneLit: Story = {
   render: (args) => <Document args={args} initial={[{ id: 'a' }, { id: 'b' }]} current={null} />,
 };
 
+/** A strip given only `onSelect`, which lights the page it goes to. */
+function Navigator({ args }: { args: Story['args'] }) {
+  const [current, setCurrent] = useState('b');
+  return <PageTabs {...args} pages={[{ id: 'a' }, { id: 'b' }, { id: 'c' }]} labelOf={pageName} current={current} onSelect={setCurrent} />;
+}
+
 /** Without the editing callbacks the strip only navigates: no + button, no rename, no drag. */
 export const NavigateOnly: Story = {
-  render: (args) => (
-    <PageTabs {...args} pages={[{ id: 'a' }, { id: 'b' }, { id: 'c' }]} labelOf={pageName} current="b" onSelect={() => {}} />
-  ),
+  render: (args) => <Navigator args={args} />,
 };
 
 /** More pages than fit scroll sideways inside the strip. */

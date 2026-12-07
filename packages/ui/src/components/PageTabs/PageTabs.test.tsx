@@ -65,6 +65,14 @@ describe('PageTabs', () => {
     expect(onSelect.mock.calls).toEqual([['a'], ['a']]);
   });
 
+  it('reports a held Enter on the lit tab once, not once per auto-repeat', () => {
+    const { onSelect } = setup();
+    fireEvent.keyDown(tab('Cover'), { key: 'Enter' });
+    fireEvent.keyDown(tab('Cover'), { key: 'Enter', repeat: true });
+    fireEvent.keyDown(tab('Cover'), { key: 'Enter', repeat: true });
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
   it('reports a press on a tab, the lit one included, once per press', () => {
     const { onSelect } = setup();
     press(tab('Cover'));
@@ -88,6 +96,35 @@ describe('PageTabs', () => {
     expect(onRename).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the Enter that ends a rename from submitting a form around the strip', () => {
+    const onRename = vi.fn();
+    render(
+      <form>
+        <PageTabs aria-label="Pages" pages={PAGES} current="a" labelOf={pageName} onSelect={vi.fn()} onRename={onRename} />
+      </form>,
+    );
+    press(tab('Page 2'));
+    press(tab('Page 2'));
+    const field = screen.getByLabelText('Page name');
+    fireEvent.change(field, { target: { value: 'Body' } });
+    // A prevented keydown is what stops the browser's implicit submission, which jsdom does not run.
+    expect(fireEvent.keyDown(field, { key: 'Enter' })).toBe(false);
+    expect(onRename).toHaveBeenCalledWith('b', 'Body');
+  });
+
+  it('takes two presses far apart on one tab as two presses, not a double press', () => {
+    const { onSelect, onRename } = setup();
+    const pressAt = (el: HTMLElement, clientX: number) => {
+      fireEvent.pointerDown(el, { pointerId: 1, button: 0, clientX, clientY: 5 });
+      fireEvent.pointerUp(document, { pointerId: 1, button: 0, clientX, clientY: 5 });
+    };
+    pressAt(tab('Page 2'), 5);
+    pressAt(tab('Page 2'), 100);
+    expect(screen.queryByLabelText('Page name')).toBeNull();
+    expect(onSelect).toHaveBeenLastCalledWith('b');
+    expect(onRename).not.toHaveBeenCalled();
+  });
+
   it('renames nothing when the name is left as it was, so an unnamed page keeps its numbered label', () => {
     const { onRename } = setup();
     press(tab('Page 2'));
@@ -97,6 +134,14 @@ describe('PageTabs', () => {
     press(tab('Cover'));
     fireEvent.change(screen.getByLabelText('Page name'), { target: { value: ' Cover ' } });
     fireEvent.blur(screen.getByLabelText('Page name'));
+    expect(onRename).not.toHaveBeenCalled();
+  });
+
+  it('renames nothing when a name with spaces around it is confirmed unchanged', () => {
+    const { onRename } = setup({ pages: [{ id: 'a', name: '  Draft  ' }, { id: 'b' }] });
+    press(tab('Draft'));
+    press(tab('Draft'));
+    fireEvent.keyDown(screen.getByLabelText('Page name'), { key: 'Enter' });
     expect(onRename).not.toHaveBeenCalled();
   });
 
@@ -111,6 +156,16 @@ describe('PageTabs', () => {
     fireEvent.change(screen.getByLabelText('Page name'), { target: { value: '   ' } });
     fireEvent.blur(screen.getByLabelText('Page name'));
     expect(onRename).not.toHaveBeenCalled();
+  });
+
+  it('ends a rename whose page is removed, and does not reopen it when the page returns', () => {
+    const { view, ...handlers } = setup();
+    press(tab('Page 2'));
+    press(tab('Page 2'));
+    expect(screen.getByLabelText('Page name')).toBeInTheDocument();
+    view.rerender(<PageTabs aria-label="Pages" pages={[PAGES[0]!, PAGES[2]!]} current="a" labelOf={pageName} {...handlers} />);
+    view.rerender(<PageTabs aria-label="Pages" pages={PAGES} current="a" labelOf={pageName} {...handlers} />);
+    expect(screen.queryByLabelText('Page name')).toBeNull();
   });
 
   it('hands focus back to the tab when a rename ends from the keyboard', () => {

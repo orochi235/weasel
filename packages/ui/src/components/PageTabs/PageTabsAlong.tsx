@@ -1,4 +1,4 @@
-import { useMemo, useRef, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react';
+import { useCallback, useMemo, useRef, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react';
 import type { RunAlign, TrackShape } from '@weasel-js/geom';
 import { useRowRun } from '../Along/useRowRun';
 import type { ReorderLine } from '../../useReorderDragList';
@@ -39,16 +39,24 @@ export function PageTabsAlong<P extends PageTabItem>(props: PageTabsAlongProps<P
       const length = el.offsetWidth;
       return { start: Number(el.getAttribute('data-run-at')) - length / 2, length };
     },
-    pointer: (client) => positionAt(frame.current ?? root.current!, run, client),
+    pointer: (client, about) => positionAt(frame.current ?? root.current!, run, client, about),
   }), [run]);
-  const parts = usePageTabs(props, line);
+  // Where the run heads left on screen, Left moves a tab on along it.
+  const backward = useCallback((tab: Element) => {
+    const at = Number(tab.getAttribute('data-run-at'));
+    return run.length > 0 && Number.isFinite(at) && run.at(at / run.length).tangent.x < 0;
+  }, [run]);
+  const parts = usePageTabs(props, line, backward);
   const { targetIndex } = parts.drag.state;
   const drop = dropAt(targetIndex, pages, host, run.length, gap);
 
   const onPointerDownCapture = (e: ReactPointerEvent): void => {
     parts.onPointerDownCapture();
-    // A tab that moves takes a drag along the run as its own; the run scrolls from a press between the tabs.
-    if (props.onMove && !parts.hold.refuses && (e.target as Element).closest('[role="tab"]')) return;
+    const target = e.target as Element;
+    // A tab that moves takes a drag along the run as its own, and a rename field a drag across its text; the run
+    // scrolls from a press between the tabs.
+    if (target.closest('input')) return;
+    if (props.onMove && !parts.hold.refuses && target.closest('[role="tab"]')) return;
     host.rootProps.onPointerDownCapture(e);
   };
 

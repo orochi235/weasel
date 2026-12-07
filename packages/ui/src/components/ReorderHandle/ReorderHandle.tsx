@@ -1,5 +1,5 @@
 import { forwardRef, useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
-import { assignRef } from '@weasel-js/react';
+import { attachRef } from '@weasel-js/react';
 import { nudgeOf } from '@weasel-js/ui-input';
 import { DragGrip } from '../DragGrip';
 import s from './ReorderHandle.module.css';
@@ -67,7 +67,9 @@ export const ReorderHandle = forwardRef(function ReorderHandle(
     <button
       ref={(el) => {
         button.current = el;
-        assignRef(ref, el);
+        if (!el) return undefined;
+        const detach = attachRef(ref, el);
+        return () => { button.current = null; detach(); };
       }}
       type="button"
       className={[s.handle, className].filter(Boolean).join(' ')}
