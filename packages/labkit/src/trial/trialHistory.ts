@@ -104,24 +104,30 @@ export function useTrialHistory(source: TrialHistorySource | null): void {
 
 const NO_SUBSCRIBE = () => () => {};
 
+interface Mounted {
+  source: TrialHistorySource;
+}
+
 /**
  * The trial's side of {@link useTrialHistory}: the slot to provide, and the
  * history most recently mounted in it, re-rendering the caller as that
  * history's undo and redo availability changes.
  */
 export function useMountedHistory(): MountedTrialHistory {
-  const [mounted, setMounted] = useState<readonly TrialHistorySource[]>([]);
-  const live = useRef<readonly TrialHistorySource[]>([]);
+  // One entry per mount, so a consumer unmounting takes its own registration and not another's of the same history.
+  const [mounted, setMounted] = useState<readonly Mounted[]>([]);
+  const live = useRef<readonly Mounted[]>([]);
   const mount = useCallback<MountTrialHistory>((source) => {
-    live.current = [...live.current, source];
+    const entry = { source };
+    live.current = [...live.current, entry];
     setMounted(live.current);
     return () => {
-      live.current = live.current.filter((s) => s !== source);
+      live.current = live.current.filter((m) => m !== entry);
       setMounted(live.current);
     };
   }, []);
-  const current = useCallback(() => live.current.at(-1) ?? null, []);
-  const history = mounted.at(-1) ?? null;
+  const current = useCallback(() => live.current.at(-1)?.source ?? null, []);
+  const history = mounted.at(-1)?.source ?? null;
   const subscribe = useMemo(
     () => (history ? (listener: () => void) => history.subscribe(listener) : NO_SUBSCRIBE),
     [history],
