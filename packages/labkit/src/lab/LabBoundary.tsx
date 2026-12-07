@@ -10,6 +10,7 @@ import { CanvasStackContext } from '../canvas/CanvasStackContext';
 import { CameraContributionsContext } from '../canvas/cameraContributions';
 import { CameraGesturesContext } from '../canvas/cameraGestures';
 import { CameraPublishContext, CameraRegistryContext } from '../canvas/cameraRegistry';
+import { TransformChangesContext } from '../canvas/transformChanges';
 import {
   ClockRegistryContext,
   HeldClockContext,
@@ -88,6 +89,7 @@ const ABSENT: readonly Absent[] = [
   absent(CameraContext, null),
   absent(CameraContributionsContext, []),
   absent(CanvasStackContext, null),
+  absent(TransformChangesContext, null),
   absent(TrialDragContext, null),
   absent(ThemeContext, null),
   absent(LabMarkStoresContext, null),
