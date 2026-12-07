@@ -2,11 +2,37 @@ import { isPlainObject } from '@weasel-js/core';
 import { isFiniteNumber } from '@weasel-js/registry';
 import type { LabDocument, SavedSnapshot, SerializedTrial } from './types';
 
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+const ESCAPED_SURROGATE = /(%u[0-9A-F]{4})/;
+
+/** `text` URI-encoded, so it holds no `:`. `encodeURIComponent` throws on a lone surrogate, which is
+ *  written as `%u` and its four hex digits instead: a form `encodeURIComponent` never writes. */
+export function encodeName(text: string): string {
+  let out = '';
+  let from = 0;
+  for (const m of text.matchAll(LONE_SURROGATE)) {
+    const code = m[0].charCodeAt(0).toString(16).toUpperCase();
+    out += `${encodeURIComponent(text.slice(from, m.index))}%u${code}`;
+    from = m.index + 1;
+  }
+  return out + encodeURIComponent(text.slice(from));
+}
+
+/** The text `encodeName` encoded; throws on a malformed escape, as `decodeURIComponent` does. */
+export function decodeName(encoded: string): string {
+  return encoded
+    .split(ESCAPED_SURROGATE)
+    .map((part, i) =>
+      i % 2 === 1 ? String.fromCharCode(Number.parseInt(part.slice(2), 16)) : decodeURIComponent(part),
+    )
+    .join('');
+}
+
 /** Every record of the lab stored under `storageKey` starts with this. The key
- *  is URI-encoded, so it holds no `:` and one lab's prefix can never reach into
+ *  is encoded, so it holds no `:` and one lab's prefix can never reach into
  *  another lab's records. */
 export function labPrefix(storageKey: string): string {
-  return `lk:${encodeURIComponent(storageKey)}:`;
+  return `lk:${encodeName(storageKey)}:`;
 }
 
 export const META_RECORD = 'meta';
@@ -14,22 +40,22 @@ export const LAYOUT_RECORD = 'layout';
 export const UNDOCK_RECORD = 'undock';
 
 export function trialRecord(id: string): string {
-  return `trial:${encodeURIComponent(id)}`;
+  return `trial:${encodeName(id)}`;
 }
 
 export function saveRecord(id: string): string {
-  return `save:${encodeURIComponent(id)}`;
+  return `save:${encodeName(id)}`;
 }
 
 /** The prefix every value scoped to one trial shares. */
 export function trialValuesPrefix(trialId: string): string {
-  return `value:trial:${encodeURIComponent(trialId)}:`;
+  return `value:trial:${encodeName(trialId)}:`;
 }
 
 /** Where a `usePersistedState` value lives: under its trial, or — with a null
  *  trial — under the lab. */
 export function valueRecord(trialId: string | null, name: string): string {
-  const encoded = encodeURIComponent(name);
+  const encoded = encodeName(name);
   return trialId === null ? `value:lab:${encoded}` : `${trialValuesPrefix(trialId)}${encoded}`;
 }
 
@@ -48,7 +74,7 @@ export function parseRecordName(name: string): RecordName | null {
         return parts.length === 1 ? { kind: parts[0] } : null;
       case 'trial':
       case 'save':
-        return parts.length === 2 ? { kind: parts[0], id: decodeURIComponent(parts[1] ?? '') } : null;
+        return parts.length === 2 ? { kind: parts[0], id: decodeName(parts[1] ?? '') } : null;
       case 'value':
         return (parts[1] === 'lab' && parts.length === 3) ||
           (parts[1] === 'trial' && parts.length === 4)

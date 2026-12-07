@@ -29,6 +29,15 @@ describe('record names', () => {
     expect(parseRecordName(saveRecord(''))).toEqual({ kind: 'save', id: '' });
   });
 
+  it('encodes a key, an id, or a value name holding a lone surrogate, and reads the id back', () => {
+    const half = '\uD83D';
+    expect(labPrefix(`a${half}`)).toBe('lk:a%uD83D:');
+    expect(labPrefix(`${half}\uDE00`)).toBe(`lk:${encodeURIComponent('\u{1F600}')}:`);
+    expect(parseRecordName(trialRecord(`x${half}:y`))).toEqual({ kind: 'trial', id: `x${half}:y` });
+    expect(parseRecordName(saveRecord('\uDE00'))).toEqual({ kind: 'save', id: '\uDE00' });
+    expect(parseRecordName(valueRecord(half, half))).toEqual({ kind: 'value' });
+  });
+
   it('scopes a value to its trial or to the lab', () => {
     expect(valueRecord('t:1', 'tab')).toBe('value:trial:t%3A1:tab');
     expect(valueRecord(null, 'tab')).toBe('value:lab:tab');
