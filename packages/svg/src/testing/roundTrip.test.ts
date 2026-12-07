@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { SvgNode } from '../types';
-import { normalizeAll, round } from './roundTrip';
+import { normalizeAll, normalizePair, round } from './roundTrip';
 
 const tri = (origin: { x: number; y: number } | undefined, coords: number[], extra: Partial<SvgNode> = {}): SvgNode => ({
   kind: 'path',
@@ -27,5 +27,26 @@ describe('normalizeAll', () => {
       .not.toEqual(normalizeAll([tri(undefined, [0, 0, 5, 0, 0, 5])]));
     const image = (flipX?: true): SvgNode => ({ kind: 'image', href: 'a.png', x: 0, y: 0, width: 4, height: 4, ...(flipX ? { flipX } : {}) });
     expect(normalizeAll([image(true)])).not.toEqual(normalizeAll([image()]));
+  });
+});
+
+describe('normalizeAll on an open path\'s fill', () => {
+  it('tells apart a path filled closed from one left unfilled', () => {
+    const open = (openFill: 'close' | 'none'): SvgNode => ({
+      kind: 'path',
+      path: { kind: 'polygon', commands: new Uint8Array([0, 1, 1]), coords: new Float32Array([0, 0, 5, 0, 0, 5]), fillRule: 'nonzero', openFill },
+      fill: { kind: 'solid', color: '#000' },
+    } as SvgNode);
+    expect(normalizeAll([open('close')])).not.toEqual(normalizeAll([open('none')]));
+  });
+});
+
+describe('normalizePair', () => {
+  it('reads values either side of a rounding step, within serializer precision, as equal', () => {
+    const image = (x: number): SvgNode => ({ kind: 'image', href: 'a.png', x, y: 0, width: 4, height: 4 });
+    const { a, b } = normalizePair([image(0.0004999)], [image(0.0005)]);
+    expect(b).toEqual(a);
+    const apart = normalizePair([image(0)], [image(0.002)]);
+    expect(apart.b).not.toEqual(apart.a);
   });
 });
