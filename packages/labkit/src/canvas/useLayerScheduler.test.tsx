@@ -104,4 +104,26 @@ describe('useLayerScheduler', () => {
     await nextFrame();
     expect(a.render).toHaveBeenCalledTimes(1);
   });
+
+  it('forgets a removed layer it never got to paint while the document was hidden', () => {
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    const holders = new Set<Set<unknown>>();
+    const add = Set.prototype.add;
+    vi.spyOn(Set.prototype, 'add').mockImplementation(function (this: Set<unknown>, v: unknown) {
+      if (v === 'doc-1') holders.add(this);
+      return add.call(this, v);
+    });
+    const { refs } = canvasesFor([]);
+    const layer = (id: string): CanvasLayerDescriptor => ({ id, visible: true, render: vi.fn() });
+    const { rerender } = renderHook(
+      ({ layers }) => useLayerScheduler({ layers, view, canvasRefs: refs, size }),
+      { initialProps: { layers: [layer('doc-1')] } },
+    );
+    rerender({ layers: [layer('doc-2')] });
+    rerender({ layers: [layer('doc-3')] });
+    // The dirty set is the one that went on to take the later ids.
+    const dirty = [...holders].filter((held) => held.has('doc-3'));
+    expect(dirty).toHaveLength(1);
+    expect(dirty[0]?.has('doc-1')).toBe(false);
+  });
 });

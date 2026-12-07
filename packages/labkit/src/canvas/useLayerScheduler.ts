@@ -75,9 +75,9 @@ export function useLayerScheduler({
       }
       lastRef.current.set(layer.id, { render: layer.render, visible: layer.visible });
     }
-    for (const id of [...lastRef.current.keys()]) {
-      if (!layers.find((l) => l.id === id)) lastRef.current.delete(id);
-    }
+    const ids = new Set(layers.map((l) => l.id));
+    for (const id of [...lastRef.current.keys()]) if (!ids.has(id)) lastRef.current.delete(id);
+    for (const id of [...dirty.current]) if (!ids.has(id)) dirty.current.delete(id);
   }, [layers]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-mark dirty when view or size changes, not layers
