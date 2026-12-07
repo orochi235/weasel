@@ -21,7 +21,7 @@ import { getOwn } from '@weasel-js/registry';
 import { solidFill } from '@weasel-js/paint';
 
 /** A row's shortcut as the DOM menu prints it, or undefined. */
-const shortcutOf = (e: MenuEntry): string | undefined => {
+export const shortcutOf = (e: MenuEntry): string | undefined => {
   if (e.kind !== 'item') return undefined;
   return typeof e.shortcut === 'string' ? e.shortcut : formatShortcut(e.shortcut);
 };

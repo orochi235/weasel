@@ -167,6 +167,14 @@ describe('createMenuWidget', () => {
     expect(more.children![0]!.children![0]).toMatchObject({ role: 'menuitem', label: 'Inner', disabled: true, active: true });
   });
 
+  it("names an item by its label and the shortcut drawn beside it, as the DOM menu's row text does", () => {
+    const { w } = widget({
+      ...open, source: 'keyboard',
+      entries: [{ kind: 'item', key: 'save', label: 'Save', shortcut: 'Ctrl+S', run }, { kind: 'item', key: 'x', label: 'X', run }],
+    });
+    expect(w.accessibleTree!.read().children!.map((n) => n.label)).toEqual(['Save Ctrl+S', 'X']);
+  });
+
   it('describes a radio row as a menuitemradio', () => {
     const { w } = widget({
       ...open, source: 'keyboard',
