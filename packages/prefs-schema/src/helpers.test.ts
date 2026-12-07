@@ -327,7 +327,7 @@ describe('prefLeaves', () => {
 
   it('rejects a leaf, field, or section member keyed like a section path', () => {
     const leaf = { kind: 'boolean', name: 'L', description: '', default: true } as const;
-    const message = '[prefs] schema key "#look" starts with "#", which marks a section's path';
+    const message = "[prefs] schema key \"#look\" starts with \"#\", which marks a section's path";
     expect(() => prefLeaves({ name: 'T', children: { '#look': leaf } })).toThrow(message);
     const object = { kind: 'object', name: 'O', description: '', default: {}, children: { edge: { name: 'E', members: { '#look': leaf } } } } as PrefLeaf;
     expect(() => prefLeaves({ name: 'T', children: { o: object } })).toThrow(message);
