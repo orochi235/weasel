@@ -36,6 +36,7 @@ import { type CameraGestures, resolveGestures, touchMode } from './cameraGesture
 import { usePublishCamera } from './cameraRegistry';
 import { clientSize } from './hostBox';
 import { orbitZoomView } from './orbitZoom';
+import { TransformChangesContext } from './transformChanges';
 import type { ViewportSize } from './worldSpec';
 
 /** Props for `<Orbit>`. */
@@ -119,6 +120,7 @@ export function Orbit({
 
   const surface = useSurfaceOptional();
   const onResizeRef = useLatest(onResize);
+  const transformChanges = useContext(TransformChangesContext);
   useEffect(() => {
     const el = areaEl;
     if (!el) return;
@@ -129,8 +131,18 @@ export function Orbit({
       surface?.invalidateRects();
     };
     measure();
-    return watchResize(el, measure);
-  }, [areaEl, onResizeRef, surface]);
+    // An ancestor transform changes the client size with no resize to observe: a `<Stage>` around says when it
+    // zooms, and a page changing any other says so with a window resize, as for a `<CanvasStack>`.
+    const win = el.ownerDocument.defaultView;
+    win?.addEventListener('resize', measure);
+    const unwatchTransform = transformChanges?.(measure);
+    const unwatchResize = watchResize(el, measure);
+    return () => {
+      win?.removeEventListener('resize', measure);
+      unwatchTransform?.();
+      unwatchResize();
+    };
+  }, [areaEl, onResizeRef, surface, transformChanges]);
 
   // The scene sits outside the camera's input scope: a canvas drawn in it — a
   // diagram beside the viewport — would otherwise hear the camera's bindings.

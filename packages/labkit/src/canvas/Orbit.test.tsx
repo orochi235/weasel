@@ -242,4 +242,14 @@ describe('<Orbit>', () => {
     expect(after.target.y).toBeCloseTo(OPEN.target.y);
     expect(after.target.z).toBeCloseTo(OPEN.target.z);
   });
+
+  it('reports a size an ancestor transform changed once the page says so', () => {
+    const onResize = vi.fn();
+    const { host } = mount(undefined, { onResize });
+    host.getBoundingClientRect = () => new DOMRect(0, 0, 800, 600);
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(onResize).toHaveBeenLastCalledWith({ width: 800, height: 600 });
+  });
 });
