@@ -52,3 +52,30 @@ describe('cloneTrial', () => {
     expect(copy?.annotations).not.toBe(original?.annotations);
   });
 });
+
+class Tally {
+  constructor(readonly n: number) {}
+  next(): number {
+    return this.n + 1;
+  }
+}
+
+const tallied: Instrument<Tally, Record<string, never>> = {
+  name: 'Tallied',
+  defaultConfig: () => ({}),
+  initialState: () => new Tally(2),
+  serialize: (state) => state.n,
+  deserialize: (data) => new Tally(data as number),
+  render: () => null,
+};
+
+describe('cloneTrial with an instrument that serializes its state', () => {
+  it('copies the state through serialize and deserialize, so the clone keeps its methods', () => {
+    const list = [tallied as Instrument];
+    const opened = addTrial([], list, 'Tallied');
+    const [, copy] = cloneTrial(opened, opened[0]?.id ?? '', list);
+    expect(copy?.state).toBeInstanceOf(Tally);
+    expect(copy?.state).not.toBe(opened[0]?.state);
+    expect((copy?.state as Tally).next()).toBe(3);
+  });
+});

@@ -5,6 +5,7 @@ import { copyTree, fillConfigDefaults, isRecord, setOwn } from '../config/path';
 import { defaultConfigOf } from '../instrument/defineInstrument';
 import { unruledConfigSchema } from '../instrument/serializers';
 import type { Instrument, InstrumentList } from '../instrument/types';
+import { cloneTrialState } from '../state/cloneTrialState';
 import { newId } from '../state/helpers';
 import type { TrialRecord } from '../state/types';
 import { homeView } from './homeView';
@@ -131,16 +132,23 @@ export function withoutUndo(record: TrialRecord): TrialRecord {
 }
 
 /** Insert a deep copy of a trial directly after it. The copy starts with
- *  an empty undo history — the original's is not shared. */
-export function cloneTrial(trials: TrialRecord[], id: string): TrialRecord[] {
+ *  an empty undo history — the original's is not shared. Its state is copied
+ *  through its instrument's `serialize` and `deserialize`, found in
+ *  `instruments`, where it has them. */
+export function cloneTrial(
+  trials: TrialRecord[],
+  id: string,
+  instruments: InstrumentList = [],
+): TrialRecord[] {
   const sourceIdx = trials.findIndex((w) => w.id === id);
   const source = trials[sourceIdx];
   if (!source) return trials;
+  const instrument = instruments.find((i) => i.name === source.instrumentName);
   const clone: TrialRecord = {
     ...copyTree(withoutUndo(source)),
     id: newId(),
     config: structuredClone(source.config),
-    state: structuredClone(source.state),
+    state: cloneTrialState(instrument, source.state, source.config),
     view: structuredClone(source.view),
   };
   return [...trials.slice(0, sourceIdx + 1), clone, ...trials.slice(sourceIdx + 1)];

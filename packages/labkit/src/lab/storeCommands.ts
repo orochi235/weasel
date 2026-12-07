@@ -68,7 +68,7 @@ export function useStoreCommands(
         );
       },
       cloneTrial: (id) => {
-        replaceAndFocusAdded(cloneTrialOp(store.getState().trials, id));
+        replaceAndFocusAdded(cloneTrialOp(store.getState().trials, id, instruments));
       },
       closeTrial: (id) => {
         const current = store.getState();
