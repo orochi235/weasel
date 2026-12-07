@@ -46,3 +46,16 @@ describe('reticleFollower', () => {
     expect(reticleFollower(scene).preview(new Map([['a:body', wider]]), new Map())).toEqual([]);
   });
 });
+
+it('previews a Follow reticle held away from its stored center about where it is held', () => {
+  apply(setAimOps(scene, 'a', 'follow'));
+  const follower = reticleFollower(scene);
+  follower.begin?.();
+  // A Follow hold taken once the drag began, 50 px right of the stored center.
+  const hold = scene.overrides.hold();
+  hold.set([['a:reticle' as never, { x: 130, y: 80, width: 40, height: 40 }]]);
+  expect(follower.preview(new Map([['a:body', wider]]), new Map())).toEqual([
+    { id: 'a:reticle', pose: { x: 120, y: 80, width: 60, height: 40 } },
+  ]);
+  hold.drop();
+});
