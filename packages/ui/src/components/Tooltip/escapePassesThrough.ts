@@ -1,0 +1,64 @@
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+
+/** Whether keyboard focus is on a tooltip's trigger: the element an open tooltip describes. */
+function focusOnTrigger(): boolean {
+  const ids = document.activeElement?.getAttribute('aria-describedby');
+  return !!ids && ids.split(' ').some((id) => document.getElementById(id)?.getAttribute('role') === 'tooltip');
+}
+
+/** An Escape on its way through the document: the stops made on it there so far, held back. */
+interface HeldEscape {
+  stops: number;
+  stop: () => void;
+  restore: () => void;
+}
+
+/**
+ * While a tooltip is open, react-aria stops every Escape at the document, to close it. For an Escape pressed away
+ * from the trigger, this drops that one stop: the tooltip still closes, and the key still reaches where it was
+ * pressed. Every other stop made on it holds.
+ *
+ * React-aria's listener is registered in a passive effect of `TooltipTrigger`'s child, so it falls between one
+ * registered in a layout effect here and one in a passive effect here. The first holds back each stop made after
+ * it, the second makes them, less the one the trigger's own listener made: that listener closes the tooltip right
+ * after its stop, which the returned callback, called as the tooltip closes, counts off.
+ */
+export function useEscapePassesThrough(open: boolean): () => void {
+  const held = useRef<HeldEscape | null>(null);
+  // No dependencies: react-aria registers its listener again on every render of its trigger, so the two here are
+  // registered again around it.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const before = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || focusOnTrigger()) return;
+      const own = Object.getOwnPropertyDescriptor(e, 'stopPropagation');
+      const escape: HeldEscape = {
+        stops: 0,
+        stop: e.stopPropagation.bind(e),
+        restore: () => {
+          if (own) Object.defineProperty(e, 'stopPropagation', own);
+          else delete (e as { stopPropagation?: unknown }).stopPropagation;
+        },
+      };
+      e.stopPropagation = () => { escape.stops += 1; };
+      held.current = escape;
+    };
+    document.addEventListener('keydown', before, true);
+    return () => document.removeEventListener('keydown', before, true);
+  });
+  useEffect(() => {
+    if (!open) return;
+    const after = () => {
+      const escape = held.current;
+      if (!escape) return;
+      held.current = null;
+      escape.restore();
+      if (escape.stops > 0) escape.stop();
+    };
+    document.addEventListener('keydown', after, true);
+    return () => document.removeEventListener('keydown', after, true);
+  });
+  return useCallback(() => {
+    if (held.current && held.current.stops > 0) held.current.stops -= 1;
+  }, []);
+}

@@ -1,4 +1,4 @@
-import { Children, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { Children, useCallback, useContext, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { mergeProps, OverlayContainer, useOverlayPosition, useTooltip } from 'react-aria';
 import { filterDOMProps } from 'react-aria/filterDOMProps';
 import {
@@ -21,6 +21,7 @@ import {
   type WithoutPortalTarget,
 } from '../../overlays/portalHost';
 import { RectAnchor, useAnchorNudge } from '../../overlays/rectAnchor';
+import { useEscapePassesThrough } from './escapePassesThrough';
 import { InlineMarkdown } from '../InlineMarkdown';
 import type { Rect } from '@weasel-js/geom';
 import s from './Tooltip.module.css';
@@ -50,39 +51,13 @@ export type TooltipTriggerProps = Omit<TooltipTriggerComponentProps, 'isOpen'> &
 export function TooltipTrigger(props: TooltipTriggerProps) {
   const { delay = TOOLTIP_DELAY_MS, closeDelay = 0, onOpenChange, keepEscape = false, open: controlled, ...rest } = props;
   const [open, setOpen] = useState(rest.defaultOpen ?? false);
-  useEscapePassesThrough(!keepEscape && (controlled ?? open));
+  const closedByEscape = useEscapePassesThrough(!keepEscape && (controlled ?? open));
   const changed = useCallback((next: boolean) => {
+    if (!next) closedByEscape();
     setOpen(next);
     onOpenChange?.(next);
-  }, [onOpenChange]);
+  }, [onOpenChange, closedByEscape]);
   return <RACTooltipTrigger delay={delay} closeDelay={closeDelay} {...rest} {...(controlled !== undefined ? { isOpen: controlled } : {})} onOpenChange={changed} />;
-}
-
-/** Whether keyboard focus is on a tooltip's trigger: the element an open tooltip describes. */
-function focusOnTrigger(): boolean {
-  const ids = document.activeElement?.getAttribute('aria-describedby');
-  return !!ids && ids.split(' ').some((id) => document.getElementById(id)?.getAttribute('role') === 'tooltip');
-}
-
-/**
- * While a tooltip is open, react-aria stops every Escape at the document, to close it. This runs at
- * the window, ahead of that, and for an Escape pressed away from the trigger turns a stop made at the document into a
- * no-op for that one event: the tooltip still closes, the key still reaches where it was pressed, and a stop made there
- * still holds.
- */
-function useEscapePassesThrough(open: boolean): void {
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || focusOnTrigger()) return;
-      const stop = e.stopPropagation.bind(e);
-      e.stopPropagation = () => {
-        if (e.currentTarget !== document) stop();
-      };
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [open]);
 }
 
 /** Props for {@link Tooltip}, on top of React Aria's `Tooltip` props. */
