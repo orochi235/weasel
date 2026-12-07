@@ -57,7 +57,7 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
     opts.onWarn(m);
   };
   const text = withTextMode(given, opts.text ?? 'live', warn);
-  const nodes = withTrimsDrawn(withDashesResolved(text.nodes));
+  const nodes = strokesAsWritten(text.nodes);
   registerPaintServers(nodes, registry);
 
   // Measured on what is written: a trim cuts a stroke short, and outlined text is its glyphs.
@@ -119,6 +119,12 @@ function stringsIn(value: unknown): string {
   };
   walk(value);
   return out.join('\n');
+}
+
+/** `nodes` with their strokes as the writer draws them: each dash resolved, dropping a stroke one leaves drawing
+ *  nothing, and each trim drawn. */
+export function strokesAsWritten(nodes: readonly SvgNode[]): SvgNode[] {
+  return withTrimsDrawn(withDashesResolved(nodes));
 }
 
 export function registerPaintServers(nodes: readonly SvgNode[], registry: PaintServerRegistry): void {

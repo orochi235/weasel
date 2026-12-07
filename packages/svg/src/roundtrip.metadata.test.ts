@@ -151,3 +151,29 @@ describe('a namespaced element whose attributes share a local name', () => {
     expect(parseSvg(out, { namespaces }).documentMeta).toEqual(first.documentMeta);
   });
 });
+
+describe('a namespaced element\'s content order', () => {
+  const namespaces = { m: 'https://example.com/m' };
+  const svg = (meta: string) => '<svg xmlns="http://www.w3.org/2000/svg" xmlns:m="https://example.com/m">'
+    + `${meta}<rect width="1" height="1"/></svg>`;
+  const again = (src: string) => {
+    const first = parseSvg(src, { namespaces });
+    return serializeSvg(first.nodes, { namespaces, documentMeta: first.documentMeta });
+  };
+
+  it('keeps text between child elements, and children of one name apart, through parse and serialize', () => {
+    const out = again(svg('<m:label>Before<m:b/>after</m:label><m:list><m:a n="1"/><m:b/><m:a n="2"/></m:list>'));
+    expect(out).toContain('<m:label>Before<m:b></m:b>after</m:label>');
+    expect(out).toContain('<m:list><m:a n="1"></m:a><m:b></m:b><m:a n="2"></m:a></m:list>');
+  });
+
+  it('keeps top-level elements of one name apart', () => {
+    expect(again(svg('<m:a n="1"/><m:b/><m:a n="2"/>'))).toContain('<m:a n="1"></m:a><m:b></m:b><m:a n="2"></m:a>');
+  });
+
+  it('records no order where grouping by name keeps it', () => {
+    const first = parseSvg(svg('<m:list><m:a/><m:a/><m:b/></m:list>'), { namespaces });
+    expect(first.documentMeta?.m?.content).toBeUndefined();
+    expect(first.documentMeta?.m?.elements?.list[0]?.content).toBeUndefined();
+  });
+});

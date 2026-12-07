@@ -11,7 +11,7 @@ import { styleAt } from './styleAt';
 import { readProperty } from './properties';
 import { underlyingValueOf } from './underlyingValue';
 import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint } from './types';
-import { insideUse, instanceParentOf } from './use';
+import { insideUse, instanceParentOf } from './useInstances';
 
 interface Watch {
   /** Each animated element, with the attributes animated on it (`transform` for an `<animateTransform>`). */

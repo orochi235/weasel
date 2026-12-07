@@ -34,12 +34,13 @@ import { parseImageElement, parseCroppedImage } from './readImage';
 import { parseTextElement } from './readText';
 import { ingestMarkers } from './readMarkers';
 import { isHiddenElement, SUPPORTED_GROUP_TAGS } from './hiddenElement';
-import { groupPaint, inheritsFrom, leafBakeOf, NO_GROUP_PAINT, viewportPaintFrom, type GroupPaintFrom } from './groupPaint';
+import { contentPaintFrom, groupPaint, inheritsFrom, leafBakeOf, NO_GROUP_PAINT, type GroupPaintFrom } from './groupPaint';
 import { booleanAttrOf } from './booleanGroup';
 import { textFrameAttrOf } from './framedText';
 import { groupBoxAttrOf } from './groupBox';
 import { conditionsHold, drawnChildren } from './conditional';
-import { insideUse, parseUse, spaceOfUse } from './use';
+import { parseUse, spaceOfUse } from './use';
+import { insideUse } from './useInstances';
 import { readAnimations } from './animations';
 import { animatedFromOf, isTransformAnimated, noteShape, noteTransform, takeShapes, watchShapes, type TransformStack } from './smilShapes';
 import { collectDocumentMeta, collectElementMeta } from './readMeta';
@@ -240,9 +241,8 @@ function parseElement(
     }
   }
   if (tag === 'use') {
-    // A paint the `<use>` sets belongs to no group, as a nested `<svg>`'s does.
-    const inner = viewportPaintFrom(el, from, deriveStyle(style, el));
-    const drawn = nested(onWarn, () => parseUse(el, ctm, style, (t, m, s) => readChild(t, m, s, inner, gradients, clips, onWarn, uriToPrefix, keepHidden), onWarn, keepHidden));
+    const at = { from, gradients, keepHidden };
+    const drawn = nested(onWarn, () => parseUse(el, ctm, style, at, (t, m, s, f) => readChild(t, m, s, f, gradients, clips, onWarn, uriToPrefix, keepHidden), onWarn));
     if (!drawn) return null;
     const opacity = ownValue(el, 'opacity');
     const clip = ownProp(el, 'clip-path') == null ? undefined : clipFor(el, spaceOfUse(el, ctm, style, onWarn), clips, onWarn);
@@ -275,7 +275,8 @@ function parseElement(
     const transform = parseTransform(el.getAttribute('transform'), onWarn);
     noteTransform(el, ctm, transform);
     const own = multiply(ctm, transform);
-    const children = parseChildren(el.children, multiply(own, offset), childStyle, viewportPaintFrom(el, from, childStyle), gradientsWithin(gradients, el), clips, onWarn, uriToPrefix, keepHidden);
+    const inner = contentPaintFrom(el, from, childStyle, multiply(transform, offset), gradients);
+    const children = parseChildren(el.children, multiply(own, offset), childStyle, inner, gradientsWithin(gradients, el), clips, onWarn, uriToPrefix, keepHidden);
     const opacity = ownValue(el, 'opacity');
     const meta = collectElementMeta(el, uriToPrefix, onWarn);
     // An id is the viewport's own, so it takes a group rather than naming its content.
@@ -385,7 +386,7 @@ function parseGroup(
   noteTransform(el, ctm, own);
   const childCtm = multiply(ctm, own);
   const childStyle = deriveStyle(style, el);
-  const paint = groupPaint(el, from, childStyle, childCtm, gradients, onWarn);
+  const paint = groupPaint(el, from, childStyle, childCtm, own, gradients, onWarn);
   const children = parseChildren(drawnChildren(el, onWarn), childCtm, childStyle, paint.children, gradients, clips, onWarn, uriToPrefix, keepHidden);
   const opacity = ownValue(el, 'opacity');
   const group: SvgNode = { kind: 'group', children, ...paint.paint, ...booleanAttrOf(el), ...textFrameAttrOf(el), ...groupBoxAttrOf(el) };

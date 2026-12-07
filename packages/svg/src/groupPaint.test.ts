@@ -5,7 +5,7 @@ import { serializeSvg } from './serialize';
 import { svgNodesToKitDrafts } from './unpack';
 import { svgNodesFromKit, type SvgKitTree } from './fromKit';
 import { fitLeafXml } from './groupPaintXml';
-import type { SvgPathNode } from './types';
+import type { SvgGroupNode, SvgPathNode } from './types';
 
 const svg = (body: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${body}</svg>`;
 
@@ -91,6 +91,15 @@ describe('importing a group’s paint', () => {
     expect(again.stroke).toMatchObject({ width: 6 });
     // A move alone leaves the width as the group's, so the child still takes it.
     const [moved] = (parseSvg(svg('<g stroke="#000000" stroke-width="2"><path transform="translate(3 0)" d="M0 0L10 0"/></g>')).nodes[0] as { children: SvgPathNode[] }).children;
+    expect(moved.inherits?.stroke).toBe(true);
+  });
+
+  it('keeps its own stroke on a group whose transform scales it, so its children take the scaled width', () => {
+    const body = '<g stroke="#000000" stroke-width="2"><g transform="scale(3)"><path d="M0 0L10 0"/></g><g transform="translate(3 0)"><path d="M0 0L10 0"/></g></g>';
+    const [scaled, moved] = (parseSvg(svg(body)).nodes[0] as { children: SvgGroupNode[] }).children;
+    expect(scaled.inherits?.stroke).toBeUndefined();
+    expect(scaled.stroke).toMatchObject({ width: 6 });
+    expect((scaled.children[0] as SvgPathNode).inherits).toEqual({ stroke: true });
     expect(moved.inherits?.stroke).toBe(true);
   });
 

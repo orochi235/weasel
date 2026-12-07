@@ -6,30 +6,23 @@ import { parseSvg } from './parse';
 import { scaleRuns, scaleStroke, scaleTextStyle } from './metricScale';
 import { svgNodesToKitDrafts } from './unpack';
 import {
-  arrivalBounds, dwarn, unionAabb, type IngestCtx, type Op, type PoseComposition, type Stroke,
+  arrivalBounds, dwarn, unionAabb, type IngestCtx, type Op, type PoseComposition, type RectPose, type Stroke,
 } from '@weasel-js/core';
 import { type StyledRun, type TextStyle } from '@weasel-js/text';
 import type { SvgDraftPose } from './draftPose';
 import { lockedSpecIds, svgDraftSpecs } from './draftSpecs';
 import * as coreOps from '@weasel-js/core/ops';
+import { readFileText } from './fileText';
+import type { SceneFrameFields } from './sceneMetaNode';
+import type { SvgSceneDraft } from './unpack';
 
 const VIEWPORT_FIT = 0.9;
-
-/** `File.text()` via FileReader: jsdom ships `FileReader` but not `Blob.text`. */
-function readFileText(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result ?? ''));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsText(file);
-  });
-}
 
 /**
  * Apply the fit-clamp scale to the lengths a draft holds in data rather than
  * in its pose, which `place` does not reach: stroke width and dashes on any
  * draft (a group's, which the leaves inheriting it draw with, included), a
- * group's border, and a text leaf's font size, letter spacing, and padding.
+ * group's border, and a text leaf's font size, letter spacing, padding, and frame.
  */
 function scaleDraftData(
   data: Record<string, unknown>,
@@ -43,8 +36,27 @@ function scaleDraftData(
     out.style = scaleTextStyle(out.style as TextStyle | undefined, scale);
     if (out.runs) out.runs = scaleRuns(out.runs as StyledRun[], scale);
     if (typeof out.padding === 'number') out.padding = out.padding * scale;
+    Object.assign(out, scaledFrame(out as SceneFrameFields, scale));
   }
   return out;
+}
+
+/** A text frame's edge width, shadow offset and blur, and minimum size, scaled. */
+function scaledFrame({ edge, shadow, minSize }: SceneFrameFields, scale: number): SceneFrameFields {
+  return {
+    ...(edge ? { edge: { ...edge, width: edge.width * scale } } : {}),
+    ...(shadow ? { shadow: { ...shadow, x: shadow.x * scale, y: shadow.y * scale, blur: shadow.blur * scale } } : {}),
+    ...(minSize ? { minSize: { width: minSize.width * scale, height: minSize.height * scale } } : {}),
+  };
+}
+
+/** Each root's bounds with what it holds outside its own pose: a child a clip on its parent does not hide. */
+function treeBounds(drafts: readonly SvgSceneDraft<unknown>[]): (RectPose | null)[] {
+  const children = new Map<string, SvgSceneDraft<unknown>[]>();
+  for (const d of drafts) if (d.parentId !== null) children.set(d.parentId, [...(children.get(d.parentId) ?? []), d]);
+  const poses = (d: SvgSceneDraft<unknown>): SvgDraftPose[] =>
+    (d.clip ? [d.pose] : [d.pose, ...(children.get(d.id) ?? []).flatMap(poses)]);
+  return drafts.filter((d) => d.parentId === null).map((d) => unionAabb(poses(d)));
 }
 
 /**
@@ -77,20 +89,16 @@ export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<voi
         continue;
       }
 
-      const roots = drafts.filter((d) => d.parentId === null);
-      if (roots.length > 1) {
+      // Fit-clamp and center on all a file draws. Pose-only: the painter rebases stored geometry into the pose box.
+      const union = unionAabb(treeBounds(drafts))!;
+      if (drafts.filter((d) => d.parentId === null).length > 1) {
         const wrapperId = ctx.scene.mintId();
-        const union = unionAabb(roots.map((d) => d.pose))!;
         drafts = [
           { kind: 'group' as const, id: wrapperId, parentId: null, pose: union, data: {} },
           ...drafts.map((d) => (d.parentId === null ? { ...d, parentId: wrapperId } : d)),
         ];
       }
 
-      // Fit-clamp and center. Pose-only: the painter rebases stored geometry
-      // into the pose box.
-
-      const union = unionAabb(drafts.filter((d) => d.parentId === null).map((d) => d.pose))!;
       const view = ctx.viewportWorldRect();
       const scale = Math.min(
         1,
@@ -110,6 +118,11 @@ export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<voi
         ...d, pose: place(d.pose), data: scaleDraftData(d.data as Record<string, unknown>, scale),
       }) as typeof d);
       const specs = svgDraftSpecs(placed, { layer, composition: ctx.scene.composition as PoseComposition<SvgDraftPose> });
+      // A draft can still draw nothing: a path effect with no derivation and no paths it was written as.
+      if (specs.length === 0) {
+        console.warn(`weasel ingest: svg "${file.name}" parsed to no drawable nodes`);
+        continue;
+      }
       const ops: Op[] = specs.map((node) => coreOps.insert({ node: node as unknown as { id: string }, label: 'Insert SVG' }));
       for (const id of lockedSpecIds(placed, specs)) ops.push(coreOps.setLocked({ id, from: false, to: true, label: 'Insert SVG' }));
       ctx.applyOps(ops, 'Insert SVG');

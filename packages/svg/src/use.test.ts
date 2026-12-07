@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { boundsOfPath } from '@weasel-js/core';
 import { parseSvg } from './parse';
+import { USE_ELEMENT_BUDGET } from './use';
 import type { SvgGroupNode, SvgPathNode } from './types';
 
 const parse = (body: string) => parseSvg(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">${body}</svg>`);
@@ -106,5 +107,53 @@ describe('<use>', () => {
     const box = boundsOfPath(circle.path);
     expect(box.width).toBeCloseTo(20);
     expect(box.x).toBeCloseTo(0);
+  });
+
+  it('leaves out a <symbol> whose conditions fail', () => {
+    expect(parse('<symbol id="s" systemLanguage="zz"><rect width="1" height="1"/></symbol><use href="#s"/>').nodes).toEqual([]);
+  });
+
+  it('draws a <symbol>\'s children through its own transform and under its own opacity', () => {
+    const out = parse('<symbol id="s" opacity="0.5" transform="translate(10 0)"><rect width="1" height="1"/></symbol><use href="#s"/>');
+    expect(out.warnings).toEqual([]);
+    const g = out.nodes[0] as SvgGroupNode;
+    expect(g.opacity).toBe(0.5);
+    expect((g.children[0] as SvgPathNode).path).toEqual({ kind: 'rect', x: 10, y: 0, width: 1, height: 1 });
+  });
+
+  it('keeps a paint a <symbol> sets as its children\'s own, not the group\'s around the <use>', () => {
+    const out = parse('<symbol id="s" fill="blue" stroke="green"><rect width="1" height="1"/></symbol><g fill="red" stroke="black"><use href="#s"/></g>');
+    const rect = (out.nodes[0] as SvgGroupNode).children[0] as SvgPathNode;
+    expect(rect.fill).toEqual({ kind: 'solid', color: '#0000ff' });
+    expect(rect.inherits).toBeUndefined();
+  });
+
+  it('keeps as its copy\'s own a group\'s stroke its transform scales', () => {
+    const out = parse('<defs><line id="l" x2="10"/></defs><g stroke="black" stroke-width="2"><use href="#l" transform="scale(3)"/><use href="#l" x="5"/></g>');
+    const [scaled, moved] = (out.nodes.find((n) => n.kind === 'group') as SvgGroupNode).children as SvgPathNode[];
+    expect(scaled.stroke).toMatchObject({ width: 6 });
+    expect(scaled.inherits).toBeUndefined();
+    expect(moved.inherits).toEqual({ stroke: true });
+  });
+
+  it('resolves a percentage on its target against the viewport the <use> is in', () => {
+    const out = parseSvg(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><defs><rect id="r" width="50%" height="1"/></defs>'
+      + '<svg width="100" height="100"><use href="#r"/></svg></svg>',
+    );
+    expect(out.warnings).toEqual([]);
+    expect((out.nodes[0] as SvgPathNode).path).toMatchObject({ width: 50 });
+  });
+
+  it('refuses every reference after the budget runs out without counting what its target holds', () => {
+    const count = vi.spyOn(Element.prototype, 'getElementsByTagName');
+    try {
+      const big = `<g id="big">${'<rect/>'.repeat(USE_ELEMENT_BUDGET)}</g>`;
+      const out = parse(`<defs>${big}</defs><use href="#big"/><use href="#big"/><use href="#big"/>`);
+      expect(out.nodes).toEqual([]);
+      expect(count.mock.contexts.filter((el) => (el as Element).id === 'big')).toHaveLength(1);
+    } finally {
+      count.mockRestore();
+    }
   });
 });

@@ -20,11 +20,6 @@ export interface GroupPaintFrom {
 
 export const NO_GROUP_PAINT: GroupPaintFrom = { fill: false, stroke: false };
 
-/** What a nested `<svg>`'s children take: a paint it sets is no group's. `style` is `el`'s own. */
-export function viewportPaintFrom(el: Element, from: GroupPaintFrom, style: StyleContext): GroupPaintFrom {
-  return { fill: from.fill && !setsOwnFill(el, style), stroke: from.stroke && !setsOwnStroke(el, style) };
-}
-
 /** A leaf's own transform, baked into what it stores where its group's paint was not, and the
  *  gradient or pattern of its fill and stroke, where it holds one it mapped through that transform. */
 export interface LeafBake {
@@ -33,11 +28,11 @@ export interface LeafBake {
   stroke?: Paint;
 }
 
-/** The bake of a path leaf whose `own` transform went into its geometry, `fill`, and `stroke`. */
-export function leafBakeOf(own: Matrix, fill: SvgPaint, stroke: SvgStroke | undefined): LeafBake {
+/** The bake of an element whose `own` transform went into its geometry, `fill`, and `stroke`. */
+export function leafBakeOf(own: Matrix, fill: SvgPaint | undefined, stroke: SvgStroke | undefined): LeafBake {
   return {
     own,
-    ...(fill.kind === 'gradient' ? { fill: fill.paint } : {}),
+    ...(fill?.kind === 'gradient' ? { fill: fill.paint } : {}),
     ...(stroke?.paint.kind === 'gradient' ? { stroke: stroke.paint.paint } : {}),
   };
 }
@@ -55,15 +50,34 @@ export function inheritsFrom(el: Element, from: GroupPaintFrom, style: StyleCont
   return fill || stroke ? { inherits: { ...(fill ? { fill: true } : {}), ...(stroke ? { stroke: true } : {}) } } : {};
 }
 
+const quiet = (): void => {};
+
+/**
+ * What the content `el` draws through its `own` transform, a `<use>`'s copy or a nested `<svg>`'s children, still
+ * takes from the group around it: no paint `el` sets, and no stroke `own` scales or paint placed in coordinates it moves,
+ * which the content resolves differently from the group. `style` is `el`'s own.
+ */
+export function contentPaintFrom(
+  el: Element, from: GroupPaintFrom, style: StyleContext, own: Matrix, gradients: GradientTable,
+): GroupPaintFrom {
+  if (!from.fill && !from.stroke) return NO_GROUP_PAINT;
+  const fill = from.fill ? readPaint(style, 'fill', gradients, quiet) : undefined;
+  const stroke = from.stroke ? readStroke(style, gradients, quiet) : undefined;
+  const taken = inheritsFrom(el, from, style, leafBakeOf(own, fill, stroke)).inherits;
+  return { fill: taken?.fill === true, stroke: taken?.stroke === true };
+}
+
 /**
  * A `<g>`'s paint for its children and what they take from it: the fill and
- * stroke in effect under it, wherever it or a group above it sets them.
+ * stroke in effect under it, wherever it or a group above it sets them. `own` is its transform, `ctm` the one it
+ * draws its children through.
  */
 export function groupPaint(
   el: Element,
   from: GroupPaintFrom,
   style: StyleContext,
   ctm: Matrix,
+  own: Matrix,
   gradients: GradientTable,
   onWarn: (m: string) => void,
 ): { paint: Pick<SvgGroupNode, 'fill' | 'stroke' | 'inherits'>; children: GroupPaintFrom } {
@@ -76,5 +90,6 @@ export function groupPaint(
   const stroke = children.stroke ? readStroke(style, gradients, onWarn) : undefined;
   if (stroke?.paint.kind === 'gradient' && needsBox(stroke.paint.paint, ctm)) children.stroke = false;
   else if (stroke) paint.stroke = strokeThroughMatrix(stroke, ctm, onWarn);
-  return { paint: { ...paint, ...inheritsFrom(el, from, style) }, children };
+  // A stroke `own` scales, or a paint it moves, is the group's own, as a leaf's is.
+  return { paint: { ...paint, ...inheritsFrom(el, from, style, leafBakeOf(own, fill, stroke)) }, children };
 }
