@@ -48,6 +48,10 @@ describe('resolveUnitExpr', () => {
     expect(() => resolveUnitExpr('1K + 2degC', { unitSystem: TEMPERATURE })).toThrow(/offset/);
   });
 
+  it('throws on a step past the range of a number, even where a later division brings it back', () => {
+    expect(() => resolveUnitExpr('1e308 / (1e308 * 10)')).toThrow(/past the range of a number/);
+  });
+
   it('names an unknown unit and a malformed expression', () => {
     expect(() => resolveUnitExpr('2furlong', { unitSystem: IMPERIAL_INCHES })).toThrow(/unknown unit 'furlong'/);
     expect(() => resolveUnitExpr('2ft +', { unitSystem: IMPERIAL_INCHES })).toThrow(/unitExpr/);

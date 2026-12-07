@@ -218,7 +218,7 @@ interface Resolved {
 }
 
 function resolveNode(expr: UnitExpr, ctx: UnitExprContext, depth = 0): Resolved {
-  if (expr.op === 'value') return resolveValue(expr.value, expr.unit, ctx);
+  if (expr.op === 'value') return inRange(resolveValue(expr.value, expr.unit, ctx));
   // A stored expression never passed through the parser's limit, so the resolver holds it to the same one.
   if (depth > MAX_DEPTH) throw new Error(`unitExpr: the expression nests more than ${MAX_DEPTH} levels deep`);
   if (expr.op === 'neg') {
@@ -236,8 +236,14 @@ function resolveNode(expr: UnitExpr, ctx: UnitExprContext, depth = 0): Resolved 
     at = at.left;
   }
   let l = amountOf(resolveNode(at, ctx, depth + 1));
-  for (let k = spine.length - 1; k >= 0; k--) l = combine(spine[k]!.op, l, amountOf(resolveNode(spine[k]!.right, ctx, depth + 1)));
+  for (let k = spine.length - 1; k >= 0; k--) l = inRange(combine(spine[k]!.op, l, amountOf(resolveNode(spine[k]!.right, ctx, depth + 1))));
   return l;
+}
+
+/** `r`, held to the range of a number at every step: a later division would hide an overflow, `1e308 / (1e308 * 10)`. */
+function inRange(r: Resolved): Resolved {
+  if (!Number.isFinite(r.n)) throw new Error('unitExpr: the result is past the range of a number');
+  return r;
 }
 
 function combine(op: BinaryExpr['op'], l: Resolved, r: Resolved): Resolved {
@@ -287,10 +293,8 @@ function resolveValue(value: number, unit: Unit | undefined, ctx: UnitExprContex
  * read as base units, as it is everywhere a `UnitValue` goes, and beside `*`
  * or `/` as a scalar. A measure over a measure is a scalar; a product of two
  * measures, or a scalar over a measure, throws, as do a division by zero and
- * a result past the range of a number.
+ * a result, or any step toward it, past the range of a number.
  */
 export function resolveUnitExpr(expr: UnitExpr | string, ctx: UnitExprContext = {}): number {
-  const n = resolveNode(typeof expr === 'string' ? parseUnitExpr(expr, ctx.unitSystem) : expr, ctx).n;
-  if (!Number.isFinite(n)) throw new Error('unitExpr: the result is past the range of a number');
-  return n;
+  return resolveNode(typeof expr === 'string' ? parseUnitExpr(expr, ctx.unitSystem) : expr, ctx).n;
 }
