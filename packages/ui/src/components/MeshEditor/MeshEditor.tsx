@@ -1,4 +1,4 @@
-import { type ReactElement } from 'react';
+import { useRef, type ReactElement } from 'react';
 import { useEditDraft } from '../../useEditDraft';
 import type { MeshGradientPaint } from '@weasel-js/renderer/mesh';
 import { asPaint } from '@weasel-js/paint-kinds';
@@ -45,11 +45,29 @@ export interface MeshEditorProps extends HoldProps {
 export function MeshEditor(props: MeshEditorProps): ReactElement {
   const { spaceSwitch = true, className } = props;
   // A commit-only caller sees the corner's draft in its patch's swatch too.
-  const { shown: value, onInput, onChange, onCancel } = useEditDraft<MeshGradientPaint>(props.value, {
+  const draft = useEditDraft<MeshGradientPaint>(props.value, {
     onInput: props.onInput && ((next) => props.onInput!(asPaint(next))),
     onChange: (next) => props.onChange(asPaint(next)),
     onCancel: props.onCancel,
   });
+  const value = draft.shown;
+  // The paint the corner edit under way began from. A field gives its starting color back on a cancel in its own
+  // spelling (`#ff0000ff` for `#f00`), so the cancel sends this, the paint as it was, last.
+  const from = useRef<MeshGradientPaint | null>(null);
+  const onInput = (next: MeshGradientPaint): void => {
+    from.current ??= props.value;
+    draft.onInput(next);
+  };
+  const onChange = (next: MeshGradientPaint): void => {
+    from.current = null;
+    draft.onChange(next);
+  };
+  const onCancel = (): void => {
+    const start = from.current;
+    from.current = null;
+    if (start) draft.onInput(start);
+    draft.onCancel();
+  };
   const space = value.interpolate ?? 'rgb';
   const access = useControlAccess(props);
 
