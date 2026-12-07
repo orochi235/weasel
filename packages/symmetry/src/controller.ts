@@ -155,6 +155,13 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
     contribution: undefined as unknown as SurfaceContribution,
   };
 
+  (ctrl as { contribution: SurfaceContribution }).contribution = symmetryContribution(ctrl, opts);
+  return ctrl;
+}
+
+/** The canvas entry for `ctrl`: see {@link SymmetryController.contribution}. */
+function symmetryContribution(ctrl: SymmetryController, opts: CreateSymmetryOptions): SurfaceContribution {
+  const { scene } = ctrl;
   const guide = createSymmetryGuideLayer({
     current() {
       const id = ctrl.active();
@@ -169,7 +176,7 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
   }, opts.guide);
 
   const action = createSymmetryHandleAction(ctrl);
-  (ctrl as { contribution: SurfaceContribution }).contribution = {
+  return {
     id: 'weasel-symmetry',
     eligibility: { claimed: [SYMMETRY_GUIDE_ID] },
     deps: {
@@ -196,6 +203,4 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
       return off;
     },
   };
-  return ctrl;
 }
-
