@@ -203,6 +203,25 @@ describe('createPixelSource', () => {
     expect(got).toMatchObject({ dpr: 2, box: { width: 20, height: 10 } });
   });
 
+  it('captures with no document, as in a worker', async () => {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({ close() {} })),
+    );
+    const { source } = fakeSource();
+    const pixels = createPixelSource<null>({ source, onFrame: () => {} });
+    const kept = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    Reflect.deleteProperty(globalThis, 'document');
+    let got: unknown;
+    try {
+      expect('document' in globalThis).toBe(false);
+      got = await pixels.capture?.({ ...request, reticle: { x: 100, y: 50 } });
+    } finally {
+      if (kept) Object.defineProperty(globalThis, 'document', kept);
+    }
+    expect(got).toMatchObject({ dpr: 2 });
+  });
+
   it('holds a captured canvas for a while after a capture, with no cell attached', async () => {
     vi.useFakeTimers();
     vi.stubGlobal(

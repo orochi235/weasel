@@ -47,8 +47,6 @@ function aimIn(host: HTMLElement | null, reticle: LoupePoint): LoupePoint {
   return { x: (reticle.x - b.left) / b.scale.x, y: (reticle.y - b.top) / b.scale.y };
 }
 
-const slotDocument = (el: HTMLElement | null) => el?.ownerDocument ?? document;
-
 /** Backing px per CSS px of `src` over `box`. */
 const densityOf = (src: CanvasSource, box: Rect) =>
   box.width > 0 ? src.canvas.width / box.width : 1;
@@ -164,7 +162,7 @@ export function createPixelSource<C>({
       const backing = imageSizeOf(frame);
       const rect = wholePixels(sourceRegion(aim, request.factor, request.size, box, backing));
       const { sx, sy, sw, sh } = rect;
-      const bitmap = await captureRect(slotDocument(el), [frame], rect);
+      const bitmap = await captureRect(el?.ownerDocument, [frame], rect);
       if (!bitmap) return { reason: NO_FRAME };
       sides.keep(sideOf(request), bitmap);
       const kx = box.width > 0 ? backing.width / box.width : 1;
