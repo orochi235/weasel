@@ -50,8 +50,7 @@ export const gitgraphSchema: PlotSchema<GitGraphData> = {
       get: (d) => d.mainBranch ?? 'main',
       set: (d, v) => {
         const name = textOf(v)?.trim();
-        if (!name) return d;
-        try { return setGitMainBranch(d, name); } catch { return d; }
+        return name ? setGitMainBranch(d, name) : d;
       },
     },
   ],
