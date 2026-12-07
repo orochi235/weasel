@@ -58,7 +58,7 @@ describe('the line pass', () => {
   it('aims a head longer than its last segment from a head’s length back along the run, inside the line’s reach', () => {
     const points: Vec3[] = [{ x: -2, y: 0, z: 0.5 }, { x: 1.99, y: 0, z: -0.3 }, { x: 2, y: 0, z: -0.3 }];
     const px = draw([{ runs: [{ points }], color: [0.2, 0.6, 1, 1], width: 8 }]);
-    const ends = points.map(screen);
+    const ends = points.map((p) => screen(p));
     const reach = 40;
     const box = {
       x0: Math.min(...ends.map((p) => p.x)) - reach, x1: Math.max(...ends.map((p) => p.x)) + reach,

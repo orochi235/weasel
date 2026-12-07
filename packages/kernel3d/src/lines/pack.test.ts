@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { compose, quatIdentity, type Vec3 } from '@weasel-js/geom/3d';
 import { HEAD } from './head';
 import {
-  LINE_FLOATS, ROLE_BACK, ROLE_HEAD_BASE, ROLE_SHAFT_END, ROLE_TIP, packLines, visibleRuns, type Line3,
+  LINE_FLOATS, ROLE_BACK, ROLE_HEAD_BASE, ROLE_JOIN, ROLE_SHAFT_END, ROLE_TIP, packLines, visibleRuns, type Line3,
 } from './pack';
 
 const v = (x: number, y = 0, z = 0): Vec3 => ({ x, y, z });
