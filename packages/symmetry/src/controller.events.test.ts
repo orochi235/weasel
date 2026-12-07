@@ -91,3 +91,46 @@ describe('the contribution\'s pathSymmetry dep', () => {
     expect(dep.transforms(inside)).not.toEqual([[-1, 0, 0, 1, 0, 0]]);
   });
 });
+
+describe('a handle drag\'s end', () => {
+  const KEYS = { alt: false, ctrl: false, meta: false, shift: false };
+  const ctx = (group: string, handle: string, start: { x: number; y: number }, p: { x: number; y: number }) => ({
+    world: p, screen: p, modifiers: KEYS, deps: {},
+    drag: { start, current: p, delta: { x: p.x - start.x, y: p.y - start.y }, affordance: { payload: { handle, group } } },
+  }) as unknown as InvocationCtx;
+  const rig = () => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: symmetryRegistry });
+    const sym = createSymmetry(scene as never);
+    const group = sym.create({ center: { x: 100, y: 100 }, symmetry: { kind: 'mirror', angle: VERTICAL_AXIS } });
+    const press = (handle: string, start: { x: number; y: number }, to: { x: number; y: number }) => {
+      const h = (createSymmetryHandleAction(sym).invoker as OngoingInvoker).start(ctx(group, handle, start, start), undefined);
+      h.onMove!(ctx(group, handle, start, to));
+      return (reason: 'commit' | 'cancel') => h.onEnd!(ctx(group, handle, start, to), reason);
+    };
+    return { sym, group, press };
+  };
+
+  it('keeps a kind change made mid-drag when a center drag is canceled', () => {
+    const { sym, group, press } = rig();
+    const end = press('center', { x: 100, y: 100 }, { x: 140, y: 120 });
+    sym.update(group, { spec: { kind: 'both' } });
+    end('cancel');
+    expect(sym.read(group)).toMatchObject({ spec: { kind: 'both' }, center: { x: 100, y: 100 } });
+  });
+
+  it('keeps a kind change made mid-drag when an angle drag commits, and lands the angle', () => {
+    const { sym, group, press } = rig();
+    const end = press('angle', { x: 100, y: 150 }, { x: 150, y: 100 });
+    sym.update(group, { spec: { kind: 'both' } });
+    end('commit');
+    const read = sym.read(group)!;
+    expect(read.spec.kind).toBe('both');
+    expect(read.spec.angle).toBeCloseTo(0);
+  });
+
+  it('puts back the angle it previewed on a cancel', () => {
+    const { sym, group, press } = rig();
+    press('angle', { x: 100, y: 150 }, { x: 150, y: 100 })('cancel');
+    expect(sym.read(group)!.spec.angle).toBeCloseTo(VERTICAL_AXIS);
+  });
+});

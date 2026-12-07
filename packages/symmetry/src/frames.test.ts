@@ -25,8 +25,9 @@ describe('moving the center of a group holding a locked shape', () => {
     const { scene, sym, group, leaf } = composedWithLockedLeaf();
     const restore = restorer(scene as never, group);
     sym.preview(group, { center: { x: 130, y: 0 } });
+    restore.wrote({ center: { x: 130, y: 0 } });
     expect(scene.get(leaf)!.pose).toMatchObject({ x: -10, y: 10 });
-    restore();
+    restore.restore();
     expect(scene.get(leaf)!.pose).toMatchObject({ x: 20, y: 10 });
     sym.update(group, { center: { x: 150, y: 0 } });
     expect(scene.get(leaf)!.pose).toMatchObject({ x: -30, y: 10 });

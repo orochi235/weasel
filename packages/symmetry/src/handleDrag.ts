@@ -103,10 +103,11 @@ export function createSymmetryHandleAction(ctrl: SymmetryController): Action & {
               angle: (theta) => angleAt(theta, mods),
             });
             ctrl.preview(id, last);
+            restore.wrote(last);
           },
           onEnd(_end: InvocationCtx, reason: 'commit' | 'cancel'): void {
             try {
-              restore();
+              restore.restore();
               if (reason === 'commit' && last) ctrl.update(id, last, 'Move symmetry guide');
             } finally {
               session?.end();

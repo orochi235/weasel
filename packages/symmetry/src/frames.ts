@@ -2,6 +2,7 @@ import {
   AUTO_POSE_DESCRIPTOR, composesFrames, framedBounds, heldInFrame, poseDescriptorForNode, rebaseLocalPose, scenePoseAdapter,
   worldPoseOf, type AnyScene, type NodeId,
 } from '@weasel-js/core';
+import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { multiply, poseFrameOf, transformPoint, type Affine, type Point } from '@weasel-js/geom';
 import { MAX_WALLPAPER_COPIES } from './wallpaper';
 
@@ -34,20 +35,68 @@ export function keepContentsPut(scene: AnyScene, id: NodeId, change: () => void)
   });
 }
 
-/** Put back exactly what `id` and everything held in its frame store now, data and poses, with no undo step. */
-export function restorer(scene: AnyScene, id: NodeId): () => void {
+/** What a drag's {@link restorer} hears of each frame it previewed, and puts back on its end. */
+export interface Restorer {
+  /** Note that a preview just made `change`: the spec keys it names, and the center when it moves it. */
+  wrote(change: { spec?: object; center?: unknown }): void;
+  /** Put back, with no undo step, only what the previews wrote and only where it still holds what they wrote. */
+  restore(): void;
+}
+
+type Spec = Record<string, unknown>;
+const specIn = (data: unknown): Spec => {
+  const s: unknown = (data as { symmetry?: unknown } | null | undefined)?.symmetry;
+  return typeof s === 'object' && s !== null ? s as Spec : {};
+};
+
+/**
+ * A drag's undo of its own previews of group `id`: the spec keys a handle's change names, and for a center drag the
+ * group's pose and the poses of everything held in its frame. Each goes back only while it still holds what the last
+ * preview wrote, so an edit made mid-drag by anything else, a kind change say, survives a cancel and a commit.
+ */
+export function restorer(scene: AnyScene, id: NodeId): Restorer {
   const node = scene.get(id);
-  if (!node) return () => {};
-  const { data, pose } = node;
+  if (!node) return { wrote: () => {}, restore: () => {} };
+  const spec = specIn(node.data);
+  const pose = node.pose;
   const held = heldInFrame(scene, id).map((n) => ({ n, pose: scene.get(n)!.pose }));
-  return () => scene.untracked(() => {
-    if (!scene.get(id)) return;
-    if (scene.get(id)!.data !== data) scene.update(id, { data });
-    if (scene.get(id)!.pose !== pose) scene.setPose(id, pose);
-    scene.unlocked(() => {
-      for (const h of held) if (scene.get(h.n) && scene.get(h.n)!.pose !== h.pose) scene.setPose(h.n, h.pose);
-    });
-  });
+  const keys = new Set<string>();
+  let posed = false;
+  let last: { spec: Spec; pose: unknown; held: Map<NodeId, unknown> } | null = null;
+  return {
+    wrote(change) {
+      for (const k of Object.keys(change.spec ?? {})) keys.add(k);
+      if (change.center !== undefined) posed = true;
+      const now = scene.get(id);
+      if (now) last = { spec: specIn(now.data), pose: now.pose, held: new Map(held.map((h) => [h.n, scene.get(h.n)?.pose])) };
+    },
+    restore: () => scene.untracked(() => {
+      const now = scene.get(id);
+      if (!now || last === null) return;
+      const back = keptSpec(specIn(now.data), last.spec, spec, keys);
+      if (back !== null) scene.update(id, { data: { ...(now.data as object), symmetry: back } });
+      if (!posed) return;
+      if (now.pose === last.pose && now.pose !== pose) scene.setPose(id, pose);
+      const wrote = last.held;
+      scene.unlocked(() => {
+        for (const h of held) {
+          const at = scene.get(h.n)?.pose;
+          if (at !== undefined && at === wrote.get(h.n) && at !== h.pose) scene.setPose(h.n, h.pose);
+        }
+      });
+    }),
+  };
+}
+
+/** `now` with each of `keys` that still holds what `wrote` gave it put back as `was` had it, or `null` for no change. */
+function keptSpec(now: Spec, wrote: Spec, was: Spec, keys: ReadonlySet<string>): Spec | null {
+  const back = [...keys].filter((k) => Object.hasOwn(now, k) === Object.hasOwn(wrote, k)
+    && deepEqual(getOwn(now, k), getOwn(wrote, k))
+    && !(Object.hasOwn(now, k) === Object.hasOwn(was, k) && deepEqual(getOwn(now, k), getOwn(was, k))));
+  if (back.length === 0) return null;
+  const out: Spec = Object.fromEntries(Object.entries(now).filter(([k]) => !back.includes(k) || Object.hasOwn(was, k)));
+  for (const k of back) if (Object.hasOwn(was, k)) setOwn(out, k, getOwn(was, k));
+  return out;
 }
 
 const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
