@@ -35,8 +35,6 @@ interface Held {
   reopenAt: ClockPosition | null;
   /** The declaration the clock opened from. */
   declared: ClockCapability;
-  /** The hold waiting for `reopenAt`, while the effect that keeps the record has one. */
-  restore: PlayheadHold | null;
   /** The trial's record does not say where the clock opened, so the clock writes it. */
   unrecorded: boolean;
 }
@@ -45,17 +43,22 @@ interface Held {
  *  fresh replaces. */
 function open(spec: ClockCapability, at: ClockPosition | undefined, stored = false): Held {
   const { handle, reopenAt, fresh } = reopenTrialClock(spec, at);
-  return { handle, reopenAt, declared: spec, restore: null, unrecorded: fresh && stored };
+  return { handle, reopenAt, declared: spec, unrecorded: fresh && stored };
 }
+
+/** The hold waiting for a clock's `reopenAt`, while the effect that keeps the trial's record has one. */
+const restores = new WeakMap<Held, PlayheadHold>();
 
 /** `held`'s clock, last declared `from`, opened again from `spec` where it stands, or at the stored position it
  *  still waits for; paused, if it ran backward and `spec` cannot. */
 function reopen(held: Held, from: ClockCapability, spec: ClockCapability): Held {
-  const at = held.restore?.pending() != null && held.reopenAt ? held.reopenAt : standing(held, from, spec);
-  const next = open(spec, spec.seekable === false && at.rate < 0 ? { ...at, rate: 0 } : at);
+  const waiting = restores.get(held)?.pending() != null ? held.reopenAt : null;
+  const at = waiting ?? standing(held, from, spec);
   // Recorded against `from`, which a reload would read against `spec`.
-  next.unrecorded = true;
-  return next;
+  return {
+    ...open(spec, spec.seekable === false && at.rate < 0 ? { ...at, rate: 0 } : at),
+    unrecorded: true,
+  };
 }
 
 /** Where `held`'s clock, last declared `from`, stands, for a clock opened from `spec`: carried as `declare` carries
@@ -65,7 +68,10 @@ function standing(held: Held, from: ClockCapability, spec: ClockCapability): Clo
   const recorded = clockPosition(held.handle.clock, from.duration, from.origin, from.loop);
   if (declaredShape(from) === declaredShape(spec)) return recorded;
   try {
-    const scratch = createTrialClock({ ...from, mix: undefined, start: 0, seekable: true }, recorded);
+    const scratch = createTrialClock(
+      { ...from, mix: undefined, start: 0, seekable: true },
+      recorded,
+    );
     scratch.declare(spec);
     return clockPosition(scratch.clock, spec.duration, spec.origin, spec.loop);
   } catch {
@@ -198,7 +204,7 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     lastDeclared.current = { handle: now.handle, shape, spec };
     if (last?.handle !== now.handle || last.shape === shape) return;
     now.handle.declare(spec);
-  }, [held, current, shape, spec]);
+  }, [current, shape, spec]);
 
   useEffect(() => {
     if (!handle || !clocks) return;
@@ -221,20 +227,17 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     // The record keeps a position the clock waits for until it comes back to it or is moved elsewhere.
     const own = held?.handle === handle ? held : null;
     const restore = own?.reopenAt ? restorePosition(handle, own.reopenAt, write) : null;
-    if (own) own.restore = restore;
+    if (own && restore) restores.set(own, restore);
     const changed = () => {
       if (restore?.pending() == null) write();
     };
-    if (own?.unrecorded) {
-      own.unrecorded = false;
-      changed();
-    }
+    if (own?.unrecorded) changed();
     // A playing clock notifies only when its run changes, so where it stands is written again as the page goes;
     // captured, so it lands ahead of the lab storage's own flush.
     const stopLeave = onLeave(() => clock.rate !== 0 && write(), { capture: true });
     const stop = clock.subscribe(changed);
     return () => {
-      if (own?.restore === restore) own.restore = null;
+      if (own && restores.get(own) === restore) restores.delete(own);
       restore?.release();
       stopLeave();
       stop();

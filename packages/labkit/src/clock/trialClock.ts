@@ -55,7 +55,11 @@ export function reopenTrialClock(
 /** Holds `handle` at `at`, a stored position its span does not reach yet, until the span grows to reach it or the
  *  clock is worked some other way; `ended` hears either. A span that changes after that moves the clock as it would
  *  any other. */
-export function restorePosition(handle: ClockHandle, at: ClockPosition, ended: () => void): PlayheadHold {
+export function restorePosition(
+  handle: ClockHandle,
+  at: ClockPosition,
+  ended: () => void,
+): PlayheadHold {
   const hold = holdPosition(handle, at);
   let done = false;
   let stop = (): void => {};

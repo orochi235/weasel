@@ -98,7 +98,9 @@ describe('useLabClocks', () => {
 
   it('calls its mix factory once under StrictMode', () => {
     const mix = vi.fn(() => ({ sync() {}, seek() {}, now: 0 }));
-    renderHook(() => useLabClocks({ duration: 1000, mix }, memoryRecords()), { wrapper: StrictMode });
+    renderHook(() => useLabClocks({ duration: 1000, mix }, memoryRecords()), {
+      wrapper: StrictMode,
+    });
     expect(mix).toHaveBeenCalledTimes(1);
   });
 

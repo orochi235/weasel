@@ -2,8 +2,8 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { TrialClockContext } from './contexts';
-import { createTrialClock, type TrialClockHandle } from './trialClock';
 import { transportHoldOf } from './transportHold';
+import { createTrialClock, type TrialClockHandle } from './trialClock';
 import { useTransportControl } from './useTransportControl';
 
 const within = (handle: TrialClockHandle) =>
