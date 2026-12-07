@@ -1,0 +1,360 @@
+{
+ "run": 311,
+ "area": "animator.engine.offsets",
+ "commit": "fe3834cd72899fff5d6963aad272ffc50cc5187b",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 24,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T01:31:34.595Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "fe3834cd72899fff5d6963aad272ffc50cc5187b",
+   "defects": [
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/offsetPhysics.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/offsetPhysics.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/offsetPhysics.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/offsetPhysics.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/offsetPhysics.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/offsetPhysics.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/offsetPhysics.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/schedule.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/offsetTween.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/offsetTween.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/offsetTween.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/offsetTween.ts",
+      "packages/animator/src/engine/schedule.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/physicsAnimation.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/physicsAnimation.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/physicsAnimation.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/physicsAnimation.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/codec.ts",
+      "packages/animator/src/engine/animatorApi.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/codecVoice.ts",
+      "packages/animator/src/engine/codec.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/types.ts",
+      "packages/animator/src/engine/animatorApi.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/offsets.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/offsets.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/animator/src/engine/offsets.ts",
+      "packages/animator/src/engine/frame.ts",
+      "packages/animator/src/targetTable.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/springVoices.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/springVoices.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D24",
+     "verdict": "not fixed",
+     "line": "[D24] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 96c1cfd48e (guided)",
+     "sha": "96c1cfd48e"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed f82ab6c680 (guided)",
+     "sha": "f82ab6c680"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed ead7dcf3f7 (guided)",
+     "sha": "ead7dcf3f7"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 37a9aa75b8 (guided)",
+     "sha": "37a9aa75b8"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed b85e6b12f2 (guided)",
+     "sha": "b85e6b12f2"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 035e6d55a9 (guided)",
+     "sha": "035e6d55a9"
+    },
+    {
+     "id": "D17",
+     "verdict": "not fixed",
+     "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 76f96ed9c1 (guided)",
+     "sha": "76f96ed9c1"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 163d03e6ae (guided)",
+     "sha": "163d03e6ae"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed a6c79ffccc (guided)",
+     "sha": "a6c79ffccc"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 49a3761c0e (guided)",
+     "sha": "49a3761c0e"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 035e6d55a9 (guided)",
+     "sha": "035e6d55a9"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed edbbbbf70b (guided)",
+     "sha": "edbbbbf70b"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 1275adb9d0 (guided)",
+     "sha": "1275adb9d0"
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 6af17871a2 (guided)",
+     "sha": "6af17871a2"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 728b9dac03 (guided)",
+     "sha": "728b9dac03"
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 42ca4a514b (guided)",
+     "sha": "42ca4a514b"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 59b317d919 (guided)",
+     "sha": "59b317d919"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed f90e523a71 (guided)",
+     "sha": "f90e523a71"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed c84ada6204 (guided)",
+     "sha": "c84ada6204"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed c00325a585 (guided)",
+     "sha": "c00325a585"
+    }
+   ],
+   "commits": 25,
+   "branch": "scour311-animator.engine.offsets-b1",
+   "verify": {
+    "ok": true,
+    "files": 44,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2864,
+     "total": 2864
+    },
+    "gui": true,
+    "tip": "83b66975335147d3c26d7f1ad79cb0f9ee538b40"
+   },
+   "repairs": 0,
+   "costUsd": 14.139885000000005,
+   "minutes": 94.49235,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T02:58:42.094Z",
+ "relanded": "2026-12-07T03:06:16.842Z"
+}

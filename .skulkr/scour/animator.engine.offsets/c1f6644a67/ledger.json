@@ -1,0 +1,932 @@
+{
+ "area": "animator.engine.offsets",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "packages/animator/src/engine/lanes.ts",
+  "packages/animator/src/engine/offsetPhysics.ts",
+  "packages/animator/src/engine/offsetTween.ts",
+  "packages/animator/src/engine/offsets.ts",
+  "packages/animator/src/engine/physicsAnimation.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.839546,
+   "minutes": 2.3211166666666667,
+   "at": "2026-11-29T13:33:58.572Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.6902146,
+   "minutes": 2.2696,
+   "at": "2026-11-29T13:36:14.943Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.9720619999999999,
+   "minutes": 3.1375,
+   "at": "2026-11-29T13:39:23.369Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.9919429999999998,
+   "minutes": 3.2474,
+   "at": "2026-11-29T13:42:38.409Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.0562096,
+   "minutes": 3.892466666666667,
+   "at": "2026-11-29T13:46:32.175Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2137598,
+   "minutes": 0.06755,
+   "at": "2026-12-04T04:21:22.121Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2355988,
+   "minutes": 0.1387,
+   "at": "2026-12-04T13:55:10.339Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.22054600000000002,
+   "minutes": 0.11341666666666667,
+   "at": "2026-12-04T22:11:41.340Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2750692,
+   "minutes": 2.465883333333333,
+   "at": "2026-12-05T19:23:00.747Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.28640600000000005,
+   "minutes": 2.3627,
+   "at": "2026-12-05T19:25:22.836Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.30290079999999997,
+   "minutes": 2.87345,
+   "at": "2026-12-05T19:28:15.557Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.284264,
+   "minutes": 2.4340833333333336,
+   "at": "2026-12-05T19:30:41.907Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A spring or coast on a target accepts non-finite stiffness, damping or mass, which the plain spring refuses",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:11 (constantsFor)",
+   "severity": "medium",
+   "scenario": "`animator.spring({ target, to, stiffness: Infinity })` (or `damping: Infinity`, `mass: Infinity`) passes `constantsFor`, since `Infinity > 0` holds, and goes to blits' closed forms, which turn it into NaN/Infinity offsets on the target. `startPhysics` (physicsAnimation.ts:40) refuses the same constants with `!Number.isFinite(mass + damping + stiffness)`. The same question, whether these constants are usable, gets two different answers on the two paths. The target path should refuse them too.",
+   "fix": [
+    "packages/animator/src/engine/offsetPhysics.ts",
+    "packages/animator/src/engine/physicsAnimation.ts"
+   ],
+   "size": "line",
+   "cause": "missing finiteness check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A plain spring given `to` and stiffness 0 never ends: it ticks every frame forever and never calls onDone",
+   "where": "packages/animator/src/engine/physicsAnimation.ts:40 (startPhysics), :63 (landed)",
+   "severity": "medium",
+   "scenario": "`animator.spring({ from: 0, to: 100, stiffness: 0, onTick })` passes validation (`stiffness >= 0`). `landed()` is hard-wired false while `target && stiffness === 0`. So once blits lands the coast, `restFrom = nowMs + codec.landsIn(id)` (0 once landed) and the animation ticks `onTick` with the same value every frame. It never reaches `end()`, never calls `onDone`, and keeps the frame loop awake indefinitely. `setTarget(x)` on a stiffness-0 spring has the same effect. The target path refuses this case at start (offsetPhysics.ts:13, \"stiffness to reach `to`\") and in `setTarget` (offsetPhysics.ts:164). The plain path should refuse it the same way, or end where the coast stops.",
+   "fix": [
+    "packages/animator/src/engine/physicsAnimation.ts"
+   ],
+   "size": "function",
+   "cause": "validation differs from the offset path; landed forced false with no exit",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An unknown spring `preset` is silently ignored, and the preset name is looked up through the prototype chain",
+   "where": "packages/animator/src/engine/physicsAnimation.ts:7 (resolveSpringConstants)",
+   "severity": "low",
+   "scenario": "`preset: 'wobbly'` (a typo, or a name that isn't in `SPRING_PRESETS`) finds nothing, and the spring silently runs on the defaults (170/26/1) when the caller asked for a named feel. `preset: 'constructor'` or `'toString'` finds `Object`'s members through the prototype chain and also falls through to the defaults. The option is dropped with no error. It should be an own-property lookup that throws on an unknown name.",
+   "size": "line",
+   "cause": "unchecked user-keyed table lookup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4
+    ]
+   },
+   "fix": [
+    "packages/animator/src/engine/physicsAnimation.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "A target's getter or axes' add that throws during show escapes the frame, though shown exists to keep a throwing target from stopping the frame loop",
+   "where": "packages/animator/src/engine/offsets.ts:258 (createTargetBook → show), also :259 and :266 (showNow)",
+   "severity": "medium",
+   "scenario": "a target whose `get` throws (e.g. reads a ref torn down mid-animation), or whose `axes.add` throws, while an animation moves it. `show()` evaluates `readTarget(s)` / `s.get()` as the argument to `shown`, outside the `try` around `s.show!(value)`. The throw leaves `show()`, so the frame stops along with every other animation, and later targets in `showing`, the `rested` set and `publish()` are skipped for that frame. It should go through `stop(s, …)` the way a throwing `show` or `publish` does.",
+   "fix": [
+    "packages/animator/src/engine/offsets.ts",
+    "packages/animator/src/engine/frame.ts",
+    "packages/animator/src/targetTable.ts"
+   ],
+   "size": "function",
+   "cause": "value read outside the guarded try",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "claude": [
+     3
+    ],
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A plain spring or coast accepts NaN or infinite from/to/velocity, which the target path refuses",
+   "where": "packages/animator/src/engine/physicsAnimation.ts:43 (startPhysics, checkShape)",
+   "severity": "medium",
+   "scenario": "`animator.spring({ from: 0, to: NaN, onTick })` (or `velocity: Infinity`, or `setTarget(NaN)` / `setVelocity([NaN, 0])` later) passes `checkShape`, which checks only the shape. The voice never lands and `onTick` gets NaN every frame for as long as the animator runs; the guard just above it is there to stop exactly this (\"it never rests, and ticks NaN\"), but it covers only the constants. On a target the same values throw at the call (`axesFor` in offsets.ts checks `Number.isFinite`), so one question gets two answers.",
+   "fix": [
+    "packages/animator/src/engine/physicsAnimation.ts"
+   ],
+   "size": "function",
+   "cause": "shape check without a finiteness check",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    9,
+    12
+   ],
+   "sources": {
+    "claude": [
+     4
+    ],
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A plain spring given `to` and damping 0 oscillates forever and never lands or calls onDone, though the target path refuses it",
+   "where": "packages/animator/src/engine/physicsAnimation.ts:66 (startPhysics, landed)",
+   "severity": "low",
+   "scenario": "`animator.spring({ from: 0, to: 100, stiffness: 0, velocity: 5, onTick })`: validation allows `stiffness >= 0`, and `landed()` is `codec.landed(id) && !(target && stiffness === 0)`, so it is false forever. Once blits' coast has stopped, `landsIn` is 0, so every frame ticks `onTick` with the same value and `onDone` never comes: a frame loop held open for the animator's life. `damping: 0` with stiffness > 0 likewise oscillates forever and never lands. The target path (`constantsFor`, offsetPhysics.ts:13) refuses exactly these inputs at the call (\"needs positive damping and mass, and stiffness to reach `to`\"), so the same options throw with a target and run forever without one. Either refuse them here too, or end the spring where its coast stops.",
+   "fix": [
+    "packages/animator/src/engine/physicsAnimation.ts"
+   ],
+   "size": "line",
+   "cause": "two validation rules for one spring",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Retargeting from onTick on the final physics tick is lost: the voice ends anyway and completion fires for the old landing",
+   "where": "packages/animator/src/engine/physicsAnimation.ts:104 (startPhysics tick)",
+   "severity": "medium",
+   "scenario": "onTick on the landing frame calls setTarget or setVelocity on the same handle; the tick ends the voice anyway and onDone fires for the old destination",
+   "size": "function",
+   "cause": "landed decision made before onTick, not rechecked after",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     12
+    ]
+   },
+   "fix": [
+    "packages/animator/src/engine/offsetPhysics.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "An infinite-duration target tween without a tick callback never completes when played backward; its Infinity-due tick is never moved into the rewind queue",
+   "where": "packages/animator/src/engine/offsetTween.ts:84",
+   "severity": "",
+   "scenario": "Target tween with duration Infinity and no onTick, played backward to its start; the handle remains active",
+   "fix": [
+    "packages/animator/src/engine/offsetTween.ts",
+    "packages/animator/src/engine/schedule.ts"
+   ],
+   "size": "line",
+   "cause": "rewind queue only takes finite due times",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Retargeting from the final tick of a target spring drops the new destination.",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:157 (startOffsetPhysics)",
+   "severity": "medium",
+   "scenario": "An onTick callback steers a spring from 10 to 20 when it receives the exact arrival value 10. setTarget commits 20 and cues a fresh offset, but the old tick then calls finish, drops that offset, and reports completion. The target jumps to 20 without animating there.",
+   "size": "function",
+   "cause": "completion uses a rest decision made before a steering callback",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/animator/src/engine/physicsAnimation.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Target springs can settle outside their configured threshold.",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:62 (startVoices)",
+   "severity": "medium",
+   "scenario": "Start from -0.09 toward 0.09 with committed value 0 and restThreshold 0.1. Both voices start at -0.09 with zero velocity and independently satisfy the 0.1 threshold. Their total offset is -0.18, so the spring can snap straight to its destination while it is still farther away than the requested threshold.",
+   "fix": [
+    "packages/animator/src/engine/springVoices.ts"
+   ],
+   "size": "design",
+   "cause": "each additive voice applies the full rest threshold independently",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The standalone spring ignores the public interpolate option.",
+   "where": "packages/animator/src/engine/physicsAnimation.ts:96 (startPhysics)",
+   "severity": "medium",
+   "scenario": "Call animator.spring with numeric endpoints and an interpolate callback that holds the initial value until progress crosses one half. The callback is never called and onTick receives the directly solved numbers. SpringOptions exposes interpolate and the public spring entry point forwards it here.",
+   "fix": [
+    "packages/animator/src/types.ts",
+    "packages/animator/src/engine/animatorApi.ts"
+   ],
+   "size": "function",
+   "cause": "spring samples go directly from the numeric solver to onTick",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A custom target tween can strand ownership when its initial sample throws on the second read.",
+   "where": "packages/animator/src/engine/offsetTween.ts:51 (startOffsetTween)",
+   "severity": "medium",
+   "scenario": "An interpolator returns a finite value on its first invocation and throws on its second. The first invocation preflights progress 0, then the target is attached, its destination is committed, and a behind entry is installed. codec.path invokes progress 0 again and throws. No registered handle can undo the attachment, and another animator subsequently rejects the target as owned.",
+   "fix": [
+    "packages/animator/src/engine/codecVoice.ts",
+    "packages/animator/src/engine/codec.ts"
+   ],
+   "size": "function",
+   "cause": "user-supplied endpoint sampling repeats after committing target state",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An invalid target tween path cancels the animation the tween was supposed to replace.",
+   "where": "packages/animator/src/engine/offsetTween.ts:24 (startOffsetTween)",
+   "severity": "medium",
+   "scenario": "Start a tween under key k, then request a replacement under k whose interpolator factory throws. The existing tween is canceled before the replacement preflight invokes the factory. The failed replacement should leave the existing tween running.",
+   "size": "function",
+   "cause": "cancellation precedes interpolator validation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A short sample from a custom tween path produces NaN target axes.",
+   "where": "packages/animator/src/engine/offsetTween.ts:37 (startOffsetTween)",
+   "severity": "medium",
+   "scenario": "Animate a number array from [0, 0] to [10, 10] and have the custom interpolator return [5] on a middle frame. The array satisfies the public number[] type, but its axis count is wrong for this target. The offset reaches the two-axis mixer without validation and readback can produce NaN on the missing axis. A mismatched path sample should fault the tween.",
+   "size": "line",
+   "cause": "path sampling bypasses target-axis validation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Canceled lane slots accumulate when cancelAll prevents the next frame.",
+   "where": "packages/animator/src/engine/lanes.ts:177 (createLanes.leave)",
+   "severity": "medium",
+   "scenario": "Repeatedly start an animation on a fresh target and call cancelAll synchronously before the requested frame. Each final voice removal appends a slot to gone, and cancelAll halts the frame that would clear it. The same long-lived animator retains every departed slot and its target key even while it reports no live animations.",
+   "fix": [
+    "packages/animator/src/engine/codec.ts",
+    "packages/animator/src/engine/animatorApi.ts"
+   ],
+   "size": "design",
+   "cause": "retired slot cleanup depends on a future frame",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Detached target states accumulate in the adjustment queue across cancelAll calls.",
+   "where": "packages/animator/src/engine/offsets.ts:194 (createTargetBook)",
+   "severity": "medium",
+   "scenario": "Repeatedly start a target tween and call cancelAll before a frame runs, even on the same target. Startup enqueues an adjustment, detach resets stale without removing that entry, and cancelAll shows and halts without calling settle. The adjustment queue grows once per cycle and can retain caller objects for otherwise unreachable targets.",
+   "size": "function",
+   "cause": "detach clears the dirty flag without unlinking its queued state",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A quiet indefinite target spring never completes when rewound.",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:34 (restWaits.again)",
+   "severity": "medium",
+   "scenario": "Start a target spring with restThreshold: 0 and no onTick, advance it until its first tick defers it, then reverse playback. landsIn returns Infinity for zero threshold, and the scheduler only moves finite-due animations back into its tick set on reversal. The codec rewinds but the completion branch is never called, so the handle stays active. Adding onTick keeps the spring in the tick set and lets it complete when rewound.",
+   "fix": [
+    "packages/animator/src/engine/schedule.ts"
+   ],
+   "size": "line",
+   "cause": "infinite forward rest deadline suppresses backward completion",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A quiet target spring can call onDone twice if the first call throws.",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:93 (startOffsetPhysics)",
+   "severity": "medium",
+   "scenario": "Let a quiet spring defer to its predicted rest time, then retarget it early to its current position and set its velocity to zero so it lands before that deadline. If onDone throws from the after-frame landing callback, ctx.finish is skipped. The frame logs the throw but leaves the handle registered. At its old deadline the tick sees the stopped voices as landed and invokes onDone again.",
+   "size": "function",
+   "cause": "after-frame completion is skipped when the user callback throws",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Sparse target inputs bypass finite-axis validation.",
+   "where": "packages/animator/src/engine/offsets.ts:10 (axesFor)",
+   "severity": "low",
+   "scenario": "Pass new Array<number>(2) as the destination of a two-axis numeric-array target. The returned array has the expected length, but every skips its two holes and no error is raised. The destination is committed with missing axes and arithmetic reads undefined from them. The finite-axis guard should reject this input.",
+   "size": "line",
+   "cause": "Array.every does not visit holes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A target tween loses its explicit from offset on held axes when from equals to.",
+   "where": "packages/animator/src/engine/offsets.ts:83 (shareBehind)",
+   "severity": "medium",
+   "scenario": "Hold a numeric target at 100 with committed value 0, then tween it from 10 to 10. The destination moves the committed value by 10 and the explicit from adds 10 above the hold at the start. The two offsets cancel before the hold is applied, so shareBehind records zero and the held target shows 100 throughout. The documented explicit from offset should start at 10 above the hold and decay to zero.",
+   "fix": [
+    "packages/animator/src/engine/offsetTween.ts"
+   ],
+   "size": "design",
+   "cause": "a ratio cannot represent two nonzero offsets whose sum is zero",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Retargeting can create an unowned spring voice when the setter cancels the handle.",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:182 (startOffsetPhysics.setTarget)",
+   "severity": "medium",
+   "scenario": "Give a target a setter that writes the value and cancels its current handle when an application boundary is reached. Start a coast and retarget it to that boundary. The setter cancels the coast, stops its voices, and detaches the target. setTarget then resumes after the setter, recues the coast as a spring and adds a move voice. No registered animation owns the new voices, so later cancellation cannot remove them.",
+   "size": "function",
+   "cause": "setter can end the animation before setTarget recues it",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Retargeting a spring can hide an offset that was visible above a hold.",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:181 (startOffsetPhysics)",
+   "severity": "medium",
+   "scenario": "Fully hold a target at 70 with a committed value of 10. Cancel an explicit-from tween once it has 10 units left on top of the hold, then retarget a spring on that target. The visible value jumps from 80 to 70 because retargeting clears the beside offset and adds it to the spring voice that the hold covers. The 10 should continue to show on top and decay, as it does when starting a new spring.",
+   "size": "function",
+   "cause": "retargeting treats the beside offset as committed movement",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A released hold still suppresses a spring's later destinations.",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:185 (startOffsetPhysics)",
+   "severity": "medium",
+   "scenario": "Start a spring under a full hold, then commit the hold's release while the spring is running. The hold leaves the spring's existing movement with a kept multiplier of zero. Now call setTarget(90) while the animation is still running. The committed value jumps straight to 90 because the fresh compensating offset is added to the same fully suppressed move. The released hold should affect the old movement only.",
+   "fix": [
+    "packages/animator/src/engine/springVoices.ts"
+   ],
+   "size": "design",
+   "cause": "new destination shifts inherit the previous move's hold attenuation",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Wrapping the spring's start and committed move separately can produce a near-full-turn offset above a hold.",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:61 (startVoices)",
+   "severity": "medium",
+   "scenario": "On an angle axis whose committed value is 179 degrees, fully hold the angle at 90 degrees and start a spring with an explicit start of -179 degrees and destination 0, supplied in radians. The hold covers the committed move and the visible start offset should take the two-degree short path. The spring subtracts +179 from -179 to make the top offset, so it instead animates almost a full turn on top of the hold.",
+   "size": "function",
+   "cause": "difference of independently wrapped angle offsets is not wrapped",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A landing spring calls onTick twice in one frame.",
+   "where": "packages/animator/src/engine/physicsAnimation.ts:103 (startPhysics / tick)",
+   "severity": "low",
+   "scenario": "Start a spring with a destination and let it settle. The landing frame calls onTick with the sampled value and again with the exact destination. A caller appending one sample per frame gets two samples for that frame. The target form does the same despite documenting delivery of one value each frame.",
+   "fix": [
+    "packages/animator/src/engine/offsetPhysics.ts"
+   ],
+   "size": "function",
+   "cause": "sampled value and terminal destination are both delivered on the landing frame",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A target coast that settles by its first sampled frame skips onTick.",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:151 (startOffsetPhysics / tick)",
+   "severity": "medium",
+   "scenario": "Start a target coast with velocity well above its rest threshold, then drive the animator with an outside clock whose first advancing frame is beyond the coast's natural settling time. The coast travels and commits a new position, but the first-tick branch completes without giving onTick that position. The fast path is intended for a coast that starts too slowly to move.",
+   "size": "function",
+   "cause": "first observed rest is mistaken for initial rest",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "animator.engine",
+ "carried": {
+  "area": "animator.engine",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1733694,
+    "minutes": 0.16631666666666667,
+    "at": "2026-11-25T21:11:49.857Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.9011398,
+    "minutes": 5.27415,
+    "at": "2026-11-26T23:52:49.410Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.094353,
+    "minutes": 4.46235,
+    "at": "2026-11-26T23:57:18.696Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.0196076,
+    "minutes": 4.30205,
+    "at": "2026-11-27T00:01:38.225Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.9222203999999999,
+    "minutes": 4.274816666666666,
+    "at": "2026-11-27T00:05:55.747Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.2496456,
+    "minutes": 5.422316666666667,
+    "at": "2026-11-27T00:11:21.688Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.8941932,
+    "minutes": 5.200933333333333,
+    "at": "2026-11-27T00:16:35.251Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.1192461999999999,
+    "minutes": 5.2817,
+    "at": "2026-11-27T00:21:52.996Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.5908445999999998,
+    "minutes": 6.610333333333333,
+    "at": "2026-11-27T00:28:30.889Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.7534264000000002,
+    "minutes": 4.285233333333333,
+    "at": "2026-11-27T00:32:48.506Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   }
+  ]
+ },
+ "lines": 911,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "to": "8dfaea70335ce4353fba3595107c5fd97c0f7597"
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "8dfaea70335ce4353fba3595107c5fd97c0f7597",
+   "to": "45340e8228adc5b982073666be4ccd8aacd14790"
+  }
+ ],
+ "reviewAt": "45340e8228adc5b982073666be4ccd8aacd14790",
+ "firstArea": "animator.engine_4"
+}
