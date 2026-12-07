@@ -9,6 +9,8 @@ interface Assigned {
   contained: boolean;
 }
 
+const theBody = () => document.body;
+
 /** `undefined` distinguishes "no provider" from a provider saying `null`. */
 const OverlayPortalContext = createContext<Assigned | undefined>(undefined);
 
@@ -27,12 +29,18 @@ export interface OverlayPortalProviderProps {
 
 /**
  * Sets the portal container for every weasel overlay rendered below it,
- * overriding the nearest-themed-ancestor default. An individual overlay's
- * own `portalContainer` prop still wins.
+ * overriding the nearest-themed-ancestor default, and React Aria's portal
+ * container with it, so the nearest of this and an enclosing overlay's wins
+ * for both. An individual overlay's own `portalContainer` prop still wins.
  */
 export function OverlayPortalProvider({ container, contained = false, children }: OverlayPortalProviderProps) {
   const value = useMemo(() => ({ container, contained }), [container, contained]);
-  return <OverlayPortalContext.Provider value={value}>{children}</OverlayPortalContext.Provider>;
+  const getContainer = useCallback(() => (container as HTMLElement | null) ?? theBody(), [container]);
+  return (
+    <OverlayPortalContext.Provider value={value}>
+      <UNSAFE_PortalProvider getContainer={getContainer}>{children}</UNSAFE_PortalProvider>
+    </OverlayPortalContext.Provider>
+  );
 }
 
 /**
@@ -97,8 +105,6 @@ export function useOverlayTarget(props?: { UNSTABLE_portalContainer?: Element })
 export function withPortalTarget<T extends { UNSTABLE_portalContainer?: Element }>(props: T, target: Element | null): T {
   return target ? { ...props, UNSTABLE_portalContainer: target } : props;
 }
-
-const theBody = () => document.body;
 
 /**
  * Resolves where an overlay should portal, and the anchor that answers it.

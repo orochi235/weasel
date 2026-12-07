@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
+import { useRef, type ReactNode } from 'react';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { Callout } from '../components/Callout';
 import { ComboBox } from '../components/ComboBox';
 import { Dialog } from '../components/Dialog';
 import { Select } from '../components/Select';
 import { Tooltip, TooltipTrigger } from '../components/Tooltip';
-import { OverlayPortalProvider } from './portalHost';
+import { Popover } from '../components/Popover';
+import { OverlayPortalProvider, useOverlayPortal } from './portalHost';
 import { renderWithIcons } from '../testing/withIcons';
 
 /**
@@ -181,5 +183,42 @@ describe('the portal host lookup', () => {
     for (let n = 1; n <= 5; n++) rerender(tree(n));
     expect(lookups()).toBe(atMount);
     closest.mockRestore();
+  });
+});
+
+/** What `useOverlayPortal().provide` does for an overlay's content: React Aria's portal provider, set to `into`. */
+function ProvidedBy({ into, children }: { into: Element; children: ReactNode }) {
+  const { anchor, provide, ready } = useOverlayPortal(into);
+  return <>{anchor}{ready ? provide(children) : null}</>;
+}
+
+function BarePopover() {
+  const trigger = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button ref={trigger} type="button">t</button>
+      <Popover triggerRef={trigger} open aria-label="p">inner</Popover>
+    </>
+  );
+}
+
+describe('a bare Popover under two portal providers', () => {
+  it('portals into the nearer, an OverlayPortalProvider inside an overlay', () => {
+    const outer = document.body.appendChild(document.createElement('div'));
+    const inner = document.body.appendChild(document.createElement('div'));
+    try {
+      renderWithIcons(
+        <ProvidedBy into={outer}>
+          <OverlayPortalProvider container={inner}>
+            <BarePopover />
+          </OverlayPortalProvider>
+        </ProvidedBy>,
+      );
+      expect(inner.querySelector('.react-aria-Popover')).not.toBeNull();
+      expect(outer.querySelector('.react-aria-Popover')).toBeNull();
+    } finally {
+      outer.remove();
+      inner.remove();
+    }
   });
 });

@@ -5009,3 +5009,10 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): `tiles.bake` and `tiles.begin` throw a `RangeError` for a tile side past the device's
   `MAX_TEXTURE_SIZE`, where GL only logged the failed allocation and handed back a tile with no image. Returning null,
   as for a lost context, was the alternative, and would read as a loss to a caller that starts over on one.
+
+## Audit scour fix 331 (2026-12-07): ui's overlays
+
+- 2026-12-07 (the fixer's call): `OverlayPortalProvider` sets React Aria's portal container as well as weasel's, so a
+  bare `Popover` under it portals into the nearer of it and an enclosing overlay, as overlays that call
+  `useOverlayPortal` do. React Aria's own overlays below one now portal into its container too, where they went to
+  the body. Telling which of two different contexts is nearer, without making them one, was the alternative.
