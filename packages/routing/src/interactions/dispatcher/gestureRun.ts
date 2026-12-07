@@ -73,11 +73,26 @@ function feed<R>(gestureId: string, key: 'onMove' | 'onWheel', call: () => R): R
   }
 }
 
+/** The context a gesture's `onEnd` is handed for `event`. A host mapping that throws is logged, and the context is
+ *  built without it, so carries no `screenDelta`: the gesture still ends. */
+function endCtxFor(run: GestureRun, event: InputEvent, gestureId: string): InvocationCtx {
+  const facts = run.facts.of(gestureId);
+  try {
+    return endingCtx(buildInvocationCtx(event, {}, run.viewId(), facts, run.toLocal()));
+  } catch (err) {
+    console.error(`weasel dispatcher: gesture "${gestureId}" could not map its end to the surface`, err);
+    const ctx = endingCtx(buildInvocationCtx(event, {}, run.viewId(), facts));
+    if (ctx.drag === undefined) return ctx;
+    const { screenDelta: _unmapped, ...drag } = ctx.drag;
+    return { ...ctx, drag };
+  }
+}
+
 /** End one in-flight gesture. It is out of flight before its `onEnd` runs,
  *  so an `onEnd` that throws, or that reads the dispatcher, sees it gone. */
 function endGesture(run: GestureRun, gestureId: string, event: InputEvent, reason: Reason): boolean {
   if (!run.inFlight.handles.has(gestureId)) return false;
-  const endCtx = endingCtx(ctxFor(run, event, {}, gestureId));
+  const endCtx = endCtxFor(run, event, gestureId);
   const handle = run.inFlight.take(gestureId)!;
   run.facts.drop(gestureId);
   run.opened.delete(gestureId);
@@ -324,7 +339,7 @@ export function invokeAction(
     } catch (err) {
       // As a throw from `start`: the press is spent, and nothing is left in flight.
       console.error(`weasel dispatcher: action "${action.id}" threw on subscribe`, err);
-      const endCtx = endingCtx(ctxFor(run, event, {}, gestureId));
+      const endCtx = endCtxFor(run, event, gestureId);
       run.facts.drop(gestureId);
       runOnEnd(gestureId, handle, endCtx, 'cancel');
       return 'fired';
