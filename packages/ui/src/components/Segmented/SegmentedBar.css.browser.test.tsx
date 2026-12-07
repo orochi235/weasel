@@ -64,3 +64,8 @@ test('an icon segment keeps its compact padding once a slot makes the row cells'
     expect(b.getBoundingClientRect().width - b.querySelector('svg')!.getBoundingClientRect().width).toBeCloseTo(10, 0);
   }
 });
+
+test('a minimal bar takes its height prop', () => {
+  render(<SegmentedBar variant="minimal" aria-label="Bar" height={32} items={ABC} value="a" onChange={() => {}} />);
+  expect(screen.getByRole('radiogroup').getBoundingClientRect().height).toBe(32);
+});

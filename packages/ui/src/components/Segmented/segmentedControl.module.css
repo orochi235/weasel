@@ -222,7 +222,7 @@
    shadows, and outer padding. Used in dense diagnostic surfaces (dispatch
    trace, lab inspectors) where the bar must read as plain text controls. */
 .variant_minimal {
-  height: auto;
+  height: var(--tb-h, auto);
   padding: 0;
   background: none;
   border-radius: 0;
