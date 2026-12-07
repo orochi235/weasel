@@ -12,6 +12,8 @@ type Draw = (target: Element, ctm: Matrix, style: StyleContext) => SvgNode | Svg
 
 /** The `<use>` elements being drawn now, outermost first: one met again is a reference cycle. */
 const drawing: Element[] = [];
+/** The element each of `drawing` references. */
+const targets: Element[] = [];
 
 /**
  * How many elements a document's `<use>` references may draw in all. References nest, so a few dozen
@@ -31,6 +33,12 @@ export function spaceOfUse(el: Element, ctm: Matrix, style: StyleContext, onWarn
 
 /** Whether a `<use>` is being drawn: what is read now is a copy of its target, not the element. */
 export const insideUse = (): boolean => drawing.length > 0;
+
+/** `el`'s parent as the copy being drawn inherits: the `<use>` drawing it, for the element a `<use>` references. */
+export function instanceParentOf(el: Element): Element | null {
+  const at = targets.lastIndexOf(el);
+  return at >= 0 ? drawing[at] : el.parentElement;
+}
 
 /**
  * What `el` draws: its target under `el`'s transform, moved by its `x` and `y`,
@@ -68,6 +76,7 @@ export function parseUse(
   }
   budgets.set(doc, left - cost);
   drawing.push(el);
+  targets.push(target);
   try {
     if (!symbol) return draw(target, m, inner);
     if (target.hasAttribute('viewBox')) onWarn('<symbol> viewBox is not modeled; its children are not rescaled');
@@ -77,5 +86,6 @@ export function parseUse(
     return drawn;
   } finally {
     drawing.pop();
+    targets.pop();
   }
 }

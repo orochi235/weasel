@@ -191,3 +191,37 @@ describe('an outlined stroke with a box-relative gradient', () => {
     expect(def).toContain('x1="0" y1="0" x2="100" y2="0"');
   });
 });
+
+describe('a trimmed variable-width stroke', () => {
+  it('reads back with its trim, so the half it hides stays hidden', () => {
+    for (const trim of [{ start: 0.5 }, { start: { length: 10 }, end: { anchor: 1 }, pace: 'anchor' as const }]) {
+      const { nodes, warnings } = parseSvg(serializeSvg([node({ stroke: { ...node().stroke!, trim } })]));
+      expect(warnings).toEqual([]);
+      expect(nodes).toHaveLength(1);
+      expect((nodes[0] as SvgPathNode).stroke?.trim).toEqual({ end: 1, ...trim, start: trim.start });
+    }
+  });
+});
+
+describe('a trimmed variable-width stroke with a marker, over two subpaths', () => {
+  it('trims each subpath by its share of the whole path\'s window', () => {
+    const path = new PathBuilder().moveTo(0, 0).lineTo(100, 0).moveTo(0, 50).lineTo(100, 50).build();
+    const stroke: SvgStroke = {
+      paint: { kind: 'solid', color: '#ff0000' }, width: 2, vertexWidths: [2, 6, 2, 6],
+      markerEnd: { key: 'arrow', size: 4 }, trim: { start: 0.5 },
+    };
+    const { nodes } = parseSvg(serializeSvg([node({ path, stroke })]));
+    const paths: SvgPathNode[] = [];
+    const walk = (list: readonly (typeof nodes)[number][]): void => {
+      for (const n of list) {
+        if (n.kind === 'group') walk(n.children);
+        else if (n.kind === 'path') paths.push(n);
+      }
+    };
+    walk(nodes);
+    expect(paths.map((p) => p.stroke?.trim)).toEqual([
+      { start: 1, end: 0 },
+      { start: { length: 0 }, end: { length: 100 } },
+    ]);
+  });
+});

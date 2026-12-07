@@ -82,3 +82,17 @@ describe('hard line breaks on export', () => {
     expect(warnings).toEqual([expect.stringMatching(/uneven/)]);
   });
 });
+
+describe('every hard break on export', () => {
+  it('breaks at CR LF, CR, and the Unicode separators as at LF', () => {
+    for (const sep of ['\r\n', '\r', '\u0085', '\u2028', '\u2029']) {
+      expect(body(node(`A${sep}B`)), JSON.stringify(sep)).toMatch(/^A<tspan x="10" dy="12"( data-weasel-breaks="[a-z]+")?>B<\/tspan>$/);
+    }
+  });
+
+  it.each(['A\rB', 'A\r\nB', 'A\u2028B', 'A\r\r\nB', '\rA\u0085', 'A\v\fB', 'A\n\rB'])('reads %j back with its own break characters', (text) => {
+    const read = back(node(text));
+    expect(read.warnings).toEqual([]);
+    expect(read.node.text).toBe(text);
+  });
+});

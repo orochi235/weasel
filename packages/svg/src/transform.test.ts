@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { parseTransform } from './transform';
+import { boundsOfPath } from '@weasel-js/core';
+import { decomposeRotation, formatMatrix, parseTransform } from './transform';
+import { parseSvg } from './parse';
+import type { SvgPathNode } from './types';
 import { IDENTITY_MATRIX } from './types';
 
 function read(attr: string): { m: readonly number[]; warnings: string[] } {
@@ -60,5 +63,50 @@ describe('parseTransform: a function named like an Object.prototype member', () 
       expect(r.m).toEqual(IDENTITY_MATRIX);
       expect(r.warnings[0]).toMatch(/unsupported transform function/);
     }
+  });
+});
+
+describe('parseTransform: function names', () => {
+  it('reads them only as SVG spells them, ignoring a miscapitalized one with a warning', () => {
+    expect(read('skewX(0) skewY(0) scale(2)').m).toEqual([2, 0, 0, 2, 0, 0]);
+    for (const bad of ['Scale(2)', 'skewx(10)', 'ROTATE(30)']) {
+      const r = read(bad);
+      expect(r.m, bad).toEqual(IDENTITY_MATRIX);
+      expect(r.warnings[0], bad).toMatch(/unsupported transform function/);
+    }
+  });
+});
+
+describe('parseTransform: finite arguments that compose past the finite', () => {
+  it('ignores the list with a warning', () => {
+    const r = read('scale(1e200) scale(1e200)');
+    expect(r.m).toEqual(IDENTITY_MATRIX);
+    expect(r.warnings).toHaveLength(1);
+    expect(r.warnings[0]).toMatch(/not finite/);
+  });
+});
+
+describe('formatMatrix', () => {
+  it('keeps a small scale that fixed places would round to 0', () => {
+    const m = formatMatrix([0.0000004, 0, 0, 0.0000004, 10, 20])!;
+    const back = parseTransform(m);
+    expect(back[0]).toBeCloseTo(0.0000004, 12);
+    expect(back[3]).toBeCloseTo(0.0000004, 12);
+  });
+
+  it('writes an ordinary matrix as before', () => {
+    expect(formatMatrix([0.5, 0, 0, 2, 10.25, 20])).toBe('matrix(0.5 0 0 2 10.25 20)');
+  });
+});
+
+describe('decomposeRotation', () => {
+  it('refuses a scale near 1 that moves a wide shape visibly', () => {
+    expect(decomposeRotation([1.00004, 0, 0, 1.00004, 0, 0], 0, 0, undefined, 50_000)).toBeNull();
+    expect(decomposeRotation([1.00004, 0, 0, 1.00004, 0, 0], 0, 0)).not.toBeNull();
+  });
+
+  it('reads a scale near 1 on a wide rect as geometry, not a rotation', () => {
+    const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><rect x="-50000" y="-5" width="100000" height="10" transform="scale(1.00004)"/></svg>');
+    expect(boundsOfPath((nodes[0] as SvgPathNode).path).width).toBeCloseTo(100_004, 3);
   });
 });

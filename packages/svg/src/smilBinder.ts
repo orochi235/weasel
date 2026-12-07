@@ -9,9 +9,9 @@ import type { Affine } from '@weasel-js/geom';
 import type { ParseResult, SvgAnimatedPaint } from './types';
 import type { SvgSceneDraft } from './unpack';
 import { createFadeTargets, type FadedLeaf } from './smilFades';
-import { createGeometryTargets, type SvgClipScene } from './smilGeometry';
+import { createGeometryTargets, scaleBetween, type SvgClipScene } from './smilGeometry';
 import { lerpPathData } from './smilPathData';
-import { createSpreadTarget, paintLensFor } from './smilPaints';
+import { createSpreadTarget, paintLensFor, paintOpacityOf } from './smilPaints';
 import { createDisplayTarget } from './smilDisplay';
 import { createDraftTree } from './smilReach';
 import { createTransformTargets } from './smilTransforms';
@@ -50,30 +50,31 @@ function transformSplit(name: string): { id: string; type: string } | null {
   return null;
 }
 
-/** The longest list a key of a track moving `name` holds, at any depth of `tracks`. */
-function longestKeyIn(tracks: readonly ClipTrack[], name: string): number {
-  let n = 0;
+/** Every key value of the tracks moving `name`, at any depth of `tracks`. */
+function keysIn(tracks: readonly ClipTrack[], name: string): unknown[] {
+  const out: unknown[] = [];
   for (const t of tracks) {
-    if (t.kind === 'timeline') n = Math.max(n, longestKeyIn(t.timeline.tracks, name));
-    else if (t.kind === 'sampled' && t.target === name) {
-      for (const k of t.keys) if (Array.isArray(k.value)) n = Math.max(n, k.value.length);
-    }
+    if (t.kind === 'timeline') out.push(...keysIn(t.timeline.tracks, name));
+    else if (t.kind === 'sampled' && t.target === name) for (const k of t.keys) out.push(k.value);
   }
-  return n;
+  return out;
 }
 
-/** How much a shape's lengths grew on their way into node `id`: the parse's matrix, then the placing of its box. */
-function lengthScale(scene: SvgClipScene, id: string, matrix: Affine | undefined): number {
+/** The longest list a key of a track moving `name` holds, at any depth of `tracks`. */
+function longestKeyIn(tracks: readonly ClipTrack[], name: string): number {
+  return Math.max(0, ...keysIn(tracks, name).map((v) => (Array.isArray(v) ? v.length : 0)));
+}
+
+/** How much a shape's lengths grew on their way into node `id`: `own`, what the parse's matrix scaled them by, then the
+ *  placing of its box, `scale` where its box has no size to tell. */
+function lengthScale(scene: SvgClipScene, id: string, own: number, scale: () => number): number {
   const n = scene.get(id as NodeId);
   const path = (n?.data as { path?: Path } | undefined)?.path;
-  let placed = 1;
-  if (n && path) {
-    const b = boundsOfPath(path);
-    placed = b.width > 0 ? n.pose.width / b.width : b.height > 0 ? n.pose.height / b.height : 1;
-  }
-  const own = matrix ? Math.sqrt(Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2])) : 1;
+  const placed = (n && path ? scaleBetween(boundsOfPath(path), n.pose) : null) ?? scale();
   return own * placed;
 }
+
+const uniformScaleOf = (m: Affine): number => Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
 
 /**
  * A `ClipBinder` for `parsed.clip` over `scene`, holding the nodes `drafts` describe: the drafts
@@ -99,6 +100,7 @@ export function svgClipBinder(
 ): ClipBinder {
   const shapes = parsed.animatedShapes ?? {};
   const tree = createDraftTree(scene, drafts);
+  const clipped = new Set(drafts.filter((d) => d.kind === 'group' && d.clip !== undefined).map((d) => d.id));
 
   const leaves: FadedLeaf[] = [];
   const statics = new Map<string, number>();
@@ -112,21 +114,25 @@ export function svgClipBinder(
     if (own.stroke) statics.set(`${own.stroke.id}.stroke-opacity`, own.stroke.value);
   }
   const fades = createFadeTargets(scene, leaves, statics);
-  const geometry = createGeometryTargets(scene);
+  const geometry = createGeometryTargets(scene, tree.scale);
   const transforms = createTransformTargets(scene);
   const spreads = new Map<string, Target<unknown> | undefined>();
 
-  /** How much the lengths of the shape drafted as `node` grew on their way into it. */
-  const scaleOf = (node: string): number => {
-    const source = drafts.find((d) => d.id === node)?.source;
-    return lengthScale(scene, node, source === undefined ? undefined : getOwn(shapes, source)?.matrix);
+  /** How much the lengths of the shape drafted as `node` grew on their way into it, as the parse recorded for its
+   *  `attribute`'s provenance or, failing that, for the shape. */
+  const scaleOf = (node: string, attribute: SvgAnimatedPaint): number => {
+    const draft = drafts.find((d) => d.id === node);
+    const matrix = draft?.source === undefined ? undefined : getOwn(shapes, draft.source)?.matrix;
+    const own = draft?.animatedFrom?.[attribute]?.scale ?? (matrix ? uniformScaleOf(matrix) : 1);
+    return lengthScale(scene, node, own, tree.scale);
   };
 
   const transformOf = (id: string, type: string): Target<unknown> | undefined => {
     const record = getOwn(parsed.animatedTransforms, id);
     const draft = tree.bySource(id);
     if (!record || !draft) return undefined;
-    const nodes = tree.under(draft.id).filter((d) => d.kind === 'mark').map((d) => d.id);
+    // A clipped group's draft holds its clip's outline and frames what it clips, so it moves in their place.
+    const nodes = tree.under(draft.id, (d) => !clipped.has(d.parentId!)).filter((d) => d.kind === 'mark' || clipped.has(d.id)).map((d) => d.id);
     return transforms(id, type, record, { nodes, depth: tree.depthOf(draft.id), frameOf: tree.frameOf }) as Target<unknown> | undefined;
   };
 
@@ -137,7 +143,12 @@ export function svgClipBinder(
     const own = tree.bySource(id);
     const nodes = drafts.filter((d) => d === own || d.animatedFrom?.[attribute]?.id === id).map((d) => d.id);
     const dashes = attribute === 'stroke-dasharray' ? longestKeyIn(parsed.clip?.tracks ?? [], name) : 0;
-    const target = createSpreadTarget(scene, nodes, (node) => paintLensFor(attribute, scaleOf(node), dashes)!) as Target<unknown> | undefined;
+    const opacityOf = (node: string): number => {
+      if (attribute !== 'fill' && attribute !== 'stroke') return 1;
+      const alpha = drafts.find((d) => d.id === node)?.animatedFrom?.[attribute]?.alpha ?? 1;
+      return paintOpacityOf(scene.get(node as NodeId)?.data ?? {}, attribute, alpha);
+    };
+    const target = createSpreadTarget(scene, nodes, (node) => paintLensFor(attribute, scaleOf(node, attribute), dashes, opacityOf(node))!) as Target<unknown> | undefined;
     spreads.set(name, target);
     return target;
   };
@@ -175,7 +186,7 @@ export function svgClipBinder(
     const draft = tree.bySource(id);
     if (!draft || !scene.get(draft.id as NodeId)) return undefined;
     const shape = getOwn(shapes, id);
-    if (shape && Object.hasOwn(shape.geometry, attribute)) return geometry(draft.id, shape, attribute) as Target<unknown> | undefined;
+    if (shape && Object.hasOwn(shape.geometry, attribute)) return geometry(draft.id, shape, attribute, keysIn(parsed.clip?.tracks ?? [], name)) as Target<unknown> | undefined;
     return STROKE_LENGTHS.has(attribute) ? spreadOf(name, id, attribute as SvgAnimatedPaint) : undefined;
   };
 

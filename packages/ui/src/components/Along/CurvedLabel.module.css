@@ -10,4 +10,7 @@
 
 .char {
   white-space: pre;
+  /* visualGraphemes has mirrored each span's brackets already; an inherited rtl would mirror them again. */
+  direction: ltr;
+  unicode-bidi: isolate;
 }

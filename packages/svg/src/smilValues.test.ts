@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addValues, distance, numberList, smilKind, smilValue, transformValue, withNoneAsZeros } from './smilValues';
+import { addValues, distance, numberList, smilKind, smilValue, transformValue, dashesAlike } from './smilValues';
 import { parseSvg } from './index';
 
 describe('SMIL values', () => {
@@ -74,7 +74,7 @@ describe('SMIL values past the argument limit', () => {
 
   it('pads a long dash track\'s none', () => {
     const values = [[], ...Array.from({ length: n }, () => [1, 2])];
-    expect(withNoneAsZeros(values, null).values[0]).toEqual([0, 0]);
+    expect(dashesAlike(values, null).values[0]).toEqual([0, 0]);
   });
 
   it('measures the distance between long lists', () => {

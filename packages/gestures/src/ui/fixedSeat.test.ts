@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fixedSeat, nearestPortalHost } from './fixedSeat';
+import { fixedSeat, nearestPortalHost, subscribePortalHosts } from './fixedSeat';
 
 afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); });
 
@@ -14,6 +14,24 @@ describe('nearestPortalHost', () => {
     expect(nearestPortalHost(mount('<div data-wzl-theme="x"><div data-wzl-portal-host id="h"><i id="from"></i></div></div>'))?.id).toBe('h');
     expect(nearestPortalHost(mount('<i id="from"></i>'))).toBeNull();
     expect(nearestPortalHost(null)).toBeNull();
+  });
+});
+
+describe('subscribePortalHosts', () => {
+  it('tells a subscriber when an element becomes or stops being a host, and stops once it unsubscribes', async () => {
+    const from = mount('<div id="wrap"><i id="from"></i></div>');
+    const onChange = vi.fn();
+    const stop = subscribePortalHosts(document, onChange);
+    from.parentElement!.setAttribute('data-wzl-theme', 'x');
+    await Promise.resolve();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    from.parentElement!.setAttribute('title', 'not a host attribute');
+    await Promise.resolve();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    stop();
+    from.parentElement!.removeAttribute('data-wzl-theme');
+    await Promise.resolve();
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
+import { useRef, type ReactNode } from 'react';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { Callout } from '../components/Callout';
 import { ComboBox } from '../components/ComboBox';
 import { Dialog } from '../components/Dialog';
 import { Select } from '../components/Select';
 import { Tooltip, TooltipTrigger } from '../components/Tooltip';
-import { OverlayPortalProvider } from './portalHost';
+import { Popover } from '../components/Popover';
+import { createPortal } from 'react-dom';
+import { OverlayPortalProvider, useOverlayPortal, useReactAriaPortalTarget } from './portalHost';
 import { renderWithIcons } from '../testing/withIcons';
 
 /**
@@ -165,6 +168,23 @@ describe('consumers can override where an overlay portals', () => {
 });
 
 describe('the portal host lookup', () => {
+  it('finds a theme applied after mount to an ancestor the anchor already had', async () => {
+    const tree = (open: boolean) => (
+      <div data-testid="plain">
+        <TooltipTrigger open={open} delay={0}>
+          <button type="button">trigger</button>
+          <Tooltip>hint</Tooltip>
+        </TooltipTrigger>
+      </div>
+    );
+    const { rerender } = renderWithIcons(tree(false));
+    const plain = screen.getByTestId('plain');
+    plain.setAttribute('data-wzl-theme', 'interstellar');
+    await act(async () => { await Promise.resolve(); });
+    rerender(tree(true));
+    expect(host()).toBe(plain);
+  });
+
   it('walks the ancestors once per mount, not once per render', () => {
     const closest = vi.spyOn(Element.prototype, 'closest');
     const lookups = () => closest.mock.calls.filter(([selector]) => selector.includes('data-wzl-portal-host')).length;
@@ -181,5 +201,67 @@ describe('the portal host lookup', () => {
     for (let n = 1; n <= 5; n++) rerender(tree(n));
     expect(lookups()).toBe(atMount);
     closest.mockRestore();
+  });
+});
+
+/** What `useOverlayPortal().provide` does for an overlay's content: React Aria's portal provider, set to `into`. */
+function ProvidedBy({ into, children }: { into: Element; children: ReactNode }) {
+  const { anchor, provide, ready } = useOverlayPortal(into);
+  return <>{anchor}{ready ? provide(children) : null}</>;
+}
+
+function BarePopover() {
+  const trigger = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button ref={trigger} type="button">t</button>
+      <Popover triggerRef={trigger} open aria-label="p">inner</Popover>
+    </>
+  );
+}
+
+describe('a bare Popover under two portal providers', () => {
+  it('portals into the nearer, an OverlayPortalProvider inside an overlay', () => {
+    const outer = document.body.appendChild(document.createElement('div'));
+    const inner = document.body.appendChild(document.createElement('div'));
+    try {
+      renderWithIcons(
+        <ProvidedBy into={outer}>
+          <OverlayPortalProvider container={inner}>
+            <BarePopover />
+          </OverlayPortalProvider>
+        </ProvidedBy>,
+      );
+      expect(inner.querySelector('.react-aria-Popover')).not.toBeNull();
+      expect(outer.querySelector('.react-aria-Popover')).toBeNull();
+    } finally {
+      outer.remove();
+      inner.remove();
+    }
+  });
+});
+
+function BodyTarget({ seen }: { seen: (target: Element | null) => void }) {
+  seen(useReactAriaPortalTarget());
+  return null;
+}
+
+function SaysBody({ seen }: { seen: (target: Element | null) => void }) {
+  const { anchor, provide, ready } = useOverlayPortal(null);
+  return <>{anchor}{ready ? provide(<BodyTarget seen={seen} />) : null}</>;
+}
+
+describe('an overlay told to portal to the body', () => {
+  it("portals to the body of the document it is rendered in, an iframe's", () => {
+    const iframe = document.body.appendChild(document.createElement('iframe'));
+    const inner = iframe.contentDocument!;
+    const targets: (Element | null)[] = [];
+    try {
+      renderWithIcons(createPortal(<SaysBody seen={(t) => targets.push(t)} />, inner.body));
+      expect(targets.length).toBeGreaterThan(0);
+      expect(targets.every((t) => t === inner.body)).toBe(true);
+    } finally {
+      iframe.remove();
+    }
   });
 });

@@ -14,7 +14,7 @@ import { keysOf, periodOf, type Stop } from './cssKeys';
 import { accumulated, added, transformListOf, type TransformFn } from './cssTransformList';
 import { aboutOrigin, cssTransformRest, transformValuesOf } from './cssTransformTrack';
 import { transformOriginOf } from './cssTransformBox';
-import { sameShape, smilKind, withNoneAsZeros, type SmilValue } from './smilValues';
+import { dashesAlike, sameShape, smilKind, type SmilValue } from './smilValues';
 import { attributeReader } from './attributeValue';
 
 type Warn = (message: string) => void;
@@ -82,8 +82,8 @@ function valuesMoved(el: Element, id: string, a: CssAnimation, prop: string, giv
     if (summed.some((v) => v === null)) warn(`#${id}'s "${a.name}" composites ${prop} by ${a.composition}, which the import carries for numbers alone; it replaces the element's own`);
     else values = summed as SmilValue[];
   }
-  const lerps = kind !== 'path' && sameShape(values);
-  const dashes = kind === 'dashes' ? withNoneAsZeros(values, under) : { values, rest: under };
+  const dashes = kind === 'dashes' ? dashesAlike(values, under) : { values, rest: under };
+  const lerps = kind !== 'path' && sameShape(dashes.values);
   return { target: `${id}.${prop}`, values: dashes.values, stops, rest: dashes.rest, lerps };
 }
 

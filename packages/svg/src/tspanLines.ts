@@ -8,6 +8,7 @@ import type { StyledRun } from '@weasel-js/text';
 import { readFirstLength } from './lengths';
 import { trimNumber } from './transform';
 import { escapeText } from '@weasel-js/registry';
+import { breaksAttrs, splitAtBreaks } from './hardBreaks';
 
 /**
  * How many lines a line-opening `<tspan>` steps down. A browser skips the
@@ -30,6 +31,9 @@ export const MAX_STATED_LINES = 10_000;
 /** Whether `tspan` says how many lines it steps down. */
 export const statesLines = (tspan: Element): boolean => tspan.hasAttribute(LINES_ATTR);
 
+/** Where a line opens other than at the text's `x`, and the attributes that anchor it there. */
+export interface LineStart { x: number; attrs: readonly string[] }
+
 /** A run's text, and its `<tspan>`'s attributes or `null` for bare text. */
 export interface LinePiece { text: string; attrs: readonly string[] | null }
 
@@ -39,33 +43,68 @@ export interface LinePiece { text: string; attrs: readonly string[] | null }
  * `pitch` per line stepped. Breaks that end the text go on an empty tspan,
  * which only weasel's reader acts on. `lead` is the `<text>`'s own `dy`, which
  * a tspan's `dy` replaces, so a tspan opening the first glyphs adds it to its own.
+ * `starts`, by line, places a line that opens other than at `x`.
  */
-export function linesXml(pieces: readonly LinePiece[], x: number, pitch: number, lead = 0): string {
+export function linesXml(
+  pieces: readonly LinePiece[], x: number, pitch: number, lead = 0, starts: readonly (LineStart | null)[] = [],
+): string {
   let out = '';
   let pending = 0;
   let wrote = false;
+  /** Which line of the text the pen is on. */
+  let line = 0;
+  /** The break characters of the lines `pending` counts, in order. */
+  let seps: string[] = [];
   const tspan = (attrs: readonly string[], text: string): string =>
     `<tspan${attrs.map((a) => ` ${a}`).join('')}>${escapeText(text)}</tspan>`;
   const lineAttrs = (): string[] => {
     if (pending === 0) return [];
-    const attrs = [`x="${trimNumber(x)}"`, `dy="${trimNumber(pending * pitch + (wrote ? 0 : lead))}"`];
-    // Before any text a line-opening tspan reads as no break at all, so the
-    // count is stated there even when it is one.
-    if (pending > 1 || !wrote) attrs.push(`${LINES_ATTR}="${pending}"`);
+    // A count past what the reader holds steps down in empty tspans first, each stating its share.
+    const [last, ...before] = stepsOf(pending).reverse();
+    for (const n of before.reverse()) {
+      out += tspan([`x="${trimNumber(x)}"`, `dy="${trimNumber(n * pitch)}"`, `${LINES_ATTR}="${n}"`, ...breaksAttrs(seps.slice(0, n))], '');
+      seps = seps.slice(n);
+    }
+    pending = last;
+    const dy = trimNumber(pending * pitch + (wrote ? 0 : lead));
+    const start = starts[line];
+    const attrs = [`x="${trimNumber(start?.x ?? x)}"`, `dy="${dy}"`, ...(start?.attrs ?? [])];
+    // Before any text, or with a pitch too small to write, a line-opening
+    // tspan reads as no break at all, so the count is stated there even when it is one.
+    if (pending > 1 || !wrote || dy === '0') attrs.push(`${LINES_ATTR}="${pending}"`);
+    attrs.push(...breaksAttrs(seps));
     pending = 0;
+    seps = [];
     return attrs;
   };
   for (const piece of pieces) {
-    // `escapeText` writes a vertical tab or a form feed as a line break.
-    piece.text.split(/[\n\u000B\u000C]/).forEach((line, i) => {
-      if (i > 0) pending++;
-      if (line === '') return;
+    const { lines, breaks } = splitAtBreaks(piece.text);
+    lines.forEach((text, i) => {
+      if (i > 0) {
+        pending++;
+        line++;
+        seps.push(breaks[i - 1]!);
+      }
+      if (text === '') return;
       const attrs = [...(piece.attrs ?? []), ...lineAttrs()];
-      out += piece.attrs === null && attrs.length === 0 ? escapeText(line) : tspan(attrs, line);
+      out += piece.attrs === null && attrs.length === 0 ? escapeText(text) : tspan(attrs, text);
       wrote = true;
     });
   }
-  return pending > 0 ? out + tspan(lineAttrs(), '') : out;
+  if (pending === 0) return out;
+  // A tspan with no glyphs opens a line only where it states its count.
+  const attrs = lineAttrs();
+  if (!attrs.some((a) => a.startsWith(`${LINES_ATTR}=`))) attrs.push(`${LINES_ATTR}="1"`);
+  return out + tspan(attrs, '');
+}
+
+/** `lines` as the counts that step them, each at most `MAX_STATED_LINES`, the remainder last. */
+export function stepsOf(lines: number): number[] {
+  const out: number[] = [];
+  let left = lines;
+  for (; left > MAX_STATED_LINES; left -= MAX_STATED_LINES) out.push(MAX_STATED_LINES);
+  out.push(left);
+  return out;
 }
 
 /** The line height a `<text>` has when nothing states one. */
@@ -79,7 +118,8 @@ export class LineTracker {
   private lineY: number;
   /** Where the pen is, in user units. */
   private at: number;
-  private readonly pitches: number[] = [];
+  /** Each step down between lines: how far, and over how many lines. */
+  private readonly pitches: { span: number; lines: number }[] = [];
   /** The first line's baseline, once a glyph has landed on it. */
   private first: number | undefined;
   /** Whether the text opens with blank lines it states, below the text's `y`. */
@@ -114,26 +154,35 @@ export class LineTracker {
   get firstBaseline(): number | undefined { return this.keepsTop ? undefined : this.first; }
 
   /** How many lines down `tspan` opens a new line, or 0 when it stays on the
-   *  current one. A tspan opens one when it has its own `x` and puts the pen
-   *  off the line's baseline; without an `x` it only moves its glyphs off the
+   *  current one. A tspan opens one when it has its own `x` and moves the pen
+   *  off the line's baseline, or states how many lines it steps, which a
+   *  pitch written as 0 does not show; without an `x` it only moves its glyphs off the
    *  line. `inherited` is the enclosing `<text>`'s `y` and `dy` for the
-   *  tspan's first glyph, used where the tspan has none of its own. Call once
+   *  tspan's first glyph, used where the tspan has none of its own, and
+   *  whether its `x` list places that glyph. Call once
    *  per tspan, in order. `afterText` is whether any text precedes it: the
-   *  first line's own placement is not a pitch. */
-  startsLine(tspan: Element, afterText: boolean, inherited: { y?: number; dy?: number } = {}): number {
+   *  first line's own placement is not a pitch. A tspan with no glyphs
+   *  (`glyphs` false) positions no character, so it moves nothing and opens
+   *  no line unless it states one, as weasel's writer does for breaks. */
+  startsLine(
+    tspan: Element, afterText: boolean, inherited: { y?: number; dy?: number; x?: boolean } = {}, glyphs = true,
+  ): number {
+    if (!glyphs && !statesLines(tspan)) return 0;
     const from = this.lineY;
     const y = tspan.hasAttribute('y') ? readFirstLength(tspan, 'y', this.at, this.onWarn) : inherited.y;
     const dy = tspan.hasAttribute('dy') ? readFirstLength(tspan, 'dy', 0, this.onWarn) : inherited.dy ?? 0;
     this.move(y, dy);
     if (!afterText && this.first === undefined && statesLines(tspan)) this.keepsTop = true;
-    if (!tspan.hasAttribute('x') || Math.abs(this.at - from) < 1e-9) return 0;
-    this.lineY = this.at;
     // `0` is a line a layout wrapped onto: it moves down and breaks nothing.
     const stated = Number(tspan.getAttribute(LINES_ATTR) ?? NaN);
+    // Only a vertical move of its own steps down: an `x` alone keeps a pen raised by earlier glyphs where it is.
+    const moved = (y !== undefined || dy !== 0) && Math.abs(this.at - from) >= 1e-9;
+    if (!(tspan.hasAttribute('x') || inherited.x === true) || !(moved || stated > 0)) return 0;
+    this.lineY = this.at;
     const fits = !(stated > MAX_STATED_LINES);
     if (!fits) this.onWarn(`<tspan ${LINES_ATTR}="${tspan.getAttribute(LINES_ATTR)}"> states more than ${MAX_STATED_LINES} lines; read as one`);
     const lines = Number.isInteger(stated) && stated >= 0 && fits ? stated : 1;
-    if (afterText && lines > 0 && this.at > from) this.pitches.push((this.at - from) / lines);
+    if (afterText && lines > 0 && this.at > from) this.pitches.push({ span: this.at - from, lines });
     return lines;
   }
 
@@ -141,13 +190,14 @@ export class LineTracker {
    * The line height the lines were pitched at, as a multiple of `fontSize`:
    * `stated` for a single line or for lines pitched as it says, otherwise
    * `undefined` at the default pitch. The model holds one line height, so
-   * uneven pitches give their mean, which keeps the block's height.
+   * uneven pitches give their mean over every line stepped, which keeps the
+   * block's height.
    */
   lineHeight(fontSize: number, stated?: number): number | undefined {
     const { pitches } = this;
     if (pitches.length === 0 || !(fontSize > 0)) return stated;
-    const mean = pitches.reduce((sum, p) => sum + p, 0) / pitches.length;
-    if (pitches.some((p) => Math.abs(p - mean) > 1e-3 * fontSize)) {
+    const mean = pitches.reduce((sum, p) => sum + p.span, 0) / pitches.reduce((sum, p) => sum + p.lines, 0);
+    if (pitches.some((p) => Math.abs(p.span / p.lines - mean) > 1e-3 * fontSize)) {
       this.onWarn('<text> lines are pitched unevenly; they take the mean pitch as one line height');
     }
     if (stated !== undefined && Math.abs(mean - stated * fontSize) <= 1e-3 * fontSize) return stated;
@@ -175,13 +225,19 @@ function sameStyle(a: StyledRun, b: StyledRun): boolean {
  * closed in continues that run, since a run broken across lines is written as
  * a tspan per line.
  */
-export function joinLines(lines: StyledRun[][], leading = 0): StyledRun[] {
+export function joinLines(lines: StyledRun[][], leading = 0, seps: readonly string[] = []): StyledRun[] {
   const out: StyledRun[] = [];
   let breaks = leading;
+  let used = 0;
+  const breakText = (n: number): string => {
+    let t = '';
+    for (let k = 0; k < n; k++) t += seps[used++] ?? '\n';
+    return t;
+  };
   for (const line of lines) {
     if (line.length > 0) {
       const [first, ...rest] = line;
-      const head = breaks > 0 ? { ...first, text: '\n'.repeat(breaks) + first.text } : first;
+      const head = breaks > 0 ? { ...first, text: breakText(breaks) + first.text } : first;
       const last = out[out.length - 1];
       if (breaks > 0 && last && sameStyle(last, head)) {
         out[out.length - 1] = { ...last, text: last.text + head.text };

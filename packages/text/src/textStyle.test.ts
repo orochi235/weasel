@@ -120,6 +120,11 @@ describe('fontString', () => {
     expect(fontString(s)).toBe('italic 600 18px "Helvetica"');
   });
 
+  it('writes a relative weight as the number layout resolves it to', () => {
+    const s = resolveTextStyle({ fontSize: 18, fontFamily: 'Helvetica', fontWeight: 'bolder' });
+    expect(fontString(s)).toBe('normal 700 18px "Helvetica"');
+  });
+
   it('uses defaults when none specified', () => {
     expect(fontString(DEFAULT_TEXT_STYLE)).toBe('normal 400 16px sans-serif');
   });
@@ -188,6 +193,13 @@ describe('resolveTextStyleInto', () => {
     const paint: TextPaint = { fill: { paint: { kind: 'solid', color: '#123' } }, stroke: STROKE };
     expect(resolveTextStyleInto(out, style, paint, 2)).toBe(out);
     expect(out).toEqual(resolveTextStyle(style, paint, 2));
+  });
+
+  it('refuses to write into the shared defaults resolveTextStyle hands back for no style', () => {
+    const scratch = resolveTextStyle();
+    expect(() => resolveTextStyleInto(scratch, { fontSize: 28, fontFamily: 'custom' })).toThrow(TypeError);
+    expect(DEFAULT_TEXT_STYLE.fontSize).toBe(16);
+    expect(resolveTextStyle().fontFamily).toBe('sans-serif');
   });
 
   it('clears the optional fields a previous resolution set', () => {

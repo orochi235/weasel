@@ -157,14 +157,24 @@ export const Button = forwardRef(function Button(
 const rendersNothing = (n: ReactNode) => n == null || typeof n === 'boolean' || n === '';
 
 /** What a {@link Button} with `props` shows, as the shared measure reads it: its children are the label, or the
- *  icon when `iconOnly`, and a label that is not text is measured by its text content. Children that render nothing
- *  (`null`, a boolean, `''`) are no label. */
-export function buttonFaceOf(props: ButtonProps): ButtonFace<ReactNode> {
+ *  icon when `iconOnly`, and a label that is not text is measured by `labelText`, by default its text content.
+ *  Children that render nothing (`null`, a boolean, `''`) are no label. */
+export function buttonFaceOf(
+  props: ButtonProps,
+  labelText: (label: ReactNode) => string = nodeText,
+): ButtonFace<ReactNode> {
   const { children, size = 'md', iconOnly, loading, leadingIcon, trailingIcon } = props;
   return iconOnly
     ? { size, iconOnly: true, icon: children, loading }
-    : { size, label: rendersNothing(children) ? undefined : nodeText(children), leadingIcon, trailingIcon, loading };
+    : { size, label: rendersNothing(children) ? undefined : labelText(children), leadingIcon, trailingIcon, loading };
 }
+
+/** A {@link Button} as {@link domButton} reads it: its props, and how to read its label's text. */
+export type DomButtonState = ButtonProps & {
+  /** The text a label renders, where its React node does not hold it, as a component rendering a translation does
+   *  not. Absent, the label is measured by its text content, which such a component has none of. */
+  labelText?(label: ReactNode): string;
+};
 
 /** The slot before a label: it hands the button the label's baseline, as `measureButton` gives it. */
 const leadSlot = (face: ButtonFace<ReactNode>) => (face.label === undefined ? s.iconSlot : `${s.iconSlot} ${s.lead}`);
@@ -189,12 +199,12 @@ function ButtonPartSlot(
  * A `link` button is inline text with no box of its own, so `measure` throws on one. An unsized button is `md` on
  * both sides: `measure` cannot read a `ControlSizeScope`, so `draw` does not either.
  */
-export const domButton: HeadlessComponent<ButtonProps, ButtonLayout, DomTarget<HTMLButtonElement>, ReactElement> = {
-  measure: (props, c, env) => {
-    if (props.variant === 'link') {
+export const domButton: HeadlessComponent<DomButtonState, ButtonLayout, DomTarget<HTMLButtonElement>, ReactElement> = {
+  measure: (state, c, env) => {
+    if (state.variant === 'link') {
       throw new Error('domButton.measure: a `link` Button is sized by the text around it, not the button tokens');
     }
-    return measureButton(buttonFaceOf(props), c, env);
+    return measureButton(buttonFaceOf(state, state.labelText), c, env);
   },
-  draw: (props, target) => <Button ref={target.ref} {...props} size={props.size ?? 'md'} />,
+  draw: ({ labelText: _, ...props }, target) => <Button ref={target.ref} {...props} size={props.size ?? 'md'} />,
 };

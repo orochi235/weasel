@@ -15,11 +15,14 @@ import type { SvgDraftPose } from './draftPose';
 import type { SvgClipScene } from './smilGeometry';
 import { NEUTRAL, neutralOf, transformKeyOf, transformTypeOf } from './smilValues';
 
-/** A leaf transforms reach: its pose as the import left it, the map from the document's
+/** A leaf transforms reach: its pose with no change applied, the map from the document's
  *  coordinates into its frame, its one ply, and the elements reaching it, outermost first. */
 interface Leaf {
   readonly node: NodeId;
-  readonly rest: SvgDraftPose;
+  rest: SvgDraftPose;
+  /** The pose the targets last wrote, or found at binding, and the change in its frame it was written under. */
+  written: SvgDraftPose;
+  writtenBy: Affine;
   readonly frame: Affine;
   readonly frameInverse: Affine;
   readonly ply: PoseOverride<unknown, Record<string, unknown>>;
@@ -126,7 +129,7 @@ export function createTransformTargets(scene: SvgClipScene): (element: string, t
     const frame = frameOf(id);
     const frameInverse = frame && invert(frame);
     if (!n || !frame || !frameInverse) return undefined;
-    const leaf: Leaf = { node: id as NodeId, rest: n.pose, frame, frameInverse, ply: {}, elements: [] };
+    const leaf: Leaf = { node: id as NodeId, rest: n.pose, written: n.pose, writtenBy: IDENTITY, frame, frameInverse, ply: {}, elements: [] };
     leaves.set(id, leaf);
     return leaf;
   };
@@ -145,14 +148,29 @@ export function createTransformTargets(scene: SvgClipScene): (element: string, t
     }
     return moved || leaf.unbaked ? by : null;
   };
-  /** `leaf`'s pose under `by`, a change in the document's coordinates. */
-  const poseOf = (leaf: Leaf, by: Affine): SvgDraftPose => poseMovedBy(leaf.rest, multiply(leaf.frame, multiply(by, leaf.frameInverse)));
+  /** `by`, a change in the document's coordinates, in `leaf`'s frame. */
+  const inFrame = (leaf: Leaf, by: Affine): Affine => multiply(leaf.frame, multiply(by, leaf.frameInverse));
+  /** `leaf`'s pose with no change applied. Where the node's pose is not the one last written, an edit since, it is
+   *  taken back from that pose through the change last written, so the edit stands under every change after it. */
+  const restOf = (leaf: Leaf): SvgDraftPose => {
+    const now = scene.get(leaf.node)?.pose;
+    if (now && now !== leaf.written) {
+      const back = invert(leaf.writtenBy);
+      if (back) leaf.rest = leaf.writtenBy === IDENTITY ? now : poseMovedBy(now, back);
+      leaf.written = now;
+    }
+    return leaf.rest;
+  };
+  /** `leaf`'s pose under `by`. */
+  const poseOf = (leaf: Leaf, by: Affine): SvgDraftPose => poseMovedBy(restOf(leaf), inFrame(leaf, by));
   /** Commits `leaf` under `by`: its pose, or an unbaked leaf's path and the box it fills. A leaf deleted since is passed by. */
   const commit = (leaf: Leaf, by: Affine | null): void => {
     const n = scene.get(leaf.node);
     if (!n) return;
     if (!leaf.unbaked) {
-      scene.setPose(leaf.node, by ? poseOf(leaf, by) : leaf.rest);
+      scene.setPose(leaf.node, by ? poseOf(leaf, by) : restOf(leaf));
+      leaf.written = scene.get(leaf.node)!.pose;
+      leaf.writtenBy = by ? inFrame(leaf, by) : IDENTITY;
       return;
     }
     if (!by) return;

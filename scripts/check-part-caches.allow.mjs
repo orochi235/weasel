@@ -39,6 +39,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/registry/src/extensionRegistry.ts', 'set at registry creation to its order reader, and read by its children without being made'],
   ['packages/editing/src/actions/move/dragSnap.ts', 'deleted and replaced each frame from the drag\'s output'],
   ['packages/editor/src/sessionStore.ts', 'read with a fallback, and set only under a condition on another map'],
+  ['packages/gestures/src/ui/fixedSeat.ts', "a document's host watcher, deleted when its last subscriber leaves"],
   ['packages/gestures/src/ui/heldPointers.ts', 'the entry is deleted when its last user releases it'],
   ['packages/history/src/history.ts', 'set at history creation from its state, and read without being made'],
   ['packages/history/src/journal.ts', ['set from another argument or deleted on close, and read without being made', 3]],
@@ -91,5 +92,5 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/ui/src/components/Dialog/ContainedModal.tsx', 'a count of holds, lowered on release and deleted with the last'],
   ['packages/ui/src/components/Prefs/dropTarget.ts', 'replaced with a fresh measurement'],
   ['packages/ui/src/components/Toast/queue.ts', ['set in a constructor and read as a lookup; or read without being made', 2]],
-  ['packages/ui/src/overlays/overlayFrame.ts', ['a frame test overwritten with measured sizes; or holds the boundary made beside the frame', 2]],
+  ['packages/ui/src/overlays/overlayFrame.ts', ['a frame test overwritten with measured sizes; or holds the boundary made beside the frame; or counts the overlays holding a frame, rewritten on each hold and release', 3]],
 ]);

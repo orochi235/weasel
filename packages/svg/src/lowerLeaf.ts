@@ -134,7 +134,7 @@ export function shapePath(tag: string, g: ShapeGeometry, m: Matrix, onWarn: (msg
     const [rx, ry] = autoRadii(n('rx'), n('ry'));
     return ellipseToPath(n('cx'), n('cy'), rx, ry, m);
   }
-  if (tag === 'line') return lineToPath(n('x1'), n('y1'), n('x2'), n('y2'), m);
+  if (tag === 'line') return svgFilled(lineToPath(n('x1'), n('y1'), n('x2'), n('y2'), m));
   if (tag === 'polyline') return svgFilled(polylineToPath(parsePoints(String(g.points ?? '')), m));
   if (tag === 'polygon') return polygonToPath(parsePoints(String(g.points ?? '')), m);
   if (tag === 'path') {

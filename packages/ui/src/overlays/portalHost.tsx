@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { UNSAFE_PortalProvider, useUNSAFE_PortalContext } from 'react-aria';
-import { nearestPortalHost } from '@weasel-js/gestures';
+import { nearestPortalHost, subscribePortalHosts } from '@weasel-js/gestures';
 
 export { nearestPortalHost };
 
@@ -8,6 +8,8 @@ interface Assigned {
   container: Element | null;
   contained: boolean;
 }
+
+const theBody = () => document.body;
 
 /** `undefined` distinguishes "no provider" from a provider saying `null`. */
 const OverlayPortalContext = createContext<Assigned | undefined>(undefined);
@@ -27,12 +29,18 @@ export interface OverlayPortalProviderProps {
 
 /**
  * Sets the portal container for every weasel overlay rendered below it,
- * overriding the nearest-themed-ancestor default. An individual overlay's
- * own `portalContainer` prop still wins.
+ * overriding the nearest-themed-ancestor default, and React Aria's portal
+ * container with it, so the nearest of this and an enclosing overlay's wins
+ * for both. An individual overlay's own `portalContainer` prop still wins.
  */
 export function OverlayPortalProvider({ container, contained = false, children }: OverlayPortalProviderProps) {
   const value = useMemo(() => ({ container, contained }), [container, contained]);
-  return <OverlayPortalContext.Provider value={value}>{children}</OverlayPortalContext.Provider>;
+  const getContainer = useCallback(() => (container as HTMLElement | null) ?? theBody(), [container]);
+  return (
+    <OverlayPortalContext.Provider value={value}>
+      <UNSAFE_PortalProvider getContainer={getContainer}>{children}</UNSAFE_PortalProvider>
+    </OverlayPortalContext.Provider>
+  );
 }
 
 /**
@@ -98,8 +106,6 @@ export function withPortalTarget<T extends { UNSTABLE_portalContainer?: Element 
   return target ? { ...props, UNSTABLE_portalContainer: target } : props;
 }
 
-const theBody = () => document.body;
-
 /**
  * Resolves where an overlay should portal, and the anchor that answers it.
  *
@@ -109,7 +115,8 @@ const theBody = () => document.body;
  * true: the first render has no anchor to measure "nearest themed ancestor"
  * from, and an overlay rendered then would portal into the body and move on
  * the next render, after React Aria has made everything outside it `inert` —
- * itself included. `ready` turns true on that next render, still before paint.
+ * itself included. `ready` turns true on that next render, still before paint, or on the first where a container
+ * was given.
  */
 export function useOverlayPortal(explicit?: Element | null): {
   anchor: ReactElement;
@@ -122,13 +129,25 @@ export function useOverlayPortal(explicit?: Element | null): {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const assigned = useAssignedPortalContainer(explicit);
   const choosing = assigned === undefined;
-  // Once per anchor rather than per render: every Tooltip renders this hook, open or not.
-  const nearest = useMemo(() => (choosing ? nearestPortalHost(anchorEl) : null), [choosing, anchorEl]);
+  // Once per anchor rather than per render: every Tooltip renders this hook, open or not. Again when a theme or
+  // host attribute changes anywhere in the anchor's document.
+  const found = useMemo(() => (choosing ? nearestPortalHost(anchorEl) : null), [choosing, anchorEl]);
+  const [since, setSince] = useState<{ from: HTMLElement; host: HTMLElement | null } | null>(null);
+  useEffect(() => {
+    if (!choosing || !anchorEl) return undefined;
+    return subscribePortalHosts(anchorEl.ownerDocument, () => {
+      const host = nearestPortalHost(anchorEl);
+      setSince((was) => (was?.from === anchorEl && was.host === host ? was : { from: anchorEl, host }));
+    });
+  }, [choosing, anchorEl]);
+  const nearest = choosing && since?.from === anchorEl ? since.host : found;
   const container = (choosing ? nearest : assigned) ?? undefined;
   const getContainer = useCallback(() => (container as HTMLElement | undefined) ?? null, [container]);
   // The body said outright, rather than `null`, which reads below as no provider: it must beat an outer overlay's
-  // container, and a primitive under it must not choose for itself.
-  const providerTarget = container ? getContainer : assigned === null ? theBody : undefined;
+  // container, and a primitive under it must not choose for itself. It is the body of the anchor's own document, so
+  // an overlay rendered into an iframe stays in it.
+  const anchorBody = useCallback(() => (anchorEl?.ownerDocument ?? document).body, [anchorEl]);
+  const providerTarget = container ? getContainer : assigned === null ? anchorBody : undefined;
   const provide = useCallback(
     (overlay: ReactNode) =>
       providerTarget === undefined ? overlay : (
@@ -141,6 +160,6 @@ export function useOverlayPortal(explicit?: Element | null): {
     anchor: <span hidden ref={setAnchorEl} />,
     provide,
     container,
-    ready: assigned !== undefined || anchorEl !== null,
+    ready: anchorEl !== null || (assigned !== undefined && assigned !== null),
   };
 }

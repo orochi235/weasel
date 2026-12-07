@@ -1,0 +1,412 @@
+{
+ "run": 328,
+ "area": "svg.part4_3",
+ "commit": "5e6bd15ff96006ac22bf4f52754cf5b068c1b1e6",
+ "on": "main",
+ "ledgerCommit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+ "size": 28,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T06:03:04.317Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5e6bd15ff96006ac22bf4f52754cf5b068c1b1e6",
+   "defects": [
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/serializeText.ts",
+      "packages/svg/src/tspanLines.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/serializeText.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/laidLines.ts",
+      "packages/svg/src/tspanLines.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/laidLines.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/tspanLines.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/tspanLines.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readRuns.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readRuns.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readRuns.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readRuns.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/serialize.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/openSubpathFill.ts",
+      "packages/svg/src/serialize.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/serialize.ts",
+      "packages/svg/src/strokeAttrs.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/textBounds.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/textBounds.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/textBounds.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/transform.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/transform.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/transform.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/testing/roundTrip.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/testing/roundTrip.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/textModes.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/textModes.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/textOutlines.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/textOutlines.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/serializeBounds.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/parse.ts",
+      "packages/svg/src/placeBox.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/strokeOutlineSvg.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 24a3fc7e62 (guided)",
+     "sha": "24a3fc7e62"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed c78c5b4a13 (guided)",
+     "sha": "c78c5b4a13"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed a7aceb1f84 (guided)",
+     "sha": "a7aceb1f84"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed a870030cb7 (guided)",
+     "sha": "a870030cb7"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed aa2e60db87 (guided)",
+     "sha": "aa2e60db87"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed dbc764132d (guided)",
+     "sha": "dbc764132d"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 1c64418711 (guided)",
+     "sha": "1c64418711"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed ec021c8217 (guided)",
+     "sha": "ec021c8217"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed a45d7eb555 (guided)",
+     "sha": "a45d7eb555"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 37393adbaa (guided)",
+     "sha": "37393adbaa"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 26e3176707 (guided)",
+     "sha": "26e3176707"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed b4efd052f0 (guided)",
+     "sha": "b4efd052f0"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 008ad6c5dc (guided)",
+     "sha": "008ad6c5dc"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 963d4bddf2 (guided)",
+     "sha": "963d4bddf2"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 90e3b36144 (guided)",
+     "sha": "90e3b36144"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 52fb32a8a4 (guided)",
+     "sha": "52fb32a8a4"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 264ab7286e (guided)",
+     "sha": "264ab7286e"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed d91667ef05 (guided)",
+     "sha": "d91667ef05"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 12a8bd2a98 (guided)",
+     "sha": "12a8bd2a98"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 12a8bd2a98 (guided)",
+     "sha": "12a8bd2a98"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed bb7d8495e9 (guided)",
+     "sha": "bb7d8495e9"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 2a54cad633 (guided)",
+     "sha": "2a54cad633"
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed bca0aa5796 (guided)",
+     "sha": "bca0aa5796"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 5779d01b09 (guided)",
+     "sha": "5779d01b09"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed f4a6c728c6 (guided)",
+     "sha": "f4a6c728c6"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 6869ea1ae4 (guided)",
+     "sha": "6869ea1ae4"
+    }
+   ],
+   "commits": 29,
+   "branch": "scour328-svg.part4_3-b1",
+   "verify": {
+    "ok": true,
+    "files": 59,
+    "testFiles": {
+     "failed": 0,
+     "passed": 723,
+     "total": 723
+    },
+    "gui": true,
+    "tip": "00613cd50934f4d0978b58c1de96150a669e4f44",
+    "round": 2
+   },
+   "repairs": 0,
+   "costUsd": 16.630922599999998,
+   "minutes": 75.1145,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T06:56:22.801Z",
+ "relanded": "2026-12-07T07:18:16.614Z"
+}

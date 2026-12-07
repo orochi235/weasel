@@ -37,9 +37,9 @@ const ARG = /(\s*,\s*|\s*)([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)/y;
 /** One function and the comma-wsp before it, which the first function has none of. */
 const FUNCTION = /\s*(,?)\s*([A-Za-z]+)\s*\(([^)]*)\)\s*/y;
 
-/** How many arguments each function takes. */
+/** How many arguments each function takes, under its name as SVG spells it: the names are case-sensitive. */
 const ARITY: Readonly<Record<string, readonly number[]>> = {
-  matrix: [6], translate: [1, 2], scale: [1, 2], rotate: [1, 3], skewx: [1], skewy: [1],
+  matrix: [6], translate: [1, 2], scale: [1, 2], rotate: [1, 3], skewX: [1], skewY: [1],
 };
 
 /** An SVG number list (a function's arguments, a `viewBox`, a `rotate`), or `null` when it is not wholly
@@ -71,7 +71,7 @@ function functionMatrix(name: string, nums: readonly number[]): Matrix {
     }
     default: {
       const t = Math.tan(nums[0] * DEG_TO_RAD);
-      return name === 'skewx' ? [1, 0, t, 1, 0, 0] : [1, t, 0, 1, 0, 0];
+      return name === 'skewX' ? [1, 0, t, 1, 0, 0] : [1, t, 0, 1, 0, 0];
     }
   }
 }
@@ -82,7 +82,8 @@ function functionMatrix(name: string, nums: readonly number[]): Matrix {
  * local coordinates. A list that does not parse whole (an unknown function, a
  * function with the wrong number of arguments, an argument that is not a
  * number, or text between functions) is ignored whole, as browsers ignore it,
- * with a warning.
+ * with a warning. So is one whose finite arguments compose into a matrix that
+ * is not finite.
  */
 export function parseTransform(
   attr: string | null | undefined,
@@ -98,19 +99,22 @@ export function parseTransform(
       onWarn?.(`transform "${attr}" is not a transform list; it is ignored`);
       return IDENTITY_MATRIX;
     }
-    const [, , fn, args] = match;
-    const name = fn.toLowerCase();
+    const [, , name, args] = match;
     const arity = getOwn(ARITY, name);
     if (arity === undefined) {
-      onWarn?.(`unsupported transform function: ${fn}; transform "${attr}" is ignored`);
+      onWarn?.(`unsupported transform function: ${name}; transform "${attr}" is ignored`);
       return IDENTITY_MATRIX;
     }
     const nums = readNumbers(args);
     if (nums === null || !arity.includes(nums.length)) {
-      onWarn?.(`transform "${attr}" has ${fn}(${args.trim()}), which takes ${arity.join(' or ')} numbers; it is ignored`);
+      onWarn?.(`transform "${attr}" has ${name}(${args.trim()}), which takes ${arity.join(' or ')} numbers; it is ignored`);
       return IDENTITY_MATRIX;
     }
     result = multiply(result, functionMatrix(name, nums));
+  }
+  if (!result.every(Number.isFinite)) {
+    onWarn?.(`transform "${attr}" composes to a matrix that is not finite; it is ignored`);
+    return IDENTITY_MATRIX;
   }
   return result;
 }
@@ -135,8 +139,9 @@ export function rebaseTransform(ctm: Matrix, local: Matrix): Matrix | null {
 }
 
 /** Try to factor `m` as "rotation by theta about (cx, cy)". Returns the
- *  angle in radians when `m` is (within `eps`) a pure rotation about the
- *  given pivot. Returns `null` otherwise.
+ *  angle in radians when `m` moves no point within `reach` of the pivot more
+ *  than `eps` from where that pure rotation puts it. Returns `null` otherwise:
+ *  a scale near 1 is still a visible change across a wide shape.
  *
  *  Pure rotation about (cx, cy) has the matrix form:
  *    [ cos  -sin   cx - cx*cos + cy*sin ]
@@ -147,18 +152,17 @@ export function decomposeRotation(
   cx: number,
   cy: number,
   eps = 1e-4,
+  reach = 1,
 ): number | null {
   const [a, b, c, d, e, f] = m;
-  // Pure rotation requires a == d and b == -c.
-  if (Math.abs(a - d) > eps) return null;
-  if (Math.abs(b + c) > eps) return null;
-  // Determinant must be 1 (no scale, no flip).
-  const det = a * d - b * c;
-  if (Math.abs(det - 1) > eps) return null;
-  const theta = Math.atan2(b, a);
-  // Verify translation = (cx - cx*cos + cy*sin, cy - cx*sin - cy*cos).
-  const expectedE = cx - cx * a + cy * b;
-  const expectedF = cy - cx * b - cy * a;
+  const theta = Math.atan2(b - c, a + d);
+  const cos = Math.cos(theta);
+  const sin = Math.sin(theta);
+  // The linear part's distance from that rotation bounds how far it moves a point `reach` from the pivot.
+  const off = Math.hypot(a - cos, b - sin, c + sin, d - cos) * Math.max(1, reach);
+  if (!(off <= eps)) return null;
+  const expectedE = cx - cx * cos + cy * sin;
+  const expectedF = cy - cx * sin - cy * cos;
   if (Math.abs(e - expectedE) > eps) return null;
   if (Math.abs(f - expectedF) > eps) return null;
   return theta;
@@ -184,11 +188,19 @@ export function rotationComponent(m: Matrix): number {
   return Math.atan2(m[1], m[0]);
 }
 
+/** `n` to six significant digits at least, where `trimNumber`'s fixed places would round a small scale to 0. */
+function trimCoefficient(n: number): string {
+  if (n === 0 || !Number.isFinite(n)) return trimNumber(n);
+  return trimNumber(n, Math.max(6, 5 - Math.floor(Math.log10(Math.abs(n)))));
+}
+
 /** Format a matrix as an SVG `matrix(a b c d e f)` value, or `null` when `m`
- *  is (effectively) the identity, so the caller can omit the attribute. */
+ *  is (effectively) the identity, so the caller can omit the attribute. Its
+ *  linear part keeps its significant digits, since a tiny scale of huge
+ *  coordinates draws at a visible size. */
 export function formatMatrix(m: Matrix): string | null {
   if (isIdentity(m)) return null;
-  return `matrix(${m.map((n) => trimNumber(n)).join(' ')})`;
+  return `matrix(${m.map((n, i) => (i < 4 ? trimCoefficient(n) : trimNumber(n))).join(' ')})`;
 }
 
 export { trimNumber };

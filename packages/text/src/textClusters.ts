@@ -4,20 +4,22 @@
  * one by one, as text along a path does.
  */
 import { faceMetricsOf, glyphGeneration } from '@weasel-js/font';
-import { joinPaths, type PolygonPath, minOf } from '@weasel-js/geom';
+import { joinPaths, type PolygonPath } from '@weasel-js/geom';
 import type { Fill, Stroke } from '@weasel-js/paint';
-import { paintsOf, placedGlyphOutline } from './glyphOutlines';
-import { lineDecorations, type DecorationKind } from './layout/decorationMetrics';
+import { assertRunsOutlinable, paintsOf, placedGlyphOutline } from './glyphOutlines';
+import { lineDecorations, type DecorationKind, type DecorationRule } from './layout/decorationMetrics';
 import { layoutRuns, type PlacedGlyph } from './layout/layoutRuns';
 import { textEngineGeneration } from './layout/engineGeneration';
-import { runFaces } from './layout/paintRuns';
+import { isHardLineBreak } from './layout/lineBreak/lineBreaks';
+import type { ResolvedRun } from './runs/resolveRuns';
+import { rulePaintOf, runFaces } from './layout/paintRuns';
 import {
   outlineLayoutInput, type TextOutlineSource, type TextPaintPath, type TextToPathOptions,
 } from './textToPath';
 
 /** One grapheme cluster of a text line: its slot and its outlines. */
 export interface TextCluster {
-  /** Its slot's leading edge, from the line's left, in visual order. */
+  /** Its slot's leading edge, from the node box's left, the line's alignment included. */
   x: number;
   /** The slot's width: its cells' advances, kerning and tracking included. Negative where tracking pulls
    *  the next cluster back past this one's advance. */
@@ -25,10 +27,12 @@ export interface TextCluster {
   /** Outlines with the slot's left edge at x = 0 and the baseline at y = 0, y down, one per paint; empty for a
    *  space or a color glyph. */
   paths: TextPaintPath[];
-  /** Height of the x-height's middle above the baseline. */
+  /** Height of the x-height's middle above the line's baseline, where `paths` set the glyph, its run's
+   *  `baselineShift` included. */
   middle: number;
   /** The decoration rules crossing the slot, cut to it, in the frame `paths` use; underline, then strikethrough, then
-   *  overline. A rule running on into the next slot ends at `advance` here and starts at 0 there. */
+   *  overline. A rule running on into the next slot ends at `advance` here and starts at 0 there. An unfilled run
+   *  draws none. */
   rules: TextClusterRule[];
 }
 
@@ -41,8 +45,9 @@ export interface TextClusterRule {
   /** Its top and bottom edges, y down from the baseline. */
   y0: number;
   y1: number;
-  /** The paint its run wears, as the cluster's `paths` carry it. */
+  /** Its run's fill, which a rule wears alone, as the renderer draws it. */
   fill: Fill | null;
+  /** @deprecated Never set: a rule is filled, never stroked. */
   stroke?: Stroke;
 }
 
@@ -63,12 +68,15 @@ const MIDDLE_FALLBACK = 0.25;
 /**
  * The first laid line of `data` as its grapheme clusters, in visual order,
  * laid at the node's box origin with no pose applied; the lines after it are
- * dropped. The slots tile the
+ * dropped. A ligature spanning several grapheme clusters is one cluster,
+ * since its outline is one glyph. The slots tile the
  * line: each cluster's `advance` runs to the next one's `x`, so the kerning
  * between two clusters belongs to the left one. A decoration rule is cut into
- * the slots it crosses (`rules`).
+ * the slots it crosses (`rules`), each stretch of it in one slot only, the
+ * first to reach it, where tracking sets a slot back over the one before.
  *
- * Throws `TextOutlinesError` as `textToPath` does, except that a color
+ * Throws `TextOutlinesError` as `textToPath` does, but only for runs before
+ * the text's first line break, except that a color
  * glyph, or one drawn by a fallback face with no outlines, keeps its slot
  * with no `paths`. Only a code point that inks its slot is drawn, so a color
  * cluster's leading code points stay blank too.
@@ -97,14 +105,65 @@ const remembered = new WeakMap<TextOutlineSource, {
   width: number; height: number; scale: number; generation: number; engines: number; clusters: TextCluster[];
 }>();
 
+/**
+ * Cuts `rules` into the slots it is handed in visual order, as `[left, right]`: each slot's piece of a rule starts
+ * where the slots before it handed that rule out, so the pieces tile each rule once even where tracking sets a slot
+ * back over the one before. Pieces come in `rules` order. Each slot visits only the rules it can meet.
+ */
+function ruleCutter(rules: readonly DecorationRule[]): (left: number, right: number) => RulePiece[] {
+  const byStart = rules.map((_, i) => i).sort((a, b) => rules[a]!.x0 - rules[b]!.x0);
+  let next = 0;
+  let active: number[] = [];
+  let handedOut = -Infinity;
+  return (left, right) => {
+    const from = Math.max(left, handedOut);
+    handedOut = Math.max(handedOut, right);
+    if (!(right > from)) return [];
+    while (next < byStart.length && rules[byStart[next]!]!.x0 < right) active.push(byStart[next++]!);
+    active = active.filter((i) => rules[i]!.x1 > from);
+    const pieces: RulePiece[] = [];
+    for (const i of [...active].sort((a, b) => a - b)) {
+      const rule = rules[i]!;
+      const x0 = Math.max(rule.x0, from);
+      const x1 = Math.min(rule.x1, right);
+      if (x1 > x0) pieces.push({ rule, x0, x1 });
+    }
+    return pieces;
+  };
+}
+
+interface RulePiece { rule: DecorationRule; x0: number; x1: number }
+
+/** The source offset of the first hard line break in `runs`, which no glyph of the first line reaches past;
+ *  `Infinity` for text with none. */
+function firstBreakAt(runs: readonly ResolvedRun[]): number {
+  let base = 0;
+  for (const { text, srcMap } of runs) {
+    for (let at = 0; at < text.length; at++) {
+      if (isHardLineBreak(text.charCodeAt(at))) return base + (srcMap ? srcMap.starts[at]! : at);
+    }
+    base += srcMap ? srcMap.length : text.length;
+  }
+  return Infinity;
+}
+
+/** The item of `items`, which has one, that `key` puts first. */
+function minBy<T>(items: readonly T[], key: (item: T) => number): T {
+  let best = items[0] as T;
+  for (const item of items) if (key(item) < key(best)) best = item;
+  return best;
+}
+
 function clustersOf(data: TextOutlineSource, width: number, height: number, scale: number): TextCluster[] {
   const opts = { scale };
   const box = { x: 0, y: 0, width, height };
-  const { runs, opts: layoutOpts } = outlineLayoutInput(data, box, opts, 'textClusters');
+  const { runs, opts: layoutOpts } = outlineLayoutInput(data, box, opts);
+  // Checked before layout, which warns of a face it cannot measure.
+  assertRunsOutlinable(runs, firstBreakAt(runs), 'textClusters');
   const line = layoutRuns(runs, layoutOpts).lines[0];
   if (!line || line.cells.length === 0) return [];
   const { paints, paintOf } = paintsOf(runs);
-  const deco = lineDecorations(runs, runFaces(runs), (run) => String(paintOf[run]));
+  const deco = lineDecorations(runs, runFaces(runs), rulePaintOf(runs));
   for (const g of line.glyphs) deco.add(g);
   const lineRules = deco.end();
 
@@ -115,17 +174,24 @@ function clustersOf(data: TextOutlineSource, width: number, height: number, scal
   const groups: PlacedGlyph[][] = [];
   let open: PlacedGlyph[] = [];
   line.cells.forEach((cell, i) => {
-    open.push(glyphOf[i]!);
+    const g = glyphOf[i]!;
+    // A grapheme inside a ligature another one opens shares that one's slot, which places the ligature whole.
+    if (open.length === 0 && groups.length > 0 && g.shaped?.text === '') open = groups.pop()!;
+    open.push(g);
     if (cell.clusterEnd || i === line.cells.length - 1) { groups.push(open); open = []; }
   });
 
   // Visual order is the glyphs' own, not their pens': tracking tighter than a cluster's advance sets the next
-  // one's pen left of it.
+  // one's pen left of it, and a slot opens at the pen of its own first glyph.
   const slots = groups
-    .map((glyphs) => ({ glyphs, left: minOf(glyphs, (g) => g.x), at: minOf(glyphs, (g) => visualAt.get(g)!) }))
+    .map((glyphs) => {
+      const first = minBy(glyphs, (g) => visualAt.get(g)!);
+      return { glyphs, left: first.x, at: visualAt.get(first)! };
+    })
     .sort((a, b) => a.at - b.at);
   // The first slot opens the line even where tracking sets a pen before the line's start.
   if (slots.length > 0) slots[0]!.left = line.x0;
+  const cut = ruleCutter(lineRules);
   return slots.map(({ glyphs, left }, i): TextCluster => {
     const right = i + 1 < slots.length ? slots[i + 1]!.left : line.x1;
     const parts: PolygonPath[][] = paints.map(() => []);
@@ -136,24 +202,18 @@ function clustersOf(data: TextOutlineSource, width: number, height: number, scal
     }
     const paths: TextPaintPath[] = [];
     parts.forEach((p, k) => { if (p.length > 0) paths.push({ ...paints[k]!, path: joinPaths(p) }); });
-    const rules: TextClusterRule[] = [];
-    for (const r of lineRules) {
-      const x0 = Math.max(r.x0, left);
-      const x1 = Math.min(r.x1, right);
-      if (!(x1 > x0)) continue;
-      const { fill, stroke } = paints[paintOf[r.run]!]!;
-      rules.push({
-        kind: r.kind, x0: x0 - left, x1: x1 - left, y0: r.y0 - line.baselineY, y1: r.y1 - line.baselineY,
-        fill, ...(stroke ? { stroke } : {}),
-      });
-    }
+    const rules = cut(left, right).map(({ rule: r, x0, x1 }): TextClusterRule => ({
+      kind: r.kind, x0: x0 - left, x1: x1 - left, y0: r.y0 - line.baselineY, y1: r.y1 - line.baselineY,
+      fill: runs[r.run]!.fill,
+    }));
     const first = glyphs[0]!;
     const xHeight = faceMetricsOf(first.resolved)?.xHeight;
     return {
-      x: left - line.x0,
+      x: left,
       advance: right - left,
       paths,
-      middle: (xHeight === undefined ? MIDDLE_FALLBACK : xHeight / 2) * first.fontSize,
+      // Raised with the glyph by its run's baseline shift.
+      middle: (xHeight === undefined ? MIDDLE_FALLBACK : xHeight / 2) * first.fontSize + line.baselineY - first.baselineY,
       rules,
     };
   });

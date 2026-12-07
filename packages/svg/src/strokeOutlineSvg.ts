@@ -5,7 +5,7 @@
  *
  * The path is written with its stroke attributes as usual but at
  * `stroke-width="0"`, which SVG draws as no stroke, and the real width, the
- * per-vertex widths, the nib, and the alignment ride in the private namespace. Straight after
+ * per-vertex widths, the nib, the alignment, and the trim ride in the private namespace. Straight after
  * it comes the stroke's outline as a filled path in the stroke's paint, marked
  * so the parser drops it and reads the stroke back off the path instead. The
  * outline draws the marker heads, so the path carries its markers in the
@@ -228,7 +228,7 @@ export function strokeMarksXml(path: Path, strokeAttrs: readonly string[], trans
 }
 
 /** `stroke` as read off `el`, with the width, per-vertex widths, join threshold, nib,
- *  alignment, and markers an outlined stroke or a cut shaft keeps in the private namespace restored. */
+ *  alignment, trim, and markers an outlined stroke or a cut shaft keeps in the private namespace restored. */
 export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): SvgStroke | undefined {
   const width = parseFloat(attrOf(el, WIDTH) ?? '');
   if (!stroke) return stroke;

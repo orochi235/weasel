@@ -1,0 +1,870 @@
+{
+ "area": "svg.part4_1",
+ "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+ "files": [
+  "packages/svg/src/smilGeometry.ts",
+  "packages/svg/src/smilLayout.ts",
+  "packages/svg/src/smilPaints.ts",
+  "packages/svg/src/smilPathData.ts",
+  "packages/svg/src/smilReach.ts",
+  "packages/svg/src/smilShapes.ts",
+  "packages/svg/src/smilTime.ts",
+  "packages/svg/src/smilTransforms.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.6529626,
+   "minutes": 4.5003166666666665,
+   "at": "2026-12-07T03:00:17.003Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 22
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.6769166,
+   "minutes": 3.7325833333333334,
+   "at": "2026-12-07T03:04:05.555Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 19
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.6954646,
+   "minutes": 4.256616666666667,
+   "at": "2026-12-07T03:08:23.181Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 25
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Transform animation commits overwrite edits made after binding.",
+   "where": "packages/svg/src/smilTransforms.ts:156 (createTransformTargets)",
+   "severity": "medium",
+   "scenario": "Resolve a translate target, resize its node, then commit a translation → the new pose restores the width and height captured when the target was resolved.",
+   "fix": [
+    "packages/svg/src/smilReach.ts",
+    "packages/svg/src/smilGeometry.ts"
+   ],
+   "size": "design",
+   "cause": "binding-time pose used for every commit",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D78",
+    "sightings": [
+     6
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "Geometry commits overwrite the translation a transform target already committed, losing it",
+   "where": "packages/svg/src/smilGeometry.ts:123 (createGeometryTargets)",
+   "severity": "medium",
+   "scenario": "Bind a rect's width and translate targets at x=0. Commit translate(20), then commit width=30. The width target recomputes x from its initial frame and puts the rect back at x=0. Committing the width should leave the rect translated by 20.",
+   "fix": [
+    "packages/svg/src/smilTransforms.ts"
+   ],
+   "size": "design",
+   "cause": "geometry and transform targets keep separate baselines",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Interpolating arc flags produces fractional flag values, writing invalid path data",
+   "where": "packages/svg/src/smilPathData.ts:34 (lerpPathData)",
+   "severity": "medium",
+   "scenario": "Morph M0 0 A10 10 0 0 0 20 0 to M0 0 A10 10 0 1 0 20 0. The midpoint writes 0.5 in the large-arc flag slot, which only admits 0 or 1. The intermediate path should stay valid.",
+   "fix": [
+    "packages/svg/src/smilGeometry.ts"
+   ],
+   "size": "function",
+   "cause": "arc flags treated as coordinates",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Compact arc flags (e.g. '11') are parsed as one number, miscounting path parts",
+   "where": "packages/svg/src/smilPathData.ts:16 (pathPartsOf)",
+   "severity": "medium",
+   "scenario": "Morph M0 0A10 10 0 0120 0 to M0 0A10 10 0 0 1 30 0. The first arc has flags 0 and 1 and x=20. The splitter reads 0120 as one number, so the morph steps between equivalent command structures instead of interpolating x.",
+   "size": "function",
+   "cause": "context-free number splitting",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/svg/src/smilGeometry.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Dash arrays of different lengths are not normalized to a common shape before interpolation",
+   "where": "packages/svg/src/smilPaints.ts:64 (dashLens)",
+   "severity": "medium",
+   "scenario": "A path starts with stroke-dasharray=\"2 4\" and animates to a four-entry list. The target returns a two-axis rest value even though its track has four-entry samples. Repeating the baseline pattern can preserve both its appearance and the target's axis count.",
+   "size": "function",
+   "cause": "only empty dash arrays padded",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/svg/src/smilBinder.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "A partial pass drops the easing curve of its final segment",
+   "where": "packages/svg/src/smilLayout.ts:41 (laidOut)",
+   "severity": "medium",
+   "scenario": "Animate x from 0 to 100 over 2s with calcMode=\"spline\", keySplines=\"0.42 0 1 1\", and repeatCount=\"0.5\". The synthesized 1s key has the correct value, but the entire lead-up to it becomes linear because the new destination key has no easing. At 0.5s the track should still sample the original ease-in at one quarter of its duration.",
+   "size": "function",
+   "cause": "cut pass replaces the segment with an uneased chord",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Color animation applies the original color's alpha to every sample instead of the sample's own",
+   "where": "packages/svg/src/smilPaints.ts:34 (colorLens)",
+   "severity": "medium",
+   "scenario": "Animate a fill from rgba(255,0,0,0.5) to opaque blue. Import stores the original alpha as paint.opacity, which colorLens retains even after it writes the sampled alpha into the new hex color. The first sample paints at 0.25 alpha and the last at 0.5 instead of 0.5 and 1.",
+   "fix": [
+    "packages/svg/src/smilShapes.ts",
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/smilBinder.ts",
+    "packages/svg/src/readPaint.ts"
+   ],
+   "size": "design",
+   "cause": "flattened paint alpha mistaken for independent fill opacity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Animating color from no stroke drops the authored stroke width/metrics",
+   "where": "packages/svg/src/smilPaints.ts:32 (colorLens)",
+   "severity": "medium",
+   "scenario": "A rect has stroke=\"none\", stroke-width=\"6\", and stroke-dasharray=\"3 2\". A set switches its stroke to blue. The static import has no stroke holder, so the animation creates a solid stroke of width 1 on an unscaled rect. The blue stroke should use width 6 and the authored dash pattern.",
+   "fix": [
+    "packages/svg/src/smilShapes.ts",
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/smilBinder.ts"
+   ],
+   "size": "design",
+   "cause": "latent stroke style discarded before color binding",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Geometry target with a shorter points baseline drops vertices added by the animation",
+   "where": "packages/svg/src/smilGeometry.ts:112 (createGeometryTargets)",
+   "severity": "medium",
+   "scenario": "A three-point polygon has a set on points that supplies four points. The default array axes are inferred from the original six numbers, so the sample rebuilt in those axes loses the fourth point. The set should display the four-point polygon.",
+   "size": "function",
+   "cause": "fixed array axes inferred from the original point count",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A replace transform cannot recover a group whose scale is zero",
+   "where": "packages/svg/src/smilTransforms.ts:99 (changeOf)",
+   "severity": "medium",
+   "scenario": "A group authored with transform=\"scale(0)\" contains ordinary paths and animates its scale from 0 to 1. No unbaked group geometry is recorded, and the baked transform cannot be inverted, so the paths remain collapsed at the end instead of appearing at full size.",
+   "fix": [
+    "packages/svg/src/smilShapes.ts",
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "design",
+   "cause": "singular transform recovery only retains an individual shape",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Recovering from a singular transform loses the shape's even-odd fill rule",
+   "where": "packages/svg/src/smilShapes.ts:59 (noteTransform)",
+   "severity": "medium",
+   "scenario": "A compound path with same-direction outer and inner contours has fill-rule=\"evenodd\", starts at scale(0), and animates to scale(1). The unbaked path was recorded before parseLeaf stamps the even-odd rule. The recovered path fills the hole instead of leaving it open.",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "unbaked path captured before fill-rule lowering",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An indefinite syncbase end yields a track that starts at infinity",
+   "where": "packages/svg/src/smilTime.ts:81 (resolve)",
+   "severity": "medium",
+   "scenario": "A set called a has no duration or end, and a second animation has begin=\"a.end\". The resolver returns Infinity, and intervalOf accepts that as the second animation's begin. Layout can then emit a nested track whose at and window start are Infinity. The dependent animation should remain unscheduled because a never ends.",
+   "size": "function",
+   "cause": "an indefinite endpoint treated as an ordinary clock time",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Resolving a timing cycle can permanently drop an animation that has a usable syncbase",
+   "where": "packages/svg/src/smilTime.ts:103 (intervalOf)",
+   "severity": "medium",
+   "scenario": "In document order, a has begin=\"b.begin;1s\" and b has begin=\"a.begin+1s\", both with finite durations. Resolving a first caches b as unresolved while a is on the stack, then finds a's 1s fallback. b stays unresolved even though its 2s start can now be computed. Resolving b first finds both starts.",
+   "size": "design",
+   "cause": "temporary cycle failure cached as final",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Geometry commits shift the pivot of a static SVG rotation",
+   "where": "packages/svg/src/smilGeometry.ts:123 (createGeometryTargets)",
+   "severity": "medium",
+   "scenario": "A 10×10 rect at the origin has transform=\"rotate(90 5 5)\" and animates x from 0 to 10. Import stores its rotation in the pose. When the x sample is committed, the pose's center shifts to (15,5) and the unchanged angle now rotates around that point. The original fixed pivot (5,5) should carry the rect's center to (5,15).",
+   "fix": [
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/smilShapes.ts"
+   ],
+   "size": "design",
+   "cause": "an extracted rotation is reused around a moving box center",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Animated dash lengths are scaled on strokes marked non-scaling",
+   "where": "packages/svg/src/smilPaints.ts:70 (dashLens), packages/svg/src/smilPaints.ts:53 (strokeNumberLens)",
+   "severity": "medium",
+   "scenario": "A path under scale(3) has vector-effect=\"non-scaling-stroke\" and dasharray 2 2. The static import leaves the dashes at 2 2, but an animation whose first key is also 2 2 writes 6 6. An animated dash offset is scaled the same way. The animated metrics should use the same units as the static stroke.",
+   "size": "function",
+   "cause": "scale bypass checks the animated field instead of the stroke width",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A removed animation overwrites a lower-priority animation's frozen value",
+   "where": "packages/svg/src/smilLayout.ts:49 (withRest)",
+   "severity": "medium",
+   "scenario": "A rect starts at x=0. Its first animation moves x to 10 and freezes at 1s. A later animation runs from 2s to 3s and removes its effect at 3s. The later track commits its static rest key of 0, displacing the first animation's frozen x=10.",
+   "fix": [
+    "packages/svg/src/smil.ts"
+   ],
+   "size": "design",
+   "cause": "removal encoded as a write of the static value",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Transform priority follows document order rather than begin time",
+   "where": "packages/svg/src/smilTransforms.ts:78 (transformUnder)",
+   "severity": "medium",
+   "scenario": "The first animateTransform replaces the transform with translate(20) starting at 2s. A second animateTransform in markup replaces it with scale(2) starting at 0s and is still running at 2s. The stack applies scale last and suppresses translation. Once the translation begins, its later begin gives it the higher SMIL priority.",
+   "fix": [
+    "packages/svg/src/smil.ts",
+    "packages/svg/src/smilShapes.ts"
+   ],
+   "size": "design",
+   "cause": "stack order omits interval begin",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A zero-size draft loses the scale of its import placement",
+   "where": "packages/svg/src/smilGeometry.ts:59 (frameOf)",
+   "severity": "medium",
+   "scenario": "A circle with r=0 shares an SVG with visible shapes. Import the drafts at twice their document scale and animate the circle to r=10. Its path and draft box have zero width and height at bind time, so frameOf uses scale 1 and the circle finishes with radius 10 instead of 20.",
+   "fix": [
+    "packages/svg/src/smilBinder.ts",
+    "packages/svg/src/smilReach.ts"
+   ],
+   "size": "design",
+   "cause": "import scale inferred from a degenerate box",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A group paint animation overrides explicit paint on a referenced shape",
+   "where": "packages/svg/src/smilShapes.ts:88 (animatedFromOf)",
+   "severity": "medium",
+   "scenario": "A use inside a group with animated fill references a rect whose own fill is red. The copy initially paints red. When the use is attributed to the group's animation, animatedFromOf checks the use and its ancestors but never the referenced rect's explicit fill. The group's fill track recolors the copy even though red takes precedence over inherited fill.",
+   "fix": [
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/use.ts"
+   ],
+   "size": "design",
+   "cause": "provenance follows DOM ancestry without the referenced element's cascade",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "On-screen geometry sample omits the concurrent transform animation",
+   "where": "packages/svg/src/smilGeometry.ts:92 (reshow)",
+   "severity": "medium",
+   "scenario": "Scrub to a frame where a rect's width and its translation both animate. Geometry supplies an absolute path without a pose on its ply, and the transform supplies only a pose on a separate ply. The scene draws the geometry ply's path where it is, leaving its outline at the unanimated translation. Both sampled changes should appear on the same path.",
+   "fix": [
+    "packages/svg/src/smilTransforms.ts",
+    "packages/svg/src/smilGeometry.ts"
+   ],
+   "size": "design",
+   "cause": "absolute path override bypasses the transform pose",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A group's clip path stays in place when the group's transform animates",
+   "where": "packages/svg/src/smilTransforms.ts:179 (createTransformTargets)",
+   "severity": "medium",
+   "scenario": "A group has a rectangular clip and an animateTransform translating it 100 units. The binder hands the transform only mark drafts. Their poses move, but the outline clip on the group's own draft remains fixed and can hide the translated artwork entirely. The clip should translate with the group.",
+   "fix": [
+    "packages/svg/src/smilBinder.ts"
+   ],
+   "size": "design",
+   "cause": "reach excludes the draft holding the clip geometry",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Equivalent but differently written repeated path commands make a morph step instead of interpolate",
+   "where": "packages/svg/src/smilPathData.ts:20 (sameCommands)",
+   "severity": "medium",
+   "scenario": "Morph M0 0 L10 0 10 10 to M0 0 L20 0 L20 10. Both paths are a move and two lines, but the explicit second L makes sameCommands reject the pair. The two line endpoints should interpolate as they would if both paths spelled out every L.",
+   "fix": [
+    "packages/svg/src/smilGeometry.ts"
+   ],
+   "size": "function",
+   "cause": "comparison uses literal gaps instead of expanded commands",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Seeking backward out of a finite repeat commits the last animated sample instead of the pre-begin value",
+   "where": "packages/svg/src/smilLayout.ts:69 (repeated)",
+   "severity": "medium",
+   "scenario": "Import a rect with x=\"3\" and a 1s x animation from 0 to 10 with begin=\"1s\" and repeatCount=\"3\". Seek to 1.5s, then to 0.5s. The nested timeline closes and its hold commits x=5, while the tail track is still before its first key. Before begin the rect should show x=3.",
+   "fix": [
+    "packages/animator/src/timeline/trackHolds.ts"
+   ],
+   "size": "design",
+   "cause": "window exit commits in both seek directions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A delayed child paint animation blocks a live paint animation the child inherits from its parent",
+   "where": "packages/svg/src/smilShapes.ts:90 (animatedFromOf)",
+   "severity": "medium",
+   "scenario": "A red group animates fill to blue from 0s to 2s. Its rect has no authored fill, and has its own fill animation beginning at 1s. At 0.5s the rect should take the group's animated color. The metadata points exclusively at the rect from parse time, so the group target skips it and the child still shows its static red.",
+   "fix": [
+    "packages/svg/src/smilBinder.ts",
+    "packages/svg/src/smilPaints.ts"
+   ],
+   "size": "design",
+   "cause": "inheritance source chosen without regard to animation activity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "SMIL max is ignored and does not cap an animation's active duration",
+   "where": "packages/svg/src/smilTime.ts:118 (createTimes)",
+   "severity": "medium",
+   "scenario": "Animate x from 0 to 100 with dur=\"10s\", max=\"2s\" and fill=\"freeze\". At 5s the import still advances the animation, whereas the active interval should have ended at 2s and frozen at 20. There is also no warning that max was ignored.",
+   "size": "function",
+   "cause": "active duration ignores the authored maximum",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A looping morph whose commands differ from the base path keeps its sampled strings and never releases them",
+   "where": "packages/svg/src/smilGeometry.ts:49 (pathDataAxes)",
+   "severity": "medium",
+   "scenario": "Give a path a line as its static d and animate indefinitely between two cubic d values. Every new interpolated cubic sampled at a distinct frame time is treated as a different string and appended to others when encoded for the hold. The table persists as long as the target and each lookup scans it, so longer playback keeps more intermediate values and takes progressively more work.",
+   "size": "design",
+   "cause": "unbounded interning of sampled alternate path values",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Path sampling rounds small but renderable coordinates to zero",
+   "where": "packages/svg/src/smilPathData.ts:28 (writePathData)",
+   "severity": "low",
+   "scenario": "A path in a small viewBox morphs between line endpoints at x=0.0000002 and x=0.0000004. At intermediate frames both coordinates round to zero before the viewBox transform can magnify them. The path should still reach the interpolated endpoint at the document's display scale.",
+   "size": "line",
+   "cause": "fixed decimal rounding before SVG coordinate transforms",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Discrete points animations whose values have different vertex counts fail during sampling",
+   "where": "packages/svg/src/smilGeometry.ts:127 (createGeometryTargets)",
+   "severity": "medium",
+   "scenario": "A triangle's discrete points animation steps to a four-vertex polygon. The target infers six axes from the triangle, and animator's targetStops rejects the eight-number key before it can apply the step.",
+   "size": "function",
+   "cause": "target axes inferred from the static vertex count",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "An animated group's paint does not reach leaves instantiated through use",
+   "where": "packages/svg/src/smilShapes.ts:85 (animatedFromOf)",
+   "severity": "medium",
+   "scenario": "A group animates fill from red to blue and contains a use of an unstyled rect in defs. Static lowering passes the use site's inherited red into the copy, but parse skips animated paint provenance inside use and the outer use is not an ancestor of the copied draft for paint spreading. A use of a single rect can acquire provenance at the outer readChild, but a use of a group acquires it on the wrapper only, leaving its rects red.",
+   "fix": [
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/use.ts"
+   ],
+   "size": "design",
+   "cause": "instance ancestry is missing from animated paint provenance",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A repeat(0) syncbase reference fires at the referenced animation's initial begin",
+   "where": "packages/svg/src/smilTime.ts:82 (createTimes)",
+   "severity": "low",
+   "scenario": "With a finite simple duration and `begin=\"a.repeat(0)\"` on b, the resolver schedules b at a's initial begin. Repeat events start at the first repeat, whose index is 1, so index 0 should never trigger b.",
+   "size": "line",
+   "cause": "no minimum repeat-event index",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Group stroke-length animation ignores the scale baked into unanimated descendants",
+   "where": "packages/svg/src/smilShapes.ts:45 (noteShape)",
+   "severity": "medium",
+   "scenario": "A group with `transform=\"scale(2)\" stroke=\"black\"` animates stroke-width and contains a plain rect. The rect receives animated paint provenance, but noteShape records no matrix for it because no animation directly targets it. The binder therefore uses scale 1 for the inherited width keys even though static lowering doubled the rect's stroke width.",
+   "fix": [
+    "packages/svg/src/smilBinder.ts"
+   ],
+   "size": "design",
+   "cause": "inherited animation recipients lack baked length metadata",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "svg.part4",
+ "carried": {
+  "area": "svg.smil",
+  "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.008716799999999999,
+    "minutes": 0.14726666666666666,
+    "at": "2026-12-06T01:42:33.718Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.6600152,
+    "minutes": 4.743033333333334,
+    "at": "2026-12-06T01:47:19.539Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 34
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.5376943999999999,
+    "minutes": 3.1711666666666662,
+    "at": "2026-12-06T01:50:30.162Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 25
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.7962764,
+    "minutes": 4.9737,
+    "at": "2026-12-06T01:55:28.955Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 38
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.7666316,
+    "minutes": 4.433216666666667,
+    "at": "2026-12-06T01:59:55.290Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 38
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.5667384,
+    "minutes": 2.98625,
+    "at": "2026-12-06T02:02:56.267Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 33
+   }
+  ]
+ },
+ "lines": 881
+}

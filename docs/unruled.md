@@ -913,6 +913,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-16 (audit 29, the lane's call): a clipped text node's outline (`overflow: 'clip'`) is its glyphs cut to its
   box with `pathIntersect`, curves kept, so Create Outlines and a boolean take only the ink it draws. A stroked part's
   stroke then also runs along the cut, where the painter shows none.
+- 2026-12-07 (the fixer's call, scour fix 329): `DEFAULT_TEXT_STYLE` is frozen, and `resolveTextStyleInto` throws a
+  `TypeError` for a frozen `out`, such as what `resolveTextStyle` returns for no style and no paint, rather than
+  writing into the shared defaults every unstyled node reads. There is no override: copy the defaults to resolve into.
 - 2026-11-20 (the fixer's call, audit round 58): `fit: 'shrink'` scales a stroke's width, dash, and dash offset with
   the text, a `{ px }` width included, as it scales a `{ px }` `fontSize`; `bakeTextFit` writes the scaled stroke out.
 
@@ -5017,3 +5020,22 @@ Calls the lanes made without a ruling:
 - 2026-12-07 (the fixer's call): a slider arrow key on a value past its outermost stop leaves it where it is
   (`stepStops`), rather than stepping it back to that stop; `ZoomControl` also puts stops at its range's ends, so its
   arrows go on to them.
+
+## Audit scour fix 330 (2026-12-07): svg's SMIL import
+
+- 2026-12-07 (the fixer's call): a SMIL or CSS `stroke-dasharray` animation between patterns of different lengths
+  interpolates, each pattern repeated out to the least common multiple of their lengths (as CSS interpolates the
+  property), where it used to step. Patterns whose multiple passes 1024 entries keep their lengths and step.
+- 2026-12-07 (the fixer's call): a morphing arc's flag partway between 0 and 1 is written 1, set wherever either end
+  sets it, as Chromium blends one; it is 0 only where both ends are 0 or the morph is at an end that has 0.
+- 2026-12-07 (the fixer's call): a SMIL `min` past an animation's active duration is warned of and left out, rather
+  than holding the value through the extension as SMIL does; `max` caps the active duration.
+- 2026-12-07 (the fixer's call): a `<use>` copy takes animated paint from an element inside the referenced subtree that
+  is animated itself, as it takes it from the `<use>` and its ancestors, so animating the referenced element's `fill`
+  recolors every copy that does not set its own.
+## Audit scour fix 331 (2026-12-07): ui's overlays
+
+- 2026-12-07 (the fixer's call): `OverlayPortalProvider` sets React Aria's portal container as well as weasel's, so a
+  bare `Popover` under it portals into the nearer of it and an enclosing overlay, as overlays that call
+  `useOverlayPortal` do. React Aria's own overlays below one now portal into its container too, where they went to
+  the body. Telling which of two different contexts is nearer, without making them one, was the alternative.

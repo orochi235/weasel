@@ -5,7 +5,7 @@
  */
 import { type FontStyle } from '@weasel-js/core';
 import { bakeTextFit, resolveRunFace, resolveTextStyle, TextOutlinesError, toRuns } from '@weasel-js/text';
-import { cachedFontVariant, cssString, outlineFace, type FaceEmbedding } from '@weasel-js/font';
+import { cachedFontVariant, cssString, fontFamilies, isGenericFamily, outlineFace, type FaceEmbedding } from '@weasel-js/font';
 import { svgTextOutlines } from './textOutlines';
 import type { SvgNode, SvgTextMode, SvgTextNode } from './types';
 import type { Warn } from './strokeAttrs';
@@ -76,10 +76,16 @@ export function withTextMode(
         : `the face ${faceName(missing.face)} has no font file to embed; text set in it is written as outlines`);
       return outlined(node);
     }
-    // Declared under the face the text names, which a reader matches, holding the one the canvas draws.
-    for (const { requested, embedding } of found) faces.set(faceKey(requested), { ...requested, embedding: embedding! });
-    // A reader sets text with no family in its own default face, never the embedded one.
-    return node.style?.fontFamily ? node : { ...node, style: { ...node.style, fontFamily: resolveTextStyle(node.style).fontFamily } };
+    // Declared under a family the text's list reaches first, holding the face the canvas draws, at that face's own
+    // weight and style: a reader then synthesizes the bold or italic the canvas does over it.
+    const written = new Map<string, string>();
+    for (const { requested, face, embedding } of found) {
+      const named = namedFamily(requested.family, face.family);
+      const declared = { family: named.declared, weight: face.weight, style: face.style };
+      faces.set(faceKey(declared), { ...declared, embedding: embedding! });
+      written.set(requested.family, named.written);
+    }
+    return withFamilies(node, written);
   };
 
   // Text written as outlines, which a text frame holding it is no longer one of.
@@ -103,13 +109,32 @@ export function withTextMode(
   return { nodes: walk(nodes), faces: [...faces.values()] };
 }
 
+/**
+ * The family a face embedded for text set in `list` is declared under, and the list written for the text so a reader
+ * reaches it first: the list's own first family, which then names the bytes the canvas drew, unless that is a generic
+ * keyword, which never resolves to a declared face; then `drawn`, the face's own family, put at the list's head.
+ */
+function namedFamily(list: string, drawn: string): { declared: string; written: string } {
+  const first = fontFamilies(list)[0];
+  if (first !== undefined && !isGenericFamily(first)) return { declared: first, written: list };
+  return { declared: drawn, written: `${cssString(drawn)}, ${list}` };
+}
+
+/** `node` with its own family and each run's written as `written` maps them. A reader sets text with no family in
+ *  its own default face, never the embedded one, so the node's is always written. */
+function withFamilies(node: SvgTextNode, written: ReadonlyMap<string, string>): SvgTextNode {
+  const own = resolveTextStyle(node.style).fontFamily;
+  const runs = node.runs?.map((r) => (r.fontFamily ? { ...r, fontFamily: written.get(r.fontFamily) ?? r.fontFamily } : r));
+  return { ...node, style: { ...node.style, fontFamily: written.get(own) ?? own }, ...(runs ? { runs } : {}) };
+}
+
 /** `node` with the sizes its `fit` resolves to written out, which `<text>`
  *  needs: a reader sets the text at the size its attributes state. */
 function settled(node: SvgTextNode): SvgTextNode {
   if (node.fit !== 'shrink') return node;
   const { fit: _, ...plain } = node;
-  const { style, runs } = bakeTextFit(node);
-  return { ...plain, style, ...(runs ? { runs } : {}) };
+  const { style, runs, stroke } = bakeTextFit(node);
+  return { ...plain, style, ...(runs ? { runs } : {}), ...(stroke ? { stroke } : {}) };
 }
 
 /** One `@font-face` rule per face, each carrying its sfnt as a base64 data URL, in a `<style>`; `''` for none. */

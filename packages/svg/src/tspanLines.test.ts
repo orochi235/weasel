@@ -143,3 +143,61 @@ describe('linesXml', () => {
       .toBe('<tspan x="0" dy="13" data-weasel-lines="1">ab</tspan><tspan x="0" dy="10">cd</tspan>');
   });
 });
+
+describe('blank lines a tspan states at a pitch written as 0', () => {
+  it('are kept, though the pen does not move', () => {
+    expect(text('<text x="0" y="0" xml:space="preserve"><tspan x="0" dy="0" data-weasel-lines="2">A</tspan></text>').node.text)
+      .toBe('\n\nA');
+    expect(text('<text x="0" y="0" xml:space="preserve">A<tspan x="0" dy="0" data-weasel-lines="1">B</tspan></text>').node.text)
+      .toBe('A\nB');
+  });
+
+  it('are stated by the writer even for one line', () => {
+    expect(linesXml([{ text: 'a\nb', attrs: null }], 0, 1e-9)).toBe('a<tspan x="0" dy="0" data-weasel-lines="1">b</tspan>');
+  });
+});
+
+describe('a run of blank lines past what one tspan may state', () => {
+  it('is written as empty tspans each stating at most the cap, and read back whole', () => {
+    const body = linesXml([{ text: `A${'\n'.repeat(10_001)}B`, attrs: null }], 0, 1);
+    expect(body).toBe('A<tspan x="0" dy="10000" data-weasel-lines="10000"></tspan><tspan x="0" dy="1">B</tspan>');
+    const { node, warnings } = text(`<text x="0" y="0" xml:space="preserve">${body}</text>`);
+    expect(warnings).toEqual([]);
+    expect(node.text).toBe(`A${'\n'.repeat(10_001)}B`);
+  });
+
+  it('opening the text, is read back whole', () => {
+    const body = linesXml([{ text: `${'\n'.repeat(10_002)}B`, attrs: null }], 0, 1);
+    expect(text(`<text x="0" y="0" xml:space="preserve">${body}</text>`).node.text).toBe(`${'\n'.repeat(10_002)}B`);
+  });
+});
+
+describe('an empty tspan that states no line count', () => {
+  it('moves nothing, as it positions no character', () => {
+    const { node } = text('<text>A<tspan x="0" dy="20"></tspan>B</text>');
+    expect(node.text).toBe('AB');
+  });
+});
+
+describe('a tspan that only resets x after a raised one', () => {
+  it('stays on the raised baseline rather than opening a line', () => {
+    const { node } = text('<text>A<tspan dy="-5">B</tspan><tspan x="30">C</tspan></text>');
+    expect(node.text).toBe('ABC');
+  });
+});
+
+describe('a tspan placed by the text\'s x list', () => {
+  it('opens a line where it moves to a new baseline, as one with its own x does', () => {
+    expect(text('<text x="10 10" y="20">A<tspan y="40">B</tspan></text>').node.text).toBe('A\nB');
+    expect(text('<text x="10" y="20">A<tspan y="40">B</tspan></text>').node.text).toBe('AB');
+  });
+});
+
+describe('uneven pitches over several lines each', () => {
+  it('weigh each step by the lines it covers, keeping the span from first to last baseline', () => {
+    const { node } = text('<text font-size="10" xml:space="preserve"><tspan x="0" y="0">A</tspan>'
+      + '<tspan x="0" y="20" data-weasel-lines="2">B</tspan><tspan x="0" y="50">C</tspan></text>');
+    expect(node.text).toBe('A\n\nB\nC');
+    expect(node.style?.lineHeight).toBeCloseTo(5 / 3, 5);
+  });
+});

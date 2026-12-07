@@ -17,6 +17,13 @@ describe('CSS animation import', () => {
     expect(t?.keys).toEqual([{ t: 0, value: 0 }, { t: 2000, value: 1 }]);
   });
 
+  it('interpolates dash patterns of different lengths, each repeated to a common one', () => {
+    const { track: t } = track(doc('@keyframes dash { from { stroke-dasharray: 2 4 } to { stroke-dasharray: 1 2 3 4 } } #p { animation: dash 1s linear forwards }',
+      '<path id="p" d="M0 0L10 0" stroke="black"/>'), 'p.stroke-dasharray');
+    expect(t?.keys.map((k) => k.value)).toEqual([[2, 4, 2, 4], [1, 2, 3, 4]]);
+    expect(t?.keys.every((k) => k.easing === undefined || !('steps' in (k.easing as object)))).toBe(true);
+  });
+
   it('reads a shape length in percentages as the shape resolves it, from its own', () => {
     const { track: t } = track(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><style>@keyframes grow { to { width: 75% } } #r { animation: grow 1s linear forwards }</style>'
@@ -46,8 +53,8 @@ describe('CSS animation import', () => {
     );
     expect(t?.keys.map((k) => [k.t, k.value])).toEqual([[0, 2], [1000, 6], [1000, 6], [2000, 2]]);
     expect(t?.keys[1].easing).toEqual({ bezier: [0.42, 0, 1, 1] });
-    const back = (t?.keys[3].easing as { bezier: readonly number[] }).bezier;
-    [0, 0, 0.58, 1].forEach((v, i) => expect(back[i]).toBeCloseTo(v, 12));
+    const back = (t!.keys[3].easing as { bezier: readonly number[] }).bezier;
+    for (const [i, v] of [0, 0, 0.58, 1].entries()) expect(back[i]).toBeCloseTo(v, 12);
   });
 
   it('holds the element\'s own value through a delay and goes back to it at the end, without a fill', () => {
@@ -154,7 +161,9 @@ describe('CSS animation import', () => {
 
   const valuesOf = (t: ClipSampledTrack | undefined) => t?.keys.map((k) => [k.t, k.value]);
   const shown = (t: ClipSampledTrack, at: number) => cssTransformMatrix(t.target!.split('.transform.')[1], sampleTrack({ kind: 'sampled', keys: t.keys } as never, at) as number[]);
-  const near = (a: readonly number[], b: readonly number[]) => a.forEach((x, i) => expect(x).toBeCloseTo(b[i], 9));
+  const near = (a: readonly number[], b: readonly number[]) => {
+    for (const [i, x] of a.entries()) expect(x).toBeCloseTo(b[i], 9);
+  };
 
   it('moves a transform of several functions function by function where every keyframe lists the same', () => {
     const { parsed, track: t } = track(doc('@keyframes k { from { transform: translate(0, 0) rotate(0) } to { transform: translate(10px, 4px) rotate(180deg) } } '

@@ -506,6 +506,17 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] ui: clear biome's errors in Segmented** (2026-12-07). `npx biome lint packages/ui/src/components/Segmented`
+  reports errors predating guided fix 333: `noStaticElementInteractions` in `segmentedRow` and `segmentsAlong`,
+  `noArrayIndexKey`, `useExhaustiveDependencies`, and `noVoidTypeReturn`.
+- **(P3) [agent] ui: Popover mounts its overlay frame during render** (2026-12-07). `Popover.tsx` calls
+  `mountOverlayFrame` (`packages/ui/src/overlays/overlayFrame.ts`) in render, appending to the DOM, found by guided fix
+  332 outside its area. Closes when the frame mounts in an effect or layout effect.
+- **(P3) [agent] ui: clear biome's `useExhaustiveDependencies` on `useTimelinePlayback`'s `[handle, raf]` effect**
+  (2026-12-07). In `packages/ui/src/components/Transport/useTimelinePlayback.ts`, predating guided fix 332.
+- **(P3) [agent] ui, gestures: one answer to whether an element holds fixed descendants** (2026-12-07).
+  ui's `holdsPositioned` (`packages/ui/src/blockFrame.ts`) and gestures' `containsFixed` (`packages/gestures/src/fixedSeat.ts`)
+  both decide it, found by guided fix 331. Closes when both callers use one definition.
 - **(P3) [agent] ui: clear biome's errors in ShortcutSheet, SpanStrips, and Sequence's tests** (2026-12-06).
   `npx biome lint` reports errors predating guided fix 301: `useSemanticElements` and `noNoninteractiveTabindex` in
   `ShortcutSheet.tsx` and `SpanStrips.tsx`, and `noComponentHookFactories` in two older tests in `Sequence.test.tsx`.
@@ -1064,8 +1075,10 @@ only story runner in the repo.
 - **(P2) [agent] labkit: `LabLightbox.browser.test.tsx` reads a mark's pixel color flakily** (2026-12-06). "an
   expanded trial keeps its marks over it and takes new ones" failed once in guided fix 294's gate (`expected
   '67,56,202' to be '0,0,255'`), then passed on the same tree in the capstone retest and on `main`; the batch
-  touched no labkit code. A read before the mark finishes painting is the likely cause. Closes when the test waits
-  for the painted mark and passes repeatedly under load.
+  touched no labkit code. It failed the same way, same pixel, in audit round 331's `ui.overlays-b1` check (342
+  browser files at once, 2026-12-07), again touching no labkit code, and passed alone on the fleet at 851 ms. Its
+  read already retries for 5 s, so the margin stays `67,56,202` for 5 s under load: a stale frame, not a read
+  that comes early. Closes when the cause is found and the test passes repeatedly under load.
 
 - **(P3) [maintainer] Ten published packages have no badge on the site's Releases chips:** `export`, `lottie`,
   `paint-kinds`, `prefs-editor`, `prefs-schema`, `replay`, `scale`, `text-tools`, `tiles`, and `ui-canvas`. `PACKAGE_ICONS`

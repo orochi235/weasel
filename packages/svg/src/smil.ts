@@ -8,7 +8,7 @@ import type { Clip, ClipKey, ClipSampledTrack, ClipTimelineTrack, ClipTrack } fr
 import { createTimes, type Interval } from './smilTime';
 import { placed } from './smilLayout';
 import {
-  addScaled, addValues, distance, neutralOf, ownTransformValue, sameShape, smilKind, transformKeyOf, transformValue, withNoneAsZeros,
+  addScaled, addValues, distance, neutralOf, ownTransformValue, sameShape, smilKind, transformKeyOf, transformValue, dashesAlike,
   type SmilKind, type SmilValue,
 } from './smilValues';
 import { underlyingValueOf } from './underlyingValue';
@@ -120,6 +120,8 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, key
   const base = !transform ? baseOf(target, attribute, read) : adds.byOnly ? neutralOf(type) : ownTransformValue(type, underlyingValueOf(target, 'transform'));
   let values = passValues(el, read, base, warn);
   if (!values) return null;
+  // Of one length with the base too, so the rest the binder reads it as has the same shape.
+  if (kind === 'dashes') values = dashesAlike(values, base).values;
   const steps = kind === 'string' || kind === 'display' || !sameShape(values);
   const sums = adds.sum && !steps && kind !== 'path';
   if (adds.sum && !sums) warn(`${nameOf(el)} adds to the value under it, which ${attribute} cannot be added to; it is imported replacing it`);
@@ -139,7 +141,7 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, key
     rest = !transform ? base : sums ? neutralOf(type) : [];
     if (rest === null) warn(`${nameOf(el)} lets go at its end, and its target has no ${attribute} of its own to go back to; it holds its last value`);
   }
-  if (kind === 'dashes') ({ values, rest } = withNoneAsZeros(values, rest));
+  if (kind === 'dashes') ({ values, rest } = dashesAlike(values, rest));
   const keys = passKeys(el, values, at.pass, steps, warn);
   if (!keys) return null;
   const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;
@@ -148,11 +150,42 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, key
   return placed(track, { keys, lerps: !steps, interpolate: kind === 'path' ? lerpPathData : undefined, step, rest }, at, nameOf(el), warn);
 }
 
+/** One `<animateTransform>` the clip took: its type, whether it adds, the key its tracks move, and when it begins. */
+interface Taken { type: string; sum: boolean; key: string; begin: number }
+
+/**
+ * Each element's `<animateTransform>`s in `taken`, ordered as SMIL prioritizes them: by begin, then document order.
+ * Each is entered in `stacks` in that order, and a track moving one whose key that order renumbers is renamed.
+ */
+function stackByBegin(taken: ReadonlyMap<Element, Taken[]>, stacks: Map<Element, TransformStack>, tracks: readonly ClipTrack[]): void {
+  const renamed = new Map<string, string>();
+  for (const [target, list] of taken) {
+    const ordered = [...list].sort((a, b) => a.begin - b.begin);
+    const counts = new Map<string, number>();
+    for (const t of ordered) {
+      const n = (counts.get(t.type) ?? 0) + 1;
+      counts.set(t.type, n);
+      const key = transformKeyOf(t.type, n);
+      if (key !== t.key) renamed.set(`${target.id}.transform.${t.key}`, `${target.id}.transform.${key}`);
+    }
+    stacks.set(target, ordered.map(({ type, sum }) => ({ type, sum })));
+  }
+  if (renamed.size === 0) return;
+  const rename = (list: readonly ClipTrack[]): void => {
+    for (const t of list) {
+      if (t.kind === 'timeline') rename(t.timeline.tracks);
+      else if (t.kind === 'sampled' && t.target !== undefined) t.target = renamed.get(t.target) ?? t.target;
+    }
+  };
+  rename(tracks);
+}
+
 /**
  * The document's SMIL as a clip, or undefined where it has none. An animated element without an
  * `id` is given one, `smil-1` and on, so its node and its tracks name each other; read this before
  * the nodes are. Each element a track moves is entered in `targets` with what it moves: an attribute, or `transform`,
- * and in `stacks` with the `<animateTransform>`s of it the clip takes, in document order.
+ * and in `stacks` with the `<animateTransform>`s of it the clip takes, by begin and then document order, as SMIL
+ * prioritizes them.
  * Where every animation repeats forever from 0 on one period, the clip loops on it; otherwise each
  * that repeats forever is a nested timeline looping its own pass, and the clip plays for good.
  */
@@ -166,6 +199,7 @@ export function readSmil(
   let minted = 0;
   const made: { tracks: ClipTrack[]; at: Interval }[] = [];
   const animated = new Set<string>();
+  const taken = new Map<Element, Taken[]>();
   for (const el of elements) {
     if (tagOf(el) === 'animatemotion') {
       warn(`${nameOf(el)} moves along a path, which the import does not carry yet`);
@@ -184,16 +218,17 @@ export function readSmil(
     const transform = tagOf(el) === 'animatetransform';
     const moves = `${target.id}\u0000${transform ? 'transform' : el.getAttribute('attributeName')}`;
     const type = el.getAttribute('type') ?? 'translate';
-    const stack = stacks.get(target) ?? [];
+    const stack = taken.get(target) ?? [];
     const key = transformKeyOf(type, stack.filter((e) => e.type === type).length + 1);
     const tracks = trackOf(el, target, at, animated.has(moves), key, warn);
     animated.add(moves);
     if (!tracks) continue;
     made.push({ tracks, at });
-    if (transform) stacks.set(target, [...stack, { type, sum: addsOf(el).sum }]);
+    if (transform) taken.set(target, [...stack, { type, sum: addsOf(el).sum, key, begin: at.begin }]);
     if (targets) targets.set(target, (targets.get(target) ?? new Set<string>()).add(tagOf(el) === 'animatetransform' ? 'transform' : el.getAttribute('attributeName') ?? ''));
   }
   if (made.length === 0) return undefined;
+  stackByBegin(taken, stacks, made.flatMap(({ tracks }) => tracks));
   const [first] = made;
   const endless = ({ at }: (typeof made)[number]): boolean => !Number.isFinite(at.end) && Number.isFinite(at.pass);
   if (made.every((m) => endless(m) && m.at.begin === 0 && m.at.pass === first.at.pass)) {
