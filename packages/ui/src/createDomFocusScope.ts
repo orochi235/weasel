@@ -1,4 +1,4 @@
-import { tabSort, tabStep } from '@weasel-js/ui-input';
+import { tabBefore, tabSort, tabStep } from '@weasel-js/ui-input';
 import { type FocusScope, type FocusScopeOptions } from '@weasel-js/ui-logic';
 import { isRendered } from './isRendered';
 
@@ -67,6 +67,7 @@ const activeIn = (root: HTMLElement): Element | null => {
 };
 
 const follows = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+const inTabOrder = tabBefore(placeOf, follows);
 
 /**
  * Keyboard focus inside `root` as a headless `FocusScope`, the contract a HUD's widget focus answers too. Its
@@ -102,7 +103,7 @@ export function createDomFocusScope(root: HTMLElement): FocusScope<HTMLElement> 
     moveFocus(direction, options) {
       const from = focusedIn();
       const order = orderFor(direction);
-      for (let next = tabStep(order, from, direction, follows); next; next = tabStep(order, next, direction)) {
+      for (let next = tabStep(order, from, direction, inTabOrder); next; next = tabStep(order, next, direction)) {
         if (focusEl(next, options?.visible ?? true)) return next;
       }
       focusedIn()?.blur();

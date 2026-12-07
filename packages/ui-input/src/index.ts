@@ -10,7 +10,7 @@ export {
   typeaheadMatch, typeaheadStep, typeaheadSearching, EMPTY_TYPEAHEAD, TYPEAHEAD_RESET_MS,
 } from './typeahead';
 export type { TypeaheadBuffer, TypeaheadShape } from './typeahead';
-export { tabSort, tabStep } from './tabOrder';
+export { tabBefore, tabSort, tabStep } from './tabOrder';
 export { COARSE_STEPS, arrowSteps, rangeKey } from './keySteps';
 export { usableStops, attract, evenMap, sliderAt, clampOrdered, sliderKey } from './slider';
 export type { SliderStop, SliderKeyShape, SliderAtShape, TrackMap } from './slider';

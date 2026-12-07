@@ -1,4 +1,4 @@
-import { tabSort, tabStep } from './tabOrder';
+import { tabBefore, tabSort, tabStep } from './tabOrder';
 
 describe('tabSort', () => {
   it('puts declared places first, ascending, and keeps the rest and ties in place', () => {
@@ -26,5 +26,17 @@ describe('tabStep', () => {
     expect(tabStep(order, 'b', 'prev', isBefore)).toBe('a');
     expect(tabStep(order, 'd', 'next', isBefore)).toBe('e');
     expect(tabStep(order, 'b', 'next')).toBe('a');
+  });
+});
+
+describe('tabBefore', () => {
+  it('steps from a target out of a sorted order by its declared place, then its position', () => {
+    const place = { a: undefined, b: 1, c: undefined, d: undefined, e: 2 } as Record<string, number | undefined>;
+    const all = ['a', 'b', 'c', 'd', 'e'];
+    const before = tabBefore((k: string) => place[k], (x, y) => all.indexOf(x) < all.indexOf(y));
+    const order = tabSort(['a', 'b', 'd', 'e'], (k) => place[k]);
+    expect(order).toEqual(['b', 'e', 'a', 'd']);
+    expect(tabStep(order, 'c', 'next', before)).toBe('d');
+    expect(tabStep(order, 'c', 'prev', before)).toBe('a');
   });
 });

@@ -161,6 +161,21 @@ describe('createDomFocusScope', () => {
     expect(fn.mock.calls).toEqual([[el('a')], [el('b')]]);
   });
 
+  it('steps from an element out of the tab order by its place in it, not document order alone', () => {
+    const { el, scope } = mount('<button id="a">a</button><div id="x" tabindex="-1">x</div><button id="b">b</button><button id="c" tabindex="1">c</button>');
+    scope.focus(el('x'));
+    expect(scope.moveFocus('next')).toBe(el('b'));
+  });
+
+  it('leaves a radio group it entered going back for what follows it, going forward', () => {
+    const { el, scope } = mount(`
+      <input type="radio" name="g" id="r1"><input type="radio" name="g" id="r2">
+      <button id="one" tabindex="1">1</button><button id="d">d</button>`);
+    el('d').focus();
+    expect(scope.moveFocus('prev')).toBe(el('r2'));
+    expect(scope.moveFocus('next')).toBe(el('d'));
+  });
+
   it('tells a subscriber what took focus, and null when focus leaves', () => {
     const { el, scope } = mount('<button id="a">a</button>');
     const outside = document.createElement('button');

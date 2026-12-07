@@ -1,4 +1,4 @@
-import { tabSort, tabStep } from '@weasel-js/ui-input';
+import { tabBefore, tabSort, tabStep } from '@weasel-js/ui-input';
 import { type FocusScope, type FocusScopeOptions } from '@weasel-js/ui-logic';
 import { createEmitter } from '@weasel-js/registry';
 import { isFocusable, type Widget } from './widget';
@@ -120,6 +120,7 @@ export function createHud(): Hud {
   };
 
   const tabOrder = (): Widget[] => tabSort(list.filter(isFocusable), (w) => w.tabOrder);
+  const inTabOrder = tabBefore<Widget>((w) => w.tabOrder, (a, b) => list.indexOf(a) < list.indexOf(b));
 
   /** Every path that takes a widget out of the list, so a focused one is
    *  always blurred on the way out. */
@@ -177,8 +178,8 @@ export function createHud(): Hud {
       return true;
     },
     moveFocus(direction, options) {
-      // A focused widget hidden since it took focus is out of the order; it steps from where it sits in the list.
-      const next = tabStep(tabOrder(), focused, direction, (a, b) => list.indexOf(a) < list.indexOf(b));
+      // A focused widget hidden since it took focus is out of the order; it steps from its place in it.
+      const next = tabStep(tabOrder(), focused, direction, inTabOrder);
       setFocus(next, options?.visible ?? true);
       return next;
     },

@@ -171,4 +171,16 @@ describe('Hud tab order', () => {
     hidden = true;
     expect(hud.moveFocus('next')).toBe(c);
   });
+
+  it('continues from a hidden widget by its declared place in the tab order', () => {
+    const hud = createHud();
+    const late = widget('late', { tabOrder: 2 });
+    let hidden = false;
+    const early = { ...widget('early', { tabOrder: 1 }), get hidden() { return hidden; } };
+    const plain = widget('plain');
+    for (const w of [late, plain, early]) hud.add(w);
+    hud.focus(early);
+    hidden = true;
+    expect(hud.moveFocus('next')).toBe(late);
+  });
 });
