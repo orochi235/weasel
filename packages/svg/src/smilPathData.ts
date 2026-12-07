@@ -12,6 +12,8 @@ export interface PathParts {
   readonly numbers: number[];
   /** The text before each number, and after the last. */
   readonly gaps: string[];
+  /** Each segment's command, a repeat the path leaves implicit written out: `M0 0 1 1 2 2` is `MLL`. */
+  readonly commands: string;
 }
 
 const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/iy;
@@ -26,19 +28,22 @@ export function pathPartsOf(d: string): PathParts {
   const gaps: string[] = [];
   let gap = '';
   let command = '';
+  let commands = '';
   let arg = 0;
   for (let i = 0; i < d.length;) {
     const c = d[i];
     if (COMMAND.test(c)) {
-      command = c.toLowerCase();
+      command = c;
+      commands += c;
       arg = 0;
       gap += c;
       i += 1;
       continue;
     }
-    const args = ARGS[command] ?? 0;
-    if (args > 0 && arg === args) arg = 0;
-    const flag = command === 'a' && (arg === 3 || arg === 4) && (c === '0' || c === '1');
+    const args = ARGS[command.toLowerCase()] ?? 0;
+    const repeats = args > 0 && arg === args;
+    const at = repeats ? 0 : arg;
+    const flag = command.toLowerCase() === 'a' && (at === 3 || at === 4) && (c === '0' || c === '1');
     NUMBER.lastIndex = i;
     const text = flag ? c : NUMBER.exec(d)?.[0];
     if (!text) {
@@ -46,19 +51,24 @@ export function pathPartsOf(d: string): PathParts {
       i += 1;
       continue;
     }
+    if (repeats) {
+      // A move's repeats are lines.
+      if (command.toLowerCase() === 'm') command = command === 'm' ? 'l' : 'L';
+      commands += command;
+    }
     numbers.push(Number(text));
     gaps.push(gap);
     gap = '';
-    arg += 1;
+    arg = at + 1;
     i += text.length;
   }
   gaps.push(gap);
-  return { numbers, gaps };
+  return { numbers, gaps, commands };
 }
 
-/** Whether two paths have the same commands in the same places, separators aside. */
+/** Whether two paths have the same commands, however each spells them: repeated or implicit, and separators aside. */
 export function sameCommands(a: PathParts, b: PathParts): boolean {
-  return a.numbers.length === b.numbers.length && a.gaps.every((g, i) => g.replace(/[\s,]+/g, '') === b.gaps[i].replace(/[\s,]+/g, ''));
+  return a.numbers.length === b.numbers.length && a.commands === b.commands;
 }
 
 /** `gaps` with `numbers` put back between them; a space parts two numbers the template wrote with nothing between. */

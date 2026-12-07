@@ -16,6 +16,11 @@ describe('lerpPathData', () => {
     expect(lerpPathData('M0 0A10 10 0 0120 0', 'M0 0A10 10 0 0 1 30 0', 0.5)).toBe('M0 0A10 10 0 0 1 25 0');
   });
 
+  it('interpolates paths that spell the same commands differently, a repeat implicit in one', () => {
+    expect(lerpPathData('M0 0 L10 0 10 10', 'M0 0 L20 0 L20 10', 0.5)).toBe('M0 0 L15 0 15 10');
+    expect(lerpPathData('M0 0 10 0', 'M0 0 L20 0', 0.5)).toBe('M0 0 15 0');
+  });
+
   it('steps at halfway between different commands', () => {
     expect(lerpPathData('M0 0L1 1', 'M0 0Q1 1', 0.4)).toBe('M0 0L1 1');
     expect(lerpPathData('M0 0L1 1', 'M0 0Q1 1', 0.6)).toBe('M0 0Q1 1');
