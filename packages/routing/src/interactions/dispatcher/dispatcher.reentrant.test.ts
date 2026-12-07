@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { OngoingHandle } from '../actions/invoker';
+import type { OngoingHandle, OngoingInvoker } from '../actions/invoker';
 import { createDispatcher } from './dispatcher';
 import type { InputEvent } from './matcher';
 import { makeCtx, makeRegistry, ongoingAction } from './testing/dispatcherStubs';
@@ -49,5 +49,27 @@ describe('a dispatcher reentered from a handle', () => {
     dispatcher.handleInput({ ...move(30), kind: 'pointerup' } as InputEvent, ctx);
     expect(nested.onEnd).toHaveBeenCalledWith(expect.anything(), 'commit');
     expect(outer.onEnd).toHaveBeenCalledOnce();
+  });
+
+  it('leaves in flight the drag a held start opened before it threw', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const replacement = plain();
+    const start = vi.fn();
+    const action = ongoingAction('drag', { kind: 'drag' }, start);
+    (action.invoker as OngoingInvoker).dragThresholdPx = 8;
+    const dispatcher = createDispatcher();
+    const ctx = makeCtx({ actions: makeRegistry([action]) });
+    start.mockImplementationOnce(() => {
+      dispatcher.cancelAll('cancel');
+      dispatcher.handleInput(down(50), ctx);
+      throw new Error('start failed');
+    }).mockReturnValueOnce(replacement);
+    dispatcher.handleInput(down(0), ctx);
+    dispatcher.handleInput(move(20), ctx);
+    expect(dispatcher.inFlight().size).toBe(1);
+    dispatcher.handleInput(move(70), ctx);
+    expect(replacement.onMove).toHaveBeenCalledOnce();
+    expect(replacement.onEnd).not.toHaveBeenCalled();
+    error.mockRestore();
   });
 });

@@ -292,7 +292,8 @@ export function invokeAction(
       if (event.kind === 'pointerdown' && threshold !== undefined && threshold > 0) {
         ({ handle, started } = deferredStart(begin, threshold, (err) => {
           threw(err);
-          endGesture(run, gestureId, event, 'cancel');
+          // Only its own: a `start` that canceled may have opened a fresh drag in this slot before it threw.
+          if (run.inFlight.handles.get(gestureId) === handle) endGesture(run, gestureId, event, 'cancel');
         }));
       } else {
         handle = begin();
