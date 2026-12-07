@@ -7,7 +7,7 @@
 import { forEachSegment, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../commands';
 import { cubicEvalAt, splitCubicAt } from '../curve';
 import type { PolygonPath } from '../path';
-import type { Point } from './cubicMath';
+import { cubicTravelAt, type Point } from './cubicMath';
 import { worldCoords } from './pathOrigin';
 import { segmentLength, segmentTAtLength } from './segmentLength';
 import { lerp } from '../scalar';
@@ -25,8 +25,11 @@ export interface Contour {
   anchors: Point[];
   segs: Seg[];
   closed: boolean;
-  /** Flat index of `anchors[0]`. */
+  /** Flat index of `anchors[0]`; anchor `k` has flat index `first + k`. */
   first: number;
+  /** `anchors[0]` is the pen a drawing command opened the subpath at with no `M`: no command draws it and no flat
+   *  index numbers it, so `first` is one less than the next anchor's index. */
+  implicit?: boolean;
   /** For each anchor, the index of the command that drew it among the
    *  path's M, L, C, and Q commands: the numbering `countPathAnchors` sizes
    *  per-anchor arrays by. */
@@ -38,16 +41,20 @@ export interface Contour {
 
 const lineSeg = (a: Point, b: Point): Seg => ({ line: true, p0: a, c1: a, c2: b, p3: b });
 
-/** `path` as contours, or null when a command opens a subpath with no `M`,
- *  where the anchor walkers and this one would count differently. */
-export function decodeContours(path: PolygonPath): Contour[] | null {
+/** Flat anchor index of `c`'s anchor `k`, or undefined for an implicit start, which none numbers. */
+export function flatIndexOf(c: Contour, k: number): number | undefined {
+  return k === 0 && c.implicit ? undefined : c.first + k;
+}
+
+/** `path` as contours. A subpath a drawing command opens with no `M` starts at an anchor at the pen, as the anchor
+ *  walkers read it; its source is that command's. */
+export function decodeContours(path: PolygonPath): Contour[] {
   const { commands } = path;
   const coords = worldCoords(path);
   const out: Contour[] = [];
   let cur: Contour | null = null;
   let flat = 0;
   let drawn = 0;
-  let bad = false;
   const last = (): Point => cur!.anchors[cur!.anchors.length - 1];
   const push = (p: Point, seg: Seg): void => {
     cur!.segs.push(seg);
@@ -55,8 +62,11 @@ export function decodeContours(path: PolygonPath): Contour[] | null {
     cur!.sources.push(drawn++);
     flat++;
   };
-  forEachSegment(commands, coords, (cmd, ci, _px, _py, _i, opens) => {
-    if (opens) { bad = true; return false; }
+  forEachSegment(commands, coords, (cmd, ci, px, py, _i, opens) => {
+    if (opens) {
+      if (cur) out.push(cur);
+      cur = { anchors: [{ x: px, y: py }], segs: [], closed: false, first: flat - 1, sources: [drawn], implicit: true };
+    }
     const at = (k: number): Point => ({ x: coords[ci + k], y: coords[ci + k + 1] });
     switch (cmd) {
       case PATH_M:
@@ -84,7 +94,6 @@ export function decodeContours(path: PolygonPath): Contour[] | null {
     }
     return undefined;
   });
-  if (bad) return null;
   if (cur) out.push(cur);
   return out;
 }
@@ -142,14 +151,7 @@ function unit(x: number, y: number): Point | null {
 export function tangentAt(seg: Seg, t: number): Point | null {
   const { p0, c1, c2, p3 } = seg;
   if (seg.line) return unit(p3.x - p0.x, p3.y - p0.y);
-  const u = 1 - t;
-  const dx = 3 * (u * u * (c1.x - p0.x) + 2 * u * t * (c2.x - c1.x) + t * t * (p3.x - c2.x));
-  const dy = 3 * (u * u * (c1.y - p0.y) + 2 * u * t * (c2.y - c1.y) + t * t * (p3.y - c2.y));
-  const d = unit(dx, dy);
-  if (d) return d;
-  // A control on its end point: the tangent there runs to the next point.
-  if (t < 0.5) return unit(c2.x - p0.x, c2.y - p0.y) ?? unit(p3.x - p0.x, p3.y - p0.y);
-  return unit(p3.x - c1.x, p3.y - c1.y) ?? unit(p3.x - p0.x, p3.y - p0.y);
+  return cubicTravelAt(p0, c1, c2, p3, t);
 }
 
 /** The piece of cubic `seg` between parameters `t0 < t1`, as `[c1, c2, p3]`. */

@@ -24,6 +24,8 @@ export class PathBuilder {
   private corners: readonly (CornerSpec | null)[] | undefined;
   private origin: { x: number; y: number } | undefined;
   private auto = false;
+  /** `setOrigin` was called, even with (0, 0), so `autoOrigin` picks none. */
+  private originSet = false;
   /** The open subpath's start, in the path's own space. */
   private startX = 0;
   private startY = 0;
@@ -72,14 +74,9 @@ export class PathBuilder {
    * coordinates' fractions.
    */
   setOrigin(x: number, y: number): this {
-    const ox = this.origin?.x ?? 0;
-    const oy = this.origin?.y ?? 0;
-    // Stored coords are float32 once built, but not before: shift them exactly.
-    for (let i = 0; i < this.xs.length; i += 2) {
-      this.xs[i] += ox - x;
-      this.xs[i + 1] += oy - y;
-    }
+    ({ cmds: this.cmds, xs: this.xs } = rebased(this.cmds, this.xs, this.origin, x, y));
     this.origin = x === 0 && y === 0 ? undefined : { x, y };
+    this.originSet = true;
     return this;
   }
 
@@ -121,9 +118,11 @@ export class PathBuilder {
 
   /** After `close()`, a drawing command opens a subpath at the closed one's
    *  start, as SVG reads it; writing its `M` keeps every anchor walker
-   *  counting that start as one anchor. */
+   *  counting that start as one anchor. A first drawing command measured from
+   *  an origin starts at the path's own (0, 0), so it writes that `M` too. */
   private reopen(): void {
     if (this.closed) this.moveTo(this.startX, this.startY);
+    else if (this.cmds.length === 0 && this.origin) this.moveTo(0, 0);
   }
 
   lineTo(x: number, y: number): this {
@@ -156,20 +155,36 @@ export class PathBuilder {
   }
 
   build(): PolygonPath {
-    if (this.auto && !this.origin) {
-      const o = originFor(this.xs);
-      if (o) this.setOrigin(o.x, o.y);
+    let { cmds, xs, origin } = this;
+    if (this.auto && !this.originSet && !origin) {
+      // Picked per build and never stored, so later points get their own pick.
+      const o = originFor(xs);
+      if (o) {
+        ({ cmds, xs } = rebased(cmds, xs, undefined, o.x, o.y));
+        origin = { x: o.x, y: o.y };
+      }
     }
     return {
       kind: 'polygon',
-      commands: new Uint8Array(this.cmds),
-      coords: new Float32Array(this.xs),
+      commands: new Uint8Array(cmds),
+      coords: new Float32Array(xs),
       fillRule: this.fillRule,
       ...(this.openFill !== undefined ? { openFill: this.openFill } : {}),
       ...(this.corners ? { corners: this.corners } : {}),
-      ...(this.origin ? { origin: { ...this.origin } } : {}),
+      ...(origin ? { origin: { ...origin } } : {}),
     };
   }
+}
+
+/** `cmds` and `xs`, stored from `from`, restored from `(x, y)`. Shifted in doubles, as coords are float32 only once
+ *  built. A first subpath with no `M` starts at stored 0, which would move with the origin, so it gains an `M` there. */
+function rebased(
+  cmds: number[], xs: number[], from: { x: number; y: number } | undefined, x: number, y: number,
+): { cmds: number[]; xs: number[] } {
+  const dx = (from?.x ?? 0) - x, dy = (from?.y ?? 0) - y;
+  const out = xs.map((v, i) => v + (i % 2 === 0 ? dx : dy));
+  if (cmds.length === 0 || cmds[0] === PATH_M || (dx === 0 && dy === 0)) return { cmds: [...cmds], xs: out };
+  return { cmds: [PATH_M, ...cmds], xs: [dx, dy, ...out] };
 }
 
 /** Construct a `RectPath` (the fast-path subtype). */

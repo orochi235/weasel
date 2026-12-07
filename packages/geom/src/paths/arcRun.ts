@@ -5,7 +5,7 @@
  * point is exact and only its distance along the run is approximate.
  */
 import { isStraightSegment, type PenAnchor } from './anchors';
-import { cubicPointAt, type Point } from './cubicMath';
+import { cubicPointAt, cubicTravelAt, type Point } from './cubicMath';
 import { lerp } from '../scalar';
 
 const LENGTH_SAMPLES = 48;
@@ -40,22 +40,10 @@ const unit = (x: number, y: number): Point => {
   return len === 0 ? { x: 0, y: 0 } : { x: x / len, y: y / len };
 };
 
-function derivative(seg: Seg, t: number): Point {
-  const u = 1 - t;
-  const { a, c1, c2, b } = seg;
-  return {
-    x: 3 * u * u * (c1.x - a.x) + 6 * u * t * (c2.x - c1.x) + 3 * t * t * (b.x - c2.x),
-    y: 3 * u * u * (c1.y - a.y) + 6 * u * t * (c2.y - c1.y) + 3 * t * t * (b.y - c2.y),
-  };
-}
-
 function headingOn(seg: Seg, t: number): Point {
-  if (seg.straight) return unit(seg.b.x - seg.a.x, seg.b.y - seg.a.y);
-  let d = derivative(seg, t);
-  // A handle lying on its anchor zeroes the derivative there; step inside.
-  if (Math.hypot(d.x, d.y) < 1e-9) d = derivative(seg, t < 0.5 ? t + 1e-3 : t - 1e-3);
-  const h = unit(d.x, d.y);
-  return h.x === 0 && h.y === 0 ? unit(seg.b.x - seg.a.x, seg.b.y - seg.a.y) : h;
+  const chord = unit(seg.b.x - seg.a.x, seg.b.y - seg.a.y);
+  if (seg.straight) return chord;
+  return cubicTravelAt(seg.a, seg.c1, seg.c2, seg.b, t) ?? chord;
 }
 
 function measure(a: PenAnchor, b: PenAnchor, from: number): Seg {
@@ -115,7 +103,13 @@ export function arcRun(sub: readonly PenAnchor[], from: number, to: number): Arc
       const end = segs[mid].from + segs[mid].len;
       if (arriving ? end < d : end <= d) k = mid + 1; else hi = mid;
     }
+    // A segment of no length has no heading: take its nearest neighbor of some length, on the side asked for first.
+    if (segs[k].len === 0) k = nonzeroFrom(k, arriving ? -1 : 1) ?? nonzeroFrom(k, arriving ? 1 : -1) ?? k;
     return { seg: segs[k], t: paramAt(segs[k], d - segs[k].from) };
+  };
+  const nonzeroFrom = (k: number, step: number): number | undefined => {
+    for (let j = k + step; j >= 0 && j < segs.length; j += step) if (segs[j].len > 0) return j;
+    return undefined;
   };
   const start: Point = { x: sub[from % n].x, y: sub[from % n].y };
   return {

@@ -89,7 +89,7 @@ export { pathSignedArea, reversePath } from './paths/winding';
 export { pathFromD, tokenizePathData, type PathDataCommand } from './paths/pathFromD';
 export { pathToD } from './paths/pathToD';
 export { pointAlongPath, type PathStation, type PointAlongPathOptions } from './paths/pathAt';
-export { measurePath, type MeasurePathOptions, type PathMeasure, type PathNearestStation } from './paths/pathMeasure';
+export { measurePath, type MeasurePathOptions, type PathBreak, type PathMeasure, type PathNearestStation } from './paths/pathMeasure';
 export { segmentLength, segmentTAtLength } from './paths/segmentLength';
 export {
   pathToCubicContours, cubicContoursToPath, type CubicContour, type CubicContoursOptions,

@@ -80,3 +80,25 @@ describe('measurePath at a pen lift', () => {
     expect(Array.from(pointAtLength(pathLengthTable(lifted), 10).point.slice(0, 2))).toEqual([10, 0]);
   });
 });
+
+describe('measurePath vertices and breaks', () => {
+  it('lists each vertex and a pen lift with both its sides', () => {
+    const m = measurePath(pathFromD('M0 0 L50 0 M50 50 L100 50'))!;
+    expect(m.vertices).toEqual([0, 50, 100]);
+    expect(m.breaks).toEqual([{
+      s: 50, lift: true,
+      before: { point: { x: 50, y: 0 }, tangent: { x: 1, y: 0 } },
+      after: { point: { x: 50, y: 50 }, tangent: { x: 1, y: 0 } },
+    }]);
+  });
+
+  it('lists a kept corner with the heading either side', () => {
+    const m = measurePath(elbow, { keepCorners: true })!;
+    expect(m.breaks).toEqual([{
+      s: 100, lift: false,
+      before: { point: { x: 100, y: 0 }, tangent: { x: 1, y: 0 } },
+      after: { point: { x: 100, y: 0 }, tangent: { x: 0, y: 1 } },
+    }]);
+    expect(measurePath(elbow)!.breaks).toEqual([]);
+  });
+});

@@ -3,10 +3,12 @@
  * moved to where its offset edges meet and resized so its cut keeps the
  * same center.
  */
-import type { Path } from '../path';
+import type { Path, PolygonPath } from '../path';
 import { pathContainsPoint } from '../pathHitTest';
 import { PathBuilder } from './builder';
 import type { CornerTrace } from './cornerRestore';
+import { filledSideAt } from './contourSides';
+import { cornerShapeK, type CornerShape } from './cornerShape';
 import { withCorner, withoutCorners } from './cornerSpec';
 import { cornerCuts } from './corners';
 
@@ -14,18 +16,20 @@ import { cornerCuts } from './corners';
  * Where the corners of `path` would sit on its outline grown by `distance`
  * (shrunk by a negative one), for `restoreCorners` to look for. A corner
  * moves with its edges and keeps its center, so its setback changes by
- * `distance / tan(half the corner's angle)`: a round corner at a right angle
+ * `distance / tan(half the corner's angle)`, and a bevel's moves its chord by
+ * `distance` with them: a round corner at a right angle
  * grows its radius by exactly `distance`, and is then exactly what the offset
  * draws. A shape whose offset is no longer that shape, or a corner between
  * curved edges, draws differently from its trace, so `restoreCorners` leaves
- * it expanded. A corner shrunk to nothing has no trace.
+ * it expanded. A corner shrunk to nothing has no trace. An open subpath counts as
+ * closed, as an offset outline closes it.
  */
 export function offsetCornerTraces(path: Path, distance: number): CornerTrace[] {
   if (path.kind !== 'polygon' || distance === 0) return [];
   // The outline with every corner sharp: the wedge just inside a sharp
   // corner is filled exactly when the corner turns toward the fill, whatever
-  // shape its cut would draw there.
-  const sharp = withoutCorners(path);
+  // shape its cut would draw there. Every subpath counts as closed, as offsetting closes it.
+  const sharp: PolygonPath = { ...withoutCorners(path), openFill: 'close' };
   const out: CornerTrace[] = [];
   for (const cut of cornerCuts(path)) {
     const { anchor: v, spec } = cut;
@@ -39,10 +43,11 @@ export function offsetCornerTraces(path: Path, distance: number): CornerTrace[] 
     if (bl < 1e-9) continue;
     const b = { x: bx / bl, y: by / bl };
     const half = Math.acos(Math.max(-1, Math.min(1, din.x * b.x + din.y * b.y)));
-    const probe = Math.min(inLen, outLen) * 0.01;
-    const sign = pathContainsPoint(sharp, v.x + b.x * probe, v.y + b.y * probe) ? 1 : -1;
+    const filled = (d: number) => pathContainsPoint(sharp, v.x + b.x * d, v.y + b.y * d);
+    const sign = filledSideAt(filled, Math.min(inLen, outLen) * 0.01);
+    if (sign === null) continue;
     // The drawn cut, which `contourCuts` may have clamped below `spec.radius` to fit short edges.
-    const radius = Math.min(inLen, outLen) + (sign * distance) / Math.tan(half);
+    const radius = Math.min(inLen, outLen) + setbackGrowth(spec.shape, half, sign * distance);
     if (!(radius > 0)) continue;
     const at = { x: v.x - (b.x * sign * distance) / Math.sin(half), y: v.y - (b.y * sign * distance) / Math.sin(half) };
     const reach = radius * 2 + 1;
@@ -55,4 +60,12 @@ export function offsetCornerTraces(path: Path, distance: number): CornerTrace[] 
     if (moved) out.push({ anchor: at, spec: moved.spec, start: moved.start, end: moved.end, pieces: moved.pieces });
   }
   return out;
+}
+
+/** How far a corner's setback grows when its edges move `d` outward, the corner spanning `2 * half`. A cut that
+ *  keeps its center grows by `d / tan(half)`; a bevel's chord instead moves `d` outward with the edges, as an offset
+ *  line does. */
+function setbackGrowth(shape: CornerShape, half: number, d: number): number {
+  if (cornerShapeK(shape) === 0) return (d * (1 - Math.sin(half))) / (Math.sin(half) * Math.cos(half));
+  return d / Math.tan(half);
 }

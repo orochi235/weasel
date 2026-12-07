@@ -10,7 +10,7 @@ const square = (shape: CornerShape) => withCorner(
 );
 
 describe('offsetCornerTraces', () => {
-  it.each(['round', 'bevel', 'square'] as const)('moves a convex %s corner outward on a grown outline', (shape) => {
+  it.each(['round', 'square'] as const)('moves a convex %s corner outward on a grown outline', (shape) => {
     const [trace] = offsetCornerTraces(square(shape), 2);
     expect(trace.anchor.x).toBeCloseTo(-2);
     expect(trace.anchor.y).toBeCloseTo(-2);
@@ -49,5 +49,36 @@ describe('offsetCornerTraces', () => {
     expect(trace.start.x).toBeCloseTo(X - 2, 6);
     expect(trace.start.y).toBeCloseTo(X + 10, 6);
     expect(trace.end.x).toBeCloseTo(X + 10, 6);
+  });
+});
+
+describe('offsetCornerTraces on a shallow wedge', () => {
+  it('reads a convex apex as convex when its far edge lies inside the first probe', () => {
+    const tri = withCorner(new PathBuilder().moveTo(-100, 0).lineTo(0, 0.2).lineTo(100, 0).close().build(), 1, { shape: 'round', radius: 50 });
+    const [trace] = offsetCornerTraces(tri, 1);
+    expect(trace.anchor.y).toBeGreaterThan(0.2);
+  });
+});
+
+describe('offsetCornerTraces on an open outline', () => {
+  it('reads its corners as the closed outline an offset grows, whatever its open-fill rule', () => {
+    const open = withCorner(
+      new PathBuilder().setOpenFill('none').moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).build(),
+      1, { shape: 'round', radius: 10 },
+    );
+    const [trace] = offsetCornerTraces(open, 2);
+    expect(trace.anchor.x).toBeCloseTo(102);
+    expect(trace.anchor.y).toBeCloseTo(-2);
+    expect(trace.spec.radius).toBeCloseTo(12);
+  });
+});
+
+describe('offsetCornerTraces on a bevel', () => {
+  it.each([[2, 10 - 2 * Math.SQRT2], [-2, 10 + 2 * Math.SQRT2]])('puts a convex bevel grown by %d on its offset chord', (d, chord) => {
+    const [trace] = offsetCornerTraces(square('bevel'), d);
+    expect(trace.anchor.x).toBeCloseTo(-d);
+    expect(trace.anchor.y).toBeCloseTo(-d);
+    expect(trace.start.x + trace.start.y).toBeCloseTo(chord);
+    expect(trace.end.x + trace.end.y).toBeCloseTo(chord);
   });
 });

@@ -58,9 +58,20 @@ export function outsideSide(contours: readonly (readonly CubicSegment[])[], i: n
   if (tx === 0 && ty === 0) { tx = seg.c[6] - seg.c[0]; ty = seg.c[7] - seg.c[1]; }
   const tl = Math.hypot(tx, ty);
   if (!(tl > 0)) return null;
-  const eps = longest * 1e-4;
-  const nx = (ty / tl) * eps, ny = (-tx / tl) * eps;
-  const right = windingOf(contours, mx + nx, my + ny) === 0;
-  const left = windingOf(contours, mx - nx, my - ny) === 0;
-  return right === left ? null : right ? 1 : -1;
+  const nx = ty / tl, ny = -tx / tl;
+  const filled = filledSideAt((d) => windingOf(contours, mx + nx * d, my + ny * d) !== 0, longest * 1e-4);
+  return filled === null ? null : filled === 1 ? -1 : 1;
+}
+
+/**
+ * Which of two probes on opposite sides of a point the fill holds alone: `1` for the one `+d` along, `-1` for the
+ * one `-d` along, `null` when they agree at every distance tried. Starts at `start` and shrinks tenfold down to a
+ * millionth of it, so a boundary nearer than `start` (a thin hole, a shallow wedge's far edge) cannot reach both.
+ */
+export function filledSideAt(filled: (d: number) => boolean, start: number): 1 | -1 | null {
+  for (let d = start; d >= start * 1e-6; d /= 10) {
+    const plus = filled(d);
+    if (plus !== filled(-d)) return plus ? 1 : -1;
+  }
+  return null;
 }

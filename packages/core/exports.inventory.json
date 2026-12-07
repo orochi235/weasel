@@ -775,6 +775,7 @@
     "Path": "type",
     "PathAnchor": "type",
     "PathAnchorAffordanceOptions": "type",
+    "PathBreak": "type",
     "PathBuilder": "class",
     "PathConstraint": "type",
     "PathConstraintKind": "type",

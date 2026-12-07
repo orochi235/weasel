@@ -4,7 +4,7 @@ import { pathFacePieces, pathSubtract, pathUnion } from '../booleans/ops';
 import { snipPathsAtCrossings } from '../booleans/snipAtCrossings';
 import { pathToAnchors } from './anchors';
 import { cornerSpecAt, withCorner, type CornerSpec } from './cornerSpec';
-import { restoreCorners, cornerTraces } from './cornerRestore';
+import { keepCorners, restoreCorners, cornerTraces } from './cornerRestore';
 import { resolveCorners } from './corners';
 import { reachToMeet } from './reachPath';
 import { pathFromD } from './pathFromD';
@@ -110,5 +110,51 @@ describe('operations keep the corners they leave whole', () => {
       [[1], { '10,0': ROUND }],
       [[0, 1], { '10,0': ROUND }],
     ]);
+  });
+});
+
+describe('restoreCorners matches a cut along its length', () => {
+  it('leaves a straight chamfer alone when the trace is a round cut between the same ends', () => {
+    const source = withCorners('M0 0 L100 0 L100 100', { 1: { shape: 'round', radius: 10 } });
+    const back = restoreCorners(pathFromD('M0 0 L90 0 L100 10 L100 100') as PolygonPath, cornerTraces(source));
+    expect(back.corners).toBeUndefined();
+    expect(anchorCount(back)).toBe(4);
+  });
+});
+
+describe('restoreCorners and specs the result holds', () => {
+  it('keeps a spec on an anchor a trace would fold away', () => {
+    const source = withCorners('M0 0 L100 0 L100 100', { 1: { shape: 'bevel', radius: 10 } });
+    const drawn = withCorners('M0 0 L90 0 L100 10 L100 100', { 1: { shape: 'round', radius: 2 } });
+    const back = restoreCorners(drawn, cornerTraces(source));
+    expect(cornersByPoint(back)).toEqual({ '90,0': { shape: 'round', radius: 2 } });
+  });
+});
+
+describe('restoreCorners judges each fold where it happens', () => {
+  const BEVEL_10: CornerSpec = { shape: 'bevel', radius: 10 };
+
+  it('leaves a trace expanded on the contour where its fold fails, though it folds on another', () => {
+    const source = withCorners('M0 0 L100 0 L100 100', { 1: BEVEL_10 });
+    const drawn = pathFromD('M0 0 L90 0 L100 10 L100 100 M94 0 L90 0 L100 10 L100 100') as PolygonPath;
+    const back = restoreCorners(drawn, cornerTraces(source));
+    expect(pathToAnchors(back).anchors.map((a) => a.length)).toEqual([3, 4]);
+    expect(back.corners?.filter(Boolean)).toEqual([BEVEL_10]);
+  });
+
+  it('folds an intact corner beside one whose edge cannot reach its anchor', () => {
+    const bevel: CornerSpec = { shape: 'bevel', radius: 3 };
+    const source = withCorners('M0 0 L10 0 L10 50 L60 50', { 1: bevel, 2: bevel });
+    // The first corner's incoming edge is a vertical curve ending at its cut, which carried on never meets (10, 0).
+    const drawn = pathFromD('M7 -20 C7 -15 7 -5 7 0 L10 3 L10 47 L13 50 L60 50') as PolygonPath;
+    expect(cornersByPoint(restoreCorners(drawn, cornerTraces(source)))).toEqual({ '10,50': bevel });
+  });
+
+  it('folds two corners whose cuts meet at one point', () => {
+    const round: CornerSpec = { shape: 'round', radius: 10 };
+    const source = withCorners('M0 0 L20 0 L20 100 L0 100 Z', { 0: round, 1: round });
+    const back = keepCorners([source], resolveCorners(source));
+    expect(cornersByPoint(back)).toEqual({ '0,0': round, '20,0': round });
+    expect(anchorCount(back)).toBe(4);
   });
 });

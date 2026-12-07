@@ -48,6 +48,7 @@ export {
   type PointAlongPathOptions,
   measurePath,
   type MeasurePathOptions,
+  type PathBreak,
   type PathMeasure,
   tweenPaths,
   prepareTween,
