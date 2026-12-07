@@ -45,6 +45,24 @@ describe('useHoldContentUnderChrome', () => {
     expect(view.y).toBe(32);
   });
 
+  it("pans by the strip's own height under an ancestor that scales it", () => {
+    const el = document.createElement('div');
+    let height = 0;
+    // Drawn at twice its size: 100 CSS pixels wide shown 200 wide.
+    el.getBoundingClientRect = () => ({ height, width: 200 } as DOMRect);
+    Object.defineProperty(el, 'offsetWidth', { value: 100 });
+    let view: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const setView = vi.fn((next: View | ((v: View) => View)) => {
+      view = typeof next === 'function' ? next(view) : next;
+    });
+    const { rerender } = renderHook(({ rows }) => useHoldContentUnderChrome({ current: el }, setView, rows), {
+      initialProps: { rows: '' },
+    });
+    height = 64;
+    rerender({ rows: 'tool' });
+    expect(view.y).toBe(32);
+  });
+
   describe('when the strip resizes with no row change', () => {
     afterEach(() => vi.unstubAllGlobals());
 
