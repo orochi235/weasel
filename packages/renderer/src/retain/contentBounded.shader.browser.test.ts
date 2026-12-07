@@ -105,10 +105,11 @@ describe('a retained custom shader, in a real context', () => {
     expect(Math.abs(green - ((40.5 / 5) % 1) * 255)).toBeLessThanOrEqual(1.5);
   });
 
-  it('keeps a whole-buffer surface for a shader reading gl_FragCoord without u_fragOrigin', () => {
+  it('draws a shader reading gl_FragCoord without u_fragOrigin straight through rather than retaining it', () => {
     const { direct, kept, stats } = compare(open(), layer('by-frag-coord', BY_FRAG_COORD));
-    expect(stats.composited).toBe(1);
-    expect(stats.bytes).toBeGreaterThanOrEqual(canvasBytes);
+    expect(stats.composited).toBe(0);
+    expect(stats.declined).toBe(1);
+    expect(stats.bytes).toBe(0);
     expect(maxDiff(direct, kept)).toBeLessThanOrEqual(1);
   });
 

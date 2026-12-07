@@ -7,6 +7,7 @@ import { boxWithin, contentBox } from '../retain/contentBounds';
 import { boxTree, cullToTile } from '../retain/tileCull';
 import { movesWithView } from '../retain/movesWithView';
 import { latestTextRefillIn } from '../textBounds';
+import { holdsRawFragShader } from '../paintedBounds';
 import type { RetainedDraw, RetainedPixels } from '../retain/RetainedSurfaces';
 import type { DrawContext } from './drawContext';
 import { compositeOver, insideBuffer, returnToRenderTarget, windowProjection } from './effects';
@@ -55,7 +56,8 @@ export function drawRetainedGroup(
   const height = ctx.deviceHeight;
   if (!store || !width || !height) return false;
   const inScratch = ctx.renderTarget != null && scratchTargets.has(ctx.renderTarget);
-  if (inScratch || isOwnComposite(cmd.composite) || readsBackdrop(cmd.children)) {
+  // A shader reading raw gl_FragCoord would restart its pattern at each tile of the surface.
+  if (inScratch || isOwnComposite(cmd.composite) || readsBackdrop(cmd.children) || holdsRawFragShader(cmd.children)) {
     store.decline();
     return false;
   }

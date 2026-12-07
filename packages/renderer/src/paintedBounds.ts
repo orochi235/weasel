@@ -10,7 +10,7 @@ import { isOwnComposite, leavesUncovered } from './effects/compositeOp';
 import { effectsReach } from './effects/types';
 import { declaresEntryPoints } from './gpu/webgpu/wgsl/customPrelude';
 import { stripWgslComments } from './gpu/webgpu/wgslLexical';
-import { getProgramSource, type ShaderSource } from './shaders/registerProgram';
+import { getProgramSource, programSourceRegistry, type ShaderSource } from './shaders/registerProgram';
 import { textBox, textLayerBox } from './textBounds';
 
 /** An axis-aligned box in screen space, CSS pixels. */
@@ -69,16 +69,43 @@ function shaderBox(cmd: ShaderDrawCommand): ScreenBox | null {
 }
 
 function glslBounded(glsl: ShaderSource | undefined): boolean {
-  if (!glsl) return true;
-  return glsl.vert === undefined && !(/\bgl_FragCoord\b/.test(glsl.frag) && !/\bu_fragOrigin\b/.test(glsl.frag));
+  return !glsl || (glsl.vert === undefined && !glslRawFragPosition(glsl));
+}
+
+function wgslBounded(wgsl: ShaderSource | undefined): boolean {
+  return !wgsl || (wgsl.vert === undefined && !declaresEntryPoints(wgsl.frag) && !wgslRawFragPosition(wgsl));
+}
+
+function glslRawFragPosition(glsl: ShaderSource): boolean {
+  return /\bgl_FragCoord\b/.test(glsl.frag) && !/\bu_fragOrigin\b/.test(glsl.frag);
 }
 
 /** A fragment reads its position as `.position` of the `Varyings` it is handed. */
-function wgslBounded(wgsl: ShaderSource | undefined): boolean {
-  if (!wgsl) return true;
-  if (wgsl.vert !== undefined || declaresEntryPoints(wgsl.frag)) return false;
+function wgslRawFragPosition(wgsl: ShaderSource): boolean {
   const frag = stripWgslComments(wgsl.frag);
-  return !(/\.position\b/.test(frag) && !/\bfragOrigin\b/.test(frag));
+  return /\.position\b/.test(frag) && !/\bfragOrigin\b/.test(frag);
+}
+
+/** Program sources' verdicts, by children array, with the registry version they were reached under. */
+const rawFragMemo = new WeakMap<readonly DrawCommand[], { holds: boolean; version: number }>();
+
+/**
+ * Whether a custom shader in `cmds`, at any depth, reads its fragment's position without the frag origin, in either
+ * language: it counts from the corner of the buffer it lands in, so it draws right only in a buffer that starts at the
+ * drawing buffer's corner and holds it whole.
+ */
+export function holdsRawFragShader(cmds: readonly DrawCommand[]): boolean {
+  const version = programSourceRegistry.getVersion();
+  const known = rawFragMemo.get(cmds);
+  if (known?.version === version) return known.holds;
+  const holds = cmds.some((cmd) => {
+    if (cmd.kind === 'group') return holdsRawFragShader(cmd.children);
+    if (cmd.kind !== 'shader') return false;
+    const src = getProgramSource(cmd.program.id);
+    return !!src && ((!!src.glsl && glslRawFragPosition(src.glsl)) || (!!src.wgsl && wgslRawFragPosition(src.wgsl)));
+  });
+  rawFragMemo.set(cmds, { holds, version });
+  return holds;
 }
 
 /** An effect of unknown reach paints the whole buffer, so even a group that draws nothing is bounded by its clips alone. */

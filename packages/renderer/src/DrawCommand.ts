@@ -125,8 +125,7 @@ export interface GroupDrawCommand {
    * across frames; below that, drawing it is cheaper than the composite. A
    * surface covers the device pixels the children can paint, clamped to the
    * drawing buffer — all of it under a custom shader with its own vertex
-   * shader, one reading `gl_FragCoord` without `u_fragOrigin`, or `effects`
-   * that do not say how far they reach — and is freed at the end of any
+   * shader or `effects` that do not say how far they reach — and is freed at the end of any
    * frame that does not draw its id. The renderer's `retainBudget` caps what
    * they hold together.
    *
@@ -135,9 +134,11 @@ export interface GroupDrawCommand {
    * effects buffer reaches past the drawing buffer as far as they read, so a
    * blurred layer follows a pan too.
    *
-   * Ignored, and the group drawn as usual, inside another retained group, or
+   * Ignored, and the group drawn as usual, inside another retained group,
    * where it or anything in it composites with something other than
-   * `source-over`, which reads pixels a retained surface does not have.
+   * `source-over`, which reads pixels a retained surface does not have, or
+   * where anything in it is a custom shader reading `gl_FragCoord` without
+   * `u_fragOrigin`, which a surface drawn in tiles would restart at each tile.
    */
   retain?: string;
   /**
