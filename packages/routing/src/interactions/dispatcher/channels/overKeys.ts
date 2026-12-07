@@ -12,6 +12,8 @@ export interface DownKey {
   withCmd: boolean;
   /** It went down in a text field, so only a binding declaring `inFields` may take it. */
   field?: boolean;
+  /** AltGr typed its character: Ctrl and Alt held with it are part of the keystroke, not a chord. */
+  altGr?: boolean;
 }
 
 /** A key down, as it went down, and the dispatcher that took it. */
@@ -61,18 +63,20 @@ export function followPointer(
   leave: () => void;
 } {
   const arrive = (e: PointerEvent): void => {
-    for (const [physical, { key, code, withCmd, field }] of down) {
+    for (const [physical, { key, code, withCmd, field, altGr }] of down) {
       const holding = held.get(physical);
       if (holding !== undefined && stillHeld(holding)) continue;
       core.routeAt(null, e.clientX, e.clientY);
       const on = core.dispatcherNow();
       const codeField = code !== undefined ? { code } : {};
-      const ev: InputEvent = {
-        kind: 'keyHeld', key, ...codeField, phase: 'down',
-        altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
-      };
       const reach = field ? { ...OVER_ONLY, field } : OVER_ONLY;
-      if (core.dispatch(ev, on, reach) === 'handled') held.set(physical, { key, ...codeField, withCmd, on, view: core.routedView() });
+      const pressAs = (altKey: boolean, ctrlKey: boolean): boolean => core.dispatch({
+        kind: 'keyHeld', key, ...codeField, phase: 'down', altKey, ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
+      }, on, reach) === 'handled';
+      // As the keystroke itself tried it: the chord as reported, then the character AltGr typed, with no Ctrl or Alt.
+      if (pressAs(e.altKey, e.ctrlKey) || (altGr === true && pressAs(false, false))) {
+        held.set(physical, { key, ...codeField, withCmd, on, view: core.routedView() });
+      }
     }
   };
 

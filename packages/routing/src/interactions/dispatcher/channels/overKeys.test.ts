@@ -46,3 +46,16 @@ describe('followPointer.arrive', () => {
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ key: 'F2' }), on, { held: false, over: true, field: true });
   });
 });
+
+describe('followPointer.arrive for a key AltGr typed', () => {
+  it('tries the character with no Ctrl or Alt once the chord as reported finds no binding', () => {
+    const on = { inFlight: () => new Map() } as unknown as Dispatcher;
+    const dispatch = vi.fn((ev: { ctrlKey: boolean }): 'handled' | 'unhandled' => (ev.ctrlKey ? 'unhandled' : 'handled'));
+    const core = { dispatch, dispatcherNow: () => on, routeAt: () => {}, routedView: () => null, setRoutedView: () => {} };
+    const down = new Map([['KeyQ', { key: '@', code: 'KeyQ', withCmd: false, altGr: true }]]);
+    const held = new Map<string, HeldKey>();
+    followPointer(core, down, held).arrive(new PointerEvent('pointerenter', { ctrlKey: true, altKey: true }));
+    expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ key: '@', ctrlKey: false, altKey: false }), on, { held: false, over: true });
+    expect(held.has('KeyQ')).toBe(true);
+  });
+});

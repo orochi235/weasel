@@ -10,7 +10,7 @@ import { keymapKeys } from './keymapKeys';
 import { passOn, type TakeKey } from './keyPeers';
 import { inModalOver } from './modal';
 import { keysDown, physicalKey } from './keysDown';
-import { followPointer, stillHeld } from './overKeys';
+import { followPointer, stillHeld, type DownKey } from './overKeys';
 
 /** The `key` and `keyHeld` down events one keydown dispatches as, with `mods` for its Alt and Ctrl. */
 function keystrokeEvents(e: KeyboardEvent, mods: { altKey: boolean; ctrlKey: boolean }): { keyEv: InputEvent; heldEv: InputEvent } {
@@ -35,6 +35,14 @@ function inMenu(t: Element | null): boolean {
 }
 
 const codeOf = (e: KeyboardEvent): { code?: string } => (e.code ? { code: e.code } : {});
+
+/** How `e` went down, for the pointer's arrival to press it again the same way. */
+function downOf(e: KeyboardEvent): DownKey {
+  const down: DownKey = { key: e.key, ...codeOf(e), withCmd: e.metaKey };
+  if (isEditableTarget(e.target)) down.field = true;
+  else if (typedWithAltGraph(e)) down.altGr = true;
+  return down;
+}
 
 export function keyboardInput(core: DispatchCore): {
   onKeyDown: (e: KeyboardEvent) => void;
@@ -67,7 +75,7 @@ export function keyboardInput(core: DispatchCore): {
     if (inModalOver(focused, core.canvas)) return;
     // A key a focused widget handled is its own; one another surface's dispatcher took is still down.
     if (e.defaultPrevented && !eventTaken(e)) return;
-    downKeys.set(physicalKey(e), { key: e.key, ...codeOf(e), withCmd: e.metaKey, ...(isEditableTarget(e.target) ? { field: true } : {}) });
+    downKeys.set(physicalKey(e), downOf(e));
     if (e.defaultPrevented || taken.has(e)) return;
     // Every dispatcher hears keys on window. The one holding them acts, and so
     // does the one under the pointer, for its `over` bindings alone.
