@@ -1,6 +1,8 @@
 import { deepEqual } from '@weasel-js/registry';
 import type { Affine, Point } from '@weasel-js/geom';
-import { statedFields, worldPoseOf, type NodeId, type Scene } from '@weasel-js/core';
+import {
+  statedFields, worldPoseOf, type ClipFromPoseFn, type NodeClip, type NodeId, type Scene, type SceneNode,
+} from '@weasel-js/core';
 import { carryPose, isBox, type BoxPose } from './carry';
 import { localPoseUnder } from './frames';
 
@@ -40,6 +42,32 @@ export function shownShift(scene: AnyScene, ids: readonly NodeId[]): Point {
     if (isBox(shown) && isBox(doc)) return { x: shown.x - doc.x, y: shown.y - doc.y };
   }
   return { x: 0, y: 0 };
+}
+
+/** What a symmetry group clips its contents with, as a node spec's fields: empty when it clips nothing. */
+export function clipFieldsOf(group: SceneNode<unknown, string, unknown>): { clip?: NodeClip; clipFromPose?: ClipFromPoseFn<unknown> } {
+  return {
+    ...(group.clip !== undefined ? { clip: group.clip } : {}),
+    ...(group.clipFromPose ? { clipFromPose: group.clipFromPose } : {}),
+  };
+}
+
+/**
+ * Add a group under `parent` drawn at `world`, a document pose, clipping as `group` does: one instance of a clipped
+ * symmetry group's contents, the originals or one copy, clipped on its own as the live copy was. Its pose is stated,
+ * never derived from its children, so the clip is not remade from what it holds; it keeps `group`'s `data.path`, which
+ * an `outline` clip reads.
+ */
+export function addInstance(scene: AnyScene, group: SceneNode<unknown, string, unknown>, parent: NodeId, world: unknown): NodeId {
+  const path: unknown = (group.data as { path?: unknown } | null | undefined)?.path;
+  return scene.add({
+    kind: 'group',
+    layer: group.layer,
+    pose: localPoseUnder(scene, world, parent) ?? world,
+    data: path !== undefined ? { path } : {},
+    parent,
+    ...clipFieldsOf(group),
+  });
 }
 
 /** Copy each of `ids` and everything under it, carried through `run.m`, under `parent`: each copy that derives from an

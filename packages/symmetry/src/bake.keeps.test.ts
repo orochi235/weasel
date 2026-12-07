@@ -5,6 +5,7 @@ import {
 import { rectPath } from '@weasel-js/geom';
 import { bakeSymmetry } from './bake';
 import { createSymmetry } from './controller';
+import { symmetryGroupSpec } from './group';
 import { symmetryRegistry } from './group';
 import { VERTICAL_AXIS } from './kinds';
 
@@ -78,5 +79,40 @@ describe('bakeSymmetry, with a leaf on another parallax plane', () => {
     const result = bakeSymmetry(scene as never, group)!;
     expect(result.skipped).toEqual(['fg']);
     expect(scene.childrenOf(result.group)).toHaveLength(3);
+  });
+});
+
+describe('bakeSymmetry, on a clipped group', () => {
+  const clipLeft = (pose: RectPose) => rectPath(pose.x - 100, pose.y - 100, 100, 200);
+  const clipped = (clip: object) => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: symmetryRegistry });
+    const group = scene.add({
+      ...symmetryGroupSpec({ layer: 'main', center: { x: 0, y: 0 }, symmetry: { kind: 'mirror', angle: VERTICAL_AXIS } }), ...clip,
+    } as never);
+    scene.add({ kind: 'mark', layer: 'main', parent: group, id: asNodeId('sq'), pose: { x: -30, y: 10, width: 60, height: 10 }, data: {} });
+    return { scene, group };
+  };
+
+  it('bakes the originals and each copy into a group of its own, each carrying the clip factory', () => {
+    const { scene, group } = clipped({ clipFromPose: clipLeft });
+    const baked = bakeSymmetry(scene as never, group)!.group;
+    const plain = scene.get(baked)!;
+    expect(plain.clipFromPose).toBeUndefined();
+    const [home, copy] = scene.childrenOf(baked).map((c) => scene.get(c)!);
+    expect(scene.childrenOf(baked)).toHaveLength(2);
+    expect(home!.clipFromPose).toBe(clipLeft);
+    expect(copy!.clipFromPose).toBe(clipLeft);
+    expect(scene.childrenOf(home!.id)).toEqual(['sq']);
+    expect(scene.childrenOf(copy!.id)).toHaveLength(1);
+    expect(home!.pose).toMatchObject({ x: 0, y: 0, width: 0, height: 0 });
+    expect(copy!.pose).toMatchObject({ x: 0, y: 0, transform: [-1, 0, 0, 1] });
+    expect(home!.dependsOn).toBeUndefined();
+  });
+
+  it('puts an outline clip on each instance rather than on the whole', () => {
+    const { scene, group } = clipped({ clip: 'outline' });
+    const baked = bakeSymmetry(scene as never, group)!.group;
+    expect(scene.get(baked)!.clip).toBeUndefined();
+    expect(scene.childrenOf(baked).map((c) => scene.get(c)!.clip)).toEqual(['outline', 'outline']);
   });
 });

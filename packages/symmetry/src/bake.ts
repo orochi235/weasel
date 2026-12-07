@@ -1,5 +1,6 @@
 import { UNION_OF_CHILDREN, statedFields, unionOfChildren, worldPoseOf, type NodeId, type Scene } from '@weasel-js/core';
-import { copyAll, shownShift } from './bakeCopies';
+import { addInstance, clipFieldsOf, copyAll, shownShift, unshown } from './bakeCopies';
+import { carryPose, isBox } from './carry';
 import { isSymmetryGroup } from './group';
 import { keepContentsPut } from './frames';
 
@@ -29,7 +30,10 @@ export interface BakeResult {
  * any other, and its copies are locked. In a scene that composes frames, every
  * node stays where it drew. The group's `layout` is not carried to the plain
  * group: the copies arrive in it as new children, and a layout would arrange
- * originals and copies alike away from where they drew.
+ * originals and copies alike away from where they drew. A group that clips
+ * (`clip` or `clipFromPose`) bakes each instance, the originals and every
+ * copy, into a group of its own at the group's pose carried through the
+ * copy, clipping as the group did, so each clips as it drew.
  */
 export function bakeSymmetry(scene: Scene<unknown, string, unknown>, id: NodeId, label = 'Bake symmetry'): BakeResult | null {
   if (!isSymmetryGroup(scene, id)) return null;
@@ -56,23 +60,30 @@ function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeRe
     data,
     parent: group.parent,
     index,
-    ...statedFields(group),
+    // A clipped group's clip goes on each instance below, clipping it as the live copy was, never on the whole.
+    ...withoutClip(statedFields(group)),
     dependsOn: 'children',
     derivePose: scene.registry.derivePose?.[UNION_OF_CHILDREN] ?? unionOfChildren,
   });
   // The replacement shows its contents scrolled as the group did, as a replaced node keeps its scroll.
   const scroll = scene.scroll.get(id);
   if (scroll !== undefined) scene.scroll.set(plain, scroll);
+  const clipped = Object.keys(clipFieldsOf(group)).length > 0;
+  const shownAt = worldPoseOf(scene, id, 'shown');
+  const home = clipped ? addInstance(scene, group, plain, worldPoseOf(scene, id, 'document')) : plain;
   const children = [...scene.childrenOf(id)];
   const unplaced = keepContentsPut(scene, id, () => {
-    for (const child of children) scene.move(child, plain);
+    for (const child of children) scene.move(child, home);
   });
   // A bake promises every node stays where it drew; the scene's batch reverts what it did so far.
   if (unplaced.length > 0) {
     throw new Error(`bakeSymmetry: "${unplaced[0]}" would sit in a singular frame under the plain group, where it cannot stay where it drew`);
   }
   const shift = shownShift(scene, children);
-  for (const m of copies) copyAll(scene, children, plain, { m, shift, layer: group.layer, skipped });
+  for (const m of copies) {
+    const at = clipped && isBox(shownAt) ? addInstance(scene, group, plain, unshown(carryPose(shownAt, m), shift)) : plain;
+    copyAll(scene, children, at, { m, shift, layer: group.layer, skipped });
+  }
   retarget(scene, id, plain);
   scene.remove(id);
   return { group: plain, skipped: [...new Set(skipped)] };
@@ -82,6 +93,11 @@ function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeRe
 function retarget(scene: Scene<unknown, string, unknown>, from: NodeId, to: NodeId): void {
   const dependents = [...scene.nodes.values()].filter((n) => Array.isArray(n.dependsOn) && n.dependsOn.includes(from));
   for (const n of dependents) scene.setDependsOn(n.id, (n.dependsOn as readonly NodeId[]).map((d) => (d === from ? to : d)));
+}
+
+function withoutClip<T extends { clip?: unknown }>(fields: T): Omit<T, 'clip'> {
+  const { clip: _c, ...rest } = fields;
+  return rest;
 }
 
 /** A symmetry group's data less its spec, which a plain group has no use for. */
