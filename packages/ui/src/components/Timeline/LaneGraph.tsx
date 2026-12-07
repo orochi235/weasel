@@ -121,6 +121,8 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
   const ticks = windowScale(win, size.width).spacedTicks({ minSpacing: TICK_SPACING_PX }).values;
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: it hears events bubbling from the plot's own buttons, and takes none itself
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the click it hears is a button's activation, whose keys the plot already takes
     <div
       ref={hostRef}
       className={s.graphHost}
