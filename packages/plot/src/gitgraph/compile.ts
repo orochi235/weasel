@@ -26,10 +26,12 @@ const MAX_LANE = 60;
 
 /** The lanes and commit points of `history` in `box`, commits in sequence along the run, lanes across it. */
 function place(
-  data: GitGraphData, history: GitHistory, box: Rect, labelRoom: number,
+  data: GitGraphData, history: GitHistory, box: Rect, nameRoom: number,
 ): GitGraphLayout {
   const dir = data.orientation ?? 'LR';
   const lr = dir === 'LR';
+  // At most a third of the run goes to branch names, so a long one cannot push the commits out of the box.
+  const labelRoom = Math.min(GAP + nameRoom, (lr ? box.width : box.height) / 3);
   const along = lr ? { start: box.x + labelRoom, size: box.width - labelRoom } : { start: box.y + (dir === 'TB' ? labelRoom : 0), size: box.height - labelRoom };
   const across = lr ? { start: box.y, size: box.height } : { start: box.x, size: box.width };
   const laneGap = Math.min(MAX_LANE, across.size / Math.max(1, history.branches.length));
@@ -118,9 +120,9 @@ export function compileGitGraph(
   const lr = dir === 'LR';
   const history = replayGitGraph(data);
   const names = history.branches.map((b) => measure(b.name, boldFont(theme.font)));
-  const labelRoom = GAP + Math.max(0, maxOf(names, (s) => (lr ? s.width : s.height)));
+  const nameRoom = Math.max(0, maxOf(names, (s) => (lr ? s.width : s.height)));
   const box = { x: PAD, y: top, width: Math.max(1, size.width - 2 * PAD), height: Math.max(1, size.height - PAD - top) };
-  const layout = place(data, history, box, labelRoom);
+  const layout = place(data, history, box, nameRoom);
   marks.push(...lines(layout, lr, theme));
   history.commits.forEach((c, i) => {
     const lane = history.branches.findIndex((b) => b.name === c.branch);
