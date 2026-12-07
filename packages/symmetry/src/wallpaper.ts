@@ -107,7 +107,7 @@ export function latticePoints(spec: SymmetrySpec, limit = MAX_WALLPAPER_COPIES +
     for (let i = i0; i <= i1; i++) {
       const px = i * ax + j * bx;
       const py = i * ay + j * by;
-      if (px < x - ex || px > x + width + ex || py < y - ey || py > y + height + ey) continue;
+      if (!(px >= x - ex && px <= x + width + ex && py >= y - ey && py <= y + height + ey)) continue;
       if (Math.hypot(px, py) > radius) continue;
       out.push({ i, j, x: px, y: py });
     }

@@ -42,6 +42,21 @@ describe('guideHandles', () => {
   });
 });
 
+describe('guideHandles, with a step that is not finite', () => {
+  it('leaves out a step or row handle its spacing puts nowhere, and draws no path through one', () => {
+    for (const s of [
+      spec({ kind: 'repeat', angle: 0, spacing: Infinity }),
+      spec({ kind: 'wallpaper', angle: 0, spacing: Infinity, rowSpacing: Number.NaN }),
+    ]) {
+      expect(guideHandles(s, C, VIEW, 64).map((h) => h.handle)).toEqual(['center']);
+      const draws = createSymmetryGuideLayer(source(s)).draw(undefined, VIEW, DIMS);
+      for (const d of draws) {
+        if (d.kind === 'path') expect(Object.values(boundsOfPath(d.path)).every(Number.isFinite)).toBe(true);
+      }
+    }
+  });
+});
+
 describe('createSymmetryGuideLayer', () => {
   it('claims a press on a handle, saying which, and nothing elsewhere on the line', () => {
     const layer = createSymmetryGuideLayer(source(spec({ kind: 'mirror', angle: HORIZONTAL_AXIS })));

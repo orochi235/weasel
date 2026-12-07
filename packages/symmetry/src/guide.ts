@@ -62,7 +62,8 @@ export function guideHandles(
   const out: Array<{ handle: SymmetryHandle; at: Point }> = [{ handle: 'center', at: { x: cx, y: cy } }];
   const along = (handle: SymmetryHandle, angle: number, dist: number): void => {
     const [x, y] = worldToScreen(center.x + Math.cos(angle) * dist, center.y + Math.sin(angle) * dist, t);
-    out.push({ handle, at: { x, y } });
+    // A step its spacing or angle puts nowhere has no handle, as it draws no copy.
+    if (Number.isFinite(x) && Number.isFinite(y)) out.push({ handle, at: { x, y } });
   };
   if (spec.kind === 'repeat' || spec.kind === 'wallpaper') along('step', spec.angle, spec.spacing);
   if (spec.kind === 'wallpaper') along('row', spec.angle + spec.rowAngle, spec.rowSpacing);
@@ -70,7 +71,8 @@ export function guideHandles(
     const d = screenDir(spec.angle, view);
     const reachPx = reach * Math.hypot(Math.cos(spec.angle) * view.scale.x, Math.sin(spec.angle) * view.scale.y);
     const dist = reach > 0 ? Math.max(knobPx, reachPx + 2 * clearPx) : knobPx;
-    out.push({ handle: 'angle', at: { x: cx + d.x * dist, y: cy + d.y * dist } });
+    const at = { x: cx + d.x * dist, y: cy + d.y * dist };
+    if (Number.isFinite(at.x) && Number.isFinite(at.y)) out.push({ handle: 'angle', at });
   }
   return out;
 }
@@ -213,11 +215,11 @@ function latticeGuide(spec: SymmetrySpec, center: Point, view: View, color: stri
   const [x0, y0] = worldToScreen(center.x + x, center.y + y, t);
   const [x1, y1] = worldToScreen(center.x + x + width, center.y + y + height, t);
   const paint = { kind: 'solid' as const, color };
-  const out: DrawCommand[] = [{
+  const out: DrawCommand[] = [x0, y0, x1, y1].every(Number.isFinite) ? [{
     kind: 'path',
     path: rectPath(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)),
     stroke: { paint, width: { px: 1 }, dash: [4, 4] },
-  }];
+  }] : [];
   for (const p of wallpaperLattice(spec, center)) {
     const [px, py] = worldToScreen(center.x + p.x, center.y + p.y, t);
     out.push({ kind: 'path', path: ellipsePath({ x: px - 2, y: py - 2, width: 4, height: 4 }), fill: { paint } });
