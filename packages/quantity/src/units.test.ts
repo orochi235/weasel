@@ -221,6 +221,11 @@ describe('formatUnit on a value or places it cannot write', () => {
     expect(formatUnit(-Infinity, 'ft', IMPERIAL_INCHES)).toBe('-∞');
   });
 
+  it('writes a large finite value at many places finite, rather than as Infinity', () => {
+    expect(formatUnit(1e210, 'px', PIXELS, { places: 100 })).toBe('1e+210px');
+    expect(formatUnit(12345678.125, 'px', PIXELS, { places: 10 })).toBe('12345678.125px');
+  });
+
   it('refuses a fractional or negative places with its own message', () => {
     expect(() => formatUnit(1.234, 'in', IMPERIAL_INCHES, { places: 1.5 })).toThrow(/formatUnit: places must be a whole number/);
     expect(() => formatUnit(1.234, 'in', IMPERIAL_INCHES, { places: -1 })).toThrow(/formatUnit: places must be a whole number/);
