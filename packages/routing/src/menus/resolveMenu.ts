@@ -291,13 +291,15 @@ function rootRows(ctx: Ctx, schema: PrefGroup): MenuEntry[] {
   return tidy(groupRows(ctx, root.children, '', { node: root, status, above: ROOT_PREF_STATUS }));
 }
 
-function groupRows(ctx: Ctx, children: Children, prefix: string, owner: PrefOwner): MenuEntry[] {
+/** `prefix` is the path the children's values sit under, and `rowPrefix` the key their rows sit under, which differ
+ *  inside a section: its key names its rows but adds nothing to their paths. */
+function groupRows(ctx: Ctx, children: Children, prefix: string, owner: PrefOwner, rowPrefix = prefix): MenuEntry[] {
   const holds = holdsIn(ctx);
   const out: MenuEntry[] = [];
   for (const [k, node] of Object.entries(children)) {
-    const key = prefix ? `${prefix}.${k}` : k;
-    // A section's key names its rows but adds nothing to their paths.
-    const path = !isPrefLeaf(node) && isPrefSection(node) ? prefix : key;
+    const key = rowPrefix ? `${rowPrefix}.${k}` : k;
+    const valueKey = prefix ? `${prefix}.${k}` : k;
+    const path = !isPrefLeaf(node) && isPrefSection(node) ? prefix : valueKey;
     const sits = isPrefLeaf(node) ? prefStatusIn(owner, path, holds) : owner.status;
     const status = prefStatusUnder(sits, node, holds);
     if (!status.shown) continue;
@@ -309,12 +311,12 @@ function groupRows(ctx: Ctx, children: Children, prefix: string, owner: PrefOwne
     }
     const kids: Children = isPrefSection(node) ? node.members : node.children;
     if (SUBMENU_AS.has(node.as)) {
-      const entries = tidy(groupRows(ctx, kids, path, inner));
+      const entries = tidy(groupRows(ctx, kids, path, inner, key));
       if (entries.length) {
         out.push({ kind: 'submenu', key, label: node.name, ...(node.icon ? { icon: node.icon } : {}), ...withAccess(node.access), entries });
       }
     } else {
-      out.push(sep(`${key}/<`), ...groupRows(ctx, kids, path, inner), sep(`${key}/>`));
+      out.push(sep(`${key}/<`), ...groupRows(ctx, kids, path, inner, key), sep(`${key}/>`));
     }
   }
   return out;

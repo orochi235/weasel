@@ -76,3 +76,19 @@ describe('a list entry', () => {
     expect(disabledOf(stop!.entries)).toEqual([false, true]);
   });
 });
+
+describe('sections', () => {
+  it('give a submenu in each of two inline sections its own row key, keeping its values\' paths', () => {
+    const section = (members: PrefGroup['children'], as?: 'menu') => ({ name: 'S', members, ...(as ? { as } : {}) });
+    const schema = {
+      name: '',
+      children: {
+        s1: section({ more: section({ a: pref.boolean('A', false) }, 'menu') }),
+        s2: section({ more: section({ b: pref.boolean('B', false) }, 'menu') }),
+      },
+    } as unknown as PrefGroup;
+    const subs = resolveSchemaMenu(schema, valued({ a: true, b: false })).filter((e) => e.kind === 'submenu') as MenuSubmenuEntry[];
+    expect(subs.map((e) => e.key)).toEqual(['s1.more', 's2.more']);
+    expect(subs.map((e) => e.entries[0]!.key)).toEqual(['a', 'b']);
+  });
+});
