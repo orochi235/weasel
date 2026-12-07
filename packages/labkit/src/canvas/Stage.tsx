@@ -133,6 +133,7 @@ export function Stage({
 
   // A zoom rescales everything inside without resizing it: a canvas stack in the content measures its density again.
   const transform = useTransformSource();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the zoom is the trigger, not an input.
   useEffect(() => {
     transform.changed();
   }, [transform, view.zoom]);

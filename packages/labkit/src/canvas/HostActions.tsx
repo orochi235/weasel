@@ -90,7 +90,7 @@ function useOnCameraElement(
   camera: CameraContextValue | null,
 ): boolean | null {
   const [on, setOn] = useState<boolean | null>(camera === null ? false : null);
-  // Every commit: the ref keeps its identity while the element under it changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- every commit: the ref keeps its identity while the element under it changes, and an unchanged answer sets no state
   useEffect(() => {
     const host = hostRef.current;
     setOn(camera !== null && host !== null && host === camera.element());
