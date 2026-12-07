@@ -193,6 +193,8 @@ export function startOffsetPhysics<T>(
         // The committed value stops where the spring had brought it; the coast carries the rest.
         const moved = voices.moved();
         absorb(s, behind.kept ? scaleOffsetBy(ax, moved, behind.kept) : moved);
+        // A setter that ended it leaves nothing to carry on.
+        if (left) return;
         dest = null;
         voices.rest(offsetUnder(ax, own.value, moved), own.velocity, true);
         voices.settleMove();
@@ -204,6 +206,7 @@ export function startOffsetPhysics<T>(
       // The committed value, with what waited beside it, moves under the voices, which shift back.
       const shift = offsetBetween(ax, takeUp(s), to);
       s.set(next);
+      if (left) return;
       if (s.beside) setBeside(s as never, null);
       if (dest == null) voices.rest(own.value, own.velocity, false);
       dest = to;
