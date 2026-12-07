@@ -5,6 +5,25 @@ import { trianglesToPath } from './trianglesToPath';
 const shifted = (xs: number[], dx: number): number[] => xs.map((v, i) => (i % 2 === 0 ? v + dx : v));
 
 describe('trianglesToPath at large coordinates', () => {
+  it('keeps a representable gap between float32 triangles far from the origin', () => {
+    const mesh = new Float32Array(shifted([0, 0, 8, 0, 0, -8, 4, 0.25, 3, 3, 5, 3], 2 ** 20));
+    const out = trianglesToPath(mesh, [0, 1, 2, 3, 4, 5]);
+    expect(Math.abs(pathSignedArea(out))).toBeCloseTo(32 + 2.75, 3);
+  });
+
+  it('snaps no vertex by the size of a vertex no triangle uses', () => {
+    const mesh = new Float32Array([0, 0, 100, 0, 0, 100, 50, 10, 52, 30, 48, 30, 16777216, 0]);
+    const out = trianglesToPath(mesh, [0, 1, 2, 3, 4, 5]);
+    expect(Math.abs(pathSignedArea(out))).toBeCloseTo(5000, 3);
+  });
+
+  it('keeps a thin float32 triangle far from the origin', () => {
+    for (const h of [0.5, 0.0625]) {
+      const out = trianglesToPath(new Float32Array([1e6, 0, 1e6 + 10, 0, 1e6 + 5, h]), [0, 1, 2]);
+      expect(Math.abs(pathSignedArea(out))).toBeCloseTo(5 * h, 4);
+    }
+  });
+
   it('counts a double-precision triangle given twice, once each way, once', () => {
     for (const b of [2 ** 27, 2 ** 30]) {
       const mesh = [b, b, b, b + 1, b + 1, b];
