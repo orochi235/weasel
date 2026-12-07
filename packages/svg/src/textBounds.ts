@@ -7,14 +7,21 @@ import type { SvgTextNode } from './types';
 /** The lines a text node lays out into, as `SerializeOptions.textLayout` gives them. */
 export type TextLayoutOf = (node: SvgTextNode) => TextPoseLayout | null | undefined;
 
-type Box = { minX: number; minY: number; maxX: number; maxY: number };
+export type Box = { minX: number; minY: number; maxX: number; maxY: number };
+
+/** What live text inks: `box` in its unturned frame, and how far its `{ px }` strokes reach past it in root units. */
+export interface TextInk {
+  box: Box;
+  /** A non-scaling stroke reaches as far under any transform, so it grows the box after its frame maps it. */
+  pxReach: number;
+}
 
 /**
  * `node`'s box in its unturned frame, taking in each line `layoutOf` lays it out into, and grown by
- * the farthest any of its strokes reaches past a glyph's edge. A `{ px }` width is taken at one
- * document unit per pixel, as the root draws without a `width`.
+ * the farthest any of its user-unit strokes reaches past a glyph's edge, beside how far its `{ px }`
+ * strokes reach, taken at one document unit per pixel, as the root draws without a `width`.
  */
-export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf): Box {
+export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf): TextInk {
   const b = { minX: node.x, minY: node.y, maxX: node.x + node.width, maxY: node.y + node.height };
   const layout = layoutOf?.(node);
   if (layout && layoutMeasured(layout, node.text)) {
@@ -25,9 +32,20 @@ export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf): Box {
       b.maxY = Math.max(b.maxY, layout.y + line.y1);
     }
   }
-  let reach = strokeReach(node.stroke);
-  for (const run of node.runs ?? []) reach = Math.max(reach, strokeReach(run.stroke));
-  return { minX: b.minX - reach, minY: b.minY - reach, maxX: b.maxX + reach, maxY: b.maxY + reach };
+  let reach = 0;
+  let pxReach = 0;
+  const take = (stroke: Stroke | undefined): void => {
+    if (typeof stroke?.width === 'object') pxReach = Math.max(pxReach, strokeReach(stroke));
+    else reach = Math.max(reach, strokeReach(stroke));
+  };
+  take(node.stroke);
+  for (const run of node.runs ?? []) take(run.stroke);
+  return { box: grown(b, reach), pxReach };
+}
+
+/** `b` grown by `by` on every side. */
+export function grown(b: Box, by: number): Box {
+  return { minX: b.minX - by, minY: b.minY - by, maxX: b.maxX + by, maxY: b.maxY + by };
 }
 
 /** How far `stroke` paints past the glyph edge it runs along: a miter join, SVG's default, out to its limit, and

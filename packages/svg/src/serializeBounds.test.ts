@@ -121,3 +121,13 @@ describe('svgBoundsOf with a dashed text outline', () => {
     expect(b.width).toBeCloseTo(50 + 4 * Math.SQRT2, 9);
   });
 });
+
+describe('svgBoundsOf with a pixel-width text outline under a scaled group', () => {
+  it('grows the box by the stroke\'s full reach after the scale, which it does not shrink', () => {
+    const node: SvgTextNode = {
+      kind: 'text', x: 0, y: 0, width: 50, height: 20, text: 'Hi', stroke: { paint: INK, width: { px: 12 }, join: 'round' },
+    };
+    const b = svgBoundsOf([{ kind: 'group', transform: [0.25, 0, 0, 0.25, 0, 0], children: [node] }], () => null);
+    expect(b).toEqual({ x: -6, y: -6, width: 24.5, height: 17 });
+  });
+});

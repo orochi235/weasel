@@ -2,7 +2,7 @@ import { boundsOfPath, poseFrameOf, strokedBounds, type Path } from '@weasel-js/
 import { kitStroke } from './strokeOutlineSvg';
 import { corePaint } from './readPaint';
 import { type Matrix, type SvgNode, type SvgStroke, IDENTITY_MATRIX } from './types';
-import { textInkBox, type TextLayoutOf } from './textBounds';
+import { grown, textInkBox, type Box, type TextLayoutOf } from './textBounds';
 import { multiply } from './transform';
 import { transformPath, type Rect } from '@weasel-js/geom';
 
@@ -38,13 +38,14 @@ export function svgBoundsOf(nodes: SvgNode[], layoutOf?: TextLayoutOf): Rect {
 /** The root-space box of what leaf `n` draws under `ctm`. A non-scaling stroke
  *  grows the path after `ctm` moves it, at its own width in root units. */
 function leafBox(n: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, layoutOf?: TextLayoutOf): Box {
-  const b = n.kind === 'text' ? textInkBox(n, layoutOf)
+  const ink = n.kind === 'text' ? textInkBox(n, layoutOf) : null;
+  const b = ink ? ink.box
     : n.kind === 'image' ? { minX: n.x, minY: n.y, maxX: n.x + n.width, maxY: n.y + n.height }
     : pathBounds(n.path);
   const frame = n.kind === 'path' ? null : poseFrameOf(n);
   const local = frame ? multiply(ctm, frame)
     : n.rotation ? rotateAboutCenter(ctm, b, n.rotation) : ctm;
-  if (n.kind !== 'path') return mapped(b, local);
+  if (n.kind !== 'path') return grown(mapped(b, local), ink?.pxReach ?? 0);
   if (n.stroke && typeof n.stroke.width !== 'number') {
     const path = transformPath(n.path, local);
     return inked(path, pathBounds(path), n.stroke);
@@ -76,8 +77,6 @@ function intersect(clip: Box | undefined, b: Box): Box | null {
 const union = (a: Box, b: Box): Box => ({
   minX: Math.min(a.minX, b.minX), minY: Math.min(a.minY, b.minY), maxX: Math.max(a.maxX, b.maxX), maxY: Math.max(a.maxY, b.maxY),
 });
-
-type Box = { minX: number; minY: number; maxX: number; maxY: number };
 
 /** `b` grown by what `stroke` paints along `path`: width, joins, caps,
  *  alignment, per-vertex widths and marker heads. A `{ px }` length is taken
