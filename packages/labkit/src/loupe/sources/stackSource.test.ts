@@ -59,7 +59,36 @@ function stackAt(left: number, top: number, dpr = 2): CanvasStackContextValue {
   };
 }
 
+/** A 2D context whose `clearRect` is recorded, handed to every canvas until the returned restore runs. */
+function recordingContext() {
+  const clearRect = vi.fn();
+  const ctx = new Proxy(
+    { clearRect, canvas: { width: 80, height: 40 } },
+    { get: (t, k) => (k in t ? t[k as keyof typeof t] : () => {}) },
+  );
+  const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
+  return { clearRect, restore: () => spy.mockRestore() };
+}
+
 describe('createStackSource', () => {
+  it('clears a cell once the stack is gone', () => {
+    const frames: (() => void)[] = [];
+    let stack: CanvasStackContextValue | null = stackAt(100, 50);
+    const source = createStackSource<null>({
+      onFrame: (run) => frames.push(run),
+      stack: () => stack,
+      mode: 'pixel',
+    });
+    const { clearRect, restore } = recordingContext();
+    source.attach(document.createElement('div'), request);
+    frames.shift()?.();
+    stack = null;
+    clearRect.mockClear();
+    frames.shift()?.();
+    expect(clearRect).toHaveBeenCalledWith(0, 0, 80, 40);
+    restore();
+  });
+
   it('draws the stack through lensCamera with the reticle in the stack’s own px', () => {
     const frames: (() => void)[] = [];
     const stack = stackAt(100, 50);

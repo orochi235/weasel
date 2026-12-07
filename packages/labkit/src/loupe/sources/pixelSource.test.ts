@@ -66,6 +66,17 @@ function hostAt(left: number, top: number): HTMLElement {
   return el;
 }
 
+/** A 2D context whose `clearRect` is recorded, handed to every canvas until the returned restore runs. */
+function recordingContext() {
+  const clearRect = vi.fn();
+  const ctx = new Proxy(
+    { clearRect, canvas: { width: 80, height: 40 } },
+    { get: (t, k) => (k in t ? t[k as keyof typeof t] : () => {}) },
+  );
+  const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
+  return { clearRect, restore: () => spy.mockRestore() };
+}
+
 describe('createPixelSource', () => {
   it('paints each cell from the canvas with the reticle in the host’s px', () => {
     const frames: (() => void)[] = [];
@@ -87,6 +98,21 @@ describe('createPixelSource', () => {
       box: { x: 0, y: 0, width: 200, height: 100 },
     });
     expect(pixels.label(request)).toBe('Pixels 2×');
+  });
+
+  it('clears a cell once the getter hands it no canvas', () => {
+    const frames: (() => void)[] = [];
+    const { source } = fakeSource();
+    let current: CanvasSource | null = source;
+    const pixels = createPixelSource<null>({ source: () => current, onFrame: (r) => frames.push(r) });
+    const { clearRect, restore } = recordingContext();
+    pixels.attach(document.createElement('div'), request);
+    frames.shift()?.();
+    current = null;
+    clearRect.mockClear();
+    frames.shift()?.();
+    expect(clearRect).toHaveBeenCalledWith(0, 0, 80, 40);
+    restore();
   });
 
   it('holds the canvas while any cell is attached, and lets go after the last', () => {

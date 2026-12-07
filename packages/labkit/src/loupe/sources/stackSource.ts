@@ -3,7 +3,7 @@ import { createSampler, type LoupePoint } from '@weasel-js/loupe';
 import type { CanvasStackContextValue } from '../../canvas/CanvasStackContext';
 import { drawCanvasLens, lensSourceRect, stackSources } from '../canvasLens';
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
-import { attachFrameCell } from './frameCell';
+import { attachFrameCell, clearCell } from './frameCell';
 import type { LensCapture, LensSource, LensSourceRequest } from './lensSource';
 
 /** Options for {@link createStackSource}. */
@@ -91,7 +91,7 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
           const surface = s?.surface;
           const el = surface?.element.current;
           const canvases = surface?.canvases.current;
-          if (!s || !surface || !el || !canvases) return;
+          if (!s || !surface || !el || !canvases) return clearCell(ctx);
           drawCanvasLens(ctx, {
             aim: aimIn(el, r.reticle),
             factor: r.factor,

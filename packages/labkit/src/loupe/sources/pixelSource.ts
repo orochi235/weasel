@@ -16,7 +16,7 @@ import {
   sourceBoxIn,
 } from '../sourceLens';
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
-import { attachFrameCell } from './frameCell';
+import { attachFrameCell, clearCell } from './frameCell';
 import type { LensCapture, LensSource } from './lensSource';
 
 /** Options for {@link createPixelSource}. */
@@ -119,7 +119,7 @@ export function createPixelSource<C>({
         onFrame,
         (ctx, r) => {
           const src = resolve();
-          if (!src) return;
+          if (!src) return clearCell(ctx);
           const el = host();
           drawSourceLens(ctx, {
             aim: aimIn(el, r.reticle),
