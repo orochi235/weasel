@@ -104,19 +104,27 @@ function useDocumentTitle(title: string) {
   }, [title]);
 }
 
-/** A pool of warm frames at `frameUrl` while `framed`; null otherwise. */
-function useFramePool(frameUrl: string, framed: boolean): FramePool | null {
+/** A pool of warm frames at `frameUrl` while `framed`; null otherwise. A story file loaded again through `changes`
+ *  replaces it, since a warm frame holds the story modules as they were when it loaded. */
+function useFramePool(frameUrl: string, framed: boolean, changes: StoryChanges | undefined): FramePool | null {
   const [pool, setPool] = useState<FramePool | null>(null);
+  const [made, setMade] = useState(0);
   useEffect(() => {
     if (!framed) return;
     const next = createFramePool(frameUrl);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- publishes the frame pool this effect creates
     setPool(next);
+    // Disposed as the change is heard, before any view reloading its story can claim one of its frames.
+    const off = changes?.subscribe(() => {
+      next.dispose();
+      setMade((n) => n + 1);
+    });
     return () => {
+      off?.();
       next.dispose();
       setPool(null);
     };
-  }, [frameUrl, framed]);
+  }, [frameUrl, framed, changes, made]);
   return pool;
 }
 
@@ -147,7 +155,7 @@ export function Workshop(props: WorkshopProps) {
   const [frames] = useState(createTrialFrames);
   const [hosts] = useState(createStoryHosts);
   // Warm frames are for the stories that render in one: every story when no importers are given, else the isolated.
-  const pool = useFramePool(frameUrl, importers === undefined || index.some((entry) => entry.isolate !== undefined));
+  const pool = useFramePool(frameUrl, importers === undefined || index.some((entry) => entry.isolate !== undefined), changes);
   const entries = useMemo(() => [...index, ...indexEntries(index)], [index]);
   const table = config?.libraries;
   const libraries = useMemo(() => librariesFrom(table), [table]);

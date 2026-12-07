@@ -2,7 +2,7 @@ export { createKeymapStack, KEYMAP_HOLD } from './keymapStack';
 export type { KeymapStack, KeymapUnbound, KeymapVerdict, OpenKeymap } from './keymapStack';
 export { createKeymapContribution, keymapLeaderBindingId, keymapLeaderId } from './createKeymapContribution';
 export type { KeymapDef } from './createKeymapContribution';
-export { describeKeymap, keymapActionShortcuts, keymapShortcuts } from './describeKeymap';
+export { describeGesture, describeKeymap, keymapActionShortcuts, keymapShortcuts } from './describeKeymap';
 export type { DescribeKeymapOptions, KeymapDescription, KeymapRow } from './describeKeymap';
 export { captureKey } from './captureKey';
 export type { CaptureKeyOptions } from './captureKey';

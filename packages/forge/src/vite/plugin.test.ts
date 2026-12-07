@@ -512,7 +512,7 @@ describe('forge vite plugin, with a config module per realm', () => {
     const frame = await entry('frame-entry.js');
     expect(shell).toContain('followEdits(import.meta.hot, workshop)');
     expect(shell).toContain(`import.meta.hot?.accept('virtual:forge/importers.js', (next) => edits.importers(next?.default))`);
-    expect(frame).toContain(`import.meta.hot?.accept('virtual:forge/importers.js', () => location.reload())`);
+    expect(frame).toContain(`import.meta.hot?.accept('virtual:forge/importers.js', () => {})`);
   });
 
   it('adds the story globs, both config modules and its own entry modules to the dependency scan', () => {

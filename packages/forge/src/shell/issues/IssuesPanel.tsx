@@ -27,6 +27,8 @@ export interface IssuesPanelProps {
    * the form stays open with its draft and a link to that address.
    */
   onReport?: (report: IssueReport) => string | undefined;
+  /** Called as a report opens, so the host can refresh what the report will name. */
+  onOpenReport?: () => void;
 }
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -126,7 +128,7 @@ function ReportForm({ component, storyId, onReport, marks = false, onClose }: Re
 }
 
 /** A component's open issues, and a report to open against it. */
-export function IssuesPanel({ component, storyId, issues, listNote, moreHref, marks, onReport }: IssuesPanelProps) {
+export function IssuesPanel({ component, storyId, issues, listNote, moreHref, marks, onReport, onOpenReport }: IssuesPanelProps) {
   const [reporting, setReporting] = useState(false);
   return (
     <div className="fg-issues">
@@ -149,7 +151,13 @@ export function IssuesPanel({ component, storyId, issues, listNote, moreHref, ma
         />
       ) : (
         <div className="fg-issues__actions">
-          <Button size="sm" onClick={() => setReporting(true)}>
+          <Button
+          size="sm"
+          onClick={() => {
+            setReporting(true);
+            onOpenReport?.();
+          }}
+        >
             Report an issue…
           </Button>
         </div>

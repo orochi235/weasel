@@ -92,7 +92,7 @@ function buildEntry(entry: IndexEntry, held: Built | undefined, answers: AnswerB
         generation,
         revision,
         instrument: !inDocument
-          ? storyInstrument({ entry, ready, answers, frameUrl, onReady, globals, setup })
+          ? storyInstrument({ entry, ready, answers, frameUrl, onReady, globals, setup, generation })
           : had
             ? documentInstrument({ entry, loaded: had, setup, globals, ...(hosts ? { hosts } : {}) })
             : pendingInstrument({ entry, globals, load: request, generation, ...(fault ? { fault } : {}) }),

@@ -17,16 +17,16 @@ export interface StoryHosts {
 }
 
 export function createStoryHosts(): StoryHosts {
-  const hosts = new Map<string, HTMLElement>();
-  // Each ref reads `hosts` live, so one a caller still holds after its trial's detach dropped it stays true.
+  // One record per attach, so a detach knows its own attachment from a later one of the same element.
+  const attached = new Map<string, { host: HTMLElement; show: (() => Promise<() => void>) | undefined }>();
+  // Each ref reads `attached` live, so one a caller still holds after its trial's detach dropped it stays true.
   const refs = new Map<string, RefObject<HTMLElement | null>>();
-  const shows = new Map<string, { host: HTMLElement; show: () => Promise<() => void> }>();
   const ref = (trialId: string) => {
     let held = refs.get(trialId);
     if (!held) {
       held = {
         get current() {
-          return hosts.get(trialId) ?? null;
+          return attached.get(trialId)?.host ?? null;
         },
       } as RefObject<HTMLElement | null>;
       refs.set(trialId, held);
@@ -36,18 +36,16 @@ export function createStoryHosts(): StoryHosts {
   return {
     ref,
     attach(trialId, host, show) {
-      hosts.set(trialId, host);
-      if (show) shows.set(trialId, { host, show });
+      const attachment = { host, show };
+      attached.set(trialId, attachment);
       return () => {
-        if (hosts.get(trialId) === host) {
-          hosts.delete(trialId);
-          refs.delete(trialId);
-        }
-        if (shows.get(trialId)?.host === host) shows.delete(trialId);
+        if (attached.get(trialId) !== attachment) return;
+        attached.delete(trialId);
+        refs.delete(trialId);
       };
     },
     show(trialId) {
-      return shows.get(trialId)?.show() ?? Promise.resolve(() => {});
+      return attached.get(trialId)?.show?.() ?? Promise.resolve(() => {});
     },
   };
 }

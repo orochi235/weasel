@@ -1,5 +1,7 @@
+import type { Clock } from '@weasel-js/clock';
 import { PLAYHEAD_PARAM } from '../route/url';
 import { readRouteParams, replaceRouteParams } from '../shell/useRoute';
+import { shownTime } from './shown';
 
 export function formatSeconds(ms: number): string {
   const rounded = Math.round(ms) / 1000;
@@ -25,3 +27,14 @@ export function writePlayheadParam(ms: number | null): void {
     ms === null ? rest : { ...rest, [PLAYHEAD_PARAM]: formatSeconds(ms) },
   );
 }
+
+/** The time a link to `clock`'s trial holds, in ms: the time shown within the pass while paused off the span's start,
+ *  else null, as playing or at the start a link names none. */
+export function heldPlayhead(clock: Clock): number | null {
+  const time = shownTime(clock);
+  return clock.rate !== 0 || time === clock.origin ? null : time;
+}
+
+/** The route params naming `ms` as the playhead, none for null. */
+export const playheadParams = (ms: number | null): Record<string, string> =>
+  ms === null ? {} : { [PLAYHEAD_PARAM]: formatSeconds(ms) };

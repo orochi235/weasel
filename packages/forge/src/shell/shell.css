@@ -55,8 +55,9 @@
 
 .fg-story[data-fg-layout='centered'] > .fg-story__scroll {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  /* `safe`: a story larger than its trial starts at the scroller's start edge, where scrolling can reach it. */
+  align-items: safe center;
+  justify-content: safe center;
 }
 
 .fg-story[data-fg-layout='padded'] > .fg-story__scroll {

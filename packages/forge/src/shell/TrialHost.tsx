@@ -84,7 +84,7 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
   const inView = useNearViewport(elementRef, IN_VIEW_MARGIN);
   const { live, show } = useStoryShow(host, inView);
   const [pending, setPending] = useState(true);
-  const latest = useLatest({ onRendered: copy ? undefined : onRendered });
+  const latest = useLatest({ onRendered: copy ? undefined : onRendered, pending });
 
   const overridesRef = useHostConditions(host, { hostId, globals, overrides: persisted, setup });
 
@@ -108,6 +108,8 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
     // Held shown for its length, so an audit judges the story whether or not the host is in view.
     const audit = async () => {
       const release = await show();
+      // An audit reads an inert subtree as hidden from assistive technology, so a pending host is audited live.
+      host.removeAttribute('inert');
       try {
         const outcome: A11yOutcome = host.isConnected
           ? await auditElement(host, { page: false })
@@ -116,6 +118,7 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
         if (trialId && connected) frames?.reportA11y(trialId, outcome);
         return outcome;
       } finally {
+        host.toggleAttribute('inert', latest.current.pending);
         release();
       }
     };
@@ -129,7 +132,12 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
       vars.dispose();
     };
     // `cssVarsScope` replaces the overrides `useHostConditions` holds, so the connection follows it to the new rule.
-  }, [host, hostId, trialId, frames, copy, overridesRef, show, setup.cssVarsScope]);
+  }, [host, hostId, trialId, frames, copy, overridesRef, show, setup.cssVarsScope, latest]);
+
+  // Unseen while pending, so out of the tab order too: focus must not land on controls nobody can see.
+  useLayoutEffect(() => {
+    host?.toggleAttribute('inert', pending);
+  }, [host, pending]);
 
   useStoryHost(trialId, copy ? null : host, show);
   // The host is hidden until its first commit has painted with its fonts, so a new trial never shows a jump.

@@ -33,4 +33,34 @@ describe('createStoryHosts', () => {
     detachA();
     expect(hosts.ref('t1').current).toBe(b);
   });
+
+  it('keeps a later attach of the same host standing, with its own show, when the earlier one detaches', async () => {
+    const hosts = createStoryHosts();
+    const host = document.createElement('div');
+    const shown: string[] = [];
+    const showAs = (name: string) => () => {
+      shown.push(name);
+      return Promise.resolve(() => {});
+    };
+    const detachFirst = hosts.attach('t1', host, showAs('first'));
+    hosts.attach('t1', host, showAs('second'));
+    detachFirst();
+    expect(hosts.ref('t1').current).toBe(host);
+    await hosts.show('t1');
+    expect(shown).toEqual(['second']);
+  });
+
+  it('shows through the host attached now, not an earlier one it replaced', async () => {
+    const hosts = createStoryHosts();
+    const shown: string[] = [];
+    hosts.attach('t1', document.createElement('div'), () => {
+      shown.push('a');
+      return Promise.resolve(() => {});
+    });
+    const b = document.createElement('div');
+    hosts.attach('t1', b);
+    expect(hosts.ref('t1').current).toBe(b);
+    await hosts.show('t1');
+    expect(shown).toEqual([]);
+  });
 });

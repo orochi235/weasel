@@ -1,4 +1,4 @@
-import { useLabContext } from '@weasel-js/labkit';
+import { useLabContext, useTrialClockHandle } from '@weasel-js/labkit';
 import type { ConfigSchema } from '@weasel-js/labkit/config';
 import { useContext, useEffect, useState } from 'react';
 import type { ForgeIssue, IssuesAnswer } from '../../vite/issues/answer';
@@ -7,6 +7,7 @@ import { GlobalDeclarationsContext, StoryGlobalsContext } from '../StoryGlobalsC
 import { IssuesPanel } from './IssuesPanel';
 import { fetchIssues, type IssueReport, newIssueUrl, reopenLink } from './tracker';
 import { messageOf } from '../../messageOf';
+import { heldPlayhead } from '../../timeline/playheadUrl';
 
 /** What the panel shows of the dev server's answer: the issues, or a note in their place. */
 type Listing = { issues: readonly ForgeIssue[]; more?: string } | { note: string };
@@ -17,6 +18,8 @@ const listingOf = (answer: IssuesAnswer): Listing =>
   answer.issues
     ? { issues: answer.issues, ...(answer.more ? { more: answer.more } : {}) }
     : answer.unavailable ? { note: answer.unavailable } : couldNot(answer.error ?? 'no reason given');
+
+const LISTING: Listing = { note: 'Listing issues…' };
 
 const NO_KNOBS: Pick<ConfigSchema<unknown>, 'nodes'> = { nodes: {} };
 
@@ -42,21 +45,48 @@ export function TrackedIssues({
   const lab = useLabContext();
   const labGlobals = useContext(StoryGlobalsContext);
   const declarations = useContext(GlobalDeclarationsContext);
-  const [answer, setAnswer] = useState<IssuesAnswer | null>(null);
-  const [listing, setListing] = useState<Listing>({ note: 'Listing issues…' });
+  const clock = useTrialClockHandle(trialId);
+  // The checkout a report names holds only for the request that answered it.
+  const asking = `${base}\n${component}`;
+  const [answered, setAnswered] = useState<{ asking: string; answer: IssuesAnswer } | null>(null);
+  const answer = answered?.asking === asking ? answered.answer : null;
+  const [listing, setListing] = useState<Listing>(LISTING);
+  const [listedFor, setListedFor] = useState(asking);
+  if (listedFor !== asking) {
+    setListedFor(asking);
+    setListing(LISTING);
+  }
+  const [asked, setAsked] = useState(0);
+  const askAgain = () => setAsked((n) => n + 1);
   useEffect(() => {
     const abort = new AbortController();
     fetchIssues(base, component, abort.signal).then(
       (next) => {
-        setAnswer(next);
+        if (abort.signal.aborted) return;
+        setAnswered({ asking: `${base}\n${component}`, answer: next });
         setListing(listingOf(next));
       },
       (err: unknown) => {
-        if (!abort.signal.aborted) setListing(couldNot(messageOf(err)));
+        if (abort.signal.aborted) return;
+        setAnswered(null);
+        setListing(couldNot(messageOf(err)));
       },
     );
     return () => abort.abort();
-  }, [base, component]);
+  }, [base, component, asked]);
+
+  // The checkout moves under an open panel (a commit, a branch switch), so it is asked again on coming back to the page.
+  useEffect(() => {
+    const again = () => {
+      if (document.visibilityState === 'visible') setAsked((n) => n + 1);
+    };
+    window.addEventListener('focus', again);
+    document.addEventListener('visibilitychange', again);
+    return () => {
+      window.removeEventListener('focus', again);
+      document.removeEventListener('visibilitychange', again);
+    };
+  }, []);
 
   const report = (made: IssueReport): string | undefined => {
     if (!answer?.repo) return undefined;
@@ -67,7 +97,7 @@ export function TrackedIssues({
       | undefined;
     const globals = effectiveGlobals(labGlobals, config?.[GLOBALS_KEY], declarations);
     const page = `${location.origin}${location.pathname}${location.search}`;
-    const link = reopenLink(page, storyId, schema ?? NO_KNOBS, config, globals);
+    const link = reopenLink(page, storyId, schema ?? NO_KNOBS, config, globals, clock ? heldPlayhead(clock.clock) : null);
     const href = newIssueUrl(answer.repo, made, { link, branch: answer.branch, commit: answer.commit });
     // Not `noopener`, under which `open` answers null whether or not the tab opened: it is cut loose here instead.
     const tab = window.open(href, '_blank');
@@ -86,6 +116,7 @@ export function TrackedIssues({
         ? { issues: listing.issues, ...(listing.more ? { moreHref: listing.more } : {}) }
         : { listNote: listing.note })}
       {...(answer?.repo ? { onReport: report } : {})}
+      onOpenReport={askAgain}
     />
   );
 }

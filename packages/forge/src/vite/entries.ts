@@ -34,8 +34,8 @@ import importers from 'virtual:forge/importers.js';
 import setup from 'virtual:forge/frame-config.js';
 
 mountFrame({ index, importers, setup });
-// The importers module is shared with the workshop page, which accepts a story edit in place; a frame document
-// showing the old module reloads instead, and without this the edit would dead-end here and reload every page.
-import.meta.hot?.accept('virtual:forge/importers.js', () => location.reload());
+// The importers module is shared with the workshop page, which accepts a story edit in place and loads again each
+// frame showing an edited story; accepted here too, or the edit would dead-end and reload every page.
+import.meta.hot?.accept('virtual:forge/importers.js', () => {});
 `;
 }

@@ -135,6 +135,12 @@ const tag = (type: string, value: unknown) => ({ $type: type, value });
  * array's contents, so two configs that differ only there are two configs. Answers and frame-local args are keyed by it.
  */
 export function configKey(config: unknown): string {
+  return coreStableStringify(taggedClone(config));
+}
+
+/** `value` as plain JSON-ready data, with what {@link configKey} writes apart tagged; a reference back into itself is
+ *  the same tag object. */
+export function taggedClone(value: unknown): unknown {
   const seen = new Map<object, unknown>();
   const member = (v: unknown): unknown => (v === undefined ? tag('undefined', null) : tagged(v));
   const tagged = (v: unknown): unknown => {
@@ -169,5 +175,5 @@ export function configKey(config: unknown): string {
     else for (const [key, member] of Object.entries(v)) setOwn(out, key, tagged(member));
     return held;
   };
-  return coreStableStringify(tagged(config));
+  return tagged(value);
 }
