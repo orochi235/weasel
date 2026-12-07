@@ -89,6 +89,13 @@ describe('writePdf and a text’s lang', () => {
     expect((await read(bytes)).lang).toBe('en-US');
   });
 
+  it('takes the document’s language from the text it writes, not from text dropped for a non-finite coordinate', async () => {
+    const dropped: TextDrawCommand = { kind: 'text', x: NaN, y: 30, runs: [run('Hello', 'en')], style: { fontFamily: 'sans-serif', fontSize: 20 } };
+    const kept = page([run('Bonjour', 'fr')]);
+    const { bytes } = await render([{ ...kept, commands: [dropped, ...kept.commands] }]);
+    expect((await read(bytes)).lang).toBe('fr');
+  });
+
   it('writes no catalog language when the text has none, or more than one', async () => {
     const untagged = await render([page([run('Zdravo', 'sr')], [run('Hello')])]);
     expect(untagged.s).not.toMatch(/\/Type \/Catalog[^\n]*\/Lang/);

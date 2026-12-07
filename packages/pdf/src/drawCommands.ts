@@ -161,6 +161,7 @@ async function writeOne(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promi
   const line = ctx.out.mark();
   const object = ctx.objects.mark();
   const skips = ctx.skipped.length;
+  const langs = ctx.langs.size;
   if (cmd.kind === 'group' && ctx.trail.length > NESTING_LIMIT) {
     return skip(ctx, `groups nest more than ${NESTING_LIMIT} deep; what is deeper is not drawn`);
   }
@@ -172,6 +173,8 @@ async function writeOne(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promi
     if (!(err instanceof NonFiniteNumber)) throw err;
     ctx.out.rollback(line);
     ctx.objects.nullUnset(object);
+    // The languages only this command's text had leave with it.
+    for (const key of [...ctx.langs.keys()].slice(langs)) ctx.langs.delete(key);
     // A face that failed to embed is the document's skip, not this command's: the face is never loaded again.
     ctx.skipped.splice(skips, Infinity, ...ctx.skipped.slice(skips).filter((s) => s.kind === 'font'));
     skip(ctx, `${cmd.kind} has a non-finite coordinate`);
