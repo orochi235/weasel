@@ -1,0 +1,357 @@
+{
+ "run": 329,
+ "area": "text.synthetic",
+ "commit": "255c52aa3481b5020763f0257864e942801c2b77",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 24,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T06:19:52.847Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "255c52aa3481b5020763f0257864e942801c2b77",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/textToPath.ts",
+      "packages/text/src/glyphOutlines.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/textClusters.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/textClusters.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/textClusters.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/textClusters.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/textClusters.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/textClusters.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/resolveFontVariant.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/textToPath.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/textToPath.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/text/src/glyphOutlines.ts",
+      "packages/font/src/resolveFontVariant.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/textClusters.ts",
+      "packages/text/src/glyphOutlines.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/textToPath.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/textStyle.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/textStyle.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/textStyle.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/visualGraphemes.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/visualGraphemes.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/visualGraphemes.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/visualGraphemes.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/syntheticBold.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/text-tools/src/node/textItems.ts",
+      "packages/text/src/layout/decorationMetrics.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/runs/resolveRuns.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Along/CurvedLabel.tsx",
+      "packages/ui/src/components/Along/CurvedLabel.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 49c1546ef9 (guided)",
+     "sha": "49c1546ef9"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 1c66079143 (guided)",
+     "sha": "1c66079143"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 6a8bf22448 (guided)",
+     "sha": "6a8bf22448"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 7d3a7bf6eb (guided)",
+     "sha": "7d3a7bf6eb"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 1923001926 (guided)",
+     "sha": "1923001926"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 2f81750e00 (guided)",
+     "sha": "2f81750e00"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 57244e656d (guided)",
+     "sha": "57244e656d"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 2f325a70ec (guided)",
+     "sha": "2f325a70ec"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 49c1546ef9 (guided)",
+     "sha": "49c1546ef9"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 8998d27f0a (guided)",
+     "sha": "8998d27f0a"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed d13346bf22 (guided)",
+     "sha": "d13346bf22"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed ca1cbbe2a1 (guided)",
+     "sha": "ca1cbbe2a1"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 97c0829fa0 (guided)",
+     "sha": "97c0829fa0"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed f6a0303d12 (guided)",
+     "sha": "f6a0303d12"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 2079108217 (guided)",
+     "sha": "2079108217"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 249a148c1d (guided)",
+     "sha": "249a148c1d"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed e235c845c5 (guided)",
+     "sha": "e235c845c5"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed b06fdfc827 (guided)",
+     "sha": "b06fdfc827"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed b06fdfc827 (guided)",
+     "sha": "b06fdfc827"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed e235c845c5 (guided)",
+     "sha": "e235c845c5"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed f1f004f5df (guided)",
+     "sha": "f1f004f5df"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 1923001926 (guided)",
+     "sha": "1923001926"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed df04456e07 (guided)",
+     "sha": "df04456e07"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed e0000a7c54 (guided)",
+     "sha": "e0000a7c54"
+    }
+   ],
+   "commits": 23,
+   "branch": "scour329-text.synthetic-b1",
+   "verify": {
+    "ok": true,
+    "files": 41,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3794,
+     "total": 3794
+    },
+    "gui": true,
+    "tip": "f1d68679a48eff85ff7c71c4e1b7673018ae8b15"
+   },
+   "repairs": 0,
+   "costUsd": 10.095545400000002,
+   "minutes": 23.140933333333333,
+   "guided": true
+  }
+ ]
+}

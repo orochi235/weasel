@@ -1,0 +1,700 @@
+{
+ "area": "text.synthetic",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/text/src/syntheticBold.ts",
+  "packages/text/src/syntheticItalic.ts",
+  "packages/text/src/test-seams.ts",
+  "packages/text/src/textClusters.ts",
+  "packages/text/src/textStyle.ts",
+  "packages/text/src/textToPath.ts",
+  "packages/text/src/visualGraphemes.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0067148,
+   "minutes": 0.07345,
+   "at": "2026-12-06T02:41:23.670Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2713556,
+   "minutes": 1.94945,
+   "at": "2026-12-06T02:43:22.835Z",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.39151919999999996,
+   "minutes": 2.3242333333333334,
+   "at": "2026-12-06T02:45:45.469Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4111924,
+   "minutes": 2.1534666666666666,
+   "at": "2026-12-06T02:47:58.950Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.427766,
+   "minutes": 2.5575833333333335,
+   "at": "2026-12-06T02:50:35.336Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6379038,
+   "minutes": 2.28755,
+   "at": "2026-12-07T02:23:33.530Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6896194,
+   "minutes": 3.04805,
+   "at": "2026-12-07T02:26:39.240Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.7413065999999999,
+   "minutes": 2.8846333333333334,
+   "at": "2026-12-07T02:29:35.134Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Backtracking cluster slots can paint the same decoration twice",
+   "where": "packages/text/src/textClusters.ts:140 (clustersOf)",
+   "severity": "medium",
+   "scenario": "Use three glyphs with advances of 10, 2, and 12 and letter spacing of −5, with kerning disabled and an underline across all three. The slots run 0→5, 5→2, and 2→9. The middle slot is skipped, but the underline from x=2 to x=5 is returned on both the first and last slots. A caller drawing translucent rules darkens that range even on a straight baseline. The original line has one continuous underline.",
+   "size": "design",
+   "cause": "independent interval clipping assumes the slots do not backtrack",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/text-tools/src/node/textItems.ts",
+    "packages/text/src/layout/decorationMetrics.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "An attached right-to-left mark reverses an English word in an RTL label",
+   "where": "packages/text/src/visualGraphemes.ts:37 (visualGraphemes)",
+   "severity": "low",
+   "scenario": "CurvedLabel passes `joiningRuns(['A', 'B', '\\u200f'])` for the RTL label `AB\\u200f`. That produces `['A', 'B\\u200f']`. The bidi levels are 2, 2, 1, so the engine's left-to-right order is mark, A, B. The mark claims B's group before A is seen, giving a label that displays BA when read left to right. The visible letters should display as AB, with the mark still available to the bidi analysis.",
+   "size": "function",
+   "cause": "bidi controls are filtered at group granularity after choosing the visual position",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "First conversion can silently omit an uncached fallback glyph",
+   "where": "packages/text/src/textToPath.ts:146 (walkOutlines)",
+   "severity": "medium",
+   "scenario": "Convert text using an outline-backed atlas that lacks an em dash. Allow canvas escalation, use a system font that can rasterize the dash, and convert before its first asynchronous bake completes. The fallback record has page −1. The shared placement helper finds no outline and uses hasGlyphQuad as its error gate, so the first conversion returns a partial path. After the bake, the same conversion throws no-outlines for that glyph. The missing geometry should be signaled from the first call.",
+   "fix": [
+    "packages/text/src/glyphOutlines.ts",
+    "packages/font/src/resolveFontVariant.ts"
+   ],
+   "size": "function",
+   "cause": "fallback outline failure depends on texture readiness",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Painted outline export applies the glyph stroke to underline rectangles",
+   "where": "packages/text/src/textToPath.ts:150 (walkOutlines)",
+   "severity": "medium",
+   "scenario": "Convert a text node with black fill, a wide red stroke, and underline enabled using textToPathsByPaint, as the SVG outline exporter does. The underline rectangle joins the glyphs in the black-fill/red-stroke path, so it acquires a red border. paintRuns emits the same rule as a fill-only rectangle. A stroke-only underlined run can likewise export a visible rule that the renderer omits.",
+   "size": "function",
+   "cause": "shared outline walk assigns glyph paint to decoration geometry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/text/src/textClusters.ts",
+    "packages/text/src/glyphOutlines.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "An empty styled run can prevent otherwise valid text from outlining",
+   "where": "packages/text/src/textToPath.ts:102 (outlineLayoutInput)",
+   "severity": "low",
+   "scenario": "Convert runs containing a visible word in a loaded face and an empty run in a family with no registered outlines under fallback policy none. The empty run survives resolveRuns and is checked by assertOutlinable, which throws no-outlines before layout. That run contributes no cells, so it has no outline requirement. The same empty run alone also throws instead of yielding the documented empty path.",
+   "size": "line",
+   "cause": "face preflight includes runs with no text",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Cluster extraction does quadratic work on long lines with many distinct paints",
+   "where": "packages/text/src/textClusters.ts:131 (clustersOf)",
+   "severity": "medium",
+   "scenario": "Convert an unwrapped import with 20,000 one-character runs in distinct colors. Every cluster allocates 20,000 empty arrays and iterates those buckets to emit its usual single path, making 400 million temporary arrays and blocking the synchronous caller. Only paints used by that cluster need buckets.",
+   "size": "function",
+   "cause": "dense per-cluster allocation over all paints in the node",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Cluster extraction rescans every decoration rule for every slot",
+   "where": "packages/text/src/textClusters.ts:140 (clustersOf)",
+   "severity": "low",
+   "scenario": "Extract a long unwrapped line whose single-character runs alternate underlined and plain. With 30,000 characters and 15,000 underline stretches, clipping makes 450 million rule checks on the caller's thread, although a typical slot intersects at most one rule.",
+   "size": "function",
+   "cause": "whole-line rule scan inside the slot loop",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Text stroke documentation gives the wrong below-threshold behavior",
+   "where": "packages/text/src/textStyle.ts:205 (TextPaint.stroke)",
+   "severity": "low",
+   "scenario": "Set a visible stroke on small text with outlines available and an enabled outline tier. The documentation says a glyph below textOutlineMinScreenSize renders unstroked, but glyphOutlineD explicitly lets an inking stroke bypass that size gate and draws the outline stroke at this size.",
+   "size": "line",
+   "cause": "stroke documentation predates the outline size-gate bypass",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Cluster positions ignore the line's horizontal alignment.",
+   "where": "packages/text/src/textClusters.ts:153 (clustersOf)",
+   "severity": "medium",
+   "scenario": "Lay out a 20-unit word in a 100-unit box with right alignment → layout places the first pen at x=80, but the first returned cluster starts at x=0. Its paths are relative to its slot, so a caller rebuilding the line at the documented box origin has no way to recover the 80-unit offset from the clusters.",
+   "size": "line",
+   "cause": "subtracting the laid-out line origin from the slot position",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An unavailable font on a discarded line prevents extraction of the first line's clusters.",
+   "where": "packages/text/src/textClusters.ts:103 (clustersOf)",
+   "severity": "medium",
+   "scenario": "Ask for clusters for a two-line rich-text node whose title uses a loaded outline font and whose second line uses a font with no registered outlines → the run preflight throws for the second line before clustersOf can select the first line, even though no geometry from the second line is needed.",
+   "fix": [
+    "packages/text/src/textToPath.ts",
+    "packages/text/src/glyphOutlines.ts"
+   ],
+   "size": "function",
+   "cause": "whole-node outline validation before first-line selection",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The letter spacing documentation incorrectly promises spacing inside grapheme clusters.",
+   "where": "packages/text/src/textStyle.ts:90 (TextStyle.letterSpacing)",
+   "severity": "low",
+   "scenario": "Set positive letter spacing on a decomposed accented letter followed by another letter → the layout applies tracking when clusterEnd is true, with no tracking between the base and combining mark. The field documentation describes tracking after each glyph, although the base and mark can each draw a glyph.",
+   "size": "line",
+   "cause": "documentation uses glyph as the unit of tracking",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Registering bidi causes standalone break-opportunity graphemes to be dropped.",
+   "where": "packages/text/src/visualGraphemes.ts:34 (visualGraphemes)",
+   "severity": "low",
+   "scenario": "Pass graphemes `['a', '\\u200B', 'b']` in LTR order → the no-engine path retains the zero-width space, but registering the built-in engine drops it. The documented filtering covers bidi controls. U+200B is a line-break opportunity, so a caller that uses the reordered strings as text also loses that break opportunity.",
+   "size": "function",
+   "cause": "rebuilding graphemes solely from the engine's X9-filtered order",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Paint-split outline extraction attributes its errors to a different API.",
+   "where": "packages/text/src/textToPath.ts:129 (walkOutlines)",
+   "severity": "low",
+   "scenario": "Call textToPathsByPaint with an atlas-only font → the exception message starts with `textToPath:`. The same wrong attribution occurs on its color-glyph and per-glyph fallback error paths, although TextOutlinesError says it names the function that was asked.",
+   "size": "function",
+   "cause": "the shared glyph walk hardcodes one entry point's name",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "RTL cluster slots can start at a pen position inside the cluster.",
+   "where": "packages/text/src/textClusters.ts:125 (clustersOf)",
+   "severity": "low",
+   "scenario": "Lay out two Hebrew letters in RTL with an explicitly drawn niqqud mark on the logically first letter and negative tracking. For a face with zero mark advance, the mark is placed first within the second visual cluster, and closing-code-point tracking moves the following base letter's pen left. The slot starts at that second pen, so tracking from this cluster shortens the preceding letter's reported advance and shifts this cluster's outline origin. The slot should open at the pen of its first visual cell and assign its own tracking to its own advance.",
+   "size": "line",
+   "cause": "minimum pen used instead of first visual pen",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Relative font weights resolve differently on the canvas and in the edit overlay.",
+   "where": "packages/text/src/textStyle.ts:286 (fontString)",
+   "severity": "low",
+   "scenario": "Edit a node with `fontWeight: \"bolder\"` in an overlay whose parent computes to weight 700. Layout resolves the node to 700 through `numericWeight`, but the overlay receives the literal CSS keyword and resolves it against its parent to 900. With both weights available, entering edit changes the displayed face.",
+   "size": "function",
+   "cause": "raw relative CSS weight bypasses the layout's weight resolution",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "packages/text/src/runs/resolveRuns.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Outline preparation skips a substitute font while it is loading.",
+   "where": "packages/text/src/textToPath.ts:78 (facesOf)",
+   "severity": "medium",
+   "scenario": "Set the substitution policy's default to a registered outline-only family whose async parser is still pending, then call loadTextOutlines for text requesting a missing family. Both passes ask for the missing family because pending substitution reports the requested name. The promise resolves before the substitute outlines arrive, leaving textToPath to fail until the pending parser finishes. Preparation should await the substitute that will serve the text.",
+   "fix": [
+    "packages/font/src/resolveFontVariant.ts"
+   ],
+   "size": "function",
+   "cause": "pending font resolution hides the substitute face",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A direction mark can suppress mirroring of the bracket it follows.",
+   "where": "packages/text/src/visualGraphemes.ts:39 (visualGraphemes)",
+   "severity": "low",
+   "scenario": "In an RTL label containing Hebrew alef, a closing parenthesis and U+200E LEFT-TO-RIGHT MARK, joiningRuns gives the parenthesis and mark to visualGraphemes in one string. Bidi assigns the parenthesis level 1 and the mark level 2, then visits the mark first in left-to-right display order. The helper uses the mark's even level and returns the parenthesis unchanged. Mirroring should use the level of the parenthesis itself.",
+   "size": "function",
+   "cause": "mirroring uses the first visual code point's level",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Curved RTL labels mirror brackets twice, so they come out facing the wrong way",
+   "where": "packages/text/src/visualGraphemes.ts:39 (visualGraphemes)",
+   "severity": "medium",
+   "scenario": "Render a curved label containing `(א)` under inherited RTL direction with bidi registered. The helper returns `)` for the rightmost span and `(` for the leftmost. Each span renders its neutral bracket under RTL again, so the browser mirrors those glyphs a second time and the visible brackets face outward.",
+   "fix": [
+    "packages/ui/src/components/Along/CurvedLabel.tsx",
+    "packages/ui/src/components/Along/CurvedLabel.module.css"
+   ],
+   "size": "line",
+   "cause": "pre-mirrored punctuation passed to browser bidi in separate RTL spans",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Synthetic bold can leave a hole where a glyph's counter should have closed",
+   "where": "packages/text/src/syntheticBold.ts:46 (emboldenGlyph)",
+   "severity": "low",
+   "scenario": "Give a synthetic-bold atlas glyph a circular counter whose radius is well below the outward growth, for example a tiny counter in a heavy display face. The inward offset of that counter passes through its center. The offset points form a smaller loop on the opposite sides, still with the hole's winding. Merging the nonzero offset keeps that hole, though moving the distance-field edge by more than the counter's radius fills the whole counter.",
+   "fix": [
+    "packages/geom/src/paths/growRegion.ts"
+   ],
+   "size": "design",
+   "cause": "offset-contour winding does not encode the collapse of the counter",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Center anchoring ignores baseline shift and misses the shifted text's x-height midpoint",
+   "where": "packages/text/src/textClusters.ts:156 (clustersOf)",
+   "severity": "medium",
+   "scenario": "Give an `x` set at size 100 a run baselineShift of 0.2 and use it with the text-along-path center anchor. The outline is raised 20 units in the cluster's line-relative frame, but middle is the same as for an unshifted glyph. The center anchor consequently places the x-height midpoint 20 units away from the track.",
+   "size": "line",
+   "cause": "glyph-relative midpoint returned in a line-relative frame",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Synthetic bold geometry for the atlas bevels sharp glyph tips that the distance field keeps pointed",
+   "where": "packages/text/src/syntheticBold.ts:48 (emboldenGlyph)",
+   "severity": "low",
+   "scenario": "Grow an atlas glyph with an acute convex tip such as a stylized A or a narrow chevron with a 20-degree apex. The MSDF pseudo-distance edges meet in a point, but growRegion defaults to a miter limit of 4 and replaces a 20-degree tip's roughly 5.76-growth miter with a bevel. Both exported paths and large rendered outlines therefore clip the added tip relative to the sampled tier.",
+   "size": "line",
+   "cause": "generic default miter limit used for atlas edge reconstruction",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The resolved style is writable, so mutating it overwrites the global text-style defaults",
+   "where": "packages/text/src/textStyle.ts:227 (resolveTextStyle)",
+   "severity": "medium",
+   "scenario": "Initialize a writable scratch style with resolveTextStyle(), then pass it as the output to resolveTextStyleInto with fontSize 28 and a custom family. The first call returned DEFAULT_TEXT_STYLE itself. The second call overwrites the shared defaults, so subsequent unrelated nodes that omit a style inherit those custom values. The two APIs expose the same writable type and the scratch object's use should affect only that resolution.",
+   "size": "function",
+   "cause": "mutable singleton returned through the default fast path",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A replacement bidi engine can return an out-of-range position that visualGraphemes never validates",
+   "where": "packages/text/src/visualGraphemes.ts:39 (visualGraphemes)",
+   "severity": "low",
+   "scenario": "Through the public bidi seam, use an adapter that returns UTF-16 offsets when given code points. For `['😀', 'a']` it can return `[0, 2]`. The missing owner makes visualGraphemes emit undefined as a string at an even or missing level, or throw at an odd level. The regular layout entry point explicitly drops out-of-range positions from consumer engines, so this caller should get the same validation.",
+   "size": "line",
+   "cause": "unchecked reorder index used to read grapheme owner",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Text-on-path slots split a ligature's advance across its clusters but move the whole ligature outline with one slot",
+   "where": "packages/text/src/textClusters.ts:115 (clustersOf)",
+   "severity": "medium",
+   "scenario": "With the OpenType shaper enabled and a font that forms an fi ligature, lay fi along a tight curve. Shaping puts the entire ligature outline in the opening cell and apportions its advance between the two graphemes for caret stops. The cluster builder emits two path items using those caret shares, so the full ligature is positioned and rotated around the first share and the second share is an empty item. The ligature needs one placement over its full advance.",
+   "size": "function",
+   "cause": "caret boundaries used as independent outline placement boundaries",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "textToPath docs say whitespace returns an empty path even when a decoration rule is drawn under it",
+   "where": "packages/text/src/textToPath.ts:175 (textToPath)",
+   "severity": "low",
+   "scenario": "Call textToPath on a single space with a loaded face, black fill and underline enabled. The space makes no glyph contour, but the function returns a rectangle for its visible underline. The unconditional only-spaces example says the returned path is empty.",
+   "size": "line",
+   "cause": "empty-path documentation omits decoration geometry",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "text",
+ "carried": {
+  "area": "text",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2219636,
+    "minutes": 0.09078333333333333,
+    "at": "2026-11-26T23:11:21.689Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 820,
+ "firstArea": "text_5"
+}
