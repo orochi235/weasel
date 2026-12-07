@@ -68,6 +68,12 @@ describe('visibleRuns', () => {
     const out = visibleRuns({ runs, color: INK, trim: { start: { subpath: 1 }, end: { subpath: 2 } } });
     expect(out.map((r) => r.points)).toEqual([[v(0), v(2)]]);
   });
+
+  it('keeps a closed run whose last point repeats its first closed, without the repeat', () => {
+    const square = [v(0), v(1), v(1, 1), v(0, 1), v(0)];
+    expect(visibleRuns({ runs: [{ points: square, closed: true }], color: INK }))
+      .toEqual([{ points: square.slice(0, 4), closed: true, headed: false }]);
+  });
 });
 
 describe('packLines', () => {

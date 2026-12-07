@@ -4,7 +4,7 @@
  * once the camera is known.
  */
 
-import { curveSpan, lengthTable, type CurveSpan, wrapPositive } from '@weasel-js/geom';
+import { curveSpan, lengthAtCurve, lengthTable, type CurveSpan, wrapPositive } from '@weasel-js/geom';
 import { lerpPoint, transformPoint, type Mat4, type Vec3 } from '@weasel-js/geom/3d';
 import type { StrokeTrim } from '@weasel-js/paint';
 import { resolveTrim } from '@weasel-js/stroke';
@@ -76,26 +76,39 @@ export function visibleRuns(line: Line3): VisibleRun3[] {
   const out: VisibleRun3[] = [];
   for (let r = cut.from.run; r <= cut.to.run; r++) {
     if (runs[r].points.length < 2) continue;
-    const run = windowRun(runs[r], r, cut);
+    const whole = (r !== cut.from.run || lengthAtCurve(table, cut.from) <= table.runStart[r])
+      && (r !== cut.to.run || lengthAtCurve(table, cut.to) >= table.runStart[r + 1]);
+    const run = windowRun(runs[r], r, cut, whole);
     if (run) out.push({ ...run, headed: !run.closed && !runs[r].closed && line.head !== null });
   }
   return out;
 }
 
-function windowRun(run: LineRun3, r: number, cut: CurveSpan): { points: Vec3[]; closed: boolean } | null {
+/** `points` less each point that repeats the one before it, and for a closed run, a last that repeats the first. */
+function distinct(points: readonly Vec3[], closed: boolean): Vec3[] {
+  const kept = points.filter((p, i) => i === 0 || dist(points[i - 1], p) > 0);
+  while (closed && kept.length > 1 && dist(kept[kept.length - 1], kept[0]) === 0) kept.pop();
+  return kept;
+}
+
+/** The stretch of `run` that `cut` keeps; `whole` when the cut covers all of its length. */
+function windowRun(
+  run: LineRun3, r: number, cut: CurveSpan, whole: boolean,
+): { points: Vec3[]; closed: boolean } | null {
   const pts = run.points;
+  if (run.closed && whole) {
+    const kept = distinct(pts, true);
+    return kept.length >= 2 ? { points: kept, closed: true } : null;
+  }
   const n = pts.length;
   const segments = run.closed ? n : n - 1;
   const at = (i: number) => pts[i % n];
   const from = r === cut.from.run ? cut.from : { segment: 0, t: 0 };
   const to = r === cut.to.run ? cut.to : { segment: segments - 1, t: 1 };
-  if (run.closed && from.segment === 0 && from.t === 0 && to.segment === segments - 1 && to.t === 1) {
-    return { points: [...pts], closed: true };
-  }
   const out: Vec3[] = [lerpPoint(at(from.segment), at(from.segment + 1), from.t)];
   for (let k = from.segment + 1; k <= to.segment; k++) out.push(at(k));
   out.push(lerpPoint(at(to.segment), at(to.segment + 1), to.t));
-  const kept = out.filter((p, i) => i === 0 || dist(out[i - 1], p) > 0);
+  const kept = distinct(out, false);
   return kept.length >= 2 ? { points: kept, closed: false } : null;
 }
 
