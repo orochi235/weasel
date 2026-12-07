@@ -130,12 +130,7 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     if (PASTES.has(ie.inputType)) { onPaste(ie); return; }
     const sel = selectionIn(overlay);
     const caret = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
-    // In a break stand-in a typed line feed could not be told from the one standing in, so it goes through the runs.
-    if (LINE_BREAKS.has(ie.inputType) && caret?.collapsed && inBreakStandIn(overlay, caret.startContainer)) {
-      const at = readSelectionOffsets(overlay);
-      if (at && at.start === at.end) { ie.preventDefault(); typeThrough(at, '\n', armedFor(host, at)); }
-      return;
-    }
+    if (LINE_BREAKS.has(ie.inputType)) { onLineBreak(ie); return; }
     if (ie.inputType !== 'insertText' || !ie.data) return;
     if (caret && namesItsRange(ie, caret)) return;
     if (caret && !caret.collapsed) {
@@ -158,6 +153,19 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     if (inText && (caret!.startOffset > 0 || at.start === 0)) return;
     ie.preventDefault();
     typeThrough(at, ie.data, pending);
+  };
+
+  /** A line break goes through the runs under an armed style, which the browser would not give it, and in a break
+   *  stand-in, where a typed line feed could not be told from the one standing in. */
+  const onLineBreak = (ie: InputEvent): void => {
+    const sel = selectionIn(overlay);
+    const range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+    const at = readSelectionOffsets(overlay);
+    if (!range || !at) return;
+    const pending = armedFor(host, at);
+    if (Object.keys(pending).length === 0 && !(range.collapsed && inBreakStandIn(overlay, range.startContainer))) return;
+    ie.preventDefault();
+    typeThrough(at, '\n', pending);
   };
 
   /** Put `text` over `at` by rewriting the runs, styled for where it lands. */
