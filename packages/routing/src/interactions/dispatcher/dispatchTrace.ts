@@ -37,8 +37,12 @@ export interface TraceRing<T> {
   subscribe(listener: () => void): () => void;
 }
 
-/** A {@link TraceRing} keeping the last `limit` entries. `dev` defaults to the build's. */
+/** A {@link TraceRing} keeping the last `limit` entries. `dev` defaults to the build's. Throws a `RangeError` for a
+ *  `limit` that is not a finite number of zero or more, which would keep every entry. */
 export function createTraceRing<T>(limit = 200, dev = isDev()): TraceRing<T> {
+  if (!Number.isFinite(limit) || limit < 0) {
+    throw new RangeError(`weasel trace: limit must be a finite number of zero or more, got ${limit}`);
+  }
   const entries: T[] = [];
   const pushed = createEmitter();
   let total = 0;

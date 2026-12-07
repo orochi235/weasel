@@ -138,4 +138,40 @@ describe("an action's drag threshold", () => {
     send(at('pointerup', 120));
     expect(off).toHaveBeenCalledOnce();
   });
+
+  it('measures the threshold in client pixels on a scaled surface', () => {
+    const handle = { onMove: vi.fn(), onEnd: vi.fn() };
+    const start = vi.fn(() => handle);
+    const action = ongoingAction('probe', { kind: 'drag' }, start);
+    (action.invoker as OngoingInvoker).dragThresholdPx = 20;
+    const dispatcher = createDispatcher();
+    const ctx = makeCtx({ actions: makeRegistry([action]), toLocal: (x, y) => ({ x: x / 2, y: y / 2 }) });
+    dispatcher.handleInput(at('pointerdown', 100), ctx);
+    dispatcher.handleInput(at('pointermove', 121), ctx);
+    expect(start).toHaveBeenCalledOnce();
+  });
+
+  it('starts at the first move of a drag that carries no client point to measure', () => {
+    const { handle, start, send } = setup(8);
+    const bare = (kind: 'pointerdown' | 'pointermove' | 'pointerup', x: number): InputEvent =>
+      ({ kind, x, y: 0, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false } as InputEvent);
+    send(bare('pointerdown', 100));
+    expect(start).not.toHaveBeenCalled();
+    send(bare('pointermove', 101));
+    expect(start).toHaveBeenCalledOnce();
+    expect(handle.onMove).toHaveBeenCalledOnce();
+    send(bare('pointerup', 101));
+    expect(handle.onEnd).toHaveBeenCalledWith(expect.anything(), 'commit');
+  });
+
+  it('starts, moves and commits the action on a release that first crosses it', () => {
+    const { handle, start, send } = setup(10);
+    send(at('pointerdown', 100));
+    send(at('pointermove', 108));
+    send(at('pointerup', 112));
+    expect(start).toHaveBeenCalledOnce();
+    expect(handle.onMove).toHaveBeenCalledOnce();
+    expect(handle.onMove.mock.calls[0]![0].world).toEqual({ x: 112, y: 0 });
+    expect(handle.onEnd).toHaveBeenCalledWith(expect.anything(), 'commit');
+  });
 });

@@ -360,6 +360,7 @@ export interface OngoingInvoker<P = Record<string, unknown>> {
    * Screen travel, in CSS pixels, a pointer drag makes before the dispatcher calls `start`; a
    * binding's own `dragThresholdPx` wins over it. Until then the gesture is held for this action and
    * nothing else takes it, and a release short of it ends the gesture with `start` never called.
+   * A drag whose input carries no client point (a programmatic one) starts at its first move.
    * Unset, the action starts once the press is a drag at all (`gestures.dragPx`).
    */
   dragThresholdPx?: number;

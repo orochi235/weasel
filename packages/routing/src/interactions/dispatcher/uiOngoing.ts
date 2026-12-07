@@ -12,7 +12,8 @@ import { uiInvocationCtx } from './invocationCtx';
 
 export interface UiOngoing {
   begin(actionId: string, deps: ActionDeps, params?: Record<string, unknown>, action?: Action): UiOngoingControl | null;
-  /** Forget which action each handle belongs to, once every UI handle has been taken out of flight. */
+  /** Forget which action each handle belongs to, once every UI handle has been taken out of flight, and cancel a
+   *  handle a `start` running now returns. */
   clear(): void;
 }
 
@@ -26,10 +27,11 @@ export function createUiOngoing(
   inFlight: InFlightGestures,
   notify: () => void,
   getAction: ((id: string) => Action | undefined) | undefined,
-  /** Bumped by each end of every gesture, so a `start` that ran one is seen. */
-  endings: () => number,
 ): UiOngoing {
   let seq = 0;
+  /** Bumped by each {@link UiOngoing.clear}, so a `start` that ended every UI handle is seen; an input-only teardown
+   *  (`cancelAll` with `keepUi`) leaves it, as it leaves a UI handle already in flight. */
+  let endings = 0;
   /** actionId → gestureId of that action's handle in flight, so a second
    *  `begin` for the action commits the first. */
   const byAction = new Map<string, string>();
@@ -92,7 +94,7 @@ export function createUiOngoing(
 
       const gestureId = uiGestureId(actionId, ++seq);
       let handle: OngoingHandle;
-      const before = endings();
+      const before = endings;
       try {
         // Params go through both `ctx.params` (the UI-driven channel) and
         // `BindingOptions.params` (the gesture-driven channel).
@@ -103,8 +105,8 @@ export function createUiOngoing(
         return null;
       }
       if (isEmptyOngoingHandle(handle)) return null;
-      if (endings() !== before) {
-        // `start` tore the dispatcher down, and nothing would end what it returned.
+      if (endings !== before) {
+        // `start` ended every UI handle, and nothing would end what it returned.
         cancelQuietly(actionId, handle, deps);
         return null;
       }
@@ -123,6 +125,9 @@ export function createUiOngoing(
       notify();
       return control(actionId, gestureId, handle, deps);
     },
-    clear: () => { byAction.clear(); },
+    clear: () => {
+      byAction.clear();
+      endings++;
+    },
   };
 }

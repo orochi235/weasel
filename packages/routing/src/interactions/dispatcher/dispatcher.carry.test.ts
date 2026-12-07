@@ -90,4 +90,15 @@ describe('dispatcher — carry', () => {
     expect(b.onEnd).toHaveBeenCalledWith(expect.anything(), 'commit');
     expect(a.onEnd).not.toHaveBeenCalled();
   });
+
+  it('predicts the action of the timing each stage runs, as dispatch runs it', () => {
+    const insert = immediate('insert');
+    const place = ongoingAction('place', { kind: 'carry' }, vi.fn().mockReturnValue({ onMove: vi.fn(), onEnd: vi.fn() }));
+    const d = createDispatcher();
+    const insertFirst = makeCtx({ actions: makeRegistry([insert, place]) });
+    expect(d.resolveOnly(carry('enter'), insertFirst)?.actionId).toBe('place');
+    expect(d.explain(carry('enter'), insertFirst).fired).toBe('place');
+    const placeFirst = makeCtx({ actions: makeRegistry([place, insert]) });
+    expect(d.resolveOnly(carry('drop'), placeFirst)?.actionId).toBe('insert');
+  });
 });
