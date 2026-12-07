@@ -1,10 +1,14 @@
 import { SPRING_PRESETS } from '@weasel-js/geom';
+import { getOwn } from '@weasel-js/registry';
 import type { AnimationKind, PhysicsHandle, PhysicsOptions } from '../types';
 import { axesOf, type Axes } from './axes';
 import type { AnimationContext } from './context';
 
 export function resolveSpringConstants(o: { preset?: string; stiffness?: number; damping?: number; mass?: number }) {
-  const preset = o.preset ? SPRING_PRESETS[o.preset as keyof typeof SPRING_PRESETS] : null;
+  const preset = o.preset == null ? null : getOwn(SPRING_PRESETS, o.preset);
+  if (preset === undefined) {
+    throw new Error(`animator: \`preset\` ${JSON.stringify(o.preset)} is not one of ${Object.keys(SPRING_PRESETS).join(', ')}`);
+  }
   return {
     stiffness: o.stiffness ?? preset?.stiffness ?? 170,
     damping: o.damping ?? preset?.damping ?? 26,
