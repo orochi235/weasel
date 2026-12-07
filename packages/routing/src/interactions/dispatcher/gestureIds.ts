@@ -1,7 +1,7 @@
 /**
  * The slot an in-flight ongoing handle is keyed by:
  * - `keyHeld`: `key-held-<code>` (`key-held-Space`), so two keys that share a
- *   `key`, such as the two Shifts, hold separately. An event with no code keys
+ *   `key`, such as the two Shifts, hold separately. An event with no code, or an empty one, keys
  *   by `key`.
  * - `pointerdown` and the drag that follows: `pointer-<pointerId>`. An event
  *   with no `pointerId` (a synthesized probe, a programmatic drag, most tests)
@@ -55,9 +55,9 @@ export function isUiGestureId(gestureId: string): boolean {
   return gestureId.startsWith('ui-');
 }
 
-/** The gesture id of a held key: its physical key where the event reports one. */
+/** The gesture id of a held key: its physical key where the event reports one, else its `key`. */
 export function keyHeldGestureId(key: string, code?: string): string {
-  return `key-held-${code ?? key}`;
+  return `key-held-${code || key}`;
 }
 
 /** Whether `gestureId` is a held key's. */
