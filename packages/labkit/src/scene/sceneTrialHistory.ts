@@ -3,7 +3,7 @@ import { createPart } from '@weasel-js/registry';
 import { withoutSessionSteps } from '../state/savedUndo';
 import { TRIAL_EDIT_OP } from '../trial/trialEditOp';
 import type { TrialHistorySource } from '../trial/trialHistory';
-import { restoreStamps, stampEdits, stampOf } from '../undo/historyStamps';
+import { restoringStamps, stampEdits, stampOf } from '../undo/historyStamps';
 
 type AnyScene = Pick<Scene<unknown, string, unknown>, 'history'>;
 
@@ -87,8 +87,10 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
       // undo and redo the same args.
       trialEditKindOf(scene).rebuild = rebuild;
       // Saved by an earlier session, it may name an op this one no longer registers: that entry steps nothing.
-      scene.restoreHistory(saved.history, { recovery: 'best-effort' });
-      restoreStamps(stamps, saved.stamps, saved.history);
+      const history = saved.history;
+      restoringStamps(stamps, saved.stamps, history, () =>
+        scene.restoreHistory(history, { recovery: 'best-effort' }),
+      );
     },
   };
 }

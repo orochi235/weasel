@@ -80,4 +80,23 @@ describe('trialHistoryOf', () => {
     source.record(setCell({ x: 0 }, 0, 1), 'one');
     expect(source.undoStamp?.()).toBe(lastEditStamp());
   });
+
+  it('has the restored stamps in place when its restore notifies a subscriber', () => {
+    const first = trialHistoryOf(createHistory(null));
+    const offFirst = first.subscribe(() => {});
+    first.record(setCell({ x: 0 }, 0, 1), 'one');
+    const stamp = first.undoStamp?.();
+    const saved = JSON.parse(JSON.stringify(first.serialize?.()));
+    offFirst();
+
+    const second = trialHistoryOf(createHistory(null));
+    const heard: (number | undefined)[] = [];
+    const off = second.subscribe(() => heard.push(second.undoStamp?.()));
+    second.restore?.(saved, (name, args) => {
+      const { from, to } = args as { from: number; to: number };
+      return name === 'test:trialEntry' ? setCell({ x: 1 }, from, to) : null;
+    });
+    off();
+    expect(heard.at(-1)).toBe(stamp);
+  });
 });
