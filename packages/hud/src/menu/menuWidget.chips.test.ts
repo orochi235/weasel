@@ -82,4 +82,19 @@ describe('createMenuWidget held number chips', () => {
     hold();
     expect(row.set).toHaveBeenCalledTimes(1);
   });
+
+  it('runs no row a step chip drag is released over', () => {
+    const row = zoomRow();
+    const run = vi.fn();
+    const w = widget([row, { kind: 'item', key: 'del', label: 'Delete', run }]);
+    const at = plusAt(w);
+    w.onPointer({ type: 'down', ...at, native: null });
+    const below = { x: w.bounds.x + 20, y: at.y + m.rowHeight };
+    w.onPointer({ type: 'move', ...below, native: null });
+    w.onPointer({ type: 'up', ...below, native: null });
+    expect(run).not.toHaveBeenCalled();
+    w.onPointer({ type: 'down', ...below, native: null });
+    w.onPointer({ type: 'up', ...below, native: null });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
 });

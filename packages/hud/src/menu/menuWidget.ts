@@ -203,10 +203,9 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     if (evt.type === 'hoverleave') { enter(null); return; }
     if (evt.type === 'cancel') { armed = false; chips.stop(); return; }
     if (evt.type === 'down') {
-      armed = true;
       // A number row's chips step it, since this menu has no field to type in: once on the press, then
-      // repeating while held, as a number field's steppers do.
-      chips.press(evt.x, evt.y);
+      // repeating while held, as a number field's steppers do. A press a chip takes chooses no row on release.
+      armed = !chips.press(evt.x, evt.y);
       return;
     }
     if (evt.type !== 'hovermove' && evt.type !== 'move' && evt.type !== 'up') return;
