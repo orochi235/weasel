@@ -51,6 +51,10 @@ export function linesXml(pieces: readonly LinePiece[], x: number, pitch: number,
     `<tspan${attrs.map((a) => ` ${a}`).join('')}>${escapeText(text)}</tspan>`;
   const lineAttrs = (): string[] => {
     if (pending === 0) return [];
+    // A count past what the reader holds steps down in empty tspans first, each stating its share.
+    const [last, ...before] = stepsOf(pending).reverse();
+    for (const n of before.reverse()) out += tspan([`x="${trimNumber(x)}"`, `dy="${trimNumber(n * pitch)}"`, `${LINES_ATTR}="${n}"`], '');
+    pending = last;
     const dy = trimNumber(pending * pitch + (wrote ? 0 : lead));
     const attrs = [`x="${trimNumber(x)}"`, `dy="${dy}"`];
     // Before any text, or with a pitch too small to write, a line-opening
@@ -68,7 +72,18 @@ export function linesXml(pieces: readonly LinePiece[], x: number, pitch: number,
       wrote = true;
     });
   }
-  return pending > 0 ? out + tspan(lineAttrs(), '') : out;
+  if (pending === 0) return out;
+  const attrs = lineAttrs();
+  return out + tspan(attrs, '');
+}
+
+/** `lines` as the counts that step them, each at most `MAX_STATED_LINES`, the remainder last. */
+export function stepsOf(lines: number): number[] {
+  const out: number[] = [];
+  let left = lines;
+  for (; left > MAX_STATED_LINES; left -= MAX_STATED_LINES) out.push(MAX_STATED_LINES);
+  out.push(left);
+  return out;
 }
 
 /** The line height a `<text>` has when nothing states one. */

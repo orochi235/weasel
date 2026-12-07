@@ -96,7 +96,7 @@ export function readRuns(
       const lines = tracker.startsLine(sp, afterText, { y: inherited.y[0], dy: inherited.dy[0] });
       // A tspan opening the text steps down from nothing, so it breaks no
       // line unless it says how many it stepped.
-      if (runLines.length === 1 && runLines[0].length === 0 && statesLines(sp)) leading = lines;
+      if (runLines.length === 1 && runLines[0].every((r) => r.text === '') && statesLines(sp)) leading += lines;
       else for (let n = 0; n < lines; n++) runLines.push([]);
       lead += placeTspanRun(sp, run, runLines, textStyle, onWarn, shifts.take(run));
       raise(run.text, movesOf(sp, onWarn), inherited, true);

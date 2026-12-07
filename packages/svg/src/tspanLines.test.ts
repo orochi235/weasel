@@ -156,3 +156,18 @@ describe('blank lines a tspan states at a pitch written as 0', () => {
     expect(linesXml([{ text: 'a\nb', attrs: null }], 0, 1e-9)).toBe('a<tspan x="0" dy="0" data-weasel-lines="1">b</tspan>');
   });
 });
+
+describe('a run of blank lines past what one tspan may state', () => {
+  it('is written as empty tspans each stating at most the cap, and read back whole', () => {
+    const body = linesXml([{ text: `A${'\n'.repeat(10_001)}B`, attrs: null }], 0, 1);
+    expect(body).toBe('A<tspan x="0" dy="10000" data-weasel-lines="10000"></tspan><tspan x="0" dy="1">B</tspan>');
+    const { node, warnings } = text(`<text x="0" y="0" xml:space="preserve">${body}</text>`);
+    expect(warnings).toEqual([]);
+    expect(node.text).toBe(`A${'\n'.repeat(10_001)}B`);
+  });
+
+  it('opening the text, is read back whole', () => {
+    const body = linesXml([{ text: `${'\n'.repeat(10_002)}B`, attrs: null }], 0, 1);
+    expect(text(`<text x="0" y="0" xml:space="preserve">${body}</text>`).node.text).toBe(`${'\n'.repeat(10_002)}B`);
+  });
+});
