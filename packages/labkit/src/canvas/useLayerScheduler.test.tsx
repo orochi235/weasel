@@ -52,4 +52,22 @@ describe('useLayerScheduler', () => {
     expect(layers[1]?.render).toHaveBeenCalled();
     expect(error).toHaveBeenCalledWith(expect.stringContaining('"bad"'), expect.any(Error));
   });
+
+  it('starts each paint with an empty path', async () => {
+    const { contexts, refs } = canvasesFor(['box']);
+    const ctx = contexts.get('box');
+    let pathBegun = false;
+    const layers: CanvasLayerDescriptor[] = [
+      {
+        id: 'box',
+        visible: true,
+        render: () => {
+          pathBegun = (ctx?.beginPath.mock.calls.length ?? 0) > 0;
+        },
+      },
+    ];
+    renderHook(() => useLayerScheduler({ layers, view, canvasRefs: refs, size }));
+    await nextFrame();
+    expect(pathBegun).toBe(true);
+  });
 });

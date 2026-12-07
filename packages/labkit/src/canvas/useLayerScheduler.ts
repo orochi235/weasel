@@ -43,6 +43,8 @@ function paintLayer(
   try {
     ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
     ctx.clearRect(0, 0, size.width, size.height);
+    // Neither clearRect nor restore drops the current path, which a stroke would draw again.
+    ctx.beginPath();
     layer.render(ctx, view, frame);
   } catch (err) {
     console.error(`[labkit] canvas layer ${JSON.stringify(layer.id)} threw`, err);
