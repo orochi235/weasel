@@ -1,0 +1,191 @@
+{
+ "run": 341,
+ "area": "routing.interactions.dispatcher.matching",
+ "commit": "fc33f76b9d5c83f5208594b1533f9955d09b0b71",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T15:05:05.276Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "fc33f76b9d5c83f5208594b1533f9955d09b0b71",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/keymapRoute.ts",
+      "packages/routing/src/interactions/dispatcher/predict.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/predict.ts",
+      "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+      "packages/routing/src/interactions/dispatcher/walk.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/dispatcher.ts",
+      "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+      "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/walk.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+      "packages/routing/src/interactions/dispatcher/predict.ts",
+      "packages/routing/src/interactions/dispatcher/walk.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/walk.ts",
+      "packages/routing/src/interactions/dispatcher/matcher.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 0c0ed8e586 (guided)",
+     "sha": "0c0ed8e586"
+    },
+    {
+     "id": "D22",
+     "verdict": "not fixed",
+     "line": "[D22] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed da9ed9008c (guided)",
+     "sha": "da9ed9008c"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed c4c15dc6a4 (guided)",
+     "sha": "c4c15dc6a4"
+    },
+    {
+     "id": "D21",
+     "verdict": "not fixed",
+     "line": "[D21] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed aeb8e1ea36 (guided)",
+     "sha": "aeb8e1ea36"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 1d6ba0384d (guided)",
+     "sha": "1d6ba0384d"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 47813e7d6c (guided)",
+     "sha": "47813e7d6c"
+    },
+    {
+     "id": "D8",
+     "verdict": "not fixed",
+     "line": "[D8] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 5186e6ce98 (guided)",
+     "sha": "5186e6ce98"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour341-routing.interactions.dispatcher.matching-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3707,
+     "total": 3707
+    },
+    "gui": true,
+    "tip": "da269c777473c671a5d2fffc7e1bfcc6d4949e78"
+   },
+   "repairs": 0,
+   "costUsd": 2.9859239999999994,
+   "minutes": 10.404116666666667,
+   "guided": true
+  }
+ ]
+}
