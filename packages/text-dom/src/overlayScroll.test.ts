@@ -36,3 +36,28 @@ it("keeps the user's scroll through a resize that clamps it, and returns to it w
   expect(box.scrollTop).toBe(40);
   scroll.dispose();
 });
+
+/** A box at the page's corner holding `text`, the caret in it, every caret measuring `caret`. */
+function measuredBox(caret: { top: number; height: number }) {
+  const { box, overlay, range } = clampedBox();
+  range.max = 1000;
+  overlay.textContent = 'abc';
+  box.getBoundingClientRect = () => ({ left: 0, top: 0, width: FRAME.width, height: FRAME.height }) as DOMRect;
+  Range.prototype.getBoundingClientRect = () => ({ left: 10, top: caret.top, width: 1, height: caret.height }) as DOMRect;
+  window.getSelection()!.collapse(overlay.firstChild!, 1);
+  const scroll = overlayScroll(box, overlay);
+  scroll.rebase(0, 0, FRAME);
+  overlay.dispatchEvent(new Event('keydown'));
+  return { box, scroll };
+}
+
+const rangeRect = Range.prototype.getBoundingClientRect;
+afterEach(() => { Range.prototype.getBoundingClientRect = rangeRect; });
+
+it("scrolls a caret taller than the node's line until all of it is in the box", () => {
+  // A 30px caret centered 10px above the bottom: a 10px line there would fit.
+  const { box, scroll } = measuredBox({ top: 25, height: 30 });
+  scroll.reveal();
+  expect(box.scrollTop).toBe(5);
+  scroll.dispose();
+});

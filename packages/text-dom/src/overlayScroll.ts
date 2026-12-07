@@ -94,7 +94,9 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
       const at = caretInBox(box, overlay, frame);
       if (!at) return;
       const { width, height, inset, lineHeight } = frame;
-      const top = at.y - lineHeight / 2, bottom = at.y + lineHeight / 2;
+      // The caret's own height where a larger run makes it taller than the node's line.
+      const half = Math.max(lineHeight, at.height) / 2;
+      const top = at.y - half, bottom = at.y + half;
       // A caret already in the box stays put; one outside it comes in as far
       // as the text's own inset, so it does not sit on the edge.
       if (top < 0) box.scrollTop -= inset.top - top;
@@ -131,10 +133,12 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
 
 /**
  * The selection's focus, in the box's own pre-transform pixels from its
- * visible corner, or `null` when it is not in the overlay or has no box.
+ * visible corner, with the height of the caret there, or `null` when it is not in the overlay or has no box.
  * Taken through the centers of both rects, which a turned frame keeps.
  */
-function caretInBox(box: HTMLElement, overlay: HTMLElement, f: ScrollFrame): { x: number; y: number } | null {
+function caretInBox(
+  box: HTMLElement, overlay: HTMLElement, f: ScrollFrame,
+): { x: number; y: number; height: number } | null {
   const sel = selectionIn(overlay);
   const node = sel?.focusNode;
   if (!sel || !node || !overlay.contains(node)) return null;
@@ -149,6 +153,8 @@ function caretInBox(box: HTMLElement, overlay: HTMLElement, f: ScrollFrame): { x
   return {
     x: f.width / 2 + (d * dx - c * dy) / det,
     y: f.height / 2 + (a * dy - bb * dx) / det,
+    // How far the screen rect's corners reach along the box's vertical.
+    height: (Math.abs(a) * r.height + Math.abs(bb) * r.width) / Math.abs(det),
   };
 }
 
