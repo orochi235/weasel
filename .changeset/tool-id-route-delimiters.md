@@ -1,7 +1,10 @@
 ---
 '@weasel-js/routing': patch
+'@weasel-js/gestures': patch
 ---
 
-`defineTool` throws for an id holding `:`, `,`, `[`, or `]`, or edge whitespace, which a route naming the tool's channel could not be parsed from.
+A route can name a tool whose id holds `:` as a channel, as in `[stencil:box:engaged]`.
+
+`defineTool` throws for an id holding `,`, `[`, `]`, or edge whitespace, which no route can name.
 
 <!-- entry: fix -->

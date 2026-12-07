@@ -11,8 +11,9 @@ import { checkToolOptionOwner } from './toolOptions';
  *  grammar. Rejects ids that start with a reserved sigil (would shadow
  *  future grammar extensions), ids that collide with phase keywords
  *  (would parse as the bare-phase shorthand), and ids holding a phase
- *  list's delimiters or edge whitespace, which a phase atom naming the
- *  channel could not be read back from. */
+ *  list's delimiters (`,`, `[`, `]`) or edge whitespace, which a phase atom
+ *  naming the channel could not be read back from. A `:` reads back, since an
+ *  atom splits on its last one. */
 function validateId(id: string, kind: 'tool' | 'action'): void {
   if (id.length === 0) {
     throw new Error(`weasel: ${kind} id may not be empty`);
@@ -29,7 +30,7 @@ function validateId(id: string, kind: 'tool' | 'action'): void {
       `(reserved: ${[...RESERVED_ID_NAMES].join(', ')})`,
     );
   }
-  const delimiter = /[:,[\]]/.exec(id)?.[0];
+  const delimiter = /[,[\]]/.exec(id)?.[0];
   if (delimiter !== undefined || id.trim() !== id) {
     throw new Error(
       `weasel: ${kind} id "${id}" ${delimiter === undefined ? 'has leading or trailing whitespace' : `holds "${delimiter}"`}, `

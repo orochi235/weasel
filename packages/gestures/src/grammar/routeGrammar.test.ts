@@ -217,8 +217,9 @@ describe('parseRoute v3', () => {
     expect(() => parseRoute('[:engaged] wheel')).toThrow(/empty channel/i);
   });
 
-  it('rejects more than one ":" in a phase atom', () => {
-    expect(() => parseRoute('[a:b:c] wheel')).toThrow(/multiple ":"/);
+  it('reads a channel holding ":" up to the atom\'s last ":"', () => {
+    expect(parseRoute('[stencil:box:engaged] wheel').phases).toEqual([{ channel: 'stencil:box', phase: 'engaged' }]);
+    expect(() => parseRoute('[a:b:c] wheel')).toThrow(/unknown phase "c"/);
   });
 
   it('rejects channel named with a reserved phase keyword', () => {
