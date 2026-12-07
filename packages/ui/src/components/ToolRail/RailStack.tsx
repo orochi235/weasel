@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react';
+import type { MouseEvent } from 'react';
 import { formatShortcut, modHeld } from '@weasel-js/gestures';
 import type { MenuEntry } from '@weasel-js/menu';
 import { ActionButton } from '../ActionButton/ActionButton';
@@ -24,16 +24,18 @@ export function RailStack(props: {
   stack: ToolRailStack;
   cycle: StackCycleModifier;
   iconSize?: number;
+  /** The member last used from the stack, kept by the rail so it outlives this component. */
+  last: string | undefined;
+  /** Records the member pressed from the stack. */
+  onUse(member: string): void;
 }) {
-  const { stack: { members }, cycle, iconSize } = props;
+  const { stack: { members }, cycle, iconSize, last, onUse } = props;
   const trigger = useMenuTrigger();
-  const [last, setLast] = useState(members[0].id);
   const current = members.find((m) => m.active);
-  if (current && last !== current.id) setLast(current.id);
   const face = current ?? members.find((m) => m.id === last) ?? members[0];
   const anyEnabled = members.some((m) => !m.disabled);
 
-  const choose = (m: ToolRailButton) => { setLast(m.id); m.onPress(); };
+  const choose = (m: ToolRailButton) => { onUse(m.id); m.onPress(); };
   const entries = (): MenuEntry[] => members.map((m) => ({
     kind: 'item',
     key: m.id,

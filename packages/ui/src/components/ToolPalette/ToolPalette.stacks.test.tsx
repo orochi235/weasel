@@ -72,6 +72,32 @@ describe('ToolPalette stacks', () => {
     expect(stack()).toHaveTextContent('star');
   });
 
+  it('keeps the tool last used from it across a filter that leaves it one tool', () => {
+    const { rerender } = renderWithIcons(<Palette stacks={[['rect', 'ellipse']]} />);
+    press(screen.getByRole('button', { name: /rect/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /ellipse/ }));
+    press(screen.getByRole('button', { name: /select/ }));
+    rerender(<Palette stacks={[['rect', 'ellipse']]} include={(t) => t.id !== 'ellipse'} />);
+    rerender(<Palette stacks={[['rect', 'ellipse']]} />);
+    expect(screen.getByRole('button', { name: /rect|ellipse/ })).toHaveTextContent('ellipse');
+  });
+
+  it('keeps the tool last used from it when a filter moves it to another group', () => {
+    const list = [tool('select', 'select'), tool('rect', 'shape'), tool('pen', 'draw'), tool('pencil', 'draw')];
+    function Grouped({ include }: { include?: (t: Tool) => boolean }) {
+      const [active, setActive] = useState('select');
+      const registry = Object.fromEntries(list.map((t) => [t.id, t]));
+      const tools = { registry, shortcuts: declaredToolShortcuts(registry), active, setActive } as unknown as ToolsApi;
+      return <ToolPalette tools={tools} stacks={[['rect', 'pen', 'pencil']]} include={include} />;
+    }
+    const { rerender } = renderWithIcons(<Grouped />);
+    press(screen.getByRole('button', { name: /rect/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /pencil/ }));
+    press(screen.getByRole('button', { name: /select/ }));
+    rerender(<Grouped include={(t) => t.id !== 'rect'} />);
+    expect(screen.getByRole('button', { name: /pen/ })).toHaveTextContent('pencil');
+  });
+
   it('makes a stack a drag source for the tool it shows', () => {
     const onToolDragStart = vi.fn();
     renderWithIcons(<Palette onToolDragStart={onToolDragStart} />);
