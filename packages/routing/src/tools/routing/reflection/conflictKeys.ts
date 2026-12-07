@@ -1,4 +1,4 @@
-import { CHORD_MODIFIERS, chordCodesFor, codeLetter, parseTargetSpec, type PhaseSpec, type TargetSpec } from '@weasel-js/gestures';
+import { CHORD_MODIFIERS, chordCodesFor, codeLetter, parseTargetSpec, usLayoutCharsOf, type PhaseSpec, type TargetSpec } from '@weasel-js/gestures';
 import { getOwn, identityKeyOf } from '@weasel-js/registry';
 import type { ParsedModifiers } from '../routeGrammar';
 import { VALID_MOD_NAMES } from '../routeGrammar';
@@ -93,6 +93,30 @@ export function argKeysOf(entry: RegistryEntry): readonly string[] {
   const codes = [code].flat();
   const typed = codes.flatMap((c) => codeLetter(c)?.toLowerCase() ?? []).filter((k) => !args.includes(k));
   return [...new Set([...args, ...typed])].concat(codes.map((c) => `code:${c}`));
+}
+
+/** An arg an entry takes only with Shift down, or only with it up. */
+export interface ShiftArg {
+  arg: string;
+  shift: boolean;
+}
+
+/** The characters a US layout types on each digit or punctuation key `code` an entry names, each in the modifier
+ *  states with Shift as it has it (`BracketRight` types `]` bare and `}` with Shift), so a spec naming the code meets
+ *  one naming the character it types. */
+export function shiftArgsOf(entry: RegistryEntry): readonly ShiftArg[] {
+  const code = 'code' in entry.spec ? entry.spec.code : undefined;
+  if (code === undefined) return [];
+  const own = argKeysOf(entry);
+  return [code].flat().flatMap((c): ShiftArg[] => {
+    const chars = usLayoutCharsOf(c);
+    return chars ? [{ arg: chars[0], shift: false }, { arg: chars[1], shift: true }] : [];
+  }).filter((a) => !own.includes(a.arg));
+}
+
+/** The modifiers a `modifierTieKeys` state has down. */
+export function modifiersOf(state: string): readonly string[] {
+  return state.slice(0, state.lastIndexOf(':')).split('+');
 }
 
 /** The `code` args a key spec meets only as a chord: the physical keys bearing its letters or

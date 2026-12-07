@@ -1,6 +1,6 @@
 import type { Contribution } from '../../../contributions/types';
 import type { Conflict } from './conflictTies';
-import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, targetsMeet, type Platform } from './conflictKeys';
+import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, modifiersOf, shiftArgsOf, targetsMeet, type Platform } from './conflictKeys';
 import { buildRouteRegistry, getGestureDescriptor, phaseAtomsOf, type RegistryEntry } from './registry';
 
 /**
@@ -46,6 +46,8 @@ function pressesOf(e: RegistryEntry, platform: Platform): { arg: string; held: s
   return [
     ...argKeysOf(e).flatMap((arg) => held(false).map((h) => ({ arg, held: h }))),
     ...chordArgsOf(e).flatMap((arg) => held(true).map((h) => ({ arg, held: h }))),
+    ...shiftArgsOf(e).flatMap(({ arg, shift }) => modifierTieKeys(e, platform)
+      .filter((k) => modifiersOf(k).includes('shift') === shift).map((k) => ({ arg, held: k.slice(0, k.lastIndexOf(':')) }))),
   ];
 }
 

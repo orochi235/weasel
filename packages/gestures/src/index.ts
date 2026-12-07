@@ -122,6 +122,7 @@ export type {
 } from './ui/keyLegendsFromMods';
 export { keyLegendsFromShortcut } from './ui/keyLegendsFromShortcut';
 export { keyLegendFromCode } from './ui/keyLegendFromCode';
+export { usKeycapOf, usLayoutCharsOf } from './ui/usLayout';
 export { formatShortcut, formatShortcutParts, SHORTCUT_LEADER_SEPARATOR } from './ui/formatShortcut';
 export { bindingSpec, held, key, keySpecRoute, unbound } from './ui/keySugar';
 export type { BindingOverrideInput } from './ui/keySugar';

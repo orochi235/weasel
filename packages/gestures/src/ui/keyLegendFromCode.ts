@@ -1,6 +1,7 @@
 import { keyLegendFromKey, keyLegendsFromMods, type KeyLegend, type KeyLegendOptions } from './keyLegendsFromMods';
 import type { ModifierKey } from '../grammar/routeGrammar';
 import { getOwn } from '@weasel-js/registry';
+import { usLayoutCharsOf } from './usLayout';
 
 const MOD_CODES: Readonly<Record<string, ModifierKey>> = {
   ShiftLeft: 'shift', ShiftRight: 'shift',
@@ -9,11 +10,6 @@ const MOD_CODES: Readonly<Record<string, ModifierKey>> = {
   MetaLeft: 'meta', MetaRight: 'meta',
 };
 
-/** The `KeyboardEvent.key` a US keyboard sends from keys `KeyboardEvent.code` names by position. */
-const PUNCTUATION: Readonly<Record<string, string>> = {
-  Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\',
-  Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', IntlBackslash: '§',
-};
 
 /** What a keyboard prints on keys with no legend in {@link keyLegendFromKey}'s tables. */
 const PRINTED: Readonly<Record<string, string>> = { CapsLock: 'Caps', Fn: 'fn' };
@@ -32,7 +28,7 @@ export function keyLegendFromCode(code: string, opts: KeyLegendOptions = {}): Ke
   const char = /^Key([A-Z])$/.exec(code) ?? /^Digit(\d)$/.exec(code);
   if (char) return keyLegendFromKey(char[1]!, opts);
   if (code === 'NumpadEnter') return keyLegendFromKey('Enter', opts);
-  const sent = getOwn(PUNCTUATION, code);
+  const sent = code === 'IntlBackslash' ? '§' : usLayoutCharsOf(code)?.[0];
   if (sent !== undefined) return keyLegendFromKey(sent, opts);
   const printed = getOwn(PRINTED, code);
   return printed !== undefined ? { label: printed } : keyLegendFromKey(code, opts);

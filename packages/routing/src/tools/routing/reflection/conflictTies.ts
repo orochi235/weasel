@@ -4,7 +4,7 @@ import type { ActiveMode } from '@weasel-js/modes';
 import { specificity } from '@weasel-js/gestures';
 import { ALWAYS, type Rule } from '../../../eligibility';
 import { buildRouteRegistry, phaseAtomsOf, type RegistryEntry, type GestureName } from './registry';
-import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, rulesCanHoldTogether, sameOutcome, targetKey, viewsTie, type Platform } from './conflictKeys';
+import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, rulesCanHoldTogether, modifiersOf, sameOutcome, shiftArgsOf, targetKey, viewsTie, type Platform } from './conflictKeys';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import { heldModifierOf, withHeldModifier } from '../../../contributions/heldModifier';
 
@@ -60,12 +60,18 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
     // one arg, since one drop or paste can carry an item for each.
     // The matcher ranks by specificity before declaration order, so only equal ranks tie. Phases are
     // compared pair by pair (`phasesTie`), since whether two meet depends on whose channel each reads.
-    const args = [...argKeysOf(entry).map((arg) => ({ arg, chord: false })), ...chordArgsOf(entry).map((arg) => ({ arg, chord: true }))];
-    for (const { arg, chord } of args) {
+    // A code's typed character meets a key spec only in the states with Shift as it needs (`shiftArgsOf`).
+    const args: { arg: string; chord: boolean; shift?: boolean }[] = [
+      ...argKeysOf(entry).map((arg) => ({ arg, chord: false })),
+      ...chordArgsOf(entry).map((arg) => ({ arg, chord: true })),
+      ...shiftArgsOf(entry).map(({ arg, shift }) => ({ arg, chord: false, shift })),
+    ];
+    for (const { arg, chord, shift } of args) {
       for (const platform of PLATFORMS) {
         const rank = specificity(entry.spec, platform === 'mac').join();
         for (const state of modifierTieKeys(entry, platform, chord)) {
           if (!holds(state, rowHeld.get(entry))) continue;
+          if (shift !== undefined && modifiersOf(state).includes('shift') !== shift) continue;
           const key = compositeKey([platform, entry.gesture, arg, targetKey(entry), state, rank]);
           const bucket = groups.get(key);
           if (bucket) { if (!bucket.members.includes(entry)) bucket.members.push(entry); }
@@ -120,7 +126,7 @@ function heldAs(owner: Contribution<unknown>, modifier: HeldModifier): Contribut
 
 /** Whether a `modifierTieKeys` state has `modifier` down, or there is none to need. */
 function holds(state: string, modifier: HeldModifier | undefined): boolean {
-  return modifier === undefined || state.slice(0, state.lastIndexOf(':')).split('+').includes(modifier);
+  return modifier === undefined || modifiersOf(state).includes(modifier);
 }
 
 /** What decides whether two bindings of a pass can be live together. */
