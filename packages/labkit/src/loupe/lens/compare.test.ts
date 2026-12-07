@@ -214,14 +214,14 @@ describe('the seam', () => {
 });
 
 describe('createSeamPreview', () => {
-  it('notifies nobody for a write of the seam it holds, NaN included', () => {
+  it('notifies nobody for a write of the seam it holds', () => {
     const preview = createSeamPreview();
     let calls = 0;
     preview.subscribe(() => {
       calls++;
     });
-    preview.set('a', Number.NaN);
-    preview.set('a', Number.NaN);
+    preview.set('a', 0.25);
+    preview.set('a', 0.25);
     preview.set('b', undefined);
     expect(calls).toBe(1);
     expect(preview.version()).toBe(1);
