@@ -3,6 +3,7 @@ import type { DrawCommand } from '../DrawCommand';
 import { CULL_SLACK_PX } from '../cullDrawCommands';
 import { clipped, listBox, pathBox, type ScreenBox } from '../paintedBounds';
 import type { RetainedClip } from './retainedKey';
+import { scaleXOf, scaleYOf, type DeviceScale } from '../deviceScale';
 
 /** A box of device pixels by its edges, from the drawing buffer's top left.
  *  An edge is infinite where nothing bounds the content that way. */
@@ -16,14 +17,14 @@ export interface DeviceBox {
 /**
  * The device pixels a retained group's `children` can paint, drawn under
  * `transform` inside `clips`, in a buffer that is `scale` device pixels to
- * the CSS pixel: snapped out to whole pixels, and unbounded where nothing
+ * the CSS pixel along each axis: snapped out to whole pixels, and unbounded where nothing
  * bounds them. A group with `effects` is grown by how far they reach
  * (`effectsReach`), and text by its layout and the ink margins `textBox`
  * allows it. A custom shader, and effects that do not say how far they reach,
  * are bounded only by the clips around them.
  */
 export function contentBox(
-  children: readonly DrawCommand[], transform: GlMat3, clips: readonly RetainedClip[], scale: number,
+  children: readonly DrawCommand[], transform: GlMat3, clips: readonly RetainedClip[], scale: DeviceScale,
 ): DeviceBox {
   let box = listBox(children, transform, scale);
   for (const clip of clips) box = clipped(box, pathBox(clip.path, undefined, clip.transform));
@@ -31,11 +32,12 @@ export function contentBox(
 }
 
 /** `box`, in units `scale` maps to whole ones, snapped out to those with `slack` units of its own around it. */
-function snapOut(box: ScreenBox, scale: number, slack = CULL_SLACK_PX): DeviceBox {
-  const x0 = Math.floor((box.minX - slack) * scale);
-  const y0 = Math.floor((box.minY - slack) * scale);
-  const x1 = Math.ceil((box.maxX + slack) * scale);
-  const y1 = Math.ceil((box.maxY + slack) * scale);
+function snapOut(box: ScreenBox, scale: DeviceScale, slack = CULL_SLACK_PX): DeviceBox {
+  const sx = scaleXOf(scale), sy = scaleYOf(scale);
+  const x0 = Math.floor((box.minX - slack) * sx);
+  const y0 = Math.floor((box.minY - slack) * sy);
+  const x1 = Math.ceil((box.maxX + slack) * sx);
+  const y1 = Math.ceil((box.maxY + slack) * sy);
   if ([x0, y0, x1, y1].some(Number.isNaN)) return { x0: -Infinity, y0: -Infinity, x1: Infinity, y1: Infinity };
   return { x0, y0, x1, y1 };
 }
@@ -82,7 +84,7 @@ export function tilesOf(rect: Rect, side: number): Rect[] {
  */
 export function contentBounds(
   children: readonly DrawCommand[], transform: GlMat3, clips: readonly RetainedClip[],
-  scale: number, width: number, height: number,
+  scale: DeviceScale, width: number, height: number,
 ): Rect {
   return boxWithin(contentBox(children, transform, clips, scale), { x: 0, y: 0, width, height });
 }

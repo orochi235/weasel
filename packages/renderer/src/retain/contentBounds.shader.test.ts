@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mat3 } from '@weasel-js/geom';
 import type { ShaderDrawCommand } from '../DrawCommand';
 import { _resetProgramRegistryForTests, registerProgram } from '../shaders/registerProgram';
+import { holdsRawFragShader } from '../paintedBounds';
 import { contentBounds } from './contentBounds';
 
 const W = 1000, H = 800;
@@ -43,5 +44,14 @@ describe('contentBounds for a custom shader', () => {
   it('takes the whole buffer for a program nobody registered', () => {
     const cmd: ShaderDrawCommand = { kind: 'shader', program: { id: 'missing' }, uniforms: {}, bounds: { x: 0, y: 0, width: 1, height: 1 } };
     expect(bound(cmd)).toEqual({ x: 0, y: 0, width: W, height: H });
+  });
+});
+
+describe('holdsRawFragShader', () => {
+  it('finds a program reading gl_FragCoord without u_fragOrigin at any depth, and no other', () => {
+    const raw = shader('raw-frag', '', 'out vec4 o; void main() { o = vec4(gl_FragCoord.x); }');
+    const origin = shader('origin-frag', '', 'uniform vec2 u_fragOrigin; out vec4 o; void main() { o = vec4(gl_FragCoord.x - u_fragOrigin.x); }');
+    expect(holdsRawFragShader([{ kind: 'group', children: [raw] }])).toBe(true);
+    expect(holdsRawFragShader([origin, shader('plain-frag', '', FILL)])).toBe(false);
   });
 });

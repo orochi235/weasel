@@ -90,4 +90,31 @@ describe('WeaselRenderer retained surfaces', () => {
     r.render(cmds);
     expect(r.lastFrameStats().retained.redrawn).toBe(1);
   });
+
+  it('draws a retained group again once a tile among its children is released', () => {
+    const rec = createGLRecorder();
+    const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1 });
+    const tile = r.tiles.bake([rect(0)], 16)!;
+    const cmds: DrawCommand[] = [{ kind: 'group', retain: 't', children: [{ kind: 'tile', tile, x: 0, y: 0, width: 16, height: 16 }] }];
+    r.render(cmds);
+    r.render(cmds);
+    expect(r.lastFrameStats().retained.composited).toBe(1);
+    r.tiles.release(tile);
+    r.render(cmds);
+    expect(r.lastFrameStats().retained.redrawn).toBe(1);
+  });
+
+  it('draws a retained group again once a bitmap among its children is closed', () => {
+    const rec = createGLRecorder();
+    const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1 });
+    const bitmap = { width: 4, height: 4 };
+    const image = bitmap as unknown as ImageBitmap;
+    const cmds: DrawCommand[] = [{ kind: 'group', retain: 'i', children: [{ kind: 'image', image, x: 0, y: 0, width: 4, height: 4 }] }];
+    r.render(cmds);
+    r.render(cmds);
+    expect(r.lastFrameStats().retained.composited).toBe(1);
+    bitmap.width = bitmap.height = 0;
+    r.render(cmds);
+    expect(r.lastFrameStats().retained.redrawn).toBe(1);
+  });
 });

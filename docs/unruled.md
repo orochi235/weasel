@@ -5001,3 +5001,8 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): `spinKey` brings a value already past a bound back to that bound first, for an arrow
   or page key heading back toward the range, endless bound or not, as a native spin button does: ArrowDown from 10.5
   under a `max` of 10 is 10, where it was 9.5. A step from one far past the bound already landed there.
+## Audit scour fix 323 (2026-12-06): renderer's retained surfaces and baked tiles
+
+- 2026-12-06 (the fixer's call): `tiles.bake` and `tiles.begin` throw a `RangeError` for a tile side past the device's
+  `MAX_TEXTURE_SIZE`, where GL only logged the failed allocation and handed back a tile with no image. Returning null,
+  as for a lost context, was the alternative, and would read as a loss to a caller that starts over on one.

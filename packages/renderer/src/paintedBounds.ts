@@ -10,8 +10,9 @@ import { isOwnComposite, leavesUncovered } from './effects/compositeOp';
 import { effectsReach } from './effects/types';
 import { declaresEntryPoints } from './gpu/webgpu/wgsl/customPrelude';
 import { stripWgslComments } from './gpu/webgpu/wgslLexical';
-import { getProgramSource, type ShaderSource } from './shaders/registerProgram';
+import { getProgramSource, programSourceRegistry, type ShaderSource } from './shaders/registerProgram';
 import { textBox, textLayerBox } from './textBounds';
+import { scaleXOf, scaleYOf, type DeviceScale } from './deviceScale';
 
 /** An axis-aligned box in screen space, CSS pixels. */
 export interface ScreenBox { minX: number; minY: number; maxX: number; maxY: number }
@@ -20,7 +21,7 @@ const EMPTY: ScreenBox = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY
 const ANYWHERE: ScreenBox = { minX: -Infinity, minY: -Infinity, maxX: Infinity, maxY: Infinity };
 
 /** `scale` is device pixels to the unit of the space `m` maps into, which an effect's reach is measured in. */
-export function listBox(cmds: readonly DrawCommand[], m: GlMat3, scale: number): ScreenBox {
+export function listBox(cmds: readonly DrawCommand[], m: GlMat3, scale: DeviceScale): ScreenBox {
   let acc = EMPTY;
   for (const cmd of cmds) {
     acc = union(acc, commandBox(cmd, m, scale));
@@ -29,14 +30,17 @@ export function listBox(cmds: readonly DrawCommand[], m: GlMat3, scale: number):
   return acc;
 }
 
-export function commandBox(cmd: DrawCommand, m: GlMat3, scale: number): ScreenBox {
+export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale): ScreenBox {
   switch (cmd.kind) {
     case 'group': {
       const inner = cmd.transform ? mat3.multiply(m, cmd.transform) : m;
       let box = cmd.composite !== undefined && isOwnComposite(cmd.composite) && !leavesUncovered(cmd.composite)
         ? ANYWHERE
         : listBox(cmd.children, inner, scale);
-      if (cmd.effects && cmd.effects.length > 0) box = grown(box, effectsReach(cmd.effects) / scale);
+      if (cmd.effects && cmd.effects.length > 0) {
+        const reach = effectsReach(cmd.effects);
+        box = grown(box, reach / scaleXOf(scale), reach / scaleYOf(scale));
+      }
       return cmd.clip ? clipped(box, pathBox(cmd.clip, undefined, inner)) : box;
     }
     case 'path':
@@ -69,23 +73,50 @@ function shaderBox(cmd: ShaderDrawCommand): ScreenBox | null {
 }
 
 function glslBounded(glsl: ShaderSource | undefined): boolean {
-  if (!glsl) return true;
-  return glsl.vert === undefined && !(/\bgl_FragCoord\b/.test(glsl.frag) && !/\bu_fragOrigin\b/.test(glsl.frag));
+  return !glsl || (glsl.vert === undefined && !glslRawFragPosition(glsl));
+}
+
+function wgslBounded(wgsl: ShaderSource | undefined): boolean {
+  return !wgsl || (wgsl.vert === undefined && !declaresEntryPoints(wgsl.frag) && !wgslRawFragPosition(wgsl));
+}
+
+function glslRawFragPosition(glsl: ShaderSource): boolean {
+  return /\bgl_FragCoord\b/.test(glsl.frag) && !/\bu_fragOrigin\b/.test(glsl.frag);
 }
 
 /** A fragment reads its position as `.position` of the `Varyings` it is handed. */
-function wgslBounded(wgsl: ShaderSource | undefined): boolean {
-  if (!wgsl) return true;
-  if (wgsl.vert !== undefined || declaresEntryPoints(wgsl.frag)) return false;
+function wgslRawFragPosition(wgsl: ShaderSource): boolean {
   const frag = stripWgslComments(wgsl.frag);
-  return !(/\.position\b/.test(frag) && !/\bfragOrigin\b/.test(frag));
+  return /\.position\b/.test(frag) && !/\bfragOrigin\b/.test(frag);
+}
+
+/** Program sources' verdicts, by children array, with the registry version they were reached under. */
+const rawFragMemo = new WeakMap<readonly DrawCommand[], { holds: boolean; version: number }>();
+
+/**
+ * Whether a custom shader in `cmds`, at any depth, reads its fragment's position without the frag origin, in either
+ * language: it counts from the corner of the buffer it lands in, so it draws right only in a buffer that starts at the
+ * drawing buffer's corner and holds it whole.
+ */
+export function holdsRawFragShader(cmds: readonly DrawCommand[]): boolean {
+  const version = programSourceRegistry.getVersion();
+  const known = rawFragMemo.get(cmds);
+  if (known?.version === version) return known.holds;
+  const holds = cmds.some((cmd) => {
+    if (cmd.kind === 'group') return holdsRawFragShader(cmd.children);
+    if (cmd.kind !== 'shader') return false;
+    const src = getProgramSource(cmd.program.id);
+    return !!src && ((!!src.glsl && glslRawFragPosition(src.glsl)) || (!!src.wgsl && wgslRawFragPosition(src.wgsl)));
+  });
+  rawFragMemo.set(cmds, { holds, version });
+  return holds;
 }
 
 /** An effect of unknown reach paints the whole buffer, so even a group that draws nothing is bounded by its clips alone. */
-function grown(box: ScreenBox, by: number): ScreenBox {
-  if (!Number.isFinite(by)) return ANYWHERE;
-  if (box === EMPTY || box === ANYWHERE || by === 0) return box;
-  return { minX: box.minX - by, minY: box.minY - by, maxX: box.maxX + by, maxY: box.maxY + by };
+function grown(box: ScreenBox, byX: number, byY: number): ScreenBox {
+  if (!Number.isFinite(byX) || !Number.isFinite(byY)) return ANYWHERE;
+  if (box === EMPTY || box === ANYWHERE || (byX === 0 && byY === 0)) return box;
+  return { minX: box.minX - byX, minY: box.minY - byY, maxX: box.maxX + byX, maxY: box.maxY + byY };
 }
 
 function union(a: ScreenBox, b: ScreenBox): ScreenBox {

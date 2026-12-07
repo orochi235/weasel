@@ -28,3 +28,14 @@ describe('BakedTiles.begin', () => {
     expect(tiles.bytes).toBe(0);
   });
 });
+
+describe('a bake whose draw context fails to build', () => {
+  it('ends the pass it opened', () => {
+    const gpu = webglDevice(createGLRecorder().gl);
+    const ended = vi.spyOn(gpu, 'endPass');
+    const noop = (): void => {};
+    const tiles = new BakedTiles(new TileTextures(gpu), gpu, () => true, noop, () => { throw new Error('no program'); }, noop);
+    expect(() => tiles.bake([], 8)).toThrow('no program');
+    expect(ended).toHaveBeenCalledTimes(1);
+  });
+});

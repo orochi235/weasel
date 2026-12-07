@@ -78,6 +78,8 @@ export class TextLayers {
   private corners: GpuBuffer | null = null;
   private indices: GpuBuffer | null = null;
   private serial = 0;
+  /** The arrays a tile bake under way built layers for, freed as it ends; null outside a bake. */
+  private bakeBuilt: Set<readonly TextDrawCommand[]> | null = null;
 
   constructor(private readonly gpu: GpuDevice) {}
 
@@ -92,6 +94,7 @@ export class TextLayers {
     if (layer === undefined) {
       layer = this.build(ctx, texts, generation);
       this.layers.set(texts, layer);
+      this.bakeBuilt?.add(texts);
     }
     layer.touched = this.serial;
     return layer;
@@ -106,6 +109,21 @@ export class TextLayers {
       }
     }
     this.serial++;
+  }
+
+  /** Open a tile bake: a bake draws between frames, and what it builds no frame's `endFrame` would see go unused. */
+  beginBake(): void {
+    this.bakeBuilt = new Set();
+  }
+
+  /** End a tile bake, freeing the layers it built. */
+  endBake(): void {
+    for (const texts of this.bakeBuilt ?? []) {
+      const layer = this.layers.get(texts);
+      if (layer) this.free(layer);
+      this.layers.delete(texts);
+    }
+    this.bakeBuilt = null;
   }
 
   dispose(): void {

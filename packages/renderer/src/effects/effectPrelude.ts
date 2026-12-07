@@ -60,7 +60,8 @@ void main() {
   float a = src.a;
   vec3 rgb = a > 0.0 ? src.rgb / a : vec3(0.0);
   vec4 c = clamp(u_colorMatrix * vec4(rgb, a) + u_colorBias, 0.0, 1.0);
-  c.a *= u_alpha;
+  // Where nothing was painted stays empty: a bias tints only the group's own pixels, as it does drawn without a buffer.
+  c.a *= a > 0.0 ? u_alpha : 0.0;
   outColor = vec4(c.rgb * c.a, c.a);
 }
 `;

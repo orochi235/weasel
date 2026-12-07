@@ -2,6 +2,9 @@ import { boxWithin, covers, tilesOf, type DeviceBox } from './contentBounds';
 import { keepKey, keyShift, sameKey, sameStamp, type RetainedKey } from './retainedKey';
 import type { GpuDevice, GpuTarget, GpuTexture } from '../gpu/types';
 import type { Rect } from '@weasel-js/geom';
+import { RetainScratches } from './retainScratches';
+import { closed } from '../draw/closedBitmap';
+import { scaleXOf, scaleYOf, type DeviceScale } from '../deviceScale';
 
 export type { RetainedClip, RetainedKey } from './retainedKey';
 
@@ -31,6 +34,8 @@ interface Surface {
   adrift: boolean;
   /** Its texture was freed to make room while it was adrift. */
   evicted: boolean;
+  /** The bitmaps it was drawn from: one closed since draws nothing now, so neither may the surface. */
+  bitmaps: readonly ImageBitmap[];
 }
 
 /** What `lookup` found: pixels to composite; a surface to draw, covering
@@ -72,7 +77,7 @@ export interface RetainedDraw {
   tiles: readonly Rect[];
   /** Keep what was just drawn in the scratch buffer as `tile` of the surface. */
   resolve(tile: Rect): void;
-  commit(key: RetainedKey): RetainedPixels;
+  commit(key: RetainedKey, bitmaps?: Iterable<ImageBitmap>): RetainedPixels;
 }
 
 /**
@@ -84,7 +89,7 @@ export interface RetainedDraw {
  * The budget counts the surfaces, which are what is kept. The scratch buffer
  * they are drawn in is transient, at most `tile` on a side: a surface larger
  * than that is drawn a tile at a time, each tile resolved into its place.
- * It is freed after the first frame that redraws nothing. A surface
+ * It is freed after the first frame that redraws nothing in it. A surface
  * composited into a single-sampled buffer is drawn single-sampled, to match
  * what drawing it there leaves, in a second scratch buffer kept the same way.
  */
@@ -92,9 +97,9 @@ export class RetainedSurfaces {
   private readonly gpu: GpuDevice;
   private budget: number;
   private readonly samples: number;
+  private readonly maxSide: number | undefined;
   private readonly surfaces = new Map<string, Surface>();
-  /** By sample count. Shared: retained draws never nest. */
-  private readonly scratches = new Map<number, GpuTarget>();
+  private readonly scratches: RetainScratches;
   private width = 0;
   private height = 0;
   private frame = 0;
@@ -110,13 +115,13 @@ export class RetainedSurfaces {
     this.budget = budget;
     const samples = gpu.limits.samples;
     this.samples = samples !== undefined && samples > 1 ? samples : 0;
+    this.scratches = new RetainScratches(gpu);
+    this.maxSide = gpu.limits.maxTextureSize;
   }
 
   /** GPU memory held now, scratch buffer included. */
   get bytes(): number {
-    let n = this.keptBytes();
-    for (const held of this.scratches.values()) n += held.bytes;
-    return n;
+    return this.keptBytes() + this.scratches.bytes;
   }
 
   /** Change the budget. Lowered below what the surfaces hold, every surface
@@ -141,7 +146,7 @@ export class RetainedSurfaces {
    * `id`'s pixels if they were drawn under `key`, in a drawing buffer
    * `width × height` device pixels, and sampled as `reserve` would.
    *
-   * Given `scale`, the device pixels to the CSS pixel, a surface also stands
+   * Given `scale`, the device pixels to the CSS pixel on each axis, a surface also stands
    * in for its group moved by a whole number of device pixels while the part
    * of it on the buffer was drawn, and composites that far over. Moved by a
    * fraction of one, the group is drawn straight through and the surface kept
@@ -153,12 +158,13 @@ export class RetainedSurfaces {
    * until the move holds a frame, and then drawn again.
    */
   lookup(
-    id: string, width: number, height: number, key: RetainedKey, multisample = true, scale?: number,
+    id: string, width: number, height: number, key: RetainedKey, multisample = true, scale?: DeviceScale,
   ): RetainedLookup {
     this.fitTo(width, height);
     const buffer = { x: 0, y: 0, width, height };
     const surface = this.surfaces.get(id);
-    if (!surface?.key || surface.samples !== (multisample ? this.samples : 0) || !sameStamp(surface.stamp, this.stamp)) {
+    if (!surface?.key || surface.samples !== (multisample ? this.samples : 0) || !sameStamp(surface.stamp, this.stamp)
+      || surface.bitmaps.some(closed)) {
       return { kind: 'redraw', window: buffer };
     }
     const at = [key.transform[6], key.transform[7]] as const;
@@ -193,7 +199,7 @@ export class RetainedSurfaces {
       return { kind: 'through' };
     }
     const reach = surface.reach!;
-    const dx = shift[0] * scale!, dy = shift[1] * scale!;
+    const dx = shift[0] * scaleXOf(scale!), dy = shift[1] * scaleYOf(scale!);
     const rx = Math.round(dx), ry = Math.round(dy);
     // Panned before and still drawn without a margin: the budget refused one,
     // and until freeing what is adrift makes room, it would refuse it again.
@@ -217,10 +223,10 @@ export class RetainedSurfaces {
 
   /** Somewhere to draw `id` this frame, covering `rect` of a drawing buffer
    *  `width × height` device pixels, or `null` when that would take the total
-   *  past the budget. Drawn multisampled as the default framebuffer is, or
+   *  past the budget or the device's largest texture side. Drawn multisampled as the default framebuffer is, or
    *  single-sampled when `multisample` is false. With `reach`, the surface
    *  may stand in for its group moved (see `lookup`); one whose window
-   *  reaches past the buffer and does not fit is cut back to the buffer.
+   *  reaches past the buffer and does not fit either limit is cut back to the buffer.
    *  Short of room, it first frees the surfaces of groups drawn straight
    *  through while they move, largest first, if that makes enough. */
   reserve(
@@ -229,22 +235,19 @@ export class RetainedSurfaces {
   ): RetainedDraw | null {
     this.fitTo(width, height);
     const buffer = { x: 0, y: 0, width, height };
-    if (reach && (reach.window.width > width || reach.window.height > height) && !this.room(id, rect, true)) {
+    if (reach && (reach.window.width > width || reach.window.height > height) && (!this.fits(rect) || !this.room(id, rect, true))) {
       return this.reserve(id, width, height, boxWithin(reach.box, buffer), multisample, { box: reach.box, window: buffer });
     }
     const existing = this.surfaces.get(id);
     const empty = rect.width === 0 || rect.height === 0;
     const samples = multisample ? this.samples : 0;
-    const held = this.scratches.get(samples);
-    const scratchW = Math.max(held?.width ?? 0, empty ? 0 : Math.min(rect.width, this.tile));
-    const scratchH = Math.max(held?.height ?? 0, empty ? 0 : Math.min(rect.height, this.tile));
-    if (!this.room(id, rect, true)) {
+    if (!this.fits(rect) || !this.room(id, rect, true)) {
       this.declined++;
       return null;
     }
     const surface: Surface = existing ?? {
       target: null, rect, key: null, stamp: [], frame: this.frame, samples, reach: null, panned: false, seen: null,
-      adrift: false, evicted: false,
+      adrift: false, evicted: false, bitmaps: [],
     };
     surface.adrift = false;
     surface.evicted = false;
@@ -255,7 +258,9 @@ export class RetainedSurfaces {
     surface.frame = this.frame;
     surface.samples = samples;
     this.redrawn++;
-    const scratch = surface.target ? this.scratchFor(samples, scratchW, scratchH) : null;
+    const scratch = surface.target && !empty
+      ? this.scratches.targetFor(samples, Math.min(rect.width, this.tile), Math.min(rect.height, this.tile))
+      : null;
     const at = surface.rect;
     return {
       target: scratch,
@@ -265,8 +270,9 @@ export class RetainedSurfaces {
         if (!scratch || !surface.target) return;
         this.gpu.resolve(scratch, surface.target, tile.width, tile.height, tile.x - at.x, at.y + at.height - tile.y - tile.height);
       },
-      commit: (key) => {
+      commit: (key, bitmaps = []) => {
         surface.key = keepKey(key);
+        surface.bitmaps = [...bitmaps];
         surface.stamp = this.stamp;
         surface.reach = reach ? { box: { ...reach.box }, window: { ...reach.window } } : null;
         surface.seen = [key.transform[6], key.transform[7]];
@@ -280,25 +286,15 @@ export class RetainedSurfaces {
     this.declined++;
   }
 
-  /** Free every surface no group asked for this frame, and a scratch buffer
-   *  once this frame redrew nothing or it is larger than every surface drawn
-   *  in it that is left needs. */
+  /** Free every surface no group asked for this frame, and each scratch
+   *  buffer this frame's redraws did not need at its size (`RetainScratches`). */
   endFrame(): void {
-    const need = new Map<number, { width: number; height: number }>();
     for (const [id, surface] of this.surfaces) {
-      if (surface.frame === this.frame) {
-        const n = need.get(surface.samples) ?? { width: 0, height: 0 };
-        const { width: w, height: h } = surface.rect;
-        need.set(surface.samples, { width: Math.max(n.width, Math.min(w, this.tile)), height: Math.max(n.height, Math.min(h, this.tile)) });
-        continue;
-      }
+      if (surface.frame === this.frame) continue;
       this.deleteSurface(surface);
       this.surfaces.delete(id);
     }
-    for (const [samples, held] of this.scratches) {
-      const n = need.get(samples) ?? { width: 0, height: 0 };
-      if (this.redrawn === 0 || held.width > n.width || held.height > n.height) this.dropScratch(samples);
-    }
+    this.scratches.endFrame();
   }
 
   /** Drop everything: on dispose, and on context loss, where the handles are
@@ -306,7 +302,7 @@ export class RetainedSurfaces {
   releaseAll(): void {
     for (const surface of this.surfaces.values()) this.deleteSurface(surface);
     this.surfaces.clear();
-    for (const samples of [...this.scratches.keys()]) this.dropScratch(samples);
+    this.scratches.releaseAll();
   }
 
   private fitTo(width: number, height: number): void {
@@ -337,23 +333,15 @@ export class RetainedSurfaces {
     return true;
   }
 
+  /** Whether the device can hold a texture covering `rect`. */
+  private fits(rect: Rect): boolean {
+    return this.maxSide === undefined || (rect.width <= this.maxSide && rect.height <= this.maxSide);
+  }
+
   private keptBytes(): number {
     let n = 0;
     for (const surface of this.surfaces.values()) n += rectBytes(surface.rect);
     return n;
-  }
-
-  /** The scratch buffer with `samples` at `width × height`, reallocated if
-   *  it is not. */
-  private scratchFor(samples: number, width: number, height: number): GpuTarget {
-    const held = this.scratches.get(samples);
-    if (held && held.width === width && held.height === height) return held;
-    this.dropScratch(samples);
-    // Multisampled as the canvas is, so a surface's edges match what drawing
-    // it on the canvas would have produced.
-    const scratch = this.gpu.createTarget({ width, height, samples, stencil: true });
-    this.scratches.set(samples, scratch);
-    return scratch;
   }
 
   /** Give `surface` a texture the size of `rect`, or none for an empty one,
@@ -372,12 +360,6 @@ export class RetainedSurfaces {
   private deleteSurface(surface: Surface): void {
     if (surface.target) this.gpu.deleteTarget(surface.target);
     surface.target = null;
-  }
-
-  private dropScratch(samples: number): void {
-    const held = this.scratches.get(samples);
-    if (held) this.gpu.deleteTarget(held);
-    this.scratches.delete(samples);
   }
 }
 

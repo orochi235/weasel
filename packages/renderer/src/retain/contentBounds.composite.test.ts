@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mat3 } from '@weasel-js/geom';
 import type { DrawCommand } from '../DrawCommand';
-import { commandsBounds } from './contentBounds';
+import { commandsBounds, contentBox } from './contentBounds';
 
 const PAGE = { width: 200, height: 100 };
 const square: DrawCommand = {
@@ -24,5 +24,16 @@ describe('commandsBounds at a scale', () => {
     const off: DrawCommand = { ...square, path: { kind: 'rect', x: 50.5, y: 20.5, width: 9, height: 9 } };
     expect(commandsBounds([off], mat3.identity(), PAGE, 10)).toEqual({ x: 50, y: 20, width: 10, height: 10 });
     expect(commandsBounds([off], mat3.identity(), PAGE, 0.1)).toEqual({ x: 40, y: 10, width: 30, height: 30 });
+  });
+});
+
+describe('contentBox, axes scaled apart', () => {
+  it('scales y by the vertical scale on a canvas rounded differently each way', () => {
+    const rect: DrawCommand = {
+      kind: 'path', path: { kind: 'rect', x: 10, y: 990, width: 10, height: 2 }, fill: { paint: { color: '#000' } },
+    };
+    const box = contentBox([rect], mat3.identity(), [], { x: 100 / 100.49, y: 1001 / 1000.51 });
+    expect(box.y1).toBeGreaterThanOrEqual(Math.ceil(992 * 1001 / 1000.51));
+    expect(box.y0).toBeLessThanOrEqual(Math.floor(990 * 1001 / 1000.51));
   });
 });

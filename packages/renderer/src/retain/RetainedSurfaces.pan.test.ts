@@ -199,3 +199,15 @@ describe('a margin against a full budget', () => {
     expect(store.lookup('b', W, H, keyAt(0, 0))).toMatchObject({ kind: 'kept' });
   });
 });
+
+describe('a retained surface through a pan, axes scaled apart', () => {
+  it('converts a vertical pan by the vertical scale, so a fractional device move draws through', () => {
+    const store = new RetainedSurfaces(webglDevice(createGLRecorder().gl), Infinity);
+    drawn(store, { x0: 100, y0: 100, x1: 200, y1: 150 });
+    store.beginFrame([]);
+    // One CSS pixel down is 1.5 device pixels on y, though a whole one on x.
+    expect(store.lookup('a', W, H, keyAt(0, 1), true, { x: 1, y: 1.5 })).toEqual({ kind: 'through' });
+    store.beginFrame([]);
+    expect(store.lookup('a', W, H, keyAt(1, 2), true, { x: 1, y: 1.5 })).toMatchObject({ kind: 'kept', pixels: { rect: { x: 101, y: 103 } } });
+  });
+});

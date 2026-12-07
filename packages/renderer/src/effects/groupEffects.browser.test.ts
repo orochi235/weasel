@@ -67,6 +67,19 @@ describe('a group with effects, in a real context', () => {
     expect(a).toBeLessThan(136);
   });
 
+  it('tints only what its children painted when its color matrix carries a bias, never the empty rest of its buffer', () => {
+    const tintAndShow = [
+      1, 0, 0, 0, 1,
+      0, 1, 0, 0, 0,
+      0, 0, 1, 0, 0,
+      0, 0, 0, 1, 1,
+    ];
+    const square: DrawCommand = { ...RED, path: { kind: 'rect', x: 0, y: 0, width: 2, height: 2 } };
+    const at = paint([{ kind: 'group', isolate: true, colorMatrix: tintAndShow, children: [square] }]);
+    expect(at(1, 1)).toEqual([255, 0, 0, 255]);
+    expect(at(6, 6)).toEqual([0, 0, 0, 0]);
+  });
+
   it('composites through its own color matrix', () => {
     const redToBlue = [
       0, 0, 0, 0, 0,

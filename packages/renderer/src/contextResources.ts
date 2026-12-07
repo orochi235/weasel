@@ -168,6 +168,8 @@ export function startFrame(res: ContextResources, programs: CustomPrograms, grou
   // Free GPU resources whose Mesh was GC'd since the last frame. Done here, before any draws:
   // deleting from the FinalizationRegistry callback directly races a draw in flight.
   res.meshCache.drainPendingDeletes();
+  // A renderer that only bakes tiles never opens an image-cache frame, which is what drains it otherwise.
+  res.imageCache.drainPendingDeletes();
   res.textureCache.sweep(textureRegistry);
   programs.refresh();
   groupState.reset();

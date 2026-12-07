@@ -56,3 +56,19 @@ describe('a text layer that falls back', () => {
     expect(live.size).toBe(0);
   });
 });
+
+describe('text layers a tile bake builds', () => {
+  it('are freed as the bake ends, while a layer a frame built stays', () => {
+    const { gpu, live } = countingGpu();
+    const layers = new TextLayers(gpu);
+    const framed = [text('a')];
+    layers.layerFor({} as DrawContext, framed);
+    const held = live.size;
+    layers.beginBake();
+    layers.layerFor({} as DrawContext, framed);
+    layers.layerFor({} as DrawContext, [text('b')]);
+    expect(live.size).toBeGreaterThan(held);
+    layers.endBake();
+    expect(live.size).toBe(held);
+  });
+});

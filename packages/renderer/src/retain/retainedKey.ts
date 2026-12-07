@@ -1,5 +1,5 @@
 import type { GlMat3, Path, Rect } from '@weasel-js/geom';
-import { getOwn, sameList, setOwn } from '@weasel-js/registry';
+import { sameList, setOwn } from '@weasel-js/registry';
 import type { DrawCommand } from '../DrawCommand';
 import type { Effect } from '../effects/types';
 import type { ShaderUniform } from '../shaders/registerProgram';
@@ -41,7 +41,8 @@ export function keepKey(key: RetainedKey): RetainedKey {
     screenMatrix: key.screenMatrix?.slice(),
     clips: key.clips.map((c) => ({ path: c.path, transform: c.transform.slice() })),
     window: key.window && { ...key.window },
-    effects: key.effects?.map((e) => (e.uniforms ? { ...e, uniforms: keepUniforms(e.uniforms) } : e)),
+    // Copied whole, uniforms or none: a caller may swap the program on the Effect it keeps passing.
+    effects: key.effects?.map((e) => (e.uniforms ? { ...e, uniforms: keepUniforms(e.uniforms) } : { ...e })),
   };
 }
 
@@ -91,10 +92,14 @@ function translationBetween(a: GlMat3, b: GlMat3): [number, number] | null {
   return [b[6] - a[6], b[7] - a[7]];
 }
 
-/** Translations composed through different matrices round differently. */
+/** Translations composed through different matrices round differently, but never by a visible fraction of a pixel,
+ *  however far the pan: the cap keeps a long pan's relative slack from passing a clip moved a pixel less. */
 function near(a: number, b: number): boolean {
-  return Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+  return Math.abs(a - b) <= Math.min(NEAR_CAP, 1e-6 * Math.max(1, Math.abs(a), Math.abs(b)));
 }
+
+/** CSS pixels; `WHOLE_PIXEL_SLACK` is the same in device pixels. */
+const NEAR_CAP = 1e-4;
 
 /** Effects compared by what they run, so a list rebuilt each frame with the
  *  same passes still matches. */
@@ -109,11 +114,12 @@ function sameEffects(a: readonly Effect[] | undefined, b: readonly Effect[] | un
   return true;
 }
 
+/** Compared in order: the uploader writes entries in order, so `u_w` and `u_w[0]` swapped leave a different slot 0. */
 function sameUniforms(a: Record<string, ShaderUniform> | undefined, b: Record<string, ShaderUniform> | undefined): boolean {
   if (a === b) return true;
   const ea = Object.entries(a ?? {});
-  if (ea.length !== Object.keys(b ?? {}).length) return false;
-  return ea.every(([k, u]) => sameUniform(u, b && getOwn(b, k)));
+  const eb = Object.entries(b ?? {});
+  return ea.length === eb.length && ea.every(([k, u], i) => eb[i]![0] === k && sameUniform(u, eb[i]![1]));
 }
 
 function sameUniform(a: ShaderUniform, b: ShaderUniform | undefined): boolean {

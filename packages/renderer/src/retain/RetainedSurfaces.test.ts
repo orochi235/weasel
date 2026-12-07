@@ -170,3 +170,69 @@ describe('contentBounds', () => {
     expect(contentBounds([line], I, [], 1, 100, 100)).toEqual({ x: 1, y: 1, width: 28, height: 18 });
   });
 });
+
+describe('RetainedSurfaces, scratch buffers of each sample count', () => {
+  it('frees the multisampled scratch buffer once only single-sampled surfaces redraw', () => {
+    const live = new Set<{ samples: number }>();
+    const gpu = {
+      limits: { samples: 4 },
+      createTarget: (d: { width: number; height: number; samples?: number }) => {
+        const t = { width: d.width, height: d.height, samples: d.samples ?? 0, color: {}, bytes: d.width * d.height * 4 };
+        live.add(t);
+        return t;
+      },
+      deleteTarget: (t: { samples: number }) => { live.delete(t); },
+      resolve: () => {},
+    } as unknown as ConstructorParameters<typeof RetainedSurfaces>[0];
+    const store = new RetainedSurfaces(gpu, Infinity);
+    const k = key();
+    const multisampled = () => [...live].filter((t) => t.samples === 4).length;
+    store.beginFrame([]);
+    store.reserve('big', W, H, { x: 0, y: 0, width: 200, height: 200 })!.commit(k);
+    store.reserve('small', W, H, { x: 0, y: 0, width: 10, height: 10 }, false)!.commit({ ...k, alpha: 0.5 });
+    store.endFrame();
+    expect(multisampled()).toBe(1);
+
+    store.beginFrame([]);
+    expect(store.lookup('big', W, H, k)).toMatchObject({ kind: 'kept' });
+    store.reserve('small', W, H, { x: 0, y: 0, width: 10, height: 10 }, false)!.commit({ ...k, alpha: 0.25 });
+    store.endFrame();
+    expect(multisampled()).toBe(0);
+  });
+});
+
+describe('RetainedSurfaces, the device\'s largest texture', () => {
+  it('cuts a panning surface back to the buffer when its margin is past the largest texture side', () => {
+    const made: { width: number; height: number }[] = [];
+    const gpu = {
+      limits: { maxTextureSize: 8192 },
+      createTarget: (d: { width: number; height: number }) => { made.push(d); return { ...d, color: {}, bytes: d.width * d.height * 4 }; },
+      deleteTarget: () => {},
+      resolve: () => {},
+    } as unknown as ConstructorParameters<typeof RetainedSurfaces>[0];
+    const store = new RetainedSurfaces(gpu, Infinity);
+    store.beginFrame([]);
+    const box = { x0: -Infinity, y0: 0, x1: Infinity, y1: 256 };
+    const grown = { x: -1024, y: -32, width: 10240, height: 320 };
+    const draw = store.reserve('bg', 8192, 256, { x: -1024, y: 0, width: 10240, height: 256 }, true, { box, window: grown })!;
+    expect(draw.rect).toEqual({ x: 0, y: 0, width: 8192, height: 256 });
+    expect(made.every((d) => d.width <= 8192)).toBe(true);
+  });
+});
+
+describe('RetainedSurfaces, bitmaps a surface was drawn from', () => {
+  it('draws a surface again once a bitmap it was drawn from is closed', () => {
+    const store = new RetainedSurfaces(webglDevice(createGLRecorder().gl), Infinity);
+    const k = key();
+    const bitmap = { width: 8, height: 8 };
+    store.beginFrame([]);
+    store.reserve('a', W, H, { x: 0, y: 0, width: 8, height: 8 })!.commit(k, [bitmap as ImageBitmap]);
+    store.endFrame();
+    store.beginFrame([]);
+    expect(store.lookup('a', W, H, k)).toMatchObject({ kind: 'kept' });
+    store.endFrame();
+    bitmap.width = bitmap.height = 0;
+    store.beginFrame([]);
+    expect(store.lookup('a', W, H, k)).toMatchObject({ kind: 'redraw' });
+  });
+});
