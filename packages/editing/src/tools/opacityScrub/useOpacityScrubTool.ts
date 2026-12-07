@@ -7,6 +7,8 @@ import { ActionDisabledReason, createWheelSteps, defineAction, type HotkeyTrigge
 import { brightestAlphaOf, paintsOf, scrubbedPaints, type PaintSnapshot } from './scrubbedPaints';
 
 interface ScrubSession {
+  /** The scene the session opened on: its ids mean nothing in a scene the host swaps in mid-hold. */
+  scene: Scene<unknown, string, unknown>;
   /** What this session's ticks coalesce under: one entry per run nothing interrupts. */
   coalesceKey: string;
   snapshots: Map<string, PaintSnapshot>;
@@ -53,7 +55,8 @@ export interface OpacityScrub {
  * contents included; Shift steps finer. A spring-loaded tool: holding its hotkey engages it, which opens a session
  * over those paints, and every node scales by one ratio, so the brightest lands on the readout and the rest keep their proportions. A run of wheel turns
  * is one undo entry; an edit made in between ends the run, and stays. With nothing paintable selected no session
- * opens and the wheel falls through to the viewport. Locked nodes are left alone.
+ * opens and the wheel falls through to the viewport. Locked and hidden nodes are left alone, and a hold whose scene the
+ * host replaces ends there.
  */
 export function useOpacityScrubTool({ scene, selection, hotkey = 'o' }: UseOpacityScrubToolOptions): OpacityScrub {
   const sessionRef = useRef<ScrubSession | null>(null);
@@ -70,7 +73,7 @@ export function useOpacityScrubTool({ scene, selection, hotkey = 'o' }: UseOpaci
       const s = sceneRef.current;
       const nid = asNodeId(id);
       const node = s.get(nid);
-      if (!node || s.isLocked(nid)) return null;
+      if (!node || s.isLocked(nid) || s.isHidden(nid)) return null;
       const data = (node.data ?? {}) as { fill?: Fill | null; stroke?: Stroke | null };
       const snapshot = { fill: data.fill, stroke: data.stroke };
       const paints = paintsOf(snapshot);
@@ -136,6 +139,7 @@ export function useOpacityScrubTool({ scene, selection, hotkey = 'o' }: UseOpaci
       const { snapshots, base, written } = snapshotsOf(selectionRef.current.current);
       if (snapshots.size === 0) return;
       sessionRef.current = {
+        scene: sceneRef.current,
         coalesceKey: `opacityScrub:${++sessionCount.current}`,
         snapshots,
         base,
@@ -160,6 +164,7 @@ export function useOpacityScrubTool({ scene, selection, hotkey = 'o' }: UseOpaci
         run: (_deps, params) => {
           const session = sessionRef.current;
           if (!session) return;
+          if (session.scene !== sceneRef.current) { commitSession(); return; }
           rebaseIfRepainted(session);
           const step = params?.step ?? OPACITY_SCRUB_STEPS.coarse;
           // Held Shift turns a mouse wheel's scroll horizontal in some browsers, macOS's among them.

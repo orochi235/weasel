@@ -3,12 +3,13 @@
  * wheel reaches its nudge action and not the viewport's pan/zoom bindings.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
-import { act, cleanup } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { paintAlpha, solid } from '@weasel-js/paint';
 import { ActionsProvider, SceneCanvas, asNodeId, toolGaps, useScene, type View, type Fill, type Stroke, type Tool } from '@weasel-js/core';
 import { WHEEL_BURST_MS, WHEEL_STEP_PX } from '@weasel-js/routing';
-import { useOpacityScrubTool } from './useOpacityScrubTool';
+import { createScene } from '@weasel-js/core/engine';
+import { OPACITY_SCRUB_NUDGE, useOpacityScrubTool } from './useOpacityScrubTool';
 import { useSelection } from '../../selection/useSelection';
 import * as presets from '../../presets';
 
@@ -185,6 +186,36 @@ describe('opacity scrub', () => {
     expect(t.alpha(asNodeId('kid0'))).toBe(90);
     expect(t.alpha(asNodeId('kid1'))).toBe(27);
     expect(t.onViewChange).not.toHaveBeenCalled();
+  });
+
+  it('leaves a hidden node inside a selected group out of the readout and the scrub', () => {
+    const t = setup({ data: {}, kids: [{ fill: { paint: solid('#ff0000') } }, { fill: { paint: solid('#ff00004d') } }] });
+    act(() => { t.api().scene.setHidden(asNodeId('kid0'), true); });
+    t.key('keydown');
+    expect(t.api().percent).toBe(30);
+    t.wheel();
+    expect(t.alpha(asNodeId('kid0'))).toBe(100);
+    expect(t.alpha(asNodeId('kid1'))).toBe(25);
+  });
+
+  it('ends a hold whose scene the host replaces, leaving the new scene alone', () => {
+    const make = (hex: string) => {
+      const scene = createScene<D, L, P>({ systemLayers: [{ id: 'main' }] });
+      scene.add({ id: ID, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 50, height: 50 }, data: { fill: { paint: solid(hex) } } });
+      return scene;
+    };
+    const first = make('#ff0000');
+    const second = make('#00ff00');
+    const selection = { current: [ID as string] };
+    const { result, rerender } = renderHook(({ scene }) => useOpacityScrubTool({ scene: scene as never, selection }), { initialProps: { scene: first } });
+    const nudge = result.current.tool.actions?.find((a) => a.id === OPACITY_SCRUB_NUDGE);
+    if (nudge?.invoker?.timing !== 'immediate') throw new Error('expected an immediate nudge');
+    const run = nudge.invoker.run;
+    act(() => { result.current.tool.onActivate?.(); });
+    rerender({ scene: second });
+    act(() => { run({} as never, { step: 0.5, deltaY: 100 }); });
+    expect(paintAlpha((second.get(ID)!.data as D).fill!.paint)).toBe(1);
+    expect(result.current.percent).toBeNull();
   });
 
   it('opens no session over a stroke that only carries markers', () => {
