@@ -68,11 +68,18 @@ export function MenuPanel(props: {
   // reaches the canvas; a key held with Ctrl, Meta or Alt is a command, not typeahead.
   const onKeyDown = (e: KeyboardEvent) => {
     e.stopPropagation();
-    // A key typed into a row's field is the field's; Enter and Escape, which end the edit, give focus back. Enter in a
-    // picker a row portals out of the panel stays there: it may be opening the system's color dialog.
+    // A key typed into a row's field is the field's; Enter, Escape, and Tab, which end the edit, give focus back. Enter
+    // or Tab in a picker a row portals out of the panel stays there: Enter may be opening the system's color dialog.
     if (e.target !== e.currentTarget) {
-      const ends = e.key === 'Escape' || (e.key === 'Enter' && e.currentTarget.contains(e.target as Node));
-      if (ends && !imeKey(e.nativeEvent)) ref.current?.focus();
+      const own = e.currentTarget.contains(e.target as Node);
+      const ends = e.key === 'Escape' || (own && (e.key === 'Enter' || e.key === 'Tab'));
+      if (!ends || imeKey(e.nativeEvent)) return;
+      ref.current?.focus();
+      // Tab ends the edit and then does what it does on the panel: closes the menu.
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        c.key('Tab', inlineDirection(e.currentTarget));
+      }
       return;
     }
     // A key an input method is composing with is its own, as in a field.

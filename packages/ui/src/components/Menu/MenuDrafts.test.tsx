@@ -66,3 +66,22 @@ it('commits a field\'s typed text before running an item chosen without moving f
   act(() => { fireEvent.click(screen.getByRole('menuitem', { name: 'Go' })); });
   expect(calls).toEqual(['set Layer 2', 'go']);
 });
+
+it('commits a field\'s typed text and closes the menu on Tab or Shift+Tab, as Tab on the panel closes it', () => {
+  for (const shiftKey of [false, true]) {
+    const set = vi.fn();
+    const close = vi.fn();
+    const { unmount } = render(
+      <OpenPanels
+        open={{ seq: 1, entries: [{ kind: 'text', key: 'name', label: 'Name', value: 'Layer 1', set }], client: { x: 0, y: 0 }, source: 'pointer' }}
+        close={close}
+      />,
+    );
+    type(screen.getByRole('textbox', { name: 'Name' }), 'Layer 2');
+    const tab = fireEvent.keyDown(screen.getByRole('textbox', { name: 'Name' }), { key: 'Tab', shiftKey });
+    expect(tab).toBe(false);
+    expect(set).toHaveBeenCalledExactlyOnceWith('Layer 2');
+    expect(close).toHaveBeenCalled();
+    unmount();
+  }
+});
