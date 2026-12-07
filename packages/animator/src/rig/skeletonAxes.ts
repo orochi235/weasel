@@ -1,5 +1,4 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { axisIndexes } from '../axisNames';
 import type { TargetAxes } from '../target';
 import { IDENTITY_JOINT, type JointTransform, type SkeletonPose, type Skeleton } from './types';
 
@@ -16,12 +15,19 @@ const joinPaths = (paths: readonly (readonly string[])[]): string[] => paths.map
 
 /**
  * The axes of `skeletonAxes(skeleton)` that belong to `joints`, as indexes, for a caller with
- * a skeleton and no target. A hold or a track on a rig's target takes the joints' names
- * themselves: `animator.hold({ target: rig.target, value: pose, axes: arm })`.
+ * a skeleton and no target. Each is a joint's whole name, dots and all, never an axis's, so a
+ * joint named `arm.rotation` beside `arm` answers its own five. Throws on a name no joint has. A
+ * hold or a track on a rig's target takes the joints' names themselves:
+ * `animator.hold({ target: rig.target, value: pose, axes: arm })`.
  */
 export function jointAxes(skeleton: Skeleton, joints: readonly string[]): number[] {
-  const paths = axisPaths(skeleton);
-  return axisIndexes({ count: paths.length, names: joinPaths(paths), paths }, joints, 'jointAxes: `joints`');
+  const out = new Set<number>();
+  for (const name of joints) {
+    const j = skeleton.joints.findIndex((joint) => joint.name === name);
+    if (j < 0) throw new Error(`jointAxes: \`joints\` names "${name}", which is no joint of the skeleton`);
+    for (let f = 0; f < FIELDS.length; f++) out.add(j * FIELDS.length + f);
+  }
+  return [...out];
 }
 
 /**

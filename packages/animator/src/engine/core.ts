@@ -106,7 +106,9 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
     codec,
     targets,
     nextId: () => nextId++,
+    issued: (id) => Number.isInteger(id) && id >= 1 && id < nextId,
     atEnd: () => atEnd,
+    ahead: () => ahead,
     starting: (end, start, late = 0) => {
       const wasEnd = atEnd;
       const wasAhead = ahead;

@@ -8,6 +8,17 @@ import type { ShownArray } from './targetTable';
  * run in a lane of their own, `group`, each tagged with the move's id, and the share of them
  * that is the move and what holds released over it kept of it are kept here, one row a move.
  */
+/** The pass that last wrote each row's value on screen. Exact for any count of passes a table
+ *  runs: an `Int32Array` would wrap at 2^31 and read a row written this pass as not written. */
+export type PassStamps = Float64Array;
+
+/** Stamps for `rows` rows, those of `from` kept. */
+export function createStamps(rows: number, from?: PassStamps): PassStamps {
+  const stamps = new Float64Array(rows);
+  if (from) stamps.set(from.subarray(0, Math.min(rows, from.length)));
+  return stamps;
+}
+
 export interface TableMoves {
   /** The lane group a move's voices run in. */
   readonly group: object;
@@ -18,8 +29,10 @@ export interface TableMoves {
    *  in `shown` from this pass yet, and is put at its committed value and `delta` first. */
   add(
     shown: ShownArray, committed: Float64Array, delta: Float64Array | null, cover: Float64Array | null,
-    columns: LaneColumns | null, stamp: Int32Array, pass: number,
+    columns: LaneColumns | null, stamp: PassStamps, pass: number,
   ): void;
+  /** Pushes onto `out` each row `add` wrote from `columns` and what waits beside the holds. */
+  rowsOf(columns: LaneColumns | null, out: number[]): void;
 }
 
 export function createTableMoves(n: number): TableMoves {
@@ -101,8 +114,19 @@ export function createTableMoves(n: number): TableMoves {
         }
       }
       for (const [row, value] of besides) {
-        for (let k = 0; k < n; k++) shown[row * n + k] = shown[row * n + k]! + value[k]!;
+        // A row this pass has not written starts from its committed value and what its holds add.
+        const fresh = stamp[row] !== pass;
+        stamp[row] = pass;
+        for (let k = 0; k < n; k++) {
+          const at = row * n + k;
+          const from = fresh ? committed[at]! + (delta ? delta[at]! : 0) : shown[at]!;
+          shown[at] = from + value[k]!;
+        }
       }
+    },
+    rowsOf(columns, out) {
+      if (columns) for (let j = 0; j < columns.count; j++) out.push(rowOf[columns.tags[j]!]!);
+      for (const row of besides.keys()) out.push(row);
     },
   };
 }

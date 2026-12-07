@@ -81,3 +81,51 @@ describe('jointShares: weights the skin does not apply', () => {
     expect(jointShares(skin, 'b', 3)).toEqual([0, 0, 0.5]);
   });
 });
+
+describe('inherited joints', () => {
+  const withInherited = () => {
+    const skin = Object.create({ elbow: [1, 1] }) as Record<string, number[]>;
+    skin.arm = [1, 0];
+    return skin;
+  };
+
+  it('jointShares counts only the skin\'s own joints, as skinPath applies them', () => {
+    expect(jointShares(withInherited(), 'arm', 2)).toEqual([1, 0]);
+    expect(jointShares(withInherited(), 'elbow', 2)).toEqual([0, 0]);
+  });
+
+  it('setJointWeights keeps only the skin\'s own joints', () => {
+    expect(round(setJointWeights(withInherited(), 2, 'arm', new Map([[1, 1]])))).toEqual({ arm: [1, 1] });
+  });
+});
+
+describe('weights near the largest a number holds', () => {
+  it('jointShares answers each joint\'s share', () => {
+    expect(jointShares({ a: [1e308, 1e308], b: [1e308, 0] }, 'a', 2)).toEqual([0.5, 1]);
+  });
+
+  it('setJointWeights splits what is left between the other joints by their weights', () => {
+    const next = setJointWeights({ a: [1e308], b: [1e308] }, 1, 'c', new Map([[0, 0.5]]));
+    expect(round(next)).toEqual({ a: [0.25], b: [0.25], c: [0.5] });
+  });
+});
+
+describe('setJointWeights: point indexes', () => {
+  it('leaves the skin alone for an index that is not a whole point', () => {
+    const next = setJointWeights({ a: [1, 1] }, 2, 'a', new Map([[1.5, 0.25], [Number.NaN, 0.25]]));
+    expect(next).toEqual({ a: [1, 1] });
+    expect(Object.keys(next.a!)).toEqual(['0', '1']);
+  });
+});
+
+describe('setJointWeights: an heir', () => {
+  it('hands what a point\'s only joint gives up to the heir', () => {
+    expect(round(setJointWeights({ arm: [1, 1] }, 2, 'arm', new Map([[0, 0.3], [1, 0]]), { heir: 'shoulder' })))
+      .toEqual({ arm: [0.3, 0], shoulder: [0.7, 1] });
+  });
+
+  it('shares a point other joints weigh among them, as without one', () => {
+    expect(round(setJointWeights({ arm: [0.5], hand: [0.5] }, 1, 'arm', new Map([[0, 0.2]]), { heir: 'shoulder' })))
+      .toEqual({ arm: [0.2], hand: [0.8] });
+  });
+});

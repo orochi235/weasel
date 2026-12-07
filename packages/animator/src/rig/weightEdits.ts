@@ -1,45 +1,58 @@
 import { pointSegmentDistance } from '@weasel-js/geom';
 import { getOwn, setOwn } from '@weasel-js/registry';
-import type { Skin } from './skin';
+import { peakWeights, type Skin } from './skin';
 
 /**
  * `skin` with `joint`'s weight set on some points: `weights` maps a point's index to the new
- * weight, clamped to 0..1, with NaN taken as 0. On each of those points the other joints are scaled to share what
+ * weight, clamped to 0..1, with NaN taken as 0. An index that is no whole point below `count` is
+ * left out. On each of those points the other joints are scaled to share what
  * is left, so the point still sums to 1; a point no other joint weighs goes wholly to `joint`,
- * as it would when the skin is applied. Every array comes back `count` long, and a joint left
- * weighing nothing is dropped.
+ * as it would when the skin is applied, unless `opts.heir` names a joint to take what is left,
+ * as a remove brush hands a point to the brushed joint's parent. Every array comes back `count`
+ * long, and a joint left weighing nothing is dropped.
  */
 export function setJointWeights(
   skin: Skin,
   count: number,
   joint: string,
   weights: ReadonlyMap<number, number>,
+  opts?: { readonly heir?: string },
 ): Skin {
   const next: Record<string, number[]> = {};
-  for (const name in skin) setOwn(next, name, Array.from({ length: count }, (_, i) => skin[name][i] ?? 0));
+  for (const [name, had] of Object.entries(skin)) setOwn(next, name, Array.from({ length: count }, (_, i) => had[i] ?? 0));
   if (!Object.hasOwn(next, joint)) setOwn(next, joint, new Array<number>(count).fill(0));
   const own = getOwn(next, joint)!;
+  const heir = opts?.heir !== undefined && opts.heir !== joint ? opts.heir : undefined;
+  if (heir !== undefined && !Object.hasOwn(next, heir)) setOwn(next, heir, new Array<number>(count).fill(0));
+  const others = Object.entries(next).filter(([name]) => name !== joint).map(([, arr]) => arr);
   for (const [i, raw] of weights) {
-    if (i < 0 || i >= count) continue;
+    if (!Number.isInteger(i) || i < 0 || i >= count) continue;
     // `> 0` rather than `Math.max`, which passes NaN through.
     const w = raw > 0 ? Math.min(1, raw) : 0;
-    // Only a weight above 0 counts, as `skinPath` applies them; a negative or NaN one is zeroed.
-    let others = 0;
-    for (const name in next) {
-      if (name === joint) continue;
-      const v = next[name][i]!;
-      if (v > 0) others += v;
-      else next[name][i] = 0;
-    }
-    if (others > 0) {
-      for (const name in next) if (name !== joint) next[name][i] *= (1 - w) / others;
+    if (shareOut(others, i, 1 - w)) own[i] = w;
+    else if (heir !== undefined) {
       own[i] = w;
-    } else {
-      own[i] = w > 0 ? 1 : 0;
-    }
+      getOwn(next, heir)![i] = 1 - w;
+    } else own[i] = w > 0 ? 1 : 0;
   }
-  for (const name in next) if (!next[name].some((w) => w > 0)) delete next[name];
+  for (const [name, arr] of Object.entries(next)) if (!arr.some((v) => v > 0)) delete next[name];
   return next;
+}
+
+/** Scales point `i` of `arrays` to sum to `left`, each keeping its part of their sum, and answers
+ *  whether any weighs the point. Only a weight above 0 counts, as `skinPath` applies them; a negative
+ *  or NaN one is zeroed. Each is taken over the largest of them first, so huge weights do not overflow. */
+function shareOut(arrays: readonly number[][], i: number, left: number): boolean {
+  let peak = 0;
+  for (const arr of arrays) {
+    if (arr[i]! > peak) peak = arr[i]!;
+    else if (!(arr[i]! > 0)) arr[i] = 0;
+  }
+  if (peak === 0) return false;
+  let sum = 0;
+  for (const arr of arrays) sum += arr[i]! / peak;
+  for (const arr of arrays) arr[i] = (arr[i]! / peak) * (left / sum);
+  return true;
 }
 
 /**
@@ -78,14 +91,15 @@ export function brushWeights(
  */
 export function jointShares(skin: Skin, joint: string, count: number): number[] {
   const own = getOwn(skin, joint);
+  const peak = peakWeights(skin, count);
   return Array.from({ length: count }, (_, i) => {
     // Only a weight above 0 moves a point, as `skinPath` applies them: a negative or NaN one counts for nothing.
     let total = 0;
-    for (const name in skin) {
-      const w = skin[name][i]!;
-      if (w > 0) total += w;
+    for (const weights of Object.values(skin)) {
+      const w = weights[i]!;
+      if (w > 0) total += w / peak[i]!;
     }
-    const mine = own?.[i]!;
-    return total > 0 && mine > 0 ? mine / total : 0;
+    const mine = own?.[i] ?? 0;
+    return total > 0 && mine > 0 ? mine / peak[i]! / total : 0;
   });
 }

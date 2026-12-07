@@ -61,7 +61,6 @@ describe('target.axisIndexes: names holding a dot', () => {
   it('refuses a name that is both one axis and the start of others', () => {
     const target = createTarget<SkeletonPose>({ get: () => ({}), set: () => {}, axes: skeletonAxes(dotted) });
     expect(() => target.axisIndexes(['arm.x'])).toThrow(/both an axis/);
-    expect(() => jointAxes(dotted, ['arm.x'])).toThrow(/both an axis/);
   });
 
   it('refuses a name that is both one axis and the start of others where the axes give no paths', () => {

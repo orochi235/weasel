@@ -1,3 +1,4 @@
+import { each } from './engine/table';
 import { isTarget, type Target } from './target';
 import type { Supervisor, SupervisorFactory, WatchCompletion } from './supervisor';
 import type {
@@ -70,10 +71,10 @@ class CompositeHandle implements AnimationHandle {
     this.pending = [];
     // Snapshot children first: child.cancel() may synchronously invoke our
     // own noteChildDone path via the animator's completion listener, which
-    // would mutate this.children mid-iteration.
+    // would mutate this.children mid-iteration. Every child is canceled though one throws.
     const kids = this.children.slice();
     this.children = [];
-    for (const c of kids) c.cancel();
+    each(kids, (c) => c.cancel());
   }
 
   noteChildDone(h: AnimationHandle): void {
@@ -132,9 +133,15 @@ class CompositeHandle implements AnimationHandle {
     if (this.finished || this.pending.length === 0) return;
     const due = this.pending.filter((p) => p.at <= virtualNow).sort((a, b) => a.at - b.at);
     this.pending = this.pending.filter((p) => p.at > virtualNow);
-    // Each starts as far in as it came due before this frame.
-    for (const p of due) {
+    // Each starts as far in as it came due before this frame. One an earlier item's start paused
+    // the stagger waits again, for the resume.
+    for (let k = 0; k < due.length; k++) {
       if (this.canceled) return;
+      if (this.paused_) {
+        this.pending.push(...due.slice(k));
+        break;
+      }
+      const p = due[k]!;
       this.supervisor.starting(false, p.fire, virtualNow - p.at);
     }
     this.waitFrom(virtualNow);
@@ -243,20 +250,22 @@ function runStagger<TItem>(
   factory: StaggerFactory<TItem>,
   opts?: StaggerOptions,
 ): AnimationHandle {
-  // Read before any item starts: an item whose delay is never reached keeps the stagger open for good.
-  const delays = items.map((_, i) => delayFor(delay, i));
-  const bad = delays.findIndex((ms) => !Number.isFinite(ms));
-  if (bad >= 0) throw new RangeError(`animator.stagger: item ${bad}'s delay is a finite time, not ${delays[bad]}`);
+  // Read before any item starts, so a factory that changes the array changes nothing here. A
+  // sparse array's holes are no items. An item whose delay is never reached keeps the stagger open for good.
+  const entries: { item: TItem; i: number; ms: number }[] = [];
+  items.forEach((item, i) => { entries.push({ item, i, ms: delayFor(delay, i) }); });
+  const bad = entries.find(({ ms }) => !Number.isFinite(ms));
+  if (bad) throw new RangeError(`animator.stagger: item ${bad.i}'s delay is a finite time, not ${bad.ms}`);
   const supervisor = createSupervisor({ kind: 'stagger', cancelKey: opts?.cancelKey, label: opts?.label });
-  const composite = new CompositeHandle(supervisor, items.length);
-  if (items.length === 0) {
+  const composite = new CompositeHandle(supervisor, entries.length);
+  if (entries.length === 0) {
     supervisor.finish();
     return composite;
   }
-  // Started at its end, to play backward, every item starts at its end; else each at its start, once due.
-  const atEnd = supervisor.atEnd;
-  supervisor.starting(atEnd, () => items.forEach((item, i) => {
-    const ms = delays[i]!;
+  // Started at its end, to play backward, every item starts at its end; else each at its start, once
+  // due, and one already due as it started late as far in as it came due before.
+  const { atEnd, ahead } = supervisor;
+  entries.forEach(({ item, i, ms }) => {
     const fire = (): void => {
       if (composite.ended()) return;
       let child: AnimationHandle;
@@ -268,15 +277,20 @@ function runStagger<TItem>(
         composite.cancel();
         throw err;
       }
+      if (!supervisor.owns(child)) {
+        composite.cancel();
+        throw new Error(`animator.stagger: item ${i}'s factory returned another animator's animation; start each item on the stagger's own animator`);
+      }
       // Added before it is watched: a child that has already left is heard done at once.
       composite.addChild(child);
       watchCompletion(child.id, () => composite.noteChildDone(child));
     };
-    if (ms <= 0 || atEnd) fire();
+    if (atEnd) supervisor.starting(true, fire);
+    else if (ms <= ahead) supervisor.starting(false, fire, ahead - Math.max(ms, 0));
     else composite.schedule(ms, fire);
-  }));
+  });
   composite.opened();
-  composite.waitFrom(0);
+  composite.waitFrom(ahead);
   return composite;
 }
 
@@ -287,7 +301,7 @@ function resolvePerItem<T, TItem>(
 ): T {
   return typeof v === 'function'
     ? (v as (item: TItem, index: number) => T)(item, i)
-    : v;
+    : v as T;
 }
 
 /** What `.tween` and `.spring` read of their options, whichever form those take. */

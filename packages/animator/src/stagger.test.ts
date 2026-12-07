@@ -315,3 +315,21 @@ describe('a stagger handle once it has ended', () => {
     expect(animator.isActive()).toBe(false);
   });
 });
+
+describe('animator.stagger: function-valued endpoints', () => {
+  it('reads a function given for `from` or `to` as the per-item form', () => {
+    const { animator, advance } = mountAnimator();
+    type Curve = (x: number) => number;
+    const flat: Curve = () => 0;
+    const steep: Curve = (x) => 2 * x;
+    const seen: Curve[] = [];
+    // @ts-expect-error a function-valued endpoint is given as `(item, i) => fn`
+    animator.stagger(['a'], 0).tween<Curve>({ from: flat, to: steep, ms: 32, interpolate: (a, b, t) => (t < 1 ? a : b), onTick: (v) => { seen.push(v); } });
+    animator.stagger(['a'], 0).tween<Curve>({
+      from: () => flat, to: () => steep, ms: 32,
+      interpolate: (a, b, t) => (t < 1 ? a : b), onTick: (v) => { seen.push(v); },
+    });
+    advance(64);
+    expect(seen).toContain(steep);
+  });
+});

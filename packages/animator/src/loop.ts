@@ -81,6 +81,8 @@ export function createLoop(
     if (canceled) return;
     // Played backward, it starts each pass before at its end, and ends at the start of pass 0.
     const back = first ? fromEnd : supervisor.rate() < 0;
+    // Its first pass starts as late as the loop did, a late outer item's; later ones on time.
+    const late = first ? supervisor.ahead : 0;
     first = false;
     const i = back ? pass - 1 : pass + 1;
     if (i < 0 || i >= max) {
@@ -96,9 +98,12 @@ export function createLoop(
     current = null;
     const start = ++starts;
     try {
-      const started = supervisor.starting(back, () => factory(i, next));
+      const started = supervisor.starting(back, () => factory(i, next), late);
       // A factory that advanced the loop before returning, or ended it, has already tracked what runs.
       if (start === starts && !canceled) {
+        if (!supervisor.owns(started)) {
+          throw new Error(`animator.loop: pass ${i}'s factory returned another animator's animation; start each pass on the loop's own animator`);
+        }
         current = started;
         watchPass(started);
       }

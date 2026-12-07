@@ -4960,3 +4960,13 @@ Calls the lanes made without a ruling:
   cannot read (a `keyof` of a type outside the project, a generic `K`), so those props show their own reader's rows
   without descriptions. It reads `keyof` of a project interface, class, or object type. Taking the whole source type,
   as before, was the alternative, and laid a dropped prop's docs on a same-named prop of the component's own.
+
+## Audit scour fix 307 (2026-12-06): animator's composites and rig
+
+- 2026-12-06 (the fixer's call): a stagger item or loop pass whose factory returns an animation whose id its animator
+  never issued throws, naming the item or pass, and ends the composite as a throwing factory does. The ruling asked for
+  a set of the handle objects the animator issues; that would refuse a wrapper of the animator's own handle, such as
+  core's rewinding pose spring that `staggerSpringPose({ rewind: true })` returns. A handle of another animator whose id
+  happens to match one this animator issued still passes, and is watched by that id.
+- 2026-12-06 (the fixer's call): `solveIk` throws a `RangeError` on an `iterations` that is not a whole number, as it
+  does on a negative one. Taking the floor, so `0.5` runs no sweep, was the alternative.

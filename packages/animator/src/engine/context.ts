@@ -71,12 +71,16 @@ export interface AnimationContext {
   readonly codec: Codec;
   readonly targets: TargetBook;
   nextId(): number;
+  /** Whether `nextId` has answered `id`: an id this animator never issued names another's animation. */
+  issued(id: number): boolean;
   /** Whether an animation starting now starts at its end, to play backward: a loop run back
    *  is starting the pass before. One with no end starts at its start all the same. */
   atEnd(): boolean;
   /** Runs `start`, with `atEnd` answering `end` for whatever it starts, and what it starts
    *  forward starting `ahead` ms into itself, as though started that long ago. */
   starting<T>(end: boolean, start: () => T, ahead?: number): T;
+  /** How far into itself an animation starting now starts, in virtual ms: what `starting` set. */
+  ahead(): number;
   /** Seeds the codec's clock where `register` seeds a call's, so both charge the same wait. */
   seedClock(): void;
   register(seed: AnimationSeed): AnimationHandle;

@@ -8,8 +8,9 @@ import type { Skeleton } from './types';
  * How much each point of a path follows each joint: one array per joint name, indexed by
  * point. Point `i` is the `i`-th coordinate pair of a polygon path's `coords`, so anchors and
  * curve handles are weighted alike; a rect's points are its corners, clockwise from the top
- * left. A joint left out, and an index past an array's end, weigh nothing. Weights need not
- * sum to 1: they are normalized per point as they are applied.
+ * left. A joint left out, and an index past an array's end, weigh nothing, as does a key the
+ * record inherits rather than owns. Weights need not sum to 1: they are normalized per point
+ * as they are applied.
  */
 export type Skin = Readonly<Record<string, readonly number[]>>;
 
@@ -49,10 +50,23 @@ export function toSkinPolygon(path: Path): PolygonPath {
   };
 }
 
+/** Each of `count` points' largest weight above 0, or 0 where none weighs it. A point's weights are
+ *  divided by it before they are summed, so weights near the largest a number holds do not
+ *  overflow: an average by weight is the same at any scale. */
+export function peakWeights(skin: Skin, count: number): Float64Array {
+  const peak = new Float64Array(count);
+  for (const weights of Object.values(skin)) {
+    const n = Math.min(count, weights.length);
+    for (let i = 0; i < n; i++) if (weights[i]! > peak[i]!) peak[i] = weights[i]!;
+  }
+  return peak;
+}
+
 /**
  * Bend `path` by linear blend skinning: each point goes where its joints' motions since the
  * bind pose would carry it, averaged by weight. `path` is the shape at the bind pose, in the
- * space `motions` are in; it is not modified. A point no joint weighs stays where it is. A
+ * space `motions` are in; it is not modified. A point no joint weighs stays where it is. Throws
+ * for a joint that weighs some point above 0 and has no motion; one that weighs none needs none. A
  * result with no origin that lands past `ORIGIN_THRESHOLD` is measured from one `originFor` picks.
  */
 export function skinPath(path: Path, skin: Skin, motions: ReadonlyMap<string, GlMat3>): PolygonPath {
@@ -61,14 +75,18 @@ export function skinPath(path: Path, skin: Skin, motions: ReadonlyMap<string, Gl
   const count = from.length >> 1;
   const sum = new Float64Array(from.length);
   const total = new Float64Array(count);
-  for (const joint in skin) {
+  const peak = peakWeights(skin, count);
+  for (const [joint, weights] of Object.entries(skin)) {
+    const n = Math.min(count, weights.length);
+    // A joint that weighs no point, as a saved skin keeps for a joint since removed, needs no motion.
+    let weighs = false;
+    for (let i = 0; i < n && !weighs; i++) weighs = weights[i]! > 0;
+    if (!weighs) continue;
     const m = motions.get(joint);
     if (!m) throw new Error(`skinPath: the skin weighs joint "${joint}", which has no motion.`);
-    const weights = skin[joint];
-    const n = Math.min(count, weights.length);
     for (let i = 0; i < n; i++) {
-      const w = weights[i];
-      if (!(w > 0)) continue;
+      if (!(weights[i]! > 0)) continue;
+      const w = weights[i]! / peak[i]!;
       const x = from[2 * i];
       const y = from[2 * i + 1];
       sum[2 * i] += w * (m[0] * x + m[3] * y + m[6]);

@@ -21,12 +21,20 @@ export interface Supervisor {
   rate(): number;
   /** Whether it was started at its end, to play backward. */
   readonly atEnd: boolean;
+  /** Whether `handle` is one this animator started, by its id: a composite watches its children
+   *  by id, and another animator's ids mean nothing here. */
+  owns(handle: AnimationHandle): boolean;
+  /** How far into its clock it was registered, in virtual ms: a composite started late, as an
+   *  outer one's item that came due between frames. Its children due by then start that late. */
+  readonly ahead: number;
   /** Runs `start`, which starts the composite's children: at their ends, given `end`, else
    *  `ahead` ms into themselves. */
   starting<T>(end: boolean, start: () => T, ahead?: number): T;
+  /** `cb` hears the entry canceled; at once, for one canceled before `cb` was installed. */
   setOnCancel(cb: () => void): void;
   /** `cb` hears every pause, resume, and time scale set on the entry, by its
-   *  handle or by `cancelKey`, so the composite can pass it to its children. */
+   *  handle or by `cancelKey`, so the composite can pass it to its children; at once, the
+   *  entry's pause and time scale, for one set before `cb` was installed. */
   setOnRate(cb: (paused: boolean, timeScale: number) => void): void;
   /** `cb` hears the entry's virtual time once a frame, after every animation
    *  has ticked: what it starts is started outside the tick, as a caller's
@@ -53,8 +61,12 @@ export type SupervisorFactory = (opts: SupervisorOptions) => Supervisor;
 /** What {@link supervisors} needs of the animator. */
 export interface SupervisorHost {
   nextId(): number;
+  /** Whether this animator issued `id`. */
+  issued(id: number): boolean;
   /** Whether an animation starting now starts at its end. */
   atEnd(): boolean;
+  /** How far into itself an animation starting now starts, in virtual ms. */
+  ahead(): number;
   /** Runs `start`, starting what it starts at its end where `end` says, else `ahead` ms in. */
   starting<T>(end: boolean, start: () => T, ahead?: number): T;
   register(seed: AnimationSeed): AnimationHandle;
@@ -75,9 +87,14 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
   return ({ kind, cancelKey, label }) => {
     const id = host.nextId();
     const atEnd = host.atEnd();
+    const ahead = host.ahead();
     let onCancelCb: (() => void) | undefined;
     let onRateCb: ((paused: boolean, timeScale: number) => void) | undefined;
     let onFrameCb: ((virtualNow: number) => void) | undefined;
+    // A `start` listener can cancel, pause or rescale the entry as it registers, before the
+    // composite installs its callbacks: each is handed what it missed as it is installed.
+    let canceledEarly = false;
+    let rateEarly = false;
     const base = host.register({
       id,
       kind,
@@ -87,8 +104,14 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
         if (onFrameCb) host.afterTicks(() => onFrameCb?.(virtualNow));
         return false;
       },
-      onCancel: () => onCancelCb?.(),
-      onRate: (paused, timeScale) => onRateCb?.(paused, timeScale),
+      onCancel: () => {
+        if (onCancelCb) onCancelCb();
+        else canceledEarly = true;
+      },
+      onRate: (paused, timeScale) => {
+        if (onRateCb) onRateCb(paused, timeScale);
+        else rateEarly = true;
+      },
     });
     return {
       id: base.id,
@@ -100,9 +123,23 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
       isPaused: base.isPaused,
       rate: () => host.rateOf(id),
       atEnd,
+      ahead,
+      owns: (handle) => host.issued(handle.id),
       starting: host.starting,
-      setOnCancel: (cb) => { onCancelCb = cb; },
-      setOnRate: (cb) => { onRateCb = cb; },
+      setOnCancel: (cb) => {
+        onCancelCb = cb;
+        if (canceledEarly) {
+          canceledEarly = false;
+          cb();
+        }
+      },
+      setOnRate: (cb) => {
+        onRateCb = cb;
+        if (rateEarly) {
+          rateEarly = false;
+          cb(base.isPaused(), base.timeScale());
+        }
+      },
       setOnFrame: (cb) => { onFrameCb = cb; },
       sleep: (ms) => host.sleep(id, ms),
       finish: () => host.finish(id),

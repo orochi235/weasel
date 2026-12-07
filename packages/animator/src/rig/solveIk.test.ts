@@ -173,12 +173,46 @@ describe('solveIk', () => {
     );
   });
 
+  it('turns a chain a limit bent toward a target out of reach, past pointing it straight', () => {
+    const limits = { elbow: { min: Math.PI / 2, max: Math.PI / 2 } };
+    const target = { x: 25, y: 0 };
+    const out = solveIk(ARM, { elbow: { rotation: Math.PI / 2 } }, { joints: ['shoulder', 'elbow'], tip: TIP, target, limits });
+    expect(out.reached).toBe(false);
+    expect(out.distance).toBeCloseTo(25 - 10 * Math.SQRT2, 3);
+    expect(dist(tipOf(ARM, out.pose, 'elbow'), target)).toBeCloseTo(out.distance, 6);
+  });
+
+  it('folds a straight chain to reach a target on its own line', () => {
+    const chain = { joints: ['a', 'b', 'c'], tip: TIP };
+    for (const target of [{ x: 20, y: 0 }, { x: 25, y: 0 }, { x: 5, y: 0 }]) {
+      const out = solveIk(LONG, {}, { ...chain, target });
+      expect(out.reached).toBe(true);
+      expect(dist(tipOf(LONG, out.pose, 'c'), target)).toBeLessThan(0.01);
+    }
+  });
+
+  it('reaches a target under a parent scaled unevenly, whose links are longer one way than the other', () => {
+    const skel: Skeleton = {
+      joints: [
+        { name: 'p', parent: null, bind: { ...IDENTITY_JOINT, scaleX: 2 } },
+        j('a', 'p', 0, 0, Math.PI / 2),
+        j('b', 'a', 1, 0),
+      ],
+    };
+    const tip = { x: 1, y: 0 };
+    const target = { x: 3, y: 0 };
+    const out = solveIk(skel, {}, { joints: ['a', 'b'], tip, target });
+    expect(out.reached).toBe(true);
+    expect(dist(tipOf(skel, out.pose, 'b', tip), target)).toBeLessThan(0.01);
+  });
+
   it('throws on a tolerance or iteration count that is NaN or negative', () => {
     const base = { joints: ['shoulder', 'elbow'], tip: TIP, target: { x: 12, y: 8 } };
     expect(() => solveIk(ARM, {}, { ...base, tolerance: NaN })).toThrow(RangeError);
     expect(() => solveIk(ARM, {}, { ...base, tolerance: -1 })).toThrow(RangeError);
     expect(() => solveIk(ARM, {}, { ...base, iterations: NaN })).toThrow(RangeError);
     expect(() => solveIk(ARM, {}, { ...base, iterations: Infinity })).toThrow(RangeError);
+    expect(() => solveIk(LONG, {}, { ...LONG_CHAIN, target: { x: 5, y: 25 }, iterations: 0.5 })).toThrow(/whole/);
   });
 
   it('throws when a chain joint is not the parent of the next', () => {
