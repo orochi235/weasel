@@ -171,3 +171,10 @@ describe('a run of blank lines past what one tspan may state', () => {
     expect(text(`<text x="0" y="0" xml:space="preserve">${body}</text>`).node.text).toBe(`${'\n'.repeat(10_002)}B`);
   });
 });
+
+describe('an empty tspan that states no line count', () => {
+  it('moves nothing, as it positions no character', () => {
+    const { node } = text('<text>A<tspan x="0" dy="20"></tspan>B</text>');
+    expect(node.text).toBe('AB');
+  });
+});

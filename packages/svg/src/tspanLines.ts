@@ -138,8 +138,11 @@ export class LineTracker {
    *  line. `inherited` is the enclosing `<text>`'s `y` and `dy` for the
    *  tspan's first glyph, used where the tspan has none of its own. Call once
    *  per tspan, in order. `afterText` is whether any text precedes it: the
-   *  first line's own placement is not a pitch. */
-  startsLine(tspan: Element, afterText: boolean, inherited: { y?: number; dy?: number } = {}): number {
+   *  first line's own placement is not a pitch. A tspan with no glyphs
+   *  (`glyphs` false) positions no character, so it moves nothing and opens
+   *  no line unless it states one, as weasel's writer does for breaks. */
+  startsLine(tspan: Element, afterText: boolean, inherited: { y?: number; dy?: number } = {}, glyphs = true): number {
+    if (!glyphs && !statesLines(tspan)) return 0;
     const from = this.lineY;
     const y = tspan.hasAttribute('y') ? readFirstLength(tspan, 'y', this.at, this.onWarn) : inherited.y;
     const dy = tspan.hasAttribute('dy') ? readFirstLength(tspan, 'dy', 0, this.onWarn) : inherited.dy ?? 0;
