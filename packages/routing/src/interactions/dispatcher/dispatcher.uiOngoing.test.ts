@@ -290,4 +290,16 @@ describe('a handle that says what it shows changed', () => {
     expect(onEnd).toHaveBeenCalledWith(expect.anything(), 'cancel');
     expect(d.inFlight().size).toBe(0);
   });
+
+  it('keeps the control a start that tears down only input returns', () => {
+    const onEnd = vi.fn();
+    let d: ReturnType<typeof createDispatcher> | null = null;
+    const onStart = () => d!.cancelAll('cancel', { keepUi: true });
+    const action = makeOngoingAction('scrub', { onStart, onEnd, onMove: vi.fn() });
+    d = createDispatcher({ getAction: (id) => id === action.id ? action : undefined });
+    const control = d.beginUiOngoing('scrub', {});
+    expect(control).not.toBeNull();
+    expect(control!.active).toBe(true);
+    expect(onEnd).not.toHaveBeenCalled();
+  });
 });
