@@ -40,4 +40,23 @@ describe('SegmentedBar each-mode sweep', () => {
     expect(calls).toEqual(['a:true', 'c:true', 'a:false', 'c:false']);
     expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false']);
   });
+
+  it('takes a click once a sweep canceled by a lost pointer has passed', async () => {
+    const calls: string[] = [];
+    const utils = render(<Bar calls={calls} />);
+    const buttons = utils.getAllByRole('button');
+    document.elementFromPoint = (x: number) => buttons[Math.floor(x / 10)] ?? null;
+    const fire = (type: string, x: number): void => {
+      act(() => {
+        buttons[0]!.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, buttons: 1, clientX: x, clientY: 5 }));
+      });
+    };
+    fire('pointerdown', 5);
+    fire('pointermove', 25);
+    fire('pointercancel', 25);
+    calls.length = 0;
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+    act(() => buttons[2]!.click());
+    expect(calls).toEqual(['c:true']);
+  });
 });

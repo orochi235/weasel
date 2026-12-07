@@ -30,6 +30,10 @@ export interface SegmentSweepPress<V> {
 /** What turns a segmented bar's sweep on: always, or per press. */
 export type SegmentSweep<V> = boolean | ((press: SegmentSweepPress<V>) => boolean);
 
+/** How a sweep ended: released (`'commit'`), canceled by Escape with its pointer still down (`'cancel'`), or its
+ *  pointer lost (`'lost'`), which no click follows. */
+export type SweepEnd = 'commit' | 'cancel' | 'lost';
+
 export interface SegmentSweeperProps<V> {
   rootRef: RefObject<HTMLElement | null>;
   values: readonly V[];
@@ -39,43 +43,63 @@ export interface SegmentSweeperProps<V> {
   sweep: SegmentSweep<V>;
   /** A sweep that leaves nothing on turns everything on as it ends. */
   refill?: boolean;
-  /** Called as a sweep ends, so the click the release makes is not taken for a press. */
-  swept(how: 'commit' | 'cancel'): void;
+  /** Called as a sweep ends, with the pointer that pressed it, so the click its release makes is not taken for a press. */
+  swept(how: SweepEnd, pointer?: number): void;
 }
 
 /** A click guard for a bar with a sweep: `swept` as a sweep ends, and `sweeping()` is true until the click its
- *  release makes has passed. A canceled sweep's pointer may still be down, so its guard holds until that release,
- *  or until the next press or key. */
-export function useSweepGuard(): { swept: (how?: 'commit' | 'cancel') => void; sweeping: () => boolean } {
+ *  release makes has passed. A canceled sweep's pointer is still down, so its guard holds until that pointer's release,
+ *  or until it presses again or a key is pressed; another pointer's press leaves it held. It listens in the document
+ *  `root` is in, and a guard whose bar has unmounted ignores `swept`. */
+export function useSweepGuard(root?: RefObject<Element | null>): { swept: (how?: SweepEnd, pointer?: number) => void; sweeping: () => boolean } {
   const just = useRef(false);
   const listening = useRef<(() => void) | null>(null);
-  useEffect(() => () => listening.current?.(), []);
-  return {
-    swept: (how = 'commit') => {
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
       listening.current?.();
+    };
+  }, []);
+  return {
+    swept: (how = 'commit', pointer) => {
+      listening.current?.();
+      if (!mounted.current) return;
       just.current = true;
       const clear = (): void => { just.current = false; };
-      if (how === 'commit') {
+      if (how !== 'cancel') {
         setTimeout(clear, 0);
         return;
       }
-      const released = (): void => { stop(); setTimeout(clear, 0); };
-      const pressed = (): void => { stop(); clear(); };
+      const doc = root?.current?.ownerDocument ?? document;
+      const ours = (event: PointerEvent): boolean => pointer === undefined || event.pointerId === pointer;
+      const released = (event: PointerEvent): void => {
+        if (!ours(event)) return;
+        stop();
+        setTimeout(clear, 0);
+      };
+      const pressed = (event: PointerEvent): void => {
+        if (!ours(event)) return;
+        stop();
+        clear();
+      };
       const keyed = (event: KeyboardEvent): void => {
         if (event.repeat || event.key === 'Escape' || MODIFIER_KEYS.has(event.key)) return;
-        pressed();
+        stop();
+        clear();
       };
       const stop = (): void => {
         if (listening.current === stop) listening.current = null;
-        document.removeEventListener('pointerup', released, true);
-        document.removeEventListener('pointercancel', released, true);
-        document.removeEventListener('pointerdown', pressed, true);
-        document.removeEventListener('keydown', keyed, true);
+        doc.removeEventListener('pointerup', released, true);
+        doc.removeEventListener('pointercancel', released, true);
+        doc.removeEventListener('pointerdown', pressed, true);
+        doc.removeEventListener('keydown', keyed, true);
       };
-      document.addEventListener('pointerup', released, true);
-      document.addEventListener('pointercancel', released, true);
-      document.addEventListener('pointerdown', pressed, true);
-      document.addEventListener('keydown', keyed, true);
+      doc.addEventListener('pointerup', released, true);
+      doc.addEventListener('pointercancel', released, true);
+      doc.addEventListener('pointerdown', pressed, true);
+      doc.addEventListener('keydown', keyed, true);
       listening.current = stop;
     },
     sweeping: () => just.current,
@@ -87,8 +111,22 @@ const MODIFIER_KEYS = new Set(['Alt', 'Control', 'Meta', 'Shift']);
 const CHANNELS = { pointer: true, wheel: false, pinch: false, contextMenu: false, ingest: false, carry: false } as const;
 const NO_ENTRIES = new Map();
 
+/** The pointer that last pressed in `root`, which is the one a sweep starting there runs on. */
+function usePressingPointer(root: RefObject<HTMLElement | null>): RefObject<number | undefined> {
+  const pointer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const el = root.current;
+    if (el === null) return;
+    const pressed = (event: PointerEvent): void => { pointer.current = event.pointerId; };
+    el.addEventListener('pointerdown', pressed, true);
+    return () => el.removeEventListener('pointerdown', pressed, true);
+  }, [root]);
+  return pointer;
+}
+
 function Dispatch<V>(props: SegmentSweeperProps<V>): null {
   const latest = useLatest(props);
+  const pointer = usePressingPointer(props.rootRef);
   const registry = useActionsRegistry();
   const action = useMemo(() => createSweepAction<number>({
     surface: () => latest.current.rootRef.current,
@@ -110,13 +148,16 @@ function Dispatch<V>(props: SegmentSweeperProps<V>): null {
       const run = ctx.modifiers.alt
         ? soloSweepFrom(model, key, p.values.length, p.sweepable)
         : sweepFrom(model, key);
+      const by = pointer.current;
+      // A bar portaled into another frame hears its keys in that frame's window.
+      const win = p.rootRef.current?.ownerDocument.defaultView ?? window;
       let over = false;
-      const finish = (how: 'commit' | 'cancel'): void => {
+      const finish = (how: SweepEnd): void => {
         if (over) return;
         over = true;
-        window.removeEventListener('keydown', onKey, true);
-        latest.current.swept(how);
-        if (how === 'cancel') run.revert();
+        win.removeEventListener('keydown', onKey, true);
+        latest.current.swept(how, by);
+        if (how !== 'commit') run.revert();
         else if (latest.current.refill) refill(latest.current.model, latest.current.values.length, latest.current.sweepable);
       };
       // The dispatcher hears no keys here, so the sweep takes its own Escape, and stops it there as a drag's does.
@@ -126,13 +167,14 @@ function Dispatch<V>(props: SegmentSweeperProps<V>): null {
         event.stopPropagation();
         finish('cancel');
       };
-      window.addEventListener('keydown', onKey, true);
+      win.addEventListener('keydown', onKey, true);
       return {
         enter: ({ key: index }) => { if (!over) flushSync(() => run.reach(index)); },
-        end: finish,
+        // The dispatcher cancels a sweep whose pointer it lost; Escape comes through `onKey`.
+        end: (how) => finish(how === 'commit' ? 'commit' : 'lost'),
       };
     },
-  }), [latest]);
+  }), [latest, pointer]);
   useAction(action);
   useGestureDispatcher({
     canvasRef: props.rootRef,

@@ -195,14 +195,6 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
   const held = access !== 'enabled';
   const usable = (i: number): boolean => !held && items[i] !== undefined && !items[i].disabled;
   const behavior = behaviorOf(props, items, usable);
-  const sweep = props.mode === 'multiple' || props.mode === 'each' ? props.sweep : undefined;
-  const guard = useSweepGuard();
-  const press = (i: number, alt: boolean): void => {
-    if (!usable(i) || guard.sweeping()) return;
-    if (alt && behavior.model) soloFrom(behavior.model, i, items.length, usable);
-    else behavior.press(i);
-  };
-
   const tiles = useSegmentedTiling(props);
   // The sweep's dispatcher attaches to the row's root once, and a row turning curved or straight draws a new one.
   const curved = useCurvedRun() !== undefined;
@@ -212,6 +204,14 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
   const roving = useRovingTabIndex({ itemSelector: `button.${s.segment}, .${s.cellButton}`, ...(tiles ? tilingRoving(tiles) : {}), ...behavior.keys });
   // Segment labels drawn as `FitLabel`s shorten together when the bar is squeezed or will not fit where it sits.
   const fit = useFitScope(roving.rootRef);
+
+  const sweep = props.mode === 'multiple' || props.mode === 'each' ? props.sweep : undefined;
+  const guard = useSweepGuard(roving.rootRef);
+  const press = (i: number, alt: boolean): void => {
+    if (!usable(i) || guard.sweeping()) return;
+    if (alt && behavior.model) soloFrom(behavior.model, i, items.length, usable);
+    else behavior.press(i);
+  };
 
   const row = (
     <SegmentedRow
