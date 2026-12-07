@@ -42,7 +42,7 @@ export function useToolCarry(
         moved ||= pastDragThreshold(origin, event, dragPx);
         setGhost(null);
         // The release's click would pick whatever button it lands on (a lone tool, or a stack that opens its menu).
-        if (moved) swallowNextClick(window);
+        if (moved) swallowNextClick(from.ownerDocument.defaultView ?? window);
       },
       onCancel: () => { setGhost(null); },
     }, { slop: dragPx });

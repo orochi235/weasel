@@ -100,6 +100,25 @@ describe('ToolPalette carryTool', () => {
     expect(tools.setActive).not.toHaveBeenCalled();
   });
 
+  it('picks nothing with the click ending a carry from a palette in an iframe', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const doc = frame.contentDocument!;
+    const tools = fakeTools([tool('a')]);
+    const { unmount } = renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} />, { container: doc.body });
+    const a = doc.querySelector<HTMLButtonElement>('button[aria-label="a"]')!;
+    const PE = frame.contentWindow!.PointerEvent ?? frame.contentWindow!.MouseEvent;
+    const at = (type: string, x: number, init: PointerEventInit = {}) =>
+      new PE(type, { bubbles: true, cancelable: true, button: 0, buttons: 1, pointerId: 1, clientX: x, clientY: 10, ...init } as PointerEventInit);
+    a.dispatchEvent(at('pointerdown', 10));
+    doc.dispatchEvent(at('pointermove', 60));
+    doc.dispatchEvent(at('pointerup', 60, { buttons: 0 }));
+    a.dispatchEvent(new (frame.contentWindow!.MouseEvent)('click', { bubbles: true, cancelable: true, detail: 1 }));
+    expect(tools.setActive).not.toHaveBeenCalled();
+    unmount();
+    frame.remove();
+  });
+
   it('takes its ghost down when the carry is canceled', () => {
     const tools = fakeTools([tool('a')]);
     renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} carryGhost={() => <span data-testid="ghost" />} />);
