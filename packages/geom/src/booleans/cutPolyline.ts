@@ -171,3 +171,29 @@ export function polylinesCross(a: Point[], b: Point[]): boolean {
   }
   return false;
 }
+
+/** Whether polylines `a` and `b` share any point, a touch at a vertex or an end included. */
+export function polylinesMeet(a: Point[], b: Point[]): boolean {
+  for (let i = 0; i + 1 < a.length; i++) {
+    for (let j = 0; j + 1 < b.length; j++) {
+      if (segmentsMeet(a[i], a[i + 1], b[j], b[j + 1])) return true;
+    }
+  }
+  return false;
+}
+
+function segmentsMeet(p0: Point, p1: Point, q0: Point, q1: Point): boolean {
+  const lp = Math.hypot(p1.x - p0.x, p1.y - p0.y), lq = Math.hypot(q1.x - q0.x, q1.y - q0.y);
+  const tol = 1e-9 * lp * lq;
+  const side = (a: Point, b: Point, c: Point): number => {
+    const v = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    return v > tol ? 1 : v < -tol ? -1 : 0;
+  };
+  const d1 = side(q0, q1, p0), d2 = side(q0, q1, p1), d3 = side(p0, p1, q0), d4 = side(p0, p1, q1);
+  if (d1 * d2 > 0 || d3 * d4 > 0) return false;
+  if (d1 !== 0 || d2 !== 0 || d3 !== 0 || d4 !== 0) return true;
+  const dx = p1.x - p0.x, dy = p1.y - p0.y;
+  const at = (q: Point) => (q.x - p0.x) * dx + (q.y - p0.y) * dy;
+  const len2 = dx * dx + dy * dy;
+  return Math.max(at(q0), at(q1)) >= -tol && Math.min(at(q0), at(q1)) <= len2 + tol;
+}

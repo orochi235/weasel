@@ -1,0 +1,24 @@
+import { describe, it, expect } from 'vitest';
+import { splitPathByPolyline } from './splitBySegment';
+import { PathBuilder } from '../paths/builder';
+import { pathContainsPoint } from '../pathHitTest';
+import type { Path } from '../path';
+
+const P = (x: number, y: number) => ({ x, y });
+const FINE = { flattenTolerance: 1e-4 };
+
+const square = (x0: number, y0: number, x1: number, y1: number, b = new PathBuilder()) =>
+  b.moveTo(x0, y0).lineTo(x1, y0).lineTo(x1, y1).lineTo(x0, y1).close();
+
+const filledBy = (pieces: Path[], x: number, y: number): number =>
+  pieces.filter((p) => pathContainsPoint(p, x, y, FINE)).length;
+
+describe('splitPathByPolyline chords and loops', () => {
+  it('cuts two chords that cross at a vertex of the cut into four pieces', () => {
+    const pieces = splitPathByPolyline(square(0, 0, 10, 10).build(), [
+      P(-1, 5), P(5, 5), P(11, 5), P(11, -1), P(5, -1), P(5, 11),
+    ])!;
+    expect(pieces).toHaveLength(4);
+    for (const [x, y] of [[2, 2], [8, 2], [2, 8], [8, 8]]) expect(filledBy(pieces, x, y)).toBe(1);
+  });
+});

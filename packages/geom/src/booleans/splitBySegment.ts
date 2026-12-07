@@ -4,7 +4,7 @@ import { pathUnion } from './ops';
 import { type Contour, type Station, signedArea } from './contourSegments';
 import { type Crossing, cutStations, findCrossings } from './cutCrossings';
 import {
-  distinctPoints, cutBetween, splitLoops, openClosedCut, interiorLoops, cutOutLoops, polylinesCross,
+  distinctPoints, cutBetween, splitLoops, openClosedCut, interiorLoops, cutOutLoops, polylinesMeet,
 } from './cutPolyline';
 import {
   parseContours, type Subpath, parseSubpaths, contoursIntersect, negligibleArea, orientBoundaries,
@@ -112,7 +112,7 @@ function knife(path: Path, cut: Point[], opts: SplitBySegmentOptions, budget: nu
     const c0 = crossings[k], c1 = crossings[k + 1];
     if (!c0.enters || c1.enters || c1.s - c0.s <= 1e-9) continue;
     const run = splitLoops(cutBetween(cut, c0, c1)).spine;
-    if (accepted.some((other) => polylinesCross(run, other))) { deferred = true; continue; }
+    if (accepted.some((other) => polylinesMeet(run, other))) { deferred = true; continue; }
     accepted.push(run);
     partner.set(c0, c1);
     partner.set(c1, c0);
