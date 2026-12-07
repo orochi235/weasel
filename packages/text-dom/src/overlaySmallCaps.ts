@@ -11,6 +11,7 @@ import {
 import { appendOverlayText } from './overlayBreaks';
 import { BLOCK_TAGS, BREAK_ATTR, createLineRule, restoreBreak, sourceText } from './overlayLines';
 import { docOf, isHtmlElement, isText } from './ownDocument';
+import { endsInHolder } from './overlayHolder';
 import { cssFontVariant, EMPTY_STYLE, isSmallCapsPiece, styleStateFromElement, toRun, TRANSFORMS, type StyleState } from './runStyle';
 
 /** What a run inherits from its node, for the overlay's small caps: which
@@ -104,6 +105,8 @@ export function normalizeSmallCaps(parent: HTMLElement, base: OverlayRunBase = D
   let before = '';
   const lines = createLineRule<null>(() => { before += '\n'; });
   const all = sourceText(parent);
+  // The caret holder follows no CR as the LF of a CRLF: it is written apart, and the text before it ends there.
+  const source = endsInHolder(parent, all) ? all.slice(0, -1) : all;
   /** Rewrite `nodes`, a stretch of text-only children, as the pieces its face and caps need: in a run span of its
    *  own when they sit outside one, which is where a piece's scale is set. */
   const normalizeText = (
@@ -121,10 +124,13 @@ export function normalizeSmallCaps(parent: HTMLElement, base: OverlayRunBase = D
     }
     const face = resolveRunFace(toRun(text, own), base);
     const synth = v === 'small-caps' && !hasOwnSmallCaps(face.fontFamily, face.fontWeight, face.fontStyle);
-    const next = all.charCodeAt(before.length);
+    const next = source.charCodeAt(before.length);
+    const holds = before.length > source.length;
+    const shown = holds ? text.slice(0, -1) : text;
     let scratch = doc.createElement('span');
-    if (synth) writeSmallCaps(scratch, text, t, lang, prior ?? before, next);
-    else appendOverlayText(scratch, text, next);
+    if (synth) writeSmallCaps(scratch, shown, t, lang, prior ?? before, next);
+    else appendOverlayText(scratch, shown, next);
+    if (holds) scratch.append('\n');
     if (synth && !inRun) {
       const run = doc.createElement('span');
       run.setAttribute('data-run', '');
