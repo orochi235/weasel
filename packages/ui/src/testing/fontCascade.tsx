@@ -32,9 +32,10 @@ const EXCEPTIONS: Record<string, string> = {
 /** A root sets the face below it: labkit's `.lk-root` sets the UI face for a lab, a theme root its theme's UI face
  *  (theme's `fonts.css`), and a face given inline came from a prop, which is the consumer's choice. */
 const ROOTS = '.lk-root, [data-wzl-theme], [data-font-probe], body';
-/** Controls whose text is no text node: the user agent gives them a face of their own. */
+/** Controls whose text is no text node, a typed value or a button's caption: the user agent gives them a face of
+ *  their own. */
 const TEXT_CONTROLS =
-  'select, textarea, input:not([type]), input:is([type=text], [type=search], [type=number], [type=email], [type=url], [type=tel], [type=password])';
+  'select, textarea, input:not([type]), input:is([type=text], [type=search], [type=number], [type=email], [type=url], [type=tel], [type=password], [type=submit], [type=reset], [type=button])';
 
 const firstFace = (el: Element) => fontFamilies(getComputedStyle(el).fontFamily)[0] ?? '';
 

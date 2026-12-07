@@ -32,6 +32,7 @@ const LateStory = () => (
 const Themed = () => <div data-wzl-theme="dark"><span>themed</span></div>;
 const Preview = () => <span className="wrong" style={{ ['--preview-font-family' as string]: 'x' }}>preview</span>;
 const ThemedStory = () => <><Themed /><Preview /></>;
+const Submit = () => <input type="submit" className="wrong" value="Save" />;
 
 describe('settle', () => {
   it('waits for markup a story only puts in after its first commit', async () => {
@@ -118,6 +119,17 @@ describe('caseStrays', () => {
     const kit: Kit = { types: new Set([Themed, Preview]), names: new Set(['Themed', 'Preview']) };
     try {
       expect(await caseStrays(ThemedStory, { kit, mounted: new Set() })).toEqual([expect.stringContaining('"preview"')]);
+    } finally {
+      sheet.remove();
+    }
+  });
+
+  it("judges an input button's caption", async () => {
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent = WRONG;
+    const kit: Kit = { types: new Set([Submit]), names: new Set(['Submit']) };
+    try {
+      expect(await caseStrays(Submit, { kit, mounted: new Set() })).toEqual([expect.stringContaining('<input>')]);
     } finally {
       sheet.remove();
     }
