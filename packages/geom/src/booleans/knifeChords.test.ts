@@ -47,4 +47,14 @@ describe('splitPathByPolyline chords and loops', () => {
     expect(filledBy(pieces, 1, 1)).toBe(1);
     expect(filledBy(pieces, 5, 1)).toBe(1);
   });
+
+  it('keeps a hole near a curved rim in the piece that holds it', () => {
+    const b = new PathBuilder().moveTo(0, 0).lineTo(32, 0).quadTo(16, 32, 0, 0).close();
+    const shape = b.moveTo(0.748, 1.44).lineTo(0.748, 1.45).lineTo(0.752, 1.45).lineTo(0.752, 1.44).close().build();
+    expect(pathContainsPoint(shape, 0.75, 1.445, FINE)).toBe(false);
+    const pieces = splitPathByPolyline(shape, [P(24, -1), P(24, 40)])!;
+    expect(pieces).toHaveLength(2);
+    expect(filledBy(pieces, 0.75, 1.445)).toBe(0);
+    expect(filledBy(pieces, 0.75, 1.3)).toBe(1);
+  });
 });
