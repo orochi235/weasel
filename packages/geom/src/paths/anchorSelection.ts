@@ -70,13 +70,14 @@ export function shrinkAnchorSelection(set: AnchorSet, selected: Iterable<number>
 
 /**
  * Every `n`th anchor along each subpath, counting from its first selected
- * anchor. With nothing selected, every subpath counts from its first anchor;
- * otherwise only subpaths holding a selected anchor take part. A closed
- * subpath is walked once round, so the count does not wrap onto itself.
+ * anchor. With no anchor of `set` selected, every subpath counts from its
+ * first anchor; otherwise only subpaths holding a selected anchor take part.
+ * A closed subpath is walked once round, so the count does not wrap onto itself.
  */
 export function everyNthAnchor(set: AnchorSet, n: number, selected: Iterable<number> = []): number[] {
   const step = Math.max(1, Math.floor(n));
-  const had = new Set(selected);
+  const total = anchorCount(set);
+  const had = new Set([...selected].filter((k) => k >= 0 && k < total));
   const starts = subpathStarts(set);
   const out: number[] = [];
   set.anchors.forEach((sub, s) => {

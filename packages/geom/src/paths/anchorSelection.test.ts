@@ -55,6 +55,9 @@ describe('everyNthAnchor', () => {
   it('walks a closed subpath once round from the selected anchor', () => {
     expect(everyNthAnchor(twoSubpaths(), 3, [7])).toEqual([6, 7]);
   });
+  it('counts from each subpath’s first anchor when every selected index is past the set', () => {
+    expect(everyNthAnchor(twoSubpaths(), 2, [12])).toEqual([0, 2, 4, 6, 8]);
+  });
   it('treats n below 1 as 1', () => {
     expect(everyNthAnchor(twoSubpaths(), 0, [8])).toEqual([6, 7, 8, 9]);
   });
