@@ -95,7 +95,7 @@ export type WalkStep =
   | { kind: 'empty-handle' }
   /** An ongoing action bound to a press-time `pointerDown` spec; refused. */
   | { kind: 'misbound' }
-  /** Its action was already tried higher up; each runs at most once. */
+  /** Its action was already tried higher up with the same params; each variant runs at most once. */
   | { kind: 'duplicate' }
   | { kind: 'no-such-action' }
   /** Below the winner; never asked. */

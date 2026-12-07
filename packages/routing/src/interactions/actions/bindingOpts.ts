@@ -1,6 +1,7 @@
 /**
  * The options a gesture binding hands the action it fires, and reading their params.
  */
+import { getOwn } from '@weasel-js/registry';
 import type { RoleRebinds } from './modifierRoles';
 
 /** Per-invocation options the dispatcher reads from a `GestureBinding`'s
@@ -74,4 +75,14 @@ export function resolveParams<P = Record<string, unknown>>(
 ): P | undefined {
   if (params === undefined) return undefined;
   return typeof params === 'function' ? (params as () => P)() : params;
+}
+
+/** Whether two bindings' params are equal, compared deeply, so they run their action as the same variant. */
+export function sameParams(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const entries = Object.entries(a);
+  return entries.length === Object.keys(b).length
+    && entries.every(([k, v]) => Object.hasOwn(b, k) && sameParams(v, getOwn(b as Record<string, unknown>, k)));
 }
