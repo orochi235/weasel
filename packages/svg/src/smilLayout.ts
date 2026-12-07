@@ -27,6 +27,40 @@ export interface Pass {
   rest: SmilValue | null;
 }
 
+type Bezier = [number, number, number, number];
+
+/** The part of easing curve `bezier` from 0 to `u` of its time, as a curve of its own: what eases a segment cut at `u`.
+ *  Linear where the part does not move. */
+export function bezierUpTo([x1, y1, x2, y2]: Bezier, u: number): Bezier | null {
+  const at = (s: number, a: number, b: number): number => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 50; i++) {
+    const mid = (lo + hi) / 2;
+    if (at(mid, x1, x2) < u) lo = mid;
+    else hi = mid;
+  }
+  const s = (lo + hi) / 2;
+  const yu = at(s, y1, y2);
+  if (!(u > 0 && yu > 0)) return null;
+  // The first half of de Casteljau's split at s, scaled back to a unit box.
+  const q1 = [s * x1, s * y1];
+  const mid = [x1 + (x2 - x1) * s, y1 + (y2 - y1) * s];
+  const q2 = [q1[0] + (mid[0] - q1[0]) * s, q1[1] + (mid[1] - q1[1]) * s];
+  return [q1[0] / u, q1[1] / yu, q2[0] / u, q2[1] / yu];
+}
+
+/** The easing of a key cut at `cut` into the pass `keys`, from the key before it: the part of the next key's curve
+ *  up to there. */
+function cutEasing(keys: readonly ClipKey[], cut: number): ClipKey['easing'] | undefined {
+  const i = keys.findIndex((k) => k.t > cut);
+  const next = keys[i];
+  const easing = next?.easing as { bezier?: Bezier } | undefined;
+  if (i <= 0 || !easing?.bezier) return undefined;
+  const part = bezierUpTo(easing.bezier, (cut - keys[i - 1].t) / (next.t - keys[i - 1].t));
+  return part ? { bezier: part } : undefined;
+}
+
 /** The keys of every pass from `at.begin` to `at.end`, the last cut where the active duration ends, each moved by `p.step`. */
 function laidOut(p: Pass, at: Interval, name: string, warn: Warn): ClipKey[] {
   const span = at.end - at.begin;
@@ -38,7 +72,9 @@ function laidOut(p: Pass, at: Interval, name: string, warn: Warn): ClipKey[] {
     if (cut < at.pass) {
       const track: SampledTrack<unknown> = { kind: 'sampled', keys: p.keys.map((k) => ({ ...k })) as never, ...(p.interpolate ? { interpolate: p.interpolate as never } : {}) };
       if (!p.lerps) warn(`${name} ends partway through a pass of values that step; it holds the last one reached`);
-      out.push({ t: at.begin + span, value: moved((p.lerps ? sampleTrack(track, cut) : [...p.keys].reverse().find((k) => k.t <= cut)!.value) as SmilValue) });
+      const value = moved((p.lerps ? sampleTrack(track, cut) : [...p.keys].reverse().find((k) => k.t <= cut)!.value) as SmilValue);
+      const easing = p.lerps ? cutEasing(p.keys, cut) : undefined;
+      out.push({ t: at.begin + span, value, ...(easing ? { easing } : {}) });
     }
   }
   return out;
