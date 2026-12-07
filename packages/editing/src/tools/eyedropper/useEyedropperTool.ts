@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { createLatest } from '@weasel-js/registry';
 import { defineTool, THROUGH_CHROME } from '@weasel-js/core';
@@ -35,6 +35,11 @@ export interface UseEyedropperToolOptions {
 }
 
 
+/** A promise from any realm: a same-origin iframe's `colorAt` returns its own `Promise`, which fails `instanceof`. */
+function isThenable(v: unknown): v is PromiseLike<string | null> {
+  return typeof (v as { then?: unknown } | null)?.then === 'function';
+}
+
 /** The press in the screen space `colorAt` reads: through the canvas's view,
  *  or as it came where no view is sourced — a 3D host, whose dispatcher hands
  *  actions screen points to begin with. */
@@ -60,12 +65,13 @@ function screenOf(deps: ActionDeps, press: WorldPoint): { x: number; y: number }
 export function useEyedropperTool(opts: UseEyedropperToolOptions): Tool {
   const onPickRef = useLatest(opts.onPick);
   const colorOfRef = useLatest(opts.colorOf);
+  // Presses so far: an answer `colorAt` gives late reports only if no press has come since and the tool is still mounted.
+  const presses = useMemo(() => createLatest(), []);
+  useEffect(() => () => presses.drop(), [presses]);
 
   // Closing over the option refs here is what lets the consumer's `onPick`
   // stay a plain callback instead of a dep.
   const pickAction = useMemo<Action>(() => {
-    // Presses so far: an answer `colorAt` gives late reports only if no press has come since.
-    const presses = createLatest();
     return defineAction({
       id: 'eyedropper.pick',
       label: 'Eyedropper — sample color',
@@ -85,14 +91,16 @@ export function useEyedropperTool(opts: UseEyedropperToolOptions): Tool {
             if (id !== null) onPickRef.current(colorOf(id));
             return;
           }
+          // The callback of the click's own render: a host that retargets `onPick` meanwhile gets no stale sample.
+          const onPick = onPickRef.current;
           const got = deps.colorAt?.(screenOf(deps, press)) ?? null;
-          const report = (hex: string | null) => { if (hex !== null && mine()) onPickRef.current(hex); };
-          if (got instanceof Promise) void got.then(report, () => undefined);
+          const report = (hex: string | null) => { if (hex !== null && mine()) onPick(hex); };
+          if (isThenable(got)) void got.then(report, () => undefined);
           else report(got);
         },
       },
     });
-  }, [onPickRef, colorOfRef]);
+  }, [onPickRef, colorOfRef, presses]);
 
   return useMemo(() => {
     // `null` means omit; the registry reads `undefined` as "no trigger".
