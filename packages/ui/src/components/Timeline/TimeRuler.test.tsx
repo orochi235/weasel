@@ -117,6 +117,15 @@ describe('TimeRuler', () => {
     expect(onSeek).toHaveBeenLastCalledWith(600);
   });
 
+  it('seeks to where the pointer is released, though no move reached it first', () => {
+    const onSeek = vi.fn();
+    render(<TimeRuler {...props} onSeek={onSeek} />);
+    fireEvent.pointerDown(ruler(), { clientX: 100, clientY: 5, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 250, clientY: 5 });
+    fireEvent.pointerUp(document, { clientX: 350, clientY: 5 });
+    expect(onSeek).toHaveBeenLastCalledWith(700);
+  });
+
   it('stops scrubbing after pointerup', () => {
     const onSeek = vi.fn();
     render(<TimeRuler {...props} onSeek={onSeek} />);

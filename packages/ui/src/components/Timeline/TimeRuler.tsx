@@ -70,7 +70,11 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
     const end = (): void => { sessionRef.current = null; };
     sessionRef.current = openPointerSession(e.currentTarget, e, {
       onMove: (ev) => { scrubTo.current(ev.clientX); },
-      onEnd: end,
+      // A move missed for a release that came earlier carries no release point.
+      onEnd: (ev) => {
+        end();
+        if (ev.type === 'pointerup') scrubTo.current(ev.clientX);
+      },
       onCancel: (reason) => {
         end();
         if (reason === 'escape') seekTo.current(before);
