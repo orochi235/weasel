@@ -2,14 +2,14 @@ import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, useSync
 import { createPortal } from 'react-dom';
 import { createMenuController, withLinks, type MenuController, type MenuEntry, type MenuRect } from '@weasel-js/menu';
 import { createEmitter } from '@weasel-js/registry';
-import { useWindowEvent } from '@weasel-js/react';
+import { pressedElementOf } from '@weasel-js/gestures';
 import { useMenuHost } from '@weasel-js/routing/react';
 import type { MenuHost, OpenMenu } from '@weasel-js/routing';
 import { MenuPanel } from './MenuPanel';
 import { useDismiss } from './useDismiss';
 import { useMenuPortal } from './useMenuPortal';
 import { MENU_PART_OF, MenuDraftsContext, MenuPartsContext } from './menuParts';
-import { activeNear, byIdNear, isNode } from './menuDom';
+import { activeNear, byIdNear, isNode, useViewEvent } from './menuDom';
 
 const noop = () => () => {};
 const nothing = () => null;
@@ -79,9 +79,6 @@ export function OpenPanels({ open, close, takeFocus = true, labelledBy, inside, 
   useLayoutEffect(() => { edge.current = onEdge; latest.current = { open, close }; });
   // The menu's `seq` is a dependency so a new menu arms again while the prop stays true; a redraw does not.
   useLayoutEffect(() => { release.current = releaseRuns; }, [releaseRuns, open.seq]);
-  const disarm = () => { release.current = false; };
-  useWindowEvent('pointerup', disarm);
-  useWindowEvent('pointercancel', disarm);
   const [drafts] = useState(() => createEmitter());
   const drawn = useRef<readonly MenuEntry[] | null>(null);
   // One controller per menu, built where it is disposed, so StrictMode's rerun of this effect gets a live one.
@@ -118,7 +115,7 @@ export function OpenPanels({ open, close, takeFocus = true, labelledBy, inside, 
 function Panels({ controller, open, close, takeFocus, labelledBy, inside, release }: {
   controller: MenuController; open: OpenMenu; close: () => void; takeFocus: boolean; labelledBy: string | undefined;
   inside: ((target: EventTarget | null) => boolean) | undefined;
-  release: { readonly current: boolean };
+  release: { current: boolean };
 }) {
   const idBase = useId();
   const panels = useRef(new Map<number, HTMLElement>());
@@ -133,7 +130,14 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
     [],
   );
   const isInside = useCallback((t: EventTarget | null) => inMenu(t) || inside?.(t) === true, [inMenu, inside]);
-  useDismiss(isInside, close, () => panels.current.get(0));
+  const firstPanel = () => panels.current.get(0);
+  useDismiss(isInside, close, firstPanel);
+  // The first release anywhere disarms: one outside the menu as it starts, so a surface that consumes it still does,
+  // and one over a row once the row has read it.
+  const disarm = () => { release.current = false; };
+  useViewEvent(firstPanel, 'pointerup', (e) => { if (!inMenu(pressedElementOf(e))) disarm(); }, true);
+  useViewEvent(firstPanel, 'pointerup', disarm);
+  useViewEvent(firstPanel, 'pointercancel', disarm, true);
 
   const root = useMemo(() => (open.under ? { client: open.client, under: open.under, ...(open.side ? { side: open.side } : {}) } : { client: open.client }), [open]);
   // Focus on a panel moves on to the deepest one; focus in a row's field or picker stays put, so an edit survives.
