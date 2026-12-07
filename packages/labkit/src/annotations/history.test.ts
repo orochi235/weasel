@@ -123,6 +123,18 @@ describe('undo across targets', () => {
     expect(s.get(right)?.title).toBe('between');
   });
 
+  it("keeps a keyed write made after a change elsewhere in the trial out of the earlier one's step", () => {
+    const s = store();
+    const left = s.add({ ...MARK, target: 'left' });
+    s.update(left, { title: 'a' }, { coalesceKey: 'k' });
+    // What a trial's own undoable change tells the marks.
+    s.dropRedo();
+    s.update(left, { title: 'ab' }, { coalesceKey: 'k' });
+
+    s.undo();
+    expect(s.get(left)?.title).toBe('a');
+  });
+
   it('follows an undo driven from inside a pane, not just its own', () => {
     // A pane's own Cmd+Z calls scene.undo() directly. Tracking the ordering
     // off the subscribe callback alone would read that as one more change and

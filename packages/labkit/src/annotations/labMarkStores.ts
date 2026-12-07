@@ -1,14 +1,29 @@
 import { createReflectable, type Reflection } from '@weasel-js/registry';
 import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
-import type { AnnotationsApi } from './types';
+import type { AnnotationMeaning, AnnotationsApi } from './types';
+
+/** One trial's store, as the lab's registry holds it. */
+export interface LabMarkEntry {
+  trialId: string;
+  store: AnnotationsApi;
+  /** The trial's instrument's vocabulary as it is now. */
+  meaning: () => AnnotationMeaning | undefined;
+}
 
 /** Every open trial's marks, for chrome that works across trials: the lab's options palette restyles a selection
  *  wherever it was made. */
 export interface LabMarkStores {
   /** Each trial's store. The same array until one comes or goes. */
   list(): readonly AnnotationsApi[];
-  /** Add a trial's store; returns its removal. Stores registered under one trial id stack, newest live. */
-  register(trialId: string, store: AnnotationsApi): () => void;
+  /** Each trial's store with its trial. The same array until one comes or goes. */
+  entries(): readonly LabMarkEntry[];
+  /** Add a trial's store, with where to read its vocabulary; returns its removal. Stores registered under one trial
+   *  id stack, newest live. */
+  register(
+    trialId: string,
+    store: AnnotationsApi,
+    meaning?: () => AnnotationMeaning | undefined,
+  ): () => void;
   /** Fires when a store comes or goes, and on every change any of them reports. */
   subscribe(fn: () => void): () => void;
   /** Counts the notifications `subscribe` has sent. */
@@ -17,20 +32,31 @@ export interface LabMarkStores {
   readonly reflection: Reflection<AnnotationsApi>;
 }
 
+const NO_MEANING = (): undefined => undefined;
+
 /** A registry of trials' mark stores. */
 export function createLabMarkStores(): LabMarkStores {
   const stores = createReflectable<AnnotationsApi>({ name: 'mark stores', layered: true });
   /** Relisted when a store comes or goes, not when one reports a change, so the list keeps its identity. */
   let listed: readonly AnnotationsApi[] = [];
+  let entries: readonly LabMarkEntry[] = [];
+  const meanings = new WeakMap<AnnotationsApi, () => AnnotationMeaning | undefined>();
   const change = (write: () => void): void => {
     stores.batch(() => {
       write();
-      listed = stores.entries().map((e) => e.value);
+      entries = stores.entries().map((e) => ({
+        trialId: e.key,
+        store: e.value,
+        meaning: meanings.get(e.value) ?? NO_MEANING,
+      }));
+      listed = entries.map((e) => e.store);
     });
   };
   return {
     list: () => listed,
-    register(trialId, store) {
+    entries: () => entries,
+    register(trialId, store, meaning) {
+      if (meaning) meanings.set(store, meaning);
       const off = store.subscribe(stores.bump);
       let release = (): void => {};
       change(() => {
@@ -53,23 +79,29 @@ export function createLabMarkStores(): LabMarkStores {
 export const LabMarkStoresContext = createContext<LabMarkStores | null>(null);
 
 /** Put this trial's marks in the lab's registry while it is mounted. Does nothing outside a lab, or with no store. */
-export function useRegisterTrialMarks(trialId: string, store: AnnotationsApi | null): void {
+export function useRegisterTrialMarks(
+  trialId: string,
+  store: AnnotationsApi | null,
+  meaning?: () => AnnotationMeaning | undefined,
+): void {
   const registry = useContext(LabMarkStoresContext);
   useEffect(
-    () => (registry && store ? registry.register(trialId, store) : undefined),
-    [registry, trialId, store],
+    () => (registry && store ? registry.register(trialId, store, meaning) : undefined),
+    [registry, trialId, store, meaning],
   );
 }
 
 const NOTHING = () => () => {};
 
-/** The lab's trials' mark stores, re-rendering the caller on any change to any of them. */
-export function useLabMarkStores(): readonly AnnotationsApi[] {
+const NO_ENTRIES: readonly LabMarkEntry[] = [];
+
+/** The lab's trials' mark stores, each with its trial, re-rendering the caller on any change to any of them. */
+export function useLabMarkStores(): readonly LabMarkEntry[] {
   const registry = useContext(LabMarkStoresContext);
   useSyncExternalStore(
     registry ? registry.subscribe : NOTHING,
     () => registry?.version() ?? 0,
     () => 0,
   );
-  return registry?.list() ?? [];
+  return registry?.entries() ?? NO_ENTRIES;
 }

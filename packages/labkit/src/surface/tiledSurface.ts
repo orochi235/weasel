@@ -104,6 +104,9 @@ export class TiledSurface {
   private readonly dirty = new Set<string>();
   private readonly painters = new Map<string, TilePainter>();
   private readonly clears = new Map<string, SurfaceClear>();
+  /** Clears released since the last retile, which still run on the next if their tile left too: a tenant leaving
+   *  takes its tile out with it, and the retile that follows has its pixels to erase. */
+  private readonly leaving = new Map<string, SurfaceClear>();
   private stale = true;
   /** The next measurement retiles whatever it finds: a tile left, the scope changed or the container did, so
    *  pixels may sit where no rect now is, or none sit where one is. */
@@ -182,7 +185,13 @@ export class TiledSurface {
   }
 
   holdClear(id: string, clear: SurfaceClear): () => void {
-    return hold(this.clears, 'clear', id, clear);
+    this.leaving.delete(id);
+    const release = hold(this.clears, 'clear', id, clear);
+    return () => {
+      if (this.clears.get(id) !== clear) return;
+      release();
+      this.leaving.set(id, clear);
+    };
   }
 
   holdPainter(id: string, paint: TilePainter): () => void {
@@ -283,14 +292,20 @@ export class TiledSurface {
     onFrame(frame);
     // After the owner sized the buffer, before anything paints into it.
     if (frame.retiled) {
-      for (const [id, clear] of this.clears) {
+      // A released clear whose tile is still placed left alone; it only erases what its own departed tile drew.
+      const leaving = [...this.leaving].filter(([id]) => !this.tiles.has(id));
+      for (const [id, clear] of [...leaving, ...this.clears]) {
         isolated('clear', id, () => clear(frame.size, frame.dpr));
       }
+      this.leaving.clear();
     }
     // After the owner, which is what resized the buffer this frame — and
     // whatever it just dirtied paints now rather than a frame later.
-    const painting = new Set(frame.dirty);
-    for (const id of this.dirty) painting.add(id);
+    // In registration order, so where tiles overlap, the later one paints over the earlier every time.
+    const painting = new Set<string>();
+    for (const id of this.tiles.keys()) {
+      if (frame.dirty.has(id) || this.dirty.has(id)) painting.add(id);
+    }
     this.dirty.clear();
     paintTiles({ ...frame, dirty: painting }, this.painters);
   }

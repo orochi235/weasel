@@ -1,9 +1,4 @@
-import {
-  registerNodeShape,
-  SceneCanvas,
-  useActiveToolContext,
-  WeaselProvider,
-} from '@weasel-js/core';
+import { SceneCanvas, useActiveToolContext, WeaselProvider } from '@weasel-js/core';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -18,7 +13,6 @@ import { useMarkTools } from './markTools';
 import { useOverlayCanvas } from './overlayCanvas';
 import { useOverlayPlacement, useOverlayView } from './overlayPlacement';
 import { useOverlayTile } from './overlayTile';
-import { POINT_MARK_SHAPE } from './paint';
 import type { MarkScene } from './store';
 import { annotationToolInfo } from './toolMap';
 import type { AnnotationData, AnnotationMeaning, AnnotationTarget } from './types';
@@ -72,7 +66,6 @@ export function AnnotationOverlay({
   const surface = useSurfaceOptional();
   const canvas = useSurfaceCanvas();
   const [input, setInput] = useState<HTMLDivElement | null>(null);
-  useEffect(() => registerNodeShape(POINT_MARK_SHAPE, { priority: 'high' }), []);
 
   const markTools = useMarkTools(target, activeToolId, config);
 
@@ -84,11 +77,17 @@ export function AnnotationOverlay({
   // Out of scope while another trial is expanded: nothing paints this tile
   // then, and its box would sit over the expanded one.
   const inScope = useTileInScope(tileId);
-  useOverlayTile(surface, tileId, target.ref);
-  const { attach, redraw } = useOverlayCanvas(surface, tileId, canvas);
+  const registered = useOverlayTile(surface, tileId, target.ref);
+  const { attach, redraw, repaintFor } = useOverlayCanvas(surface, tileId, canvas);
   useWheelHandOff(input, target.ref);
-  const placement = useOverlayPlacement(surface, tileId, redraw);
+  const placement = useOverlayPlacement(surface, tileId, repaintFor, registered);
   const view = useOverlayView(target, placement, redraw);
+
+  // A rail tool that makes no marks leaves the pane out of input altogether: no press, no tab stop, no keymap.
+  const idle = !annotationToolInfo(activeToolId);
+  useEffect(() => {
+    if (idle && input && input.ownerDocument.activeElement === input) input.blur();
+  }, [idle, input]);
 
   const container = surface?.getContainer() ?? null;
   if (!container || !placement || !view) return null;
@@ -118,12 +117,12 @@ export function AnnotationOverlay({
         data-annotation-target={id}
         // Pass-through while the rail holds a tool that makes no marks, so the
         // instrument under the overlay stays clickable.
-        data-idle={annotationToolInfo(activeToolId) ? undefined : ''}
+        data-idle={idle ? '' : undefined}
         hidden={!inScope || !(visible.width > 0 && visible.height > 0)}
         role="application"
         aria-label={`Annotations on ${id}`}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: role="application" IS the interactive case — a region with its own keymap. The rule's allowed-role list stops at the native widget roles and does not include it, and the gesture dispatcher listens on this element, so without focus no tool's keyboard binding ever fires.
-        tabIndex={0}
+        // A region with its own keymap: the gesture dispatcher listens here, so without focus no tool's key binding fires.
+        tabIndex={idle ? undefined : 0}
         style={box}
       />
       {canvas && input ? (

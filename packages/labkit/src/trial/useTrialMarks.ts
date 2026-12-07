@@ -1,7 +1,7 @@
 import { useLatest } from '@weasel-js/core';
 import { createEmitter, deepEqual } from '@weasel-js/registry';
 import { onLeave } from '@weasel-js/storage';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { withoutMarkHistory } from '../annotations/history';
 import { useRegisterTrialMarks } from '../annotations/labMarkStores';
 import { loadAnnotations } from '../annotations/store';
@@ -37,6 +37,9 @@ export interface TrialMarks {
   provided: AnnotationsApi;
   /** Whether the mark history can step each way. */
   moves: { undo: boolean; redo: boolean };
+  /** Tell `provided`'s subscribers that what `targets` answers from changed outside React: a target's element
+   *  attached, resized or scrolled. */
+  targetsChanged: () => void;
 }
 
 const sameMarks = (a: unknown, b: unknown): boolean => deepEqual(a, b, { undefinedAsAbsent: true });
@@ -105,11 +108,14 @@ export function useTrialMarks({
   // the debounce below save marks that did not change.
   const inputsCommitted = useRef(createEmitter());
   const commits = useRef(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: these are what `targets` and `config` answer from — the signal, not values this reads
-  useLayoutEffect(() => {
+  const targetsChanged = useCallback(() => {
     commits.current += 1;
     inputsCommitted.current.emit();
-  }, [record.state, record.view, config, annotationsCap]);
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: these are what `targets` and `config` answer from — the signal, not values this reads
+  useLayoutEffect(() => {
+    targetsChanged();
+  }, [targetsChanged, record.state, record.view, config, annotationsCap]);
   const provided = useMemo<AnnotationsApi>(
     () => ({
       ...annotations,
@@ -158,8 +164,9 @@ export function useTrialMarks({
     return annotations.subscribe(read);
   }, [annotations, annotationsCap]);
 
-  useRegisterTrialMarks(record.id, annotationsCap ? provided : null);
-  return { annotations, provided, moves: markMoves };
+  const meaning = useCallback(() => capRef.current?.meaning, [capRef]);
+  useRegisterTrialMarks(record.id, annotationsCap ? provided : null, meaning);
+  return { annotations, provided, moves: markMoves, targetsChanged };
 }
 
 /**

@@ -38,7 +38,7 @@ export function useTrialEdits({
 }: TrialEditSources) {
   const updateTrialAnnotations = useStore(store, (s) => s.updateTrialAnnotations);
   const mounted = useMountedHistory();
-  const { annotations, provided, moves } = useTrialMarks({
+  const { annotations, provided, moves, targetsChanged } = useTrialMarks({
     lab: store,
     record,
     config,
@@ -64,5 +64,5 @@ export function useTrialEdits({
     own: mounted.history,
     snapshots,
   });
-  return { mounted, annotations, provided, snapshot, writes, undoBindings };
+  return { mounted, annotations, provided, targetsChanged, snapshot, writes, undoBindings };
 }

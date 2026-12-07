@@ -186,6 +186,7 @@ function TrialRuntime({
       trial={{ id: record.id, view: record.view }}
       annotations={annotations}
       activeToolId={tool.labTool}
+      onTargetsChange={edits.targetsChanged}
     />
   ) : null;
 

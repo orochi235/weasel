@@ -141,8 +141,10 @@ export class MarkHistory {
     return this.next(this.redoable, (s) => s.canRedo(), at)?.stamp;
   }
 
-  /** Drop everything the marks could redo, as a new change elsewhere does. */
+  /** Drop everything the marks could redo, as a new change elsewhere does. That change comes between the last keyed
+   *  write and the next, so the next starts a group of its own. */
   dropRedo(at: (t: string) => HistoryScene | undefined): void {
+    this.open = null;
     const targets = new Set(this.redoable.map((s) => s.target));
     this.redoable = [];
     for (const target of targets) at(target)?.history?.dropRedo?.();

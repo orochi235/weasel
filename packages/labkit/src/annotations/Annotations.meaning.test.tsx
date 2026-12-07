@@ -83,6 +83,15 @@ describe('<MarkList>', () => {
     expect(JSON.stringify(store.toJSON())).not.toContain('"status":""');
   });
 
+  it('shows a saved status the vocabulary no longer has, and clears it on "—"', () => {
+    const store = seeded();
+    mount(store, { statuses: [{ id: 'fixed', label: 'Fixed' }] });
+    const picker = screen.getAllByRole('combobox')[0] as HTMLSelectElement;
+    expect(picker.value).toBe('open');
+    fireEvent.change(picker, { target: { value: '' } });
+    expect(store.query({ where: (a) => a.status === undefined })).toHaveLength(2);
+  });
+
   it('renames a mark through the store', () => {
     const store = seeded();
     mount(store, MEANING);

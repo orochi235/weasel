@@ -26,27 +26,35 @@ function cameraFor(target: AnnotationTarget, { rect, visible }: Placement): View
   });
 }
 
-/** Where tile `tileId` sits each surface frame, kept as state so the pane renders at it. */
+/** Where tile `tileId` sits each surface frame, kept as state so the pane renders at it. Null while the tile is not
+ *  `registered`: the surface paints it no more frames, and a placement kept from its last would hold the pane over
+ *  the place its element left. */
 export function useOverlayPlacement(
   surface: ReturnType<typeof useSurfaceOptional>,
   tileId: string,
-  redraw: () => void,
+  repaintFor: (visible: ReadonlyMap<string, Rect>) => void,
+  registered: boolean,
 ): Placement | null {
   const [placement, setPlacement] = useState<Placement | null>(null);
-  useEffect(
-    () =>
-      surface?.registerPainter(tileId, (rect, frame) => {
-        const next: Placement = { rect, visible: frame.visible.get(tileId) ?? rect };
-        setPlacement((prev) => (samePlacement(prev, next) ? prev : next));
-        // After the surface commits the placement: the renderer reads its
-        // position from the last render, so a redraw landing first repaints the
-        // tile where it was — after this frame's clear, which leaves a ghost.
-        // The shared buffer was cleared if it resized this frame; this pane's
-        // own loop has no way to know that.
-        return redraw;
-      }),
-    [surface, tileId, redraw],
-  );
+  useEffect(() => {
+    if (!surface || !registered) return;
+    const off = surface.registerPainter(tileId, (rect, frame) => {
+      const next: Placement = { rect, visible: frame.visible.get(tileId) ?? rect };
+      setPlacement((prev) => (samePlacement(prev, next) ? prev : next));
+      // After the surface commits the placement: the renderer reads its
+      // position from the last render, so a redraw landing first repaints the
+      // tile where it was — after this frame's clear, which leaves a ghost.
+      // The shared buffer was cleared if it resized this frame; this pane's
+      // own loop has no way to know that.
+      return () => repaintFor(frame.visible);
+    });
+    // The frame the tile's registration asked for may have run before this painter was there to hear it.
+    surface.invalidate(tileId);
+    return () => {
+      off();
+      setPlacement(null);
+    };
+  }, [surface, tileId, repaintFor, registered]);
   return placement;
 }
 

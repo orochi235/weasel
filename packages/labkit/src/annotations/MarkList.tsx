@@ -65,6 +65,10 @@ export function MarkList({ meaning, config }: MarkListProps) {
                 onChange={(e) => marks.update(a.id, { status: e.target.value || undefined })}
               >
                 <option value="">—</option>
+                {/* A status the vocabulary no longer has still shows, and "—" can clear it. */}
+                {a.status !== undefined && !statuses.some((s) => s.id === a.status) ? (
+                  <option value={a.status}>{a.status}</option>
+                ) : null}
                 {statuses.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.label}

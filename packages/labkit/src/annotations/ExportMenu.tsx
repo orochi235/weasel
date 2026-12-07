@@ -1,3 +1,4 @@
+import { useLatest } from '@weasel-js/core';
 import { ActionButton } from '@weasel-js/ui/components/ActionButton';
 import { Callout } from '@weasel-js/ui/components/Callout';
 import { Icon } from '@weasel-js/ui/components/Icon';
@@ -51,7 +52,12 @@ function ChoiceRow<T extends string | number>({
   );
 }
 
-/** One capture at a time, with what went wrong if it failed; `onDone` runs after one succeeds. */
+/** Which settings a capture ran with, so its failure is shown against those and no others. */
+const requestKey = (target: string, opts: CaptureOptions): string =>
+  JSON.stringify([target, opts.format, opts.scale]);
+
+/** One capture at a time, with what went wrong if the one for the settings held now failed; `onDone` runs after
+ *  one succeeds. */
 function useCaptureRun(
   marks: AnnotationsApi | null,
   target: string | null,
@@ -59,22 +65,27 @@ function useCaptureRun(
   onDone: () => void,
 ) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ key: string; message: string } | null>(null);
   /** Starts the capture inside the click and hands `then` the pending result, so a step the browser
    *  allows only during the click, a clipboard write, can start before the capture finishes. */
   const run = async (then: (r: Promise<CaptureResult>) => void | Promise<void>): Promise<void> => {
-    if (!marks || !target) return;
+    if (!marks || target === null) return;
+    const key = requestKey(target, opts);
     setBusy(true);
-    setError(null);
+    setFailed(null);
     try {
       await then(marks.capture(target, opts));
       onDone();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setFailed({ key, message: err instanceof Error ? err.message : String(err) });
     } finally {
       setBusy(false);
     }
   };
+  const error =
+    failed !== null && target !== null && failed.key === requestKey(target, opts)
+      ? failed.message
+      : null;
   return { busy, error, run };
 }
 
@@ -91,15 +102,22 @@ export function ExportMenu() {
   const marks = useAnnotationsOptional();
   const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null);
   const [open, setOpen] = useState(false);
+  // Counts openings, so a capture finishing after its panel closed leaves a panel opened since alone.
+  const [opening, setOpening] = useState(0);
+  const openingNow = useLatest(opening);
+  const showOpen = (next: boolean): void => {
+    if (next && !open) setOpening((n) => n + 1);
+    setOpen(next);
+  };
   const [target, setTarget] = useState<string | null>(null);
   const [format, setFormat] = useState<Format>('png');
   const [scale, setScale] = useState<number>(2);
   const titleId = useId();
   const targets = marks?.targets() ?? [];
   const chosen = targets.some((t) => t.id === target) ? target : (targets[0]?.id ?? null);
-  const { busy, error, run } = useCaptureRun(marks, chosen, { format, scale }, () =>
-    setOpen(false),
-  );
+  const { busy, error, run } = useCaptureRun(marks, chosen, { format, scale }, () => {
+    if (openingNow.current === opening) setOpen(false);
+  });
 
   if (!marks) return null;
   return (
@@ -108,12 +126,12 @@ export function ExportMenu() {
         icon={<Icon name={icon('ui:export')} size={16} />}
         label="Export"
         active={open}
-        onPress={() => setOpen((was) => !was)}
+        onPress={() => showOpen(!open)}
       />
       <Callout
         triggerRef={{ current: anchor }}
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={showOpen}
         onDismiss={() => setOpen(false)}
         placement="bottom end"
         aria-labelledby={titleId}
@@ -158,14 +176,14 @@ export function ExportMenu() {
           <div className="lk-export__actions">
             <button
               type="button"
-              disabled={busy || !chosen}
+              disabled={busy || chosen === null}
               onClick={() => run(async (r) => downloadCapture(await r))}
             >
               Download
             </button>
             <button
               type="button"
-              disabled={busy || !chosen}
+              disabled={busy || chosen === null}
               onClick={() => run((r) => copyCapture(r, format))}
             >
               Copy

@@ -8,7 +8,7 @@
  * marks themselves are proved by `paint.test.ts` (pure) and by a screenshot.
  */
 import { act, render } from '@testing-library/react';
-import { StrictMode, useMemo, useRef } from 'react';
+import { StrictMode, useRef } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CameraWheelContext, type CameraWheelSlot } from '../canvas/CameraWheelContext';
 import { TrialIdProvider } from '../state/context';
@@ -17,109 +17,15 @@ import type { SurfaceClear, SurfaceHandle } from '../surface/useTiledSurface';
 import { useTiledSurface } from '../surface/useTiledSurface';
 import { insertedGeometry } from './AnnotationOverlay';
 import { AnnotationTargets } from './AnnotationTargets';
+import { Harness, stubBox } from './overlay.fixture';
 import { createMarkStore } from './store';
 import type { AnnotationsCapability, AnnotationTarget } from './types';
-
-function stubBox(el: HTMLElement, left: number, top: number, width: number, height: number): void {
-  vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({
-    left,
-    top,
-    width,
-    height,
-    right: left + width,
-    bottom: top + height,
-    x: left,
-    y: top,
-    toJSON: () => ({}),
-  } as DOMRect);
-}
 
 beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = vi.fn(
     () => null,
   ) as unknown as HTMLCanvasElement['getContext'];
 });
-
-function Harness({
-  toolId = 'rect',
-  onRegisterClear,
-  canvas = null,
-  onSurface,
-}: {
-  toolId?: string;
-  /** Told each tile a clear is registered for, and handed the clear. */
-  onRegisterClear?: (id: string, clear: SurfaceClear) => void;
-  /** The shared buffer the overlays paint into. */
-  canvas?: HTMLCanvasElement | null;
-  /** Handed the surface, for a test that drives it. */
-  onSurface?: (surface: SurfaceHandle) => void;
-}) {
-  const a = useRef<HTMLDivElement | null>(null);
-  const b = useRef<HTMLDivElement | null>(null);
-  const tiled = useTiledSurface({ onFrame: () => {} });
-  const surface = useMemo<SurfaceHandle>(
-    () =>
-      onRegisterClear
-        ? {
-            ...tiled,
-            registerClear: (id, clear) => {
-              onRegisterClear(id, clear);
-              return tiled.registerClear(id, clear);
-            },
-          }
-        : tiled,
-    [tiled, onRegisterClear],
-  );
-  const annotations = useRef(createMarkStore({ targets: () => [] })).current;
-  onSurface?.(surface);
-
-  const capability: AnnotationsCapability = {
-    targets: (): AnnotationTarget[] => [
-      { id: 'pane:a', ref: a, content: { width: 200, height: 100 } },
-      { id: 'pane:b', ref: b, content: { width: 200, height: 100 } },
-    ],
-  };
-
-  return (
-    <SurfaceContext.Provider value={surface}>
-      <SurfaceCanvasContext.Provider value={{ over: canvas, under: null }}>
-        <div
-          data-testid="stage"
-          ref={(el) => {
-            if (!el) return;
-            // A non-zero container origin, so a rect composed against the
-            // wrong one is visible rather than accidentally right.
-            stubBox(el, 12, 7, 800, 600);
-            surface.containerRef(el);
-          }}
-        >
-          <div
-            data-testid="a"
-            ref={(el) => {
-              a.current = el;
-              if (el) stubBox(el, 40, 20, 200, 100);
-            }}
-          />
-          <div
-            data-testid="b"
-            ref={(el) => {
-              b.current = el;
-              if (el) stubBox(el, 400, 300, 200, 100);
-            }}
-          />
-          <AnnotationTargets
-            capability={capability}
-            state={{}}
-            config={{}}
-            trial={{ id: 'harness', view: null }}
-            annotations={annotations}
-            activeToolId={toolId}
-          />
-        </div>
-      </SurfaceCanvasContext.Provider>
-    </SurfaceContext.Provider>
-  );
-}
 
 describe('<AnnotationTargets>', () => {
   beforeEach(() => {

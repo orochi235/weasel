@@ -1,8 +1,12 @@
 // As wide as its controls, whatever corner holds it: a width that followed the room left at its offset fed the bar's
-// label fitting and the placement's measure into each other, a ResizeObserver loop.
+// label fitting and the placement's measure into each other, a ResizeObserver loop. Capped at the box it floats
+// over, which no offset changes, and scrolling its controls past that.
 .lk-annotation-options {
   z-index: 3;
+  box-sizing: border-box;
   width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 // The story's lab needs a height to lay its workspace out in.

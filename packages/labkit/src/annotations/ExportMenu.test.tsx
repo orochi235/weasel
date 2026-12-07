@@ -189,3 +189,74 @@ describe('<ExportMenu>', () => {
     }
   });
 });
+
+describe('<ExportMenu> with a target whose id is the empty string', () => {
+  it('captures it', async () => {
+    const store = createMarkStore({
+      targets: () => [{ id: '', content: { width: 10, height: 10 } }],
+    });
+    const capture = vi.fn(async (target: string) => ({
+      target,
+      blob: new Blob(['x'], { type: 'image/png' }),
+      format: 'png' as const,
+      width: 1,
+      height: 1,
+    }));
+    mount({ ...store, capture } as AnnotationsApi);
+    open();
+    const download = screen.getByRole('button', { name: /download/i });
+    expect(download).not.toBeDisabled();
+    fireEvent.click(download);
+    await waitFor(() => expect(capture).toHaveBeenCalledWith('', { format: 'png', scale: 2 }));
+  });
+});
+
+describe('<ExportMenu> with a slow capture', () => {
+  function slow() {
+    const { store, capture } = spied();
+    const pending: { resolve: () => void; reject: (e: Error) => void }[] = [];
+    capture.mockImplementation(
+      (target: string) =>
+        new Promise((resolve, reject) => {
+          pending.push({
+            resolve: () =>
+              resolve({ target, blob: new Blob(['x']), format: 'png', width: 1, height: 1 }),
+            reject,
+          });
+        }),
+    );
+    return { store, pending };
+  }
+  const targetBox = () => screen.queryByRole('combobox', { name: /target/i });
+
+  it('leaves a panel opened while an earlier export ran open when that export finishes', async () => {
+    const { store, pending } = slow();
+    mount(store);
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /download/i }));
+    open();
+    await waitFor(() => expect(targetBox()).toBeNull());
+    open();
+    expect(targetBox()).not.toBeNull();
+    pending[0]?.resolve();
+    await waitFor(() => expect(screen.getByRole('button', { name: /download/i })).toBeEnabled());
+    expect(targetBox()).not.toBeNull();
+  });
+
+  it('shows a failure only against the settings the failed export used', async () => {
+    const { store, pending } = slow();
+    mount(store);
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /download/i }));
+    fireEvent.change(screen.getByRole('combobox', { name: /target/i }), {
+      target: { value: 'shaded' },
+    });
+    pending[0]?.reject(new Error('the capture canvas is tainted'));
+    await waitFor(() => expect(screen.getByRole('button', { name: /download/i })).toBeEnabled());
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.change(screen.getByRole('combobox', { name: /target/i }), {
+      target: { value: 'flat' },
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(/tainted/);
+  });
+});

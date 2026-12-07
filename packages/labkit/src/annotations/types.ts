@@ -208,7 +208,12 @@ export type AnnotationSelectionMode = 'exclusive' | 'per-target';
  *  optionally what a mark is allowed to mean, and optionally where they live. */
 export interface AnnotationsCapability<TS = unknown, TC = unknown> {
   /** `trial` is which trial is asking: a declaration made once per instrument
-   *  is called once per trial, and its targets are that trial's own. */
+   *  is called once per trial, and its targets are that trial's own.
+   *
+   *  Declare a target from the first render, with its `ref` still empty if its
+   *  element has not mounted, and a `content` of 0 by 0 if that is measured from
+   *  the element: the overlay asks again when the ref attaches. A target left out
+   *  until its element mounts is not asked for again until the trial next renders. */
   targets: (state: TS, config: TC, trial: TrialInfo) => readonly AnnotationTarget[];
   /** Which annotation tools the lab's rail offers. The rail is shared, so it
    *  carries every tool any annotating instrument asks for, in the kit's own
