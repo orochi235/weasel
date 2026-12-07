@@ -12,6 +12,31 @@ export type CameraWheelSlot = { current: ((e: WheelEvent) => void) | null };
  */
 export const CameraWheelContext = createContext<CameraWheelSlot | null>(null);
 
+/** `e` again, for the camera's element alone: a copy that bubbled would reach the element's ancestors a second time
+ *  once the original bubbles up from where it landed. */
+function copyForCamera(e: WheelEvent): WheelEvent {
+  const { deltaX, deltaY, deltaZ, deltaMode, clientX, clientY, screenX, screenY, button, buttons } = e;
+  const { ctrlKey, shiftKey, altKey, metaKey } = e;
+  return new WheelEvent('wheel', {
+    deltaX,
+    deltaY,
+    deltaZ,
+    deltaMode,
+    clientX,
+    clientY,
+    screenX,
+    screenY,
+    button,
+    buttons,
+    ctrlKey,
+    shiftKey,
+    altKey,
+    metaKey,
+    bubbles: false,
+    cancelable: true,
+  });
+}
+
 /** Claims the trial's wheel slot for the camera dispatching on `hostRef`
  *  whenever its scope, `registry`, is the active one. */
 export function useCameraWheelSlot(
@@ -23,7 +48,7 @@ export function useCameraWheelSlot(
     if (!wheelSlotRef) return;
     const forward = (e: WheelEvent): void => {
       // The dispatcher cancels the copy it takes; the page acts on the original.
-      const taken = hostRef.current?.dispatchEvent(new WheelEvent('wheel', e)) === false;
+      const taken = hostRef.current?.dispatchEvent(copyForCamera(e)) === false;
       if (taken) e.preventDefault();
     };
     const claim = (): void => {
