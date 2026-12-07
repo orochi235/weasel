@@ -30,6 +30,15 @@ describe('a field two variants of a union both hold', () => {
     expect([...applyPrefConditions(schema, judge({ lock: true })).disabled]).toEqual(['fill.angle']);
   });
 
+  it('answers for the union at a field only a variant the value does not hold has', () => {
+    const radial = { lock: true, fill: { type: 'radial', angle: 0 } };
+    const only: PrefUnion = { ...fill, variants: { linear: fill.variants.linear!, radial: variant({ radius: num('Radius') }) } };
+    const lone: PrefGroup = { name: '', children: { lock, fill: only } };
+    const holds = prefJudge(lone, prefReader(lone, radial));
+    expect(applyPrefConditions(lone, holds).disabled.has('fill.angle')).toBe(false);
+    expect(prefStatusAt(lone, 'fill.angle', holds).enabled).toBe(true);
+  });
+
   it('takes it from every variant where the judge names none', () => {
     const none = () => false;
     expect([...applyPrefConditions(schema, (c, f) => ('path' in c && c.path === 'fill.type' ? none() : judge({ lock: true })(c, f))).disabled].sort())

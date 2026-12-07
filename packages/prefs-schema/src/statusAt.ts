@@ -169,9 +169,10 @@ function statusInside(leaf: PrefLeaf, path: string, rest: string, owner: PrefOwn
     return statusInside(item, at, rest.slice(dot + 1), { node: { enableIf: item.enableIf }, status: entry, above: status }, inItem, narrow);
   }
   if (leaf.kind !== 'union') return status;
+  // A field only a variant the value does not hold has is not there, and answers for the union, as the walk marks it.
   const held = prefHeldVariants(leaf as PrefUnion, path, holds);
-  const heldFirst = Object.entries((leaf as PrefUnion).variants).sort(([a], [b]) => Number(!held.includes(a)) - Number(!held.includes(b)));
-  for (const [, variant] of heldFirst) {
+  for (const [key, variant] of Object.entries((leaf as PrefUnion).variants)) {
+    if (!held.includes(key)) continue;
     const found = statusAmong(variant.children, path, rest, owner, holds, narrow);
     if (found) return found;
   }
