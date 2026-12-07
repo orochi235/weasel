@@ -29,36 +29,56 @@ const NO_TOOLS: ReadonlyMap<string, Tool> = new Map();
 const CHANNELS = { pointer: false, hover: true, contextMenu: false, ingest: false } as const;
 const POINTER_CHANNELS = { ...CHANNELS, pointer: true } as const;
 
-function HostDispatch({
-  hostRef,
-  actions,
-  pointer = false,
-  onRegistry,
-  registry,
-  ownDispatcher,
-}: HostActionsProps & { registry: ActionsRegistry; ownDispatcher: boolean }) {
-  useEffect(() => onRegistry?.(registry, !ownDispatcher), [onRegistry, registry, ownDispatcher]);
+/** Registers `actions` on `registry` while mounted, then tells `onRegistry`, so the callback finds them there. */
+function useRegistered(
+  registry: ActionsRegistry,
+  actions: readonly Action[],
+  onRegistry: HostActionsProps['onRegistry'],
+  onCamera: boolean,
+): void {
   useEffect(() => {
     const offs = actions.map((a) => registry.register(a));
     return () => {
       for (const off of offs) off();
     };
   }, [registry, actions]);
+  useEffect(() => onRegistry?.(registry, onCamera), [onRegistry, registry, onCamera]);
+}
+
+/** On the camera's own element: the actions join its registry and nothing else, since a dispatcher mounted here,
+ *  even a disabled one, would publish deps over the live one's. */
+function CameraJoin({
+  actions,
+  onRegistry,
+  registry,
+}: HostActionsProps & { registry: ActionsRegistry }) {
+  useRegistered(registry, actions, onRegistry, true);
+  return null;
+}
+
+/** A dispatcher of the host's own, in the host's own scope's registry, so two hosts under one provider do not stack
+ *  their actions on one id. */
+function OwnDispatch(props: HostActionsProps) {
+  const registry = useActionsRegistry();
+  if (!registry) return null;
+  return <HostDispatch {...props} registry={registry} />;
+}
+
+function HostDispatch({
+  hostRef,
+  actions,
+  pointer = false,
+  onRegistry,
+  registry,
+}: HostActionsProps & { registry: ActionsRegistry }) {
+  useRegistered(registry, actions, onRegistry, false);
   useGestureDispatcher({
     canvasRef: hostRef,
     actions: registry,
     entriesById: NO_TOOLS,
     channels: pointer ? POINTER_CHANNELS : CHANNELS,
-    enabled: ownDispatcher,
   });
   return null;
-}
-
-/** The host's own scope's registry, so two hosts under one provider do not stack their actions on one id. */
-function OwnDispatch(props: HostActionsProps) {
-  const registry = useActionsRegistry();
-  if (!registry) return null;
-  return <HostDispatch {...props} registry={registry} ownDispatcher />;
 }
 
 /** Whether `hostRef` is the camera's own element, read after commit, when both refs are attached; `null` until
@@ -81,7 +101,7 @@ export function HostActions(props: HostActionsProps) {
   const camera = useContext(CameraContext);
   const onCamera = useOnCameraElement(props.hostRef, camera);
   if (!registry || onCamera === null) return null;
-  if (onCamera) return <HostDispatch {...props} registry={registry} ownDispatcher={false} />;
+  if (onCamera) return <CameraJoin {...props} registry={registry} />;
   return (
     <InputScope>
       <OwnDispatch {...props} />
