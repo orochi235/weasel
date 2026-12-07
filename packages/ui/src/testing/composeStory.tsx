@@ -69,6 +69,7 @@ function csf(meta: Csf, spec: Csf, exportName: string): ComponentType {
   let inner: ComponentType = () => draw(args, ctx);
   for (const decorate of [...asArray(spec.decorators), ...asArray(meta.decorators)]) {
     const wrapped = inner;
+    // biome-ignore lint/correctness/noComponentHookFactories: one per decorator, made once per story as forge's loader does
     const Story = (): ReactNode => createElement(wrapped);
     inner = (): ReactNode => decorate(Story, ctx);
   }

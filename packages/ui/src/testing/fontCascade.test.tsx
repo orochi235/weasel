@@ -188,9 +188,12 @@ describe('caseStrays', () => {
     const sheet = document.head.appendChild(document.createElement('style'));
     sheet.textContent = WRONG;
     const kit: Kit = { types: new Set([Submit]), names: new Set(['Submit']) };
+    // jsdom clips an input's overflow and lays out no box, which reads as visually hidden.
+    const box = vi.spyOn(HTMLInputElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 80, 20));
     try {
       expect(await caseStrays(Submit, { kit, mounted: new Set() })).toEqual([expect.stringContaining('<input>')]);
     } finally {
+      box.mockRestore();
       sheet.remove();
     }
   });

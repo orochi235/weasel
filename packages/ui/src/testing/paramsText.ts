@@ -73,7 +73,7 @@ function rowText(label: Element, rowOf: (el: Element) => Element | null): RowTex
  */
 export function rowTexts(root: ParentNode): RowText[] {
   const labels = [...root.querySelectorAll(LABEL)];
-  const rows = new Set(labels.map((label) => label.parentElement));
+  const rows = new Set<Element | null>(labels.map((label) => label.parentElement));
   const rowOf = (el: Element) => {
     for (let at: Element | null = el; at; at = at.parentElement) if (rows.has(at)) return at;
     return null;
