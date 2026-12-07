@@ -1,4 +1,4 @@
-import { defineAction, type Action, type WorldPoint } from '@weasel-js/routing';
+import { defineAction, type Action, type SelectionApi, type WorldPoint } from '@weasel-js/routing';
 import type { NodeId } from '@weasel-js/core';
 import { extendPressLocked } from './extendPressLocked';
 import type {} from '@weasel-js/core';
@@ -9,8 +9,8 @@ export interface SelectDeepOptions {
   pickHit: (world: WorldPoint, alt: boolean, selection: readonly string[], viewId?: string | null) => string | null;
   /** True when an extend press must leave the selection alone. */
   extendLocked: () => boolean;
-  /** Called once the press is handled, so a deferral left by an earlier press cannot fire on release. */
-  settled: () => void;
+  /** Called once the press is handled, so a deferral an earlier press left `selection` cannot fire on release. */
+  settled: (selection: SelectionApi) => void;
   /** What a range to `hit` covers, or undefined to walk the selection's own order. */
   rangeAt?: (hit: string) => ((from: NodeId, to: NodeId) => readonly NodeId[]) | undefined;
 }
@@ -34,7 +34,7 @@ export function createSelectDeepAction(opts: SelectDeepOptions): Action {
         // The deep chord is Mod+Alt, so only Shift is left to say how the click applies.
         const mods = { ctrl: false, meta: false, shift: p.mods?.shift === true };
         const hit = opts.pickHit(p.world, false, selection.get(), p.viewId);
-        opts.settled();
+        opts.settled(selection);
         const intent = selection.intentOf(mods);
         if (hit === null || extendPressLocked(intent, mods.shift, opts.extendLocked)) return;
         const between = intent === 'range' ? opts.rangeAt?.(hit) : undefined;

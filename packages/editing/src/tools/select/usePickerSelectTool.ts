@@ -3,10 +3,10 @@ import { useLatest } from '@weasel-js/react';
 import type { View, Tool } from '@weasel-js/core';
 import type { LayerEnumerableAdapter, MoveAdapter, AreaSelectAdapter, PoseDescriptor } from '@weasel-js/core/engine';
 import { defineTool, topmostOf, rangeAmong } from '@weasel-js/core';
-import type { WorldPoint } from '@weasel-js/routing';
+import type { SelectionApi, WorldPoint } from '@weasel-js/routing';
 import { ANY_MODS } from '@weasel-js/gestures';
 import { createSelectPickAction } from './selectPick';
-import { createCollapseDeferredAction, type DeferredClick } from './collapseDeferred';
+import { createCollapseDeferredAction, createDeferredClicks } from './collapseDeferred';
 import { GROUP_LEAVE_PRESS_BINDING } from './groupEntry';
 import { createSelectDeepAction } from './selectDeep';
 import { isBodyOffChrome, isEmptyOffChrome } from './selectionContributions';
@@ -104,29 +104,6 @@ export type SelectAdapter<TNode extends { id: string }, TPose> =
   MoveAdapter<TNode, TPose>
   & AreaSelectAdapter
   & LayerEnumerableAdapter;
-
-/**
- * What the press classified, carried from `select.pick` (pointerDown) to
- * `select.collapseDeferred` (click) and to the tool's cursor.
- *
- * This is tool-local bookkeeping between two dispatches of the same gesture,
- * so it lives in a ref the tool owns rather than in dispatcher state.
- *
- * @internal
- */
-interface PressClassification {
-  /**
-   * Set when a press with no extend modifier hit an already-selected node
-   * inside a multi-selection, or a node inside a selected group.
-   *
-   * The selection is deliberately NOT collapsed on the press: the user may be
-   * starting a drag of the whole set, or of the group. If the gesture turns out to be a click,
-   * `select.collapseDeferred` collapses to this id on release, with the press's modifiers.
-   */
-  deferred: DeferredClick | null;
-}
-
-
 
 /** The routed view as a trailing argument, or none: a pick no view was routed for is asked as before. */
 function routed(viewId: string | null | undefined): [] | [string | null] {
@@ -228,9 +205,9 @@ export function createPickerSelectTool<TNode extends { id: string }, TPose>(
   adapter: () => SelectAdapter<TNode, TPose>,
   options: () => UseSelectToolOptions<TPose> & Required<Pick<UseSelectToolOptions<TPose>, 'pickEvery'>>,
 ): Tool {
-  // What the last press classified. Written by `select.pick`, read by
-  // `select.collapseDeferred` and the cursor. See `PressClassification`.
-  const pressRef: { current: PressClassification } = { current: { deferred: null } };
+  // The click a press inside a multi-selection, or a selected group, held back: the user may be starting a drag of the
+  // whole set. Written by `select.pick`, spent by `select.collapseDeferred` on release, per canvas.
+  const deferrals = createDeferredClicks();
 
   // The node under a point, before any group above it is considered.
   const pickHit = (world: WorldPoint, alt: boolean, sel: readonly string[], viewId?: string | null): string | null => {
@@ -242,7 +219,7 @@ export function createPickerSelectTool<TNode extends { id: string }, TPose>(
   };
 
   const extendLocked = () => options().extendClickLocked?.() === true;
-  const settled = () => { pressRef.current = { deferred: null }; };
+  const settled = (selection: SelectionApi) => { deferrals.hold(selection, null); };
   // A range among what a press inside `level` selects.
   const rangeIn = (level: string | null) => {
     const between = options().between;
@@ -255,9 +232,9 @@ export function createPickerSelectTool<TNode extends { id: string }, TPose>(
   const pickAction = createSelectPickAction({
     pickHit, extendLocked, rangeIn,
     tree: () => adapter(),
-    pressed: (deferred) => { pressRef.current = { deferred }; },
+    pressed: (selection, deferred) => { deferrals.hold(selection, deferred); },
   });
-  const collapseDeferredAction = createCollapseDeferredAction(pressRef);
+  const collapseDeferredAction = createCollapseDeferredAction(deferrals);
 
   return defineTool({
     id: 'select',
