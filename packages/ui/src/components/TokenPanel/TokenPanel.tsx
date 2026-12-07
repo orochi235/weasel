@@ -4,13 +4,13 @@ import { Focusable } from '../Tooltip/Focusable';
 import { DisclosureRow } from '../Disclosure';
 import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 import { Tooltip, TooltipTrigger } from '../Tooltip';
+import { itemsOf, rowRuns } from './items';
 import { familyStepName, Reset, shortName, stepLabels, tipOf } from './parts';
 import { Scale } from './Scale';
 import { TokenControl } from './TokenControl';
 import s from './TokenPanel.module.css';
 import {
   type OnTokenChange as OnChange,
-  splitUnit,
   TOKEN_CATEGORIES,
   type TokenCategory,
   type TokenEntry,
@@ -39,74 +39,6 @@ export interface TokenPanelProps extends HoldProps {
   /** Left off every name the panel draws, so `--wzl-` does not repeat down the rail. The full name is in each tooltip. */
   namePrefix?: string;
   className?: string;
-}
-
-type FamilyKind = 'family' | 'scale';
-type Item = { kind: 'row'; token: TokenEntry } | { kind: FamilyKind; group: string; tokens: TokenEntry[] };
-
-const SCALAR = new Set(['dimension', 'duration', 'number']);
-
-function familyKindOf(token: TokenEntry): FamilyKind | null {
-  if (token.type === 'color') return 'family';
-  return SCALAR.has(token.type) && splitUnit(token.value) ? 'scale' : null;
-}
-
-function itemsOf(tokens: readonly TokenEntry[], familySize: number, scales?: Readonly<Record<string, TokenScale>>): Item[] {
-  const counts = new Map<string, number>();
-  for (const token of tokens) {
-    const kind = familyKindOf(token);
-    if (kind) counts.set(`${kind}:${token.group}`, (counts.get(`${kind}:${token.group}`) ?? 0) + 1);
-  }
-  const families = new Map<string, Extract<Item, { kind: FamilyKind }>>();
-  const items: Item[] = [];
-  for (const token of tokens) {
-    const kind = familyKindOf(token);
-    const key = `${kind}:${token.group}`;
-    const generated = kind === 'scale' && scales !== undefined && getOwn(scales, token.group) !== undefined;
-    if (!kind || (!generated && (counts.get(key) ?? 0) < familySize)) {
-      items.push({ kind: 'row', token });
-      continue;
-    }
-    let family = families.get(key);
-    if (!family) {
-      family = { kind, group: token.group, tokens: [] };
-      families.set(key, family);
-      items.push(family);
-    }
-    family.tokens.push(token);
-  }
-  return items;
-}
-
-type RunLabel = { group: string; step: string; leadShown: boolean };
-
-/** Rows standing together that share a group, each named by what it adds to the group's name, so the name is read
- *  once down the rail. A row whose name does not start with its group stands alone. */
-function rowRuns(items: readonly Item[], prefix: string): Map<string, RunLabel> {
-  const out = new Map<string, RunLabel>();
-  let run: TokenEntry[] = [];
-  const flush = () => {
-    if (run.length >= 2) {
-      const group = shortName(run[0]?.group ?? '', prefix);
-      run.forEach((token, i) => {
-        const short = shortName(token.name, prefix);
-        const step = short === group ? '' : short.slice(group.length + 1);
-        // A row named as its group has no step to draw, so it shows the group however far down the run it is.
-        out.set(token.name, { group, step, leadShown: i === 0 || !step });
-      });
-    }
-    run = [];
-  };
-  for (const item of items) {
-    const token = item.kind === 'row' ? item.token : null;
-    const group = token && shortName(token.group, prefix);
-    const short = token && shortName(token.name, prefix);
-    const fits = token && group && short && (short === group || short.startsWith(`${group}-`));
-    if (!fits || (run[0] && run[0].group !== token.group)) flush();
-    if (fits) run.push(token);
-  }
-  flush();
-  return out;
 }
 
 const TokenRow = memo(

@@ -371,6 +371,19 @@ describe('TokenPanel', () => {
     expect(group.getByRole('textbox', { name: 'radius base' })).toBeInTheDocument();
   });
 
+  it('draws a generated group’s scale only in a section holding a token it generates', () => {
+    const tokens: TokenEntry[] = [
+      { name: '--transition-near', type: 'dimension', group: 'transition', value: '4px' },
+      { name: '--transition-far', type: 'dimension', group: 'transition', value: '8px' },
+      { name: '--transition-time', type: 'duration', group: 'transition', value: '120ms' },
+    ];
+    const scale: TokenScale = { tokens: ['--transition-near', '--transition-far'], base: 4, rule: { kind: 'ratio', ratio: 2 } };
+    renderWithIcons(<TokenPanel tokens={tokens} onChange={() => {}} scales={{ transition: scale }} onScaleChange={() => {}} />);
+    expect(section('Size').getByRole('textbox', { name: 'transition base' })).toBeInTheDocument();
+    expect(section('Motion').queryByRole('textbox', { name: 'transition base' })).toBeNull();
+    expect(section('Motion').getByRole('group', { name: '--transition-time' })).toBeInTheDocument();
+  });
+
   it('keeps a unit on each step of a scale whose units differ', () => {
     const scale: TokenEntry[] = [
       { name: '--tracking-none', type: 'dimension', group: 'tracking', value: '0' },
