@@ -121,10 +121,11 @@ function walkOutlines(
   data: TextOutlineSource,
   pose: PathInWorldPose,
   opts: TextToPathOptions,
+  caller: 'textToPath' | 'textToPathsByPaint',
 ): { paints: { fill: Fill | null; stroke?: Stroke }[]; paths: PolygonPath[] } {
   const { runs, opts: layoutOpts } = outlineLayoutInput(data, pose, opts);
   const laid = layoutRuns(runs, layoutOpts);
-  assertLinesOutlinable(runs, laid.lines, 'textToPath');
+  assertLinesOutlinable(runs, laid.lines, caller);
   const { paints, paintOf } = paintsOf(runs);
   const dx = pose.x;
   const dy = pose.y + verticalAlignOffset(data.verticalAlign, pose.height, laid.bounds.height);
@@ -136,10 +137,10 @@ function walkOutlines(
     for (const g of line.glyphs) {
       deco.add(g);
       // Asked before the quad: an emoji still waiting for its bake has none.
-      if (g.glyph?.color) throw colorGlyphError(runs[g.run], 'textToPath');
+      if (g.glyph?.color) throw colorGlyphError(runs[g.run], caller);
       // A slot the layout left empty, such as a soft hyphen mid-line, though its face has a glyph.
       if (!line.cells[g.cell].drawsInk) continue;
-      const glyph = placedGlyphOutline(g, dx, dy, 'textToPath');
+      const glyph = placedGlyphOutline(g, dx, dy, caller);
       if (glyph) parts[paintOf[g.run]]!.push(glyph);
     }
     for (const r of deco.end()) {
@@ -177,7 +178,7 @@ export function textToPath(
   pose: PathInWorldPose,
   opts: TextToPathOptions = {},
 ): PolygonPath {
-  return joinPaths(walkOutlines(data, pose, opts).paths);
+  return joinPaths(walkOutlines(data, pose, opts, 'textToPath').paths);
 }
 
 /**
@@ -193,7 +194,7 @@ export function textToPathsByPaint(
   pose: PathInWorldPose,
   opts: TextToPathOptions = {},
 ): TextPaintPath[] {
-  const { paints, paths } = walkOutlines(data, pose, opts);
+  const { paints, paths } = walkOutlines(data, pose, opts, 'textToPathsByPaint');
   const out: TextPaintPath[] = [];
   paints.forEach((paint, i) => {
     if (paths[i]!.commands.length > 0) out.push({ ...paint, path: paths[i]! });

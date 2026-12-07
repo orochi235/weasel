@@ -289,6 +289,13 @@ describe('textToPath failures', () => {
     expect(boundsOfPath(textToPath(src, POSE)).height).toBeGreaterThan(25);
   });
 
+  it('names the function asked in the errors it throws', async () => {
+    await registerAtlas('atlas-only');
+    const src = { text: 'H', style: { fontFamily: 'atlas-only', fontSize: 40 } };
+    expect(() => textToPathsByPaint(src, POSE)).toThrow(/^textToPathsByPaint: /);
+    expect(() => textToPath(src, POSE)).toThrow(/^textToPath: /);
+  });
+
   it('needs no outlines for an empty run', () => {
     const src: TextOutlineSource = { ...text('H'), runs: [{ text: 'H' }, { text: '', fontFamily: 'nowhere' }] };
     expect(boundsOfPath(textToPath(src, POSE)).height).toBeGreaterThan(25);
