@@ -420,6 +420,13 @@ describe('writeText', () => {
     expectOutlinedInk((await render(textCmd([run('H', { stroke: { paint: GRADIENT, width: 2 } })]))).content);
   });
 
+  it('strokes a trimmed run from its outlines, so an empty window draws no line', async () => {
+    const stroke = { paint: { color: '#ff0000' }, width: 2, trim: { start: 0.5, end: 0.5 } };
+    const { content } = await render(textCmd([run('H', { stroke })]));
+    expect(content).not.toContain('\n2 Tr\n');
+    expect(content).not.toMatch(/\nS\n/);
+  });
+
   it('reports no skip for a space when the text is drawn from outlines', async () => {
     const inner = { paint: { color: '#ff0000' }, width: 2, align: 'inner' as const };
     const outlined = await render(textCmd([run('Hi There', { stroke: inner })]));

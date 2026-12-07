@@ -1,4 +1,4 @@
-import { boundsOfPath, type Path, type RectPath } from '@weasel-js/geom';
+import { boundsOfPath, type RectPath } from '@weasel-js/geom';
 import {
   type CommandPaint,
   type CommandStroke,
@@ -269,7 +269,8 @@ export async function writeSegment(
   const rawStroke = strokeHasInk(run.stroke) && dashPattern(run.stroke.dash) !== 'non-finite'
     ? (run.stroke as CommandStroke & { paint: CommandPaint }) : undefined;
   const stroke = rawStroke && resolveStroke(box, rawStroke, state);
-  const nativeStroke = stroke && isNative(stroke.stroke) && isSolidPaint(stroke.stroke.paint);
+  // A text render mode strokes every glyph whole; a trim's window is cut from the outlines.
+  const nativeStroke = stroke && isNative(stroke.stroke) && isSolidPaint(stroke.stroke.paint) && stroke.stroke.trim === undefined;
   const solidFill = !fill || isSolidPaint(fill);
   const bold = syntheticBoldOffset(first.resolved);
   const fillColor = fill && isSolidPaint(fill) ? solidColor(fill, state) : undefined;
