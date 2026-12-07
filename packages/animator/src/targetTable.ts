@@ -96,6 +96,26 @@ interface PassOut {
   stamp: PassStamps;
 }
 
+/** Where the passes over a table of `length` numbers, `n` a row, write into `shown`. */
+function createPassOut(shown: ShownArray, length: number, n: number): PassOut {
+  return {
+    shown, work: shown.BYTES_PER_ELEMENT < 8 ? new Float64Array(length) : null, touched: [], stamp: createStamps(length / n),
+  };
+}
+
+/** `into` grown for a table grown to `length` numbers. */
+function widenPassOut(into: PassOut, length: number, n: number): void {
+  into.stamp = createStamps(length / n, into.stamp);
+  if (into.work) into.work = new Float64Array(length);
+}
+
+/** `from` copied into a new array of its kind, `length` long. */
+function widened<A extends ShownArray>(from: A, length: number, Make: new (length: number) => A): A {
+  const wider = new Make(length);
+  wider.set(from);
+  return wider;
+}
+
 /** Every moving or held row's value on screen into `shown`: its committed value, what its
  *  holds add to it, what its voices in `columns` do, and what its moves in `moved` show past
  *  its holds. */
@@ -197,12 +217,7 @@ export function createTargetTable<S extends ShownArray = Float64Array>(opts: Tar
   /** The holds on its rows, once any has been held. */
   let holds: HoldStore | null = null;
   const moves = createTableMoves(n);
-  /** The pass that last wrote each row's value on screen. */
-  /** Where each pass writes; `work` only for a Float32 `shown`. */
-  const into: PassOut = {
-    shown, work: shown.BYTES_PER_ELEMENT < 8 ? new Float64Array(committed.length) : null, touched: [],
-    stamp: createStamps(committed.length / n),
-  };
+  const into = createPassOut(shown, committed.length, n);
   let passes = 0;
   /** Where the last frame's pass found the animator's voices. */
   let last: (group: object) => LaneColumns | null = () => null;
@@ -263,15 +278,11 @@ export function createTargetTable<S extends ShownArray = Float64Array>(opts: Tar
       if (value.length !== n) throw new Error(`target table: a row is ${n} numbers, and this value is ${value.length}`);
       const row = index.take();
       if ((row + 1) * n > committed.length) {
-        const grown = new Float64Array(Math.max(committed.length * 2, (row + 1) * n));
-        grown.set(committed);
-        committed = grown;
-        const wider = new Shown(grown.length);
-        wider.set(shown);
-        shown = wider;
-        holds?.grow(grown.length / n);
-        into.stamp = createStamps(grown.length / n, into.stamp);
-        if (into.work) into.work = new Float64Array(grown.length);
+        const length = Math.max(committed.length * 2, (row + 1) * n);
+        committed = widened(committed, length, Float64Array);
+        shown = widened(shown, length, Shown);
+        holds?.grow(length / n);
+        widenPassOut(into, length, n);
       }
       put(committed, n, row, value);
       put(shown, n, row, value);
