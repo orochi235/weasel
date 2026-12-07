@@ -32,3 +32,25 @@ describe("a quiet target spring whose onDone throws as it lands after a write", 
     expect(done).toBe(1);
   });
 });
+
+describe('a target spring steered from its onTick as it lands', () => {
+  it('animates to the new destination before it completes', () => {
+    const { animator, tick } = hosted();
+    const b = box();
+    const seen: number[] = [];
+    let done = 0;
+    let calls = 0;
+    let steeredAt = -1;
+    const h = animator.spring({
+      target: b.target, to: 10,
+      // The landing frame hands over the destination after its sample: steer on that second call.
+      onTick: (v) => { seen.push(v); calls += 1; if (calls === 2 && steeredAt < 0) { steeredAt = seen.length; h.setTarget(20); } },
+      onDone: () => { done += 1; },
+    }) as PhysicsHandle<number>;
+    for (let t = 0; t < 5000 && done === 0; t += 16) { calls = 0; tick(t); }
+    expect(steeredAt).toBeGreaterThan(0);
+    expect(seen.slice(steeredAt).some((v) => v > 10 && v < 19)).toBe(true);
+    expect(b.value()).toBe(20);
+    expect(done).toBe(1);
+  });
+});

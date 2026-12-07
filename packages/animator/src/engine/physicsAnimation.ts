@@ -68,6 +68,8 @@ export function startPhysics<T>(
   /** On its clock, the soonest it can have landed, from blits; until then a tick reads no voice.
    *  0 asks the next tick to read it. */
   let restFrom = 0;
+  /** Counts each `setTarget` and `setVelocity`, so a tick can tell its `onTick` steered it. */
+  let steered = 0;
 
   const id = ctx.nextId();
   ctx.seedClock();
@@ -105,7 +107,10 @@ export function startPhysics<T>(
         started = true;
         if (target == null && lengthOf(velocity) < restThreshold) return end();
       }
+      const steer = steered;
       o.onTick(axes.from(reader.cols, reader.at));
+      // Steered from its `onTick`, it runs on to where it was sent.
+      if (steered !== steer) return false;
       // Backward, its clock runs against the bound, so every tick reads.
       if (rate >= 0 && nowMs < restFrom) return false;
       if (!landed()) {
@@ -113,6 +118,7 @@ export function startPhysics<T>(
         return false;
       }
       if (target) o.onTick(target.value);
+      if (steered !== steer) return false;
       return end();
     },
   });
@@ -121,12 +127,14 @@ export function startPhysics<T>(
     ...baseHandle,
     setTarget: (newTo: T | null) => {
       if (newTo != null) reachable('setTarget');
+      steered += 1;
       target = newTo == null ? null : { value: newTo, axes: checkShape(newTo, 'setTarget') };
       restFrom = 0;
       if (codec.has(id)) codec.retarget(id, target && target.axes);
     },
     setVelocity: (v: T) => {
       velocity = checkShape(v, 'setVelocity');
+      steered += 1;
       restFrom = 0;
       if (codec.has(id)) codec.push(id, velocity);
     },

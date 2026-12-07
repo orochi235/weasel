@@ -155,6 +155,8 @@ export function startOffsetPhysics<T>(
   const shows = (own: readonly number[]): T => ax.from(applyOffset(ax, dest ?? ax.to(s.get()), own));
 
   let ticked = false;
+  /** Counts each `setTarget` and `setVelocity`, so a tick can tell its `onTick` steered it. */
+  let steered = 0;
   if (!o.onTick) seed.due = 0;
   seed.onCancel = () => leave(true);
   seed.tick = (nowMs, scale) => {
@@ -166,12 +168,16 @@ export function startOffsetPhysics<T>(
     // A coast too slow to move ends at once rather than emit a tick and wait a frame.
     if (!ticked && dest == null && voices.landed()) return finish();
     ticked = true;
+    const steer = steered;
     if (o.onTick) o.onTick(shows(voices.own().value));
     if (!ctx.has(id)) return true;
+    // Steered from its `onTick`, it runs on to where it was sent.
+    if (steered !== steer) return false;
     if (waits.early(nowMs, scale)) return false;
     if (!voices.landed()) return waits.again(nowMs, scale);
     if (dest) o.onTick?.(ax.from(dest));
-    return ctx.has(id) ? finish() : true;
+    if (!ctx.has(id)) return true;
+    return steered === steer ? finish() : false;
   };
   const base = ctx.register(seed);
 
@@ -179,6 +185,7 @@ export function startOffsetPhysics<T>(
     ...base,
     setTarget(next) {
       if (left) return;
+      steered += 1;
       const own = voices.own();
       if (next == null) {
         if (dest == null) return;
@@ -205,6 +212,7 @@ export function startOffsetPhysics<T>(
     },
     setVelocity(v) {
       if (left) return;
+      steered += 1;
       voices.push(axesFor(ax, v, 'setVelocity'));
       waits.moved();
     },
