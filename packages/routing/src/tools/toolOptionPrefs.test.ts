@@ -247,6 +247,16 @@ describe('toolOptionsPrefs: a shared option that is not a number', () => {
     expect((leaf.options as { value: string }[]).map((o) => o.value)).toEqual(['solid', 'none', 'hatch']);
   });
 
+  it('is clearable, with no default, where any tool naming it is, in either order', () => {
+    const plain = tool('a', choice('solid', 'none'));
+    const clearing = tool('b', { ...choice('solid', 'hatch'), clearable: true, default: undefined });
+    for (const tools of [[plain, clearing], [clearing, plain]]) {
+      const leaf = sharedFill(toolOptionsPrefs(tools));
+      expect([leaf.clearable, 'default' in leaf, leaf.default]).toEqual([true, true, undefined]);
+    }
+    expect(sharedFill(toolOptionsPrefs([plain, tool('c', choice('solid'))])).default).toBe('solid');
+  });
+
   it('takes the longest maxLength, and none where any tool sets none', () => {
     expect(sharedFill(toolOptionsPrefs([tool('a', text(4)), tool('b', text(10))])).maxLength).toBe(10);
     expect(sharedFill(toolOptionsPrefs([tool('a', text(4)), tool('b', text())])).maxLength).toBeUndefined();
