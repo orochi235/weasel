@@ -16,14 +16,25 @@ export interface OverlayState {
 }
 
 /** How a change joins the one before it: typing and deleting each join a run of their own kind that the caret
- *  has not left, one composition joins itself, and anything else is a step alone. */
-export type ChangeKind = 'type' | 'delete' | 'compose' | 'other';
+ *  has not left, one composition joins itself, a drop joins the drag that took its text out wherever it lands, and
+ *  anything else is a step alone. */
+export type ChangeKind = 'type' | 'delete' | 'compose' | 'drag' | 'drop' | 'other';
 
 /** The kind of change an `InputEvent` of `inputType` makes. A script's plain `beforeinput` `Event` has none. */
 export function changeKind(inputType: string | undefined): ChangeKind {
   if (inputType === 'insertText') return 'type';
   if (inputType === 'insertCompositionText') return 'compose';
+  if (inputType === 'deleteByDrag') return 'drag';
+  if (inputType === 'insertFromDrop') return 'drop';
   return inputType?.startsWith('delete') ? 'delete' : 'other';
+}
+
+/** Whether a change of `kind` from `from` joins the step `open` left. */
+function joins(open: { kind: ChangeKind; caret: TextEditSelection } | null, kind: ChangeKind, from: TextEditSelection): boolean {
+  if (open === null) return false;
+  if (kind === 'drop') return open.kind === 'drag';
+  if (kind !== open.kind) return false;
+  return kind === 'compose' || ((kind === 'type' || kind === 'delete') && caretAt(from, open.caret));
 }
 
 /** The history step an `InputEvent` of `inputType` asks for, or `null`. */
@@ -87,9 +98,7 @@ export function overlayHistory(host: {
       pending = null;
       const now = p && host.read();
       if (!p || !now || sameContent(p.state, now)) return;
-      const joins = open !== null && open.kind === p.kind && p.kind !== 'other'
-        && (p.kind === 'compose' || caretAt(p.state.selection, open.caret));
-      if (!joins) {
+      if (!joins(open, p.kind, p.state.selection)) {
         undos.push(p.state);
         if (undos.length > DEPTH) undos.shift();
       }
@@ -100,7 +109,8 @@ export function overlayHistory(host: {
       open = null;
     },
     moved(at) {
-      if (open && (!at || !caretAt(at, open.caret))) open = null;
+      // A drag's drop lands away from where the drag left the caret.
+      if (open && open.kind !== 'drag' && (!at || !caretAt(at, open.caret))) open = null;
     },
     undo: () => step(undos, redos),
     redo: () => step(redos, undos),
