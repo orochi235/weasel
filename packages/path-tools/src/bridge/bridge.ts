@@ -5,9 +5,9 @@
  */
 import { type Action, ActionDisabledReason, BETWEEN_GESTURES, defineAction } from '@weasel-js/routing';
 import { pathOperationTags, representationOf, type EditAnchorsDep } from '@weasel-js/core';
-import { anchorEditWouldChange, commitAnchorEdit, openPathEditOf } from '../pathEdit/anchorEditing';
+import { anchorEditWouldChange, openPathEditOf } from '../pathEdit/anchorEditing';
 import { createJoinPathsAction } from '../pathCommands/cutJoin';
-import { joinSelectedAnchors } from '../pathEdit/anchorJoin';
+import { commitAnchorJoin, joinSelectedAnchors } from '../pathEdit/anchorJoin';
 import { pref } from '@weasel-js/prefs-schema';
 import { icon } from '../icons.gen';
 import type {} from '../actionParamSchema';
@@ -82,9 +82,7 @@ export const bridgeAnchorsAction = defineAction({
       const dep = openPathEditOf(deps);
       const tension = bridgeTensionOf(params);
       if (!dep || dep.selectedAnchors.size !== 2 || dropsBridgeHandles(dep, tension)) return;
-      const selected = [...dep.selectedAnchors];
-      const bridge = joinSelectedAnchors({ tension });
-      if (commitAnchorEdit(dep, 'Bridge anchors', (set) => bridge(set, selected))) dep.setSelectedAnchors([]);
+      if (commitAnchorJoin(dep, 'Bridge anchors', [...dep.selectedAnchors], { tension })) dep.setSelectedAnchors([]);
     },
   },
   enabled: (deps, _at, _carried, params) => {
