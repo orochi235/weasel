@@ -1,7 +1,8 @@
 import { renderHook } from '@testing-library/react';
 import type { ActionsRegistry, SurfaceContribution, ViewApi } from '@weasel-js/core';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useCameraContributions } from './cameraContributions';
+import { CameraContributionsContext, useCameraContributions } from './cameraContributions';
 
 const camera = { get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }) } as unknown as ViewApi;
 const host = { current: null };
@@ -30,5 +31,19 @@ describe('useCameraContributions', () => {
       ),
     ).toThrow('invalid action id');
     expect(off).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a contribution whose id the host's contributions already use", () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const registry = { register: () => () => {} } as unknown as ActionsRegistry;
+    const inherited = [contribution('rulers')];
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <CameraContributionsContext.Provider value={inherited}>{children}</CameraContributionsContext.Provider>
+    );
+    expect(() =>
+      renderHook(() => useCameraContributions([contribution('rulers')], registry, camera, host), {
+        wrapper,
+      }),
+    ).toThrow(/duplicate contribution id "rulers"/);
   });
 });
