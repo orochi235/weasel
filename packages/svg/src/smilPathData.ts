@@ -3,6 +3,7 @@
  * whatever separators each was written with; any other pair steps.
  */
 import { lerp } from '@weasel-js/geom';
+import { getOwn } from '@weasel-js/registry';
 
 /** Every number in a path string. */
 export const PATH_NUMBERS = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi;
@@ -43,7 +44,7 @@ export function pathPartsOf(d: string): PathParts {
       i += 1;
       continue;
     }
-    const args = ARGS[command.toLowerCase()] ?? 0;
+    const args = getOwn(ARGS, command.toLowerCase()) ?? 0;
     const repeats = args > 0 && arg === args;
     const at = repeats ? 0 : arg;
     const flag = command.toLowerCase() === 'a' && (at === 3 || at === 4) && (c === '0' || c === '1');
