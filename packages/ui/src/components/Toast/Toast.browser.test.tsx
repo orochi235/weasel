@@ -21,15 +21,16 @@ afterEach(() => {
 
 const hostStyle = document.createElement('style');
 hostStyle.textContent =
-  '.toast-host { position: absolute; left: 400px; top: 300px; width: 480px; height: 260px; }';
+  '.toast-host { position: absolute; left: 400px; top: 300px; width: 480px; height: 260px; }' +
+  '.toast-host.narrow { width: 200px; }';
 document.head.append(hostStyle);
 
 type Via = 'provider' | 'prop';
 
-function Hosted({ via, ...props }: ToastRegionProps & { via: Via }) {
+function Hosted({ via, narrow, ...props }: ToastRegionProps & { via: Via; narrow?: boolean }) {
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   return (
-    <div className="toast-host" data-testid="host" ref={setHost}>
+    <div className={narrow ? 'toast-host narrow' : 'toast-host'} data-testid="host" ref={setHost}>
       {host &&
         (via === 'provider' ? (
           <OverlayPortalProvider container={host}>
@@ -89,4 +90,16 @@ test('with no container, the region joins its themed ancestor but stays fixed to
   const toast = (await screen.findByRole('alertdialog')).getBoundingClientRect();
   expect(window.innerWidth - toast.right).toBeCloseTo(16, 0);
   expect(window.innerHeight - toast.bottom).toBeCloseTo(16, 0);
+});
+
+test('a long unbroken title and description wrap inside a narrow container', async () => {
+  const queue = createToastQueue();
+  renderWithIcons(<Hosted via="prop" narrow queue={queue} />);
+  const long = 'x'.repeat(120);
+  act(() => queue.add('info', `report-${long}.pdf`, { ttlMs: null, description: `https://example.com/${long}` }));
+  const toast = await screen.findByRole('alertdialog');
+  expect(within(toast.getBoundingClientRect(), screen.getByTestId('host').getBoundingClientRect())).toBe(true);
+  for (const text of [screen.getByText(/^report-/), screen.getByText(/^https:/)]) {
+    expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+  }
 });
