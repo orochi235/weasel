@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { containingBlock, holdsPositioned } from './blockFrame';
+import { blockFrame, clientToBlock, containingBlock, holdsPositioned } from './blockFrame';
 
 afterEach(() => { document.body.replaceChildren(); });
 
@@ -52,4 +52,18 @@ describe('holdsPositioned by will-change', () => {
       expect(containingBlock(overlay)).toBe(document.documentElement);
     },
   );
+});
+
+describe('blockFrame', () => {
+  it('reads a host drawn at scale(0) as unscaled, so a point maps to finite px', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    // jsdom draws every box at 0 by 0; this one has a size of its own, as a box mid scale-in does.
+    Object.defineProperty(host, 'offsetWidth', { value: 200 });
+    Object.defineProperty(host, 'offsetHeight', { value: 100 });
+    const frame = blockFrame(host);
+    expect([frame.scaleX, frame.scaleY]).toEqual([1, 1]);
+    const at = clientToBlock({ x: 10, y: 20 }, frame);
+    expect(Number.isFinite(at.x) && Number.isFinite(at.y)).toBe(true);
+  });
 });

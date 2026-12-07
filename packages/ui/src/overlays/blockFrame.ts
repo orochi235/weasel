@@ -88,9 +88,10 @@ export function blockFrame(block: Element): BlockFrame {
   };
 }
 
-// offsetWidth is rounded to a whole px, so an unscaled box 300.4px wide reads as drawn at 0.9987.
+// offsetWidth is rounded to a whole px, so an unscaled box 300.4px wide reads as drawn at 0.9987. A box drawn at no
+// size (a `scale(0)` an animation starts from) has no mapping to invert, and is read as unscaled until it has one.
 function scaleOf(drawn: number, own: number): number {
-  return own > 0 && Math.abs(drawn - own) >= 1 ? drawn / own : 1;
+  return own > 0 && drawn > 0 && Math.abs(drawn - own) >= 1 ? drawn / own : 1;
 }
 
 export const isScaled = (frame: BlockFrame): boolean => frame.scaleX !== 1 || frame.scaleY !== 1;
