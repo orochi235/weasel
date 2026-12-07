@@ -195,7 +195,7 @@ export function inferTokenType(value: string): string {
   if (DURATION.test(v)) return 'duration';
   if (DIMENSION.test(v)) return 'dimension';
   if (NUMBER.test(v)) return 'number';
-  if (BEZIER.test(v)) return 'cubicBezier';
+  if (bezierPoints(v)) return 'cubicBezier';
   if (GRADIENT.test(v) && isOneCall(v)) return 'gradient';
   if (parsesAsColor(v)) return 'color';
   if (isShadow(v)) return 'shadow';
@@ -209,10 +209,12 @@ export function splitUnit(value: string): { amount: number; unit: string } | nul
   return match && Number.isFinite(amount) ? { amount, unit: match[2] ?? '' } : null;
 }
 
-/** The four control points of a `cubic-bezier()`, or null for any other easing. */
+/** The four control points of a `cubic-bezier()`, or null for any other easing, and for one whose time coordinates
+ *  CSS rejects: outside 0 to 1. Its outputs may overshoot. */
 export function bezierPoints(value: string): readonly [number, number, number, number] | null {
   const match = BEZIER.exec(value.trim());
   if (!match) return null;
   const [x1, y1, x2, y2] = match.slice(1, 5).map(Number) as [number, number, number, number];
-  return [x1, y1, x2, y2];
+  const inTime = (x: number) => x >= 0 && x <= 1;
+  return inTime(x1) && inTime(x2) && Number.isFinite(y1) && Number.isFinite(y2) ? [x1, y1, x2, y2] : null;
 }

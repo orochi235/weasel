@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generatedAmounts, inferTokenType, refitScale, shownAlike, splitUnit, tokenCategory, type TokenScale } from './tokenTypes';
+import { bezierPoints, generatedAmounts, inferTokenType, refitScale, shownAlike, splitUnit, tokenCategory, type TokenScale } from './tokenTypes';
 
 describe('tokenCategory', () => {
   it('files each DTCG type under its section', () => {
@@ -77,6 +77,13 @@ describe('inferTokenType', () => {
     expect(inferTokenType('linear-gradient(')).toBe('string');
     expect(inferTokenType('linear-gradient(red, blue) extra')).toBe('string');
     expect(inferTokenType('linear-gradient()')).toBe('string');
+  });
+
+  it('reads a cubic-bezier() only with its time coordinates from 0 to 1, its outputs free to overshoot', () => {
+    expect(inferTokenType('cubic-bezier(0.34, 1.56, 0.64, -0.5)')).toBe('cubicBezier');
+    expect(inferTokenType('cubic-bezier(-0.3, 0, 1.2, 1)')).toBe('string');
+    expect(bezierPoints('cubic-bezier(-0.3, 0, 1.2, 1)')).toBeNull();
+    expect(bezierPoints('cubic-bezier(0, 0, 1.01, 1)')).toBeNull();
   });
 
   it('reads no number in a decimal point with no digit after it, as CSS reads none', () => {

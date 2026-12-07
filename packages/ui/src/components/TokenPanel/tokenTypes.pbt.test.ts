@@ -27,7 +27,8 @@ describe('splitUnit and inferTokenType', () => {
   }, timeoutFor(RUNS, 1));
 
   it('read a cubic-bezier() back as its four points', () => {
-    fc.assert(fc.property(fc.tuple(amount, amount, amount, amount), fc.constantFrom(',', ', ', ' , '), ([a, b, c, d], sep) => {
+    const time = fc.double({ min: 0, max: 1, noNaN: true });
+    fc.assert(fc.property(fc.tuple(time, amount, time, amount), fc.constantFrom(',', ', ', ' , '), ([a, b, c, d], sep) => {
       const text = `cubic-bezier(${[a, b, c, d].join(sep)})`;
       expect(inferTokenType(text)).toBe('cubicBezier');
       expect(bezierPoints(text)).toEqual([a, b, c, d].map((v) => (v === 0 ? 0 : v)));
@@ -80,6 +81,6 @@ describe('token values, shrunk counterexamples', () => {
   it('read back an amount the panel wrote with an exponent', () => {
     expect(splitUnit('1e+21')).toEqual({ amount: 1e21, unit: '' });
     expect(splitUnit('1e-7px')).toEqual({ amount: 1e-7, unit: 'px' });
-    expect(inferTokenType('cubic-bezier(1e+21,0,1e+21,0)')).toBe('cubicBezier');
+    expect(inferTokenType('cubic-bezier(0,1e+21,1,1e-7)')).toBe('cubicBezier');
   });
 });
