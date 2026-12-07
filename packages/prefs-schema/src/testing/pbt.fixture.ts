@@ -7,6 +7,7 @@ import fc from 'fast-check';
 import { isPaint, tryParseColor } from '@weasel-js/paint';
 import { isPlainObject } from '@weasel-js/registry';
 import type { PrefGroup } from '../groups';
+import { prefSectionLeaves } from '../helpers';
 import type { PrefList } from '../list';
 import type { PrefMap } from '../map';
 import type { PrefBoolean, PrefColor, PrefEnum, PrefField, PrefLeaf, PrefNumber, PrefObject, PrefPaint, PrefString } from '../schema';
@@ -201,7 +202,7 @@ export function admits(leaf: PrefLeaf, value: unknown): boolean {
 }
 
 const fieldsAdmit = (leaf: PrefObject, value: Record<string, unknown>): boolean =>
-  Object.entries(leaf.children).every(([k, f]) => !Object.hasOwn(value, k) || value[k] === undefined || admits(f as PrefLeaf, value[k]));
+  prefSectionLeaves(leaf.children).every(([k, f]) => !Object.hasOwn(value, k) || value[k] === undefined || admits(f, value[k]));
 
 /** A value `leaf` admits, other than its default where one is easy to make. */
 export function valueOf(leaf: PrefLeaf): fc.Arbitrary<unknown> {
@@ -246,7 +247,7 @@ export function valueOf(leaf: PrefLeaf): fc.Arbitrary<unknown> {
 }
 
 const fieldsOf = (leaf: PrefObject): fc.Arbitrary<Record<string, unknown>> =>
-  fc.tuple(...Object.entries(leaf.children).map(([k, f]) => fc.option(valueOf(f as PrefLeaf), { nil: undefined }).map((v) => [k, v] as const)))
+  fc.tuple(...prefSectionLeaves(leaf.children).map(([k, f]) => fc.option(valueOf(f), { nil: undefined }).map((v) => [k, v] as const)))
     .map((pairs) => own(pairs.filter(([, v]) => v !== undefined)));
 
 /** Equality that reads `-0` as `0`, as JSON storage does. */
