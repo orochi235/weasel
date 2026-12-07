@@ -1267,6 +1267,10 @@ these entries are what is left of them.
 
 ## Release-gate & build hygiene
 
+- **(P3) [agent] svg: clear biome's errors in textModes and fromKit.trim's test** (2026-12-07).
+  `npx biome lint` reports errors predating guided fix 328: `noControlCharactersInRegex` five times at
+  `packages/svg/src/textModes.ts:152` (6606d909f3), and `useIterableCallbackReturn` at
+  `packages/svg/src/fromKit.trim.test.ts:195` (860223b209). Closes when biome lints both files clean.
 - **(P3) [design] Split `@weasel-js/plot`'s authoring half (`PlotView`, editing integrations, structure setters) from
   its compiler entry, so a player installs neither editing nor text-tools** (2026-12-05). Scour plot.part1_3 D13, ruled
   filed: CLAUDE.md ("What gets its own package") puts a feature's runtime and authoring halves in separate packages or
