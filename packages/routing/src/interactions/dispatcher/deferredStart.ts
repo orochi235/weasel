@@ -54,7 +54,7 @@ export function deferredStart(
       }
       hear(started);
     }
-    return inner!.onMove?.(ctx);
+    return inner?.onMove?.(ctx);
   };
   // A release that first crosses the threshold starts the action too; one that declines simply ends, since a release
   // cannot be passed on.

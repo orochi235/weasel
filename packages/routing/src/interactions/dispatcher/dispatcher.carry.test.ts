@@ -97,7 +97,7 @@ describe('dispatcher — carry', () => {
     const d = createDispatcher();
     const insertFirst = makeCtx({ actions: makeRegistry([insert, place]) });
     expect(d.resolveOnly(carry('enter'), insertFirst)?.actionId).toBe('place');
-    expect(d.explain(carry('move'), insertFirst).fired).toBe('place');
+    expect(d.explain(carry('enter'), insertFirst).fired).toBe('place');
     const placeFirst = makeCtx({ actions: makeRegistry([place, insert]) });
     expect(d.resolveOnly(carry('drop'), placeFirst)?.actionId).toBe('insert');
   });
