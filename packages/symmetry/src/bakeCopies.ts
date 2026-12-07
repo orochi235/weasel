@@ -44,6 +44,14 @@ export function shownShift(scene: AnyScene, ids: readonly NodeId[]): Point {
   return { x: 0, y: 0 };
 }
 
+/** Store each node of `shown` where its pose there showed, `shift` taken back out, so it shows there still. */
+export function keepShown(scene: AnyScene, shown: readonly (readonly [NodeId, unknown])[], shift: Point): void {
+  for (const [n, pose] of shown) {
+    const local = isBox(pose) ? localPoseUnder(scene, unshown(pose, shift), scene.get(n)?.parent ?? null) : null;
+    if (local !== null) scene.setPose(n, local);
+  }
+}
+
 /** What a symmetry group clips its contents with, as a node spec's fields: empty when it clips nothing. */
 export function clipFieldsOf(group: SceneNode<unknown, string, unknown>): { clip?: NodeClip; clipFromPose?: ClipFromPoseFn<unknown> } {
   return {

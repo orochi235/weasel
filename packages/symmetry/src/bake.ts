@@ -1,5 +1,5 @@
 import { UNION_OF_CHILDREN, statedFields, unionOfChildren, worldPoseOf, type NodeId, type Scene } from '@weasel-js/core';
-import { addInstance, clipFieldsOf, copyAll, shownShift, unshown } from './bakeCopies';
+import { addInstance, clipFieldsOf, copyAll, keepShown, shownShift, unshown } from './bakeCopies';
 import { carryPose, isBox } from './carry';
 import { isSymmetryGroup } from './group';
 import { keepContentsPut } from './frames';
@@ -65,13 +65,13 @@ function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeRe
     dependsOn: 'children',
     derivePose: scene.registry.derivePose?.[UNION_OF_CHILDREN] ?? unionOfChildren,
   });
-  // The replacement shows its contents scrolled as the group did, as a replaced node keeps its scroll.
-  const scroll = scene.scroll.get(id);
-  if (scroll !== undefined) scene.scroll.set(plain, scroll);
   const clipped = Object.keys(clipFieldsOf(group)).length > 0;
   const shownAt = worldPoseOf(scene, id, 'shown');
   const home = clipped ? addInstance(scene, group, plain, worldPoseOf(scene, id, 'document')) : plain;
   const children = [...scene.childrenOf(id)];
+  // The plain group derives its pose from its children, so it is no frame and scrolls nothing: a scrolled group's
+  // children are stored where they showed.
+  const shownBefore = scene.scroll.get(id) === undefined ? null : children.map((c) => [c, worldPoseOf(scene, c, 'shown')] as const);
   const unplaced = keepContentsPut(scene, id, () => {
     for (const child of children) scene.move(child, home);
   });
@@ -80,6 +80,7 @@ function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeRe
     throw new Error(`bakeSymmetry: "${unplaced[0]}" would sit in a singular frame under the plain group, where it cannot stay where it drew`);
   }
   const shift = shownShift(scene, children);
+  if (shownBefore !== null) keepShown(scene, shownBefore, shift);
   for (const m of copies) {
     const at = clipped && isBox(shownAt) ? addInstance(scene, group, plain, unshown(carryPose(shownAt, m), shift)) : plain;
     copyAll(scene, children, at, { m, shift, layer: group.layer, skipped });

@@ -5078,3 +5078,7 @@ Calls the lanes made without a ruling:
   the row is drawn on top. Dragging the step keeps the row on it, since the row angle is measured from the step, so
   only the row can pull a collapsed lattice open; the step is grabbable again once it has. Before, the step took
   the tie.
+- 2026-12-07 (the fixer's call): baking a scrolled symmetry group stores its originals and copies where they showed,
+  the scroll folded into their stored poses, rather than carrying the scroll offset onto the replacement group as
+  D30's ruling directed: the replacement derives its pose from its children, so it is no frame and a scroll offset on
+  it moves nothing (`definesFrame`).

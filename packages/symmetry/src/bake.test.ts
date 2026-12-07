@@ -34,13 +34,14 @@ describe('bakeSymmetry', () => {
       kind: 'group', layer: 'main', parent: group, pose: { x: 40, y: 0, width: 10, height: 10 }, data: {},
       copiesFromPose: copies as never,
     } as never);
+    // Stored in the inner group's frame: it draws at 80..90, and its repeat at 130..140.
     scene.add({ kind: 'mark', layer: 'main', parent: inner, id: asNodeId('dot'), pose: { x: 40, y: 0, width: 10, height: 10 }, data: {} });
     const baked = bakeSymmetry(scene as never, group)!.group;
     const under = (id: string): string[] => scene.childrenOf(id as never).flatMap((c) => [c, ...under(c)]);
     const nodes = under(baked).map((c) => scene.get(c as never)!);
     expect(nodes.some((n) => (n as { copiesFromPose?: unknown }).copiesFromPose)).toBe(false);
     const dots = nodes.filter((n) => n.kind === 'mark' && n.id !== 'sq' && (n.pose as RectPose).y === 0);
-    expect(dots.map((n) => (n.pose as RectPose).x + 5).sort((a, b) => a - b)).toEqual([-95, -45, 45, 95]);
+    expect(dots.map((n) => (n.pose as RectPose).x + 5).sort((a, b) => a - b)).toEqual([-135, -85, 85, 135]);
   });
 });
 
