@@ -21,7 +21,7 @@ describe('isDeclarationHonored', () => {
     ['baseline-shift', 'super'], ['baseline-shift', '20%'], ['baseline-shift', '0.3em'], ['baseline-shift', '1ex'],
     ['stroke-width', '2em'], ['stroke-dasharray', '1em 2ex'], ['letter-spacing', '0.1em'], ['font-size', '1em'], ['font-size', '2ex'],
     ['vector-effect', 'non-scaling-stroke'],
-    ['fill', 'inherit'], ['FILL', 'RED'],
+    ['fill', 'inherit'], ['FILL', 'RED'], ['fill', 'initial'], ['opacity', 'INITIAL'], ['stroke', 'unset'], ['fill', 'revert-layer'],
     ['opacity', '50%'], ['fill-opacity', '25%'], ['font-size', '150%'], ['fill', 'context-stroke'],
     ['display', 'none'], ['visibility', 'hidden'],
   ])('honors %s: %s', (prop, value) => {
@@ -36,7 +36,7 @@ describe('isDeclarationHonored', () => {
     ['text-anchor', 'left'], ['direction', 'sideways'], ['text-transform', 'full-width'],
     ['marker-end', 'url(other.svg#m)'], ['vector-effect', 'non-scaling-size'],
     ['display', 'grid'], ['visibility', 'invisible'], ['transform', 'rotate(10deg)'], ['clip-path', 'circle(5px)'], ['--custom', 'x'],
-    ['opacity', 'inherit'], ['fill', 'initial'],
+    ['opacity', 'inherit'],
   ])('does not honor %s: %s', (prop, value) => {
     expect(isDeclarationHonored(prop, value)).toBe(false);
   });
@@ -65,6 +65,11 @@ describe('evaluateSupports', () => {
     expect(evaluateSupports('(fill: red) and')).toBe(false);
     expect(evaluateSupports('not ((fill:red)')).toBe(false);
     expect(evaluateSupports('not ((fill:red) and (stroke:red)')).toBe(false);
+  });
+  it('applies a reset its declaration test asks about', () => {
+    const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><style>@supports (fill: initial) { rect { fill: initial } }</style>'
+      + '<g fill="red"><rect width="1" height="1"/></g></svg>');
+    expect((nodes[0] as { children: { fill?: unknown }[] }).children[0].fill).toMatchObject({ kind: 'solid', color: '#000000' });
   });
   it('evaluates general-enclosed and unknown functions false, so not of one is true', () => {
     expect(evaluateSupports('(foo bar)')).toBe(false);

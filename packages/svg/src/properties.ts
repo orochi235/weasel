@@ -161,14 +161,16 @@ export function presentationAttribute(el: Element, prop: PropertyName): string |
 
 /**
  * Whether a declaration of `prop: value` would change what this parser
- * produces, exactly as asked. `inherit` is honored for inherited properties
- * only, since only the inheritance fold reads it.
+ * produces, exactly as asked. A CSS-wide keyword is, as the cascade carries out each, but `inherit` only for
+ * inherited properties, since only the inheritance fold reads it.
  */
 export function isDeclarationHonored(prop: string, value: string): boolean {
   const name = prop.toLowerCase();
   if (!hasOwnKey(PROPERTIES, name)) return false;
   const v = value.trim();
-  if (v.toLowerCase() === 'inherit') return PROPERTIES[name].inherits;
+  const word = v.toLowerCase();
+  if (word === 'inherit') return PROPERTIES[name].inherits;
+  if (CSS_WIDE_KEYWORDS.has(word)) return true;
   let warned = false;
   return readProperty(name, v, () => { warned = true; }) !== undefined && !warned;
 }
