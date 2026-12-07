@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { setGitTag } from './edit';
+import { gitgraphEditor } from './editor';
 import type { GitCommand, GitGraphData } from './types';
 
 const graph = (commands: GitCommand[]): GitGraphData => ({ kind: 'gitgraph', commands });
@@ -17,5 +18,15 @@ describe('setGitTag', () => {
     expect(() => setGitTag(badMerge, 1, 'v1')).toThrow(/command 1 makes no commit/);
     const afterFailedCheckout = graph([{ kind: 'commit' }, { kind: 'checkout', name: 'nope' }, { kind: 'commit' }]);
     expect(() => setGitTag(afterFailedCheckout, 2, 'v1')).toThrow(/command 2 makes no commit/);
+  });
+});
+
+describe('gitgraphEditor.text', () => {
+  it('leaves the graph as it is for a tag whose command no longer makes a commit', () => {
+    const removed = graph([{ kind: 'commit' }]);
+    expect(gitgraphEditor.text!(removed, { edit: 'tag', command: 1 }, 'v1')).toBe(removed);
+    const nowCheckout = graph([{ kind: 'commit' }, { kind: 'checkout', name: 'main' }]);
+    expect(gitgraphEditor.text!(nowCheckout, { edit: 'tag', command: 1 }, 'v1')).toBe(nowCheckout);
+    expect(gitgraphEditor.text!(removed, { edit: 'tag', command: 0 }, 'v1').commands[0]).toEqual({ kind: 'commit', tag: 'v1' });
   });
 });
