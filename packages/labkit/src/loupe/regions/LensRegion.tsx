@@ -116,8 +116,10 @@ export function LensRegion<TData = unknown, TLayer extends string = string, TPos
   }, [hasRender, hasScene, hasSource, overStack, mode, onFrame, latest]);
 
   useLensRegion(ref, built.sources);
-  // Whatever a render source's content read besides its request may have changed with this render.
-  useEffect(() => built.portals?.refresh());
+  // Whatever a source reads through a getter (a render's content, a canvas, a stack) may have changed with this render.
+  useEffect(() => {
+    for (const s of Object.values(built.sources)) s?.refresh?.();
+  });
 
   return (
     <div ref={ref} className={className ? `lk-lens-region ${className}` : 'lk-lens-region'}>

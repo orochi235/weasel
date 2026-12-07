@@ -60,6 +60,9 @@ export interface LensSource<C> {
   /** The color the source shows at `client` (client px) as `#rrggbb`, or null where it shows nothing or cannot say:
    *  what the eyedropper picks. A source with none leaves the eyedropper to its host. */
   sample?(client: LoupePoint): string | null;
+  /** Reads again whatever the source reads through a live getter, telling its subscribers when that changed. Its
+   *  host calls it after each render, since a getter can start answering differently with no lens attached. */
+  refresh?(): void;
 }
 
 /** The sources a host offers its lenses, by kind. */

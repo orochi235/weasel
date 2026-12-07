@@ -1,0 +1,65 @@
+import type { CanvasSource } from '@weasel-js/loupe';
+import { type LoupeSource, resolveLoupeSource } from '../sourceLens';
+import { createRelay } from './relay';
+
+/** How long a capture or a sample keeps a captured canvas copying its frames after it was last asked for one, with
+ *  no lens attached: what Difference, the pixel grid, and the eyedropper read between their asks. */
+export const CAPTURE_HOLD_MS = 1000;
+
+/**
+ * Who is reading the canvas `source` names now, and the retain that keeps a captured one copying frames while they
+ * do: the lens cells attached, and anything that asked within {@link CAPTURE_HOLD_MS}. Frame listeners follow the
+ * canvas the getter names now.
+ */
+export function createCanvasHold(source: LoupeSource) {
+  let cells = 0;
+  let briefly = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  // Keyed on the resolved source: an inline getter is a new function every render.
+  let held: { source: CanvasSource; release: () => void } | null = null;
+  const frames = createRelay(() => {
+    const src = resolveLoupeSource(source);
+    return src ? { owner: src, subscribe: (fn: () => void) => src.subscribeFrame(fn) } : null;
+  });
+
+  const hold = (src: CanvasSource | null) => {
+    const next = cells > 0 || briefly ? src : null;
+    if (held?.source === next) return;
+    const previous = held;
+    // Recorded before retaining: a retain can redraw at once, and a listener capturing then holds again.
+    const mine = next ? { source: next, release: () => {} } : null;
+    held = mine;
+    previous?.release();
+    if (!mine) return;
+    const release = mine.source.retain();
+    if (held === mine) mine.release = release;
+    else release();
+  };
+  /** The canvas the getter names now, held or let go as its readers stand. */
+  const resolve = (): CanvasSource | null => {
+    const src = resolveLoupeSource(source);
+    hold(src);
+    frames.refresh();
+    return src;
+  };
+  return {
+    resolve,
+    /** Holds the canvas for {@link CAPTURE_HOLD_MS} from now, so its drawer's next `capture` gives a frame. */
+    holdAwhile(): CanvasSource | null {
+      briefly = true;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        briefly = false;
+        timer = null;
+        resolve();
+      }, CAPTURE_HOLD_MS);
+      return resolve();
+    },
+    /** One more lens cell reading, or `-1` one fewer. */
+    count(delta: 1 | -1): void {
+      cells += delta;
+      resolve();
+    },
+    subscribe: frames.subscribe,
+  };
+}

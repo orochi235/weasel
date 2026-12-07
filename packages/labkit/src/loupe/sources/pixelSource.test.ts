@@ -254,6 +254,43 @@ describe('createPixelSource', () => {
     expect(retain).toHaveBeenCalledTimes(1);
   });
 
+  it('tells its subscribers about the canvas the getter names now, not the one it named when they subscribed', () => {
+    const frameOf = () => {
+      const listeners = new Set<() => void>();
+      const { source } = fakeSource();
+      const live = {
+        ...source,
+        subscribeFrame: (fn: () => void) => {
+          listeners.add(fn);
+          return () => listeners.delete(fn);
+        },
+      } as CanvasSource;
+      const emit = () => {
+        for (const fn of listeners) fn();
+      };
+      return { live, emit, listeners };
+    };
+    const a = frameOf();
+    const b = frameOf();
+    let current: CanvasSource | null = null;
+    const pixels = createPixelSource<null>({ source: () => current, onFrame: () => {} });
+    const heard = vi.fn();
+    const off = pixels.subscribe(heard);
+    current = a.live;
+    pixels.refresh?.();
+    expect(heard).toHaveBeenCalledTimes(1);
+    a.emit();
+    expect(heard).toHaveBeenCalledTimes(2);
+    current = b.live;
+    pixels.refresh?.();
+    expect(heard).toHaveBeenCalledTimes(3);
+    expect(a.listeners.size).toBe(0);
+    b.emit();
+    expect(heard).toHaveBeenCalledTimes(4);
+    off();
+    expect(b.listeners.size).toBe(0);
+  });
+
   it('says why it has nothing to capture', async () => {
     const empty = createPixelSource<null>({ source: () => null, onFrame: () => {} });
     expect(empty.status()).toBe(NO_CANVAS);
