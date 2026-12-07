@@ -107,7 +107,10 @@ export function bridge(loops: Pair[][]): Ring {
   });
   entered.sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1]);
   const ring: Ring = [];
-  for (const loop of entered) ring.push(...loop, loop[0]);
+  for (const loop of entered) {
+    for (const p of loop) ring.push(p);
+    ring.push(loop[0]);
+  }
   for (let i = entered.length - 2; i >= 0; i--) ring.push(entered[i][0]);
   return ring;
 }

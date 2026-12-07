@@ -163,7 +163,7 @@ export function pathDividePieces(...paths: Path[]): BooleanPiece[] {
   for (const { loops, sources } of faces) {
     const key = sources.join(',');
     const region = regions.get(key);
-    if (region) region.loops.push(...loops);
+    if (region) for (const l of loops) region.loops.push(l);
     else regions.set(key, { loops: [...loops], sources });
   }
   return [...regions.values()].map(({ loops, sources }) =>

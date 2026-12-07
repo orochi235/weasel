@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { pathSignedArea } from '../paths/winding';
 import { trianglesToPath } from './trianglesToPath';
+import { bridge } from './meshOutline';
 
 const shifted = (xs: number[], dx: number): number[] => xs.map((v, i) => (i % 2 === 0 ? v + dx : v));
 
@@ -30,5 +31,13 @@ describe('trianglesToPath at large coordinates', () => {
       const out = trianglesToPath(mesh, [0, 1, 2, 0, 2, 1]);
       expect(Math.abs(pathSignedArea(out))).toBeCloseTo(0.5, 6);
     }
+  });
+});
+
+describe('bridge', () => {
+  it('joins a loop of a million points', () => {
+    const loop: [number, number][] = [];
+    for (let i = 0; i < 1_000_000; i++) loop.push([Math.cos(i), Math.sin(i)]);
+    expect(bridge([loop])).toHaveLength(1_000_001);
   });
 });
