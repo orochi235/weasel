@@ -206,11 +206,11 @@ describe('camera input', () => {
         onViewChange={() => {}}
         gestures={{ drag: false, tap: false, pinch: false }}
       >
-        <div className="button" />
+        <div className="lk-test-button" />
       </Stage>,
     );
     capture.mockClear();
-    const button = container.querySelector('.button') as HTMLElement;
+    const button = container.querySelector('.lk-test-button') as HTMLElement;
     act(() => {
       pointer(button, 'pointerdown', 50, 50);
       pointer(button, 'pointerup', 50, 50, 0);
@@ -230,14 +230,14 @@ describe('camera input', () => {
     );
     const { container } = render(
       <PointerContextProvider store={store}>
-        {stack('first')}
-        {stack('second')}
+        {stack('lk-test-first')}
+        {stack('lk-test-second')}
       </PointerContextProvider>,
     );
-    const first = container.querySelector('.first') as HTMLElement;
+    const first = container.querySelector('.lk-test-first') as HTMLElement;
     act(() => pointer(first, 'pointermove', 40, 30, 0));
     expect(first.querySelector('.lk-linked-cursor')).toBeNull();
-    expect(container.querySelector('.second .lk-linked-cursor')).not.toBeNull();
+    expect(container.querySelector('.lk-test-second .lk-linked-cursor')).not.toBeNull();
   });
 
   it('pans the stage, not a canvas stack inside it, on a drag outside the stack', () => {
@@ -250,10 +250,10 @@ describe('camera input', () => {
         onViewChange={outer}
       >
         <CanvasStack layers={[]} view={{ zoom: 1, pan: { x: 0, y: 0 } }} onViewChange={inner} />
-        <div className="outside" />
+        <div className="lk-test-outside" />
       </Stage>,
     );
-    const outside = container.querySelector('.outside') as HTMLElement;
+    const outside = container.querySelector('.lk-test-outside') as HTMLElement;
     act(() => {
       pointer(outside, 'pointerdown', 150, 150);
       pointer(outside, 'pointermove', 170, 160);

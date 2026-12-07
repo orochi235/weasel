@@ -19,19 +19,19 @@ describe('the camera wheel slot', () => {
     const slot: CameraWheelSlot = { current: null };
     const { container } = render(
       <CameraWheelContext.Provider value={slot}>
-        <div className="wrapper">
+        <div className="lk-test-wrapper">
           <Stage
             size={{ width: 100, height: 100 }}
             view={{ zoom: 1, pan: { x: 0, y: 0 } }}
             onViewChange={() => {}}
             gestures={{ wheel: false }}
           />
-          <div className="box" />
+          <div className="lk-test-box" />
         </div>
       </CameraWheelContext.Provider>,
     );
-    const wrapper = container.querySelector('.wrapper') as HTMLElement;
-    const box = container.querySelector('.box') as HTMLElement;
+    const wrapper = container.querySelector('.lk-test-wrapper') as HTMLElement;
+    const box = container.querySelector('.lk-test-box') as HTMLElement;
     box.addEventListener('wheel', (e) => slot.current?.(e));
     let heard = 0;
     wrapper.addEventListener('wheel', () => heard++);

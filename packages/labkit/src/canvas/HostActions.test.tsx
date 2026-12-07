@@ -102,7 +102,7 @@ describe('<HostActions>', () => {
     function Pane() {
       const ref = useRef<HTMLDivElement | null>(null);
       return (
-        <div ref={ref} className="pane">
+        <div ref={ref} className="lk-test-pane">
           <HostActions hostRef={ref} actions={actions} />
         </div>
       );
@@ -116,7 +116,7 @@ describe('<HostActions>', () => {
         <Pane />
       </Stage>,
     );
-    const pane = container.querySelector('.pane') as HTMLElement;
+    const pane = container.querySelector('.lk-test-pane') as HTMLElement;
     pane.getBoundingClientRect = () => new DOMRect(20, 20, 50, 50);
     act(() => wheel(pane, 40, 30));
     expect(own).not.toHaveBeenCalled();
@@ -137,7 +137,7 @@ describe('<HostActions>', () => {
       const ref = useRef<HTMLDivElement | null>(null);
       return (
         <>
-          <div key={key} ref={ref} className="host" />
+          <div key={key} ref={ref} className="lk-test-host" />
           <HostActions hostRef={ref} actions={actions} />
         </>
       );
@@ -148,7 +148,7 @@ describe('<HostActions>', () => {
       </WeaselProvider>,
     );
     act(() => swap());
-    act(() => wheel(container.querySelector('.host') as Element));
+    act(() => wheel(container.querySelector('.lk-test-host') as Element));
     expect(run).toHaveBeenCalledTimes(1);
   });
 
@@ -168,8 +168,8 @@ describe('<HostActions>', () => {
       }));
       return (
         <CameraContext.Provider value={camera}>
-          {shown ? <div ref={cam} className="camera" /> : null}
-          {shown ? <div ref={ref} className="pane" /> : null}
+          {shown ? <div ref={cam} className="lk-test-camera" /> : null}
+          {shown ? <div ref={ref} className="lk-test-pane" /> : null}
           <HostActions hostRef={ref} actions={actions} />
         </CameraContext.Provider>
       );
@@ -180,7 +180,7 @@ describe('<HostActions>', () => {
       </WeaselProvider>,
     );
     act(() => attach());
-    act(() => wheel(container.querySelector('.pane') as Element));
+    act(() => wheel(container.querySelector('.lk-test-pane') as Element));
     expect(run).toHaveBeenCalledTimes(1);
   });
 });
