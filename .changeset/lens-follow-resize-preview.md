@@ -2,6 +2,6 @@
 '@weasel-js/labkit': patch
 ---
 
-Resizing a Follow lens's body keeps its reticle's patch about where the reticle is aimed, instead of jumping it to its saved place for the drag.
+Resizing a Follow lens's body keeps its reticle's patch about where it is aimed, rather than jumping to its saved place.
 
 <!-- entry: fix -->
