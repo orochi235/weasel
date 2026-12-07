@@ -87,6 +87,30 @@ describe('a story frame whose ready brings a viewport the index did not read', (
   });
 });
 
+/** A view that loads a frame of its own unless it adopts one, and removes it when hidden unless it handed it on. */
+function View({ shown, onFrame }: { shown: boolean; onFrame?: (frame: HTMLIFrameElement | null) => void }) {
+  const slot = useRef<HTMLDivElement | null>(null);
+  const frame = useRef<HTMLIFrameElement | null>(null);
+  const link = useRef<KeptLink | null>(null);
+  const handedOn = useKeptFrame({ key: 'trial frame', slot, frame, link, onAdopt: () => {}, onDrop: () => {} });
+  useEffect(() => {
+    if (!shown || !slot.current) return undefined;
+    if (!frame.current) {
+      frame.current = document.createElement('iframe');
+      link.current = { awaiting: null, sent: {} };
+      slot.current.append(frame.current);
+    }
+    const element = frame.current;
+    onFrame?.(element);
+    return () => {
+      if (handedOn()) return;
+      element.remove();
+      frame.current = null;
+    };
+  }, [shown, handedOn, onFrame]);
+  return <div ref={slot} />;
+}
+
 describe('useKeptFrame', () => {
   const movable = () => {
     proto.moveBefore = function (this: Element, node, child) {
@@ -96,30 +120,6 @@ describe('useKeptFrame', () => {
   afterEach(() => {
     Reflect.deleteProperty(proto, 'moveBefore');
   });
-
-  /** A view that loads a frame of its own unless it adopts one, and removes it when hidden unless it handed it on. */
-  function View({ shown, onFrame }: { shown: boolean; onFrame?: (frame: HTMLIFrameElement | null) => void }) {
-    const slot = useRef<HTMLDivElement | null>(null);
-    const frame = useRef<HTMLIFrameElement | null>(null);
-    const link = useRef<KeptLink | null>(null);
-    const handedOn = useKeptFrame({ key: 'trial frame', slot, frame, link, onAdopt: () => {}, onDrop: () => {} });
-    useEffect(() => {
-      if (!shown || !slot.current) return undefined;
-      if (!frame.current) {
-        frame.current = document.createElement('iframe');
-        link.current = { awaiting: null, sent: {} };
-        slot.current.append(frame.current);
-      }
-      const element = frame.current;
-      onFrame?.(element);
-      return () => {
-        if (handedOn()) return;
-        element.remove();
-        frame.current = null;
-      };
-    }, [shown, handedOn, onFrame]);
-    return <div ref={slot} />;
-  }
 
   it('lets a view that adopted its frame twice in a Strict Mode rehearsal remove it later', async () => {
     movable();
