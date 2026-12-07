@@ -51,3 +51,15 @@ describe('isRendered without checkVisibility', () => {
     expect(isRendered(staging.querySelector('button')!)).toBe(false);
   });
 });
+
+describe('isRendered without checkVisibility, by content-visibility', () => {
+  it('reads a control in a section with content-visibility: hidden as not drawn', () => {
+    const section = mount('<section style="content-visibility: hidden"><button>b</button></section>');
+    expect(isRendered(section.querySelector('button')!)).toBe(false);
+  });
+
+  it('reads an element with content-visibility: hidden of its own as drawn', () => {
+    const section = mount('<section style="content-visibility: hidden">s</section>');
+    expect(isRendered(section.querySelector('section')!)).toBe(true);
+  });
+});

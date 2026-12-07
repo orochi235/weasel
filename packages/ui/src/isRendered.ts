@@ -25,7 +25,9 @@ function drawnBelow(el: HTMLElement, within: Element | null | undefined): boolea
   const own = view.getComputedStyle(el);
   if (own.visibility !== 'visible' || own.display === 'none') return false;
   for (let at = el.parentElement; at && at !== within; at = at.parentElement) {
-    if (view.getComputedStyle(at).display === 'none') return false;
+    const style = view.getComputedStyle(at);
+    // `content-visibility: hidden` lays the ancestor out but skips drawing what it holds.
+    if (style.display === 'none' || style.getPropertyValue('content-visibility') === 'hidden') return false;
   }
   return true;
 }
