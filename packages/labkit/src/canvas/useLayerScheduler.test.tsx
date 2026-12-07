@@ -70,4 +70,38 @@ describe('useLayerScheduler', () => {
     await nextFrame();
     expect(pathBegun).toBe(true);
   });
+
+  it('repaints only the layer whose descriptor changed when the layers array is replaced', async () => {
+    const { refs } = canvasesFor(['a', 'b']);
+    const a: CanvasLayerDescriptor = { id: 'a', visible: true, render: vi.fn() };
+    const b: CanvasLayerDescriptor = { id: 'b', visible: true, render: vi.fn() };
+    const { rerender } = renderHook(
+      ({ layers }) => useLayerScheduler({ layers, view, canvasRefs: refs, size }),
+      { initialProps: { layers: [a, b] } },
+    );
+    await nextFrame();
+    vi.mocked(a.render).mockClear();
+    const nextB: CanvasLayerDescriptor = { ...b, render: vi.fn() };
+    rerender({ layers: [a, nextB] });
+    await nextFrame();
+    expect(nextB.render).toHaveBeenCalledTimes(1);
+    expect(a.render).not.toHaveBeenCalled();
+  });
+
+  it('repaints a layer shown again after the view moved while it was hidden', async () => {
+    const { refs } = canvasesFor(['a']);
+    const a: CanvasLayerDescriptor = { id: 'a', visible: false, render: vi.fn() };
+    const { rerender } = renderHook(
+      ({ layers, v }) => useLayerScheduler({ layers, view: v, canvasRefs: refs, size }),
+      { initialProps: { layers: [a], v: view } },
+    );
+    await nextFrame();
+    const zoomed = { zoom: 2, pan: { x: 0, y: 0 } };
+    rerender({ layers: [a], v: zoomed });
+    await nextFrame();
+    expect(a.render).not.toHaveBeenCalled();
+    rerender({ layers: [{ ...a, visible: true }], v: zoomed });
+    await nextFrame();
+    expect(a.render).toHaveBeenCalledTimes(1);
+  });
 });

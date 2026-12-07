@@ -64,23 +64,26 @@ export function useLayerScheduler({
   onPaint,
 }: SchedulerOptions): void {
   const dirty = useRef<Set<string>>(new Set());
-  const lastRenderRef = useRef<Map<string, CanvasLayerDescriptor['render']>>(new Map());
+  const lastRef = useRef<Map<string, Pick<CanvasLayerDescriptor, 'render' | 'visible'>>>(new Map());
 
+  // Only a layer whose own paint could differ is dirtied: a new array replacing one descriptor leaves the rest.
   useEffect(() => {
     for (const layer of layers) {
-      const prev = lastRenderRef.current.get(layer.id);
-      if (prev !== layer.render) dirty.current.add(layer.id);
-      lastRenderRef.current.set(layer.id, layer.render);
+      const prev = lastRef.current.get(layer.id);
+      if (!prev || prev.render !== layer.render || (layer.visible && !prev.visible)) {
+        dirty.current.add(layer.id);
+      }
+      lastRef.current.set(layer.id, { render: layer.render, visible: layer.visible });
     }
-    for (const id of [...lastRenderRef.current.keys()]) {
-      if (!layers.find((l) => l.id === id)) lastRenderRef.current.delete(id);
+    for (const id of [...lastRef.current.keys()]) {
+      if (!layers.find((l) => l.id === id)) lastRef.current.delete(id);
     }
   }, [layers]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-mark dirty when view or size changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-mark dirty when view or size changes, not layers
   useEffect(() => {
     for (const layer of layers) dirty.current.add(layer.id);
-  }, [view, frame, size, layers]);
+  }, [view, frame, size]);
 
   // Painting only what is dirty is not the same as doing nothing: a hidden tab
   // still commits React updates, and the effect above marks every layer dirty
