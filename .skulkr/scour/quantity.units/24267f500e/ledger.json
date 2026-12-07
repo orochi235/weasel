@@ -274,6 +274,51 @@
    "at": "2026-12-04T04:35:51.238Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.016629599999999998,
+   "minutes": 0.17001666666666668,
+   "at": "2026-12-05T17:31:33.632Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.2300088,
+   "minutes": 2.1475,
+   "at": "2026-12-05T17:33:45.053Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.2857,
+   "minutes": 2.347633333333333,
+   "at": "2026-12-05T17:36:06.316Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.2682476,
+   "minutes": 2.6315166666666663,
+   "at": "2026-12-05T17:38:44.537Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
   }
  ],
  "defects": [
@@ -541,16 +586,20 @@
    "fix": [
     "packages/quantity/src/units.ts"
    ],
-   "size": "line",
+   "size": "function",
    "cause": "toFixed on binary value, second rounding rule",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    26
    ],
    "sources": {
     "claude": [
      5
+    ],
+    "codex": [
+     26
     ]
    }
   },
@@ -605,18 +654,26 @@
    "fix": [
     "packages/quantity/src/view.ts"
    ],
-   "size": "line",
+   "size": "function",
    "cause": "rescaled accepts table never gains the new display unit",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 9,
    "sightings": [
     9,
-    10
+    10,
+    26,
+    27,
+    28
    ],
    "sources": {
     "claude": [
      9,
      10
+    ],
+    "codex": [
+     26,
+     27,
+     28
     ]
    }
   },
@@ -697,7 +754,7 @@
    "fix": [
     "packages/quantity/src/scaleBar.ts"
    ],
-   "size": "line",
+   "size": "function",
    "cause": "fixed place cap applied to caller lengths",
    "confidence": "sure",
    "firstOccasion": 11,
@@ -705,7 +762,8 @@
     11,
     14,
     18,
-    23
+    23,
+    28
    ],
    "sources": {
     "claude": [
@@ -713,6 +771,9 @@
      14,
      18,
      23
+    ],
+    "codex": [
+     28
     ]
    }
   },
@@ -772,7 +833,8 @@
     "packages/quantity/src/scope.ts",
     "packages/quantity/src/scaleBar.ts",
     "packages/guides/src/grid/reading.ts",
-    "packages/guides/src/rulers/ticks.ts"
+    "packages/guides/src/rulers/ticks.ts",
+    "packages/core/src/core/scene/unitScopes.ts"
    ],
    "size": "function",
    "cause": "no length (offset-free) conversion beside the point one",
@@ -783,7 +845,8 @@
     14,
     20,
     22,
-    24
+    24,
+    27
    ],
    "sources": {
     "claude": [
@@ -792,6 +855,9 @@
      20,
      22,
      24
+    ],
+    "codex": [
+     27
     ]
    }
   },
@@ -817,20 +883,31 @@
    "id": "D23",
    "claim": "QuantityView.to converts through the base unit, so an offset unit loses precision and converting to the same unit changes the value",
    "where": "packages/quantity/src/view.ts:72 (QuantityView.to, `convert`)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "a temperature system with base K and `degC: { factor: 1, offset: 273.15 }`; `qty(tag(0.1, unit(), 'degC')).to('degC', TEMP).value` is `(0.1 + 273.15 - 273.15) / 1` = `0.10000000000002274`, not `0.1`. Converting `degC → degF` loses the same ~1e-13 near zero. The value that gets stored (`toJSON`, `raw`) comes back dirty, and tones rescaled through the same `convert` drift with it. `rescaled` in the same file already composes the affine (`factor * from.factor / to.factor`, `(offset * from.factor + from.offset - to.offset) / to.factor`), which keeps a same-unit conversion exact. So the file answers the same conversion two ways.",
-   "size": "line",
+   "size": "function",
    "cause": "offset added and then removed again around a large base value",
    "confidence": "sure",
    "firstOccasion": 15,
    "sightings": [
-    15
+    15,
+    26,
+    27,
+    28
    ],
    "sources": {
     "claude": [
      15
+    ],
+    "codex": [
+     26,
+     27,
+     28
     ]
-   }
+   },
+   "fix": [
+    "packages/quantity/src/view.ts"
+   ]
   },
   {
    "id": "D24",
@@ -868,11 +945,15 @@
    "confidence": "sure",
    "firstOccasion": 17,
    "sightings": [
-    17
+    17,
+    27
    ],
    "sources": {
     "claude": [
      17
+    ],
+    "codex": [
+     27
     ]
    }
   },
@@ -930,14 +1011,18 @@
    ],
    "size": "function",
    "cause": "NaN not handled in finiteSpin/canSpin",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 21,
    "sightings": [
-    21
+    21,
+    25
    ],
    "sources": {
     "claude": [
      21
+    ],
+    "codex": [
+     25
     ]
    }
   },
@@ -957,6 +1042,383 @@
    "sources": {
     "claude": [
      22
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Rounding a default scale-bar length can make it exceed the pixel limit.",
+   "where": "packages/quantity/src/scaleBar.ts:93 (longestNice)",
+   "severity": "low",
+   "scenario": "Use a custom unit with factor 1.234567890126, a base unit with factor 1, pxPerUnit 1, and maxPx 1.234567890126. One custom unit fits exactly, but the twelve-significant-digit rounding returns a 1.23456789013 px bar. The chosen bar should stay within maxPx when a candidate fits.",
+   "size": "function",
+   "cause": "rounding after fit selection",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     26,
+     27,
+     28
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/scaleBar.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "A value at a decimal tone boundary can receive the preceding band's color and name.",
+   "where": "packages/quantity/src/tones.ts:93 (placeOf)",
+   "severity": "medium",
+   "scenario": "Define a ramp over [0.1, 0.5] with stops at fractions 0 and 0.5. A value of 0.3 is the midpoint, but (0.3 - 0.1) / (0.5 - 0.1) is 0.49999999999999994, so bandIndexAt returns the first stop instead of the stop starting at the midpoint.",
+   "size": "function",
+   "cause": "binary normalization drifts below decimal seams",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     26,
+     27,
+     28
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/tones.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "A tagged scale-bar length incorrectly includes the unit's origin offset.",
+   "where": "packages/quantity/src/scaleBar.ts:66 (scaleBar)",
+   "severity": "medium",
+   "scenario": "Pass a Kelvin scope whose degC entry has factor 1 and offset 273.15, with lengths containing only { value: 10, unit: 'degC' }. The bar measures 283.15 K even though a span of ten Celsius degrees is ten kelvins. Length conversion should apply only the factor, or reject offset units as length inputs.",
+   "size": "function",
+   "cause": "point conversion used for a length",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     26,
+     27,
+     28
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/scaleBar.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Step snapping can round in the wrong direction when the origin makes the scaled integers unsafe.",
+   "where": "packages/quantity/src/spin.ts:44 (stepsFrom)",
+   "severity": "low",
+   "scenario": "Call snapToStep(10.5, 1, 1e-15). The value is below the midpoint between origin + 10 and origin + 11, but at decimal scale 10^15 the subtraction of the single origin tick rounds back to 10500000000000000. The result snaps up to the eleventh step instead of down to the tenth.",
+   "size": "function",
+   "cause": "decimal place cap does not ensure safe integer arithmetic",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Division written without spaces fails to parse when the divisor uses scientific notation.",
+   "where": "packages/quantity/src/unitExpr.ts:53 (tokenize)",
+   "severity": "medium",
+   "scenario": "Resolve '4/2e3'. The fraction matcher consumes '4/2' and treats 'e' as a unit, then the remaining bare '3' makes the parser throw. The denominator has no unit and the expression should resolve to 0.002, as '4 / 2e3' does.",
+   "size": "function",
+   "cause": "fraction lookahead mistakes exponent markers for unit suffixes",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A cycle on the left side of a stored expression makes the resolver's stack array grow without bound.",
+   "where": "packages/quantity/src/unitExpr.ts:203 (resolveNode)",
+   "severity": "low",
+   "scenario": "Construct an add node with two literal children, then assign the node itself to its left property when wiring the expression graph. resolveUnitExpr repeatedly pushes that node into spine until memory or array capacity runs out. It should reject the cyclic expression, as the depth check already does for a corresponding cycle through the right child.",
+   "size": "function",
+   "cause": "iterative left-spine traversal has no cycle detection",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27
+   ],
+   "sources": {
+    "codex": [
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "An exponent-shaped custom unit name is silently interpreted as a power of ten.",
+   "where": "packages/quantity/src/unitExpr.ts:27 (tokenize)",
+   "severity": "low",
+   "scenario": "Give the parser a custom unit system with a unit named 'E3' and factor 2. '1 E3' resolves to 2, but '1E3' resolves to the bare number 1000 because the number match consumes the entire name. The documented support for a system's unit names containing digits does not apply when the unit starts with an exponent marker.",
+   "size": "function",
+   "cause": "exponent tokenization preempts registered unit suffixes",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    28
+   ],
+   "sources": {
+    "codex": [
+     26,
+     28
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/unitExpr.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "Decimal formatting can render a finite value as Infinity.",
+   "where": "packages/quantity/src/units.ts:140 (formatUnit)",
+   "severity": "low",
+   "scenario": "Call formatUnit(1e210, 'px', PIXELS, { places: 100 }). The requested precision is explicitly accepted and the finite value needs no rounding, but the intermediate decimal shift overflows to Infinity and the function returns 'Infinitypx' instead of a finite exponential representation.",
+   "size": "function",
+   "cause": "decimal rounding overflows an intermediate exponent shift",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     26,
+     27,
+     28
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/units.ts"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "A fraction can evaluate to zero when its denominator overflows before division.",
+   "where": "packages/quantity/src/unitExpr.ts:54 (tokenize)",
+   "severity": "low",
+   "scenario": "With a system carrying in, resolve a fraction written as 1/ followed by 1 and 309 zeros and then in. The denominator becomes Infinity and the parser accepts the fraction as 0in, even though the quotient 1e-309 is representable. It should either preserve the quotient or reject the out-of-range literal.",
+   "size": "function",
+   "cause": "denominator finiteness is never checked",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A normalized tone ramp fails to assign a tone to positive infinity at its upper endpoint.",
+   "where": "packages/quantity/src/tones.ts:93 (placeOf)",
+   "severity": "low",
+   "scenario": "toneAt(rarityTones([0, Infinity]), Infinity) returns undefined because normalization computes Infinity divided by Infinity. The endpoint value should get the final legendary tone, consistent with the ramp's endpoint behavior.",
+   "size": "function",
+   "cause": "endpoint normalization produces NaN",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Expression resolution can miss an intermediate overflow when a later division produces a finite result.",
+   "where": "packages/quantity/src/unitExpr.ts:261 (resolveUnitExpr)",
+   "severity": "low",
+   "scenario": "Resolving 1e308 / (1e308 * 10) returns 0 instead of approximately 0.1 or an out-of-range error. The product overflows to Infinity, and division by that overflow produces a finite zero that passes the final finiteness check.",
+   "size": "function",
+   "cause": "only the final arithmetic result is checked for overflow",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An arrow key can step past a finite value's out-of-range bound when that bound is infinite.",
+   "where": "packages/quantity/src/spin.ts:64 (spinKey)",
+   "severity": "medium",
+   "scenario": "ArrowDown from 10.5 with step 1, max 10 and endless 'max' returns 9.5. The documented recovery for an already out-of-range value is to land on 10 first. ArrowUp has the mirrored issue below an endless minimum.",
+   "fix": [
+    "packages/quantity/src/spin.ts"
+   ],
+   "size": "function",
+   "cause": "recovery checks the proposed position but misses the starting position",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A finite value can receive no tone when its tone range is unbounded.",
+   "where": "packages/quantity/src/tones.ts:93 (placeOf)",
+   "severity": "low",
+   "scenario": "rarityTones([-Infinity, 100]) at 50 produces no tone because normalization computes Infinity / Infinity. Despite the infinite start, a finite reading should still get a tone. The same failure at the inclusive top occurs for rarityTones([0, Infinity]) at Infinity, where the ramp should return legendary just as it does for an infinity over a finite range.",
+   "fix": [
+    "packages/quantity/src/tones.ts"
+   ],
+   "size": "function",
+   "cause": "normalization of infinite endpoints yields NaN",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Converting a view to an equivalent unit spelling clears its custom spoken names.",
+   "where": "packages/quantity/src/view.ts:82 (QuantityView.to)",
+   "severity": "low",
+   "scenario": "A unit display for 'in' with custom spoken names ['drawing inch', 'drawing inches'] loses those names when converted to '″' in IMPERIAL_INCHES. Both names resolve to the same inch unit, so changing its spelling should preserve the custom spoken names just as converting to 'in' does.",
+   "fix": [
+    "packages/quantity/src/view.ts"
+   ],
+   "size": "function",
+   "cause": "literal name equality used for unit identity",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Converting to a unit that reverses the axis can change the tone assigned to the same amount.",
+   "where": "packages/quantity/src/view.ts:76 (QuantityView.to)",
+   "severity": "low",
+   "scenario": "Use an affine unit system with base factor 1 and a reversed unit with factor -1. A value of 20 with tone stops at 0 (blue) and 10 (red) is red. Converting to the reversed unit yields -20 and stops at 0 and -10 in the original order. The view becomes blue even though it represents the same amount.",
+   "fix": [
+    "packages/quantity/src/view.ts",
+    "packages/quantity/src/tones.ts"
+   ],
+   "size": "design",
+   "cause": "tone rescaling assumes an increasing conversion",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Compact fractions fail to parse when followed by a known unit whose name starts with an operator.",
+   "where": "packages/quantity/src/unitExpr.ts:29 (tokenize)",
+   "severity": "low",
+   "scenario": "With units { Hz: 1, '/min': 1 / 60 }, '2/min' resolves as two per minute, but '1/2/min' throws a scalar-over-measure error. A fraction attached to the known '/min' suffix should resolve as half per minute.",
+   "fix": [
+    "packages/quantity/src/unitExpr.ts"
+   ],
+   "size": "function",
+   "cause": "fraction lookahead rejects known suffixes before name lookup",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Step snapping can return infinity for a finite input.",
+   "where": "packages/quantity/src/spin.ts:43 (stepsFrom)",
+   "severity": "low",
+   "scenario": "snapToStep(1e308, 0.1) returns Infinity. At this magnitude, tenths cannot change the representable value, so snapping should leave it finite. The intermediate multiplication by ten overflows.",
+   "fix": [
+    "packages/quantity/src/spin.ts"
+   ],
+   "size": "function",
+   "cause": "integer scaling has no representable-range check",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
     ]
    }
   }
@@ -1005,8 +1467,35 @@
    "from": "1817a7348be1f5138b3f6d28f6f70bcc1db3f07a",
    "to": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
    "changed": false
+  },
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 24,
+   "from": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+   "to": "9ae942295801ee0a0beb0e275df4412bda962e5b",
+   "changed": true
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 28,
+   "from": "9ae942295801ee0a0beb0e275df4412bda962e5b",
+   "to": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
+   "changed": false
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "fixed",
+   "after": 28,
+   "from": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
+   "to": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
+   "changed": false
   }
  ],
- "reviewAt": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+ "reviewAt": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
  "firstArea": "quantity_4"
 }
