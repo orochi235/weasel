@@ -51,7 +51,7 @@ describe('reportBody', () => {
         } else expect(body).not.toContain('**Branch:**');
         if (r.body.trim() !== '') expect(body.startsWith(`${r.body.trim()}\n\n---\n\n`)).toBe(true);
         else expect(body.startsWith('---\n\n')).toBe(true);
-        expect(body).toContain(`**Reopen:** ${c.link}`);
+        expect(body).toContain(`**Reopen:** <${c.link}>`);
       }),
       runs(RUNS),
     );

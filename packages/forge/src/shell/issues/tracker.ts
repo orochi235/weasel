@@ -47,6 +47,9 @@ function code(text: string): string {
   return `${fence}${pad}${text}${pad}${fence}`;
 }
 
+/** `url` as a Markdown autolink, whose end the brackets mark: GitHub leaves trailing punctuation out of a bare one. */
+const autolink = (url: string): string => `<${url.replace(/[<>\s]/g, (c) => encodeURIComponent(c))}>`;
+
 /** An issue body: what the reporter wrote, then the story, the link back to it and the checkout. */
 export function reportBody(report: IssueReport, context: ReportContext): string {
   const checkout = [
@@ -56,7 +59,7 @@ export function reportBody(report: IssueReport, context: ReportContext): string 
   return [
     report.body.trim(),
     '---',
-    [`**Story:** ${code(report.storyId)}`, `**Reopen:** ${context.link}`, ...checkout].join('\n'),
+    [`**Story:** ${code(report.storyId)}`, `**Reopen:** ${autolink(context.link)}`, ...checkout].join('\n'),
     '<!-- Paste a screenshot here. -->',
   ]
     .filter((part) => part !== '')

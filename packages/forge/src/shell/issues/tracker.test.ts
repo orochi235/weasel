@@ -31,7 +31,7 @@ describe('newIssueUrl', () => {
     const body = reportBody(report, context);
     expect(body.startsWith('Drag past the end.\n\n---\n\n')).toBe(true);
     expect(body).toContain('**Story:** `slider--basic`');
-    expect(body).toContain(`**Reopen:** ${context.link}`);
+    expect(body).toContain(`**Reopen:** <${context.link}>`);
     expect(body).toContain('**Branch:** `slider-fix`');
     expect(body).toContain('**Commit:** abc1234def');
   });
@@ -41,6 +41,13 @@ describe('newIssueUrl', () => {
     expect(body.startsWith('---')).toBe(true);
     expect(body).not.toContain('Branch');
     expect(body).toContain('**Commit:** abc1234def');
+  });
+});
+
+describe('reportBody', () => {
+  it('bounds the reopen link so a trailing period stays part of it', () => {
+    const link = 'http://localhost:5173/#/slider--basic?label=Loading...';
+    expect(reportBody(report, { ...context, link })).toContain(`**Reopen:** <${link}>`);
   });
 });
 
