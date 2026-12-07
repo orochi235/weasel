@@ -25,7 +25,7 @@ export { appendOverlayText, sourceText } from './overlayBreaks';
 export { normalizeSmallCaps, SMALL_CAPS_SCALE_PROPERTY, type OverlayRunBase } from './overlaySmallCaps';
 
 /** A solid paint's color as CSS, its opacity folded into the alpha as the canvas folds it. */
-function solidColor(p: Paint | null | undefined): string | null {
+export function solidColor(p: Paint | null | undefined): string | null {
   if (!p || !isSolidPaint(p)) return null;
   const opacity = p.opacity ?? 1;
   if (opacity >= 1) return p.color;
