@@ -5025,3 +5025,9 @@ Calls the lanes made without a ruling:
 - 2026-12-07 (the fixer's call): a `<use>` copy takes animated paint from an element inside the referenced subtree that
   is animated itself, as it takes it from the `<use>` and its ancestors, so animating the referenced element's `fill`
   recolors every copy that does not set its own.
+## Audit scour fix 331 (2026-12-07): ui's overlays
+
+- 2026-12-07 (the fixer's call): `OverlayPortalProvider` sets React Aria's portal container as well as weasel's, so a
+  bare `Popover` under it portals into the nearer of it and an enclosing overlay, as overlays that call
+  `useOverlayPortal` do. React Aria's own overlays below one now portal into its container too, where they went to
+  the body. Telling which of two different contexts is nearer, without making them one, was the alternative.

@@ -1,3 +1,4 @@
+import { createEmitter, type Emitter } from '@weasel-js/registry';
 import { clientScaleOf } from './clientScale';
 
 /**
@@ -7,7 +8,8 @@ import { clientScaleOf } from './clientScale';
  * that sits *below* the themed element — labkit's `.lk-root` carries element
  * defaults the themed wrapper does not.
  */
-const HOST_SELECTOR = '[data-wzl-portal-host],[data-wzl-theme],[data-wzl-mode]';
+const HOST_ATTRIBUTES = ['data-wzl-portal-host', 'data-wzl-theme', 'data-wzl-mode'];
+const HOST_SELECTOR = HOST_ATTRIBUTES.map((name) => `[${name}]`).join(',');
 
 /**
  * The nearest element `from` sits inside that can host a portalled overlay,
@@ -15,6 +17,35 @@ const HOST_SELECTOR = '[data-wzl-portal-host],[data-wzl-theme],[data-wzl-mode]';
  */
 export function nearestPortalHost(from: Element | null | undefined): HTMLElement | null {
   return (from?.closest(HOST_SELECTOR) as HTMLElement | null) ?? null;
+}
+
+const HOST_WATCHERS = new WeakMap<Document, { observer: MutationObserver; changed: Emitter }>();
+
+/**
+ * Calls `onChange` whenever an element of `doc` gains, loses, or changes an attribute that makes it a portal host,
+ * so a {@link nearestPortalHost} answer kept from before can be asked again. Returns the unsubscribe. One observer
+ * serves every subscriber of a document.
+ */
+export function subscribePortalHosts(doc: Document, onChange: () => void): () => void {
+  let watcher = HOST_WATCHERS.get(doc);
+  if (!watcher) {
+    const changed = createEmitter();
+    const observer = new MutationObserver(() => changed.emit());
+    observer.observe(doc, { subtree: true, attributes: true, attributeFilter: HOST_ATTRIBUTES });
+    watcher = { observer, changed };
+    HOST_WATCHERS.set(doc, watcher);
+  }
+  const { observer, changed } = watcher;
+  const unsubscribe = changed.subscribe(() => onChange());
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    unsubscribe();
+    if (changed.size > 0) return;
+    observer.disconnect();
+    HOST_WATCHERS.delete(doc);
+  };
 }
 
 const set = (value: string | undefined) => value !== undefined && value !== '' && value !== 'none';

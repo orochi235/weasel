@@ -38,6 +38,15 @@ When work merges, retire its entry here in the same change.
 
 ---
 
+## Geometry
+
+- **(P3) [agent] `crossingsAmong` doubled in cost with guided fix 334** (2026-12-07). Its candidates now come from
+  recursive subdivision of control-polygon boxes (D7's ruling). The fixer measured one made-up stress set, 200
+  random overlapping cubics with about 17k crossings: 555 ms against 252 ms before, finding 17,131 crossings against
+  17,073. No `tests/perf/` spec covers it. Closes when a spec measures it and either the cost is cut or judged worth it.
+
+---
+
 ## Measuring
 
 - **(P3) [maintainer] The GPU timer query misreads some draws under ANGLE's Metal backend.** On teitou

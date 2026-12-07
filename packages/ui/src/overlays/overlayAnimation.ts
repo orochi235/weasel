@@ -11,12 +11,15 @@ import { flushSync } from 'react-dom';
 export function useEnterAnimation(ref: RefObject<HTMLElement | null>, ready = true): boolean {
   const [entering, setEntering] = useState(true);
   const active = entering && ready;
-  // A transition started before `ready` (while the overlay was still unplaced) would run from the wrong place.
+  // A transition started before `ready` (while the overlay was still unplaced) would run from the wrong place. Those
+  // are read with `data-entering` lifted, so the transitions the entry styles start are left to run.
   useLayoutEffect(() => {
     const el = ref.current;
-    if (active && el && 'getAnimations' in el) {
-      for (const animation of el.getAnimations()) if (animation instanceof CSSTransition) animation.cancel();
-    }
+    if (!active || !el || !('getAnimations' in el)) return;
+    const mark = el.getAttribute('data-entering');
+    if (mark !== null) el.removeAttribute('data-entering');
+    for (const animation of el.getAnimations()) if (animation instanceof CSSTransition) animation.cancel();
+    if (mark !== null) el.setAttribute('data-entering', mark);
   }, [ref, active]);
   useAnimationEnd(ref, active, useCallback(() => setEntering(false), []));
   return active;
@@ -37,7 +40,7 @@ function useAnimationEnd(ref: RefObject<HTMLElement | null>, active: boolean, on
     const el = ref.current;
     if (!active || !el) return;
     // jsdom's elements have no `getAnimations`.
-    const animations = 'getAnimations' in el ? el.getAnimations() : [];
+    const animations = 'getAnimations' in el ? el.getAnimations().filter(ends) : [];
     if (animations.length === 0) {
       onEnd();
       return;
@@ -51,3 +54,7 @@ function useAnimationEnd(ref: RefObject<HTMLElement | null>, active: boolean, on
     };
   }, [ref, active, onEnd]);
 }
+
+/** Whether `animation` will finish by itself: running, and not repeating forever, as a spinner's does. */
+const ends = (animation: Animation): boolean =>
+  animation.playState === 'running' && Number.isFinite(Number(animation.effect?.getComputedTiming().endTime ?? 0));

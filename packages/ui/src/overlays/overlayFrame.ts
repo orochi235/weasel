@@ -1,5 +1,7 @@
 import { createPart } from '@weasel-js/registry';
-import { blockFrame, clientToBlock, containingBlock, holdsPositioned, isScaled, realRect } from './blockFrame';
+import { drawnParentOf } from '../drawnParentOf';
+import { isHtmlElement } from '../isHtmlElement';
+import { blockFrame, clientToBlock, containingBlock, holdsPositioned, isScaled, realRect, zoomOf } from './blockFrame';
 import s from './overlayFrame.module.css';
 
 /*
@@ -21,12 +23,12 @@ const FRAMES = createPart((container: Element) => createFrame(container.ownerDoc
 const SIZES = new WeakMap<HTMLElement, { width: number; height: number }>();
 const BOUNDARIES = new WeakMap<HTMLElement, HTMLElement>();
 
-const isFrame = (el: Element): el is HTMLElement => el instanceof HTMLElement && SIZES.has(el);
+const isFrame = (el: Element): el is HTMLElement => isHtmlElement(el) && SIZES.has(el);
 
 /** The containing block an absolutely positioned child of `el` would have. */
 function blockForChildOf(el: Element): Element {
   const root = el.ownerDocument.documentElement;
-  for (let at: Element | null = el; at && at !== root; at = at.parentElement) {
+  for (let at: Element | null = el; at && at !== root; at = drawnParentOf(at)) {
     if (getComputedStyle(at).position !== 'static' || holdsPositioned(at)) return at;
   }
   return root;
@@ -55,7 +57,7 @@ function visibleRegion(block: Element): Region {
     const paint = /paint|strict|content/.test(style.contain ?? '') || (visibility !== '' && visibility !== 'visible');
     const clipX = paint || style.overflowX !== 'visible';
     const clipY = paint || style.overflowY !== 'visible';
-    if ((clipX || clipY) && at instanceof HTMLElement && at.offsetWidth > 0 && at.offsetHeight > 0) {
+    if ((clipX || clipY) && isHtmlElement(at) && at.offsetWidth > 0 && at.offsetHeight > 0) {
       const rect = realRect(at);
       const sx = rect.width / at.offsetWidth;
       const sy = rect.height / at.offsetHeight;
@@ -70,7 +72,7 @@ function visibleRegion(block: Element): Region {
         seen.bottom = Math.min(seen.bottom, top + at.clientHeight * sy);
       }
     }
-    const parent: Element | null = at.parentElement;
+    const parent = drawnParentOf(at);
     if (style.position === 'fixed') at = parent && fixedBlockFrom(parent);
     else if (style.position === 'absolute') at = parent && blockForChildOf(parent);
     else at = parent;
@@ -81,7 +83,7 @@ function visibleRegion(block: Element): Region {
 /** The nearest element from `el` up that is the containing block for fixed descendants, or null for the viewport. */
 function fixedBlockFrom(el: Element): Element | null {
   const root = el.ownerDocument.documentElement;
-  for (let at: Element | null = el; at && at !== root; at = at.parentElement) {
+  for (let at: Element | null = el; at && at !== root; at = drawnParentOf(at)) {
     if (holdsPositioned(at)) return at;
   }
   return null;
@@ -120,20 +122,37 @@ export function frameBoundary(frame: HTMLElement): HTMLElement {
 }
 
 /**
- * Mounts the frame an overlay portaled into `container` should be placed in, and returns it, or null when the
- * overlay's containing block would be the viewport and React Aria's own measurement is right. Created inside the
- * container on first use, and appended again if it has been taken out.
+ * The frame an overlay portaled into `container` should be placed in, or null when the overlay's containing block
+ * would be the viewport and React Aria's own measurement is right. Made on first use and the same after; it is in
+ * the DOM only while {@link holdOverlayFrame} holds it.
  */
-export function mountOverlayFrame(container: Element | null | undefined): HTMLElement | null {
+export function overlayFrameFor(container: Element | null | undefined): HTMLElement | null {
   if (!container || typeof document === 'undefined') return null;
   if (isFrame(container)) return container;
-  const doc = container.ownerDocument;
-  if (container === doc.documentElement || container === doc.body) return null;
-  const block = blockForChildOf(container);
-  if (block === doc.documentElement || block === doc.body) return null;
-  const frame = FRAMES(container);
+  // A positioned body is a containing block like any other, whose offset React Aria reads as the viewport's; and a
+  // zoom above an overlay laid out against the viewport still zooms its offsets.
+  if (blockForChildOf(container) === container.ownerDocument.documentElement && zoomOf(container) === 1) return null;
+  return FRAMES(container);
+}
+
+const HOLDS = new WeakMap<HTMLElement, number>();
+
+/**
+ * Puts `frame`, from {@link overlayFrameFor} of `container`, in `container` for an overlay shown in it, and returns
+ * the release. The last release takes the frame out, so no frame outlives the overlays placed in it.
+ */
+export function holdOverlayFrame(container: Element, frame: HTMLElement): () => void {
+  if (frame === container) return () => {};
+  HOLDS.set(frame, (HOLDS.get(frame) ?? 0) + 1);
   if (frame.parentElement !== container) container.appendChild(frame);
-  return frame;
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    const left = HOLDS.get(frame)! - 1;
+    HOLDS.set(frame, left);
+    if (left === 0) frame.remove();
+  };
 }
 
 /**
@@ -146,7 +165,7 @@ export function targetInFrame(rect: DOMRectReadOnly, target: Element, frame: HTM
   const container = frame.parentElement;
   frame.classList.toggle(s.fixed, !container || !isScaled(blockFrame(blockForChildOf(container))));
   const blockEl = containingBlock(frame);
-  const block = blockFrame(blockEl);
+  const block = blockFrame(blockEl, frame);
   const doc = frame.ownerDocument;
   const root = doc.documentElement;
   const seen = visibleRegion(blockEl);

@@ -1,13 +1,11 @@
 import { tabBefore, tabSort, tabStep } from '@weasel-js/ui-input';
 import { type FocusScope, type FocusScopeOptions } from '@weasel-js/ui-logic';
+import { isHtmlElement } from './isHtmlElement';
 import { isRendered } from './isRendered';
 
 const EDITABLE = '[contenteditable]:not([contenteditable="false"])';
 const TABBABLE = `a[href], area[href], button, input, select, textarea, iframe, summary, audio[controls], video[controls], [tabindex], ${EDITABLE}`;
 
-/** Whether `n` is an HTML element from any window: a same-origin iframe's elements fail this window's `instanceof`. */
-const isHtmlElement = (n: unknown): n is HTMLElement =>
-  (n as Node | null)?.nodeType === Node.ELEMENT_NODE && (n as Element).namespaceURI === 'http://www.w3.org/1999/xhtml';
 
 const closedAbove = (el: Element): Element | null => el.parentElement?.closest('details:not([open])') ?? null;
 
