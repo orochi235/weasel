@@ -13,6 +13,7 @@ import { strokeAtScale } from './strokeAtScale';
 import { alignedRibbonStroke } from './alignedRibbonStroke';
 import { ribbonAligns, tessellateStroke, widthHasInk } from './tessellate/stroke';
 import { markerHeads } from './markerHeads';
+import type { MarkerPaint } from './strokeMarkers';
 
 /** Options for {@link strokeToPath}. */
 export interface StrokeToPathOptions {
@@ -29,6 +30,11 @@ export interface StrokeToPathOptions {
    * screen: the inverse of the view's scale, with `scale` left at 1.
    */
   frame?: Affine;
+  /**
+   * Which marker heads' ink the outline holds: `'all'` (the default), or `'line'`, only the fills
+   * and outlines painted in the line's own paint, for a caller drawing the rest as their own commands.
+   */
+  markers?: 'all' | 'line';
 }
 
 const EMPTY: PolygonPath = {
@@ -74,9 +80,10 @@ function outlineOf(path: Path, stroke: Stroke, opts: StrokeToPathOptions): Polyg
   if (cut) ribbon = align === 'inner' ? pathIntersect(ribbon, path) : pathSubtract(ribbon, path);
 
   const heads: PolygonPath[] = [];
+  const holds = (paint: MarkerPaint) => (opts.markers === 'line' ? paint === 'line' : paint !== 'none');
   for (const { entry, path: head, size } of markerHeads(path, sized, width, tolerance)) {
-    if ((entry.fill ?? 'line') !== 'none') heads.push(head);
-    if (entry.outline && (entry.outline.paint ?? 'line') !== 'none') {
+    if (holds(entry.fill ?? 'line')) heads.push(head);
+    if (entry.outline && holds(entry.outline.paint ?? 'line')) {
       heads.push(strokeToPath(head, { width: entry.outline.width * size, cap: 'round', join: 'round' }, opts));
     }
   }

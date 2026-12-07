@@ -103,8 +103,8 @@ function shaftOf(path: Path, start: number, end: number): Path | null {
 /**
  * Strokes `path`: natively where PDF draws it as the renderer does, otherwise by
  * filling the stroke's outline, which also carries gradient paints. Marker heads
- * follow as their own commands; heads with their own paint are drawn over the
- * line-colored copy that `strokeToPath` already unioned into the outline.
+ * follow as their own commands; under an outline, which holds every head part in
+ * the line's paint, only the parts in their own paint.
  */
 export async function writeStroke(ctx: PageCtx, path: Path, rawStroke: CommandStroke, state: DrawState): Promise<void> {
   if (!rawStroke.paint) {
@@ -117,15 +117,12 @@ export async function writeStroke(ctx: PageCtx, path: Path, rawStroke: CommandSt
   }
   const { stroke, width, spaces } = resolveStroke(path, { ...rawStroke, paint: rawStroke.paint as CommandPaint }, state);
   if (!(width > 0)) return;
-  let heads =
-    stroke.markerStart || stroke.markerMid || stroke.markerEnd
-      ? placedMarkerCommands(path, stroke, width, undefined, spaces)
-      : [];
-  if (isNative(stroke) && isSolidPaint(stroke.paint)) writeNative(ctx, path, stroke, state, width);
+  const native = isNative(stroke) && isSolidPaint(stroke.paint);
+  const heads = hasMarker(stroke) ? placedMarkerCommands(path, stroke, width, undefined, spaces, native ? 'all' : 'own') : [];
+  if (native) writeNative(ctx, path, stroke, state, width);
   else {
     if (stroke.vertexColors) skip(ctx, 'stroke vertexColors approximated by a single paint');
-    heads = heads.filter((h) => h.stroke || h.fill?.paint !== stroke.paint);
-    const outline = strokeToPath(path, stroke as Stroke);
+    const outline = strokeToPath(path, stroke as Stroke, { markers: 'line' });
     await writeCommands(ctx, [{ kind: 'path', path: outline, fill: { paint: stroke.paint } }], state);
   }
   if (heads.length) await writeCommands(ctx, heads, state);

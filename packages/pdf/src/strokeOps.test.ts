@@ -258,6 +258,38 @@ describe('writeStroke', () => {
     }
   });
 
+  it('paints each part of a head under a shaded outline once: the line\'s parts in the outline, its own over it', async () => {
+    const tri = ({ size }: { size: number }): Path => ({
+      kind: 'polygon', commands: Uint8Array.from([PATH_M, PATH_L, PATH_L, 4]),
+      coords: Float32Array.from([0, 0, -2 * size, -size, -2 * size, size]), fillRule: 'nonzero',
+    });
+    const gradient = {
+      kind: 'linear-gradient' as const, from: { x: 0, y: 0 }, to: { x: 50, y: 0 }, units: 'local' as const,
+      stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }],
+    };
+    const red = { color: '#ff0000', opacity: 0.5 };
+    const disposers = [
+      registerMarker({ id: 'test-pdf-line-fill-own-ring', path: tri, outline: { width: 0.2, paint: red } }),
+      registerMarker({ id: 'test-pdf-own-fill-line-ring', path: tri, fill: red, outline: { width: 0.2 } }),
+      registerMarker({ id: 'test-pdf-no-fill-own-ring', path: tri, fill: 'none', outline: { width: 0.2, paint: red } }),
+      registerMarker({ id: 'test-pdf-no-fill-no-ring', path: tri, fill: 'none', outline: { width: 0.2, paint: 'none' } }),
+    ];
+    try {
+      const headed = (markerEnd: string) => content([{ kind: 'path', path: line, stroke: { paint: gradient, width: 2, markerEnd } }]);
+      const shades = (c: string) => c.match(/ sh\n/g)?.length ?? 0;
+      // A head part in the line's gradient is shaded once, in the outline.
+      expect(shades(await headed('test-pdf-line-fill-own-ring'))).toBe(1);
+      expect(shades(await headed('test-pdf-own-fill-line-ring'))).toBe(1);
+      // A ring in its own paint is not in the outline under it.
+      const ownRing = await headed('test-pdf-no-fill-own-ring');
+      const noRing = await headed('test-pdf-no-fill-no-ring');
+      expect(ownRing.startsWith(noRing.slice(0, noRing.lastIndexOf(' sh\n')))).toBe(true);
+      expect(ownRing).toMatch(/\nS\n|\nf\n/);
+    } finally {
+      for (const dispose of disposers) dispose();
+    }
+  });
+
   it('turns a head\'s own gradient with the head, resolved against its unplaced shape', async () => {
     const dispose = registerMarker({
       id: 'test-pdf-gradient-head',
