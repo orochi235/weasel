@@ -61,6 +61,15 @@ describe('Timeline in graph mode', () => {
     expect(log.slice(log.indexOf('select 1') + 1)).toEqual(['change', 'select 2']);
   });
 
+  it('moves focus with a key a drag re-sorts past its neighbor, so Delete deletes that key', () => {
+    renderWithIcons(<Host />);
+    act(() => graphKeys()[1]!.focus());
+    fireEvent.pointerDown(graphKeys()[1]!, { clientX: 200, clientY: 10, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 450, clientY: 10 });
+    fireEvent.pointerUp(document, { clientX: 450, clientY: 10 });
+    expect(document.activeElement).toBe(graphKeys()[2]);
+  });
+
   it('keeps the selection on a key an arrow step re-sorts past its neighbor', () => {
     renderWithIcons(<Host />);
     const key = graphKeys()[1]!;

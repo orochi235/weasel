@@ -130,7 +130,13 @@ export function Lane(props: LaneProps): ReactElement {
             onSelectSegment={onSelectSegment}
             // Not held back with `edits`, which refuses new previews: a hold arriving mid-drag still puts one back.
             onKeysInput={props.onKeysInput}
-            onKeysChange={(keys, keyIndex) => { if (hold.edits) props.onKeysChange?.(keys, keyIndex); }} onCancel={props.onCancel}
+            // A drag can re-sort the key, as in the dope sheet.
+            onKeysChange={(keys, keyIndex) => {
+              if (!hold.edits) return;
+              refocusRef.current = true;
+              props.onKeysChange?.(keys, keyIndex);
+            }}
+            onCancel={props.onCancel}
             edits={hold.edits}
             mark={mark}
             putsBack={() => !going.current || (props.foldedAway?.() ?? false)}
