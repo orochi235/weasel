@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { intoFrames } from './intoFrames';
+import { intoFrames, outOfFrame } from './intoFrames';
 
 function frameAt(
   box: { left: number; top: number; width: number; height: number },
@@ -154,5 +154,22 @@ describe('intoFrames through nested frames', () => {
     );
     intoFrames(frame, 10, 10);
     expect(seen).toContain(outerInner);
+  });
+});
+
+describe('outOfFrame', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  it('undoes the step intoFrames takes into a scaled frame', () => {
+    const { frame, hit } = frameAt(
+      { left: 10, top: 20, width: 200, height: 50 },
+      { w: 200, h: 100 },
+    );
+    intoFrames(frame, 110, 45);
+    const [x, y] = hit.mock.calls[0] as [number, number];
+    expect(outOfFrame(frame, x, y)).toEqual({ x: 110, y: 45 });
   });
 });

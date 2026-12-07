@@ -1,4 +1,5 @@
 import { isElement } from '@weasel-js/gestures';
+import type { LoupePoint } from './lensTypes';
 
 /** An element a point lands on, and the point in the client coordinates of that element's own document. */
 export interface FramePoint {
@@ -59,14 +60,10 @@ function accumulatedTransform(frame: Element): Linear {
   return m;
 }
 
-/** Where a client point lands in `frame`'s own px, from its border box's top left, and how much it is scaled on each
- *  axis: through the inverse of the frame's accumulated transform, so a mirrored or turned frame is met where it is
- *  drawn. Where the transforms account for less than the frame's drawn size (CSS `zoom`), the rest scales each axis. */
-function intoFrameBox(
-  frame: HTMLIFrameElement,
-  x: number,
-  y: number,
-): { x: number; y: number; scale: { x: number; y: number } } | null {
+/** How `frame`'s own px, from its border box's top left, map to its document's client px: the frame's accumulated
+ *  transform, with whatever the transforms leave of the frame's drawn size (CSS `zoom`) scaling each axis, and where
+ *  its top left is drawn. Null where the map cannot be undone. */
+function frameMapOf(frame: HTMLIFrameElement): { m: Linear; left: number; top: number } | null {
   const box = frame.getBoundingClientRect();
   const w = frame.offsetWidth;
   const h = frame.offsetHeight;
@@ -91,13 +88,49 @@ function intoFrameBox(
   const det = m[0] * m[3] - m[1] * m[2];
   if (det === 0 || !Number.isFinite(det)) return null;
   // The box's top left is where the transformed border box reaches least on each axis.
-  const dx = x - (box.left - span(m, 0).min);
-  const dy = y - (box.top - span(m, 1).min);
+  return { m, left: box.left - span(m, 0).min, top: box.top - span(m, 1).min };
+}
+
+/** Where `frame`'s document's client px start in the frame's own px: past its border and padding. */
+function contentOffsetOf(frame: HTMLIFrameElement): { x: number; y: number } {
+  const style = (frame.ownerDocument.defaultView ?? window).getComputedStyle(frame);
   return {
-    x: (m[3] * dx - m[2] * dy) / det,
-    y: (m[0] * dy - m[1] * dx) / det,
+    x: frame.clientLeft + parseFloat(style.paddingLeft),
+    y: frame.clientTop + parseFloat(style.paddingTop),
+  };
+}
+
+/** Where a client point lands in `frame`'s document's client px, and how much it is scaled on each axis: through the
+ *  inverse of {@link frameMapOf}, so a mirrored or turned frame is met where it is drawn. */
+function intoFrameBox(
+  frame: HTMLIFrameElement,
+  x: number,
+  y: number,
+): { x: number; y: number; scale: { x: number; y: number } } | null {
+  const map = frameMapOf(frame);
+  if (!map) return null;
+  const { m } = map;
+  const det = m[0] * m[3] - m[1] * m[2];
+  const dx = x - map.left;
+  const dy = y - map.top;
+  const offset = contentOffsetOf(frame);
+  return {
+    x: (m[3] * dx - m[2] * dy) / det - offset.x,
+    y: (m[0] * dy - m[1] * dx) / det - offset.y,
     scale: { x: Math.hypot(m[0], m[1]), y: Math.hypot(m[2], m[3]) },
   };
+}
+
+/** Where a point in `frame`'s document's client px is drawn in the client px of the document holding `frame`: the
+ *  inverse of the step {@link intoFrames} takes into a frame. Null where the frame is drawn with no area. */
+export function outOfFrame(frame: HTMLIFrameElement, x: number, y: number): LoupePoint | null {
+  const map = frameMapOf(frame);
+  if (!map) return null;
+  const { m } = map;
+  const offset = contentOffsetOf(frame);
+  const lx = x + offset.x;
+  const ly = y + offset.y;
+  return { x: m[0] * lx + m[2] * ly + map.left, y: m[1] * lx + m[3] * ly + map.top };
 }
 
 /**
@@ -120,9 +153,7 @@ export function intoFrames(el: Element, x: number, y: number): FramePoint {
     const doc = frame.contentDocument;
     const local = doc && intoFrameBox(frame, at.x, at.y);
     if (!doc || !local) break;
-    const style = (frame.ownerDocument.defaultView ?? window).getComputedStyle(frame);
-    const x = local.x - frame.clientLeft - parseFloat(style.paddingLeft);
-    const y = local.y - frame.clientTop - parseFloat(style.paddingTop);
+    const { x, y } = local;
     const inner = doc.elementFromPoint(x, y);
     if (!inner) break;
     const scale = { x: at.scale.x * local.scale.x, y: at.scale.y * local.scale.y };
