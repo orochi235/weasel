@@ -27,16 +27,20 @@ describe('bakeSymmetry', () => {
     expect(baked).toMatchObject({ hidden: true });
   });
 
-  it('keeps a copied container\'s own copies', () => {
+  it('bakes a nested container\'s own copies first, so the mirrored copy\'s repeats run mirrored', () => {
     const { scene, group } = setup();
-    const copies = () => [[1, 0, 0, 1, 0, 50] as const];
+    const copies = () => [[1, 0, 0, 1, 50, 0] as const];
     const inner = scene.add({
       kind: 'group', layer: 'main', parent: group, pose: { x: 40, y: 0, width: 10, height: 10 }, data: {},
       copiesFromPose: copies as never,
     } as never);
+    scene.add({ kind: 'mark', layer: 'main', parent: inner, id: asNodeId('dot'), pose: { x: 40, y: 0, width: 10, height: 10 }, data: {} });
     const baked = bakeSymmetry(scene as never, group)!.group;
-    const groups = scene.childrenOf(baked).map((c) => scene.get(c)!).filter((n) => n.kind === 'group');
-    expect(groups.map((n) => n.id === inner || (n as { copiesFromPose?: unknown }).copiesFromPose === copies)).toEqual([true, true]);
+    const under = (id: string): string[] => scene.childrenOf(id as never).flatMap((c) => [c, ...under(c)]);
+    const nodes = under(baked).map((c) => scene.get(c as never)!);
+    expect(nodes.some((n) => (n as { copiesFromPose?: unknown }).copiesFromPose)).toBe(false);
+    const dots = nodes.filter((n) => n.kind === 'mark' && n.id !== 'sq' && (n.pose as RectPose).y === 0);
+    expect(dots.map((n) => (n.pose as RectPose).x + 5).sort((a, b) => a - b)).toEqual([-95, -45, 45, 95]);
   });
 });
 

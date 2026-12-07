@@ -75,8 +75,9 @@ export function carryPose<P extends BoxPose>(pose: P, m: Affine): P {
 
 /**
  * Turn symmetry group `id` into a plain group holding its children and, for
- * every copy it drew, a real node: one undo step. A symmetry group nested
- * inside is baked first. A copy keeps its leaf's data, and its pose is
+ * every copy it drew, a real node: one undo step. A group nested inside that
+ * draws copies, a symmetry group or any other, is baked first, so the copies
+ * hold real nodes for its copies too. A copy keeps its leaf's data, and its pose is
  * carried through the copy's transform by {@link carryPose}; a leaf whose pose
  * is not a box is reported in `skipped`. Returns `null` when `id` is not a
  * symmetry group, and throws when it is locked. A locked node inside bakes like
@@ -101,7 +102,7 @@ function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeRe
   const copies = group.kind === 'group' && group.copiesFromPose
     ? group.copiesFromPose(worldPoseOf(scene, id, 'document'), group) ?? [] : [];
   const index = (group.parent === null ? scene.roots : scene.childrenOf(group.parent)).indexOf(id);
-  const { symmetry: _s, ...data } = (group.data ?? {}) as Record<string, unknown>;
+  const data = isSymmetryGroup(scene, id) ? withoutSymmetry(group.data) : group.data;
   const plain = scene.add({
     kind: 'group',
     layer: group.layer,
@@ -134,10 +135,20 @@ function retarget(scene: Scene<unknown, string, unknown>, from: NodeId, to: Node
   for (const n of dependents) scene.setDependsOn(n.id, (n.dependsOn as readonly NodeId[]).map((d) => (d === from ? to : d)));
 }
 
+/** A symmetry group's data less its spec, which a plain group has no use for. */
+function withoutSymmetry(data: unknown): Record<string, unknown> {
+  const { symmetry: _s, ...rest } = (data ?? {}) as Record<string, unknown>;
+  return rest;
+}
+
+/** Every group at or under `id` that draws copies, a symmetry group or any other: each is baked before the copies
+ *  around it are made, so a copy holds real nodes composed through both, never a live copier that would repeat in
+ *  directions the outer copy did not turn or mirror. */
 function descendantGroups(scene: Scene<unknown, string, unknown>, id: NodeId): NodeId[] {
   const out: NodeId[] = [];
   const walk = (n: NodeId): void => {
-    if (isSymmetryGroup(scene, n)) out.push(n);
+    const node = scene.get(n);
+    if (node?.kind === 'group' && node.copiesFromPose) out.push(n);
     for (const c of scene.childrenOf(n)) walk(c);
   };
   walk(id);
