@@ -13,6 +13,7 @@ const START: PrefGroup = {
     view: { name: 'View', children: {
       grid: { kind: 'boolean', name: 'Show grid', description: 'Draw the grid.', default: true },
       gap: { kind: 'number', name: 'Gap', description: 'Space between cells.', default: 12 },
+      pad: { kind: 'number', name: 'Pad', description: 'Space between cells.', default: 4 },
       reset: { kind: 'action', name: 'Reset', description: '', default: undefined, run: () => {} },
     } },
   },
@@ -85,5 +86,14 @@ describe('PrefSchemaEditor auto attributes', () => {
     renderWithIcons(<Live />);
     select('reset');
     expect(attributes().queryByRole('checkbox', { name: 'Never auto' })).toBeNull();
+  });
+
+  it('starts each selected leaf\'s auto value from its own default, where the defaults differ', () => {
+    renderWithIcons(<Live />);
+    select('gap');
+    fireEvent.click(within(structure()).getByText('pad'), { shiftKey: true });
+    fireEvent.click(attributes().getByRole('switch', { name: 'Set Auto value' }));
+    expect(leaf('gap').auto).toEqual({ value: 12 });
+    expect(leaf('pad').auto).toEqual({ value: 4 });
   });
 });
