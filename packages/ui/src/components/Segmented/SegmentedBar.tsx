@@ -224,6 +224,7 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
       size={size}
       variant={variant}
       orientation={orientation}
+      sweeps={sweep !== undefined && sweep !== false}
       wrap={(segments) => <FitScope value={fit}>{segments}</FitScope>}
       segments={items.map((item, i) => {
         const state = behavior.model?.stateOf(i) ?? 'off';

@@ -29,6 +29,10 @@
   min-width: max-content;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* A bar a drag sweeps keeps a touch drag across it from panning the page. */
+.root[data-sweeps] {
   touch-action: none;
 }
 
