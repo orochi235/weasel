@@ -129,6 +129,10 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
       isNode(t) && [...panels.current.values(), ...parts.current.values()].some((el) => el.contains(t)),
     [],
   );
+  // In a panel this render keeps, or a part: a field in a submenu this render closes goes with it.
+  const staysInMenu = (t: Element | null) => isNode(t) && [
+    ...[...panels.current].filter(([l]) => l < stack.length).map(([, el]) => el), ...parts.current.values(),
+  ].some((el) => el.contains(t));
   const isInside = useCallback((t: EventTarget | null) => inMenu(t) || inside?.(t) === true, [inMenu, inside]);
   const firstPanel = () => panels.current.get(0);
   useDismiss(isInside, close, firstPanel);
@@ -140,10 +144,11 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
   useViewEvent(firstPanel, 'pointercancel', disarm, true);
 
   const root = useMemo(() => (open.under ? { client: open.client, under: open.under, ...(open.side ? { side: open.side } : {}) } : { client: open.client }), [open]);
-  // Focus on a panel moves on to the deepest one; focus in a row's field or picker stays put, so an edit survives.
+  // Focus on a panel moves on to the deepest one; focus in a row's field or picker stays put, so an edit survives,
+  // unless the panel holding it closes.
   const focused = typeof document === 'undefined' ? null : activeNear(panels.current.get(0));
   const onPanel = focused !== null && [...panels.current.values()].includes(focused as HTMLElement);
-  const focusable = onPanel || (takeFocus && !inMenu(focused));
+  const focusable = onPanel || (inMenu(focused) ? !staysInMenu(focused) : takeFocus);
   const rowId = (level: number) => `${idBase}-${level}-${stack[level]}`;
   const rowRect = (level: number): MenuRect | null => {
     const el = stack[level] == null ? null : byIdNear(panels.current.get(level), rowId(level));
