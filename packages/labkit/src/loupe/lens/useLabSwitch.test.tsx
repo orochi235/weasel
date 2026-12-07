@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createLabLoupeSwitch } from '../../trial/loupeSwitch';
+import type { LensSource, LensSources } from '../sources/lensSource';
 import { MAX_LENSES } from './lensActionDefs';
 import { createLensApi } from './lensApi';
 import { createLensScene, lensesOf } from './lensScene';
@@ -45,5 +46,29 @@ describe('useLabSwitch', () => {
     expect(scene.history.undoDepth()).toBe(steps);
     expect(lensesOf(scene)).toHaveLength(1);
     expect(lab.mounted()).toBe(false);
+  });
+});
+
+describe('useLabSwitch handed new sources', () => {
+  it('keeps the switch on and its lens open, and samples through the new sources', () => {
+    const scene = createLensScene<null>();
+    const api = createLensApi(scene, {
+      body: { current: document.createElement('div') },
+      pointer: { current: null },
+      focus: { current: null },
+      sources: { current: {} },
+    });
+    const lab = createLabLoupeSwitch();
+    const { rerender } = renderHook(({ sources }) => useLabSwitch(lab, api, sources), {
+      initialProps: { sources: {} as LensSources<null> },
+    });
+    lab.setOn(true);
+    const lensId = api.latched();
+    const live = { sample: () => '#123456' } as unknown as LensSource<null>;
+    rerender({ sources: { live } });
+    expect(lab.on()).toBe(true);
+    expect(api.latched()).toBe(lensId);
+    expect(lensesOf(scene)).toHaveLength(1);
+    expect(lab.sample({ x: 0, y: 0 })).toBe('#123456');
   });
 });
