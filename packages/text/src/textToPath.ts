@@ -172,8 +172,8 @@ function walkOutlines(
  * `pose` is the node's box, rotation, and `transform`. Throws
  * {@link TextOutlinesError} when the face of any run that sets a glyph cannot
  * supply outlines — never returns a partial or empty path for that; an empty
- * run needs none. Text with no ink (empty, or only
- * spaces) returns an empty path.
+ * run needs none. Text with nothing to draw (empty, or only spaces with no
+ * decoration rule under them) returns an empty path.
  */
 export function textToPath(
   data: TextOutlineSource,
