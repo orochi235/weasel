@@ -91,7 +91,7 @@ describe('attachMenuHost on a canvas in an iframe', () => {
     const frame = document.createElement('iframe');
     document.body.appendChild(frame);
     cleanup.push(() => frame.remove());
-    const win = frame.contentWindow!;
+    const win = frame.contentWindow! as Window & typeof globalThis;
     mount(win.document);
     expect(hud.canvasWindow()).toBe(win);
     host.open({ menu: 'row', client: { x: 10, y: 10 } });
