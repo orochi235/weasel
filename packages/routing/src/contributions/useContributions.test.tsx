@@ -256,6 +256,35 @@ describe('route-conflict reporting checks again when what it compares changes', 
     expect(said).toHaveLength(1);
   });
 
+  it('reports a binding that comes to share another binding\'s predicate target', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const p1 = hitPredicate(() => true);
+    const p2 = hitPredicate(() => true);
+    const aimed = (id: string, kindOf: typeof p1): Contribution => ({
+      id, eligibility: { always: true }, bindings: [{ spec: { kind: 'drag', target: { kindOf } }, actionId: `${id}.drag` }],
+    });
+    const { rerender } = renderHook(
+      ({ second }: { second: typeof p1 }) => useContributions({ entries: [aimed('a', p1), aimed('b', second)], focused: null }),
+      { wrapper: providers, initialProps: { second: p2 } },
+    );
+    expect(conflicts(warn)).toEqual([]);
+    rerender({ second: p1 });
+    const said = conflicts(warn);
+    warn.mockRestore();
+    expect(said).toHaveLength(1);
+  });
+
+  it('checks a binding whose params hold a cyclic object or a bigint without throwing', () => {
+    const model: { self?: unknown } = {};
+    model.self = model;
+    const entry: Contribution = {
+      id: 'p', eligibility: { always: true },
+      bindings: [{ spec: { kind: 'key', key: 'L' }, actionId: 'p.run', opts: { params: { model, big: 1n } } }],
+    };
+    expect(() => renderHook(() => useContributions({ entries: [entry], focused: null }), { wrapper: providers }))
+      .not.toThrow();
+  });
+
   it('reports an action registered after the first check whose binding collides', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const late = { id: 'late.action', kind: 'immediate', deps: [], defaultBinding: { kind: 'key', key: 'L' }, run: () => {} } as unknown as Action;
