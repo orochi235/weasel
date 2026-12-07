@@ -71,12 +71,14 @@ export function subpathEndAt(set: AnchorSet, flatIndex: number): SubpathEnd | nu
  * one anchor, keeping the handle on either side; ends apart are bridged by a
  * straight segment, or with `options.tension` by a curve meeting each end
  * tangentially. Returns false, changing nothing, when the ends are not two
- * distinct ends of open subpaths.
+ * distinct ends of open subpaths, or when `options.tension` is not a number
+ * or makes a handle too long for a finite coordinate.
  */
 export function joinSubpathEnds(set: AnchorSet, a: SubpathEnd, b: SubpathEnd, options: JoinOptions = {}): boolean {
   const subA = set.anchors[a.sub];
   const subB = set.anchors[b.sub];
   if (!subA?.length || !subB?.length || set.closed[a.sub] || set.closed[b.sub]) return false;
+  if (!bridgeFits(endAnchorOf(subA, a.end), endAnchorOf(subB, b.end), options.tension ?? 0)) return false;
   if (a.sub === b.sub) {
     if (a.end === b.end || subA.length < 2) return false;
     const first = subA[0];
@@ -189,6 +191,16 @@ function headingAtFirst(sub: PenAnchor[]): Vec | null {
     if (u) return u;
   }
   return null;
+}
+
+const endAnchorOf = (sub: PenAnchor[], end: SubpathEnd['end']): PenAnchor => (end === 'first' ? sub[0] : sub[sub.length - 1]);
+
+/** Whether a bridge of `tension` between `p` and `q` gives handles with finite coordinates. */
+function bridgeFits(p: PenAnchor, q: PenAnchor, tension: number): boolean {
+  if (Number.isNaN(tension)) return false;
+  if (tension <= 0) return true;
+  const gap = Math.hypot(q.x - p.x, q.y - p.y);
+  return Number.isFinite(Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(q.x), Math.abs(q.y)) + (gap > 0 ? tension * gap : 0));
 }
 
 /**
