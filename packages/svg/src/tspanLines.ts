@@ -85,7 +85,9 @@ export function linesXml(
     });
   }
   if (pending === 0) return out;
+  // A tspan with no glyphs opens a line only where it states its count.
   const attrs = lineAttrs();
+  if (!attrs.some((a) => a.startsWith(`${LINES_ATTR}=`))) attrs.push(`${LINES_ATTR}="1"`);
   return out + tspan(attrs, '');
 }
 
