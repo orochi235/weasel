@@ -202,3 +202,26 @@ describe('a trimmed variable-width stroke', () => {
     }
   });
 });
+
+describe('a trimmed variable-width stroke with a marker, over two subpaths', () => {
+  it('trims each subpath by its share of the whole path\'s window', () => {
+    const path = new PathBuilder().moveTo(0, 0).lineTo(100, 0).moveTo(0, 50).lineTo(100, 50).build();
+    const stroke: SvgStroke = {
+      paint: { kind: 'solid', color: '#ff0000' }, width: 2, vertexWidths: [2, 6, 2, 6],
+      markerEnd: { key: 'arrow', size: 4 }, trim: { start: 0.5 },
+    };
+    const { nodes } = parseSvg(serializeSvg([node({ path, stroke })]));
+    const paths: SvgPathNode[] = [];
+    const walk = (list: readonly (typeof nodes)[number][]): void => {
+      for (const n of list) {
+        if (n.kind === 'group') walk(n.children);
+        else if (n.kind === 'path') paths.push(n);
+      }
+    };
+    walk(nodes);
+    expect(paths.map((p) => p.stroke?.trim)).toEqual([
+      { start: 1, end: 0 },
+      { start: { length: 0 }, end: { length: 100 } },
+    ]);
+  });
+});
