@@ -58,3 +58,10 @@ test('an engine\'s position past the text is dropped, and the grapheme it skippe
   const utf16: typeof bidi = { ...bidi, reorder: () => ({ order: [0, 2], levels: [0, 0] }) };
   expect(withEngine(['\u{1F600}', 'a'], 'ltr', utf16)).toEqual(['\u{1F600}', 'a']);
 });
+
+test('a grapheme carrying a direction mark stands, and mirrors, by its own character', () => {
+  // The mark reads at level 1 and B at 2, so the mark comes first in display order; B still follows A.
+  expect(visualGraphemes(['A', 'B\u200f'], 'rtl')).toEqual(['B\u200f', 'A']);
+  // The parenthesis reads right to left at level 1 though the mark after it reads at 2.
+  expect(visualGraphemes(['\u05d0', ')\u200e'], 'rtl')).toEqual(['\u05d0', '(\u200e']);
+});
