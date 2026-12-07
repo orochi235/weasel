@@ -97,7 +97,8 @@ export function addTrial(
   const instrument = findInstrument(instruments, instrumentName);
   const seeded = splitAutoSeed(options.config as Record<string, unknown> | undefined);
   const autoPaths = openingAutoPaths(instrument, seeded.config, seeded.autoPaths);
-  const config = seedConfig(defaultConfigOf(instrument), seeded.config);
+  // No seed leaves the defaults whole, whatever shape they are: an empty seed would replace a non-record default.
+  const config = seedConfig(defaultConfigOf(instrument), options.config ? seeded.config : undefined);
   const state = instrument.initialState(config);
   const record: TrialRecord = {
     id: newId(),
