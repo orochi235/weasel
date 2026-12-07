@@ -26,6 +26,24 @@ describe('ToolOptionsBar font weight', () => {
 });
 
 describe('ToolOptionsBar', () => {
+  it('keeps its children as a schema comes and goes', () => {
+    const brush: PrefGroup = {
+      name: 'Brush',
+      children: { size: { kind: 'number', name: 'Size', description: 'Size.', default: 4 } },
+    };
+    const at = (schema?: PrefGroup) => (
+      <ToolOptionsBar label="Tool" schema={schema}>
+        <input aria-label="Note" />
+      </ToolOptionsBar>
+    );
+    const { rerender } = render(at(brush));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Note' }), { target: { value: 'kept' } });
+    rerender(at(undefined));
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('kept');
+    rerender(at(brush));
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('kept');
+  });
+
   it('renders its label and children', () => {
     render(
       <ToolOptionsBar label="Text">
