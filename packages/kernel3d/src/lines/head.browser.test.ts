@@ -59,7 +59,9 @@ describe('the line pass’s head', () => {
     const plane = (depthOf(base, level) + depthOf(tip, level)) / 2;
     const px = drawLines([{ runs: [{ points: [tail, tip] }], color: INK, width: 4 }], { cam: level, depth: plane });
     const back = unit(st, screen(tail, level));
-    expect(inked(px, offset(st, back, 12, 0))).toBe(true);
+    // Beside the shaft, inside the head's near half: in front of the plane.
+    expect(inked(px, offset(st, back, 12, 3.5))).toBe(true);
+    expect(inked(px, offset(st, back, 12, -3.5))).toBe(true);
     expect(inked(px, offset(st, back, 1, 0))).toBe(false);
   });
 
