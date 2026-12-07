@@ -114,6 +114,21 @@ describe('createDomFocusScope', () => {
     expect(scope.moveFocus('prev')).toBe(el('a'));
   });
 
+  it('tracks and moves focus in a scope inside a shadow tree', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = document.createElement('div');
+    root.innerHTML = '<button id="a">a</button><button id="b">b</button>';
+    host.attachShadow({ mode: 'open' }).append(root);
+    const [a, b] = root.querySelectorAll('button');
+    const scope = createDomFocusScope(root);
+    expect(scope.focus(a!)).toBe(true);
+    expect(scope.focused).toBe(a);
+    expect(scope.moveFocus('next')).toBe(b);
+    expect(scope.moveFocus('next')).toBeNull();
+    expect(scope.focused).toBeNull();
+  });
+
   it('tells a subscriber what took focus, and null when focus leaves', () => {
     const { el, scope } = mount('<button id="a">a</button>');
     const outside = document.createElement('button');

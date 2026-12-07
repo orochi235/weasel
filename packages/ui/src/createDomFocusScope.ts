@@ -51,6 +51,14 @@ function oneRadioPerGroup(els: readonly HTMLElement[], direction: 'next' | 'prev
   });
 }
 
+/** The focused element in `root`'s tree: its shadow root's where it is in one, else its document's. */
+const activeIn = (root: HTMLElement): Element | null => {
+  const tree = root.getRootNode();
+  return tree.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'activeElement' in tree
+    ? (tree as ShadowRoot).activeElement
+    : root.ownerDocument.activeElement;
+};
+
 const follows = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
 /**
@@ -60,14 +68,13 @@ const follows = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUM
  * in a closed `<details>`, and one radio per named group: its checked one, else the first, or the last going back. Holds no state: it reads and moves the DOM's own focus.
  */
 export function createDomFocusScope(root: HTMLElement): FocusScope<HTMLElement> {
-  const doc = root.ownerDocument;
   const focusedIn = (): HTMLElement | null => {
-    const a = doc.activeElement;
+    const a = activeIn(root);
     return a instanceof HTMLElement && root.contains(a) ? a : null;
   };
   const focusEl = (el: HTMLElement, visible: boolean): boolean => {
     el.focus({ focusVisible: visible });
-    return doc.activeElement === el;
+    return activeIn(root) === el;
   };
   const orderFor = (direction: 'next' | 'prev') => tabSort(
     oneRadioPerGroup([...root.querySelectorAll<HTMLElement>(TABBABLE)].filter(isTabbable), direction),
