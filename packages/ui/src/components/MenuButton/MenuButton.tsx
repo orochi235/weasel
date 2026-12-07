@@ -1,5 +1,5 @@
 import { useCallback, useMemo, type ReactNode, type Ref } from 'react';
-import { assignRef, useLatest } from '@weasel-js/react';
+import { attachRef, useLatest } from '@weasel-js/react';
 import type { MenuEntry } from '@weasel-js/menu';
 import { type OverlayPortalProps } from '../../overlays/portalHost';
 import { Caret } from '../Caret';
@@ -84,7 +84,9 @@ export function MenuButton<T extends string = string>({
   const setButton = useCallback(
     (el: HTMLButtonElement | null) => {
       triggerButtonRef.current = el;
-      assignRef(ref, el);
+      if (!el) return undefined;
+      const detach = attachRef(ref, el);
+      return () => { triggerButtonRef.current = null; detach(); };
     },
     [triggerButtonRef, ref],
   );

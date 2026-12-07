@@ -11,3 +11,17 @@ export function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
   if (typeof ref === 'function') ref(value);
   else if (ref) (ref as { current: T | null }).current = value;
 }
+
+/**
+ * Write `value` into a ref a caller passed in, as {@link assignRef} does, and return what takes it out again: the
+ * cleanup a callback ref returned, else writing `null`. A component's own callback ref returns it, so React 19 detaches
+ * the caller's ref through its cleanup rather than calling it with `null`.
+ */
+export function attachRef<T>(ref: Ref<T> | undefined, value: T): () => void {
+  if (typeof ref === 'function') {
+    const release: unknown = ref(value);
+    return typeof release === 'function' ? release as () => void : () => { ref(null); };
+  }
+  if (ref) (ref as { current: T | null }).current = value;
+  return () => { if (ref) (ref as { current: T | null }).current = null; };
+}
