@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
 import type { ImmediateInvoker } from '@weasel-js/routing';
+import type { EditAnchorsDep } from '@weasel-js/core';
 import { createEditAnchorsDepForTests as makeEditAnchorsDep } from '@weasel-js/core/test-seams';
 import { bridgeAnchorsAction } from './bridge';
 
@@ -9,11 +10,12 @@ function twoLines(): PolygonPath {
   return new PathBuilder().moveTo(0, 0).lineTo(10, 0).moveTo(20, 10).lineTo(30, 10).build();
 }
 
-function setup(path: PolygonPath, selected: number[]) {
+function setup(path: PolygonPath, selected: number[], finishEdit?: EditAnchorsDep['finishEdit']) {
   const commits: Array<{ path: PolygonPath; label: string }> = [];
   let current = path;
   const dep = makeEditAnchorsDep({
     editingId: 'p1',
+    ...(finishEdit ? { finishEdit } : {}),
     getEditablePath: () => current,
     applyEdit: (_id, worldPath, label) => {
       current = worldPath as PolygonPath;
@@ -39,5 +41,14 @@ describe('bridgeAnchorsAction', () => {
     expect(joined[1].outHandle!.x).toBeCloseTo(10 + gap / 4, 4);
     expect(joined[2].inHandle!.x).toBeCloseTo(20 - gap / 4, 4);
     expect(dep.selectedAnchors.size).toBe(0);
+  });
+
+  it('is unavailable when an extension refuses the bridge, or its tension cannot make one', () => {
+    const refusesClosing: EditAnchorsDep['finishEdit'] = (_id, path) =>
+      (pathToAnchors(path as PolygonPath).closed.some(Boolean) ? null : { path: path as PolygonPath, others: [] });
+    const vetoed = setup(twoLines(), [0, 1], refusesClosing);
+    expect(bridgeAnchorsAction.enabled!(vetoed.deps)).not.toBe(true);
+    const ok = setup(twoLines(), [1, 2]);
+    expect(bridgeAnchorsAction.enabled!(ok.deps, undefined, undefined, { tension: 1e308 })).not.toBe(true);
   });
 });

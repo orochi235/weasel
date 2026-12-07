@@ -85,11 +85,12 @@ export function commitAnchorEdit(
   return worldPath !== null && commitAnchorFrame(dep, label, editAnchorSetTracked(worldPath, edit));
 }
 
-/** Whether `edit` would change the edited path, tried on a scratch decode. */
+/** Whether `edit` would change the edited path, tried on a scratch decode, and its extensions could finish it. */
 export function anchorEditWouldChange(deps: ActionDeps | undefined, edit: (set: AnchorSet) => boolean | void): boolean {
   const dep = openPathEditOf(deps);
   const path = dep ? worldPathOf(dep) : null;
-  return path !== null && editAnchorSetTracked(path, edit) !== null;
+  const next = path ? editAnchorSetTracked(path, edit) : null;
+  return next !== null && finishPathEditFrame(dep!, dep!.editingId, next.path, next.origins) !== null;
 }
 
 /** Enabled while a path is open. */

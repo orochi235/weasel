@@ -52,8 +52,6 @@ export const bridgePathsAction: Action & { requires: string[] } = {
   params: BRIDGE_PARAMS,
 };
 
-const join = joinSelectedAnchors({});
-
 /**
  * Bridge the two selected anchors, each the end of an open
  * subpath, as `joinAnchors` does, but with a curve leaving each end along the
@@ -81,10 +79,11 @@ export const bridgeAnchorsAction = defineAction({
       if (commitAnchorEdit(dep, 'Bridge anchors', (set) => bridge(set, selected))) dep.setSelectedAnchors([]);
     },
   },
-  enabled: (deps) => {
+  enabled: (deps, _at, _carried, params) => {
     const dep = openPathEditOf(deps);
     if (!dep || dep.selectedAnchors.size !== 2) return ActionDisabledReason.SelectionRequired;
     const selected = [...dep.selectedAnchors];
-    return anchorEditWouldChange(deps, (set) => join(set, selected)) ? true : ActionDisabledReason.NotApplicable;
+    const bridge = joinSelectedAnchors({ tension: bridgeTensionOf(params) });
+    return anchorEditWouldChange(deps, (set) => bridge(set, selected)) ? true : ActionDisabledReason.NotApplicable;
   },
 });
