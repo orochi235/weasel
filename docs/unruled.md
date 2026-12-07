@@ -5012,3 +5012,9 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): `tiles.bake` and `tiles.begin` throw a `RangeError` for a tile side past the device's
   `MAX_TEXTURE_SIZE`, where GL only logged the failed allocation and handed back a tile with no image. Returning null,
   as for a lost context, was the alternative, and would read as a loss to a caller that starts over on one.
+
+## Audit scour fix 334 (2026-12-07): geom's corners, drape, and curvature combs
+
+- 2026-12-07 (the fixer's call): geom's `measureAnchorPath` throws a `RangeError` for a `samples` count that is not a
+  finite number. `NaN` measured every curve as length zero and `Infinity` failed allocating; falling back to the
+  default count was the alternative.

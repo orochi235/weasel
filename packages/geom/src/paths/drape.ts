@@ -65,7 +65,8 @@ export interface MeasureAnchorPathOptions {
   /** Per-axis factor applied before measuring — a view's scale, to measure in
    *  screen pixels. Default 1 on both axes. */
   scale?: { x: number; y: number };
-  /** Samples taken along each curved segment. Default 24. */
+  /** Samples taken along each curved segment. Default 24; at least 2. A count that is not a finite number throws a
+   *  `RangeError`. */
   samples?: number;
 }
 
@@ -89,6 +90,9 @@ function isStraight(c: readonly Point[]): boolean {
 export function measureAnchorPath(set: AnchorSet, opts: MeasureAnchorPathOptions = {}): AnchorPathMeasure {
   const sx = opts.scale?.x ?? 1;
   const sy = opts.scale?.y ?? 1;
+  if (opts.samples !== undefined && !Number.isFinite(opts.samples)) {
+    throw new RangeError(`measureAnchorPath: samples must be a finite number, got ${opts.samples}`);
+  }
   const samples = Math.max(2, Math.round(opts.samples ?? DEFAULT_SAMPLES));
   const subpaths: AnchorSubpathMeasure[] = [];
   let first = 0;

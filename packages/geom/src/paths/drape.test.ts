@@ -36,6 +36,12 @@ describe('drapeFalloff', () => {
   });
 });
 
+describe('measureAnchorPath', () => {
+  it('refuses a sample count that is not a finite number', () => {
+    for (const samples of [NaN, Infinity]) expect(() => measureAnchorPath(line(3), { samples })).toThrow(RangeError);
+  });
+});
+
 describe('drapeWeights', () => {
   it('weights neighbors by their distance along the path', () => {
     const w = drapeWeights(measureAnchorPath(line(6)), [0], 30, 'linear');
