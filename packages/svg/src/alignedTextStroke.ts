@@ -57,7 +57,7 @@ const widthOf = (s: Stroke): number => {
 /** `s` doubled and centered when it takes `align`; `null`, written `stroke="none"`, otherwise. */
 function strokeFor(s: Stroke | undefined, align: Align): Stroke | null {
   if (alignOf(s) !== align) return null;
-  const { markerStart: _s, markerMid: _m, markerEnd: _e, ...line } = s!;
+  const { markerStart: _s, markerMid: _m, markerEnd: _e, nib: _n, ...line } = s!;
   const w = s!.width ?? 1;
   return { ...line, align: 'center', width: typeof w === 'number' ? 2 * w : { px: 2 * w.px } };
 }

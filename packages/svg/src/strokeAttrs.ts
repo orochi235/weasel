@@ -6,6 +6,7 @@ import type { ScreenLength, SvgPaint, SvgStroke } from './types';
 import { trimNumber } from './transform';
 import { WEASEL_NS_PREFIX } from './gradients';
 import type { PaintServerRegistry } from './paintServers';
+import { nibAttr } from './strokeOutlineSvg';
 
 export type Warn = (message: string) => void;
 
@@ -86,6 +87,11 @@ export function coreStrokeAttrs(stroke: Stroke | null | undefined, registry: Pai
   attrs.push(...dashAttrs(stroke));
   if (stroke.miterLimit != null) attrs.push(`stroke-miterlimit="${trimNumber(stroke.miterLimit)}"`);
   attrs.push(...markerAttrs(stroke, registry, warn));
+  if (stroke.nib) {
+    registry.usePrivateNamespace();
+    attrs.push(nibAttr(stroke.nib));
+    warn('a text stroke with a nib is written uniform; viewers other than weasel draw it so, and weasel reads the nib back');
+  }
   return attrs;
 }
 

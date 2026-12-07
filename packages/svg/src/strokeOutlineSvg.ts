@@ -73,6 +73,12 @@ function widthOfToken(token: string): VertexWidth {
   return { left: side(left), right: side(right) };
 }
 
+/** A stroke's nib in the private namespace, for an outlined path stroke or a text stroke, which SVG draws uniform. */
+export function nibAttr(nib: NonNullable<SvgStroke['nib']>): string {
+  // Unrounded: an angle in radians is rarely a short decimal.
+  return `${WEASEL_NS_PREFIX}:${NIB}="${String(nib.angle)} ${String(nib.ratio)}"`;
+}
+
 /** `strokeAttrs` for an outlined stroke: the drawn width zeroed, the
  *  markers moved aside, and what the outline was made from beside them. */
 export function outlinedStrokeAttrs(stroke: SvgStroke, strokeAttrs: readonly string[]): string[] {
@@ -90,10 +96,7 @@ export function outlinedStrokeAttrs(stroke: SvgStroke, strokeAttrs: readonly str
     const list = Array.from(stroke.vertexWidths, (e) => (e === undefined ? UNSET : widthToken(e))).join(' ');
     out.push(`${WEASEL_NS_PREFIX}:${VERTEX_WIDTHS}="${list}"`);
   }
-  if (stroke.nib) {
-    // Unrounded: an angle in radians is rarely a short decimal.
-    out.push(`${WEASEL_NS_PREFIX}:${NIB}="${String(stroke.nib.angle)} ${String(stroke.nib.ratio)}"`);
-  }
+  if (stroke.nib) out.push(nibAttr(stroke.nib));
   if (stroke.varyingWidthJoinThreshold !== undefined) {
     out.push(`${WEASEL_NS_PREFIX}:${JOIN_THRESHOLD}="${String(stroke.varyingWidthJoinThreshold)}"`);
   }
@@ -229,12 +232,13 @@ export function strokeMarksXml(path: Path, strokeAttrs: readonly string[], trans
 export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): SvgStroke | undefined {
   const width = parseFloat(attrOf(el, WIDTH) ?? '');
   if (!stroke) return stroke;
-  if (!Number.isFinite(width)) return withPrivateMarkers(el, stroke);
-  const out: SvgStroke = { ...stroke, width: typeof stroke.width === 'number' ? width : { px: width } };
+  // A text stroke keeps its nib here with no outline beside it.
+  const [angle, ratio] = (attrOf(el, NIB) ?? '').trim().split(/\s+/).map(Number);
+  const nibbed = Number.isFinite(angle) && Number.isFinite(ratio) ? { ...stroke, nib: { angle, ratio } } : stroke;
+  if (!Number.isFinite(width)) return withPrivateMarkers(el, nibbed);
+  const out: SvgStroke = { ...nibbed, width: typeof stroke.width === 'number' ? width : { px: width } };
   const list = attrOf(el, VERTEX_WIDTHS);
   if (list) out.vertexWidths = list.trim().split(/\s+/).map(widthOfToken);
-  const [angle, ratio] = (attrOf(el, NIB) ?? '').trim().split(/\s+/).map(Number);
-  if (Number.isFinite(angle) && Number.isFinite(ratio)) out.nib = { angle, ratio };
   const threshold = parseFloat(attrOf(el, JOIN_THRESHOLD) ?? '');
   if (Number.isFinite(threshold)) out.varyingWidthJoinThreshold = threshold;
   const align = attrOf(el, ALIGN);
