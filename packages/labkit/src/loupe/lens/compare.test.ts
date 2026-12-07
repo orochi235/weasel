@@ -90,8 +90,19 @@ describe('the seam', () => {
         height: BODY_SIZE,
       },
       round: false,
+      clip: { x: LEFT, y: TOP, width: BODY_SIZE, height: BODY_SIZE },
     });
     expect(boxes.indexOf(seam!)).toBeGreaterThan(boxes.findIndex((b) => b.role === 'lens-body'));
+  });
+
+  it('takes no press at a corner of its strip outside a round lens, near the lens’s edge', () => {
+    const { api, lensId } = splitLens();
+    api.apply(setLensOps(api.scene, lensId, { seam: 0.1 }));
+    const strip = hitBoxesOf(api.scene, new Set()).find((b) => b.role === 'lens-seam')!.rect;
+    // The strip is as tall as the circle at its inner edge; its outer top corner lies outside the circle.
+    expect(seamHit(api.scene, undefined, strip.x + 0.5, strip.y + 0.5, ONE)).toBeNull();
+    const middle = strip.x + strip.width / 2;
+    expect(seamHit(api.scene, undefined, middle, 200, ONE)).toEqual({ lensId });
   });
 
   it('has no hit box while the lens shows Swap', () => {

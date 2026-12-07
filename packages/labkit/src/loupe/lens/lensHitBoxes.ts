@@ -16,6 +16,9 @@ export interface LensHitBox {
   /** In the px of the layer the lens canvas covers. */
   rect: LoupeRect;
   round: boolean;
+  /** The rect, in the same px, whose inscribed ellipse the box takes presses only inside: a round body's interior,
+   *  which its seam's strip overhangs. */
+  clip?: LoupeRect;
 }
 
 /** A body's own rect, given its hit box: without the slop it grows by while selected. */
@@ -43,15 +46,21 @@ function seamBox(interior: LoupeRect, seamX: number, round: boolean): LoupeRect 
   return { x, y: interior.y + ry - half, width, height: 2 * half };
 }
 
-/** Whether a box takes a press at `(x, y)`, in its own px: a round box only inside its ellipse, as it is drawn. */
-export function boxContains(box: LensHitBox, x: number, y: number): boolean {
-  const { rect } = box;
-  if (x < rect.x || x > rect.x + rect.width || y < rect.y || y > rect.y + rect.height) return false;
-  if (!box.round) return true;
+/** Whether `(x, y)` lies inside the ellipse inscribed in `rect`. */
+function inEllipse(rect: LoupeRect, x: number, y: number): boolean {
   const rx = rect.width / 2;
   const ry = rect.height / 2;
   if (rx <= 0 || ry <= 0) return false;
   return ((x - rect.x - rx) / rx) ** 2 + ((y - rect.y - ry) / ry) ** 2 <= 1;
+}
+
+/** Whether a box takes a press at `(x, y)`, in its own px: a round box only inside its ellipse, and a clipped one
+ *  only inside its clip's, as it is drawn. */
+export function boxContains(box: LensHitBox, x: number, y: number): boolean {
+  const { rect } = box;
+  if (x < rect.x || x > rect.x + rect.width || y < rect.y || y > rect.y + rect.height) return false;
+  if (box.clip && !inEllipse(box.clip, x, y)) return false;
+  return !box.round || inEllipse(rect, x, y);
 }
 
 const IDENTITY: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
@@ -93,8 +102,15 @@ export function hitBoxesOf<C>(
     if (body && showsSeam(data)) {
       const interior = interiorOf(rect, grown);
       const { seamX } = splitRects(interior, seamOf(data, preview, data.lensId));
-      const strip = seamBox(interior, seamX, data.shape === 'circle');
-      out.push({ nodeId: node.id, role: 'lens-seam', rect: strip, round: false });
+      const circle = data.shape === 'circle';
+      const strip = seamBox(interior, seamX, circle);
+      out.push({
+        nodeId: node.id,
+        role: 'lens-seam',
+        rect: strip,
+        round: false,
+        ...(circle ? { clip: interior } : {}),
+      });
     }
   }
   return out;
