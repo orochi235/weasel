@@ -13,7 +13,8 @@ export interface TransportHold {
 /** One clock's {@link TransportHold}. Shaped for `useSyncExternalStore`. */
 export interface TransportHoldStore {
   get(): TransportHold;
-  set(next: { speed: number; backward: boolean }): void;
+  /** `chosen`: a transport picked this speed, so the hold stops following declared ones, whatever the value. */
+  set(next: { speed: number; backward: boolean }, chosen?: boolean): void;
   touch(): void;
   subscribe(listener: () => void): () => void;
 }
@@ -51,8 +52,8 @@ export const transportHoldOf = createPart((clock: TrialClock): TransportHoldStor
   };
   const store: TransportHoldStore = {
     get: () => hold,
-    set: ({ speed, backward }) => {
-      if (!Object.is(speed, hold.speed)) chosen = true;
+    set: ({ speed, backward }, chose = false) => {
+      if (chose) chosen = true;
       if (!Object.is(speed, hold.speed) || backward !== hold.backward)
         replace({ ...hold, speed, backward });
     },

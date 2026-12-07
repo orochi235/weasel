@@ -1,6 +1,7 @@
 import { shownInPass } from '@weasel-js/clock';
 import { describe, expect, it } from 'vitest';
 import { transportControl } from './transportControl';
+import { transportHoldOf } from './transportHold';
 import { createTrialClock } from './trialClock';
 
 const held = { speed: 1, backward: false };
@@ -124,5 +125,24 @@ describe('transportControl called twice before a fresh one is made', () => {
     control.setBackward(true);
     expect(kept).toMatchObject({ speed: 2, backward: true });
     expect(clock.rate).toBe(-2);
+  });
+});
+
+describe('transportControl over the shared hold', () => {
+  it('holds a speed picked at the value it already has against a later declaration', () => {
+    const handle = createTrialClock({ duration: 1000 });
+    const hold = transportHoldOf(handle.clock);
+    transportControl(handle.clock, hold.get(), hold.set).setSpeed(1);
+    handle.declare({ duration: 1000, speed: 2 });
+    transportControl(handle.clock, hold.get(), hold.set).play();
+    expect(handle.clock.rate).toBe(1);
+  });
+
+  it('keeps following declared speeds after a direction alone is set', () => {
+    const handle = createTrialClock({ duration: 1000 });
+    const hold = transportHoldOf(handle.clock);
+    transportControl(handle.clock, hold.get(), hold.set).setBackward(true);
+    handle.declare({ duration: 1000, speed: 2 });
+    expect(hold.get()).toMatchObject({ speed: 2, backward: true });
   });
 });

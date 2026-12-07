@@ -21,9 +21,20 @@ describe('transportHoldOf', () => {
     const hold = transportHoldOf(handle.clock);
     handle.declare({ duration: 1000, speed: 2 });
     expect(hold.get().speed).toBe(2);
-    hold.set({ speed: 0.5, backward: false });
+    hold.set({ speed: 0.5, backward: false }, true);
     handle.declare({ duration: 1000, speed: 4 });
     expect(hold.get().speed).toBe(0.5);
+  });
+
+  it('stops following once a transport sets the speed it already holds, but not for a direction alone', () => {
+    const handle = createTrialClock({ duration: 1000 });
+    const hold = transportHoldOf(handle.clock);
+    hold.set({ speed: 1, backward: true });
+    handle.declare({ duration: 1000, speed: 2 });
+    expect(hold.get().speed).toBe(2);
+    hold.set({ speed: 2, backward: true }, true);
+    handle.declare({ duration: 1000, speed: 4 });
+    expect(hold.get().speed).toBe(2);
   });
 
   it('keeps a direction set on it when it follows the speed', () => {
