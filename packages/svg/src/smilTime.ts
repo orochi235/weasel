@@ -78,7 +78,12 @@ export function createTimes(doc: Document, warn: Warn): (el: Element) => Interva
       warn(`${nameOf(of)} ${which} by #${ref.id}, which has no time the import knows`);
       return null;
     }
-    if (ref.kind === 'sync') return (ref.edge === 'begin' ? at.begin : at.end) + ref.ms;
+    if (ref.kind === 'sync') {
+      const edge = ref.edge === 'begin' ? at.begin : at.end;
+      if (Number.isFinite(edge)) return edge + ref.ms;
+      warn(`${nameOf(of)} ${which} at #${ref.id}'s end, which never comes`);
+      return null;
+    }
     const repeat = at.begin + ref.n * at.pass;
     if (repeat < at.end) return repeat + ref.ms;
     warn(`${nameOf(of)} ${which} at #${ref.id}'s repeat ${ref.n}, which it never reaches`);

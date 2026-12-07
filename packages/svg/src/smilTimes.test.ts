@@ -78,3 +78,13 @@ describe('SMIL finite repeats', () => {
   });
 });
 
+
+describe('SMIL syncbase times', () => {
+  const labels = (body: string) => read(`<rect id="r" width="1" height="1"/>${body}`);
+
+  it('leaves unscheduled an animation that begins at the end of one that never ends', () => {
+    const { tracks, warnings } = labels('<set id="a" href="#r" attributeName="x" to="5"/><animate id="b" href="#r" attributeName="y" from="0" to="1" dur="1s" begin="a.end"/>');
+    expect(tracks.map((t) => t.label)).toEqual(['#a']);
+    expect(warnings).toContain("#b begins at #a's end, which never comes");
+  });
+});
