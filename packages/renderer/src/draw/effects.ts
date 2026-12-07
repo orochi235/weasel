@@ -7,6 +7,7 @@ import { drawTriangles, type DrawOptions } from './drawTriangles';
 import { quadGeometry } from './quad';
 import { setColorMatrixUniforms } from './uniforms';
 import { setUniforms } from './customShader';
+import { scaleXOf, scaleYOf, type DeviceScale } from '../deviceScale';
 
 /** End an offscreen pass and resume the one `ctx.renderTarget` names, or
  *  the canvas's. */
@@ -68,9 +69,10 @@ export function compositeOver(
 
 /** Screen→clip aimed at `rect`, device pixels, of a buffer `scale` device
  *  pixels to the CSS pixel. */
-export function windowProjection(rect: Rect, scale: number): Float32Array {
-  const toClip = mat3.screenToClip(rect.width / scale, rect.height / scale);
-  return mat3.toUniform(mat3.translated(toClip, -rect.x / scale, -rect.y / scale));
+export function windowProjection(rect: Rect, scale: DeviceScale): Float32Array {
+  const sx = scaleXOf(scale), sy = scaleYOf(scale);
+  const toClip = mat3.screenToClip(rect.width / sx, rect.height / sy);
+  return mat3.toUniform(mat3.translated(toClip, -rect.x / sx, -rect.y / sy));
 }
 
 /** Whether `rect` lies inside a `width × height` drawing buffer. */

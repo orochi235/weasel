@@ -4,6 +4,7 @@ import type { GpuDevice, GpuTarget, GpuTexture } from '../gpu/types';
 import type { Rect } from '@weasel-js/geom';
 import { RetainScratches } from './retainScratches';
 import { closed } from '../draw/closedBitmap';
+import { scaleXOf, scaleYOf, type DeviceScale } from '../deviceScale';
 
 export type { RetainedClip, RetainedKey } from './retainedKey';
 
@@ -145,7 +146,7 @@ export class RetainedSurfaces {
    * `id`'s pixels if they were drawn under `key`, in a drawing buffer
    * `width × height` device pixels, and sampled as `reserve` would.
    *
-   * Given `scale`, the device pixels to the CSS pixel, a surface also stands
+   * Given `scale`, the device pixels to the CSS pixel on each axis, a surface also stands
    * in for its group moved by a whole number of device pixels while the part
    * of it on the buffer was drawn, and composites that far over. Moved by a
    * fraction of one, the group is drawn straight through and the surface kept
@@ -157,7 +158,7 @@ export class RetainedSurfaces {
    * until the move holds a frame, and then drawn again.
    */
   lookup(
-    id: string, width: number, height: number, key: RetainedKey, multisample = true, scale?: number,
+    id: string, width: number, height: number, key: RetainedKey, multisample = true, scale?: DeviceScale,
   ): RetainedLookup {
     this.fitTo(width, height);
     const buffer = { x: 0, y: 0, width, height };
@@ -198,7 +199,7 @@ export class RetainedSurfaces {
       return { kind: 'through' };
     }
     const reach = surface.reach!;
-    const dx = shift[0] * scale!, dy = shift[1] * scale!;
+    const dx = shift[0] * scaleXOf(scale!), dy = shift[1] * scaleYOf(scale!);
     const rx = Math.round(dx), ry = Math.round(dy);
     // Panned before and still drawn without a margin: the budget refused one,
     // and until freeing what is adrift makes room, it would refuse it again.

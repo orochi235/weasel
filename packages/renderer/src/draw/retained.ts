@@ -8,6 +8,7 @@ import { boxTree, cullToTile } from '../retain/tileCull';
 import { movesWithView } from '../retain/movesWithView';
 import { latestTextRefillIn } from '../textBounds';
 import { holdsRawFragShader } from '../paintedBounds';
+import { deviceScaleFor } from '../deviceScale';
 import type { RetainedDraw, RetainedPixels } from '../retain/RetainedSurfaces';
 import type { DrawContext } from './drawContext';
 import { compositeOver, insideBuffer, returnToRenderTarget, windowProjection } from './effects';
@@ -87,7 +88,7 @@ export function drawRetainedGroup(
     // A group that owns a surface draws it inside this one, under the stack
     // and clips just pushed: its own buffer composites with what it owes.
     const drawn = ownsSurface ? [{ kind: 'group' as const, effects: cmd.effects, isolate: cmd.isolate, children: cmd.children }] : cmd.children;
-    const scale = width / ctx.widthCss;
+    const scale = deviceScaleFor(width, height, ctx.widthCss, ctx.heightCss);
     const pans = multisample && movesWithView(drawn, ctx.viewMatrix !== undefined);
     const found = store.lookup(id, width, height, key, multisample, pans ? scale : undefined);
     if (found.kind === 'through') {
@@ -141,7 +142,7 @@ function drawInto(
   const parentProjection = ctx.projection;
   const parentBitmaps = ctx.retainedBitmaps;
   ctx.retainedBitmaps = bitmaps;
-  const scale = width / ctx.widthCss;
+  const scale = deviceScaleFor(width, height, ctx.widthCss, ctx.heightCss);
   const tree = tiles.length > 1 ? boxTree(children, ctx.state.transform, scale) : null;
 
   // Inside the buffer, the frame's own projection; reaching past it, one aimed

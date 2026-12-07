@@ -9,6 +9,7 @@ import type { DrawContext } from './drawContext';
 import { warnOnceUniform } from './customShader';
 import { compositeOver, drawFullscreenQuad, insideBuffer, returnToRenderTarget, windowProjection } from './effects';
 import { clipTest } from './stencil';
+import { deviceScaleFor, type DeviceScale } from '../deviceScale';
 import type { DrawOptions } from './drawTriangles';
 import { flushForOwnDraw } from './clip';
 import { flushBatch } from './flushBatch';
@@ -38,7 +39,7 @@ const SIDE_STEP = 64;
  */
 export function effectsWindow(
   cmd: GroupDrawCommand, transform: GlMat3, window: Rect,
-  width: number, height: number, scale: number, maxSide: number,
+  width: number, height: number, scale: DeviceScale, maxSide: number,
 ): Rect | null {
   const reach = cmd.effects && cmd.effects.length > 0 ? effectsReach(cmd.effects) : 0;
   const coversWindow = isOwnComposite(cmd.composite) && !leavesUncovered(cmd.composite!);
@@ -102,7 +103,7 @@ export function drawGroupWithEffects(
 ): void {
   const gpu = ctx.gpu;
   const parentTarget = ctx.renderTarget ?? null;
-  const scale = width / ctx.widthCss;
+  const scale = deviceScaleFor(width, height, ctx.widthCss, ctx.heightCss);
   const rect = effectsWindow(
     cmd, ctx.state.transform, parentTarget?.window ?? { x: 0, y: 0, width, height },
     width, height, scale, ctx.imageCache.maxTextureSide,

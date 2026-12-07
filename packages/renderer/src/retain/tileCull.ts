@@ -2,6 +2,7 @@ import { mat3, type GlMat3, type Rect } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '../DrawCommand';
 import { isOwnComposite } from '../effects/compositeOp';
 import { contentBox, type DeviceBox } from './contentBounds';
+import type { DeviceScale } from '../deviceScale';
 
 /** The device boxes of a list of commands, and of the children of each group
  *  among them that a tile may draw only part of. */
@@ -20,7 +21,7 @@ function whole(cmd: GroupDrawCommand): boolean {
 
 /** `cmds` drawn under `transform`, boxed in device pixels at `scale`, every
  *  leaf once. A group's clip is left out of its box, which can only keep more. */
-export function boxTree(cmds: readonly DrawCommand[], transform: GlMat3, scale: number): BoxTree {
+export function boxTree(cmds: readonly DrawCommand[], transform: GlMat3, scale: DeviceScale): BoxTree {
   const boxes: DeviceBox[] = [];
   const inner: (BoxTree | null)[] = [];
   for (const cmd of cmds) {

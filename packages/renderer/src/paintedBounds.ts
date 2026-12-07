@@ -12,6 +12,7 @@ import { declaresEntryPoints } from './gpu/webgpu/wgsl/customPrelude';
 import { stripWgslComments } from './gpu/webgpu/wgslLexical';
 import { getProgramSource, programSourceRegistry, type ShaderSource } from './shaders/registerProgram';
 import { textBox, textLayerBox } from './textBounds';
+import { scaleXOf, scaleYOf, type DeviceScale } from './deviceScale';
 
 /** An axis-aligned box in screen space, CSS pixels. */
 export interface ScreenBox { minX: number; minY: number; maxX: number; maxY: number }
@@ -20,7 +21,7 @@ const EMPTY: ScreenBox = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY
 const ANYWHERE: ScreenBox = { minX: -Infinity, minY: -Infinity, maxX: Infinity, maxY: Infinity };
 
 /** `scale` is device pixels to the unit of the space `m` maps into, which an effect's reach is measured in. */
-export function listBox(cmds: readonly DrawCommand[], m: GlMat3, scale: number): ScreenBox {
+export function listBox(cmds: readonly DrawCommand[], m: GlMat3, scale: DeviceScale): ScreenBox {
   let acc = EMPTY;
   for (const cmd of cmds) {
     acc = union(acc, commandBox(cmd, m, scale));
@@ -29,14 +30,17 @@ export function listBox(cmds: readonly DrawCommand[], m: GlMat3, scale: number):
   return acc;
 }
 
-export function commandBox(cmd: DrawCommand, m: GlMat3, scale: number): ScreenBox {
+export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale): ScreenBox {
   switch (cmd.kind) {
     case 'group': {
       const inner = cmd.transform ? mat3.multiply(m, cmd.transform) : m;
       let box = cmd.composite !== undefined && isOwnComposite(cmd.composite) && !leavesUncovered(cmd.composite)
         ? ANYWHERE
         : listBox(cmd.children, inner, scale);
-      if (cmd.effects && cmd.effects.length > 0) box = grown(box, effectsReach(cmd.effects) / scale);
+      if (cmd.effects && cmd.effects.length > 0) {
+        const reach = effectsReach(cmd.effects);
+        box = grown(box, reach / scaleXOf(scale), reach / scaleYOf(scale));
+      }
       return cmd.clip ? clipped(box, pathBox(cmd.clip, undefined, inner)) : box;
     }
     case 'path':
@@ -109,10 +113,10 @@ export function holdsRawFragShader(cmds: readonly DrawCommand[]): boolean {
 }
 
 /** An effect of unknown reach paints the whole buffer, so even a group that draws nothing is bounded by its clips alone. */
-function grown(box: ScreenBox, by: number): ScreenBox {
-  if (!Number.isFinite(by)) return ANYWHERE;
-  if (box === EMPTY || box === ANYWHERE || by === 0) return box;
-  return { minX: box.minX - by, minY: box.minY - by, maxX: box.maxX + by, maxY: box.maxY + by };
+function grown(box: ScreenBox, byX: number, byY: number): ScreenBox {
+  if (!Number.isFinite(byX) || !Number.isFinite(byY)) return ANYWHERE;
+  if (box === EMPTY || box === ANYWHERE || (byX === 0 && byY === 0)) return box;
+  return { minX: box.minX - byX, minY: box.minY - byY, maxX: box.maxX + byX, maxY: box.maxY + byY };
 }
 
 function union(a: ScreenBox, b: ScreenBox): ScreenBox {
