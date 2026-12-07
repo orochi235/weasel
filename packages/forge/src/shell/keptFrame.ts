@@ -70,7 +70,7 @@ function shelve<L extends KeptLink>(options: { readonly current: KeptFrameOption
     kept.delete(key);
     onDrop();
     element.remove();
-  });
+    });
   return true;
 }
 
@@ -87,6 +87,8 @@ export function useKeptFrame<L extends KeptLink>(options: KeptFrameOptions<L>): 
   // A layout effect on both sides: its cleanup runs before React takes the old view's elements out of the
   // document, which is the last moment the frame can move without reloading.
   useLayoutEffect(() => {
+    // A setup after this view's own cleanup, as Strict Mode rehearses, makes the frame this view's again.
+    handedOn.current = false;
     adopt(latest.current);
     return () => {
       if (shelve(latest)) handedOn.current = true;

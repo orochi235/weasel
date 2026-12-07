@@ -1,11 +1,14 @@
 import { Lab } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
+import { render } from '@testing-library/react';
+import { StrictMode, useEffect, useRef } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FromFrame } from '../protocol/messages';
 import { describeSchema } from '../protocol/schema';
 import type { IndexEntry } from '../story/types';
 import { connectFrame, flush, installResizeObserver } from './labHarness';
+import { type KeptLink, useKeptFrame } from './keptFrame';
 import { StoryGlobalsContext } from './StoryGlobalsContext';
 import { useStoryRegistry } from './useStoryRegistry';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
@@ -81,5 +84,61 @@ describe('a story frame whose ready brings a viewport the index did not read', (
     expect(next?.closest('.lk-stage')).not.toBeNull();
     expect(document.querySelectorAll('iframe')).toHaveLength(1);
     frame.close();
+  });
+});
+
+describe('useKeptFrame', () => {
+  const movable = () => {
+    proto.moveBefore = function (this: Element, node, child) {
+      this.insertBefore(node, child);
+    };
+  };
+  afterEach(() => {
+    Reflect.deleteProperty(proto, 'moveBefore');
+  });
+
+  /** A view that loads a frame of its own unless it adopts one, and removes it when hidden unless it handed it on. */
+  function View({ shown, onFrame }: { shown: boolean; onFrame?: (frame: HTMLIFrameElement | null) => void }) {
+    const slot = useRef<HTMLDivElement | null>(null);
+    const frame = useRef<HTMLIFrameElement | null>(null);
+    const link = useRef<KeptLink | null>(null);
+    const handedOn = useKeptFrame({ key: 'trial frame', slot, frame, link, onAdopt: () => {}, onDrop: () => {} });
+    useEffect(() => {
+      if (!shown || !slot.current) return undefined;
+      if (!frame.current) {
+        frame.current = document.createElement('iframe');
+        link.current = { awaiting: null, sent: {} };
+        slot.current.append(frame.current);
+      }
+      const element = frame.current;
+      onFrame?.(element);
+      return () => {
+        if (handedOn()) return;
+        element.remove();
+        frame.current = null;
+      };
+    }, [shown, handedOn, onFrame]);
+    return <div ref={slot} />;
+  }
+
+  it('lets a view that adopted its frame twice in a Strict Mode rehearsal remove it later', async () => {
+    movable();
+    let first: HTMLIFrameElement | null = null;
+    const view = render(<View key="a" shown onFrame={(f) => (first ??= f)} />);
+    expect(first).not.toBeNull();
+    view.rerender(
+      <StrictMode>
+        <View key="b" shown />
+      </StrictMode>,
+    );
+    await Promise.resolve();
+    expect(first!.isConnected).toBe(true);
+    view.rerender(
+      <StrictMode>
+        <View key="b" shown={false} />
+      </StrictMode>,
+    );
+    expect(first!.isConnected).toBe(false);
+    view.unmount();
   });
 });
