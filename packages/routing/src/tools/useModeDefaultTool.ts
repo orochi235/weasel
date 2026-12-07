@@ -57,7 +57,7 @@ export function useModeDefaultTool(modes: ModeRegistry | undefined, tools: ModeD
       const prior = entered.current;
       if (prior?.mode === next) {
         // Entered before its default tool registered: activate it now that it has.
-        if (prior.restore === undefined && defaultToolOf(next, toolsRef.current.has) !== null) enter(next, prior.from);
+        if (prior.restore === undefined && defaultToolOf(next, has) !== null) enter(next, prior.from);
         return;
       }
       const back = restoreOf(prior, toolsRef.current);

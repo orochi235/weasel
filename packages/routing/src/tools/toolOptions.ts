@@ -10,7 +10,7 @@
 import type { PrefGroup, PrefLeaf, PrefNumber } from '@weasel-js/prefs-schema';
 import { prefBoundedNumber, prefClampNumber, prefValueAbsent, repairPrefValue } from '@weasel-js/prefs-schema';
 import { endlessAllows } from '@weasel-js/quantity';
-import { createEmitter, deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
+import { createEmitter, createPart, deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 
 /** How a step action moves one option: by a factor, or by an amount. */
 export interface ToolOptionStep {
@@ -75,9 +75,10 @@ function putAt(tree: Record<string, unknown>, path: string, value: unknown): voi
   const parts = path.split('.');
   let at = tree;
   for (const part of parts.slice(0, -1)) {
-    let next = getOwn(at, part);
-    if (!isPlainObject(next)) setOwn(at, part, (next = {}));
-    at = next as Record<string, unknown>;
+    const next = getOwn(at, part);
+    const branch: Record<string, unknown> = isPlainObject(next) ? next : {};
+    if (branch !== next) setOwn(at, part, branch);
+    at = branch;
   }
   setOwn(at, parts.at(-1)!, value);
 }
@@ -200,26 +201,22 @@ const REJECTED = Symbol('rejected');
 
 const isClearable = (leaf: PrefLeaf): boolean => (leaf as { clearable?: boolean }).clearable === true;
 
-const leavesOf = new WeakMap<PrefGroup, readonly [string, PrefLeaf][]>();
+/** Each leaf of `prefs` that holds a value, by dotted path: a leaf in a group `tip` at `tip.size`. */
+const valueLeavesOf = createPart((prefs: PrefGroup): readonly [string, PrefLeaf][] => {
+  const found: [string, PrefLeaf][] = [];
+  const walk = (group: PrefGroup, prefix: string): void => {
+    for (const [key, child] of Object.entries(group.children)) {
+      const path = prefix + key;
+      if (typeof (child as { kind?: unknown }).kind === 'string') {
+        if ('default' in child || isClearable(child as PrefLeaf)) found.push([path, child as PrefLeaf]);
+      } else if (isPlainObject((child as { children?: unknown }).children)) walk(child as PrefGroup, `${path}.`);
+    }
+  };
+  walk(prefs, '');
+  return found;
+});
 
-/** Each of `options`' leaves that holds a value, by dotted path: a leaf in a group `tip` at `tip.size`. */
-function optionKeys(options: ToolOptionsSpec): readonly [string, PrefLeaf][] {
-  let out = leavesOf.get(options.prefs);
-  if (!out) {
-    const found: [string, PrefLeaf][] = [];
-    const walk = (group: PrefGroup, prefix: string): void => {
-      for (const [key, child] of Object.entries(group.children)) {
-        const path = prefix + key;
-        if (typeof (child as { kind?: unknown }).kind === 'string') {
-          if ('default' in child || isClearable(child as PrefLeaf)) found.push([path, child as PrefLeaf]);
-        } else if (isPlainObject((child as { children?: unknown }).children)) walk(child as PrefGroup, `${path}.`);
-      }
-    };
-    walk(options.prefs, '');
-    leavesOf.set(options.prefs, (out = found));
-  }
-  return out;
-}
+const optionKeys = (options: ToolOptionsSpec): readonly [string, PrefLeaf][] => valueLeavesOf(options.prefs);
 
 /** What `toolId`'s option at `path` reads as from its slot in `values`, or `undefined` where it holds nothing. */
 function heldAt(toolId: string, options: ToolOptionsSpec, values: ToolOptionValues, path: string, leaf: PrefLeaf): unknown {
@@ -248,7 +245,10 @@ export function heldToolOptions(
   let all: Record<string, unknown> | undefined;
   for (const [path, leaf] of optionKeys(options)) {
     let v = heldAt(toolId, options, values, path, leaf);
-    if (v !== undefined && boundBySiblings(leaf)) v = entryAt((all ??= toolOptionParams(toolId, options, values)), path)?.value;
+    if (v !== undefined && boundBySiblings(leaf)) {
+      all ??= toolOptionParams(toolId, options, values);
+      v = entryAt(all, path)?.value;
+    }
     if (v !== undefined) putAt(out, path, v);
   }
   return out;

@@ -1,7 +1,7 @@
 // src/tools/useTools.ts
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ModeRegistry } from '@weasel-js/modes';
-import { setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { dlog } from '../dlog';
 import type { AnyTool, Tool } from './types';
 import type { HotkeyTrigger } from '../contributions/types';
@@ -112,7 +112,7 @@ function sameRecord<T>(a: Record<string, T>, b: Record<string, T>): boolean {
   const ak = Object.keys(a);
   const bk = Object.keys(b);
   if (ak.length !== bk.length) return false;
-  return ak.every((k, i) => bk[i] === k && a[k] === b[k]);
+  return ak.every((k, i) => bk[i] === k && getOwn(a, k) === getOwn(b, k));
 }
 
 function sameEligibility(a: Eligibility | undefined, b: Eligibility): boolean {
