@@ -61,3 +61,18 @@ it("scrolls a caret taller than the node's line until all of it is in the box", 
   expect(box.scrollTop).toBe(5);
   scroll.dispose();
 });
+
+it('settles a caret taller than the box at one scroll, however often it is revealed', () => {
+  const caret = { top: 0, height: 60 };
+  const { box, scroll } = measuredBox(caret);
+  box.scrollTop = 500;
+  const seen: number[] = [];
+  for (let i = 0; i < 3; i++) {
+    // The caret's line sits at 520 in the text, 60px tall, in a 50px box.
+    caret.top = 520 - box.scrollTop;
+    scroll.reveal();
+    seen.push(box.scrollTop);
+  }
+  expect(seen).toEqual([520, 520, 520]);
+  scroll.dispose();
+});

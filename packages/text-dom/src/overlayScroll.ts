@@ -96,11 +96,7 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
       const { width, height, inset, lineHeight } = frame;
       // The caret's own height where a larger run makes it taller than the node's line.
       const half = Math.max(lineHeight, at.height) / 2;
-      const top = at.y - half, bottom = at.y + half;
-      // A caret already in the box stays put; one outside it comes in as far
-      // as the text's own inset, so it does not sit on the edge.
-      if (top < 0) box.scrollTop -= inset.top - top;
-      else if (bottom > height) box.scrollTop += bottom - (height - inset.bottom);
+      box.scrollTop += verticalReveal(at.y - half, at.y + half, height, inset);
       if (at.x < 0) box.scrollLeft -= inset.left - at.x;
       else if (at.x > width) box.scrollLeft += at.x - (width - inset.right);
       placed = { x: box.scrollLeft, y: box.scrollTop };
@@ -129,6 +125,17 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
   const reveal = () => api.reveal();
   docOf(box).addEventListener('selectionchange', reveal);
   return api;
+}
+
+/**
+ * How far to scroll a box `height` tall for a caret spanning `top` to `bottom` in it. A caret already in the box stays
+ * put; one outside it comes in as far as the text's own inset, so it does not sit on the edge. One too tall to fit
+ * shows its top, unless it already fills the box, so revealing it again leaves it where it is.
+ */
+function verticalReveal(top: number, bottom: number, height: number, inset: ScrollFrame['inset']): number {
+  if (bottom - top > height - inset.top - inset.bottom) return top <= 0 && bottom >= height ? 0 : top - inset.top;
+  if (top < 0) return top - inset.top;
+  return bottom > height ? bottom - (height - inset.bottom) : 0;
 }
 
 /**
