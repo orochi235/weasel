@@ -128,4 +128,22 @@ describe('handing a drag off', () => {
     expect(a.handle.onEnd).toHaveBeenCalledWith(expect.anything(), 'cancel');
     expect(b.moves).toEqual([{ x: 60, y: 10 }]);
   });
+
+  it('leaves alone a drag the passing handle opened from its end, in the same slot', () => {
+    const a = passing(50);
+    const followUp = passing();
+    const b = passing();
+    const { dispatcher, ctx, startFirst, startSecond } = setup(a.handle, b.handle);
+    startFirst.mockReturnValueOnce(a.handle).mockReturnValueOnce(followUp.handle);
+    a.handle.onEnd.mockImplementation(() => { dispatcher.handleInput(down(60, 12), ctx); });
+    dispatcher.handleInput(down(10, 10), ctx);
+    dispatcher.handleInput(move(60, 12), ctx);
+    expect(startFirst).toHaveBeenCalledTimes(2);
+    expect(startSecond).not.toHaveBeenCalled();
+    expect(followUp.moves).toEqual([]);
+    expect([...dispatcher.inFlight().values()]).toEqual([followUp.handle]);
+    dispatcher.handleInput(up(70, 15), ctx);
+    expect(followUp.handle.onEnd).toHaveBeenCalledWith(expect.anything(), 'commit');
+  });
 });
+

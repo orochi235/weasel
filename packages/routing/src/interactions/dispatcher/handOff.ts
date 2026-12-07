@@ -1,5 +1,6 @@
 /** Handing a drag off: what the dispatcher does when an in-flight drag's handle passes it on (`OngoingHandle.onMove`). */
 import type { DispatcherContext } from './dispatcherApi';
+import { gestureIdFor } from './gestureIds';
 import { endPassed, notePassed, pumpGesture, type GestureRun } from './gestureRun';
 import type { InputEvent } from './matcher';
 import { routedAgain, type KeymapRouted } from './keymapRoute';
@@ -16,8 +17,9 @@ export function handOff(
   engaged: () => ReadonlySet<string>,
 ): 'handled' {
   for (let endings = run.endings, passed = endPassed(run, event); passed !== null; passed = endPassed(run, event)) {
-    // The passing handle's `onEnd` ended every gesture: the drag is torn down, not passed on.
-    if (run.endings !== endings) break;
+    // The passing handle's `onEnd` ended every gesture, or opened a drag of its own in this slot, which keeps it: the
+    // drag is not passed on.
+    if (run.endings !== endings || run.inFlight.handles.has(gestureIdFor(event))) break;
     const { event: press, skip, routed } = passed;
     const invoke = invoking(press, routed);
     const pressCtx = routedAgain(ctx, routed);
