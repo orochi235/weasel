@@ -1,6 +1,8 @@
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { CameraView } from './CameraInput';
-import { createCameraRegistry } from './cameraRegistry';
+import { CameraRegistryContext, createCameraRegistry, useRegisteredCamera } from './cameraRegistry';
 
 const camera = (): CameraView => ({
   get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }),
@@ -84,5 +86,17 @@ describe('createCameraRegistry', () => {
     unsubscribe();
     reg.register('b', camera());
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('useRegisteredCamera', () => {
+  it('renders on the server with no camera', () => {
+    function Probe() {
+      return useRegisteredCamera('a') === null ? 'none' : 'some';
+    }
+    const html = renderToString(
+      createElement(CameraRegistryContext.Provider, { value: createCameraRegistry() }, createElement(Probe)),
+    );
+    expect(html).toBe('none');
   });
 });

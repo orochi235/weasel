@@ -33,11 +33,17 @@ export function createCameraRegistry(): CameraRegistry {
 export const CameraRegistryContext = createContext<CameraRegistry | null>(null);
 
 const noSubscribe = (): (() => void) => () => undefined;
+const noCamera = (): null => null;
 
-/** The camera live under `key` in the lab's registry, or null where none is. */
+/** The camera live under `key` in the lab's registry, or null where none is. A server render has none: cameras
+ *  publish themselves from effects. */
 export function useRegisteredCamera(key: string): CameraView | null {
   const cameras = useContext(CameraRegistryContext);
-  return useSyncExternalStore(cameras?.subscribe ?? noSubscribe, () => cameras?.get(key) ?? null);
+  return useSyncExternalStore(
+    cameras?.subscribe ?? noSubscribe,
+    () => cameras?.get(key) ?? null,
+    noCamera,
+  );
 }
 
 /** Where a camera publishes itself. The host binds the key — a trial provides
