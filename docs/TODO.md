@@ -422,10 +422,7 @@ import baked, and animated geometry attributes are re-lowered each sample (`svgC
   (2026-12-03), where SMIL's loops in a nested timeline on its own period (`animations.ts`). Closes when such a
   CSS animation loops in a nested timeline as SMIL's does, checked in `cssAnimation.browser.test.ts`.
 
-- **(P3) [agent] An animated stroke on a shape with `stroke="none"` takes width 1, not its authored `stroke-width`**
-  (2026-12-06, found fixing scour 250 `svg.smil` D9). The parse keeps no stroke for `stroke="none"`, so the stroke a
-  SMIL `stroke` animation creates gets SVG's initial width. Closes when it takes the authored width, checked beside
-  `smilBinder.paints.test.ts`.
+- **(P3) [agent] An animated stroke on a shape with `stroke="none"` takes width 1 and no dash, not its authored `stroke-width` and `stroke-dasharray`** (2026-12-06, found fixing scour 250 `svg.smil` D9; scour `svg.part4_1` D8). The parse keeps no stroke for `stroke="none"`, so the stroke a SMIL `stroke` animation creates (`colorLens`, `smilPaints.ts`) gets SVG's initial width and a solid line. Needs the parse to keep the latent stroke style for an element whose stroke is animated. Closes when it takes the authored width and dashes, checked beside `smilBinder.paints.test.ts`.
 
 - **(P3) [agent] A CSS animation with a finite iteration count is unrolled key by key** (2026-12-06), every
   iteration laid out before import returns (`cssKeys.ts`, `laidOut`), where SMIL's finite repeats now loop one pass
@@ -466,6 +463,10 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   (`163d03e6ae`, scour D13 of `animator.engine.offsets`); without one, `from` is the value the interrupt commits, so a
   factory that throws leaves the prior animation canceled and nothing started. Closes when that case reads the
   would-be committed value without interrupting, or restores the canceled animation on a throw.
+- **(P3) [agent] svg: an element whose geometry and transform both animate draws and commits them on separate baselines** (2026-12-06, scour `svg.part4_1` D2, D14, D20). `createGeometryTargets` (`packages/svg/src/smilGeometry.ts`) lowers each sample into the document and places it by the frame it took at bind time: a committed geometry value writes the pose box back where that frame says, dropping a translation the transform target committed (D2) and moving the box center a static `rotate(a cx cy)` in the pose turns about (D14), and its on-screen ply draws an absolute `path` that ignores the transform target's pose ply (D20). Needs one owner of an element's pose under both targets, or geometry written in the pose's local frame. Closes when width and translate animated together play, scrub, and commit as a browser shows them, checked beside `smilBinder` tests.
+- **(P3) [agent] svg: a group whose authored transform is singular cannot be animated out of it** (2026-12-06, scour `svg.part4_1` D10). A `<g transform="scale(0)">` animating its scale to 1 keeps its paths collapsed: `noteTransform` (`smilShapes.ts`) keeps unbaked geometry only for a single shape, and the parse drops leaf transforms under a singular parent (`parse.ts`). Needs the parse to lower such a group's leaves through `above` alone and record each one's unbaked path for `changeOf`. Closes when a group scaling from 0 to 1 ends at full size, checked against Chromium in `smilChromium.browser.test.ts`.
+- **(P3) [agent] svg: a SMIL animation that lets go writes the static value over a frozen animation beneath it** (2026-12-06, scour `svg.part4_1` D16). `withRest` (`smilLayout.ts`) encodes removal as a key at the element's own value, so a later animation of `x` ending at 3s puts `x` back to its static 0 over an earlier one frozen at 10. Part of the P2 above on stacked animations of one attribute (animator's holds mix by weight). Closes when a removed animation reveals what is under it, checked in `smilChromium.browser.test.ts`.
+- **(P3) [agent] svg: an element's own paint animation blocks one it inherits even before it begins** (2026-12-06, scour `svg.part4_1` D24). `animatedFromOf` (`smilShapes.ts`) names one source per paint property for the whole clip, so a rect with no authored fill whose own `fill` animation begins at 1s shows its static color from 0s, not its group's animated one. Needs provenance that falls back to the inherited animation while the element's own is not active. Closes when the rect follows the group until its own animation begins, checked in `smilChromium.browser.test.ts`.
 
 ## Timing on blits
 
@@ -973,6 +974,7 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   every branch in the tree. Today `TreeRowLead.tsx` returns early on any modifier. Hook points: `fold()`,
   `bindRowPointer` (`treeRowPointer.ts`), and `useTreeFold` (`treeUtils.ts`). Closes when the keys are confirmed and
   it lands.
+- **(P3) [agent] theme: an Auto alias shows a stale value when its target's CSS outgrows the alias's leaf** (2026-12-06, scour `theme.prefs` D22). `themePrefsValues` (`packages/theme/src/prefs/pins.ts`) skips a value its leaf cannot hold, so a dimension alias built as a px number keeps showing `8` after the token it follows is set to `calc(1rem + 2px)`, while the preview uses the calc. The leaf kind comes from the base theme (`tokenLeafKind`). Needs the form to rebuild that row's leaf as text, or a leaf holding a number or CSS text. Closes when such an alias shows the CSS it resolves to.
 
 ## forge
 
