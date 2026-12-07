@@ -28,11 +28,11 @@ import type { Action } from '../actions/action';
 import { reportDeadClaim, type InputEvent } from './matcher';
 import { buildDispatchRecord } from './buildDispatchRecord';
 import { createGestureFacts } from './gestureFacts';
-import { endAllGestures, invokeAction, pumpGesture, type GestureRun } from './gestureRun';
+import { endAllGestures, invokeAction, isHeldAgain, pumpGesture, type GestureRun } from './gestureRun';
 import { handOff } from './handOff';
 import { createInFlightGestures } from './inFlightGestures';
 import { createUiOngoing } from './uiOngoing';
-import { bindsInKeymap, explain, keymapSettledRecord, resolveAll, resolveOnly } from './predict';
+import { bindsInKeymap, explain, keymapSettledRecord, resolveAll, resolveOnly, unwalkedRecord } from './predict';
 import { createWalkMemo, rank, walk, type Attempt } from './walk';
 import { keymapRoutedOf, routeThroughKeymap, type KeymapRouted } from './keymapRoute';
 import type { Ranking, Walked } from './ranking';
@@ -206,11 +206,15 @@ export function createDispatcher(opts?: {
 
   return {
     handleInput: handleInputWithNotify,
-    resolveOnly: (event, ctx) => resolveOnly(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0),
-    resolveAll: (event, ctx, resolveOpts) =>
-      resolveAll(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, resolveOpts),
-    explain: (event, ctx, explainOpts) =>
-      explain(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, explainOpts),
+    // A press of a key already held is taken with no action run, before any keymap or walk.
+    resolveOnly: (event, ctx) =>
+      (isHeldAgain(run, event) ? null : resolveOnly(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0)),
+    resolveAll: (event, ctx, resolveOpts) => (isHeldAgain(run, event)
+      ? []
+      : resolveAll(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, resolveOpts)),
+    explain: (event, ctx, explainOpts) => (isHeldAgain(run, event)
+      ? unwalkedRecord(event, ctx, inFlight.engagedOwners(), true, 'handled')
+      : explain(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, explainOpts)),
     cancelAll: cancelAllWithNotify,
     inFlight: () => inFlight.handles,
     inFlightCursor: inFlight.cursor,

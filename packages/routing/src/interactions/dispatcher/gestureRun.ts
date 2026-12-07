@@ -148,6 +148,11 @@ export function endAllGestures(run: GestureRun, reason: Reason, keep?: (gestureI
   for (const [gestureId, handle] of ending) runOnEnd(gestureId, handle, stubCtx, reason);
 }
 
+/** Whether `event` presses a key already held in flight, which a dispatch takes and runs no action for. */
+export function isHeldAgain(run: GestureRun, event: InputEvent): boolean {
+  return event.kind === 'keyHeld' && event.phase === 'down' && run.inFlight.handles.has(gestureIdFor(event));
+}
+
 /**
  * Feed `event` to the gesture it continues. `undefined` when it continues
  * none and may start one. A key's release that carries `reach` ends only a
@@ -166,9 +171,7 @@ export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach
   // A key-held DOWN for an already-engaged key is a no-op. Autorepeat
   // keydowns would otherwise fire `start()` again — each start pushes an
   // offhand hotkey, only one keyup ever fires onEnd, so the stack would leak.
-  if (event.kind === 'keyHeld' && event.phase === 'down') {
-    return inFlight.handles.has(gestureIdFor(event)) ? 'handled' : undefined;
-  }
+  if (event.kind === 'keyHeld' && event.phase === 'down') return isHeldAgain(run, event) ? 'handled' : undefined;
 
   if (event.kind === 'pointermove') {
     const gestureId = gestureIdFor(event);

@@ -134,4 +134,22 @@ describe('createDispatcher', () => {
       expect(result?.ownerId).toBe('hand');
     });
   });
+
+  it('predicts no action for a press of a key already held, as a dispatch runs none', () => {
+    const held = { onEnd: vi.fn() };
+    const start = vi.fn().mockReturnValue(held);
+    const space = (): InputEvent => ({
+      kind: 'keyHeld', key: ' ', code: 'Space', phase: 'down', altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
+    });
+    const ctx = makeCtx({ actions: makeRegistry([ongoingAction('pan.hold', { kind: 'keyHeld', key: ' ' }, start)]) });
+    const dispatcher = createDispatcher();
+    dispatcher.handleInput(space(), ctx);
+    expect(start).toHaveBeenCalledOnce();
+    expect(dispatcher.resolveOnly(space(), ctx)).toBeNull();
+    expect(dispatcher.resolveAll(space(), ctx)).toEqual([]);
+    expect(dispatcher.explain(space(), ctx)).toMatchObject({ outcome: 'handled', fired: null });
+    expect(dispatcher.handleInput(space(), ctx)).toBe('handled');
+    expect(start).toHaveBeenCalledOnce();
+  });
 });
+

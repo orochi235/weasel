@@ -124,7 +124,14 @@ export function keymapSettledRecord(
   event: InputEvent, ctx: DispatcherContext, engaged: ReadonlySet<string>, predicted: boolean,
   outcome: 'handled' | 'unhandled',
 ): DispatchRecord {
-  const only = { ...ctx, keymapPass: 'only' as const };
+  return unwalkedRecord(event, { ...ctx, keymapPass: 'only' }, engaged, predicted, outcome);
+}
+
+/** The record of an input settled without walking any of `ctx`'s candidates: none of them is shown firing. */
+export function unwalkedRecord(
+  event: InputEvent, ctx: DispatcherContext, engaged: ReadonlySet<string>, predicted: boolean,
+  outcome: 'handled' | 'unhandled',
+): DispatchRecord {
   const none: Walked = { steps: [], stop: 'exhausted', winner: null };
-  return buildDispatchRecord(rank(event, only, engaged, true), none, event, only, predicted, outcome);
+  return buildDispatchRecord(rank(event, ctx, engaged, true), none, event, ctx, predicted, outcome);
 }
