@@ -182,8 +182,11 @@ export function walk(
     if (enabled !== true) { push({ kind: 'declined', reason: String(enabled) }); continue; }
     if (stop !== 'exhausted') { push({ kind: 'outranked' }); continue; }
     if (!attempt) {
-      // As a dispatch would: a hover walks on past a misbound action, any other input ends there unhandled.
-      if (invokerFit(event, action) === 'misbound') {
+      // As a dispatch would: a carry stage the action does not run at passes it, a hover walks on past a misbound
+      // action, and any other input ends there unhandled.
+      const fit = invokerFit(event, action);
+      if (fit === 'wrong-stage') { push({ kind: 'empty-handle' }); continue; }
+      if (fit === 'misbound') {
         push({ kind: event.kind === 'hover' ? 'empty-handle' : 'misbound' });
         if (event.kind !== 'hover') stop = 'misbound';
         continue;

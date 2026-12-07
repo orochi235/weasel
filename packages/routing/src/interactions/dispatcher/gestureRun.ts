@@ -222,14 +222,6 @@ function pumpCarry(run: GestureRun, event: InputEvent & { kind: 'carry' }): Outc
   return endGesture(run, gestureId, event, event.stage === 'drop' ? 'commit' : 'cancel') ? 'handled' : 'unhandled';
 }
 
-/** Whether a carry's stage is one an action of this timing runs at: an
- *  ongoing action starts as the carry comes over or moves onto its target,
- *  an immediate one fires on the release. */
-function carryStageFits(event: InputEvent, timing: 'immediate' | 'ongoing'): boolean {
-  if (event.kind !== 'carry') return true;
-  return timing === 'immediate' ? event.stage === 'drop' : event.stage === 'enter' || event.stage === 'move';
-}
-
 const firstMisbound = createFirstSeen();
 
 /** Once per action and spec: a hover binding reaches this on every pointer move. */
@@ -252,7 +244,8 @@ export function invokeAction(
   deps: ActionDeps,
   routed: KeymapRouted = { keymapPass: undefined, keymap: null },
 ): AttemptResult {
-  if (action.invoker && !carryStageFits(event, action.invoker.timing)) return 'empty-handle';
+  const fit = invokerFit(event, action);
+  if (fit === 'wrong-stage') return 'empty-handle';
 
   if (action.invoker?.timing === 'immediate') {
     try {
@@ -267,7 +260,7 @@ export function invokeAction(
   }
 
   if (action.invoker?.timing === 'ongoing') {
-    if (invokerFit(event, action) === 'misbound') {
+    if (fit === 'misbound') {
       reportMisbound(action.id, event.kind === 'hover');
       return 'misbound';
     }
