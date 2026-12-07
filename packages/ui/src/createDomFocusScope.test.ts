@@ -61,6 +61,11 @@ describe('createDomFocusScope', () => {
     expect(scope.tabOrder().map((e) => e.id)).toEqual(['s', 't', 'y']);
   });
 
+  it('keeps a closed details that takes focus itself, skipping only what it hides', () => {
+    const { scope } = mount('<details id="d" tabindex="0"><summary id="s">s</summary><button id="x">x</button></details>');
+    expect(scope.tabOrder().map((e) => e.id)).toEqual(['d', 's']);
+  });
+
   it('focuses and blurs elements inside it, and refuses ones outside', () => {
     const { el, scope } = mount('<button id="a">a</button>');
     const outside = document.createElement('button');

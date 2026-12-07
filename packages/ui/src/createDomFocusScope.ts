@@ -4,9 +4,11 @@ import { isRendered } from './isRendered';
 
 const TABBABLE = 'a[href], area[href], button, input, select, textarea, iframe, summary, audio[controls], video[controls], [tabindex], [contenteditable]:not([contenteditable="false"])';
 
-/** Whether a closed `<details>` hides `el`: everything in one but its own summary. */
+const closedAbove = (el: Element): Element | null => el.parentElement?.closest('details:not([open])') ?? null;
+
+/** Whether a closed `<details>` hides `el`: everything in one but its own summary, and never the details itself. */
 const inClosedDetails = (el: HTMLElement): boolean => {
-  for (let d = el.closest('details:not([open])'); d; d = d.parentElement?.closest('details:not([open])') ?? null) {
+  for (let d = closedAbove(el); d; d = closedAbove(d)) {
     if (!d.querySelector(':scope > summary')?.contains(el)) return true;
   }
   return false;
