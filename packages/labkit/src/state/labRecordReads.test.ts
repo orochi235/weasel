@@ -1,7 +1,7 @@
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
 import { describe, expect, it } from 'vitest';
 import { remoteState } from './labRecordReads';
-import { trialRecord, UNDOCK_RECORD } from './labRecords';
+import { saveRecord, trialRecord, UNDOCK_RECORD } from './labRecords';
 import { createLabStore } from './store';
 
 const VIEW = { zoom: 1, pan: { x: 0, y: 0 } };
@@ -43,5 +43,27 @@ describe('remoteState', () => {
       new Map([['a', 0]]),
     );
     expect(next.undockedPanels).toEqual({ y: tile });
+  });
+
+  it('lists a snapshot another tab saved earlier before one saved here later, as a reload does', () => {
+    const { state, hooks, records } = lab('a');
+    const snapshot = (id: string, savedAt: number) => ({
+      id,
+      name: id,
+      trialId: 'a',
+      instrumentName: 'T',
+      config: {},
+      state: {},
+      savedAt,
+    });
+    const mine = { ...state, savedSnapshots: [snapshot('late', 200)] };
+    const next = remoteState(
+      mine,
+      hooks,
+      records,
+      [{ name: saveRecord('early'), value: snapshot('early', 100), origin: 'remote' }],
+      new Map([['a', 0]]),
+    );
+    expect(next.savedSnapshots?.map((s) => s.id)).toEqual(['early', 'late']);
   });
 });

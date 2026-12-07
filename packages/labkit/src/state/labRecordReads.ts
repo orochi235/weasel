@@ -4,7 +4,12 @@ import type { OwnedRecordCache, RecordCache, RecordChange } from '@weasel-js/sto
 import { isColorModePreference } from '@weasel-js/theme';
 import { CURRENT_DOCUMENT_VERSION } from './document';
 import { hydrateSnapshots, hydrateTrials, withoutUnreadable } from './hydrate';
-import { compareTrialOrder, type LabMeta, parseRecordName } from './labRecords';
+import {
+  compareSnapshotOrder,
+  compareTrialOrder,
+  type LabMeta,
+  parseRecordName,
+} from './labRecords';
 import type { PersistedState } from './labRecordWrites';
 import { nextOrderIn } from './labRecordWrites';
 import type {
@@ -129,5 +134,6 @@ export function remoteState(
       ),
     );
   }
+  if (saves !== current.savedSnapshots) saves = [...saves].sort(compareSnapshotOrder);
   return { ...patch, trials, savedSnapshots: saves, unreadable };
 }

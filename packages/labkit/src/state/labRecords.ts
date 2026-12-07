@@ -158,7 +158,7 @@ export function documentOfRecords(
     orders.set(trial.id, at);
     next = Math.max(next, at + 1);
   }
-  saves.sort((a, b) => a.savedAt - b.savedAt);
+  saves.sort(compareSnapshotOrder);
 
   return {
     doc: {
@@ -181,4 +181,10 @@ export function compareTrialOrder(
 ): number {
   if (a.order !== b.order) return a.order < b.order ? -1 : 1;
   return a.trial.id < b.trial.id ? -1 : a.trial.id > b.trial.id ? 1 : 0;
+}
+
+/** Oldest first, wherever a lab lists its snapshots; two saved at once break the tie by id. */
+export function compareSnapshotOrder(a: SavedSnapshot, b: SavedSnapshot): number {
+  if (a.savedAt !== b.savedAt) return a.savedAt < b.savedAt ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
