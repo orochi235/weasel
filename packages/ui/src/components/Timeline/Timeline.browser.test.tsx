@@ -133,3 +133,11 @@ test("a playhead stopped at the window's end stays drawn inside the ruler", () =
   expect(head.right).toBeLessThanOrEqual(ruler.right);
   expect(head.left).toBeGreaterThanOrEqual(ruler.left);
 });
+
+test('a touch scrub on the ruler and a touch drag on a key are never taken for a pan', () => {
+  const { getByTestId, getAllByTestId } = render(
+    <Timeline tracks={tracks} duration={2000} playhead={0} onChange={() => {}} onSeek={() => {}} />,
+  );
+  expect(getComputedStyle(getByTestId('timeline-ruler')).touchAction).toBe('pan-y');
+  expect(getComputedStyle(getAllByTestId('timeline-key')[0]!).touchAction).toBe('none');
+});
