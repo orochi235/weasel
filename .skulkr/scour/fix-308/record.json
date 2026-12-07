@@ -1,0 +1,362 @@
+{
+ "run": 308,
+ "area": "ui.components.Menu",
+ "commit": "ee1c56ae7ff6c6cf0b7849dbce86227f13fbd4a2",
+ "on": "main",
+ "ledgerCommit": "cd10d283d884d05e19c1feb55ddb848c42749ffa",
+ "size": 24,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T00:43:47.159Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ee1c56ae7ff6c6cf0b7849dbce86227f13fbd4a2",
+   "defects": [
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/ContextMenuHost.tsx",
+      "packages/ui/src/components/Menu/useDismiss.ts",
+      "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/ContextMenuHost.tsx",
+      "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/menuUnder.ts",
+      "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/useDismiss.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/Menu.module.css"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/Menu.module.css"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Menu/useContextMenu.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/useContextMenu.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/MenuValue.tsx",
+      "packages/ui/src/components/Menu/menuParts.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/MenuPanel.tsx"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/menu/src/controller.ts",
+      "packages/ui/src/components/Menu/MenuPanel.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/MenuPanel.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/menu/src/controller.ts",
+      "packages/menu/src/keyPlan.ts",
+      "packages/menu/src/keys.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/MenuPanel.tsx"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/MenuPanel.tsx",
+      "packages/ui/src/components/Menu/MenuRow.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/MenuRow.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/NumberField/UnitField.tsx",
+      "packages/ui/src/components/NumberField/useUnitTyping.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed be5b76e046 (guided)",
+     "sha": "be5b76e046"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed be5b76e046 (guided)",
+     "sha": "be5b76e046"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed be5b76e046 (guided)",
+     "sha": "be5b76e046"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed bf98c3de7b (guided)",
+     "sha": "bf98c3de7b"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 9cd19a1158 (guided)",
+     "sha": "9cd19a1158"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 9cd19a1158 (guided)",
+     "sha": "9cd19a1158"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed eaa7b8276d (guided)",
+     "sha": "eaa7b8276d"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 7a85b581ba (guided)",
+     "sha": "7a85b581ba"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 008113bd76 (guided)",
+     "sha": "008113bd76"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 7734db0c75 (guided)",
+     "sha": "7734db0c75"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed a7fc5d082e (guided)",
+     "sha": "a7fc5d082e"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 282f7ea06e (guided)",
+     "sha": "282f7ea06e"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 3a7b095131 (guided)",
+     "sha": "3a7b095131"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed ecfd48ab27 (guided)",
+     "sha": "ecfd48ab27"
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed e57cfbe8d3 (guided)",
+     "sha": "e57cfbe8d3"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed cb796a60af (guided)",
+     "sha": "cb796a60af"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed e57cfbe8d3 (guided)",
+     "sha": "e57cfbe8d3"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 8ae9531e75 (guided)",
+     "sha": "8ae9531e75"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed c2d36d7d0f (guided)",
+     "sha": "c2d36d7d0f"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 167decfcaf (guided)",
+     "sha": "167decfcaf"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 77ae8fb3ff (guided)",
+     "sha": "77ae8fb3ff"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed be2bde6e45 (guided)",
+     "sha": "be2bde6e45"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed e57cfbe8d3 (guided)",
+     "sha": "e57cfbe8d3"
+    }
+   ],
+   "commits": 20,
+   "branch": "scour308-ui.components.Menu-b1",
+   "verify": {
+    "ok": true,
+    "files": 55,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1245,
+     "total": 1245
+    },
+    "gui": true,
+    "tip": "9d6b2ecf3ff7c6a22dcb0f68a5cda02a2145c17d"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 40.03435,
+   "guided": true
+  }
+ ]
+}
