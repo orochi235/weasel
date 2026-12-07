@@ -182,6 +182,15 @@ describe('solveIk', () => {
     expect(dist(tipOf(ARM, out.pose, 'elbow'), target)).toBeCloseTo(out.distance, 6);
   });
 
+  it('folds a straight chain to reach a target on its own line', () => {
+    const chain = { joints: ['a', 'b', 'c'], tip: TIP };
+    for (const target of [{ x: 20, y: 0 }, { x: 25, y: 0 }, { x: 5, y: 0 }]) {
+      const out = solveIk(LONG, {}, { ...chain, target });
+      expect(out.reached).toBe(true);
+      expect(dist(tipOf(LONG, out.pose, 'c'), target)).toBeLessThan(0.01);
+    }
+  });
+
   it('throws on a tolerance or iteration count that is NaN or negative', () => {
     const base = { joints: ['shoulder', 'elbow'], tip: TIP, target: { x: 12, y: 8 } };
     expect(() => solveIk(ARM, {}, { ...base, tolerance: NaN })).toThrow(RangeError);

@@ -210,12 +210,45 @@ function bendTwo(c: Chain, options: SolveIkOptions, toTarget: number, tolerance:
   return false;
 }
 
-/** Runs CCD sweeps until the tip is within `tolerance` or `max` have run, answering how many ran. */
-function sweep(c: Chain, target: IkPoint, max: number, tolerance: number): number {
+/** How far a stalled sweep turns a joint to leave a pose where every joint already aims true. */
+const NUDGE = 0.5;
+
+/** Turns the first joint its limit lets turn by {@link NUDGE}: a straight chain whose tip and
+ *  target lie on one ray from every pivot gives CCD no turn to make, though it may fold to reach.
+ *  False where no joint can turn. */
+function nudge(c: Chain, limits: SolveIkOptions['limits'], names: readonly string[]): boolean {
+  for (let i = 0; i < c.n; i += 1) {
+    for (const by of [NUDGE, -NUDGE]) {
+      const turned = clampAngle(wrapAngle(c.rot[i] + by, 'min'), limits && getOwn(limits, names[i]!));
+      if (Math.abs(wrapAngle(turned - c.rot[i], 'min')) > 1e-9) {
+        c.rot[i] = turned;
+        c.resolve();
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** Runs CCD sweeps until the tip is within `tolerance` or `max` have run, answering how many ran.
+ *  A sweep that turns nothing short of the target is followed by a {@link nudge}, unless the last
+ *  nudge led back to no nearer a stall: that pose is as near as the chain comes, and it is kept. */
+function sweep(c: Chain, options: SolveIkOptions, max: number, tolerance: number): number {
   let iterations = 0;
+  let stall: { distance: number; rot: number[] } | null = null;
   while (iterations < max && c.distance() > tolerance) {
-    for (let i = c.n - 1; i >= 0; i -= 1) c.aim(i, c.tipWorld(), target);
+    const before = c.rot.slice();
+    for (let i = c.n - 1; i >= 0; i -= 1) c.aim(i, c.tipWorld(), options.target);
     iterations += 1;
+    if (!c.rot.every((r, i) => Math.abs(r - before[i]!) <= 1e-12)) continue;
+    const d = c.distance();
+    if (d <= tolerance || (stall && d >= stall.distance - 1e-9)) break;
+    stall = { distance: d, rot: c.rot.slice() };
+    if (!nudge(c, options.limits, options.joints)) break;
+  }
+  if (stall && stall.distance < c.distance()) {
+    c.rot.splice(0, c.n, ...stall.rot);
+    c.resolve();
   }
   return iterations;
 }
@@ -258,5 +291,5 @@ export function solveIk(skeleton: Skeleton, pose: SkeletonPose, options: SolveIk
   } else if (c.n === 2 && toTarget > 1e-9 && bendTwo(c, options, toTarget, tolerance)) {
     return c.result(0);
   }
-  return c.result(sweep(c, target, maxIterations, tolerance));
+  return c.result(sweep(c, options, maxIterations, tolerance));
 }
