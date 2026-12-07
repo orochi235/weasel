@@ -122,7 +122,8 @@ function menuKey(c: MenuController, typing: ReturnType<typeof createTextEditor>,
   const level = c.stack().length - 1;
   const at = c.stack()[level];
   const row = at == null ? undefined : c.entriesAt(level)[at];
-  if (evt.key === 'Enter' && row?.kind === 'text') typing.start(row);
+  // Plain Enter and Space activate a row, as they do in the DOM menu; a chord activates none.
+  if (plain && (evt.key === 'Enter' || evt.key === ' ') && row?.kind === 'text') typing.start(row);
   else if (plain) c.key(evt.key);
   // Every key belongs to the open menu, so no canvas binding fires under it.
   return true;
