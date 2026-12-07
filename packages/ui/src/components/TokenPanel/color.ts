@@ -1,4 +1,4 @@
-import { rgbaToHex, tryParseColor } from '@weasel-js/paint';
+import { parsesAsColor, rgbaToHex, tryParseColor } from '@weasel-js/paint';
 
 
 let paint: CanvasRenderingContext2D | null | undefined;
@@ -41,7 +41,8 @@ function rgbaOf(value: string): readonly [number, number, number, number] | null
   if (direct) return direct;
   const browser = typeof document === 'undefined' ? null : serialized(v);
   if (!browser) return null;
-  return (browser !== v ? tryParseColor(browser) : null) ?? painted(v);
+  // Some canvases keep any string as their fill style, so only a color is painted.
+  return (browser !== v ? tryParseColor(browser) : null) ?? (parsesAsColor(v) ? painted(v) : null);
 }
 
 /** `value` as the `#rrggbb` a color input takes, alpha dropped; null when it cannot be converted. */
