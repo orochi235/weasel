@@ -266,11 +266,11 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     onPointer: pointer,
     onKey: (evt) => menuKey(c, typing, evt),
     dispose() {
-      // Dismissed mid-edit, the menu keeps what was typed, as the DOM menu's field does on blur.
-      typing.leave();
       chips.stop();
       disposed = true;
-      c.dispose();
+      // Dismissed mid-edit, the menu keeps what was typed, as the DOM menu's field does on blur. A setter that throws
+      // still leaves the menu's timers stopped.
+      try { typing.leave(); } finally { c.dispose(); }
     },
   };
 }
