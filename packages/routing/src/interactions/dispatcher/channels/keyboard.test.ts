@@ -8,7 +8,9 @@ import { keyboardInput } from './keyboard';
 interface Call { ev: InputEvent; reach: KeyReach | undefined }
 
 /** A keyboard channel over a stand-in core whose dispatcher takes what `takes` accepts. */
-function channel(opts: { held?: boolean; over?: boolean; page?: boolean; takes?: (ev: InputEvent) => boolean } = {}) {
+function channel(opts: {
+  held?: boolean; over?: boolean; page?: boolean; takes?: (ev: InputEvent) => boolean; core?: Partial<DispatchCore>;
+} = {}) {
   const inFlight = new Map<string, unknown>();
   const on = { inFlight: () => inFlight };
   const calls: Call[] = [];
@@ -26,7 +28,7 @@ function channel(opts: { held?: boolean; over?: boolean; page?: boolean; takes?:
   const core = {
     dispatch, dispatcherNow: () => on, holdsKeys: () => opts.held ?? true, pointerOver: () => opts.over ?? false,
     canvas: null, batch: <T>(fn: () => T) => fn(), keymaps: () => undefined,
-    routedView: () => null, setRoutedView: () => {}, routeAt: () => {},
+    routedView: () => null, setRoutedView: () => {}, routeAt: () => {}, ...opts.core,
   } as unknown as DispatchCore;
   return { input: keyboardInput(core, { page: opts.page ?? false }), calls, inFlight };
 }
@@ -132,5 +134,27 @@ describe('keyboardInput in page mode, handed a keystroke by a peer listening whi
 
   it('takes the keystroke once the focused widget has had it', () => {
     expect(pagePeer(false).map((c) => c.reach?.held)).toContain(true);
+  });
+});
+
+describe('keyboardInput routing an `over` key', () => {
+  it('resolves it under the pointer\'s last position, not the view a timer or another pointer routed to since', () => {
+    let routed: string | null = null;
+    const views: (string | null)[] = [];
+    const { input, calls } = channel({
+      held: false, over: true,
+      core: {
+        routeAt: (_id, x) => { routed = x < 100 ? 'A' : 'B'; },
+        routedView: () => routed,
+        setRoutedView: (id) => { routed = id; },
+      },
+      takes: () => { views.push(routed); return false; },
+    });
+    input.at(new PointerEvent('pointermove', { clientX: 10 }));
+    routed = 'B';
+    input.onKeyDown(keydown({ key: 'a', code: 'KeyA' }));
+    expect(calls.length).toBeGreaterThan(0);
+    expect(views.every((v) => v === 'A')).toBe(true);
+    expect(routed).toBe('B');
   });
 });

@@ -61,6 +61,8 @@ export function keyboardInput(core: DispatchCore, { page = false }: { page?: boo
   arrive: (e: PointerEvent) => void;
   /** The pointer left the canvas: release what its `over` bindings hold. */
   leave: () => void;
+  /** The pointer moved over the canvas, to where a key's `over` bindings resolve. */
+  at: (e: PointerEvent) => void;
 } {
   const { dispatch, dispatcherNow } = core;
 
@@ -106,7 +108,21 @@ export function keyboardInput(core: DispatchCore, { page = false }: { page?: boo
     consider(e, { held: true, over: core.pointerOver() && !askedOver.has(e) });
   };
 
+  // Where the pointer last was on the surface: what an `over` key resolves under, though a timer or another pointer
+  // has routed elsewhere since.
+  let pointerAt: { x: number; y: number } | null = null;
   const consider = (e: KeyboardEvent, reach: KeyReach): void => {
+    if (!reach.over || pointerAt === null) return considerHere(e, reach);
+    const routed = core.routedView();
+    core.routeAt(null, pointerAt.x, pointerAt.y);
+    try {
+      considerHere(e, reach);
+    } finally {
+      core.setRoutedView(routed);
+    }
+  };
+
+  const considerHere = (e: KeyboardEvent, reach: KeyReach): void => {
     // Autorepeat for a key that's already engaged a key-held binding is
     // suppressed entirely — no dispatch (no trace flood) and the
     // browser default is blocked. Holding Space-for-hand otherwise
@@ -159,5 +175,13 @@ export function keyboardInput(core: DispatchCore, { page = false }: { page?: boo
     return handled;
   };
 
-  return { onKeyDown, onKeyUp: keys.up, take, releaseAll: keys.releaseAll, ...followPointer(core, downKeys, heldKeys) };
+  const { arrive, leave } = followPointer(core, downKeys, heldKeys);
+  return {
+    onKeyDown, onKeyUp: keys.up, take, releaseAll: keys.releaseAll, arrive,
+    leave: () => {
+      pointerAt = null;
+      leave();
+    },
+    at: (e) => { pointerAt = { x: e.clientX, y: e.clientY }; },
+  };
 }

@@ -285,7 +285,7 @@ function trackPointerOver(
   listeners: ListenerSet,
   canvas: HTMLElement | null,
   core: Pick<DispatchCore, 'pointerOver' | 'setPointerOver' | 'routeAt'>,
-  keys: { arrive: (e: PointerEvent) => void; leave: () => void },
+  keys: { arrive: (e: PointerEvent) => void; leave: () => void; at: (e: PointerEvent) => void },
   opts: { through: boolean; routes: boolean },
 ): void {
   const { through, routes } = opts;
@@ -304,6 +304,7 @@ function trackPointerOver(
       return;
     }
     over.add(e.pointerId);
+    keys.at(e);
     if (routes) core.routeAt(null, e.clientX, e.clientY);
     if (core.pointerOver()) return;
     core.setPointerOver(true);
