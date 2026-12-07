@@ -91,6 +91,98 @@
    "at": "2026-12-03T02:42:21.008Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.21799580000000002,
+   "minutes": 0.1032,
+   "at": "2026-12-04T04:20:16.039Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.22362200000000002,
+   "minutes": 0.1064,
+   "at": "2026-12-04T13:55:34.816Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.143614,
+   "minutes": 0.20063333333333333,
+   "at": "2026-12-05T00:01:55.020Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "4be5d81b83a65064c415547a4b0bf3416d9990a8",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.1548446,
+   "minutes": 0.1677,
+   "at": "2026-12-05T02:50:08.531Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3608264,
+   "minutes": 2.8993333333333333,
+   "at": "2026-12-05T17:34:18.903Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3655812,
+   "minutes": 2.7777833333333333,
+   "at": "2026-12-05T17:37:05.922Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3383848,
+   "minutes": 2.5387666666666666,
+   "at": "2026-12-05T17:39:38.836Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.28935039999999995,
+   "minutes": 2.386333333333333,
+   "at": "2026-12-05T17:42:02.387Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
   }
  ],
  "defects": [
@@ -225,7 +317,11 @@
     1,
     2,
     5,
-    7
+    7,
+    11,
+    12,
+    13,
+    14
    ],
    "sources": {
     "claude": [
@@ -233,6 +329,12 @@
      2,
      5,
      7
+    ],
+    "codex": [
+     11,
+     12,
+     13,
+     14
     ]
    },
    "carried": {
@@ -447,6 +549,586 @@
      6
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "A throwing child cancel() skips the remaining children, which keep updating targets after the stagger is canceled",
+   "where": "packages/animator/src/stagger.ts (CompositeHandle cancel)",
+   "severity": "medium",
+   "scenario": "A child's cancel throws (an onCancel callback, or committing a target value); the loop stops, the animator retires the composite anyway, and later children keep running",
+   "fix": [
+    "packages/animator/src/stagger.ts"
+   ],
+   "size": "function",
+   "cause": "child list cleared before a non-exception-safe cancel loop",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "solveIk's reach bound uses current skeleton-space link lengths, so under a nonuniformly scaled parent a reachable target is treated as unreachable and never bent toward",
+   "where": "packages/animator/src/rig/solveIk.ts:184 (solveIk)",
+   "severity": "medium",
+   "scenario": "Two unit links under a parent scaled (2, 1), both pointing up, target (3, 0) from the root pivot: lengths sum to 2, the solver straightens toward the target and lands the tip at (4, 0), though a bend with cosine 0.75 reaches (3, 0)",
+   "fix": [
+    "packages/animator/src/rig/solveIk.ts"
+   ],
+   "size": "design",
+   "cause": "reach bound ignores nonuniform parent scale",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Joint selection throws when a joint name matches another joint's axis.",
+   "where": "packages/animator/src/rig/skeletonAxes.ts:24 (jointAxes)",
+   "severity": "medium",
+   "scenario": "Name two joints `arm` and `arm.rotation`, then call `jointAxes(skeleton, ['arm.rotation'])`. The generic resolver sees the first joint's rotation axis and the second joint's path prefix and throws. This helper takes joint names and should return the second joint's five indexes.",
+   "size": "function",
+   "cause": "joint names resolved through the shared joint-and-axis namespace",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "CCD leaves a straight three-joint chain stuck on a reachable collinear target.",
+   "where": "packages/animator/src/rig/solveIk.ts:216 (solveIk)",
+   "severity": "medium",
+   "scenario": "Start three 10-unit links along +x with pivots at x=0, 10 and 20, and target (20, 0). The last joint skips because its goal is at its pivot. The others compute zero turns because the tip and goal lie on the same ray. All 32 sweeps repeat that pose, although a folded chain can reach the point.",
+   "size": "function",
+   "cause": "CCD has no way to leave a straight-chain stationary point",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The IK blend example passes the solve result wrapper to the hold instead of the pose.",
+   "where": "packages/animator/src/rig/solveIk.ts:96 (solveIk)",
+   "severity": "low",
+   "scenario": "Use the result of `solveIk` as `solved` in the illustrated hold. The result carries joint deltas under `solved.pose`. Passing the wrapper as `value` fails the pose type contract, and if unchecked, ordinary joint names read as missing and animate toward identity deltas.",
+   "size": "line",
+   "cause": "example omits result pose extraction",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Skinning treats inherited keys as joint weights.",
+   "where": "packages/animator/src/rig/skin.ts:64 (skinPath)",
+   "severity": "low",
+   "scenario": "Pass a skin with own weights for `arm` and an enumerable inherited `leg` array, with motion supplied for `arm` only. Skinning throws for the inherited key. With both motions supplied, the inherited entry changes the blend. The edit helpers also enumerate inherited entries, even though they use own-key checks for individual joint names.",
+   "fix": [
+    "packages/animator/src/rig/skeletonEdits.ts",
+    "packages/animator/src/rig/weightEdits.ts"
+   ],
+   "size": "function",
+   "cause": "inherited enumeration of a string-keyed weight record",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Large finite skin weights overflow before normalization.",
+   "where": "packages/animator/src/rig/skin.ts:74 (skinPath)",
+   "severity": "low",
+   "scenario": "A point at x=2 wholly weighted to an identity joint with weight 1e308 comes back at Infinity because the coordinate is multiplied by the unnormalized weight. Two 1e308 influences can also overflow their total, yielding incorrect joint shares and zeroing both other influences in a weight edit that should split the remaining share between them.",
+   "fix": [
+    "packages/animator/src/rig/weightEdits.ts"
+   ],
+   "size": "design",
+   "cause": "weighted products and totals formed before rescaling finite weights",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A nested stagger discards elapsed time when its outer stagger starts it late.",
+   "where": "packages/animator/src/stagger.ts:258 (runStagger)",
+   "severity": "medium",
+   "scenario": "An outer item due at 100 ms is first processed at 150 ms and returns an inner stagger with delays 0 and 100 ms. The inner supervisor registers 50 ms ahead, but its starting scope resets the children's lateness to zero and its initial sleep adds 100 ms to the already advanced clock. The first child starts 50 ms behind and the second becomes due at outer time 250 ms instead of 200 ms.",
+   "fix": [
+    "packages/animator/src/supervisor.ts",
+    "packages/animator/src/engine/animatorApi.ts",
+    "packages/animator/src/engine/core.ts"
+   ],
+   "size": "design",
+   "cause": "nested startup resets inherited lateness and schedules first wake from zero",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Removing future items during stagger startup leaves the stagger registered indefinitely.",
+   "where": "packages/animator/src/stagger.ts:258 (runStagger)",
+   "severity": "low",
+   "scenario": "Pass a normal two-element array and have the first zero-delay item's factory remove the second item from that array. Live-array iteration skips the removed item, but the supervisor still expects two completions. When the only child ends, the supervisor waits forever with its cancel key active.",
+   "size": "function",
+   "cause": "completion count and enumeration use different versions of the caller's array",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A composite can still start children after being canceled from its start event.",
+   "where": "packages/animator/src/supervisor.ts:81 (supervisors)",
+   "severity": "medium",
+   "scenario": "Register an animator watcher that calls `cancelKey('intro')` on the start event for a stagger with that key. Registration emits the event synchronously, before the stagger installs its onCancel hook. The supervisor leaves the table, but the stagger proceeds to start immediate children and has no registered clock to fire its delayed children.",
+   "fix": [
+    "packages/animator/src/stagger.ts",
+    "packages/animator/src/engine/table.ts"
+   ],
+   "size": "design",
+   "cause": "supervisor publishes its start before composite lifecycle hooks are installed",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Float32 table rows lose the cumulative effect of individually small moves.",
+   "where": "packages/animator/src/tableMoves.ts:94 (add)",
+   "severity": "medium",
+   "scenario": "Use a Float32 shown array and start two linear 100 ms tweens on one row, each from 16,777,218 to its committed 16,777,216. Halfway through, both contribute +1. The table rounds each addition separately to 16,777,216, while the target read returns the representable combined value 16,777,218.",
+   "fix": [
+    "packages/animator/src/targetTable.ts",
+    "packages/animator/src/engine/targetRead.ts"
+   ],
+   "size": "design",
+   "cause": "per-move accumulation into the final float32 buffer",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "IK's out-of-reach shortcut skips the correction needed after joint limits truncate a turn.",
+   "where": "packages/animator/src/rig/solveIk.ts:184 (solveIk)",
+   "severity": "medium",
+   "scenario": "Start a two-link arm with 10-unit links, lock the elbow at +90 degrees, and target (25, 0). The shortcut points the shoulder along +x and leaves the tip at (10, 10). Turning the shoulder to -45 degrees would point the constrained arm at the target and reduce the miss from about 18 to about 11 units. The early return skips the CCD sweep that would make that correction.",
+   "size": "function",
+   "cause": "unconditional straight-chain shortcut ignores the result of limit clamping",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A fractional IK iteration cap allows more sweeps than requested.",
+   "where": "packages/animator/src/rig/solveIk.ts:216 (solveIk)",
+   "severity": "low",
+   "scenario": "Give a reachable bent target to a three-joint chain with `iterations: 0.5`. Validation accepts the finite nonnegative count, then the sweep loop runs once and can change the pose. The documented maximum should be honored, or fractional counts should be rejected.",
+   "size": "line",
+   "cause": "integer sweep counter compared against an unvalidated fractional maximum",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A stagger counts sparse-array holes as children that never finish.",
+   "where": "packages/animator/src/stagger.ts:251 (runStagger)",
+   "severity": "medium",
+   "scenario": "Stagger a three-slot array with only index 2 populated. Once the populated child's animation ends, outstanding is still two because the initial count includes holes that forEach skipped. The stagger stays registered and active indefinitely.",
+   "size": "function",
+   "cause": "total uses array length while dispatch skips holes",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A stagger can misclassify a child from another animator as already completed.",
+   "where": "packages/animator/src/stagger.ts:273 (runStagger)",
+   "severity": "medium",
+   "scenario": "Return a running tween from a second animator in a one-item stagger, with a tween id the parent animator has never issued. The parent's completion lookup fires immediately because that id is absent locally, so the stagger finishes and drops the child. The child continues playing and the composite can no longer cancel it. The factory accepts an AnimationHandle without an ownership constraint.",
+   "fix": [
+    "packages/animator/src/staggerTypes.ts",
+    "packages/animator/src/engine/animatorApi.ts",
+    "packages/animator/src/engine/completions.ts"
+   ],
+   "size": "design",
+   "cause": "completion lookup uses an animator-local numeric id without owner identity",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Long-running target tables stop accumulating multiple moves on the same row.",
+   "where": "packages/animator/src/tableMoves.ts:90 (createTableMoves.add)",
+   "severity": "low",
+   "scenario": "Once the table reaches pass 2147483648, run two simultaneous destination animations on one row. The first move stores that pass in an Int32Array, which records -2147483648. The second treats the row as fresh again and overwrites the first contribution. The same mismatch also drops ordinary voice contributions already written by the table pass.",
+   "fix": [
+    "packages/animator/src/targetTable.ts"
+   ],
+   "size": "line",
+   "cause": "unbounded pass counter compared against signed 32-bit stamps",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Stagger calls function-valued tween endpoints as per-item callbacks.",
+   "where": "packages/animator/src/stagger.ts:288 (resolvePerItem)",
+   "severity": "low",
+   "scenario": "Use an onTick tween whose values are functions and supply an interpolator that switches between those functions. Direct animator.tween passes the endpoint functions to the interpolator. The stagger builder invokes both endpoints with the item and index first, so the interpolator receives their return values and the endpoint functions can run before any tick. StaggerPerItem explicitly accepts either a T value or an item callback, which collide when T is callable.",
+   "fix": [
+    "packages/animator/src/staggerTypes.ts"
+   ],
+   "size": "design",
+   "cause": "callable values and per-item callbacks share the same runtime representation",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A stagger's onTick overload accepts values incompatible with its implicit target.",
+   "where": "packages/animator/src/staggerTypes.ts:113 (StaggerBuilder.tween)",
+   "severity": "medium",
+   "scenario": "Give stagger an array of Target<number> items and call tween with string endpoints, a string interpolator and a string onTick. The onTick overload accepts the call. At runtime the builder selects the item as a numeric target and the tween rejects the string endpoint. The overload needs to match the implicit target's value type or actually select callback-only playback.",
+   "fix": [
+    "packages/animator/src/stagger.ts"
+   ],
+   "size": "design",
+   "cause": "callback overload ignores the implicit target chosen at runtime",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Skinning can require a joint motion even when the weights are empty or all zero.",
+   "where": "packages/animator/src/rig/skin.ts:65 (skinPath)",
+   "severity": "low",
+   "scenario": "Apply a saved skin containing `oldJoint: []` or `oldJoint: [0, 0, 0, 0]` after removing that joint. The rectangle has no points influenced by that entry, yet the function throws before checking its weights. A joint with no effective weights should leave the points alone.",
+   "size": "function",
+   "cause": "motion lookup precedes effective-weight check",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Editing skin weights at a fractional point index silently drops the edit.",
+   "where": "packages/animator/src/rig/weightEdits.ts:23 (setJointWeights)",
+   "severity": "low",
+   "scenario": "With a joint already weighing point zero, pass 1.5 as the index by dividing an odd coordinate-buffer offset by two. The returned weight array still has its ordinary points, but acquires an enumerable \"1.5\" property whose value is ignored by rendering and lost on JSON serialization. Invalid indexes should be rejected or leave the arrays unchanged.",
+   "size": "line",
+   "cause": "bounds check omits integrality",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Pausing a stagger from its factory still lets the rest of the due batch start.",
+   "where": "packages/animator/src/stagger.ts:136 (fireDue)",
+   "severity": "medium",
+   "scenario": "A frame reaches two delayed items and the first factory pauses the stagger before returning its child. The second factory still runs and can commit a target or perform other effects before its handle gets paused. The second item was still waiting when the composite was paused and should start after resume.",
+   "size": "function",
+   "cause": "all due entries removed up front and only cancellation checked between starts",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "jointShares handles inherited joint weights differently from other skin helpers.",
+   "where": "packages/animator/src/rig/weightEdits.ts:84 (jointShares)",
+   "severity": "low",
+   "scenario": "Pass a skin created with Object.create({ elbow: [1] }) to reuse defaults. skinPath gives the point entirely to the elbow, but jointShares reports zero because its numerator uses an own-key lookup while its denominator enumerates inherited keys. dropSkinJoints also leaves an inherited-only elbow in place, so the pose and weight editor disagree about whether the joint participates.",
+   "fix": [
+    "packages/animator/src/rig/skin.ts",
+    "packages/animator/src/rig/skeletonEdits.ts"
+   ],
+   "size": "function",
+   "cause": "own-key lookups mixed with prototype-enumerating loops",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Pausing a stagger from its start event leaves its immediate children unpaused.",
+   "where": "packages/animator/src/supervisor.ts:92 (supervisors)",
+   "severity": "medium",
+   "scenario": "An animator watcher calls pauseKey('intro') on the stagger's start event. The supervisor records the pause, but its rate callback has yet to be installed. The delay-zero tween starts at full speed and can finish while the stagger stays paused. Setting a different time scale in the same event is also lost for the children.",
+   "fix": [
+    "packages/animator/src/stagger.ts"
+   ],
+   "size": "function",
+   "cause": "rate callback misses synchronous registration changes",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Callback-form staggers can accidentally animate a target item.",
+   "where": "packages/animator/src/stagger.ts:305 (perItem)",
+   "severity": "medium",
+   "scenario": "Use a list of numeric targets as the items for an onTick tween with from and to values of type {x: number}. The callback overload accepts it and describes an omitted target as callback mode, but perItem picks the numeric target and the target tween rejects the object values. With matching numeric values the same call unexpectedly commits a new value to each item.",
+   "fix": [
+    "packages/animator/src/staggerTypes.ts"
+   ],
+   "size": "design",
+   "cause": "implicit target selection overlaps with the callback overload",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -520,8 +1202,26 @@
    "after": 6,
    "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
    "to": "30e3bd0c7c848eca1c63490a7a6e85d7f6da4a9f"
+  },
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "30e3bd0c7c848eca1c63490a7a6e85d7f6da4a9f",
+   "to": "51409c7aaec723e0cd379683acaf24684198cddb",
+   "changed": true
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "51409c7aaec723e0cd379683acaf24684198cddb",
+   "to": "af682529623f297042eb61cc5615ced83b3e480e",
+   "changed": true
   }
  ],
- "reviewAt": "30e3bd0c7c848eca1c63490a7a6e85d7f6da4a9f",
+ "reviewAt": "af682529623f297042eb61cc5615ced83b3e480e",
  "firstArea": "animator_2"
 }
