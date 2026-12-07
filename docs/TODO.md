@@ -735,6 +735,12 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   on; Window disabled without `preferCurrentTab`. Waits on whether the share prompt is acceptable. Closes when
   draw's loupe has the toggle, or the prompt is ruled out.
 
+- **(P2) [maintainer] A lab cannot choose whether its trials share one undo history.** Each trial keeps its own
+  history (`useTrialUndo`), so an edit spanning trials, such as restyling marks selected in two of them, takes an Undo
+  in each. Mike (2026-12-06): let a lab's implementer choose per-trial or shared history. Until then the Select
+  palette restyles only the focused trial's marks (scour labkit.annotations.panels D15, ruled fix). Closes when a lab
+  can declare one shared history and a cross-trial edit undoes in one step.
+
 - **(P3) [maintainer] Trials in one labkit workspace have no way to share params.** Each trial owns its own
   settings, so two trials meant to show one setting from different angles each get their own copy, and editing it
   in one leaves the other behind. Wants a way for trials to declare that a param is shared, and a decision on where
