@@ -140,7 +140,7 @@ export function tokenCategory(token: TokenEntry): TokenCategory {
 // CSS's <number>: a sign, and an exponent as `${n}` writes one past 1e21 or below 1e-6.
 const AMOUNT = String.raw`[+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?`;
 // CSS's length units: font-relative ones and their root forms, viewport ones in every size, container ones, and absolute ones.
-const LENGTH_UNIT = String.raw`r?(?:em|ex|cap|ch|ic|lh)|[sld]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max)|px|pt|pc|cm|mm|in|q`;
+const LENGTH_UNIT = `r?(?:em|ex|cap|ch|ic|lh)|[sld]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max)|px|pt|pc|cm|mm|in|q`;
 const DIMENSION = new RegExp(`^${AMOUNT}(?:%|${LENGTH_UNIT})$`, 'i');
 const DURATION = new RegExp(`^${AMOUNT}m?s$`, 'i');
 const NUMBER = new RegExp(`^${AMOUNT}$`);

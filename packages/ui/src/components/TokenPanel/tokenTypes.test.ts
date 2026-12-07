@@ -55,7 +55,7 @@ describe('inferTokenType', () => {
     expect(inferTokenType('')).toBe('string');
   });
 
-  it('reads a shadow by CSS's lengths, any unit in any case, and a bare number only as zero', () => {
+  it('reads a shadow by CSS’s lengths, any unit in any case, and a bare number only as zero', () => {
     expect(inferTokenType('0 1lh 2lh #000')).toBe('shadow');
     expect(inferTokenType('0 1PX 2PX #000')).toBe('shadow');
     expect(inferTokenType('0 1ch 2ch black')).toBe('shadow');
@@ -121,7 +121,8 @@ describe('refitScale', () => {
     const fine = { ...scale, tokens: ['--a', '--b'], base: 100 };
     const fitted = refitScale(fine, 'factors', [0.00001, 0.00101]).rule;
     const regenerated = fitted.kind === 'factors' ? fitted.factors.map((f) => 100 * f) : [];
-    regenerated.forEach((amount, i) => expect(amount).toBeCloseTo([0.00001, 0.00101][i]!, 12));
+    expect(regenerated[0]).toBeCloseTo(0.00001, 12);
+    expect(regenerated[1]).toBeCloseTo(0.00101, 12);
     expect(refitScale({ ...fine, base: 1000 }, 'factors', [1.23456, 2000]).rule).toEqual({ kind: 'factors', factors: [0.00123456, 2] });
   });
 
