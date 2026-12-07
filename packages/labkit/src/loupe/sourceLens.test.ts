@@ -63,6 +63,24 @@ describe('sourceBoxIn', () => {
     host.remove();
   });
 
+  it('measures a laid-out canvas from another document, such as an iframe', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const doc = frame.contentDocument as Document;
+    const c = doc.createElement('canvas');
+    c.width = 200;
+    c.height = 100;
+    doc.body.append(c);
+    expect(c instanceof HTMLCanvasElement).toBe(false);
+    const host = document.createElement('div');
+    document.body.append(host);
+    host.getBoundingClientRect = () => ({ left: 100, top: 50, width: 300, height: 150 }) as DOMRect;
+    c.getBoundingClientRect = () => ({ left: 120, top: 60, width: 100, height: 50 }) as DOMRect;
+    expect(sourceBoxIn(createCanvasSource(c), host)).toEqual({ x: 20, y: 10, width: 100, height: 50 });
+    frame.remove();
+    host.remove();
+  });
+
   it("measures in the host's own CSS px when an ancestor transform scales it", () => {
     const host = document.createElement('div');
     const c = canvas();

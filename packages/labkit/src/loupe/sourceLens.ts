@@ -35,6 +35,10 @@ export function resolveLoupeSource(source: LoupeSource | undefined): CanvasSourc
   return made(target);
 }
 
+/** Whether `c` is a canvas element, from this document or another's, such as a same-origin iframe's: `instanceof`
+ *  fails across realms. */
+const isCanvasElement = (c: SourceCanvas): c is HTMLCanvasElement => 'getBoundingClientRect' in c;
+
 /**
  * Where a source canvas sits over the lens's host, in the host's CSS px: its
  * own `box` if it has one, else the canvas's content box measured against the
@@ -47,7 +51,7 @@ export function sourceBoxIn(source: CanvasSource, host: HTMLElement | null): Rec
   // Client px over the host's own scale: a zoomed stage or a scaled ancestor shows it larger than it lays out.
   const box = host ? contentBoxOf(host) : null;
   const c = source.canvas;
-  if (typeof HTMLCanvasElement !== 'undefined' && c instanceof HTMLCanvasElement && c.isConnected) {
+  if (isCanvasElement(c) && c.isConnected) {
     // Its content box, which its buffer is stretched across: a border or padding on the canvas draws no pixels.
     const r = contentBoxOf(c);
     if (r.width > 0 && r.height > 0) {
