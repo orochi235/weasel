@@ -71,6 +71,15 @@ describe('TokenPanel', () => {
     expect(onChange).toHaveBeenCalledWith('--wzl-gray-100', '#000000');
   });
 
+  it('keeps a family’s picked swatch and its editor through a fold of its section', () => {
+    renderWithIcons(<TokenPanel tokens={tokens} onChange={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: '--wzl-gray-100' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Color' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Color' }));
+    expect(screen.getByRole('button', { name: '--wzl-gray-100' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('textbox', { name: '--wzl-gray-100 value' })).toHaveValue('#e6e7e9');
+  });
+
   it('draws a size scale of three or more as one slider, a thumb per step labeled by what its name adds', () => {
     const onChange = vi.fn();
     const scale: TokenEntry[] = [

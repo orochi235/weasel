@@ -97,14 +97,18 @@ function Family({
   group,
   tokens,
   prefix,
+  picked,
+  onPick,
   onChange,
 }: {
   group: string;
   tokens: readonly TokenEntry[];
   prefix: string;
+  /** The swatch picked, which its section keeps so a fold does not forget it. */
+  picked: string | null;
+  onPick: (name: string | null) => void;
   onChange: OnChange;
 }) {
-  const [picked, setPicked] = useState<string | null>(null);
   const labels = useMemo(() => stepLabels(tokens.map((t) => shortName(t.name, prefix))), [tokens, prefix]);
   const at = tokens.findIndex((t) => t.name === picked);
   const token = tokens[at] ?? null;
@@ -125,7 +129,7 @@ function Family({
                 aria-label={t.name}
                 aria-pressed={t.name === picked}
                 data-overridden={t.overridden ? '' : undefined}
-                onClick={() => setPicked((current) => (current === t.name ? null : t.name))}
+                onClick={() => onPick(picked === t.name ? null : t.name)}
               />
             </Focusable>
             <Tooltip>
@@ -180,6 +184,15 @@ function Section({
 }) {
   const items = useMemo(() => itemsOf(tokens, familySize, scales), [tokens, familySize, scales]);
   const runs = useMemo(() => rowRuns(items, prefix), [items, prefix]);
+  const [picked, setPicked] = useState<ReadonlyMap<string, string>>(new Map());
+  const pick = useCallback((group: string, name: string | null) => {
+    setPicked((was) => {
+      const next = new Map(was);
+      if (name === null) next.delete(group);
+      else next.set(group, name);
+      return next;
+    });
+  }, []);
   return (
     <section className={s.section} aria-label={title} data-token-category={id}>
       <DisclosureRow className={s.sectionHead} open={open} onOpenChange={onToggle} label={title}>
@@ -214,6 +227,8 @@ function Section({
                 group={item.group}
                 tokens={item.tokens}
                 prefix={prefix}
+                picked={picked.get(item.group) ?? null}
+                onPick={(name) => pick(item.group, name)}
                 onChange={onChange}
               />
             ),
