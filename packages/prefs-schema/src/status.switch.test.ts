@@ -106,6 +106,22 @@ describe("an item's enableIf that reads the entry, and the field it reads", () =
   });
 });
 
+describe("an item's enableIf that reads one entry from the root", () => {
+  const item = {
+    kind: 'object', name: 'Row', description: '', default: {}, enableIf: { path: 'rows.0.on' },
+    children: { on: bool('On'), size: num('Size') },
+  } as PrefLeaf;
+  const schema: PrefGroup = { name: '', children: { rows: { kind: 'list', name: 'Rows', description: '', default: [], item } as PrefLeaf } };
+  const holds = over({ rows: [{ on: false }, { on: true }] });
+
+  it('leaves the switch live in every entry of the schema pass, and in only that entry at a point', () => {
+    expect([...applyPrefConditions(schema, holds).disabled].sort()).toEqual(['rows.*', 'rows.*.size']);
+    expect(prefStatusAt(schema, 'rows.0.on', holds).enabled).toBe(true);
+    expect(prefStatusAt(schema, 'rows.1.on', holds).enabled).toBe(false);
+    expect(prefStatusAt(schema, 'rows.0.size', holds).enabled).toBe(false);
+  });
+});
+
 describe("an item's own showIf and the switch its enableIf spares", () => {
   const item = {
     kind: 'object', name: 'Row', description: '', default: {},

@@ -64,13 +64,32 @@ export function prefOwner(node: PrefOwner['node'], status: PrefStatus, above: Pr
   return { node, status, above, ...(entry === undefined ? {} : { entry }), ...(switchOf === undefined ? {} : { switchOf }) };
 }
 
+type Reads = 'at' | 'inside' | undefined;
+
 /** Whether `owner`'s `enableIf` reads the value at `path`: `'at'` that value, `'inside'` a field of it. */
-function switchReads({ node, entry }: PrefOwner, path: string): 'at' | 'inside' | undefined {
+function switchReads({ node, entry }: PrefOwner, path: string): Reads {
   if (node.enableIf === undefined) return undefined;
   const paths = prefConditionPaths(node.enableIf);
   if (entry !== undefined) paths.push(...prefConditionPaths(node.enableIf, 'item').map((p) => `${entry}.${p}`));
-  if (paths.includes(path)) return 'at';
-  return paths.some((p) => p.startsWith(`${path}.`)) ? 'inside' : undefined;
+  let found: Reads;
+  for (const read of paths) found = found === 'at' ? found : (pathReads(read, path) ?? found);
+  return found;
+}
+
+/**
+ * Whether the path `read` is `path` or a path inside it. A {@link PREF_ENTRY} step on either side matches any one
+ * step, so where the walk names every entry at once, a switch in one entry (`'rows.0.on'`) is read in each.
+ */
+function pathReads(read: string, path: string): Reads {
+  if (read === path) return 'at';
+  if (read.startsWith(`${path}.`)) return 'inside';
+  const theirs = read.split('.');
+  const ours = path.split('.');
+  if (!theirs.includes(PREF_ENTRY) && !ours.includes(PREF_ENTRY)) return undefined;
+  if (theirs.length < ours.length) return undefined;
+  const same = ours.every((step, i) => step === theirs[i] || step === PREF_ENTRY || theirs[i] === PREF_ENTRY);
+  if (!same) return undefined;
+  return theirs.length === ours.length ? 'at' : 'inside';
 }
 
 /** Whether `owner` disables what is in it by its own `enableIf`, and so has a switch to spare. */
