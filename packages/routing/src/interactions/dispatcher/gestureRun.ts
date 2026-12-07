@@ -294,7 +294,7 @@ export function invokeAction(
           threw(err);
           // Only its own: a `start` that canceled may have opened a fresh drag in this slot before it threw.
           if (run.inFlight.handles.get(gestureId) === handle) endGesture(run, gestureId, event, 'cancel');
-        }));
+        }, pressCtx.screen));
       } else {
         handle = begin();
       }

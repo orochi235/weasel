@@ -138,4 +138,16 @@ describe("an action's drag threshold", () => {
     send(at('pointerup', 120));
     expect(off).toHaveBeenCalledOnce();
   });
+
+  it('measures the threshold in client pixels on a scaled surface', () => {
+    const handle = { onMove: vi.fn(), onEnd: vi.fn() };
+    const start = vi.fn(() => handle);
+    const action = ongoingAction('probe', { kind: 'drag' }, start);
+    (action.invoker as OngoingInvoker).dragThresholdPx = 20;
+    const dispatcher = createDispatcher();
+    const ctx = makeCtx({ actions: makeRegistry([action]), toLocal: (x, y) => ({ x: x / 2, y: y / 2 }) });
+    dispatcher.handleInput(at('pointerdown', 100), ctx);
+    dispatcher.handleInput(at('pointermove', 121), ctx);
+    expect(start).toHaveBeenCalledOnce();
+  });
 });

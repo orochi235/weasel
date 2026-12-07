@@ -1,9 +1,9 @@
-import type { InvocationCtx, OngoingHandle } from '../actions/invoker';
+import type { InvocationCtx, OngoingHandle, Point2 } from '../actions/invoker';
 import { isEmptyOngoingHandle } from './inFlightGestures';
 
 /**
- * The handle for a drag whose action starts only once the pointer has traveled `thresholdPx` on
- * screen from the press. Until then it holds the gesture and answers nothing else; past it, `start`
+ * The handle for a drag whose action starts only once the pointer has traveled `thresholdPx` client
+ * pixels from `from`, the press's client point (`InvocationCtx.screen`), however the surface is scaled. Until then it holds the gesture and answers nothing else; past it, `start`
  * runs and every read goes to the handle it returns, beginning with the move that crossed. A `start`
  * that declines, with an empty handle, passes the drag on, as it would have fallen through at the
  * press. A release short of the threshold ends a gesture that never started. A `start` that throws is
@@ -12,7 +12,7 @@ import { isEmptyOngoingHandle } from './inFlightGestures';
  * whether `start` has returned a handle that engages.
  */
 export function deferredStart(
-  start: () => OngoingHandle, thresholdPx: number, threw: (err: unknown) => void,
+  start: () => OngoingHandle, thresholdPx: number, threw: (err: unknown) => void, from: Point2 | undefined,
 ): { handle: OngoingHandle; started: () => boolean } {
   let inner: OngoingHandle | null = null;
   let failed = false;
@@ -28,8 +28,8 @@ export function deferredStart(
   };
   const onMove = (ctx: InvocationCtx): void | 'pass' => {
     if (!inner) {
-      const travel = ctx.drag?.screenDelta;
-      if (failed || !travel || Math.hypot(travel.x, travel.y) < thresholdPx) return;
+      const at = ctx.screen;
+      if (failed || !from || !at || Math.hypot(at.x - from.x, at.y - from.y) < thresholdPx) return;
       try {
         inner = start();
       } catch (err) {
