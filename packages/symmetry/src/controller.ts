@@ -72,7 +72,8 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
   let activeId: NodeId | null = null;
   const listeners = createEmitter();
   const notify = () => listeners.emit();
-  // While anyone listens, every scene change may be an Undo, a Redo or another edit of the active group.
+  // While anyone listens, every scene change may be an Undo, a Redo or another edit of the active group, and a scroll
+  // moves the shown center `read` answers.
   let offScene: (() => void) | null = null;
   let heard: NodeId | null = null;
   const onScene = () => {
@@ -85,7 +86,12 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
     const off = listeners.subscribe(listener);
     if (offScene === null) {
       heard = ctrl.active();
-      offScene = scene.subscribe(onScene);
+      const offDoc = scene.subscribe(onScene);
+      const offScroll = scene.scroll.subscribe(onScene);
+      offScene = () => {
+        offDoc();
+        offScroll();
+      };
     }
     return () => {
       off();
