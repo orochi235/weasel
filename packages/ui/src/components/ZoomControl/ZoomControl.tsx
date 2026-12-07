@@ -49,8 +49,10 @@ export function ZoomControl({
   const max = normalizeZoom(maxProp);
   const zoomAt = (track: number): number => clamp(fromTrack(track), min, max);
   const locale = useFieldLocale();
+  // A zoom past a range that narrowed shows at the range's end, in the field as on the slider.
+  const shown = clamp(zoom, min, max);
   // The track runs on log2, so the slider speaks the percentage the field shows rather than its coordinate.
-  const percent = new Intl.NumberFormat(locale, PERCENT).format(clamp(zoom, min, max));
+  const percent = new Intl.NumberFormat(locale, PERCENT).format(shown);
 
   return (
     <div className={className ? `${s.zoom} ${className}` : s.zoom}>
@@ -63,7 +65,7 @@ export function ZoomControl({
         min={toTrack(min)}
         max={toTrack(max)}
         stops={zoomStops(min, max)}
-        thumbs={[{ value: clamp(toTrack(zoom), toTrack(min), toTrack(max)), valueText: percent }]}
+        thumbs={[{ value: toTrack(shown), valueText: percent }]}
         onInput={onZoomInput && ((next) => onZoomInput(zoomAt(next[0].value)))}
         onChange={(next) => onZoomChange(zoomAt(next[0].value))}
         readoutPlacement="none"
@@ -74,7 +76,7 @@ export function ZoomControl({
         className={s.field}
         width="fit"
         aria-label="Zoom"
-        value={zoom}
+        value={shown}
         minValue={min}
         maxValue={max}
         step={0.01}

@@ -55,4 +55,10 @@ describe('ZoomControl', () => {
     render(<ZoomControl zoom={0.5} onZoomChange={() => {}} />);
     expect(screen.getByRole('slider', { name: 'Zoom' }).getAttribute('aria-valuetext')).toBe('50%');
   });
+
+  it('shows a zoom past a narrowed range at its end in the field as on the slider', () => {
+    render(<ZoomControl zoom={4} onZoomChange={() => {}} max={2} />);
+    expect(field().value).toBe('200%');
+    expect(screen.getByRole('slider', { name: 'Zoom' }).getAttribute('aria-valuetext')).toBe('200%');
+  });
 });
