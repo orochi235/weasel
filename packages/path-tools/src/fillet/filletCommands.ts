@@ -83,7 +83,7 @@ function commitChange(deps: ActionDeps | undefined, label: string, change: (fram
   if (!dep || !path) return;
   const frames = selectedCorners(dep, path);
   if (frames.length === 0) return;
-  dep.applyEdit(dep.editingId, changeCorners(path, frames, change(frames, path)), label);
+  dep.applyEdit(dep.editingId, changeCorners(path, frames, change(frames)), label);
 }
 
 function cornersSelected(deps: ActionDeps | undefined): true | ActionDisabledReason {
