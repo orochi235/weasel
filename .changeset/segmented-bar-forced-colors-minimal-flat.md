@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-Under forced colors, the selected segment of a minimal or flat `SegmentedBar` is drawn in the system's Highlight colors, as a default bar's is.
+Under forced colors, a minimal or flat `SegmentedBar` draws its selected segment in the system Highlight colors.
 
 <!-- entry: fix -->

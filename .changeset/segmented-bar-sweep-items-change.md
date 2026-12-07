@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A `SegmentedBar` sweep whose items are reordered, added, or removed mid-drag changes no more segments, and Escape puts back the ones it changed by their values.
+A `SegmentedBar` sweep whose items change mid-drag stops changing segments, and Escape restores them by value.
 
 <!-- entry: fix -->
