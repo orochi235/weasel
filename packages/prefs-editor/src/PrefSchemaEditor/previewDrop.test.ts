@@ -107,3 +107,24 @@ describe('treeTakesNew', () => {
     expect(treeTakesNew(ROOT, TAB, 'author')).toBe(false);
   });
 });
+
+describe('an object field as a drop\'s place', () => {
+  const OBJ: PrefGroup = {
+    name: '',
+    children: {
+      canvas: { name: 'Canvas', children: {
+        stroke: { kind: 'object', name: 'Stroke', description: '', default: {}, children: { on: leaf('On') } } as PrefLeaf,
+        snap: leaf('Snap'),
+      } },
+    },
+  };
+
+  it('takes a pref moved beside a field of the object', () => {
+    expect(previewTarget(OBJ, { path: 'canvas.stroke.on', where: 'after' }, [leaf('Snap')], ['canvas/snap']))
+      .toEqual({ parentPath: 'canvas/stroke', index: 1 });
+  });
+
+  it('takes a new field into the object in the tree', () => {
+    expect(treeTakesNew(OBJ, leaf('X'), 'canvas/stroke')).toBe(true);
+  });
+});
