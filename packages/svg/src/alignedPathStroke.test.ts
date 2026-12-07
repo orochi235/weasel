@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { PathBuilder } from '@weasel-js/geom';
+import { parseSvg, serializeSvg } from './index';
+import type { SvgPathNode, SvgStroke } from './types';
+
+const SQUARE = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).close().build();
+const square = (stroke: SvgStroke): SvgPathNode => ({ kind: 'path', path: SQUARE, fill: { kind: 'none' }, stroke });
+const written = (stroke: SvgStroke) => {
+  const warnings: string[] = [];
+  return { svg: serializeSvg([square(stroke)], { onWarn: (w) => warnings.push(w) }), warnings };
+};
+const ink = { kind: 'solid', color: '#000000' } as const;
+
+describe('a screen-width stroke aligned off its edge', () => {
+  it('draws an inner one as a non-scaling copy clipped to the path', () => {
+    const { svg, warnings } = written({ paint: ink, width: { px: 4 }, align: 'inner' });
+    expect(warnings).toEqual([]);
+    const copy = (svg.match(/<path [^>]*>/g) ?? []).find((t) => t.includes('clip-path='))!;
+    expect(copy).toContain('stroke-width="8"');
+    expect(copy).toContain('vector-effect="non-scaling-stroke"');
+    expect(svg).toMatch(/<clipPath id="[^"]+" wzl:role="stroke-outline">/);
+  });
+
+  it('draws an outer one as a non-scaling copy masked to outside the path', () => {
+    const { svg } = written({ paint: ink, width: { px: 4 }, align: 'outer' });
+    const copy = (svg.match(/<path [^>]*>/g) ?? []).find((t) => t.includes('mask='))!;
+    expect(copy).toContain('vector-effect="non-scaling-stroke"');
+    expect(svg).toContain('<mask ');
+  });
+
+  it('reads back as the one path with its stroke, the copy dropped', () => {
+    for (const align of ['inner', 'outer'] as const) {
+      const { nodes, warnings } = parseSvg(written({ paint: ink, width: { px: 4 }, align }).svg);
+      expect(warnings).toEqual([]);
+      expect(nodes).toHaveLength(1);
+      expect((nodes[0] as SvgPathNode).stroke).toMatchObject({ width: { px: 4 }, align });
+    }
+  });
+
+  it('outlines one with a nib, warning that its width scales with the SVG', () => {
+    const { svg, warnings } = written({ paint: ink, width: { px: 4 }, align: 'inner', nib: { angle: 0, ratio: 0.5 } });
+    expect(svg).not.toContain('clip-path=');
+    expect(warnings.some((w) => w.includes('scales with the SVG'))).toBe(true);
+  });
+});
