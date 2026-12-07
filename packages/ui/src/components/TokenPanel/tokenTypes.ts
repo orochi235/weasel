@@ -157,6 +157,17 @@ function splitOutside(value: string, isSeparator: (ch: string) => boolean): stri
   return out;
 }
 
+/** Whether `value` is one call, its first parenthesis closed by its last character, with something inside. */
+function isOneCall(value: string): boolean {
+  let depth = 0;
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i];
+    if (ch === '(') depth++;
+    else if (ch === ')' && --depth === 0) return i === value.length - 1 && value.slice(value.indexOf('(') + 1, i).trim() !== '';
+  }
+  return false;
+}
+
 type ShadowPart = 'inset' | 'length' | 'color';
 
 function shadowPartOf(part: string): ShadowPart | null {
@@ -185,7 +196,7 @@ export function inferTokenType(value: string): string {
   if (DIMENSION.test(v)) return 'dimension';
   if (NUMBER.test(v)) return 'number';
   if (BEZIER.test(v)) return 'cubicBezier';
-  if (GRADIENT.test(v)) return 'gradient';
+  if (GRADIENT.test(v) && isOneCall(v)) return 'gradient';
   if (parsesAsColor(v)) return 'color';
   if (isShadow(v)) return 'shadow';
   return 'string';

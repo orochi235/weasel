@@ -72,6 +72,13 @@ describe('inferTokenType', () => {
     expect(inferTokenType('0 1px red 2px')).toBe('string');
   });
 
+  it('reads a gradient only when its call closes at the end', () => {
+    expect(inferTokenType('repeating-linear-gradient(red, rgb(0 0 255) 10%)')).toBe('gradient');
+    expect(inferTokenType('linear-gradient(')).toBe('string');
+    expect(inferTokenType('linear-gradient(red, blue) extra')).toBe('string');
+    expect(inferTokenType('linear-gradient()')).toBe('string');
+  });
+
   it('reads no number in a decimal point with no digit after it, as CSS reads none', () => {
     expect(inferTokenType('1.px')).toBe('string');
     expect(inferTokenType('1.')).toBe('string');
