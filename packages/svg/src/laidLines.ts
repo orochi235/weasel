@@ -7,7 +7,7 @@
  */
 import type { LaidOutCell, LaidOutLineBox, TextPoseLayout } from '@weasel-js/text';
 import { maxOf, minOf } from '@weasel-js/geom';
-import { LINES_ATTR, type LinePiece } from './tspanLines';
+import { HARD_BREAKS, LINES_ATTR, type LinePiece } from './tspanLines';
 import { trimNumber } from './transform';
 import { escapeText } from '@weasel-js/registry';
 
@@ -59,8 +59,6 @@ function rangeXml(
   return out;
 }
 
-/** UAX #14's hard breaks, a CR LF pair counted once. */
-const HARD_BREAKS = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/g;
 const breaksIn = (text: string): number => text.match(HARD_BREAKS)?.length ?? 0;
 
 /**

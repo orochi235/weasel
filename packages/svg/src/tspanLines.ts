@@ -30,6 +30,9 @@ export const MAX_STATED_LINES = 10_000;
 /** Whether `tspan` says how many lines it steps down. */
 export const statesLines = (tspan: Element): boolean => tspan.hasAttribute(LINES_ATTR);
 
+/** UAX #14's hard breaks, a CR LF pair counted once, as text layout breaks lines. */
+export const HARD_BREAKS = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/g;
+
 /** A run's text, and its `<tspan>`'s attributes or `null` for bare text. */
 export interface LinePiece { text: string; attrs: readonly string[] | null }
 
@@ -56,8 +59,7 @@ export function linesXml(pieces: readonly LinePiece[], x: number, pitch: number,
     return attrs;
   };
   for (const piece of pieces) {
-    // `escapeText` writes a vertical tab or a form feed as a line break.
-    piece.text.split(/[\n\u000B\u000C]/).forEach((line, i) => {
+    piece.text.split(HARD_BREAKS).forEach((line, i) => {
       if (i > 0) pending++;
       if (line === '') return;
       const attrs = [...(piece.attrs ?? []), ...lineAttrs()];
