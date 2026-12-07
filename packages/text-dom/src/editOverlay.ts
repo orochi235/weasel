@@ -73,15 +73,20 @@ export function openEditOverlay(
   place();
   // Measured again on release: the first `place` ran in the fallback face.
   let held = hold !== null;
+  const onLoad: { current: (() => void) | null } = { current: null };
   const release = () => {
     if (!held) return;
     held = false;
+    onLoad.current = null;
     cancelHold();
     place();
     overlay.style.opacity = '';
   };
   const cancelHold = held ? timerScheduler.set(release, holdFor) : () => {};
-  void hold?.then(release);
+  if (hold) {
+    onLoad.current = release;
+    releaseOnLoad(hold, onLoad);
+  }
 
   const range = openingRange(overlay, caret);
   // Focus first, then place the caret: focusing an editable host itself
@@ -95,9 +100,16 @@ export function openEditOverlay(
     overlay, boxes, draft, place,
     remove() {
       held = false;
+      onLoad.current = null;
       cancelHold();
       boxes.remove();
       styleEl?.remove();
     },
   };
+}
+
+/** Run `onLoad`'s callback once `hold` settles. Made apart from the overlay's scope, so a load that stalls holds only
+ *  the box, which the overlay empties when its hold ends, and not the overlay. */
+function releaseOnLoad(hold: Promise<unknown>, onLoad: { readonly current: (() => void) | null }): void {
+  void hold.then(() => onLoad.current?.());
 }
