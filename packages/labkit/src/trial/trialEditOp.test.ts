@@ -39,3 +39,33 @@ describe('a trial edit entry restored from saved data', () => {
     expect(stateOf(store)).toBeUndefined();
   });
 });
+
+class Tally {
+  constructor(readonly n: number) {}
+  next(): number {
+    return this.n + 1;
+  }
+}
+
+const tallied: Instrument<Tally, Record<string, never>> = {
+  name: 'Tallied',
+  initialState: () => new Tally(1),
+  serialize: (state) => state.n,
+  deserialize: (data) => new Tally(data as number),
+  render: () => null,
+};
+
+describe('a trial edit entry for an instrument that serializes its state', () => {
+  it('undoes and redoes to class instances, through serialize and deserialize', () => {
+    const store = storeWith(tallied as Instrument, new Tally(1));
+    const entry = trialEditOf(recordOf(store), 'edit', store, tallied as Instrument);
+    store.getState().updateTrialState('t', new Tally(2) as never);
+    const undo = entry.invert();
+    undo.apply(null);
+    expect(stateOf(store)).toBeInstanceOf(Tally);
+    expect((stateOf(store) as Tally).next()).toBe(2);
+    undo.invert().apply(null);
+    expect(stateOf(store)).toBeInstanceOf(Tally);
+    expect((stateOf(store) as Tally).next()).toBe(3);
+  });
+});

@@ -1,4 +1,5 @@
 import type { Op } from '@weasel-js/core';
+import { cloneTrialState, type TrialStateCodec } from '../state/cloneTrialState';
 import type { LabStore } from '../state/store';
 import {
   readTrialEdit,
@@ -27,6 +28,18 @@ export interface TrialEditArgs {
   after?: TrialSettings | TrialEdit;
 }
 
+/** A copy of `value` for an entry to keep or write back: its state through `codec`, so a class instance the
+ *  instrument round-trips stays one. */
+function copyOf(
+  value: TrialSettings | TrialEdit,
+  fields: TrialEditArgs['fields'],
+  codec: TrialStateCodec | undefined,
+): TrialSettings | TrialEdit {
+  const settings = structuredClone({ config: value.config, auto: value.auto });
+  if (fields !== 'edit') return settings;
+  return { ...settings, state: cloneTrialState(codec, (value as TrialEdit).state, value.config) };
+}
+
 /**
  * An undo entry over trial `trialId`'s settings, or its settings and state. It
  * holds them as they stood `before`, and catches what to redo to each time it
@@ -35,14 +48,19 @@ export interface TrialEditArgs {
  * itself rather than through an adapter, because a trial records these onto
  * an instrument's history too, whose adapter is its own.
  */
-export function trialEditOp(args: TrialEditArgs, store: LabStore, trialId: string): Op {
+export function trialEditOp(
+  args: TrialEditArgs,
+  store: LabStore,
+  trialId: string,
+  codec?: TrialStateCodec,
+): Op {
   const read = (): TrialSettings | TrialEdit | undefined => {
     const record = store.getState().trials.find((t) => t.id === trialId);
     if (!record) return undefined;
     return args.fields === 'edit' ? readTrialEdit(record) : readTrialSettings(record);
   };
   const write = (value: TrialSettings | TrialEdit): void =>
-    writeTrialEdit(store, trialId, structuredClone(value), args.fields === 'edit');
+    writeTrialEdit(store, trialId, copyOf(value, args.fields, codec), args.fields === 'edit');
   const forward: Op = {
     name: TRIAL_EDIT_OP,
     args,
@@ -52,19 +70,21 @@ export function trialEditOp(args: TrialEditArgs, store: LabStore, trialId: strin
     },
     invert: () => {
       const now = read();
-      if (now) args.after = structuredClone(now);
+      if (now) args.after = copyOf(now, args.fields, codec);
       return { label: 'state', apply: () => write(args.before), invert: () => forward };
     },
   };
   return forward;
 }
 
-/** A trial edit entry over `record` as it stands now, ready to record. */
+/** A trial edit entry over `record` as it stands now, ready to record. Its state is copied through `codec`,
+ *  the instrument's `serialize` and `deserialize`, where it has them. */
 export function trialEditOf(
   record: Parameters<typeof readTrialEdit>[0],
   fields: TrialEditArgs['fields'],
   store: LabStore,
+  codec?: TrialStateCodec,
 ): Op {
   const before = fields === 'edit' ? readTrialEdit(record) : readTrialSettings(record);
-  return trialEditOp({ fields, before: structuredClone(before) }, store, record.id);
+  return trialEditOp({ fields, before: copyOf(before, fields, codec) }, store, record.id, codec);
 }
