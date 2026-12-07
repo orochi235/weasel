@@ -1184,11 +1184,6 @@ only story runner in the repo.
 
 ## Text & fonts
 
-- **(P3) [agent] SVG import: `em` in a tspan's own x/y/dx/dy reads its document ancestors' font size** (2026-12-06,
-  found fixing scour 243). Under a `<use>` that sets the size, that is the wrong size; the text's own lists now take
-  it (D45). Needs each tspan's size passed through the glyph-shift readers. Closes with a test beside
-  `glyphShifts.test.ts`.
-
 - **(P3) [agent] SVG import: positioning-list slots count with one `xml:space` for the whole text** (2026-12-06,
   found fixing scour 243). Where a tspan's `xml:space` differs from its text's, `KeptChars` and `collapses` miscount
   the slots its x/y lists index; the visible text is right since D1. Closes with a test beside `tspanLines.test.ts`.

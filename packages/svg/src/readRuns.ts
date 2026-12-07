@@ -73,10 +73,16 @@ export function readRuns(
     // Every run is read before any is placed: the text's `x` list is folded
     // into spacing by measuring together the runs it reaches.
     const styled = new ChainStyle(el, gradients, leafStyle, textStyle, fontSize, onWarn);
+    // An `em` in a tspan's own lists is of its size in the text's cascade, which a `<use>` may have set.
+    const sizeOf = (e: Element): number => {
+      const chain: Element[] = [];
+      for (let n: Element | null = e; n && n !== el; n = n.parentElement) chain.unshift(n);
+      return fontSizeOf(styled.style(chain));
+    };
     const pieces = Array.from(el.childNodes).flatMap((child): (Piece & { hidden: boolean })[] => {
       if (child.nodeType === 1 && undisplayed(child as Element)) return [];
       if (child.nodeType === 1 && tagOf((child as Element)) === 'tspan') {
-        return tspanStretches(child as Element, onWarn).map(({ at, chain, text, flat }) => {
+        return tspanStretches(child as Element, onWarn, sizeOf).map(({ at, chain, text, flat }) => {
           const run = styled.run(chain, text);
           const shifted = chain.some(declaresShift);
           return { tspan: at, run: spaced(flat ?? at, shifted ? run : { ...run, ...inheritedShift }), hidden: hiddenFlat(styled.style(chain), flat) };
