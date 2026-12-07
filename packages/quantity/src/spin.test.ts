@@ -45,6 +45,11 @@ describe('snapToStep', () => {
     expect(snapToStep(3.2e-21, 1e-21)).toBeGreaterThan(0);
   });
 
+  it('keeps a finite value finite where counting its steps would overflow', () => {
+    expect(snapToStep(1e308, 0.1)).toBe(1e308);
+    expect(snapToStep(-1e308, 0.1, 1e308)).toBe(-1e308);
+  });
+
   it('leaves a value alone when there is no step', () => {
     expect(snapToStep(0.123, 0)).toBe(0.123);
   });

@@ -31,7 +31,9 @@ export function snapToStep(n: number, step: number | undefined, origin = 0): num
   if (step === undefined || !(step > 0)) return n;
   if (!Number.isFinite(origin)) origin = 0;
   const places = Math.max(decimalPlaces(step), decimalPlaces(origin));
-  return fixedTo(stepsFrom(origin, n, step, places) * step + origin, places, step, origin);
+  const snapped = fixedTo(stepsFrom(origin, n, step, places) * step + origin, places, step, origin);
+  // Steps too many to count overflow; at that size the grid is finer than a double's spacing, so `n` is on it.
+  return Number.isFinite(snapped) || !Number.isFinite(n) ? snapped : n;
 }
 
 /** How many whole steps `n` is from `origin`, a half rounded away from it, counted in whole units of the
