@@ -1,0 +1,928 @@
+{
+ "area": "routing.tools.options",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/routing/src/tools/toolOptionPrefs.ts",
+  "packages/routing/src/tools/toolOptionSteps.ts",
+  "packages/routing/src/tools/toolOptions.ts",
+  "packages/routing/src/tools/toolSet.ts",
+  "packages/routing/src/tools/toolShortcuts.ts",
+  "packages/routing/src/tools/toolsScope.tsx",
+  "packages/routing/src/tools/tuneToolOptions.ts",
+  "packages/routing/src/tools/types.ts",
+  "packages/routing/src/tools/useModeDefaultTool.ts",
+  "packages/routing/src/tools/useToolLifecycle.ts",
+  "packages/routing/src/tools/useToolOptionValues.ts",
+  "packages/routing/src/tools/useToolShortcuts.ts",
+  "packages/routing/src/tools/useTools.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0145956,
+   "minutes": 0.13503333333333334,
+   "at": "2026-12-06T01:28:54.939Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3070436,
+   "minutes": 2.0676666666666668,
+   "at": "2026-12-06T01:31:00.242Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.49442600000000003,
+   "minutes": 2.85095,
+   "at": "2026-12-06T01:33:51.641Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.387276,
+   "minutes": 2.5687,
+   "at": "2026-12-06T01:36:26.237Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.338472,
+   "minutes": 2.2742666666666667,
+   "at": "2026-12-06T01:38:43.223Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A mode can fail to activate its default tool when the tool registers after mode entry.",
+   "where": "packages/routing/src/tools/useModeDefaultTool.ts:33",
+   "severity": "medium",
+   "scenario": "The user enters a mode before any of its default tools are available. A default tool registers afterward but can remain inactive until the user switches modes or selects it manually.",
+   "cause": "The mode is recorded as entered before a default tool resolves. Tool registration does not rerun the effect, and the follow callback skips an unchanged mode.",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Shared composite options silently accept incompatible field schemas.",
+   "where": "packages/routing/src/tools/toolOptionPrefs.ts:71 (repairShape)",
+   "severity": "medium",
+   "scenario": "Two tools share an object option with a child field named `name`. The first field allows 10 characters and the second allows 50. Comparing the schemas strips the `name` entry from both `children` maps, so the first schema wins and the prefs store truncates the second tool's longer input. The incompatible declarations should be rejected.",
+   "size": "function",
+   "cause": "presentation keys filtered inside field maps",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Reading option preferences retains an unbounded cache of owners and store snapshots.",
+   "where": "packages/routing/src/tools/toolOptionPrefs.ts:208 (prefsToolOptionValues)",
+   "severity": "medium",
+   "scenario": "A long-lived host mounts tools with successive plugin-generated ids and reads each owner's options. The adapter keeps a strong entry for each id after the tool is removed, including the entire store snapshot from that owner's last read. A lookup for a missing owner also adds a permanent entry. Retiring tools or probing absent owners should allow stale data to be reclaimed.",
+   "size": "design",
+   "cause": "unbounded owner cache with strong snapshot references",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Nested tool options appear in preferences but are omitted from their actions.",
+   "where": "packages/routing/src/tools/toolOptions.ts:164 (optionKeys)",
+   "severity": "medium",
+   "scenario": "A brush puts a size leaf inside a `tip` group. The prefs schema and the last-operation form expose `tip.size`, but `toolOptionParams` emits no `tip` params and `keepToolOptions` skips edits to that group. The declared setting should reach the brush action as `tip.size` and be written back when adjusted.",
+   "fix": [
+    "packages/routing/src/tools/toolOptionPrefs.ts",
+    "packages/ui/src/components/ToolOptionsBar/ActiveToolOptionsBar.tsx"
+   ],
+   "size": "design",
+   "cause": "option iteration stops at top-level children",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Declared and live shortcut lists disagree when aliases are repeated.",
+   "where": "packages/routing/src/tools/toolShortcuts.ts:36 (declaredToolShortcuts)",
+   "severity": "low",
+   "scenario": "A tool defines `key: ['v', 'v']` when adding a configurable alias that matches its default. Its shortcut list outside an actions scope contains two identical chips. Inside the scope, the same bindings are deduplicated by `bindingShortcuts` and yield one chip. Both paths should show the same shortcut list before overrides.",
+   "size": "line",
+   "cause": "fallback projection omits deduplication",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A later action attempt can redirect an edit to an earlier operation to the wrong tool.",
+   "where": "packages/routing/src/tools/tuneToolOptions.ts:49 (tuneToolOptions)",
+   "severity": "medium",
+   "scenario": "Tool A runs a shared immediate action that creates a history entry and leaves its operation panel open. Switch to tool B, then run the action again with no applicable target so it creates no history entry. The immediate panel for A stays open, but the second run has already evaluated the form and changed `readBy` to B. Adjusting A's original operation then writes its settings into B's option store. Writeback should be bound to the operation that actually owns the panel.",
+   "fix": [
+    "packages/routing/src/interactions/actions/lastOperation.ts",
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx",
+    "packages/routing/src/interactions/actions/tuning.ts"
+   ],
+   "size": "design",
+   "cause": "writeback owner tracked by form reads per action id",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Removing the mode registry leaves the mode's temporary default tool active.",
+   "where": "packages/routing/src/tools/useModeDefaultTool.ts:31 (useModeDefaultTool)",
+   "severity": "medium",
+   "scenario": "Start on Select, enter a mode that activates Anchors, then remove the optional `modes` prop while keeping the canvas mounted. The effect stops following modes and keeps Anchors active. Leaving the mode by removing its registry should restore Select just as an ordinary mode exit does.",
+   "size": "function",
+   "cause": "missing registry treated as a no-op instead of mode exit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Entering and leaving a mode before React commits leaves the mode's default tool active.",
+   "where": "packages/routing/src/tools/useModeDefaultTool.ts:36 (useModeDefaultTool)",
+   "severity": "medium",
+   "scenario": "With Select active, push a mode that defaults to Anchors and release it synchronously in the same event. The subscription sets the active slot to Anchors on entry. On exit it wants Select but compares against the last committed React value, which is still Select, so it skips restoration. The final active slot should be Select.",
+   "size": "function",
+   "cause": "subscription compares against a stale render snapshot",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/routing/src/tools/useTools.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Reordering a tool registry leaves tools in their previous registration order.",
+   "where": "packages/routing/src/tools/useTools.ts:110 (sameRecord)",
+   "severity": "medium",
+   "scenario": "A host passes two existing tool objects in a new registry whose insertion order reverses them, such as rebuilding the tool registry for a changed palette order. `sameRecord` ignores the order, so `useTools` keeps exposing the old order and contribution assembly still sees the old registration priority. The reordered declaration should reach consumers and routing.",
+   "size": "function",
+   "cause": "order-insensitive equality for an ordered input",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Editing the last operation cannot clear a clearable tool option.",
+   "where": "packages/routing/src/tools/toolOptions.ts:208 (keepToolOptions)",
+   "severity": "medium",
+   "scenario": "A brush has a clearable number with default `undefined` and a saved value of 12. Clearing it in the last-operation panel supplies an own property with value `undefined`. Replay receives the cleared setting, but `keepToolOptions` treats the clear as an unreadable value and leaves 12 in the option store, so the next stroke still uses 12. The explicit clear should be written back.",
+   "size": "function",
+   "cause": "explicit unset conflated with rejected input",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Host defaults for shared option groups are silently dropped.",
+   "where": "packages/routing/src/tools/toolOptionPrefs.ts:166 (toolOptionsPrefs)",
+   "severity": "low",
+   "scenario": "A tool shares a `tip` prefs group containing a `size` leaf with default 5. A host supplies `shared: { tip: { size: 12 } }`. The shared prefs still default to 5 and no error is raised. A supplied default should take effect where supported or be rejected with a diagnostic.",
+   "size": "function",
+   "cause": "shared group override bypasses validation and application",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A tool group can collide with a dotted tool ID depending on input order.",
+   "where": "packages/routing/src/tools/toolOptionPrefs.ts:112 (placeToolGroup)",
+   "severity": "medium",
+   "scenario": "Tool `ink` has an option group `brush` with `radius`, and tool `ink.brush` has an option `strength`. Passing the parent first merges the two groups into the same owner path. Passing the child first throws at the duplicate-child check. Both orders should handle the same declarations consistently.",
+   "size": "function",
+   "cause": "path traversal cannot distinguish a tool group from an option group",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Canvases that share an option store also share Shift-wheel burst state.",
+   "where": "packages/routing/src/tools/toolOptionSteps.ts:115 (wheelSizeAction)",
+   "severity": "medium",
+   "scenario": "Two canvases reuse the same brush tool and host option store. Shift-wheel up by 10 px on A and then by 10 px on B within 150 ms → A steps immediately but B takes A's burst and does not step. B's first event should step immediately.",
+   "size": "design",
+   "cause": "burst identity is the option store instead of the input scope",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/routing/src/tools/tuneToolOptions.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Mounting the same tool in both slots can erase its focus eligibility.",
+   "where": "packages/routing/src/tools/useTools.ts:157 (slotSources)",
+   "severity": "medium",
+   "scenario": "Put the same tool with `eligibility.focus: false` in the registry and ambient list. The registry copy has focus forced on, but the ambient copy restores the original false in the merged contribution. Selecting the tool makes `active` name it while `routed` is null and its bindings stay at ambient priority.",
+   "size": "function",
+   "cause": "the ambient copy overwrites eligibility implied by registry membership",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Clearing a clearable shared enum can restore its old default.",
+   "where": "packages/routing/src/tools/toolOptionPrefs.ts:48 (widened)",
+   "severity": "medium",
+   "scenario": "List a tool with a non-clearable shared enum defaulting to `solid` before one sharing that enum with `clearable: true` and an undefined default. Clear the option in the second tool → the prefs store drops the value and reads the first schema's `solid` again. The shared schema should be able to represent the second tool's unset value.",
+   "size": "function",
+   "cause": "enum widening unions choices but substitutes the first tool's clearability and default",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Widening a plain enum with an encoded enum can lose the encoded value.",
+   "where": "packages/routing/src/tools/toolOptionPrefs.ts:48 (widened)",
+   "severity": "medium",
+   "scenario": "A plain enum sharing `style` is listed before an encoded enum whose `dashed` choice stores the array `[4, 2]`. The merged prefs schema still has no encoding, so its repair replaces the array with the plain enum's default before the encoded tool reads it. The combined schema should preserve both representations or reject the incompatible declarations.",
+   "size": "function",
+   "cause": "widening merges enum labels without considering stored representations",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Editing an unrelated setting on the last operation can overwrite a newer option value.",
+   "where": "packages/routing/src/tools/tuneToolOptions.ts:56 (tuneToolOptions)",
+   "severity": "medium",
+   "scenario": "Commit an operation with size 12 and strength 0.5. Step size to 16 while the panel remains open, then edit only strength in that panel. The panel passes its whole captured form to `keep`, which treats the old size 12 as a new edit and writes it to the option store. Replay can still use the original size while persistence writes only the strength changed in the panel.",
+   "fix": [
+    "packages/routing/src/interactions/actions/lastOperation.ts",
+    "packages/routing/src/interactions/actions/tuning.ts"
+   ],
+   "size": "design",
+   "cause": "the persistence hook receives the full replay form without the edit patch",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Flattening a recursive tool-set reference overflows the call stack.",
+   "where": "packages/routing/src/tools/toolSet.ts:48 (toolIdsOf)",
+   "severity": "low",
+   "scenario": "An app assembles named sets from references and accidentally makes A include B and B include A. Resolving A for the palette recurses until a stack overflow. The expansion should detect the cycle and reject it with a diagnostic identifying the sets.",
+   "size": "design",
+   "cause": "traversal tracks emitted tool IDs but has no guard for repeated sets",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Shared structured options can apply incorrect constraints to fields whose names match schema metadata.",
+   "where": "packages/routing/src/tools/toolOptionPrefs.ts:71 (repairShape)",
+   "severity": "medium",
+   "scenario": "Two tools share an object option with a string field named `name`, one limited to 12 characters and the other to 50 → the compatibility check strips the entire field from both schemas, accepts them as equivalent, and the first tool's storage schema truncates a 30-character name written by the second.",
+   "size": "function",
+   "cause": "presentation-key filtering also strips field names",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Refreshing a tool definition causes the last-operation panel to lose its owner.",
+   "where": "packages/routing/src/tools/useToolOptionValues.ts:59 (useToolOptionTunings)",
+   "severity": "medium",
+   "scenario": "Run a tool-owned immediate command that commits history under tool A, switch to B that shares the command, and refresh the tool definitions while A's command stays in the last-operation panel → tuning is recreated with no recorded reader. Editing the command then updates B's own option slot instead of A's.",
+   "fix": [
+    "packages/routing/src/tools/tuneToolOptions.ts",
+    "packages/routing/src/interactions/actions/lastOperation.ts",
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ],
+   "size": "design",
+   "cause": "held operation ownership lives in disposable tuning state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Tool options ignore bounds derived from sibling options.",
+   "where": "packages/routing/src/tools/toolOptions.ts:155 (readHeld)",
+   "severity": "medium",
+   "scenario": "Declare a numeric width whose maxAt reads another option called limit. Lower limit from 100 to 40 while width is 60. The action still gets 60, since repairPrefValue uses only static min and max. The size or strength step can also write values above 40, since it uses the raw leaf.",
+   "fix": [
+    "packages/routing/src/tools/toolOptionSteps.ts"
+   ],
+   "size": "function",
+   "cause": "dynamic bounds never resolved against the option holder",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Shared numeric defaults can pass validation outside every tool's range.",
+   "where": "packages/routing/src/tools/toolOptionPrefs.ts:168 (toolOptionsPrefs)",
+   "severity": "low",
+   "scenario": "Share a size option across tools accepting 1–10 and 20–30 and provide 15 as the host default. The widened schema accepts 15, although one tool reads 10 and the other reads 20. The documented host-default check should reject a default outside every declaring tool's range.",
+   "size": "function",
+   "cause": "validation against convex hull of tool ranges",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A missing active tool can cancel gestures when the shared focus changes.",
+   "where": "packages/routing/src/tools/useToolLifecycle.ts:45 (useToolLifecycle)",
+   "severity": "medium",
+   "scenario": "Two canvases share focus and one canvas has only ambient contributions for the current tool ID. Start an ambient drag there, then move the shared focus between two tools absent from that canvas's entries. The hook calls onSwitch and ends the drag, although this canvas had no outgoing active tool.",
+   "size": "line",
+   "cause": "switch detection compares raw slot IDs without checking the outgoing entry",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "routing.tools",
+ "carried": {
+  "area": "routing.tools",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.0541684,
+    "minutes": 3.0183166666666668,
+    "at": "2026-11-26T00:30:52.529Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.8996158,
+    "minutes": 1.9709666666666668,
+    "at": "2026-11-26T00:32:51.000Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.8077810000000001,
+    "minutes": 3.0799166666666666,
+    "at": "2026-11-26T00:35:56.004Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9389019999999999,
+    "minutes": 3.1539333333333333,
+    "at": "2026-11-26T00:39:05.519Z",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7539022000000002,
+    "minutes": 2.844716666666667,
+    "at": "2026-11-26T00:41:56.782Z",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.8379198,
+    "minutes": 3.4482666666666666,
+    "at": "2026-11-26T00:45:23.826Z",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.5610010000000001,
+    "minutes": 2.2837333333333336,
+    "at": "2026-11-26T00:47:40.935Z",
+    "findings": 4
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.769014,
+    "minutes": 2.5271166666666667,
+    "at": "2026-11-26T00:50:12.645Z",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.5814906000000001,
+    "minutes": 2.149916666666667,
+    "at": "2026-11-26T00:52:21.731Z",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.6366348000000001,
+    "minutes": 1.8309333333333333,
+    "at": "2026-11-26T00:54:11.669Z",
+    "findings": 1
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.5405346,
+    "minutes": 2.055,
+    "at": "2026-11-26T00:56:15.057Z",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.6727912,
+    "minutes": 2.27965,
+    "at": "2026-11-26T00:58:31.940Z",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.7488386,
+    "minutes": 2.5466499999999996,
+    "at": "2026-11-26T01:01:04.832Z",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.609789,
+    "minutes": 2.5654833333333333,
+    "at": "2026-11-26T01:03:38.892Z",
+    "findings": 2
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.1145676,
+    "minutes": 4.4138,
+    "at": "2026-11-26T01:08:03.818Z",
+    "findings": 3
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.8619392000000001,
+    "minutes": 2.9699,
+    "at": "2026-11-26T01:11:02.093Z",
+    "findings": 2
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.604276,
+    "minutes": 2.0681666666666665,
+    "at": "2026-11-26T01:13:06.276Z",
+    "findings": 2
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.5568154000000001,
+    "minutes": 2.133,
+    "at": "2026-11-26T01:15:14.349Z",
+    "findings": 1
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.6893134,
+    "minutes": 2.18885,
+    "at": "2026-11-26T01:17:25.765Z",
+    "findings": 1
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.5894972,
+    "minutes": 1.9817,
+    "at": "2026-11-26T01:19:24.797Z",
+    "findings": 1
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.5415602,
+    "minutes": 1.9880333333333333,
+    "at": "2026-11-26T01:21:24.251Z",
+    "findings": 2
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.7905404,
+    "minutes": 2.9729,
+    "at": "2026-11-26T01:24:22.720Z",
+    "findings": 6
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.6553162,
+    "minutes": 2.62765,
+    "at": "2026-11-26T01:27:00.463Z",
+    "findings": 4
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 0.5720224,
+    "minutes": 2.1529333333333334,
+    "at": "2026-11-26T01:29:09.734Z",
+    "findings": 1
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 0.5989405999999999,
+    "minutes": 2.4150833333333335,
+    "at": "2026-11-26T01:31:34.729Z",
+    "findings": 2
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 0.8322892,
+    "minutes": 2.8533166666666667,
+    "at": "2026-11-26T01:34:26.018Z",
+    "findings": 2
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 0.8584366000000001,
+    "minutes": 2.956033333333333,
+    "at": "2026-11-26T01:37:23.467Z",
+    "findings": 2
+   },
+   {
+    "n": 28,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/28-claude.md",
+    "costUsd": 0.622638,
+    "minutes": 2.529933333333333,
+    "at": "2026-11-26T01:39:55.353Z",
+    "findings": 2
+   },
+   {
+    "n": 29,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/29-claude.md",
+    "costUsd": 0.6403684000000001,
+    "minutes": 2.4216166666666665,
+    "at": "2026-11-26T01:42:20.745Z",
+    "findings": 2
+   },
+   {
+    "n": 30,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/30-claude.md",
+    "costUsd": 0.7996296,
+    "minutes": 3.5465833333333334,
+    "at": "2026-11-26T01:45:53.634Z",
+    "findings": 5
+   },
+   {
+    "n": 31,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/31-codex.md",
+    "costUsd": 0.2785596,
+    "minutes": 0.30291666666666667,
+    "at": "2026-11-26T23:21:15.585Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   }
+  ]
+ },
+ "lines": 1482,
+ "firstArea": "routing.tools_2"
+}
