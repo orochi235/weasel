@@ -128,3 +128,31 @@ describe('intoFrames', () => {
     expect(intoFrames(host, 5, 5).el).toBe(host);
   });
 });
+
+describe('intoFrames through nested frames', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  it('reads the transform on a frame’s ancestor inside another frame’s document', () => {
+    const { inner: outerInner } = frameAt(
+      { left: 0, top: 0, width: 200, height: 100 },
+      { w: 200, h: 100 },
+    );
+    const view = outerInner.ownerDocument.defaultView as Window & typeof globalThis;
+    const seen: Element[] = [];
+    const getComputedStyle = view.getComputedStyle.bind(view);
+    vi.spyOn(view, 'getComputedStyle').mockImplementation((el: Element) => {
+      seen.push(el);
+      return getComputedStyle(el);
+    });
+    const { frame } = frameAt(
+      { left: 0, top: 0, width: 100, height: 50 },
+      { w: 100, h: 50 },
+      outerInner,
+    );
+    intoFrames(frame, 10, 10);
+    expect(seen).toContain(outerInner);
+  });
+});

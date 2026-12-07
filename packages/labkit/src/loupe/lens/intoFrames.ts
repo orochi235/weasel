@@ -1,3 +1,5 @@
+import { isElement } from '@weasel-js/gestures';
+
 /** An element a point lands on, and the point in the client coordinates of that element's own document. */
 export interface FramePoint {
   el: Element;
@@ -46,7 +48,8 @@ function transformOf(el: Element): Linear {
 /** The element above `el` in the composed tree: its parent, or the host of the shadow root it sits in. */
 function composedParent(el: Element): Element | null {
   const parent = el.parentNode;
-  return parent instanceof Element ? parent : ((parent as ShadowRoot | null)?.host ?? null);
+  // Duck-typed: inside a frame, a parent is that frame's window's Element.
+  return isElement(parent) ? parent : ((parent as ShadowRoot | null)?.host ?? null);
 }
 
 /** How `frame`'s own px map to its document's client px: the transforms on it and every ancestor, composed. */

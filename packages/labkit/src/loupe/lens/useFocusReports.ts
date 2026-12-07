@@ -1,11 +1,12 @@
+import { isElement } from '@weasel-js/gestures';
 import { useLatest } from '@weasel-js/react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { lensIdsOf } from './lensScene';
 import type { LensScene } from './lensTypes';
 
-/** The lens whose hit box `target` is in, if any. */
+/** The lens whose hit box `target` is in, if any: an element of this window's or, in a portal, another's. */
 function pressedLens<C>(scene: LensScene<C>, target: EventTarget | null): string | null {
-  const hit = target instanceof Element ? target.closest<HTMLElement>('.lk-lens-hit') : null;
+  const hit = isElement(target) ? target.closest<HTMLElement>('.lk-lens-hit') : null;
   const node = hit?.dataset.node;
   return node === undefined ? null : (lensIdsOf(scene, node)?.lensId ?? null);
 }

@@ -16,15 +16,15 @@ function setup() {
     );
   const focused: (string | null)[] = [];
   const { result } = renderHook(() => useFocusReports(scene, (id) => focused.push(id)));
-  const hit = (node: string) => {
-    const el = document.createElement('div');
+  const hit = (node: string, doc: Document) => {
+    const el = doc.createElement('div');
     el.className = 'lk-lens-hit';
     el.dataset.node = node;
     return el;
   };
   /** A press on `node`'s hit box, with `during` standing in for whatever the dispatcher does with it. */
-  const press = (node: string, during = () => {}) => {
-    const target = hit(node);
+  const press = (node: string, during = () => {}, doc = document) => {
+    const target = hit(node, doc);
     act(() => {
       result.current.start({ target });
       during();
@@ -48,4 +48,18 @@ it('focuses the lens a press adds to the selection', () => {
   focused.length = 0;
   press('b:body', () => scene.setSelection([asNodeId('a:body'), asNodeId('b:body')]));
   expect(focused).toEqual(['b']);
+});
+
+it('focuses the lens pressed in a portal in another window', () => {
+  const { scene, focused, press } = setup();
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  try {
+    const doc = frame.contentDocument!;
+    act(() => scene.setSelection([asNodeId('a:body'), asNodeId('b:body')]));
+    focused.length = 0;
+    press('b:body', () => {}, doc);
+    expect(focused).toEqual(['b']);
+  } finally {
+    frame.remove();
+  }
 });

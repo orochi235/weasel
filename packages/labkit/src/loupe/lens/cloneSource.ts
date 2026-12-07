@@ -67,6 +67,10 @@ function popoverOpen(el: Element): boolean {
   }
 }
 
+const isInput = (el: Element): el is HTMLInputElement => el.localName === 'input';
+const isTextArea = (el: Element): el is HTMLTextAreaElement => el.localName === 'textarea';
+const isOption = (el: Element): el is HTMLOptionElement => el.localName === 'option';
+
 /** Gives each element in `copy` the scroll offsets, control state and popover state of the element at the same place
  *  in `root`: none of these is in the markup a clone copies, and none of them changes it. */
 function mirrorState(root: Element, copy: Element): void {
@@ -81,14 +85,15 @@ function mirrorState(root: Element, copy: Element): void {
       POPOVER_OPEN_ATTR,
       source.hasAttribute('popover') && popoverOpen(source),
     );
-    if (source instanceof HTMLInputElement && target instanceof HTMLInputElement) {
+    // By tag, not `instanceof`: a root in a story's frame holds that frame's window's elements.
+    if (isInput(source) && isInput(target)) {
       if (source.type.toLowerCase() !== 'file' && target.value !== source.value)
         target.value = source.value;
       target.checked = source.checked;
       target.indeterminate = source.indeterminate;
-    } else if (source instanceof HTMLTextAreaElement && target instanceof HTMLTextAreaElement) {
+    } else if (isTextArea(source) && isTextArea(target)) {
       if (target.value !== source.value) target.value = source.value;
-    } else if (source instanceof HTMLOptionElement && target instanceof HTMLOptionElement) {
+    } else if (isOption(source) && isOption(target)) {
       target.selected = source.selected;
     }
   });
