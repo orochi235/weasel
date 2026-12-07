@@ -1,6 +1,7 @@
 /** A radar compiled to its scales and marks. */
 import { maxOf } from '@weasel-js/geom';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
+import { legendCellAt, legendGridFor } from '../legendGrid';
 import { circleArea, clipPolygon, clipPolyline } from '../marks/clip';
 import { pointMark } from '../marks/boxes';
 import { areaMark, lineMark, ruleMark } from '../marks/paths';
@@ -40,25 +41,26 @@ export function radarDomain(data: RadarData): [number, number] {
 
 const labelOf = (item: { id: string; label?: string }): string => item.label ?? item.id;
 
-/** The legend down the right edge, and how wide it is. */
-function legend(data: RadarData, top: number, width: number, theme: PlotTheme, measure: PlotMeasure): { marks: PlotMark[]; width: number } {
+/** The legend down the right edge from `top`, in as many columns as keep it above `bottom`, and how wide it is. */
+function legend(data: RadarData, top: number, bottom: number, width: number, theme: PlotTheme, measure: PlotMeasure): { marks: PlotMark[]; width: number } {
   if (data.showLegend === false || data.curves.length === 0) return { marks: [], width: 0 };
   const sizes = data.curves.map((c) => measure(labelOf(c), theme.font));
-  const room = SWATCH + GAP + maxOf(sizes, (s) => s.width);
-  const x = width - PAD - room;
+  const row = Math.max(SWATCH, maxOf(sizes, (s) => s.height));
+  const grid = legendGridFor(data.curves.length, SWATCH + GAP + maxOf(sizes, (s) => s.width), row, GAP, bottom - top);
+  const x = width - PAD - grid.width;
   const marks: PlotMark[] = [];
-  let y = top;
   data.curves.forEach((c, i) => {
-    const h = Math.max(SWATCH, sizes[i]!.height);
+    const cell = legendCellAt(grid, i);
+    const at = x + cell.x;
+    const y = top + cell.y + row / 2;
     const color = seriesColor(theme, i);
-    marks.push(pointMark({ key: `legend:${i}:swatch`, x: x + SWATCH / 2, y: y + h / 2, radius: SWATCH / 2, color, datum: { curve: i } }));
+    marks.push(pointMark({ key: `legend:${i}:swatch`, x: at + SWATCH / 2, y, radius: SWATCH / 2, color, datum: { curve: i } }));
     marks.push(textMark({
-      key: `legend:${i}:label`, text: labelOf(c), x: x + SWATCH + GAP, y: y + h / 2, anchor: 'start', font: theme.font, color: theme.text,
+      key: `legend:${i}:label`, text: labelOf(c), x: at + SWATCH + GAP, y, anchor: 'start', font: theme.font, color: theme.text,
       measure, datum: { edit: 'curve', curve: i },
     }));
-    y += h + GAP;
   });
-  return { marks, width: room + GAP };
+  return { marks, width: grid.width + GAP };
 }
 
 /** Which side of its anchor an axis label at `angle` grows toward, so it reads outward from the rim. */
@@ -141,7 +143,7 @@ export function compileRadar(
   data: RadarData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure,
 ): { marks: PlotMark[]; layout: RadarLayout } {
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
-  const key = legend(data, top, size.width, theme, measure);
+  const key = legend(data, top, size.height - PAD, size.width, theme, measure);
   const labels = data.axes.map((a) => measure(labelOf(a), theme.font));
   const across = GAP + Math.max(0, maxOf(labels, (l) => l.width));
   const down = GAP + Math.max(0, maxOf(labels, (l) => l.height));

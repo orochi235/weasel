@@ -2,6 +2,7 @@
 import { percent, present } from '@weasel-js/quantity';
 import { maxOf } from '@weasel-js/geom';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
+import { legendCellAt, legendGridFor, type LegendGrid } from '../legendGrid';
 import { spanMark } from '../marks/boxes';
 import { arcMark } from '../marks/paths';
 import { textMark } from '../marks/text';
@@ -57,16 +58,16 @@ function anglesOf(shares: readonly number[]): { start: number; end: number }[] {
 }
 
 /** The legend: a swatch and a label per slice, and with `showData` its value, which a text edit sets. */
-function legendMarks(data: PieData, x: number, midY: number, theme: PlotTheme, measure: PlotMeasure): PlotMark[] {
-  const row = measure('Mg', theme.font).height + GAP;
-  const top = midY - (row * data.slices.length - GAP) / 2;
+function legendMarks(data: PieData, grid: LegendGrid, x: number, midY: number, theme: PlotTheme, measure: PlotMeasure): PlotMark[] {
+  const top = midY - grid.height / 2;
   const marks: PlotMark[] = [];
   data.slices.forEach((slice, i) => {
-    const y = top + i * row;
-    const mid = y + (row - GAP) / 2;
+    const cell = legendCellAt(grid, i);
+    const at = x + cell.x;
+    const mid = top + cell.y + grid.row / 2;
     const base = { font: theme.font, color: theme.text, measure, anchor: 'start', baseline: 'middle' } as const;
-    marks.push(spanMark({ key: `legend:swatch:${i}`, x0: x, x1: x + SWATCH, y: mid - SWATCH / 2, height: SWATCH, color: seriesColor(theme, i), datum: { slice: i } }));
-    const label = textMark({ ...base, key: `legend:label:${i}`, text: slice.label, x: x + SWATCH + GAP, y: mid, datum: { edit: 'label', slice: i } });
+    marks.push(spanMark({ key: `legend:swatch:${i}`, x0: at, x1: at + SWATCH, y: mid - SWATCH / 2, height: SWATCH, color: seriesColor(theme, i), datum: { slice: i } }));
+    const label = textMark({ ...base, key: `legend:label:${i}`, text: slice.label, x: at + SWATCH + GAP, y: mid, datum: { edit: 'label', slice: i } });
     marks.push(label);
     if (data.showData) {
       marks.push(textMark({
@@ -94,9 +95,11 @@ export function compilePie(
   data: PieData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure,
 ): { marks: PlotMark[]; layout: PieLayout } {
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
-  const legend = legendWidth(data, theme, measure);
+  const height = Math.max(0, size.height - PAD - top);
+  const grid = legendGridFor(data.slices.length, legendWidth(data, theme, measure), measure('Mg', theme.font).height, GAP, height);
+  const legend = grid.width;
   const right = size.width - PAD - (legend > 0 ? legend + LEGEND_GAP : 0);
-  const area = { width: Math.max(0, right - PAD), height: Math.max(0, size.height - PAD - top) };
+  const area = { width: Math.max(0, right - PAD), height };
   const center = { x: PAD + area.width / 2, y: top + area.height / 2 };
   const radius = Math.min(area.width, area.height) / 2;
   const shares = pieShares(data);
@@ -115,6 +118,6 @@ export function compilePie(
       datum: { slice: i },
     }));
   });
-  marks.push(...legendMarks(data, right + (legend > 0 ? LEGEND_GAP : 0), center.y, theme, measure));
+  marks.push(...legendMarks(data, grid, right + (legend > 0 ? LEGEND_GAP : 0), center.y, theme, measure));
   return { marks, layout: { center, radius, angles } };
 }

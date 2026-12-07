@@ -42,4 +42,17 @@ describe('compileJourney layout', () => {
       expect(apart).toBe(true);
     }));
   });
+
+  it('lays a tall actor legend out in columns within the plot\'s height', () => {
+    const actors = Array.from({ length: 12 }, (_, k) => `Actor ${k}`);
+    const { layout, marks } = compile({ kind: 'journey', sections: [{ tasks: [{ name: 'a', score: 3, actors }] }] }, { width: 800, height: 180 });
+    const swatches = marks.filter((m) => m.key.startsWith('legend:actor:')).map((m) => m.pose);
+    expect(swatches).toHaveLength(12);
+    for (const p of swatches) {
+      expect(p.y).toBeGreaterThanOrEqual(layout.plot.y);
+      expect(p.y + p.height).toBeLessThanOrEqual(layout.plot.y + layout.plot.height);
+      expect(p.x).toBeGreaterThan(layout.plot.x + layout.plot.width);
+    }
+    expect(new Set(swatches.map((p) => p.x)).size).toBeGreaterThan(1);
+  });
 });
