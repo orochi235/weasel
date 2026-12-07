@@ -155,3 +155,41 @@ describe('records stored by an older labkit', () => {
     expect(backing.get(P + trialRecord('w1'))).toMatchObject({ order: 3 });
   });
 });
+
+describe('closing while a late read folds the old storage', () => {
+  it('resolves only once the fold has finished writing', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const backing = new Map<string, unknown>();
+    storeV3(backing, { trials: [trial('w1')], mode: 'auto' });
+    const memory = createMemoryAdapter(backing);
+    let release = (): void => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const storage: StorageAdapter = {
+      ...memory,
+      list: vi.fn(memory.list).mockImplementationOnce(async () => {
+        throw new Error('storage is away');
+      }),
+      get: async (key) => {
+        if (key === labDocumentKey('test')) await held;
+        return memory.get(key);
+      },
+    };
+    const opened = await openLabStore({ storageKey: 'test', storage });
+    void opened.records.read();
+    await new Promise((r) => setTimeout(r, 0));
+    let done = false;
+    const closing = opened.close().then(() => {
+      done = true;
+    });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(done).toBe(false);
+    release();
+    await closing;
+    expect(backing.has(P + META_RECORD)).toBe(true);
+    const after = new Map(backing);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(backing).toEqual(after);
+  });
+});

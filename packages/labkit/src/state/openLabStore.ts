@@ -59,6 +59,8 @@ async function bindOpened(
 ): Promise<OpenedLabStore> {
   let unbind = (): void => {};
   let closed = false;
+  // A late read's fold writes straight to storage, so close waits for it.
+  let reading: Promise<ReadLab> | null = null;
   let store: LabStore;
   if (records.writable) {
     const heard = hearEarly(records);
@@ -78,7 +80,9 @@ async function bindOpened(
         if (closed) return;
         const heard = hearEarly(records);
         try {
-          const late = await readLab(options, records);
+          const read = readLab(options, records);
+          reading = read;
+          const late = await read;
           if (closed) return;
           const binding = { ...mergeLate(store, late, records), heard: heard() };
           unbind = bindLabStore(store, records, binding);
@@ -96,6 +100,7 @@ async function bindOpened(
     records,
     close: async () => {
       closed = true;
+      await reading?.catch(() => {});
       unbind();
       return records.close();
     },
