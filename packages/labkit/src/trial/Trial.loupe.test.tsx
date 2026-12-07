@@ -309,6 +309,7 @@ describe('the lab loupe and the trial camera', () => {
     HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
       save: vi.fn(),
       restore: vi.fn(),
+      beginPath: vi.fn(),
       setTransform: vi.fn(),
       clearRect: vi.fn(),
       translate: vi.fn(),
