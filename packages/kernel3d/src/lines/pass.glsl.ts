@@ -149,7 +149,13 @@ vec4 shaftVertex(Layout l, vec4 ca0, vec4 cb0, float segLen, float toEnd, bool a
   float stretch = 1.0;
   /* Only an end that meets its neighbor miters; a shaft cut short under the head, or at the near plane, stays square. */
   if (atEnd ? l.cut <= toEnd && !cutTo : !cutFrom) {
+    vec4 cc = atEnd ? cb0 : ca0;
     vec4 cj = u_viewProjection * vec4(a_adj, 1.0);
+    float nc = cc.z + cc.w;
+    float nj = cj.z + cj.w;
+    /* A neighbor past the near plane is taken where its segment crosses it, by the same sum that segment cuts itself
+       with, so both sides of the corner meet on one cross section. */
+    if (nj < 0.0) cj = atEnd ? mix(cc, cj, nc / (nc - nj)) : mix(cj, cc, nj / (nj - nc));
     if (cj.w > 0.0) {
       vec2 sj = screenOf(cj);
       vec2 e = atEnd ? sj - sb : sa - sj;
@@ -159,9 +165,9 @@ vec4 shaftVertex(Layout l, vec4 ca0, vec4 cb0, float segLen, float toEnd, bool a
         vec2 bisect = perp + vec2(-o.y, o.x);
         float bL = length(bisect);
         if (bL > 0.0001) {
-          vec2 m = bisect / bL;
-          float cosHalf = dot(m, perp);
-          if (cosHalf > 1.0 / MITER_LIMIT) { miter = m; stretch = 1.0 / cosHalf; }
+          /* Half the bisector's length is the cosine of half the turn, the same sum from either side of it. */
+          float cosHalf = 0.5 * bL;
+          if (cosHalf > 1.0 / MITER_LIMIT) { miter = bisect / bL; stretch = 1.0 / cosHalf; }
         }
       }
     }
