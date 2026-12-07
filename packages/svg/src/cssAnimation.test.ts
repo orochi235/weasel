@@ -17,6 +17,13 @@ describe('CSS animation import', () => {
     expect(t?.keys).toEqual([{ t: 0, value: 0 }, { t: 2000, value: 1 }]);
   });
 
+  it('interpolates dash patterns of different lengths, each repeated to a common one', () => {
+    const { track: t } = track(doc('@keyframes dash { from { stroke-dasharray: 2 4 } to { stroke-dasharray: 1 2 3 4 } } #p { animation: dash 1s linear forwards }',
+      '<path id="p" d="M0 0L10 0" stroke="black"/>'), 'p.stroke-dasharray');
+    expect(t?.keys.map((k) => k.value)).toEqual([[2, 4, 2, 4], [1, 2, 3, 4]]);
+    expect(t?.keys.every((k) => k.easing === undefined || !('steps' in (k.easing as object)))).toBe(true);
+  });
+
   it('reads a shape length in percentages as the shape resolves it, from its own', () => {
     const { track: t } = track(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><style>@keyframes grow { to { width: 75% } } #r { animation: grow 1s linear forwards }</style>'

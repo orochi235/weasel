@@ -8,7 +8,7 @@ import type { Clip, ClipKey, ClipSampledTrack, ClipTimelineTrack, ClipTrack } fr
 import { createTimes, type Interval } from './smilTime';
 import { placed } from './smilLayout';
 import {
-  addScaled, addValues, distance, neutralOf, ownTransformValue, sameShape, smilKind, transformKeyOf, transformValue, withNoneAsZeros,
+  addScaled, addValues, distance, neutralOf, ownTransformValue, sameShape, smilKind, transformKeyOf, transformValue, dashesAlike,
   type SmilKind, type SmilValue,
 } from './smilValues';
 import { underlyingValueOf } from './underlyingValue';
@@ -120,6 +120,8 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, key
   const base = !transform ? baseOf(target, attribute, read) : adds.byOnly ? neutralOf(type) : ownTransformValue(type, underlyingValueOf(target, 'transform'));
   let values = passValues(el, read, base, warn);
   if (!values) return null;
+  // Of one length with the base too, so the rest the binder reads it as has the same shape.
+  if (kind === 'dashes') values = dashesAlike(values, base).values;
   const steps = kind === 'string' || kind === 'display' || !sameShape(values);
   const sums = adds.sum && !steps && kind !== 'path';
   if (adds.sum && !sums) warn(`${nameOf(el)} adds to the value under it, which ${attribute} cannot be added to; it is imported replacing it`);
@@ -139,7 +141,7 @@ function trackOf(el: Element, target: Element, at: Interval, under: boolean, key
     rest = !transform ? base : sums ? neutralOf(type) : [];
     if (rest === null) warn(`${nameOf(el)} lets go at its end, and its target has no ${attribute} of its own to go back to; it holds its last value`);
   }
-  if (kind === 'dashes') ({ values, rest } = withNoneAsZeros(values, rest));
+  if (kind === 'dashes') ({ values, rest } = dashesAlike(values, rest));
   const keys = passKeys(el, values, at.pass, steps, warn);
   if (!keys) return null;
   const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;

@@ -7,6 +7,7 @@ import { rgbaToHex, tryParseColor } from '@weasel-js/paint';
 import { createTarget, type Target } from '@weasel-js/animator';
 import { restDataField, showDataField, type DataLens, type NodeId, type Paint, type Stroke } from '@weasel-js/core';
 import type { SvgClipScene } from './smilGeometry';
+import { repeatedTo } from './smilValues';
 
 type Data = Record<string, unknown>;
 type Rgba = [number, number, number, number];
@@ -61,15 +62,16 @@ function strokeNumberLens(key: string, field: 'width' | 'dashOffset', scale: num
   };
 }
 
-/** The stroke's dash, as long as `length` at least: a solid stroke's none as zeros, as its track writes it, and
- *  written back with no dash where every entry is 0. */
+/** The stroke's dash, as long as `length` at least: repeated out to it where its length divides it, and a solid
+ *  stroke's none as zeros, as its track writes them; written back with no dash where every entry is 0. */
 function dashLens(scale: number, length: number): DataLens<Data, number[]> {
   return {
     key: 'svg:stroke-dasharray',
     get(data) {
       const stroke = data.stroke as Stroke | undefined;
       const dash = (stroke?.dash ?? []).map((d) => d / scaleIn(stroke, scale));
-      return dash.length > 0 || length === 0 ? dash : new Array<number>(length).fill(0);
+      if (dash.length === 0) return new Array<number>(length).fill(0);
+      return length > dash.length && length % dash.length === 0 ? repeatedTo(dash, length) : dash;
     },
     with(data, v) {
       if (typeof data.stroke !== 'object' || !data.stroke) return data;

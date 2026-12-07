@@ -69,6 +69,12 @@ describe('svgClipBinder on paints', () => {
     expect(dataAt('r', 1500).fill?.paint?.opacity ?? 1).toBeCloseTo(0.25, 5);
   });
 
+  it('interpolates a dash pattern to one of another length, its own repeated out to match', () => {
+    const { dataAt } = play('<path id="p" d="M0 0L10 0" stroke="black" stroke-dasharray="2 4"><animate attributeName="stroke-dasharray" to="1 2 3 4" dur="1s"/></path>');
+    expect(dataAt('p', 500).stroke?.dash).toEqual([1.5, 3, 2.5, 4]);
+    expect(dataAt('p', 1500).stroke?.dash).toEqual([2, 4, 2, 4]);
+  });
+
   it('draws a solid stroke solid again once its dash animation lets go', () => {
     const { dataAt } = play('<path id="p" d="M0 0L10 0" stroke="black"><animate attributeName="stroke-dasharray" from="4 4" to="8 8" dur="1s"/></path>');
     expect(dataAt('p', 500).stroke?.dash).toEqual([6, 6]);
