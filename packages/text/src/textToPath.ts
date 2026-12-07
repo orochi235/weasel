@@ -16,7 +16,7 @@ import {
 } from './glyphOutlines';
 import { lineDecorations } from './layout/decorationMetrics';
 import { layoutRuns } from './layout/layoutRuns';
-import { runFaces } from './layout/paintRuns';
+import { rulePaintOf, runFaces } from './layout/paintRuns';
 import { textPoseLayoutInput, type TextPoseLayoutInput } from './layout/textPoseLayout';
 import { verticalAlignOffset, type TextVerticalAlign } from './measure/verticalAlign';
 import type { TextPose } from './pose';
@@ -113,9 +113,10 @@ function ruleContour(x0: number, y0: number, x1: number, y1: number): PolygonPat
 
 /**
  * The one glyph walk behind both entry points: every placed glyph's outline
- * and every decoration rule, gathered by the paint its run wears. Paint
- * decides only which path a contour lands in, so an unfilled run's glyphs and
- * rules are geometry like any other.
+ * and every decoration rule, gathered by the paint it wears. A glyph wears its
+ * run's fill and stroke, so an unfilled run's glyphs are geometry like any
+ * other; a rule, as the renderer draws it, wears the fill alone, and an
+ * unfilled run draws none.
  */
 function walkOutlines(
   data: TextOutlineSource,
@@ -126,14 +127,15 @@ function walkOutlines(
   const { runs, opts: layoutOpts } = outlineLayoutInput(data, pose, opts);
   const laid = layoutRuns(runs, layoutOpts);
   assertLinesOutlinable(runs, laid.lines, caller);
-  const { paints, paintOf } = paintsOf(runs);
+  const { paints, paintOf, ruleOf } = paintsOf(runs);
   const dx = pose.x;
   const dy = pose.y + verticalAlignOffset(data.verticalAlign, pose.height, laid.bounds.height);
   const parts: PolygonPath[][] = paints.map(() => []);
   const rules: PolygonPath[][] = paints.map(() => []);
   const faceOf = runFaces(runs);
+  const rulePaint = rulePaintOf(runs);
   for (const line of laid.lines) {
-    const deco = lineDecorations(runs, faceOf, (run) => String(paintOf[run]));
+    const deco = lineDecorations(runs, faceOf, rulePaint);
     for (const g of line.glyphs) {
       deco.add(g);
       // Asked before the quad: an emoji still waiting for its bake has none.
@@ -144,7 +146,7 @@ function walkOutlines(
       if (glyph) parts[paintOf[g.run]]!.push(glyph);
     }
     for (const r of deco.end()) {
-      rules[paintOf[r.run]]!.push(ruleContour(r.x0 + dx, r.y0 + dy, r.x1 + dx, r.y1 + dy));
+      rules[ruleOf[r.run]!]!.push(ruleContour(r.x0 + dx, r.y0 + dy, r.x1 + dx, r.y1 + dy));
     }
   }
 
@@ -184,7 +186,8 @@ export function textToPath(
 /**
  * {@link textToPath}, split by paint: one path per distinct resolved fill and
  * stroke, each gathering the glyphs and decoration rules that wear it — a
- * rule takes the fill of the run it underlines. Groups come in the order
+ * rule takes the fill of the run it underlines and no stroke, as the renderer
+ * draws it. Groups come in the order
  * their paint first appears in the text; a paint whose runs put down no ink
  * has none. Paint resolves as the renderer resolves it. Throws as
  * `textToPath` does.

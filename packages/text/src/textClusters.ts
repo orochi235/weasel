@@ -10,7 +10,7 @@ import { assertLinesOutlinable, paintsOf, placedGlyphOutline } from './glyphOutl
 import { lineDecorations, type DecorationKind } from './layout/decorationMetrics';
 import { layoutRuns, type PlacedGlyph } from './layout/layoutRuns';
 import { textEngineGeneration } from './layout/engineGeneration';
-import { runFaces } from './layout/paintRuns';
+import { rulePaintOf, runFaces } from './layout/paintRuns';
 import {
   outlineLayoutInput, type TextOutlineSource, type TextPaintPath, type TextToPathOptions,
 } from './textToPath';
@@ -28,7 +28,8 @@ export interface TextCluster {
   /** Height of the x-height's middle above the baseline. */
   middle: number;
   /** The decoration rules crossing the slot, cut to it, in the frame `paths` use; underline, then strikethrough, then
-   *  overline. A rule running on into the next slot ends at `advance` here and starts at 0 there. */
+   *  overline. A rule running on into the next slot ends at `advance` here and starts at 0 there. An unfilled run
+   *  draws none. */
   rules: TextClusterRule[];
 }
 
@@ -41,8 +42,9 @@ export interface TextClusterRule {
   /** Its top and bottom edges, y down from the baseline. */
   y0: number;
   y1: number;
-  /** The paint its run wears, as the cluster's `paths` carry it. */
+  /** Its run's fill, which a rule wears alone, as the renderer draws it. */
   fill: Fill | null;
+  /** @deprecated Never set: a rule is filled, never stroked. */
   stroke?: Stroke;
 }
 
@@ -107,7 +109,7 @@ function clustersOf(data: TextOutlineSource, width: number, height: number, scal
   // The lines dropped need no outlines.
   assertLinesOutlinable(runs, [line], 'textClusters');
   const { paints, paintOf } = paintsOf(runs);
-  const deco = lineDecorations(runs, runFaces(runs), (run) => String(paintOf[run]));
+  const deco = lineDecorations(runs, runFaces(runs), rulePaintOf(runs));
   for (const g of line.glyphs) deco.add(g);
   const lineRules = deco.end();
 
@@ -144,10 +146,9 @@ function clustersOf(data: TextOutlineSource, width: number, height: number, scal
       const x0 = Math.max(r.x0, left);
       const x1 = Math.min(r.x1, right);
       if (!(x1 > x0)) continue;
-      const { fill, stroke } = paints[paintOf[r.run]!]!;
       rules.push({
         kind: r.kind, x0: x0 - left, x1: x1 - left, y0: r.y0 - line.baselineY, y1: r.y1 - line.baselineY,
-        fill, ...(stroke ? { stroke } : {}),
+        fill: runs[r.run]!.fill,
       });
     }
     const first = glyphs[0]!;

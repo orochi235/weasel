@@ -3,7 +3,7 @@
  * `textClusters`: checking a run's face can give outlines, finding a placed
  * glyph's outline, and setting it where the renderer's outline tier puts it.
  */
-import { paintKey, strokeKey, type Stroke, type Fill } from '@weasel-js/paint';
+import { fillHasInk, paintKey, strokeKey, type Stroke, type Fill } from '@weasel-js/paint';
 import { loadFontOutlines, outlineStatus, cachedFontVariant, type FontStyle } from '@weasel-js/font';
 import { pathFromD, pathSignedArea, reversePath, transformPath, type Affine, type PolygonPath } from '@weasel-js/geom';
 import type { LaidOutLineBox, PlacedGlyph } from './layout/layoutRuns';
@@ -100,24 +100,34 @@ export function assertLinesOutlinable(
 }
 
 /** The distinct paints `runs` wear, keyed on fill and stroke together, in the
- *  order they first appear, and which of them each run wears. */
+ *  order they first appear; which of them each run's glyphs wear; and which its
+ *  decoration rules wear, the run's fill alone as the renderer draws a rule, or
+ *  -1 for an undecorated or unfilled run, whose rules draw nothing. */
 export function paintsOf(runs: readonly ResolvedRun[]): {
   paints: { fill: Fill | null; stroke?: Stroke }[];
   paintOf: number[];
+  ruleOf: number[];
 } {
   const paints: { fill: Fill | null; stroke?: Stroke }[] = [];
   const indexOf = new Map<string, number>();
-  const paintOf = runs.map((run): number => {
-    const key = `${paintKey(run.fill?.paint)}|${strokeKey(run.stroke)}`;
+  const paintFor = (fill: Fill | null, stroke: Stroke | undefined): number => {
+    const key = `${paintKey(fill?.paint)}|${strokeKey(stroke)}`;
     let i = indexOf.get(key);
     if (i === undefined) {
       i = paints.length;
       indexOf.set(key, i);
-      paints.push(run.stroke !== undefined ? { fill: run.fill, stroke: run.stroke } : { fill: run.fill });
+      paints.push(stroke !== undefined ? { fill, stroke } : { fill });
     }
     return i;
+  };
+  const ruleOf: number[] = [];
+  const paintOf = runs.map((run): number => {
+    const i = paintFor(run.fill, run.stroke);
+    const decorated = run.underline || run.strikethrough || run.overline;
+    ruleOf.push(decorated && fillHasInk(run.fill) ? paintFor(run.fill, undefined) : -1);
+    return i;
   });
-  return { paints, paintOf };
+  return { paints, paintOf, ruleOf };
 }
 
 // Em-space glyph geometry, wound one way, keyed by the outline data itself so a

@@ -374,6 +374,20 @@ describe('textToPathsByPaint', () => {
     expect(unfilled[0]!.path.commands.length).toBe(textToPath(text('Hi'), POSE).commands.length);
   });
 
+  it('fills a stroked run\'s rule alone, and draws none for an unfilled run, as the renderer does', () => {
+    const ruled = { ...text('p', { underline: true }), stroke: OUTLINE };
+    const groups = textToPathsByPaint(ruled, POSE);
+    expect(groups).toHaveLength(2);
+    expect(groups[0]).toMatchObject({ fill: INK, stroke: OUTLINE });
+    expect(groups[0]!.path.commands.length).toBe(textToPathsByPaint({ ...text('p'), stroke: OUTLINE }, POSE)[0]!.path.commands.length);
+    expect(groups[1]!.fill).toEqual(INK);
+    expect(groups[1]!.stroke).toBeUndefined();
+
+    const unfilled = textToPathsByPaint({ ...ruled, fill: null }, POSE);
+    expect(unfilled).toHaveLength(1);
+    expect(unfilled[0]!.path.commands.length).toBe(groups[0]!.path.commands.length);
+  });
+
   it('leaves out a paint whose runs have no ink', () => {
     const src: TextOutlineSource = { ...text(''), runs: [{ text: 'Hi' }, { text: '  ', fill: { paint: BLUE } }] };
     expect(textToPathsByPaint(src, POSE)).toHaveLength(1);

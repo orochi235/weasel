@@ -275,6 +275,18 @@ describe('textClusters', () => {
       .toEqual([expect.closeTo(rule.y - baseline, 3), expect.closeTo(rule.y + rule.height - baseline, 3)]);
   });
 
+  it('fills a rule alone, and draws none for an unfilled run', () => {
+    const stroke = { width: 2, paint: BLUE };
+    const style = { fontFamily: 'outline-inter', fontSize: 100, underline: true };
+    const [a] = textClusters({ text: 'a', style, fill: INK, stroke });
+    expect(a!.rules).toHaveLength(1);
+    expect(a!.rules[0]!.fill).toEqual(INK);
+    expect(a!.rules[0]!.stroke).toBeUndefined();
+    expect(a!.paths[0]!.stroke).toEqual(stroke);
+    const [bare] = textClusters({ text: 'a', style, fill: null, stroke });
+    expect(bare!.rules).toEqual([]);
+  });
+
   it('names itself in the errors it throws', () => {
     expect(() => textClusters(text('H', 'nowhere'))).toThrow(/^textClusters: /);
   });
