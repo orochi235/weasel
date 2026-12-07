@@ -35,6 +35,14 @@ describe('resolvePrefUnit', () => {
     expect(deg.fromDisplay(90)).toBeCloseTo(Math.PI / 2, 12);
   });
 
+  it('reads places past what a number can show as the most it can, rather than throwing', () => {
+    const unit = resolvePrefUnit({ scale: 1, places: 101 });
+    expect(unit.places).toBe(100);
+    expect(unit.toDisplay(1.5)).toBe(1.5);
+    expect(unit.format(1.5)).toBe(`1.5${'0'.repeat(99)}`);
+    expect(resolvePrefUnit({ scale: 1, places: -1 }).toDisplay(1.5)).toBe(2);
+  });
+
   it('rounds a negative half the way its format does, away from zero', () => {
     const unit = resolvePrefUnit({ scale: 1, places: 2 });
     expect(unit.format(-0.125)).toBe('-0.13');

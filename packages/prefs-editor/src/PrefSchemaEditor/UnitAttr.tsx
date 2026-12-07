@@ -9,7 +9,7 @@ import s from './PrefSchemaEditor.module.css';
 type Accepted = ReadonlyArray<readonly [name: string, entry: UnitEntry]>;
 
 const nonZero = (n: number): boolean => n !== 0;
-const wholeCount = (n: number): boolean => Number.isInteger(n) && n >= 0;
+const placesCount = (n: number): boolean => Number.isInteger(n) && n >= 0 && n <= 100;
 const named = (rows: Accepted): Accepted => rows.filter(([name]) => name !== '');
 const sameRows = (a: Accepted, b: Accepted): boolean => deepEqual(a, b, { undefinedAsAbsent: true });
 
@@ -69,7 +69,7 @@ export function UnitEditor({ ctx }: { ctx: LeafContext }) {
         <Input aria-label="Unit suffix" value={unit.suffix ?? ''} onChange={(suffix) => write({ suffix })} />
         <NumberText label="Unit scale" value={unit.scale} accept={nonZero} onCommit={(n) => write({ scale: n ?? 1 })} />
         <NumberText label="Unit offset" value={unit.offset} onCommit={(offset) => write({ offset })} />
-        <NumberText label="Unit places" value={unit.places} accept={wholeCount} onCommit={(places) => write({ places })} />
+        <NumberText label="Unit places" value={unit.places} accept={placesCount} onCommit={(places) => write({ places })} />
       </div>
       {rows.length > 0 && (
         <div className={`${s.acceptRow} ${s.optionHeads}`} aria-hidden="true">

@@ -29,7 +29,8 @@ export interface PrefLinearUnit extends PrefUnitText {
   scale: number;
   /** The stored value a display of 0 stands for. Absent is 0. */
   offset?: number;
-  /** Decimal places the shown value is rounded and padded to, so `1.5` at 2 shows `1.50`. Absent, the value
+  /** Decimal places the shown value is rounded and padded to, so `1.5` at 2 shows `1.50`, read as a whole number from
+   *  0 to 100. Absent, the value
    *  shows unrounded and formats to two places, trailing zeros trimmed.
    *  What is typed is stored unrounded either way: a decimal typed at a decimal `scale` is stored as the
    *  decimal the two multiply to, without the dust of multiplying them in binary. */
@@ -75,6 +76,9 @@ export function isPrefLinearUnit(unit: PrefNumberUnit): unit is PrefLinearUnit {
 /** The name `formatUnit` is asked for a linear unit's one unit by. */
 const SHOWN = 'shown';
 
+/** The most places a number is shown to: what `toFixed` and `formatUnit` take. */
+const MOST_PLACES = 100;
+
 /** Beyond this many places a number is not a decimal someone wrote, and the product is left as computed. */
 const DECIMAL_PLACES = 12;
 
@@ -101,7 +105,8 @@ export function resolvePrefUnit(unit: PrefNumberUnit): ResolvedPrefUnit {
       format: unit.format ?? ((stored) => `${unit.toDisplay(stored)}${suffix ?? ''}`),
     };
   }
-  const { scale, offset = 0, places, accepts } = unit;
+  const { scale, offset = 0, accepts } = unit;
+  const places = unit.places === undefined ? undefined : Math.min(MOST_PLACES, Math.max(0, Math.trunc(unit.places)));
   const system: UnitSystem = { base: 'stored', units: { [SHOWN]: { factor: scale, offset } } };
   const toDisplayExact = (stored: number): number => (stored - offset) / scale;
   return {
