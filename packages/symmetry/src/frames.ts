@@ -1,8 +1,8 @@
 import {
-  AUTO_POSE_DESCRIPTOR, composesFrames, heldInFrame, poseDescriptorForNode, rebaseLocalPose, scenePoseAdapter,
-  visualBoundsViaDescriptor, worldPoseOf, type AnyScene, type NodeId,
+  AUTO_POSE_DESCRIPTOR, composesFrames, framedBounds, heldInFrame, poseDescriptorForNode, rebaseLocalPose, scenePoseAdapter,
+  worldPoseOf, type AnyScene, type NodeId,
 } from '@weasel-js/core';
-import { multiply, transformPoint, type Affine, type Point } from '@weasel-js/geom';
+import { multiply, poseFrameOf, transformPoint, type Affine, type Point } from '@weasel-js/geom';
 import { MAX_WALLPAPER_COPIES } from './wallpaper';
 
 /** `world` as a pose stored under `parent`, so the node draws there, or `null`
@@ -73,11 +73,14 @@ function reachUnder(scene: AnyScene, at: NodeId, center: Point, copies: readonly
     // A hidden node draws nothing, nor anything under it, so it needs no room.
     if (!node || scene.isHidden(c)) continue;
     const shown = worldPoseOf(scene, c, 'shown');
-    const b = visualBoundsViaDescriptor(shown, poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, node));
-    const corners = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]] as const;
+    const b = framedBounds(shown, poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, node));
+    const frame = poseFrameOf(b);
+    // The box's own corners, through the frame it draws in, rather than the corners of an upright box around it.
+    const corners = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]]
+      .map(([x, y]) => (frame ? transformPoint(frame, x!, y!) : [x!, y!]));
     for (const m of copies) {
       for (const [x, y] of corners) {
-        const [px, py] = transformPoint(m, x, y);
+        const [px, py] = transformPoint(m, x!, y!);
         reach = finiteMax(reach, Math.hypot(px - center.x, py - center.y));
       }
     }
