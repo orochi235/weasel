@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { InvocationCtx, OngoingHandle } from '../actions/invoker';
-import { createDispatcher } from './dispatcher';
+import { createDispatcher, createDispatchTrace } from './dispatcher';
 import type { InputEvent } from './matcher';
 import { makeCtx, makeRegistry, ongoingAction } from './testing/dispatcherStubs';
 
@@ -144,6 +144,19 @@ describe('handing a drag off', () => {
     expect([...dispatcher.inFlight().values()]).toEqual([followUp.handle]);
     dispatcher.handleInput(up(70, 15), ctx);
     expect(followUp.handle.onEnd).toHaveBeenCalledWith(expect.anything(), 'commit');
+  });
+
+  it('records the hand-off in the trace: the press ranked again, and the action that took it', () => {
+    const a = passing(50);
+    const b = passing();
+    const { dispatcher, ctx } = setup(a.handle, b.handle);
+    const trace = createDispatchTrace(50, true);
+    const traced = { ...ctx, trace };
+    dispatcher.handleInput(down(10, 10), traced);
+    dispatcher.handleInput(move(60, 12), traced);
+    const records = trace.since(0).entries.filter((e) => e.kind === 'dispatch');
+    expect(records.map((rec) => rec.fired)).toEqual(['first', 'second']);
+    expect(records[1]).toMatchObject({ input: { eventKind: 'pointerdown' }, outcome: 'handled' });
   });
 });
 
