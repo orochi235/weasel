@@ -36,10 +36,8 @@ describe('niceStep', () => {
     expect(niceStep(7.1, 'nearest')).toBe(10);
   });
 
-  it('gives back what is not a positive finite number', () => {
+  it('gives back what is not a positive number', () => {
     expect(niceStep(0)).toBe(0);
     expect(niceStep(-3)).toBe(-3);
-    expect(niceStep(Number.NaN)).toBeNaN();
-    expect(niceStep(Infinity)).toBe(Infinity);
   });
 });

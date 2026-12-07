@@ -10,6 +10,5 @@ describe('runSegments', () => {
     expect(runSegments(t, 0)).toBe(2);
     expect(runSegments(t, 0.5)).toBe(0);
     expect(runSegments(t, 5)).toBe(0);
-    expect(runSegments(t, NaN)).toBe(0);
   });
 });

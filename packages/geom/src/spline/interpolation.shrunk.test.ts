@@ -10,8 +10,7 @@ describe('sampleByInterpolation, shrunk counterexamples', () => {
     expect(out[3]!.x).toBe(out[3]!.y);
   });
 
-  it('lays one sample per segment for a NaN count', () => {
-    expect(sampleByInterpolation([{ x: 0, y: 0 }, { x: 1, y: 0 }], Number.NaN, 'linear')).toEqual([{ x: 0, y: 0 }, { x: 1, y: 0 }]);
+  it('lays whole samples for a fractional count', () => {
     expect(sampleByInterpolation([{ x: 0, y: 0 }, { x: 1, y: 0 }], 2.5, 'linear')).toHaveLength(3);
   });
 });

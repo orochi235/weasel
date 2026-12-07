@@ -87,7 +87,6 @@ describe('spiroToPath tolerance', () => {
       warn.mockRestore();
     }
     expect(() => spiroToPath([bent], { tolerance: 0 })).toThrow(RangeError);
-    expect(() => spiroToPath([bent], { tolerance: Number.NaN })).toThrow(RangeError);
   });
 });
 

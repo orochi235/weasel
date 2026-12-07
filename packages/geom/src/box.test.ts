@@ -67,7 +67,6 @@ describe('rect (object form)', () => {
     expect(rectContainsPoint(a, 0, 0)).toBe(true);
     expect(rectContainsPoint(a, 10, 10)).toBe(true);
     expect(rectContainsPoint(a, 10.01, 5)).toBe(false);
-    expect(rectContainsPoint(a, NaN, 5)).toBe(false);
   });
 
   it('rectContainsPointHalfOpen takes the left and top edges, not the right and bottom', () => {

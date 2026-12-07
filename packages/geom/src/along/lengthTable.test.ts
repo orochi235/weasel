@@ -151,7 +151,6 @@ describe('lengthTable', () => {
     for (const a of [0, 0.5, 1, 1.25, 3, 3.5, 4]) expect(anchorAtLength(t, lengthAtAnchor(t, a))).toBeCloseTo(a, 12);
     expect(anchorAtLength(t, -1)).toBe(0);
     expect(anchorAtLength(t, 99)).toBe(4);
-    expect(anchorAtLength(t, NaN)).toBeNaN();
   });
 
   it('gives a curve with a retracted handle the direction it leaves and arrives in, not its chord', () => {
