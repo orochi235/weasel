@@ -262,4 +262,27 @@ describe('camera input', () => {
     expect(inner).not.toHaveBeenCalled();
     expect(outer).toHaveBeenCalled();
   });
+
+  it('pans the outer stage, not a stage inside it, on a drag on the outer one', () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    const { container } = render(
+      <Stage
+        size={{ width: 200, height: 200 }}
+        view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+        onViewChange={outer}
+      >
+        <Stage size={{ width: 50, height: 50 }} view={{ zoom: 1, pan: { x: 0, y: 0 } }} onViewChange={inner} />
+        <div className="outside" />
+      </Stage>,
+    );
+    const outside = container.querySelector('.outside') as HTMLElement;
+    act(() => {
+      pointer(outside, 'pointerdown', 150, 150);
+      pointer(outside, 'pointermove', 170, 160);
+      pointer(outside, 'pointerup', 170, 160, 0);
+    });
+    expect(inner).not.toHaveBeenCalled();
+    expect(outer).toHaveBeenCalled();
+  });
 });
