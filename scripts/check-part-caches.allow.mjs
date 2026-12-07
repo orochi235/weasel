@@ -76,6 +76,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/labkit/src/config/compound.ts', 'set when a leaf is built from its node, and read without being made'],
   ['packages/labkit/src/lab/openLab.ts', 'read without being made'],
   ['packages/labkit/src/state/ownUndo.ts', 'read without being made'],
+  ['packages/labkit/src/clock/useTrialClockSetup.ts', 'set by the effect that holds a reopened clock, deleted in its cleanup, and read by a reopen without being made'],
   ['packages/labkit/src/state/trialRestarts.ts', 'the emit reads it without making it'],
   ['packages/labkit/src/trial/watch3d.ts', ['set from what a wrapped WebGPU call returns, and read in another wrapper without being made', 2]],
   ['packages/prefs/src/usePrefsStore.ts', 'read without being made'],
