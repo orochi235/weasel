@@ -6,11 +6,11 @@ import type { LensSourceRequest } from './lensSource';
 import { RenderSourcePortals } from './renderSource';
 import { createSceneSource, type SceneViewSource } from './sceneSource';
 
-const drawn = vi.hoisted(() => [] as { view: View; width: number; height: number }[]);
+const drawn = vi.hoisted(() => [] as { view: View; width: number; height: number; dpr?: number }[]);
 
 vi.mock('@weasel-js/core', async (original) => ({
   ...(await original<typeof import('@weasel-js/core')>()),
-  SceneViewCanvas: (props: { view: View; width: number; height: number }) => {
+  SceneViewCanvas: (props: { view: View; width: number; height: number; dpr?: number }) => {
     drawn.push(props);
     return <canvas className="lk-loupe__canvas" />;
   },
@@ -75,6 +75,19 @@ describe('createSceneSource', () => {
     );
     expect(drawn.at(-1)).toMatchObject({ view: expected, width: 80, height: 60 });
     expect(drawn.at(-1)?.view.scale).toEqual({ x: 8, y: 8 });
+  });
+
+  it('renders at the DPR the lens asks for', () => {
+    const host = hostAt(0, 0);
+    const source = createSceneSource<null, unknown, string, unknown>({
+      spec: () => specOf(outer),
+      host: () => host,
+    });
+    render(<RenderSourcePortals source={source} />);
+    act(() => {
+      source.attach(document.createElement('div'), { ...request, dpr: 3 });
+    });
+    expect(drawn.at(-1)?.dpr).toBe(3);
   });
 
   it('follows a camera given as a thunk while a lens is attached', () => {

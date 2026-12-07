@@ -77,6 +77,7 @@ export function createSceneSource<C, TData, TLayer extends string, TPose>({
         paintBounds={s.paintBounds}
         width={width}
         height={height}
+        dpr={request.dpr}
         className="lk-loupe__canvas"
       />
     );
