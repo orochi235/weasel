@@ -87,8 +87,9 @@ export interface TextStyle {
   selectionBackground?: string;
   /** Selection text color paired with `selectionBackground`. Default: inherits text color. */
   selectionColor?: string;
-  /** Extra advance added after each glyph. World units, or `{ px }` for
-   *  screen pixels, like {@link TextStyle.fontSize}. Default 0. */
+  /** Extra advance added after each grapheme cluster, never between a letter
+   *  and a mark set on it. World units, or `{ px }` for screen pixels, like
+   *  {@link TextStyle.fontSize}. Default 0. */
   letterSpacing?: ScreenLength;
   /** Default `false`. */
   underline?: boolean;
