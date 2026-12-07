@@ -48,4 +48,19 @@ describe('Foundations Colors story', () => {
     });
     expect(screen.getAllByText('#444444').length).toBeGreaterThan(0);
   });
+
+  it('shows the provided theme in both modes, over the built-in theme’s mode rules', async () => {
+    const builtIn = document.createElement('style');
+    builtIn.textContent = '[data-wzl-mode="dark"], [data-wzl-mode="light"] { --wzl-accent-base: #5b63c9; }';
+    document.head.append(builtIn);
+    try {
+      const theme = defineTheme({ name: 'other', pins: { 'accent-base': '#123456' } });
+      render(<ThemeProvider theme={theme}>{Colors.render!({} as never, {} as never)}</ThemeProvider>);
+      await act(async () => { await Promise.resolve(); });
+      const row = screen.getByText('--wzl-accent-base', { selector: 'code' }).parentElement!;
+      expect(within(row).getAllByText('#123456')).toHaveLength(2);
+    } finally {
+      builtIn.remove();
+    }
+  });
 });
