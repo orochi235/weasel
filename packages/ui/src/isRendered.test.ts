@@ -30,3 +30,16 @@ describe('isRendered with checkVisibility', () => {
     expect(isRendered(mount('<button style="visibility: hidden">b</button>').querySelector('button')!)).toBe(false);
   });
 });
+
+describe('isRendered under an undrawn container', () => {
+  it('reads only below the container, so the container shown later keeps a way in', () => {
+    withCheckVisibility();
+    const page = mount('<div class="bar"><button>a</button><span style="display: none"><button>b</button></span></div>');
+    page.style.display = 'none';
+    const bar = page.querySelector<HTMLElement>('.bar')!;
+    const [a, b] = Array.from(bar.querySelectorAll('button'));
+    expect(isRendered(a!, bar)).toBe(true);
+    expect(isRendered(b!, bar)).toBe(false);
+    expect(isRendered(a!)).toBe(false);
+  });
+});
