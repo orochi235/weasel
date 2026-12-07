@@ -6,7 +6,7 @@
 import { paintKey, strokeKey, type Stroke, type Fill } from '@weasel-js/paint';
 import { loadFontOutlines, outlineStatus, cachedFontVariant, type FontStyle } from '@weasel-js/font';
 import { pathFromD, pathSignedArea, reversePath, transformPath, type Affine, type PolygonPath } from '@weasel-js/geom';
-import type { PlacedGlyph } from './layout/layoutRuns';
+import type { LaidOutLineBox, PlacedGlyph } from './layout/layoutRuns';
 import { hasGlyphQuad } from './layout/glyphQuads';
 import { faceOutlineD } from './layout/paintRuns';
 import type { ResolvedRun } from './runs/resolveRuns';
@@ -80,6 +80,22 @@ export function assertOutlinable(run: ResolvedRun, caller: string): void {
   if (status === 'failed') {
     fail('outlines-failed', `the outlines registered for ${family} ${weight}/${style} failed to load; ` +
       'the console has the reason. Register a source that loads.');
+  }
+}
+
+/** Throws {@link TextOutlinesError} for `caller` unless every run that sets a
+ *  glyph on `lines` has outlines loaded. A run with none there, an empty one or
+ *  one on a line left out, needs none. */
+export function assertLinesOutlinable(
+  runs: readonly ResolvedRun[], lines: readonly LaidOutLineBox[], caller: string,
+): void {
+  const checked: boolean[] = [];
+  for (const line of lines) {
+    for (const g of line.glyphs) {
+      if (checked[g.run]) continue;
+      checked[g.run] = true;
+      assertOutlinable(runs[g.run]!, caller);
+    }
   }
 }
 

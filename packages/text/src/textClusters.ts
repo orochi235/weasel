@@ -6,7 +6,7 @@
 import { faceMetricsOf, glyphGeneration } from '@weasel-js/font';
 import { joinPaths, type PolygonPath, minOf } from '@weasel-js/geom';
 import type { Fill, Stroke } from '@weasel-js/paint';
-import { paintsOf, placedGlyphOutline } from './glyphOutlines';
+import { assertLinesOutlinable, paintsOf, placedGlyphOutline } from './glyphOutlines';
 import { lineDecorations, type DecorationKind } from './layout/decorationMetrics';
 import { layoutRuns, type PlacedGlyph } from './layout/layoutRuns';
 import { textEngineGeneration } from './layout/engineGeneration';
@@ -68,7 +68,8 @@ const MIDDLE_FALLBACK = 0.25;
  * between two clusters belongs to the left one. A decoration rule is cut into
  * the slots it crosses (`rules`).
  *
- * Throws `TextOutlinesError` as `textToPath` does, except that a color
+ * Throws `TextOutlinesError` as `textToPath` does for the runs on the first
+ * line, and only those, except that a color
  * glyph, or one drawn by a fallback face with no outlines, keeps its slot
  * with no `paths`. Only a code point that inks its slot is drawn, so a color
  * cluster's leading code points stay blank too.
@@ -100,9 +101,11 @@ const remembered = new WeakMap<TextOutlineSource, {
 function clustersOf(data: TextOutlineSource, width: number, height: number, scale: number): TextCluster[] {
   const opts = { scale };
   const box = { x: 0, y: 0, width, height };
-  const { runs, opts: layoutOpts } = outlineLayoutInput(data, box, opts, 'textClusters');
+  const { runs, opts: layoutOpts } = outlineLayoutInput(data, box, opts);
   const line = layoutRuns(runs, layoutOpts).lines[0];
   if (!line || line.cells.length === 0) return [];
+  // The lines dropped need no outlines.
+  assertLinesOutlinable(runs, [line], 'textClusters');
   const { paints, paintOf } = paintsOf(runs);
   const deco = lineDecorations(runs, runFaces(runs), (run) => String(paintOf[run]));
   for (const g of line.glyphs) deco.add(g);

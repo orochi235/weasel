@@ -289,6 +289,13 @@ describe('textToPath failures', () => {
     expect(boundsOfPath(textToPath(src, POSE)).height).toBeGreaterThan(25);
   });
 
+  it('needs no outlines for an empty run', () => {
+    const src: TextOutlineSource = { ...text('H'), runs: [{ text: 'H' }, { text: '', fontFamily: 'nowhere' }] };
+    expect(boundsOfPath(textToPath(src, POSE)).height).toBeGreaterThan(25);
+    const empty = textToPath({ ...text(''), runs: [{ text: '', fontFamily: 'nowhere' }] }, POSE);
+    expect(empty.commands.length).toBe(0);
+  });
+
   it('reports a face whose bytes failed to parse', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     await registerAtlas('broken');

@@ -12,7 +12,7 @@ import {
   PATH_L, PATH_M, PATH_Z, coordsFrom, joinPaths, originFor, poseFrameOf, transformPath, type PathInWorldPose, type PolygonPath, type Rect,
 } from '@weasel-js/geom';
 import {
-  assertOutlinable, colorGlyphError, paintsOf, placedGlyphOutline,
+  assertLinesOutlinable, colorGlyphError, paintsOf, placedGlyphOutline,
 } from './glyphOutlines';
 import { lineDecorations } from './layout/decorationMetrics';
 import { layoutRuns } from './layout/layoutRuns';
@@ -80,13 +80,11 @@ function facesOf(runs: readonly ResolvedRun[]): { family: string; weight: number
   return [...out.values()];
 }
 
-/** The resolved runs and layout options of `data` set in `box`, every run's
- *  face checked for outlines first. */
+/** The resolved runs and layout options of `data` set in `box`. */
 export function outlineLayoutInput(
   data: TextOutlineSource,
   box: Rect,
   opts: TextToPathOptions,
-  caller: string,
 ): TextPoseLayoutInput {
   const textPose: TextPose = {
     x: box.x, y: box.y, width: box.width, height: box.height,
@@ -98,9 +96,7 @@ export function outlineLayoutInput(
     fill: data.fill,
     stroke: data.stroke,
   };
-  const input = textPoseLayoutInput(textPose, opts.scale ?? 1);
-  for (const run of input.runs) assertOutlinable(run, caller);
-  return input;
+  return textPoseLayoutInput(textPose, opts.scale ?? 1);
 }
 
 function ruleContour(x0: number, y0: number, x1: number, y1: number): PolygonPath {
@@ -126,10 +122,10 @@ function walkOutlines(
   pose: PathInWorldPose,
   opts: TextToPathOptions,
 ): { paints: { fill: Fill | null; stroke?: Stroke }[]; paths: PolygonPath[] } {
-  const { runs, opts: layoutOpts } = outlineLayoutInput(data, pose, opts, 'textToPath');
-  const { paints, paintOf } = paintsOf(runs);
-
+  const { runs, opts: layoutOpts } = outlineLayoutInput(data, pose, opts);
   const laid = layoutRuns(runs, layoutOpts);
+  assertLinesOutlinable(runs, laid.lines, 'textToPath');
+  const { paints, paintOf } = paintsOf(runs);
   const dx = pose.x;
   const dy = pose.y + verticalAlignOffset(data.verticalAlign, pose.height, laid.bounds.height);
   const parts: PolygonPath[][] = paints.map(() => []);
@@ -171,8 +167,9 @@ function walkOutlines(
  * renderer's field shift moves its edge, curves kept (`emboldenGlyph`).
  *
  * `pose` is the node's box, rotation, and `transform`. Throws
- * {@link TextOutlinesError} when any run's face cannot supply outlines — never
- * returns a partial or empty path for that. Text with no ink (empty, or only
+ * {@link TextOutlinesError} when the face of any run that sets a glyph cannot
+ * supply outlines — never returns a partial or empty path for that; an empty
+ * run needs none. Text with no ink (empty, or only
  * spaces) returns an empty path.
  */
 export function textToPath(

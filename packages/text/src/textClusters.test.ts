@@ -114,6 +114,11 @@ describe('textClusters', () => {
     expect(textClusters(text('ab\ncd'))).toHaveLength(2);
   });
 
+  it('needs no outlines for the lines it drops', () => {
+    const src: TextOutlineSource = { ...text('ab\ncd'), runs: [{ text: 'ab\n' }, { text: 'cd', fontFamily: 'nowhere' }] };
+    expect(textClusters(src)).toHaveLength(2);
+  });
+
   it('right-to-left text comes in visual order', async () => {
     await registerAll();
     registerBidi(bidi);
