@@ -8,6 +8,7 @@ import type { IndexEntry } from '../../story/types';
 import { installResizeObserver } from '../labHarness';
 import { Workshop } from '../Workshop';
 import { describeBinding, useKeyRows } from './KeysPanel';
+import { keyRows } from './keyRows';
 
 installResizeObserver();
 
@@ -145,5 +146,29 @@ describe('the keys panel', () => {
     await waitFor(() => expect(chipsOf(panel, 'Add lens')).toMatch(/^Loupe ▸ A$/));
     expect(chipsOf(panel, 'Open Loupe keys')).toMatch(/J/);
     expect(chipsOf(panel, 'Open Loupe keys')).not.toMatch(/L/);
+  });
+
+  it('keeps a keymap key behind its keymap when the leader is unbound', async () => {
+    await mount();
+    const panel = await openPanel();
+    rebind({ 'keymap.loupe.leader': null });
+    await waitFor(() => expect(rowOf(live(), 'Open Loupe keys')).toBeUndefined());
+    expect(chipsOf(panel, 'Add lens')).toMatch(/^Loupe ▸ L$/);
+  });
+
+  it('keeps a keymap action rebound to a key no chip can draw', async () => {
+    await mount();
+    const panel = await openPanel();
+    rebind({ 'loupe.add': { kind: 'key', key: 'a', mods: { ctrl: true } } });
+    await waitFor(() => expect(chipsOf(panel, 'Add lens')).toMatch(/^Loupe ▸ Key$/));
+  });
+});
+
+describe('keyRows', () => {
+  const go: Action = { id: 'x.go', label: 'Go', group: 'test', invoker: { timing: 'immediate', run: () => {} } };
+
+  it('lists a key an installed entry binds to an action that binds none itself', () => {
+    const rows = keyRows([go], [], undefined, [{ id: 'x', bindings: [{ actionId: 'x.go', spec: { kind: 'key', key: 'k' } }] }]);
+    expect(rows).toEqual([{ id: 'x.go', label: 'Go', group: 'test', keys: ['K'], others: [] }]);
   });
 });

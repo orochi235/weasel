@@ -3,7 +3,7 @@ import { useLabEntries, type LabContribution } from '@weasel-js/labkit';
 import { type ActionsRegistry, useActionsRegistry } from '@weasel-js/core';
 import { useRegisteredActions } from '@weasel-js/ui/components/Prefs';
 import { useMemo, useSyncExternalStore } from 'react';
-import { type KeyRow, keymapDefs, keyRows } from './keyRows';
+import { ambientBindings, type KeyRow, keymapDefs, keyRows } from './keyRows';
 
 export { describeBinding } from './keyRows';
 
@@ -13,7 +13,7 @@ export function useKeyRows(): readonly KeyRow[] {
   const entries = useLabEntries();
   const actions = useRegisteredActions();
   const overrides = useSyncExternalStore(registry?.subscribe ?? noSubscribe, () => overridesOf(registry));
-  return useMemo(() => keyRows(actions, keymapDefs(entries), overrides), [actions, entries, overrides]);
+  return useMemo(() => keyRows(actions, keymapDefs(entries), overrides, ambientBindings(entries)), [actions, entries, overrides]);
 }
 
 const noSubscribe = (): (() => void) => () => {};
