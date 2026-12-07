@@ -71,6 +71,12 @@ describe('createDomFocusScope', () => {
     expect(scope.tabOrder().map((e) => e.id)).toEqual(['g2', 'h1', 'lone']);
   });
 
+  it('enters a radio group with none checked at its first or last radio in tab order, not document order', () => {
+    const { scope } = mount('<button id="a">a</button><input type="radio" name="g" id="r1"><input type="radio" name="g" id="r2" tabindex="1">');
+    expect(scope.tabOrder('next').map((e) => e.id)).toEqual(['r2', 'a']);
+    expect(scope.tabOrder('prev').map((e) => e.id)).toEqual(['a', 'r1']);
+  });
+
   it('skips what a closed details hides, but not its summary', () => {
     const { scope } = mount('<details><summary id="s">s</summary><button id="x">x</button></details><details open><summary id="t">t</summary><button id="y">y</button></details>');
     expect(scope.tabOrder().map((e) => e.id)).toEqual(['s', 't', 'y']);

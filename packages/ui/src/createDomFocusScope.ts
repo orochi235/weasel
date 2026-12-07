@@ -34,8 +34,11 @@ const isTabbable = (el: HTMLElement): boolean =>
   tabIndexOf(el) >= 0 && !el.matches(':disabled') && el.closest('[hidden], [inert]') === null
   && (el as HTMLInputElement).type !== 'hidden' && !inClosedDetails(el) && isRendered(el);
 
-/** `els` with each named radio group down to the one radio Tab stops on: the checked one, else the first going
- *  forward and the last going back, as Shift+Tab enters it. */
+/** The place a positive `tabindex` declares in tab order, as `tabSort` reads it. */
+const placeOf = (el: HTMLElement): number | undefined => (el.tabIndex > 0 ? el.tabIndex : undefined);
+
+/** `els`, in tab order, with each named radio group down to the one radio Tab stops on: the checked one, else the
+ *  first in tab order going forward and the last going back, as Shift+Tab enters it. */
 function oneRadioPerGroup(els: readonly HTMLElement[], direction: 'next' | 'prev'): HTMLElement[] {
   const groups = new Map<string, HTMLInputElement[]>();
   const keyOf = (el: HTMLElement): string | null => {
@@ -80,9 +83,9 @@ export function createDomFocusScope(root: HTMLElement): FocusScope<HTMLElement> 
     el.focus({ focusVisible: visible });
     return activeIn(root) === el;
   };
-  const orderFor = (direction: 'next' | 'prev') => tabSort(
-    oneRadioPerGroup([...root.querySelectorAll(TABBABLE)].filter(isHtmlElement).filter(isTabbable), direction),
-    (el) => (el.tabIndex > 0 ? el.tabIndex : undefined),
+  const orderFor = (direction: 'next' | 'prev') => oneRadioPerGroup(
+    tabSort([...root.querySelectorAll(TABBABLE)].filter(isHtmlElement).filter(isTabbable), placeOf),
+    direction,
   );
 
   return {
