@@ -42,7 +42,8 @@ export function hostBox(el: HTMLElement | null | undefined): HostBox | null {
   if (!el) return null;
   const r = el.getBoundingClientRect();
   const { x: scaleX, y: scaleY } = clientScaleOf(el, r);
-  if (!(scaleX > 0 && scaleY > 0 && Number.isFinite(scaleX) && Number.isFinite(scaleY))) return null;
+  if (!(scaleX > 0 && scaleY > 0 && Number.isFinite(scaleX) && Number.isFinite(scaleY)))
+    return null;
   const border = bordersOf(el);
   return {
     left: r.left + border.left * scaleX,

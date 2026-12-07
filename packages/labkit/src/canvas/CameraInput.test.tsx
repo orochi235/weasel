@@ -272,11 +272,15 @@ describe('camera input', () => {
         view={{ zoom: 1, pan: { x: 0, y: 0 } }}
         onViewChange={outer}
       >
-        <Stage size={{ width: 50, height: 50 }} view={{ zoom: 1, pan: { x: 0, y: 0 } }} onViewChange={inner} />
-        <div className="outside" />
+        <Stage
+          size={{ width: 50, height: 50 }}
+          view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+          onViewChange={inner}
+        />
+        <div className="lk-test-outer-bare" />
       </Stage>,
     );
-    const outside = container.querySelector('.outside') as HTMLElement;
+    const outside = container.querySelector('.lk-test-outer-bare') as HTMLElement;
     act(() => {
       pointer(outside, 'pointerdown', 150, 150);
       pointer(outside, 'pointermove', 170, 160);

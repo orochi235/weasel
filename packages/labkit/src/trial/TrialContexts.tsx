@@ -95,8 +95,11 @@ export function TrialBodyScope({
   const trialId = record.id;
   const cameras = useContext(CameraRegistryContext);
   const publishCamera = useMemo(
-    () => (cameras ? (camera: CameraView, options?: CameraPublishOptions) =>
-            cameras.register(trialId, camera, options) : null),
+    () =>
+      cameras
+        ? (camera: CameraView, options?: CameraPublishOptions) =>
+            cameras.register(trialId, camera, options)
+        : null,
     [cameras, trialId],
   );
   return (

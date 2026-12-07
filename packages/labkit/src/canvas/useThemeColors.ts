@@ -28,7 +28,9 @@ export function useThemeColors<K extends string>(
           }),
         ) as Record<K, string>;
         const same =
-          prev && Object.keys(prev).length === keys.length && keys.every((k) => prev[k] === next[k]);
+          prev &&
+          Object.keys(prev).length === keys.length &&
+          keys.every((k) => prev[k] === next[k]);
         return same ? prev : next;
       });
     read();

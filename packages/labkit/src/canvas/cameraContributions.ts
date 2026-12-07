@@ -64,7 +64,9 @@ export function useCameraContributions(
 
   useEffect(() => {
     if (!contributions) return;
-    return registerAll(contributions.flatMap((c) => (c.actions ?? []).map((a) => () => registry.register(a))));
+    return registerAll(
+      contributions.flatMap((c) => (c.actions ?? []).map((a) => () => registry.register(a))),
+    );
   }, [contributions, registry]);
 
   useEffect(() => {
@@ -73,7 +75,8 @@ export function useCameraContributions(
       contributions.flatMap((c) =>
         Object.entries(c.deps ?? {}).map(
           ([name, source]) =>
-            () => depRegistry.register(name as DepName, source as DepSource<DepName>),
+            () =>
+              depRegistry.register(name as DepName, source as DepSource<DepName>),
         ),
       ),
     );

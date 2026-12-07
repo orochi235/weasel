@@ -62,6 +62,8 @@ test("a camera's touch policy does not reach the controls in its overlay", () =>
     </>,
   );
   for (const control of ['.lk-test-stage-range', '.lk-test-stack-range']) {
-    expect(touchActionsAbove(container.querySelector(control)).every((t) => t === 'auto')).toBe(true);
+    expect(touchActionsAbove(container.querySelector(control)).every((t) => t === 'auto')).toBe(
+      true,
+    );
   }
 });

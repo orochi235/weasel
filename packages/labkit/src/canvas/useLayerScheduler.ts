@@ -1,4 +1,4 @@
-import { useVisibleRaf } from '@weasel-js/core';
+import { useLatest, useVisibleRaf } from '@weasel-js/core';
 import { type RefObject, useEffect, useRef } from 'react';
 import type { ViewTransform2D } from '../instrument/types';
 import { DEFAULT_FRAME, type WorldFrame } from './worldSpec';
@@ -80,10 +80,12 @@ export function useLayerScheduler({
     for (const id of [...dirty.current]) if (!ids.has(id)) dirty.current.delete(id);
   }, [layers]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-mark dirty when view or size changes, not layers
+  // The layers as they are, not a trigger: a new layers array dirties only what the effect above finds changed.
+  const latestLayers = useLatest(layers);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-mark dirty when view or size changes
   useEffect(() => {
-    for (const layer of layers) dirty.current.add(layer.id);
-  }, [view, frame, size]);
+    for (const layer of latestLayers.current) dirty.current.add(layer.id);
+  }, [view, frame, size, latestLayers]);
 
   // Painting only what is dirty is not the same as doing nothing: a hidden tab
   // still commits React updates, and the effect above marks every layer dirty

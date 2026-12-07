@@ -95,7 +95,11 @@ describe('useRegisteredCamera', () => {
       return useRegisteredCamera('a') === null ? 'none' : 'some';
     }
     const html = renderToString(
-      createElement(CameraRegistryContext.Provider, { value: createCameraRegistry() }, createElement(Probe)),
+      createElement(
+        CameraRegistryContext.Provider,
+        { value: createCameraRegistry() },
+        createElement(Probe),
+      ),
     );
     expect(html).toBe('none');
   });

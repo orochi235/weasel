@@ -38,7 +38,9 @@ describe('useCameraContributions', () => {
     const registry = { register: () => () => {} } as unknown as ActionsRegistry;
     const inherited = [contribution('rulers')];
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <CameraContributionsContext.Provider value={inherited}>{children}</CameraContributionsContext.Provider>
+      <CameraContributionsContext.Provider value={inherited}>
+        {children}
+      </CameraContributionsContext.Provider>
     );
     expect(() =>
       renderHook(() => useCameraContributions([contribution('rulers')], registry, camera, host), {

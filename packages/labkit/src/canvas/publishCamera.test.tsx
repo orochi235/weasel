@@ -1,5 +1,10 @@
 import { act, render } from '@testing-library/react';
-import { type ActionsRegistry, InputScope, useActionsRegistry, WeaselProvider } from '@weasel-js/core';
+import {
+  type ActionsRegistry,
+  InputScope,
+  useActionsRegistry,
+  WeaselProvider,
+} from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 import type { CameraView } from './CameraInput';
 import { CameraPublishContext, createCameraRegistry, usePublishCamera } from './cameraRegistry';
@@ -13,7 +18,8 @@ const camera = (): CameraView => ({
 
 function Camera({ view, grab }: { view: CameraView; grab?: (a: ActionsRegistry | null) => void }) {
   usePublishCamera(view);
-  grab?.(useActionsRegistry());
+  const actions = useActionsRegistry();
+  grab?.(actions);
   return null;
 }
 
