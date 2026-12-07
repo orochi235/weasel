@@ -20,7 +20,7 @@ export interface ActivePaintsProviderProps {
   initialStroke?: ActivePaint;
   /** Default `'fill'`. */
   initialFocus?: PaintSlot;
-  /** What a reset sets and the none toggle restores. Default `DEFAULT_ACTIVE_PAINTS`. */
+  /** What a reset sets, and the none toggle restores where it took no paint. Default `DEFAULT_ACTIVE_PAINTS`. */
   defaults?: Partial<ActivePaintPair>;
   children: ReactNode;
 }

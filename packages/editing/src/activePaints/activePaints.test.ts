@@ -112,4 +112,13 @@ describe('createActivePaints', () => {
     p.setFocused({ kind: 'solid', color: '#00ff0080' });
     expect(p.get().fill).toEqual({ color: '#00ff00', opacity: 128 / 255 });
   });
+
+  it('toggles a paint back to what it was before none, not to its default', () => {
+    const p = createActivePaints();
+    p.setFillColor('#ff0000');
+    p.toggleFocusedNone();
+    expect(p.get().fill).toBeNull();
+    p.toggleFocusedNone();
+    expect(p.get().fill).toEqual({ color: '#ff0000' });
+  });
 });

@@ -26,7 +26,8 @@ export interface ActivePaintsState extends ActivePaintPair {
   focusedAlpha: number;
 }
 
-/** What `reset` sets and the none toggle restores: a white fill and a black stroke. */
+/** What `reset` sets, and what the none toggle restores to a paint that was none before it: a white fill and a
+ *  black stroke. */
 export const DEFAULT_ACTIVE_PAINTS: Readonly<ActivePaintPair> = Object.freeze({
   fill: toolOptionPaint({ kind: 'solid', color: DEFAULT_FILL_COLOR }),
   stroke: toolOptionPaint({ kind: 'solid', color: DEFAULT_STROKE_COLOR }),
@@ -52,7 +53,8 @@ export interface ActivePaints {
   swap(): ActivePaintPair;
   /** Moves focus to the other slot. */
   swapFocus(): void;
-  /** Sets `slot` to none, or to `restore` (default: its default paint) when it already is none. */
+  /** Sets `slot` to none, or when it already is none to `restore`, else to the paint this toggle took from it,
+   *  else to its default. */
   toggleNone(slot: PaintSlot, restore?: ActivePaint): ActivePaint;
   /** `toggleNone` on the focused slot. */
   toggleFocusedNone(restore?: ActivePaint): { slot: PaintSlot; paint: ActivePaint };
@@ -67,7 +69,7 @@ export interface CreateActivePaintsOptions {
   values?: ToolOptionValues;
   /** The paints while `values` holds none. Default: `defaults`. */
   initial?: Partial<ActivePaintPair>;
-  /** What `reset` sets and the none toggle restores. Default {@link DEFAULT_ACTIVE_PAINTS}. */
+  /** What `reset` sets, and the none toggle restores where it took no paint. Default {@link DEFAULT_ACTIVE_PAINTS}. */
   defaults?: Partial<ActivePaintPair>;
   /** Default `'fill'`. */
   focus?: PaintSlot;
@@ -112,8 +114,17 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
   };
   const recolor = (slot: PaintSlot, color: string): ActivePaint =>
     setSlot(slot, spelled(paintWithColor(spelled(paints()[slot]) ?? undefined, color)));
-  const toggleNone = (slot: PaintSlot, restore?: ActivePaint): ActivePaint =>
-    setSlot(slot, paints()[slot] === null ? spelled(restore === undefined ? defaults[slot] : restore) : null);
+  const beforeNone: Partial<Record<PaintSlot, ActivePaint>> = {};
+  const toggleNone = (slot: PaintSlot, restore?: ActivePaint): ActivePaint => {
+    const now = paints()[slot];
+    if (now !== null) {
+      beforeNone[slot] = now;
+      return setSlot(slot, null);
+    }
+    const back = restore !== undefined ? restore : beforeNone[slot] ?? defaults[slot];
+    delete beforeNone[slot];
+    return setSlot(slot, spelled(back));
+  };
 
   let last: ActivePaintsState | null = null;
   const get = (): ActivePaintsState => {
