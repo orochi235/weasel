@@ -218,6 +218,11 @@ const SELECT_TOOL_BINDINGS = [
  *    overlay layer, driven by areaSelectAction's `overlay()`.
  *  - moving and transforming the selection are not the tool's: they are the
  *    ambient bindings in `selectionContributions.ts`.
+ *
+ *  The empty-canvas click and marquee, like the ambient move bindings, read the
+ *  body class the dispatcher's `classifyTarget` reports. A host on its own
+ *  dispatcher wires one that answers `'empty'` where `pickEvery` finds nothing,
+ *  or a press there neither clears the selection nor starts a marquee.
  */
 export function createPickerSelectTool<TNode extends { id: string }, TPose>(
   adapter: () => SelectAdapter<TNode, TPose>,
