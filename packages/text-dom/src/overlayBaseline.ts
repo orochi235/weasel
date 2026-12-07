@@ -25,14 +25,31 @@ export function baselineDrop(el: HTMLElement, style: ResolvedTextStyle, pose: Te
 
 const CSS_BASELINES = new Map<string, number>();
 
+/** The font sets whose loads clear the cache: a face replaced under the same family name measures differently. */
+const WATCHED = new WeakSet<object>();
+
+/** Whether the cached baselines may be read in `doc`: not while its fonts load, since a face may be changing. */
+function baselinesSettled(doc: Document): boolean {
+  const fonts = doc.fonts as FontFaceSet | undefined;
+  if (!fonts) return true;
+  if (!WATCHED.has(fonts)) {
+    WATCHED.add(fonts);
+    const clear = () => { CSS_BASELINES.clear(); };
+    fonts.addEventListener('loadingdone', clear);
+    fonts.addEventListener('loadingerror', clear);
+  }
+  return fonts.status !== 'loading';
+}
+
 function cssBaseline(el: HTMLElement): number {
   const parent = el.parentElement;
   if (!parent) return 0;
   const { fontFamily, fontWeight, fontStyle, fontSize, lineHeight, textRendering } = el.style;
   const key = [fontFamily, fontWeight, fontStyle, fontSize, lineHeight, textRendering].join('|');
-  const cached = CSS_BASELINES.get(key);
-  if (cached !== undefined) return cached;
   const doc = el.ownerDocument;
+  const settled = baselinesSettled(doc);
+  const cached = settled ? CSS_BASELINES.get(key) : undefined;
+  if (cached !== undefined) return cached;
   const line = doc.createElement('div');
   Object.assign(line.style, {
     position: 'absolute', left: '0', top: '0', width: '100px', margin: '0', padding: '0', border: '0',
@@ -51,7 +68,7 @@ function cssBaseline(el: HTMLElement): number {
   const baseline = layoutY(o.getBoundingClientRect(), ex.getBoundingClientRect(), ey.getBoundingClientRect(), mark.getBoundingClientRect());
   line.remove();
   // A web font still loading is measured as its fallback; ask again later.
-  if (baseline > 0 && doc.fonts?.status !== 'loading') {
+  if (baseline > 0 && settled) {
     if (CSS_BASELINES.size >= 64) CSS_BASELINES.clear();
     CSS_BASELINES.set(key, baseline);
   }
