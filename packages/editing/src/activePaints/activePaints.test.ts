@@ -102,4 +102,14 @@ describe('createActivePaints', () => {
     p.setFocusedColor('#ff0000');
     expect(p.get().fill).toEqual({ color: '#ff0000', opacity: 128 / 255 });
   });
+
+  it('stores a paint set whole in the same spelling as one set by color', () => {
+    const p = createActivePaints();
+    p.setFill({ kind: 'solid', color: '#ff000080' });
+    p.setStroke({ kind: 'solid', color: '#FF0000' });
+    expect(p.get().fill).toEqual({ color: '#ff0000', opacity: 128 / 255 });
+    expect(p.get().stroke).toEqual({ color: '#ff0000' });
+    p.setFocused({ kind: 'solid', color: '#00ff0080' });
+    expect(p.get().fill).toEqual({ color: '#00ff00', opacity: 128 / 255 });
+  });
 });

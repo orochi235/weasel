@@ -137,9 +137,9 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
       const offFocus = focusChanged.subscribe(listener);
       return () => { offValues(); offFocus(); };
     },
-    setFill: (paint) => { setSlot('fill', paint); },
-    setStroke: (paint) => { setSlot('stroke', paint); },
-    setFocused: (paint) => { setSlot(focused, paint); },
+    setFill: (paint) => { setSlot('fill', spelled(paint)); },
+    setStroke: (paint) => { setSlot('stroke', spelled(paint)); },
+    setFocused: (paint) => { setSlot(focused, spelled(paint)); },
     setFocus,
     setFillColor: (color) => recolor('fill', color),
     setStrokeColor: (color) => recolor('stroke', color),
