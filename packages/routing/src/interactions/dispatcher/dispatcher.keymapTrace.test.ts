@@ -29,4 +29,20 @@ describe('the trace of a key routed through a cascading keymap', () => {
     expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({ outcome: 'handled' });
   });
+
+  it('holds a handled record with nothing firing when Escape closes the keymap without a walk', () => {
+    const keymap: Contribution<never> = {
+      id: 'loupe', eligibility: { keymap: { unbound: 'cascade' } }, bindings: [{ spec: key('2'), actionId: 'inside' }],
+    };
+    const stack = createKeymapStack();
+    stack.push('loupe', 'Loupe');
+    const trace = createDispatchTrace(50, true);
+    const ctx = makeCtx({ actions: makeRegistry([]), entriesById: new Map([['loupe', keymap]]), keymaps: stack, trace });
+    const escapeKey: InputEvent = { kind: 'key', key: 'Escape', ...MODS };
+    expect(createDispatcher().handleInput(escapeKey, ctx)).toBe('handled');
+    const records = trace.since(0).entries.filter((e) => e.kind === 'dispatch');
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({ outcome: 'handled', predicted: false, fired: null });
+  });
 });
+

@@ -114,8 +114,16 @@ export function explain(
 ): DispatchRecord {
   const { last, outcome } = routed(event, ctx, engaged, busy, true, opts?.evaluateShadowed ?? false);
   if (last) return buildDispatchRecord(last.r, last.walked, event, last.ctx, true, outcome);
-  // The keymap settled it without walking any binding (Escape closing it, a taken keystroke): none is shown firing.
+  return keymapSettledRecord(event, ctx, engaged, true, outcome);
+}
+
+/** The record of an input an open keymap settled without walking any binding (Escape closing it, a taken
+ *  keystroke): the keymap's candidates, none of them shown firing. */
+export function keymapSettledRecord(
+  event: InputEvent, ctx: DispatcherContext, engaged: ReadonlySet<string>, predicted: boolean,
+  outcome: 'handled' | 'unhandled',
+): DispatchRecord {
   const only = { ...ctx, keymapPass: 'only' as const };
   const none: Walked = { steps: [], stop: 'exhausted', winner: null };
-  return buildDispatchRecord(rank(event, only, engaged, true), none, event, only, true, outcome);
+  return buildDispatchRecord(rank(event, only, engaged, true), none, event, only, predicted, outcome);
 }

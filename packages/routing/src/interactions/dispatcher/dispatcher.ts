@@ -32,7 +32,7 @@ import { endAllGestures, invokeAction, pumpGesture, type GestureRun } from './ge
 import { handOff } from './handOff';
 import { createInFlightGestures } from './inFlightGestures';
 import { createUiOngoing } from './uiOngoing';
-import { bindsInKeymap, explain, resolveAll, resolveOnly } from './predict';
+import { bindsInKeymap, explain, keymapSettledRecord, resolveAll, resolveOnly } from './predict';
 import { rank, walk, type Attempt } from './walk';
 import { keymapRoutedOf, routeThroughKeymap, type KeymapRouted } from './keymapRoute';
 import type { Ranking, Walked } from './ranking';
@@ -156,7 +156,9 @@ export function createDispatcher(opts?: {
       engaged: () => inFlight.handles.size > 0,
     }) ?? walkPass(ctx);
     const last = passes.at(-1);
-    if (last) trace?.push(buildDispatchRecord(last.r, last.walked, event, last.ctx, false, outcome));
+    trace?.push(last
+      ? buildDispatchRecord(last.r, last.walked, event, last.ctx, false, outcome)
+      : keymapSettledRecord(event, ctx, inFlight.engagedOwners(), false, outcome));
     if (outcome === 'unhandled') tellUnhandled(passes, event);
     return outcome;
   }
