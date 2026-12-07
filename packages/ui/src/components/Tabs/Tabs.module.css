@@ -183,3 +183,12 @@
   stroke: var(--wzl-accent);
   stroke-width: 2px;
 }
+
+/* As the straight indicator does, the curved marker keeps Highlight under forced colors, apart from the rule. */
+@media (forced-colors: active) {
+  .ruleMarker,
+  .ruleDrop {
+    forced-color-adjust: none;
+    stroke: Highlight;
+  }
+}
