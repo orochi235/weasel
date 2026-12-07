@@ -78,8 +78,15 @@ export function createPixelSource<C>({
   const hold = (src: CanvasSource | null) => {
     const next = holding() ? src : null;
     if (held?.source === next) return;
-    held?.release();
-    held = next ? { source: next, release: next.retain() } : null;
+    const previous = held;
+    // Recorded before retaining: a retain can redraw at once, and a listener capturing then holds again.
+    const mine = next ? { source: next, release: () => {} } : null;
+    held = mine;
+    previous?.release();
+    if (!mine) return;
+    const release = mine.source.retain();
+    if (held === mine) mine.release = release;
+    else release();
   };
   const resolve = () => {
     const src = resolveLoupeSource(source);

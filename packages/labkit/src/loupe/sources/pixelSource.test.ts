@@ -101,6 +101,27 @@ describe('createPixelSource', () => {
     expect(release).toHaveBeenCalledTimes(1);
   });
 
+  it('takes one hold when retaining redraws at once and a frame listener captures', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({ close() {} })),
+    );
+    const { source, release } = fakeSource();
+    let pixels: ReturnType<typeof createPixelSource<null>> | null = null;
+    const retain = vi.fn(() => {
+      void pixels?.capture?.(request);
+      return release;
+    });
+    const reentrant = { ...source, retain } as CanvasSource;
+    pixels = createPixelSource<null>({ source: reentrant, onFrame: () => {} });
+    const handle = pixels.attach(document.createElement('div'), request);
+    expect(retain).toHaveBeenCalledTimes(1);
+    handle.detach();
+    await vi.advanceTimersByTimeAsync(CAPTURE_HOLD_MS);
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
   it('captures the lens’s patch of the frame, and closes a side’s previous bitmap', async () => {
     const made: { close: ReturnType<typeof vi.fn>; args: number[] }[] = [];
     vi.stubGlobal(
