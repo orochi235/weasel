@@ -194,4 +194,20 @@ describe('a disabled Tab', () => {
     expect(screen.queryByText('panel-a')).toBeNull();
     expect(onSelectionChange).not.toHaveBeenCalled();
   });
+
+  it('chooses nothing once its only tab is disabled', () => {
+    const one = (disabled: boolean) => (
+      <Tabs>
+        <TabList aria-label="Sections">
+          <Tab id="a" disabled={disabled}>A</Tab>
+        </TabList>
+        <TabPanel id="a">panel-a</TabPanel>
+      </Tabs>
+    );
+    const { rerender } = render(one(false));
+    expect(screen.getByText('panel-a')).toBeTruthy();
+    rerender(one(true));
+    expect(screen.queryByText('panel-a')).toBeNull();
+    expect(tab('A')).not.toHaveAttribute('aria-selected', 'true');
+  });
 });

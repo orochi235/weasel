@@ -67,7 +67,7 @@ export function Tabs({ children, className, disabled, allowDisabledSelected, sel
         <StateProbe context={TabListStateContext} intoRef={stateRef} />
         {uncontrolled && <KeepChosen chosen={ownKey} onFall={(k, moved) => {
           setOwnKey(k);
-          if (moved) onSelectionChange?.(k);
+          if (moved && k !== null) onSelectionChange?.(k);
         }} />}
         {!uncontrolled && !allowDisabledSelected && <WarnHeldShown shown={selectedKey} />}
         {children}
@@ -92,8 +92,9 @@ function firstFreeTab(state: TabState): Key | null {
 }
 
 /** Keeps an uncontrolled tab set on a tab that can be chosen, before paint: `onFall` gets the first one when `chosen`
- *  is unset, held or gone, `moved` false until a tab has been chosen, so opening is not reported as a change. */
-function KeepChosen({ chosen, onFall }: { chosen: Key | null; onFall(k: Key, moved: boolean): void }): null {
+ *  is unset, held or gone, or null when none is left, `moved` false until a tab has been chosen, so opening is not
+ *  reported as a change. */
+function KeepChosen({ chosen, onFall }: { chosen: Key | null; onFall(k: Key | null, moved: boolean): void }): null {
   const state = useContext(TabListStateContext);
   const settled = useRef(false);
   useLayoutEffect(() => {
@@ -103,7 +104,7 @@ function KeepChosen({ chosen, onFall }: { chosen: Key | null; onFall(k: Key, mov
       return;
     }
     const free = firstFreeTab(state);
-    if (free !== null && free !== chosen) onFall(free, settled.current);
+    if (free !== chosen) onFall(free, settled.current);
   });
   return null;
 }
