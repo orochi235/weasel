@@ -1,15 +1,15 @@
-import {
-  type OwnedRecordCache,
-  openRecords,
-  type RecordCache,
-  type RecordChange,
-  type StorageAdapter,
+import type {
+  OwnedRecordCache,
+  RecordCache,
+  RecordChange,
+  StorageAdapter,
 } from '@weasel-js/storage';
 import { type BindOptions, bindLabStore } from './bindLabStore';
 import { emptyDocument } from './document';
 import { hydrateSnapshots, hydrateTrials } from './hydrate';
 import { labPrefix, META_RECORD } from './labRecords';
 import type { PersistedState } from './labRecordWrites';
+import { holdRecords } from './labStorage';
 import { type ReadLab, readLab } from './readLab';
 import { createLabStore, type LabStore } from './store';
 import type { CreateLabStoreOptions, UnreadableRecord } from './types';
@@ -42,10 +42,7 @@ export interface OpenedLabStore {
  * open and merged into whatever was built meanwhile, which is then written.
  */
 export async function openLabStore(options: OpenLabStoreOptions): Promise<OpenedLabStore> {
-  const records = await openRecords({
-    storage: options.storage,
-    prefix: labPrefix(options.storageKey),
-  });
+  const records = await holdRecords(options.storage, labPrefix(options.storageKey));
   try {
     return await bindOpened(options, records);
   } catch (error) {
