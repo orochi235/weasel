@@ -184,15 +184,15 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
   invoker: {
     timing: 'ongoing',
     start(ctx: InvocationCtx, opts?: BindingOptions): OngoingHandle {
-      selectPressedBody(ctx);
+      const restore = selectPressedBody(ctx);
       const selection = ctx.deps.operands;
       const scene = ctx.deps.scene;
       const applyOps = ctx.deps.applyOps;
 
-      if (!selection || !scene) return {};
+      if (!selection || !scene) { restore(); return {}; }
 
       const ids = selection.get() as NodeId[];
-      if (ids.length === 0) return {};
+      if (ids.length === 0) { restore(); return {}; }
 
       // Capture origin poses once at drag start.
       const frame = scenePoseFrame(scene);
@@ -205,7 +205,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
         originPoses.set(id, carryPose(descriptorOf(id), frame.world(id), toEdited));
       }
 
-      if (originPoses.size === 0) return {};
+      if (originPoses.size === 0) { restore(); return {}; }
 
       const scratch: CloneScratch = {
         ids: rootsAmong(scene, ids),

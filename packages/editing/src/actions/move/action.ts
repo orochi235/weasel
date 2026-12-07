@@ -41,10 +41,10 @@ export const moveAction: Action = inPlane(defineAction({
   invoker: {
     timing: 'ongoing',
     start(ctx, opts) {
-      selectPressedBody(ctx);
+      const restore = selectPressedBody(ctx);
       let frame: MoveFrame = { delta: { dx: 0, dy: 0 }, previews: new Map(), opaque: new Set(), overlays: [] };
       const begun = beginMove(ctx, opts, () => frame);
-      if (!begun) return {};
+      if (!begun) { restore(); return {}; }
       const { session, readers } = begun;
       const subject = [...(ctx.deps.operands?.get() ?? [])] as string[];
       const hold = session.scene.overrides.hold();

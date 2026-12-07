@@ -13,7 +13,7 @@ function pressOnB() {
     scene.add({ id: asNodeId(id), kind: 'mark', layer: 'main', data: {}, pose: { x, y: 0, width: 10, height: 10 } });
   }
   let selected = ['a'];
-  const selection = { get: () => selected, applyClick: vi.fn((id: string) => { selected = [id]; }) };
+  const selection = { get: () => selected, set: (ids: string[]) => { selected = ids; }, applyClick: vi.fn((id: string) => { selected = [id]; }) };
   const deps = {
     scene,
     selection,
@@ -34,5 +34,26 @@ describe.each([['move', moveAction], ['clone', cloneAction]])('%s on an unselect
     action.invoker.start(ctx, undefined);
     expect(selection.applyClick).toHaveBeenCalledExactlyOnceWith('b', NO_MODS);
     expect(operands()).toEqual(['b']);
+  });
+
+  it('selects nothing for a press on an affordance, which the body under it does not own', () => {
+    const { ctx, selection, operands } = pressOnB();
+    if (action.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const onMarker = { ...ctx, drag: { ...ctx.drag, affordance: { kind: 'layer:markers', owner: 'markers', strength: 'shared' } } } as unknown as InvocationCtx;
+    action.invoker.start(onMarker, undefined);
+    expect(selection.applyClick).not.toHaveBeenCalled();
+    expect(operands()).toEqual(['a']);
+  });
+});
+
+describe('a start that declines after selecting the pressed body', () => {
+  it('puts the selection back, leaving the drag to the next candidate as it found it', () => {
+    const { ctx, selection, operands } = pressOnB();
+    // Operands of their own, empty, so the clone declines after the press has been selected.
+    const declining = { ...ctx, deps: { ...ctx.deps, operands: { get: () => [], set: vi.fn() } } } as unknown as InvocationCtx;
+    if (cloneAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    expect(cloneAction.invoker.start(declining, undefined)).toEqual({});
+    expect(selection.applyClick).toHaveBeenCalledOnce();
+    expect(operands()).toEqual(['a']);
   });
 });
