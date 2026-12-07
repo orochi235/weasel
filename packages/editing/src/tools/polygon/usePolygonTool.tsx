@@ -36,10 +36,11 @@ export interface CreatePolygonToolOptions extends UsePolygonToolOptions {
 }
 
 /**
- * Drag-from-center polygon tool. Pointerdown sets center; drag
- * determines radius + rotation; release commits via `insertAction` (the
- * kit's standard insert dep, sourced by `<SceneCanvas>`). Side count
- * defaults to 6, adjustable mid-gesture via ArrowUp/Down or wheel.
+ * Polygon tool. A drag spans the polygon's box from the press, as the rect
+ * tool's does; with Alt held the press is its center instead. Release
+ * commits via `insertAction` (the kit's standard insert dep, sourced by
+ * `<SceneCanvas>`). Side count defaults to 6, adjustable mid-gesture via
+ * ArrowUp/Down or wheel, and Shift+wheel rotates it, Alt held or not.
  *
  * The live preview is painted by the dispatcher overlay layer reading
  * `insertAction.overlay()` — the action returns `{ kind:'insertPreview',
@@ -96,12 +97,13 @@ export function createPolygonTool(options: CreatePolygonToolOptions = {}): Tool 
       // Wheel-during-drag → adjust side count. Phase-gated to
       // `engaged` so wheel while the tool is idle still falls
       // through to ambient viewport.pan / viewport.zoom.
-      { spec: { kind: 'wheel', phase: 'engaged' }, actionId: 'polygon.adjustSides', opts: { id: 'polygon.wheelSides' } },
+      // Alt is optional on both wheels: it flips the drag to center mode, and stays held through it.
+      { spec: { kind: 'wheel', phase: 'engaged', mods: { alt: 'optional' } }, actionId: 'polygon.adjustSides', opts: { id: 'polygon.wheelSides' } },
       // Shift+wheel during engaged drag → rotate the in-flight
       // shape in place. Strict modifier matching means this
       // doesn't conflict with the unmodified wheel binding above.
       {
-        spec: { kind: 'wheel', phase: 'engaged', mods: { shift: true } },
+        spec: { kind: 'wheel', phase: 'engaged', mods: { shift: true, alt: 'optional' } },
         actionId: 'insert.rotate',
         opts: { id: 'polygon.wheelRotation' },
       },
