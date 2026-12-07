@@ -182,9 +182,15 @@ describe('htmlToRuns, an element by its own styles', () => {
       .toEqual([{ text: 'A\nB\tC' }]);
   });
 
-  it('reads the overlay\'s stand-in for a CRLF as the one break it is', () => {
-    const el = document.createElement('div');
-    runsToDom([{ text: 'a\r\nb' }], el);
-    expect(htmlToRuns(`<div style="white-space: pre">${el.innerHTML}</div>`)).toEqual([{ text: 'a\nb' }]);
+  for (const text of ['a\r\nb', 'a\rb', 'a\u2028b', 'a\u2029b', 'a\u000bb', 'a\u0085b']) {
+    it(`reads the overlay's stand-ins in a copy of ${JSON.stringify(text)} as the breaks they stand for`, () => {
+      const el = document.createElement('div');
+      runsToDom([{ text }], el);
+      expect(htmlToRuns(`<div style="white-space: pre">${el.innerHTML}</div>`)).toEqual([{ text }]);
+    });
+  }
+
+  it('reads an element with a break code that is no hard break as markup', () => {
+    expect(htmlToRuns('<span data-break="41">x</span><span data-break="zz">y</span>')).toEqual([{ text: 'xy' }]);
   });
 });
