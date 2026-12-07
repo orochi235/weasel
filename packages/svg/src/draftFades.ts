@@ -60,7 +60,7 @@ function withoutOwnOpacity(data: SvgKitLeafData, from: SvgAnimatedFrom | undefin
     const opacity = own.alpha ?? (own.value > 0 ? (holder.paint.opacity ?? 1) / own.value : holder.paint.opacity);
     return { ...holder, paint: { ...holder.paint, opacity } };
   };
-  const out = { ...data } as SvgKitLeafData & { fill?: unknown; stroke?: unknown };
+  const out: Record<string, unknown> = { ...data };
   if (from?.['fill-opacity']) out.fill = without(out.fill, from['fill-opacity']);
   if (from?.['stroke-opacity']) out.stroke = without(out.stroke, from['stroke-opacity']);
   return out as SvgKitLeafData;
