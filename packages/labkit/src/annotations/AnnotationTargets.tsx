@@ -14,6 +14,9 @@ export interface AnnotationTargetsProps {
   trial: TrialInfo;
   annotations: AnnotationsApi;
   activeToolId: string | null;
+  /** Called when a target's element attaches, resizes or scrolls, which can change what `capability.targets`
+   *  answers with no render of the trial: chrome reading the targets through the store reads them again. */
+  onTargetsChange?: () => void;
 }
 
 /** One overlay per region the instrument said accepts marks. */
@@ -24,6 +27,7 @@ export function AnnotationTargets({
   trial,
   annotations,
   activeToolId,
+  onTargetsChange,
 }: AnnotationTargetsProps) {
   const targets = capability.targets(state, config, trial);
   const [marker, setMarker] = useState<HTMLElement | null>(null);
@@ -32,6 +36,7 @@ export function AnnotationTargets({
   useTargetChanges(
     targets.map((t) => t.ref),
     scope,
+    onTargetsChange,
   );
 
   return (

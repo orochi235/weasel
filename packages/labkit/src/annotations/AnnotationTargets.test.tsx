@@ -203,4 +203,33 @@ describe('AnnotationTargets', () => {
     await vi.waitFor(() => expect(asked.mock.calls.length).toBeGreaterThan(before));
     expect(observed.has(pane)).toBe(true);
   });
+
+  it('tells its owner when a target resizes, so chrome reading the targets reads them again', () => {
+    const { fire } = stubObserver();
+    const changed = vi.fn();
+    const store = createMarkStore({ targets: () => [] });
+    function Host() {
+      const ref = useRef<HTMLDivElement | null>(null);
+      const capability: AnnotationsCapability = {
+        targets: () => [{ id: 'box', ref, content: { width: 10, height: 10 } }],
+      };
+      return (
+        <>
+          <div ref={ref} data-testid="box" />
+          <AnnotationTargets
+            capability={capability}
+            state={null}
+            config={null}
+            trial={{ id: 't', view: null }}
+            annotations={store}
+            activeToolId={null}
+            onTargetsChange={changed}
+          />
+        </>
+      );
+    }
+    const { getByTestId } = render(<Host />);
+    act(() => fire(getByTestId('box'), 300, 200));
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
 });

@@ -1,4 +1,5 @@
-import { type RefObject, useEffect, useReducer, useRef } from 'react';
+import { useLatest } from '@weasel-js/core';
+import { type RefObject, useCallback, useEffect, useReducer, useRef } from 'react';
 
 /** Where a scroll inside `el` can be heard: `el` itself, capturing, and each open shadow root inside it, since a scroll
  *  event stops at the shadow root it started in. */
@@ -27,12 +28,19 @@ function scrollRootsOf(el: Element): EventTarget[] {
  *
  * `scope` is the element the instrument's body renders into. While a target's ref is empty, a change to the DOM under
  * it may be that ref attaching in a commit this component took no part in, a body's own state or a Suspense reveal.
+ * `onChange` hears each change too, for readers of the targets outside this component.
  */
 export function useTargetChanges(
   refs: readonly RefObject<HTMLElement | null>[],
   scope: Element | null,
+  onChange?: () => void,
 ): void {
-  const [, bump] = useReducer((n: number) => n + 1, 0);
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
+  const onChangeNow = useLatest(onChange);
+  const bump = useCallback(() => {
+    rerender();
+    onChangeNow.current?.();
+  }, [onChangeNow]);
   useAttachWatch(refs, scope, bump);
   const sizes = useRef(new Map<Element, string>());
   const scrollRoots = useRef(new Map<Element, EventTarget[]>());
@@ -61,7 +69,7 @@ export function useTargetChanges(
       listened.clear();
       seen.clear();
     };
-  }, []);
+  }, [bump]);
   // Every commit: a ref only attaches at a commit, and nothing tells this component which one.
   useEffect(() => {
     const ro = observer.current;

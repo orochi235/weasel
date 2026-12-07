@@ -37,6 +37,9 @@ export interface TrialMarks {
   provided: AnnotationsApi;
   /** Whether the mark history can step each way. */
   moves: { undo: boolean; redo: boolean };
+  /** Tell `provided`'s subscribers that what `targets` answers from changed outside React: a target's element
+   *  attached, resized or scrolled. */
+  targetsChanged: () => void;
 }
 
 const sameMarks = (a: unknown, b: unknown): boolean => deepEqual(a, b, { undefinedAsAbsent: true });
@@ -105,10 +108,13 @@ export function useTrialMarks({
   // the debounce below save marks that did not change.
   const inputsCommitted = useRef(createEmitter());
   const commits = useRef(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: these are what `targets` and `config` answer from — the signal, not values this reads
-  useLayoutEffect(() => {
+  const targetsChanged = useCallback(() => {
     commits.current += 1;
     inputsCommitted.current.emit();
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: these are what `targets` and `config` answer from — the signal, not values this reads
+  useLayoutEffect(() => {
+    targetsChanged();
   }, [record.state, record.view, config, annotationsCap]);
   const provided = useMemo<AnnotationsApi>(
     () => ({
@@ -160,7 +166,7 @@ export function useTrialMarks({
 
   const meaning = useCallback(() => capRef.current?.meaning, [capRef]);
   useRegisterTrialMarks(record.id, annotationsCap ? provided : null, meaning);
-  return { annotations, provided, moves: markMoves };
+  return { annotations, provided, moves: markMoves, targetsChanged };
 }
 
 /**
