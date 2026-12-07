@@ -61,10 +61,9 @@ function parentOf(el: Element): Element | null {
   }
 }
 
-/** Whether `el`, a scroller with room on `axis` that cannot move further, ends the scroll chain there through its
- *  `overscroll-behavior`. The viewport's is the root's. */
-function holdsChain(el: Element, axis: Axis, style: CSSStyleDeclaration, room: number): boolean {
-  if (room <= 0) return false;
+/** Whether `el`, a scroll container that cannot move further on `axis`, ends the scroll chain there through its
+ *  `overscroll-behavior`, whether or not its content overflows. The viewport's is the root's. */
+function holdsChain(el: Element, axis: Axis, style: CSSStyleDeclaration): boolean {
   const doc = el.ownerDocument;
   const viewport = el === doc.scrollingElement;
   if (!viewport && !SCROLLS.has(style[axis])) return false;
@@ -102,8 +101,8 @@ export function scrollByWheel(from: Element, wheel: WheelEvent): boolean {
     const x = wantX && canMove(el, 'overflowX', style, el.scrollLeft, roomX, dx);
     const y = wantY && canMove(el, 'overflowY', style, el.scrollTop, roomY, dy);
     if (x || y) el.scrollBy({ left: x ? dx : 0, top: y ? dy : 0 });
-    const heldX = !x && wantX && holdsChain(el, 'overflowX', style, roomX);
-    const heldY = !y && wantY && holdsChain(el, 'overflowY', style, roomY);
+    const heldX = !x && wantX && holdsChain(el, 'overflowX', style);
+    const heldY = !y && wantY && holdsChain(el, 'overflowY', style);
     spent ||= x || y || heldX || heldY;
     wantX &&= !(x || heldX);
     wantY &&= !(y || heldY);

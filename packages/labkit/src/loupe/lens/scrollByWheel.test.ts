@@ -239,3 +239,23 @@ it('scrolls a row-reverse scroller left into its negative range from zero', () =
     el.remove();
   }
 });
+
+it('spends the wheel at a contained scroller whose content fits, leaving the page alone', () => {
+  const root = tallRoot();
+  const el = scroller({
+    clientWidth: 100,
+    scrollWidth: 100,
+    clientHeight: 100,
+    scrollHeight: 100,
+    scrollTop: 0,
+  });
+  el.style.overflowY = 'auto';
+  el.style.setProperty('overscroll-behavior-y', 'contain');
+  try {
+    expect(scrollByWheel(el, wheel())).toBe(true);
+    expect(el.scrollBy).not.toHaveBeenCalled();
+    expect(root.scrollBy).not.toHaveBeenCalled();
+  } finally {
+    el.remove();
+  }
+});
