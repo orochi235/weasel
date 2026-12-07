@@ -36,8 +36,8 @@ export const NOT_SHOWN = 'the canvas is not shown';
 /** Why a capture has no pixels: a captured canvas has not been drawn since the lens began reading it. */
 export const NO_FRAME = 'the canvas has no frame yet';
 
-/** How long a capture keeps a captured canvas copying its frames after it was last asked for one, with no lens
- *  attached: what Difference and the pixel grid read between their captures. */
+/** How long a capture or a sample keeps a captured canvas copying its frames after it was last asked for one, with
+ *  no lens attached: what Difference, the pixel grid, and the eyedropper read between their asks. */
 export const CAPTURE_HOLD_MS = 1000;
 
 /** The reticle in the px `box` is measured in: `host`'s own, or client px with no host. */
@@ -54,7 +54,7 @@ const densityOf = (src: CanvasSource, box: Rect) =>
 /**
  * A Pixels source over any canvas: each lens enlarges the canvas's pixels around its reticle with smoothing off,
  * redrawn every visible frame, since the canvas moves on its own schedule. A captured canvas is held while a lens is
- * attached, and for {@link CAPTURE_HOLD_MS} after each `capture`.
+ * attached, and for {@link CAPTURE_HOLD_MS} after each `capture` or `sample`.
  */
 export function createPixelSource<C>({
   source,
@@ -91,6 +91,17 @@ export function createPixelSource<C>({
     hold(src);
     return src;
   };
+  /** Holds a captured canvas for {@link CAPTURE_HOLD_MS} from now, so its drawer's next `capture` gives a frame. */
+  const holdAwhile = () => {
+    captureHeld = true;
+    if (captureTimer) clearTimeout(captureTimer);
+    captureTimer = setTimeout(() => {
+      captureHeld = false;
+      captureTimer = null;
+      resolve();
+    }, CAPTURE_HOLD_MS);
+    return resolve();
+  };
   return {
     kind: 'pixels',
     produces: 'pixels',
@@ -104,6 +115,8 @@ export function createPixelSource<C>({
       return resolveLoupeSource(source)?.subscribeFrame(listener) ?? (() => {});
     },
     sample(client) {
+      // An eyedropper with no lens attached is a reader too: a captured canvas has no frame unless held.
+      holdAwhile();
       const el = host();
       const got = sampler.sample(aimIn(el, client));
       return typeof got === 'string' ? got : null;
@@ -143,14 +156,7 @@ export function createPixelSource<C>({
       };
     },
     async capture(request): Promise<LensCapture | { reason: string }> {
-      captureHeld = true;
-      if (captureTimer) clearTimeout(captureTimer);
-      captureTimer = setTimeout(() => {
-        captureHeld = false;
-        captureTimer = null;
-        resolve();
-      }, CAPTURE_HOLD_MS);
-      const src = resolve();
+      const src = holdAwhile();
       if (!src) return { reason: NO_CANVAS };
       const el = host();
       const box = sourceBoxIn(src, el);

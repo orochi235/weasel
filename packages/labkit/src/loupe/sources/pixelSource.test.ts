@@ -239,6 +239,21 @@ describe('createPixelSource', () => {
     expect(release).toHaveBeenCalledTimes(1);
   });
 
+  it('holds a captured canvas for a while after a sample, so an eyedropper with no lens gets frames', () => {
+    vi.useFakeTimers();
+    const { source, retain, release } = fakeSource();
+    const pixels = createPixelSource<null>({ source, onFrame: () => {} });
+    pixels.sample?.({ x: 10, y: 10 });
+    expect(retain).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(CAPTURE_HOLD_MS / 2);
+    pixels.sample?.({ x: 10, y: 10 });
+    vi.advanceTimersByTime(CAPTURE_HOLD_MS / 2);
+    expect(release).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(CAPTURE_HOLD_MS / 2);
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(retain).toHaveBeenCalledTimes(1);
+  });
+
   it('says why it has nothing to capture', async () => {
     const empty = createPixelSource<null>({ source: () => null, onFrame: () => {} });
     expect(empty.status()).toBe(NO_CANVAS);
