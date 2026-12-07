@@ -43,17 +43,17 @@ type PlainKey = 'alt' | 'ctrl' | 'meta' | 'shift';
 
 const admits = (v: boolean | 'optional' | undefined): boolean => v === true || v === 'optional';
 
-/** Whether `mods` let `key` be held from the press. */
+/** Whether `mods` let `key` be held from the press on some platform: `'mod'` where either key it stands for is. */
 function admitted(mods: ModSpec, key: ModifierKey): boolean {
   if (key !== 'mod') return admits(mods[key]);
-  return admits(mods.mod) || (admits(mods.meta) && admits(mods.ctrl));
+  return admits(mods.mod) || admits(mods.meta) || admits(mods.ctrl);
 }
 
 /**
  * `spec` letting a moved role's new keys be held from the press, where it let the role's declared keys be: a
  * binding written with {@link roleMods} of an action's roles keeps reaching the action once a tuning or the
- * binding's own `opts.roles` moves one to another key. A key the spec names, required or forbidden, keeps its
- * requirement.
+ * binding's own `opts.roles` moves one to another key: one the spec let be held on any of its declared keys. A key
+ * the spec names, required or forbidden, keeps its requirement, and naming `mod` names Meta and Ctrl.
  */
 export function withRoleMods<S extends object>(spec: S, roles: ModifierRoles, rebinds?: RoleRebinds): S {
   const declared = declaredRoles(roles);
@@ -62,7 +62,9 @@ export function withRoleMods<S extends object>(spec: S, roles: ModifierRoles, re
   const mods: ModSpec = { ...written };
   let widened = false;
   const allow = (k: PlainKey): void => {
-    if (mods[k] !== undefined) return;
+    // A spec naming `mod` names Meta or Ctrl too, whichever it stands for here, and the matcher lets an optional
+    // key's own field outweigh a `mod` that forbids it.
+    if (mods[k] !== undefined || ((k === 'meta' || k === 'ctrl') && written.mod !== undefined)) return;
     mods[k] = 'optional';
     widened = true;
   };
@@ -70,7 +72,7 @@ export function withRoleMods<S extends object>(spec: S, roles: ModifierRoles, re
     const was = declared[id].keys;
     const now = ownOf(keys, id) ?? was;
     if (now.length === was.length && now.every((k) => was.includes(k))) continue;
-    if (was.length === 0 || !was.every((k) => admitted(written, k))) continue;
+    if (!was.some((k) => admitted(written, k))) continue;
     for (const key of now) {
       if (key === 'mod') { allow('meta'); allow('ctrl'); } else allow(key);
     }
