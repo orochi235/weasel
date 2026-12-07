@@ -1,0 +1,309 @@
+{
+ "run": 338,
+ "area": "routing.interactions.dispatcher.channels",
+ "commit": "17eeff8bd7f282a90ca96a7093781bd6ac83394f",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 20,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T14:37:13.892Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "17eeff8bd7f282a90ca96a7093781bd6ac83394f",
+   "defects": [
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/overKeys.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+      "packages/routing/src/interactions/dispatcher/channels/paste.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+      "packages/routing/src/interactions/dispatcher/channels/keysDown.ts",
+      "packages/routing/src/interactions/dispatcher/channels/overKeys.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+      "packages/routing/src/interactions/dispatcher/channels/keysDown.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/attachInput.ts",
+      "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/attachInput.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/attachInput.ts",
+      "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/attachInput.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/wheel.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/wheel.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/wheel.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+      "packages/gestures/src/recognizer/pointerRecognizer.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/ingest.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/keymaps/keymapStack.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed f0236d643e (guided)",
+     "sha": "f0236d643e"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed b50d549541 (guided)",
+     "sha": "b50d549541"
+    },
+    {
+     "id": "D32",
+     "verdict": "not fixed",
+     "line": "[D32] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 2ff43aca05 (guided)",
+     "sha": "2ff43aca05"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed a42186a6e4 (guided)",
+     "sha": "a42186a6e4"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 0e88d3b0b9 (guided)",
+     "sha": "0e88d3b0b9"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 02614ac6f4 (guided)",
+     "sha": "02614ac6f4"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 6138ebb82b (guided)",
+     "sha": "6138ebb82b"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed f4842ead70 (guided)",
+     "sha": "f4842ead70"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 1c7c242999 (guided)",
+     "sha": "1c7c242999"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 39f28e89a9 (guided)",
+     "sha": "39f28e89a9"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 451ae80dc2 (guided)",
+     "sha": "451ae80dc2"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 1d070db6f3 (guided)",
+     "sha": "1d070db6f3"
+    },
+    {
+     "id": "D34",
+     "verdict": "not fixed",
+     "line": "[D34] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed bb4ac342d8 (guided)",
+     "sha": "bb4ac342d8"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 2d1d69c30f (guided)",
+     "sha": "2d1d69c30f"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 116dc398fb (guided)",
+     "sha": "116dc398fb"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 9427dc1704 (guided)",
+     "sha": "9427dc1704"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed e4dd2096bb (guided)",
+     "sha": "e4dd2096bb"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed aefed28a1f (guided)",
+     "sha": "aefed28a1f"
+    }
+   ],
+   "commits": 21,
+   "branch": "scour338-routing.interactions.dispatcher.channels-b1",
+   "verify": {
+    "ok": true,
+    "files": 41,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3641,
+     "total": 3641
+    },
+    "gui": true,
+    "tip": "d885d6c4ae5189b70fd2598efd86460812361d7a"
+   },
+   "repairs": 0,
+   "costUsd": 9.7491856,
+   "minutes": 41.416066666666666,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T15:15:39.547Z",
+ "relanded": "2026-12-07T15:18:55.725Z"
+}
