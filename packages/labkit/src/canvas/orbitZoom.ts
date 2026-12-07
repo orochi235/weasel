@@ -14,6 +14,8 @@ export function orbitZoom(camera: Camera3d, home: Camera3d | null): number {
   return (home ?? camera).distance / camera.distance;
 }
 
+const ANY_DISTANCE = { minDistance: 0, maxDistance: Number.POSITIVE_INFINITY };
+
 /** What {@link orbitZoomView} reads, each at the moment it is asked. */
 export interface OrbitZoomSource {
   get(): Camera3d;
@@ -44,7 +46,9 @@ export function orbitZoomView(source: OrbitZoomSource): CameraView {
     },
     hostSize: source.hostSize,
     zoomOf: (view) => {
-      const camera = as3DView(view, source.limits());
+      // At the distance the orbit draws it at, as `get` reads: a retained view meets the distance limits only once
+      // it next moves.
+      const camera = as3DView(view, { ...source.limits(), ...ANY_DISTANCE });
       return camera ? orbitZoom(camera, source.home()) : null;
     },
     zoomRange: () => {

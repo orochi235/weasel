@@ -16,4 +16,18 @@ describe('orbitZoomView', () => {
     expect(view.get().scale.x).toBeCloseTo(0.1);
     expect(view.zoomOf(now)).toBeCloseTo(0.1);
   });
+
+  it('reads a retained view outside the distance limits as `get` does', () => {
+    const home = createCamera({ distance: 10 });
+    const now = createCamera({ distance: 5 });
+    const view = orbitZoomView({
+      get: () => now,
+      set: () => {},
+      home: () => home,
+      limits: () => ({ maxDistance: 4 }),
+      hostSize: () => null,
+    });
+    expect(view.get().scale.x).toBeCloseTo(2);
+    expect(view.zoomOf(now)).toBeCloseTo(2);
+  });
 });
