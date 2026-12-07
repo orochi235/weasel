@@ -46,11 +46,13 @@ function viewportOf(el: Element): Viewport | undefined {
 
 /** A marker without a viewBox: its content's units are marker units, `markerWidth` × `markerHeight` of them. */
 function markerViewport(marker: Element): Viewport {
-  const side = (name: string): number => {
-    const n = parseFloat(marker.getAttribute(name) ?? '');
-    return Number.isFinite(n) && n >= 0 ? n : 3;
-  };
-  return { width: side('markerWidth'), height: side('markerHeight') };
+  return { width: markerSide(marker, 'markerWidth'), height: markerSide(marker, 'markerHeight') };
+}
+
+/** A marker's `markerWidth` or `markerHeight` in user units; absent, unreadable, or negative is SVG's 3. */
+export function markerSide(marker: Element, name: 'markerWidth' | 'markerHeight'): number {
+  const n = readLength(marker, name, name === 'markerWidth' ? 'x' : 'y', 3, () => {});
+  return n >= 0 ? n : 3;
 }
 
 const orUndefined = (v: Viewport): Viewport | undefined =>
