@@ -61,4 +61,13 @@ describe('ZoomControl', () => {
     expect(field().value).toBe('200%');
     expect(screen.getByRole('slider', { name: 'Zoom' }).getAttribute('aria-valuetext')).toBe('200%');
   });
+
+  it('takes edits with onZoomInput alone', () => {
+    const onZoomInput = vi.fn();
+    render(<ZoomControl zoom={1} onZoomInput={onZoomInput} />);
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Zoom' }), { key: 'ArrowRight' });
+    expect(onZoomInput).toHaveBeenLastCalledWith(2);
+    fireEvent.change(field(), { target: { value: '150%' } });
+    expect(() => fireEvent.blur(field())).not.toThrow();
+  });
 });

@@ -9,9 +9,9 @@ export interface ZoomControlProps {
   /** Current zoom as a scale factor: 1 is actual size. */
   zoom: number;
   /** `onZoomInput` and `onZoomChange` are the kit's edit protocol's `onInput` and `onChange`
-   *  (`docs/conventions.md`, "Edit callbacks"): a drag and a typed zoom are each one edit. */
+   *  (`docs/conventions.md`, "Edit callbacks"): a drag and a typed zoom are each one edit. Either may be left out. */
   onZoomInput?: (zoom: number) => void;
-  onZoomChange: (zoom: number) => void;
+  onZoomChange?: (zoom: number) => void;
   /** Smallest selectable zoom. Defaults to 0.1 (10%). */
   min?: number;
   /** Largest selectable zoom. Defaults to 8 (800%). */
@@ -67,7 +67,7 @@ export function ZoomControl({
         stops={zoomStops(min, max)}
         thumbs={[{ value: toTrack(shown), valueText: percent }]}
         onInput={onZoomInput && ((next) => onZoomInput(zoomAt(next[0].value)))}
-        onChange={(next) => onZoomChange(zoomAt(next[0].value))}
+        onChange={(next) => onZoomChange?.(zoomAt(next[0].value))}
         readoutPlacement="none"
       />
       {/* `style: 'percent'` formats a fraction, so the field carries the scale
@@ -85,7 +85,7 @@ export function ZoomControl({
         formatOptions={PERCENT}
         onChange={(next) => {
           if (!Number.isFinite(next)) return;
-          onZoomChange(clamp(next, min, max));
+          onZoomChange?.(clamp(next, min, max));
         }}
       />
     </div>
